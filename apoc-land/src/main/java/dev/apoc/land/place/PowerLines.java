@@ -34,7 +34,10 @@ public final class PowerLines {
     /** Where a mast is tried, in blocks along its row from its own place: so a steep bank or a pond does not break the row. */
     private static final int[] TRIED = {0, 16, -16};
     /** What is kept off, in blocks: the middle of a region, by the whole row; a town; a building or a place; a place in sight; by a mast along z a row along x, whose masts may have fallen that way; and by a rope whatever is under it. */
-    private static final int CAMP = 60, TOWN = 48, BUILDING = 4, IN_SIGHT = 64, CROSSING = 32, UNDER = 3;
+    static final int CAMP = 60;
+    private static final int TOWN = 48, BUILDING = 4, IN_SIGHT = 64, CROSSING = 32, UNDER = 3;
+    /** So far round a building the game itself fits the land to it, before anything is built: a mast stands on that as it is. A building that says more heaps its earth up later, over the feet of a mast. */
+    private static final int FITTED = 12;
     /** Within so many blocks of its mast a rope has come down that the next one let go of, from and to. */
     private static final int NEAR = 16, FAR = 42;
     /** A row keeps so many chunks off the borders of its strip: so two are never side by side. */
@@ -85,26 +88,27 @@ public final class PowerLines {
     }
 
     private final Plan plan;
+    /** The plan's own: so what one asked of the land the other knows. */
     private final Source source;
     private final Map<Slot, Optional<Mast>> masts = new ConcurrentHashMap<>(), nexts = new ConcurrentHashMap<>();
 
-    private PowerLines(Plan plan, Source source) {
+    private PowerLines(Plan plan) {
         this.plan = plan;
-        this.source = source;
+        this.source = plan.source();
     }
 
     public static PowerLines of(ServerLevel level) {
-        return of(Plan.of(level), Source.of(level));
+        return of(Plan.of(level));
     }
 
     static PowerLines of(Structure.GenerationContext context) {
-        return of(Plan.of(context), Source.of(context));
+        return of(Plan.of(context));
     }
 
-    private static PowerLines of(Plan plan, Source source) {
-        PowerLines its = LINES.get(source.noise());
+    private static PowerLines of(Plan plan) {
+        PowerLines its = LINES.get(plan.source().noise());
         // A test may have changed the plan.
-        if (its == null || its.plan != plan) LINES.put(source.noise(), its = new PowerLines(plan, source));
+        if (its == null || its.plan != plan) LINES.put(plan.source().noise(), its = new PowerLines(plan));
         return its;
     }
 
@@ -118,11 +122,16 @@ public final class PowerLines {
         LINES.clear();
     }
 
+    /** How far a row keeps off the middle of a region that is so wide: in a small one no chunk is further off than half of it. */
+    static int off(int region) {
+        return Math.min(CAMP, region / 2 - 16);
+    }
+
     /** Where across the land a row runs: in the middle of a chunk, off the middles of all regions, and past the masts of the rows that cross it. */
     static int line(long seed, Direction.Axis along, int row, int region) {
         for (int n = 0; ; n++) {
             int chunk = ROWS / 16 * row + EDGE + (int) (Patches.roll(new Slot(along, row, 0).dice(seed, 89, n), 0) * (ROWS / 16 - 2 * EDGE)), at = 16 * chunk + 8;
-            if (chunk % (APART / 16) != 0 && Math.abs(Math.floorMod(at, region) - region / 2) >= CAMP) return at;
+            if (chunk % (APART / 16) != 0 && Math.abs(Math.floorMod(at, region) - region / 2) >= off(region)) return at;
         }
     }
 
@@ -195,13 +204,14 @@ public final class PowerLines {
 
     private Optional<Mast> find(Slot slot) {
         if (Patches.roll(slot.dice(source.seed(), 97, Math.floorDiv(slot.i, STRETCH)), 0) >= THERE) return Optional.empty();
-        Ground ground = Ground.of(source);
-        for (int by : TRIED) {
-            BlockPos middle = middle(slot).relative(slot.along, by);
-            BoundingBox foot = new BoundingBox(middle).inflatedBy(3, 0, 3);
-            Under under = Under.of(ground, foot, 2);
-            if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || slot.along == Direction.Axis.Z && Math.abs(line(Direction.Axis.X, Math.floorDiv(middle.getZ(), ROWS)) - middle.getZ()) < CROSSING || !free(foot)) continue;
-            return Optional.of(stand(slot, middle, ground, under));
+        try (Ground ground = Ground.of(source)) {
+            for (int by : TRIED) {
+                BlockPos middle = middle(slot).relative(slot.along, by);
+                BoundingBox foot = new BoundingBox(middle).inflatedBy(3, 0, 3);
+                Under under = Under.of(ground, foot, 2);
+                if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || slot.along == Direction.Axis.Z && Math.abs(line(Direction.Axis.X, Math.floorDiv(middle.getZ(), ROWS)) - middle.getZ()) < CROSSING || !free(foot)) continue;
+                return Optional.of(stand(slot, middle, ground, under));
+            }
         }
         return Optional.empty();
     }
@@ -256,13 +266,19 @@ public final class PowerLines {
         }
     }
 
-    /** Whether nobody else is there or near, and it does not stand in the picture of a place. */
+    /** Whether nobody else is there or near, nor the land he heaps up or cuts away, and it does not stand in the picture of a place. */
     private boolean free(BoundingBox box) {
-        return plan.free(box, TOWN) && plan.sited().near(box, BUILDING).isEmpty()
-                && plan.near(box, IN_SIGHT).stream().noneMatch(p -> p.taken().stream().anyMatch(b -> Plan.across(Plan.around(b, BUILDING), box)) || p.views().stream().anyMatch(v -> v.meets(box, IN_SIGHT)));
+        return plan.free(box, TOWN) && !plan.sited().nearer(box, b -> b.bank() > FITTED ? b.bank() + BUILDING : BUILDING)
+                && plan.near(box, IN_SIGHT).stream().noneMatch(p -> Plan.across(Plan.around(p.box(), p.site().bank() + BUILDING), box) || p.taken().stream().anyMatch(b -> Plan.across(Plan.around(b, BUILDING), box)))
+                && !seen(box);
     }
 
-    /** Whether ropes can hang between the two: nowhere too steep, over no highway or line that is there before them, and well over the ground and all that is built. */
+    /** Whether it would be in the picture of a place. */
+    private boolean seen(BoundingBox box) {
+        return plan.near(box, IN_SIGHT).stream().flatMap(p -> p.views().stream()).anyMatch(v -> v.meets(box, IN_SIGHT));
+    }
+
+    /** Whether ropes can hang between the two: nowhere too steep, over no highway or line that is there before them, through nobody's picture, and well over the ground and all that is built. */
     private boolean open(Mast from, Mast to) {
         int cells = cells(from, to);
         if (cells >= LONGEST) return false;
@@ -271,11 +287,12 @@ public final class PowerLines {
         BlockPos first = from.foot.atY(0).relative(way), last = to.foot.atY(0).relative(way, -1);
         BoundingBox box = BoundingBox.fromCorners(first.relative(way.getClockWise(), -4), last.relative(way.getClockWise(), 4));
         if (rope == null || !bare(box, from.slot.along)) return false;
-        Ground ground = Ground.of(source);
-        // The lowest of them hang from the ends of the lower arms.
-        for (int i = 1; i <= cells; i += 4) for (int side = -4; side <= 4; side += 4) {
-            BlockPos at = first.relative(way, i - 1).relative(way.getClockWise(), side);
-            if (lowest(from, rope, i - 1, i) < ground.surface(at.getX(), at.getZ()) + 1 + UNDER) return false;
+        try (Ground ground = Ground.of(source)) {
+            // The lowest of them hang from the ends of the lower arms.
+            for (int i = 1; i <= cells; i += 4) for (int side = -4; side <= 4; side += 4) {
+                BlockPos at = first.relative(way, i - 1).relative(way.getClockWise(), side);
+                if (lowest(from, rope, i - 1, i) < ground.surface(at.getX(), at.getZ()) + 1 + UNDER) return false;
+            }
         }
         for (Sited.Building b : plan.sited().near(box, UNDER)) if (lowest(from, rope, b.box()) < b.box().maxY() + 1 + UNDER) return false;
         for (Plan.Placed p : plan.near(box, UNDER)) if (lowest(from, rope, p.box()) < top(p) + UNDER) return false;
@@ -284,7 +301,12 @@ public final class PowerLines {
 
     /** How a rope lies whose other end came down with a broken mast on that side: from a clamp to the ground some way on, its heights as {@link Rope} has them; null where there is no room for it. */
     int[] dropped(Mast from, BlockPos clamp, Direction side) {
-        Ground ground = Ground.of(source);
+        try (Ground ground = Ground.of(source)) {
+            return dropped(from, clamp, side, ground);
+        }
+    }
+
+    private int[] dropped(Mast from, BlockPos clamp, Direction side, Ground ground) {
         BlockPos first = clamp.relative(side);
         for (int cells = NEAR; cells <= FAR; cells += 2) {
             BlockPos end = first.relative(side, cells - 1);
@@ -300,9 +322,9 @@ public final class PowerLines {
         return null;
     }
 
-    /** Whether there is no highway and no other row where ropes along that axis would be. Nor a town: masts keep so far off those that none has room between two. */
+    /** Whether there is no highway, no other row and nobody's picture where ropes along that axis would be. Nor a town: masts keep so far off those that none has room between two. */
     private boolean bare(BoundingBox box, Direction.Axis along) {
-        return !TownQuery.get().touchesRoad(source.generator(), box) && (along == Direction.Axis.X || !crossed(box));
+        return !TownQuery.get().touchesRoad(source.generator(), box) && (along == Direction.Axis.X || !crossed(box)) && !seen(box);
     }
 
     /** How low the lowest rope hangs over {@code box}, some blocks round it too. */

@@ -198,6 +198,10 @@ public final class Plan {
         PLANS.clear();
     }
 
+    Source source() {
+        return source;
+    }
+
     /** The place of a cell, if it has one. */
     public Optional<Placed> in(Place.Size size, int x, int z) {
         Map<Long, Optional<Placed>> known = cells.get(size);
@@ -242,6 +246,8 @@ public final class Plan {
         Placed best = null;
         // One in the next ring may still be nearer than one in the corner of this.
         for (int ring = 0, last = far / size.cell; ring <= last; ring++) for (int x = -ring; x <= ring; x++) for (int z = -ring; z <= ring; z += Math.abs(x) == ring ? 1 : Math.max(1, 2 * ring)) {
+            // Which kinds a cell tries costs next to nothing, whether one of them finds its ground a good deal.
+            if (draw(size, cx + x, cz + z).kinds.stream().noneMatch(k -> k.id.equals(id))) continue;
             Placed its = in(size, cx + x, cz + z).filter(p -> p.id.equals(id)).orElse(null);
             if (its == null) continue;
             if (best == null) last = Math.min(last, ring + 1);
@@ -299,7 +305,13 @@ public final class Plan {
         }
         left.removeIf(k -> k.place.kin().isPresent() && hasKin(k.place, size, cx, cz));
         if (left.isEmpty()) return Optional.empty();
-        Ground rough = new Rough(), ground = Ground.of(source);
+        try (Ground ground = Ground.of(source)) {
+            return find(size, cx, cz, draw, left, ground);
+        }
+    }
+
+    private Optional<Placed> find(Place.Size size, int cx, int cz, Draw draw, List<Kind> left, Ground ground) {
+        Ground rough = new Rough();
         for (Kind kind : left) {
             Placed second = null;
             int spots = 0;
@@ -358,7 +370,7 @@ public final class Plan {
     private boolean alone(Place place, Sites.Found site, Place.Size size, int cx, int cz) {
         BoundingBox box = site.frame().box();
         List<Fan> views = views(place, site);
-        for (Sited.Building b : sited.near(box, place.quiet() ? IN_SIGHT : BUILDING + 32)) {
+        for (Sited.Building b : sited.near(box, place.quiet() ? IN_SIGHT : Sited.BANK + BUILDING)) {
             if (across(around(b.box(), place.quiet() ? QUIET : b.bank() + BUILDING), box)) return false;
             if (place.quiet() && views.stream().anyMatch(v -> v.meets(b.box(), IN_SIGHT))) return false;
         }
@@ -372,12 +384,12 @@ public final class Plan {
         return true;
     }
 
-    /** Whether something small of a place standing in {@code its} may be there, {@code apart} blocks off all else. */
+    /** Whether something small of a place standing in {@code its} may be there, {@code apart} blocks off all else, and off the land that a building shapes: nobody knows yet how high that will be. */
     private boolean open(BoundingBox box, BoundingBox its, Place.Size size, int cx, int cz, int apart) {
         ChunkPos start = start(its);
         BoundingBox seen = new BoundingBox(start.getMinBlockX() - SEEN * 16, 0, start.getMinBlockZ() - SEEN * 16, start.getMaxBlockX() + SEEN * 16, 0, start.getMaxBlockZ() + SEEN * 16);
         return within(box, size, cx, cz, Place.Size.SMALL.margin) && box.minX() >= seen.minX() && box.maxX() <= seen.maxX() && box.minZ() >= seen.minZ() && box.maxZ() <= seen.maxZ()
-                && free(box, apart) && larger(box, size, cx, cz).isEmpty() && sited.near(box, apart).isEmpty();
+                && free(box, apart) && larger(box, size, cx, cz).isEmpty() && !sited.nearer(box, b -> b.bank() + apart);
     }
 
     private List<Beside> heralds(Place place, Sites.Found site, List<Track.Walked> ways, Place.Size size, int cx, int cz, Ground ground, long dice) {
@@ -513,15 +525,16 @@ public final class Plan {
         its = new short[TILE * TILE];
         // The climate alone is off by some blocks; how much is asked at every fourth point, and goes evenly between those.
         float[][] off = new float[TILE / TRUE + 1][TILE / TRUE + 1];
-        Ground ground = Ground.of(source);
-        for (int i = 0; i <= TILE / TRUE; i++) for (int k = 0; k <= TILE / TRUE; k++) {
-            int bx = (x * TILE + TRUE * i) * Sites.NET, bz = (z * TILE + TRUE * k) * Sites.NET, about = ground.about(bx, bz);
-            if (about >= ground.sea() - DEEP) off[i][k] = ground.floor(bx, bz) - about;
-        }
-        for (int i = 0; i < TILE; i++) for (int k = 0; k < TILE; k++) {
-            float u = i % TRUE / (float) TRUE, v = k % TRUE / (float) TRUE;
-            int a = i / TRUE, b = k / TRUE;
-            its[i * TILE + k] = (short) (ground.about((x * TILE + i) * Sites.NET, (z * TILE + k) * Sites.NET) + Math.round((off[a][b] * (1 - u) + off[a + 1][b] * u) * (1 - v) + (off[a][b + 1] * (1 - u) + off[a + 1][b + 1] * u) * v));
+        try (Ground ground = Ground.of(source)) {
+            for (int i = 0; i <= TILE / TRUE; i++) for (int k = 0; k <= TILE / TRUE; k++) {
+                int bx = (x * TILE + TRUE * i) * Sites.NET, bz = (z * TILE + TRUE * k) * Sites.NET, about = ground.about(bx, bz);
+                if (about >= ground.sea() - DEEP) off[i][k] = ground.floor(bx, bz) - about;
+            }
+            for (int i = 0; i < TILE; i++) for (int k = 0; k < TILE; k++) {
+                float u = i % TRUE / (float) TRUE, v = k % TRUE / (float) TRUE;
+                int a = i / TRUE, b = k / TRUE;
+                its[i * TILE + k] = (short) (ground.about((x * TILE + i) * Sites.NET, (z * TILE + k) * Sites.NET) + Math.round((off[a][b] * (1 - u) + off[a + 1][b] * u) * (1 - v) + (off[a][b + 1] * (1 - u) + off[a + 1][b + 1] * u) * v));
+            }
         }
         net.putIfAbsent(ChunkPos.asLong(x, z), its);
         return its;

@@ -4,16 +4,19 @@ import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.Look;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -89,6 +92,16 @@ final class TestLand {
         if (!such.test(biome(level, at.getX(), at.getZ()))) return false;
         for (int dx = -reach; dx <= reach; dx += 16) for (int dz = -reach; dz <= reach; dz += 16) if (!such.test(biome(level, at.getX() + dx, at.getZ() + dz))) return false;
         return true;
+    }
+
+    /** One after another, a tick apart, and then {@code end}: between two the game lets go of the chunks that were made for the first. */
+    static <T> void inTurn(GameTestHelper h, Iterator<T> of, Consumer<T> each, Runnable end) {
+        if (!of.hasNext()) {
+            end.run();
+            return;
+        }
+        each.accept(of.next());
+        h.runAfterDelay(1, () -> inTurn(h, of, each, end));
     }
 
     private static void set(Class<?> of, Object on, String field, Object value) {

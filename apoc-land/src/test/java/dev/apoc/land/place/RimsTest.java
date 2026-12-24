@@ -18,10 +18,7 @@ class RimsTest {
     private static List<String> steps(Place place, Frame frame, IntBinaryOperator land) {
         Sites.Found found = Sites.look(place, frame, Made.ground(land)).orElseThrow();
         Rims rims = new Rims(place, frame, found.seats(), new int[found.seats().length]);
-        IntBinaryOperator made = (x, z) -> {
-            int[] range = rims.range(x, z, found.bank());
-            return range == null ? land.applyAsInt(x, z) : Math.clamp(land.applyAsInt(x, z), range[0], range[1]);
-        };
+        IntBinaryOperator made = (x, z) -> rims.shaped(x, z, found.bank(), land.applyAsInt(x, z));
         List<String> wrong = new ArrayList<>();
         var box = frame.box();
         for (int x = box.minX() - 16; x <= box.maxX() + 16; x++) for (int z = box.minZ() - 16; z <= box.maxZ() + 16; z++) {
@@ -51,6 +48,28 @@ class RimsTest {
         // Two on ground of their own, as much apart in height as they may be.
         Place two = Made.level(5).part(0, 0, 12, 12, Place.Seat.OWN).part(18, 4, 12, 12, Place.Seat.OWN).place();
         assertEquals(List.of(), steps(two, new Frame(0, 0, 30, 16, Rotation.NONE), (x, z) -> 80 + Math.clamp(x - 12, 0, 6)));
+    }
+
+    /** Where the land falls away beside a place, or rises, as a cliff or as a slope too steep for a bank, the bank runs out in it: nowhere does it end in a wall of its own, nor heap up earth from the foot of the cliff. */
+    @Test
+    void aCliffStaysWhereItWas() {
+        Place place = Made.level(8).part(0, 0, 20, 24, Place.Seat.ONE).place();
+        Rims rims = new Rims(place, new Frame(0, 0, 20, 24, Rotation.NONE), new int[] {80}, new int[1]);
+        int bank = 7;
+        for (int by : new int[] {-20, 20}) for (int far : new int[] {1, 3, 6}) for (boolean steep : new boolean[] {false, true}) {
+            IntBinaryOperator land = (x, z) -> 80 + (x < 19 + far ? 0 : steep ? Integer.signum(by) * 2 * (x - 18 - far) : by);
+            String what = (steep ? "a steep slope" : "a cliff of " + by) + ", " + far + " off";
+            for (int x = -20; x < 44; x++) for (int z = -20; z < 48; z++) {
+                if (rims.holds(x, z)) continue;
+                int was = land.applyAsInt(x, z), is = rims.shaped(x, z, bank, was), away = Math.max(0, x - 19);
+                assertTrue(Math.abs(is - was) <= Math.max(0, bank + 1 - away), what + ": " + away + " off the land is changed by " + (is - was));
+                if (away < far) assertEquals(80, is, what + ", before it at " + x + ", " + z);
+                for (int[] on : new int[][] {{1, 0}, {0, 1}}) if (!rims.holds(x + on[0], z + on[1])) {
+                    int next = land.applyAsInt(x + on[0], z + on[1]);
+                    assertTrue(Math.abs(rims.shaped(x + on[0], z + on[1], bank, next) - is) <= Math.abs(next - was) + 1, what + " has a new wall at " + x + ", " + z);
+                }
+            }
+        }
     }
 
     @Test

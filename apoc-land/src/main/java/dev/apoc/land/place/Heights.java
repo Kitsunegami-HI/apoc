@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -28,8 +29,8 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 /**
  * How high the land is, as {@code NoiseBasedChunkGenerator.getBaseHeight} says it before there are chunks, for a tenth of its
  * time or less. The game works out a column from the top of the world to its bottom each time it is asked, 1.5 ms; here it is
- * only the few cells round the surface, and their corners are kept for the next column. For one thread, and dear to make: each
- * keeps its own.
+ * only the few cells round the surface, and their corners are kept for the next column. For one thread at a time, and dear to
+ * make: {@link Source} lends them.
  */
 final class Heights {
     /** Under this much of the density without its noise nothing is solid, whatever the noise; and from this much of it on the game takes it for the top of the land. */
@@ -38,8 +39,8 @@ final class Heights {
     private static final double THIN = -0.1;
     /** Water in the land, and so the walls round it, comes no higher over what the game takes for its top; and where that is so deep all over it is the sea's. */
     private static final int WALL = 3, DEEP = 16;
-    /** So many columns are kept at least. */
-    private static final int MUCH = 8192;
+    /** Of more columns than this nothing is kept for the next who asks; and a map that is emptied has room for so many entries. */
+    private static final int MUCH = 1024, FEW = 16;
     /** Where the land is jagged peaks stand so much higher than that knows of. */
     private static final int JAGGED = 96;
 
@@ -105,16 +106,19 @@ final class Heights {
         return waters.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), k -> tellsTop == null ? Aquifer.createDisabled(seas) : Aquifer.create(tellsTop, new ChunkPos(k), router, noise.aquiferRandom(), bottom, top - bottom, seas));
     }
 
-    /** Forgets what it was asked, if that is much. */
+    /** Forgets what it was asked, if that is much, and gives the room for it back: these maps do not when they are emptied. */
     void clear() {
         if (floors.size() < MUCH) return;
-        floors.clear();
-        surfaces.clear();
-        tops.clear();
+        for (Long2IntOpenHashMap map : List.of(floors, surfaces, tops)) {
+            map.clear();
+            map.trim(FEW);
+        }
         waters.clear();
-        mine.values().forEach(f -> {
-            if (f instanceof Kept kept) kept.clear();
-        });
+        waters.trim(FEW);
+        for (DensityFunction f : mine.values()) if (f instanceof Kept kept) {
+            kept.known.clear();
+            kept.known.trim(FEW);
+        }
     }
 
     /** What the climate alone says of the height, near enough to begin with. */
@@ -169,10 +173,6 @@ final class Heights {
 
         Kept(DensityFunction of) {
             this.of = of;
-        }
-
-        void clear() {
-            known.clear();
         }
 
         @Override

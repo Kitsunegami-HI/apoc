@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
@@ -34,6 +35,8 @@ public final class Sited {
     private static final int REACH = 8;
     /** Buildings look for their place in the chunks beside theirs as well; their middle, whose biome counts, is no further from it than this. */
     private static final int ROUND = 48;
+    /** No building shapes the land further round it than this. */
+    static final int BANK = 32;
 
     /**
      * One building.
@@ -76,6 +79,11 @@ public final class Sited {
         return near;
     }
 
+    /** Whether one stands nearer to {@code box}, across, than {@code most}: that says it of each, 8 more than {@link #BANK} at most. */
+    boolean nearer(BoundingBox box, ToIntFunction<Building> most) {
+        return near(box, BANK + 8).stream().anyMatch(b -> Plan.across(Plan.around(b.box(), most.applyAsInt(b)), box));
+    }
+
     private RandomSpreadStructurePlacement grid(int set) {
         return (RandomSpreadStructurePlacement) sets.get(set).placement();
     }
@@ -99,6 +107,15 @@ public final class Sited {
     }
 
     private Optional<Building> site(int set, int x, int z) {
+        Heights heights = source.lend();
+        try {
+            return site(set, x, z, Quick.of(source, heights));
+        } finally {
+            source.back(heights);
+        }
+    }
+
+    private Optional<Building> site(int set, int x, int z, ChunkGenerator generator) {
         RandomSpreadStructurePlacement grid = grid(set);
         ChunkPos chunk = grid.getPotentialStructureChunk(source.seed(), x * grid.spacing(), z * grid.spacing());
         if (!grid.applyAdditionalChunkRestrictions(chunk.x, chunk.z, source.seed())) return Optional.empty();
@@ -106,7 +123,6 @@ public final class Sited {
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0));
         random.setLargeFeatureSeed(source.seed(), chunk.x, chunk.z);
         int weight = left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
-        ChunkGenerator generator = Quick.of(source);
         Set<Holder<Biome>> land = land(chunk);
         while (!left.isEmpty()) {
             // One alone is not drawn for: then nothing goes by the dice any more.
