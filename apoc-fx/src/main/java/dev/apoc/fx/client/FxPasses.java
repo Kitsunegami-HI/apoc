@@ -75,9 +75,11 @@ public final class FxPasses {
 
     /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
+    /** The depth with translucent terrain in it, for the haze and the mist over water. */
+    private static @Nullable TextureTarget face;
     /** The picture when only the sky has been drawn, for the clouds. */
     private static @Nullable TextureTarget sky;
-    private static boolean wantSky, skyValid;
+    private static boolean wantSky, skyValid, wantFace, faceValid;
     /** What is warm, for a thermal imager ({@link Views}); half the size of the screen. */
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
@@ -89,7 +91,7 @@ public final class FxPasses {
     /** Before the frame: decide what is needed and make the targets fit the screen. */
     @SubscribeEvent
     static void framePre(RenderFrameEvent.Pre event) {
-        depthValid = skyValid = false;
+        depthValid = skyValid = faceValid = false;
         dissolving = Dissolves.active();
         localLights = FxConfig.localLights() && LocalLights.frame();
         flashBursts = FlashBurstClient.frame();
@@ -109,6 +111,9 @@ public final class FxPasses {
         airDepth = needsAirDepth();
         // The pressure needs no depth, only where on the screen it comes from (the matrices taken with the depth).
         wantDepth = ScreenState.focus() != null || dissolving || airDepth || pressed;
+        boolean hadSky = wantSky;
+        wantSky = atmosphere && AtmosphereRenderer.needsSky();
+        wantFace = atmosphere && AtmosphereRenderer.needsFace();
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (anyActive()) {
@@ -124,8 +129,12 @@ public final class FxPasses {
         }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
         if (airDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
-        wantSky = atmosphere && AtmosphereRenderer.needsSky();
+        if (wantFace) face = fit(face, main.width, main.height, true, main.isStencilEnabled());
         if (wantSky) sky = fit(sky, main.width, main.height, false, false);
+        // On "fabulous" the game lays its clouds' own target over every frame, and clears it only when it draws them (as its
+        // setting does when it is turned off): the last ones would stand still before ours.
+        RenderTarget clouds = Minecraft.getInstance().levelRenderer.getCloudsTarget();
+        if (wantSky && !hadSky && clouds != null) clouds.clear(Minecraft.ON_OSX);
         main.bindWrite(true);
     }
 
@@ -201,6 +210,19 @@ public final class FxPasses {
         depthValid = true;
     }
 
+    /** Right after translucent terrain: on "fabulous" that has a target of its own, with the depth of the rest in it as well. */
+    public static void captureFace() {
+        if (!wantFace || !depthValid || face == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget own = mc.levelRenderer.getTranslucentTarget(), from = own == null ? mc.getMainRenderTarget() : own;
+        if (face.width != from.width || face.height != from.height || face.isStencilEnabled() != from.isStencilEnabled()) return;
+        int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING), draw = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        face.copyDepthFrom(from);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        faceValid = true;
+    }
+
     /**
      * Where the eye is, relative to the camera, by the inverse of the view and projection: the point every line of sight
      * goes through. Off the camera by as much as the view bobs (vanilla bobs the projection, Iris with a shader pack
@@ -239,7 +261,7 @@ public final class FxPasses {
             }
             if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (flashBursts && nearValid) FlashBurstClient.draw(main, copy, depth, near, INV_VIEW_PROJ);
-            if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, skyValid ? sky : null, VIEW_PROJ, INV_VIEW_PROJ);
+            if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, faceValid ? face : null, skyValid ? sky : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (veils && nearValid) Veils.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (columns && nearValid) ColumnRenderer.draw(main, depth, near, INV_VIEW_PROJ);

@@ -28,11 +28,15 @@ uniform float Count;              // how many to draw; the last fades by its fra
 uniform float Streak;             // 1: lines along the velocity; 0: tumbling flakes
 uniform float Roofed;
 uniform float Pulse;              // how much each goes and comes back by itself
+uniform float Halo;               // over 0: with a soft light round it, HALO_WIDE times as wide
+uniform float Above;              // so high over the camera there are none any more
 
 out vec2 corner;
 out float fade;
 out float hazed;
 out float camDist;
+
+const float HALO_WIDE = 6.0;      // and in the fragment shader
 
 uint particleMix(uint x) {
     x ^= x >> 16;
@@ -61,6 +65,7 @@ void main() {
     fade = 1.0 - smoothstep(0.75, 1.0, max(max(edges.x, edges.y), edges.z));
     fade *= smoothstep(1.0, 2.0, length(rel));
     fade *= clamp(Count - float(gl_InstanceID), 0.0, 1.0);
+    fade *= 1.0 - smoothstep(Above - 1.0, Above, rel.y);
     if (Pulse > 0.0) {
         float beat = 0.5 - 0.5 * cos((Time * timeTurns(1.0 / (3.0 + 3.0 * particleRandom(id, 8u))) + particleRandom(id, 9u)) * 6.2831853);
         fade *= 1.0 - Pulse * (1.0 - beat * beat);
@@ -94,7 +99,9 @@ void main() {
         vec3 across = CamLeft * cos(spin) + CamUp * sin(spin);
         vec3 along = CamUp * cos(spin) - CamLeft * sin(spin);
         float tumble = 0.35 + 0.65 * abs(sin(Time * timeAngular(0.5 + particleRandom(id, 7u) * 1.5) + phase * 2.0));
-        offset = (across * Position.x + along * Position.y * tumble) * size;
+        // What shines round itself is round from every side.
+        if (Halo > 0.0) offset = (CamLeft * Position.x + CamUp * Position.y) * size * HALO_WIDE;
+        else offset = (across * Position.x + along * Position.y * tumble) * size;
     }
     vec3 at = rel + offset;
     gl_Position = ViewProjMat * vec4(at, 1.0);

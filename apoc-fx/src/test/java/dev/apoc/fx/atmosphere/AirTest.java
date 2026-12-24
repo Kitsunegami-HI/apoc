@@ -1,5 +1,6 @@
 package dev.apoc.fx.atmosphere;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.fx.AtmosphereOptions;
+import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,8 +42,25 @@ class AirTest {
         assertEquals(AtmosphereProfile.Pool.DAWN, p.mist().orElseThrow().pool());
         assertEquals(1, p.hush());
         AtmosphereProfile.Particles plain = p.particles().getFirst();
-        assertTrue(plain.roofed() && plain.day() == 1 && plain.night() == 1 && plain.pulse() == 0, "particles as they were before");
+        assertTrue(plain.roofed() && plain.day() == 1 && plain.night() == 1 && plain.pulse() == 0 && plain.halo() == 0 && plain.above() >= 32, "particles as they were before");
         assertTrue(AtmosphereProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"mist\": {\"pool\": \"often\"}}")).isError());
+    }
+
+    /** A night is one number, as it was, or a colour; the clouds may have one of their own. */
+    @Test
+    void theNightHasAColour() {
+        AtmosphereProfile grey = read("{\"haze\": {}, \"clouds\": {\"amount\": 1}, \"night\": 0.1}"), blue = read("{\"haze\": {}, \"clouds\": {\"amount\": 1, \"night\": \"#000033\"}, \"night\": \"#336699\"}");
+        AtmosphereMix.Mixed one = AtmosphereMix.mix(List.of(layer("grey", grey, 1, 0)), 63);
+        assertEquals(0.2f, read("{}").night().red());
+        for (int c = 0; c < 3; c++) assertEquals(0.1f, one.night[c], 1e-6);
+        assertEquals(0.1f, one.cloudNight[2], 1e-6, "clouds without one of their own have the rest's");
+        AtmosphereMix.Mixed both = AtmosphereMix.mix(List.of(layer("grey", grey, 0.5f, 0), layer("blue", blue, 0.5f, 0)), 63);
+        assertArrayEquals(new float[] {0.15f, 0.25f, 0.35f}, both.night, 1e-6f);
+        assertArrayEquals(new float[] {0.05f, 0.05f, 0.15f}, both.cloudNight, 1e-6f);
+        for (AtmosphereProfile p : List.of(grey, blue)) {
+            assertEquals(p, AtmosphereProfile.CODEC.parse(JsonOps.INSTANCE, AtmosphereProfile.CODEC.encodeStart(JsonOps.INSTANCE, p).getOrThrow()).getOrThrow(), "written and read again");
+        }
+        assertTrue(AtmosphereProfile.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"night\": \"blue\"}")).isError());
     }
 
     /** A disaster has no clouds: as it comes up over the land's it takes them away by its strength, and what is left of them lies behind its haze. */
@@ -84,17 +103,21 @@ class AirTest {
         Random random = new Random(1);
         for (int i = 0; i < 20000; i++) {
             double distance = random.nextDouble() * MistMath.CLEAR, haze = HazeMath.densityFor(8 + random.nextFloat() * 504) * distance;
-            double mist = MistMath.drawn(random.nextDouble() * random.nextInt(100), MistMath.room(distance, random.nextDouble() * 6 - 3, haze));
+            double mist = MistMath.drawn(random.nextDouble() * random.nextInt(100), MistMath.room(distance, random.nextDouble() * 12 - 3, random.nextDouble() * 2 - 1, haze));
             assertTrue(mist >= 0);
             assertTrue(HazeMath.cover(haze + mist) <= Math.max(0.5, HazeMath.cover(haze)) + 1e-9, "covered by " + HazeMath.cover(haze + mist) + " at " + distance);
         }
         // Who stands up from the ground is clearer than the ground, and more so further off.
-        assertEquals(0.36, HazeMath.cover(MistMath.drawn(1e6, MistMath.room(30, 1.6, 0))), 0.01);
-        assertEquals(0.59, HazeMath.cover(MistMath.drawn(1e6, MistMath.room(60, 1.6, 0))), 0.01);
-        assertTrue(HazeMath.cover(MistMath.drawn(1e6, MistMath.room(60, 0, 0))) > 0.95, "the ground is gone by then");
+        assertEquals(0.36, HazeMath.cover(MistMath.drawn(1e6, MistMath.room(30, 1.6, 0, 0))), 0.01);
+        assertEquals(0.59, HazeMath.cover(MistMath.drawn(1e6, MistMath.room(60, 1.6, 0, 0))), 0.01);
+        assertTrue(HazeMath.cover(MistMath.drawn(1e6, MistMath.room(60, 0, -0.1, 0))) > 0.95, "the ground is gone by then");
+        // A crown goes with the slope it stands on, and up a hill less is gone than down into a valley.
+        assertEquals(MistMath.room(60, 0, 0, 0), MistMath.room(60, 8, 0, 0), 1e-9, "a crown stands cut out of the ground behind it");
+        assertEquals(MistMath.room(60, 0, 0.3, 0), MistMath.room(60, 1.6, 0.3, 0), 1e-9, "a line along the hill, where it is a little higher than the map");
+        assertEquals(0.79, HazeMath.cover(MistMath.drawn(1e6, MistMath.room(60, 0, 0.3, 0))), 0.01);
         // Thin mist is drawn as it is, and behind a storm's haze there is none.
-        assertEquals(0.01, MistMath.drawn(0.01, MistMath.room(30, 0, 0)), 1e-4);
-        assertEquals(0, MistMath.drawn(5, MistMath.room(30, 0, HazeMath.densityFor(24) * 30)));
+        assertEquals(0.01, MistMath.drawn(0.01, MistMath.room(30, 0, 0, 0)), 1e-4);
+        assertEquals(0, MistMath.drawn(5, MistMath.room(30, 0, 0, HazeMath.densityFor(24) * 30)));
     }
 
     /** What the clouds are moved by is worked out in Java, how wide they lie in the shader: with other numbers they would run ahead of the camera. */
@@ -103,6 +126,7 @@ class AirTest {
         String clouds = Files.readString(Path.of(System.getProperty("apoc.resources", "src/main/resources"), "assets/apoc_fx/shaders/include/clouds.glsl"));
         assertEquals(AirNoise.MASSES_WIDE, constant(clouds, "CLOUD_MASSES"));
         assertEquals(AirNoise.BILLOWS_WIDE, constant(clouds, "CLOUD_BILLOWS"));
+        assertEquals(AtmosphereClient.CLOUD_HEIGHT, constant(clouds, "CLOUD_HEIGHT"));
         assertTrue(clouds.contains("const mat2 CLOUD_TURN = mat2(0.80, 0.60, -0.60, 0.80);"), "as the renderer turns the billows");
     }
 
@@ -113,10 +137,16 @@ class AirTest {
         assertEquals(MistMath.CLEAR, constant(mist, "MIST_CLEAR"));
         assertEquals(MistMath.GROUND, constant(mist, "MIST_GROUND"));
         assertEquals(MistMath.FURTHER, constant(mist, "MIST_FURTHER"));
+        assertEquals(MistMath.RISING, constant(mist, "MIST_RISING"));
+        assertEquals(MistMath.RISES, constant(mist, "MIST_RISES"));
         assertEquals(MistMath.STANDS, constant(mist, "MIST_STANDS"));
+        assertEquals(MistMath.MAN, constant(mist, "MIST_MAN"));
+        assertEquals(MistMath.OVER, constant(mist, "MIST_OVER"));
         assertEquals(MistMath.POOL_DENSITY, constant(mist, "POOL_DENSITY"));
-        assertTrue(mist.contains("float ground = MIST_GROUND + MIST_FURTHER * max(dist - MIST_CLEAR, 0.0), stands = MIST_STANDS * max(dist, MIST_CLEAR) / MIST_CLEAR;"));
-        assertTrue(mist.contains("float room = max(mix(ground, stands, clamp(h0 - 0.5, 0.0, 1.0)) - hazeOptical("), "how much room there is");
+        assertTrue(mist.contains("float rises = smoothstep(0.0, MIST_RISES, dir.y), further = mix(MIST_FURTHER, MIST_RISING, rises);"));
+        assertTrue(mist.contains("float ground = MIST_GROUND + further * max(dist - MIST_CLEAR, 0.0), stands = MIST_STANDS * max(dist, MIST_CLEAR) / MIST_CLEAR;"));
+        assertTrue(mist.contains("float man = clamp(h0 - 0.5, 0.0, 1.0) * (1.0 - smoothstep(MIST_MAN, MIST_OVER, h0)) * (1.0 - rises);"));
+        assertTrue(mist.contains("float room = max(mix(ground, stands, man) - hazeOptical("), "how much room there is");
         assertTrue(mist.contains("room * (1.0 - exp(-sum / room))"), "and that no more is drawn");
     }
 
@@ -148,9 +178,21 @@ class AirTest {
         assertTrue(t[hill + 1] < -4, "none on the hill: " + t[hill + 1]);
         assertEquals(0, t[plain + 1], 0.6, "none to speak of on the plain");
         assertEquals(1, t[plain + 2], 1e-6);
+        // Its top is level: what is higher in the bowl stands out of it, or nearer to it by as much as it is higher.
+        int side = cell(40, 52);
+        assertEquals(t[bowl] + t[bowl + 1], t[side] + t[side + 1], 1, "the top over the middle and half way up the side");
         // A valley deeper than that is not filled any deeper.
         float[] deep = settle(new GroundMap(), 0, 0, (x, z) -> Math.abs(x) < 24 ? 20 : 100);
         assertEquals(GroundMap.DEEPEST, deep[cell(0, 0) + 1], 1e-6);
+    }
+
+    /** On a slope the lowest ground near by is always lower: no pool may come of that. */
+    @Test
+    void mistDoesNotStayOnASlope() {
+        for (float steep : new float[] {0.1f, 0.5f, 1}) {
+            float[] t = settle(new GroundMap(), 0, 0, (x, z) -> steep * x);
+            for (int x = -100; x <= 100; x += 20) assertTrue(t[cell(x, 0) + 1] <= 0, "a pool of " + t[cell(x, 0) + 1] + " on a slope of " + steep);
+        }
     }
 
     @Test
@@ -158,8 +200,12 @@ class AirTest {
         // A house of 8 by 8, 9 high, on a slope of one in four.
         GroundMap.Ground land = (x, z) -> 64 + Math.floorDiv(x, 4) + (x >= 0 && x < 8 && z >= 0 && z < 8 ? 9 : 0);
         float[] t = settle(new GroundMap(), 20, 0, land);
-        for (int x = 2; x < 8; x += 4) for (int z = 2; z < 8; z += 4) assertEquals(64 + x / 4, t[cell(x, z)], 1, "where the house stands");
+        for (int x = 2; x < 8; x += 4) for (int z = 2; z < 8; z += 4) {
+            assertEquals(64 + x / 4, t[cell(x, z)], 1, "where the house stands");
+            assertEquals(9, t[cell(x, z) + 3], 1, "so high there is no mist over the ground: it is in its rooms");
+        }
         assertEquals(64 + 10, t[cell(42, 2)], 1e-6, "the slope is as it is");
+        assertEquals(0, t[cell(42, 2) + 3], "and nothing is built on it");
     }
 
     @Test
@@ -178,6 +224,19 @@ class AirTest {
         asked[0] = 0;
         map.tick(100000, 100000, land);
         assertEquals(GroundMap.NEW + GroundMap.AGAIN, asked[0], "far away: so many at once and no more");
+    }
+
+    /** After a landing the land comes chunk by chunk: each has its mist as it comes, and not seconds after it. */
+    @Test
+    void aChunkThatComesIsReadAtOnce() {
+        GroundMap map = new GroundMap();
+        boolean[] there = new boolean[1];
+        GroundMap.Ground land = (x, z) -> there[0] && x >= 32 && x < 48 && z >= 0 && z < 16 ? 64 : Float.NaN;
+        settle(map, 0, 0, land);
+        there[0] = true;
+        map.arrived(2, 0);
+        for (int i = 0; i < 20; i++) map.tick(0, 0, land);
+        for (int x = 34; x < 48; x += 4) for (int z = 2; z < 16; z += 4) assertEquals(1, map.texels()[cell(x, z) + 2], 1e-6, "at " + x + ", " + z);
     }
 
     /** No mist over land that is not there yet; it comes up once it is, and changes of the land are seen. */

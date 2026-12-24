@@ -26,7 +26,8 @@ public final class FxConfig {
 
     /** See {@link dev.apoc.fx.atmosphere.AtmosphereProfile.Clouds}. */
     public static final ModConfigSpec.BooleanValue CLOUDS = BUILDER
-            .comment("Clouds over the land in the open. Off, or under a shader pack, the sky is one tone of haze.")
+            .comment("Clouds over the land in the open. Off, or under a shader pack, the sky is one tone of haze.",
+                    "This and groundMist are the two to try first where the graphics card is slow, above all at 4K.")
             .define("clouds", true);
 
     /** See {@link dev.apoc.fx.atmosphere.AtmosphereProfile.Mist}. */

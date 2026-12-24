@@ -30,7 +30,12 @@ final class MistGround {
 
     private MistGround() {}
 
-    /** Each tick; {@code wanted}: whether there is mist to draw. */
+    /** A chunk of the client's level has come. */
+    static void arrived(Level of, int x, int z) {
+        if (of == level) MAP.arrived(x, z);
+    }
+
+    /** Each tick; {@code wanted}: whether anything is drawn by it. */
     static void tick(Minecraft mc, Camera camera, boolean wanted) {
         if (level != mc.level) forget();
         level = mc.level;

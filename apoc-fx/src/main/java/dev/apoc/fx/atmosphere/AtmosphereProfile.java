@@ -18,19 +18,19 @@ import org.slf4j.Logger;
  * default; a value out of its range is clamped into it and logged. The fields and their ranges are in the design doc,
  * apoc-fx, "大气层".
  *
- * @param night how bright the haze, the clouds, the mist and the particles stay at night, as vanilla's sky darkens (night, rain, thunder)
+ * @param night what is left of the light on the haze, the clouds, the mist and the particles at night, as vanilla's sky darkens (night, rain, thunder)
  * @param hush  how much of the biome's own loop (its wind) goes away
  */
 public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List<Particles> particles, Optional<Wind> wind, List<Lens> lens,
-                                Optional<Flash> flash, float night, Optional<Clouds> clouds, Optional<Mist> mist, float hush) {
+                                Optional<Flash> flash, Night night, Optional<Clouds> clouds, Optional<Mist> mist, float hush) {
     private static final Logger LOG = LogUtils.getLogger();
-
-    public static final AtmosphereProfile EMPTY = new AtmosphereProfile(Optional.empty(), Optional.empty(), List.of(), Optional.empty(), List.of(),
-            Optional.empty(), 0.2f, Optional.empty(), Optional.empty(), 0);
 
     /** {@code "#RRGGBB"}. */
     public static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(AtmosphereProfile::parseColor,
             rgb -> String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF));
+
+    public static final AtmosphereProfile EMPTY = new AtmosphereProfile(Optional.empty(), Optional.empty(), List.of(), Optional.empty(), List.of(),
+            Optional.empty(), Night.STANDARD, Optional.empty(), Optional.empty(), 0);
 
     public static final Codec<AtmosphereProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
             Grade.CODEC.optionalFieldOf("grade").forGetter(AtmosphereProfile::grade),
@@ -39,7 +39,7 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
             Wind.CODEC.optionalFieldOf("wind").forGetter(AtmosphereProfile::wind),
             Lens.CODEC.listOf().optionalFieldOf("lens", List.of()).forGetter(AtmosphereProfile::lens),
             Flash.CODEC.optionalFieldOf("flash").forGetter(AtmosphereProfile::flash),
-            ranged("night", 0, 1).optionalFieldOf("night", 0.2f).forGetter(AtmosphereProfile::night),
+            Night.CODEC.optionalFieldOf("night", Night.STANDARD).forGetter(AtmosphereProfile::night),
             Clouds.CODEC.optionalFieldOf("clouds").forGetter(AtmosphereProfile::clouds),
             Mist.CODEC.optionalFieldOf("mist").forGetter(AtmosphereProfile::mist),
             ranged("hush", 0, 1).optionalFieldOf("hush", 0f).forGetter(AtmosphereProfile::hush)
@@ -48,6 +48,17 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
     public AtmosphereProfile {
         particles = List.copyOf(particles);
         lens = List.copyOf(lens);
+    }
+
+    /**
+     * How much of the light of day there is at night: one number, or a colour, by which each of its three is multiplied. With
+     * a blue one the haze is lighter than what stands before it, and one sees the wood as it stands.
+     */
+    public record Night(float red, float green, float blue) {
+        public static final Night STANDARD = new Night(0.2f, 0.2f, 0.2f);
+        public static final Codec<Night> CODEC = Codec.either(ranged("night", 0, 1), COLOR).xmap(
+                e -> e.map(all -> new Night(all, all, all), rgb -> new Night((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f)),
+                n -> n.red == n.green && n.green == n.blue ? Either.left(n.red) : Either.right(Math.round(n.red * 255) << 16 | Math.round(n.green * 255) << 8 | Math.round(n.blue * 255)));
     }
 
     /**
@@ -117,14 +128,18 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
      * @param cover  about what share of the sky is under the dark masses
      * @param amount how much of them shows
      * @param drift  blocks a second, {@link dev.apoc.fx.client.atmosphere.AtmosphereClient#CLOUD_HEIGHT} up, the way the wind blows
+     * @param night  what is left of the light on them at night; empty: as on the rest of the atmosphere
+     * @param shade  how far lighter and darker the open land is by day under the gaps and the masses, in wide patches that go with them
      */
-    public record Clouds(int dark, int light, float cover, float amount, float drift) {
+    public record Clouds(int dark, int light, float cover, float amount, float drift, Optional<Night> night, float shade) {
         public static final Codec<Clouds> CODEC = RecordCodecBuilder.create(i -> i.group(
                 COLOR.optionalFieldOf("dark", 0x808080).forGetter(Clouds::dark),
                 COLOR.optionalFieldOf("light", 0xC0C0C0).forGetter(Clouds::light),
                 ranged("cover", 0, 1).optionalFieldOf("cover", 0.7f).forGetter(Clouds::cover),
                 ranged("amount", 0, 1).optionalFieldOf("amount", 0.7f).forGetter(Clouds::amount),
-                ranged("drift", 0, 40).optionalFieldOf("drift", 3f).forGetter(Clouds::drift)
+                ranged("drift", 0, 40).optionalFieldOf("drift", 3f).forGetter(Clouds::drift),
+                Night.CODEC.optionalFieldOf("night").forGetter(Clouds::night),
+                ranged("shade", 0, 1).optionalFieldOf("shade", 0f).forGetter(Clouds::shade)
         ).apply(i, Clouds::new));
     }
 
@@ -207,13 +222,15 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
      * @param radius  blocks around the camera, sideways; up and down it is 0.75 of that
      * @param wind    how much of the wind's speed they follow
      * @param flutter how far they sway from side to side
-     * @param roofed  whether what is overhead, a tree as well, keeps them off
+     * @param roofed  whether what is overhead, a tree as well, keeps them off; if not, they are under trees as in the open, but still not indoors
      * @param day     share of the count by day
      * @param night   and by night
      * @param pulse   how much each fades and comes back by itself, every 3 to 6 seconds
+     * @param halo    a soft light round each, six times as wide: how bright beside its middle
+     * @param above   blocks over the camera's height at which there are none any more
      */
     public record Particles(Shape shape, int color, float alpha, Blend blend, float sizeMin, float sizeMax, int count, float radius, float fall,
-                            float wind, float flutter, boolean roofed, float day, float night, float pulse) {
+                            float wind, float flutter, boolean roofed, float day, float night, float pulse, float halo, float above) {
         public static final int MAX_COUNT = 8000;
         public static final Codec<Particles> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Shape.CODEC.optionalFieldOf("shape", Shape.FLAKE).forGetter(Particles::shape),
@@ -230,10 +247,12 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
                 Codec.BOOL.optionalFieldOf("roofed", true).forGetter(Particles::roofed),
                 ranged("day", 0, 1).optionalFieldOf("day", 1f).forGetter(Particles::day),
                 ranged("night", 0, 1).optionalFieldOf("night", 1f).forGetter(Particles::night),
-                ranged("pulse", 0, 1).optionalFieldOf("pulse", 0f).forGetter(Particles::pulse)
-        ).apply(i, (shape, color, alpha, blend, size, count, radius, fall, wind, flutter, roofed, day, night, pulse) -> new Particles(shape, color,
-                alpha, blend, Math.min(size.get(0), size.get(1)), Math.max(size.get(0), size.get(1)), count, radius, fall, wind, flutter, roofed, day,
-                night, pulse)));
+                ranged("pulse", 0, 1).optionalFieldOf("pulse", 0f).forGetter(Particles::pulse),
+                ranged("halo", 0, 1).optionalFieldOf("halo", 0f).forGetter(Particles::halo),
+                ranged("above", 1, 64).optionalFieldOf("above", 64f).forGetter(Particles::above)
+        ).apply(i, (shape, color, alpha, blend, size, count, radius, fall, wind, flutter, roofed, day, night, pulse, halo, above) -> new Particles(shape,
+                color, alpha, blend, Math.min(size.get(0), size.get(1)), Math.max(size.get(0), size.get(1)), count, radius, fall, wind, flutter, roofed,
+                day, night, pulse, halo, above)));
     }
 
     /**

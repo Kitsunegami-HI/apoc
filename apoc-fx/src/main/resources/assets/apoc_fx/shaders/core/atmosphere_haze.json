@@ -1,7 +1,7 @@
 {
   "vertex": "apoc_fx:fullscreen",
   "fragment": "apoc_fx:atmosphere_haze",
-  "samplers": [{ "name": "DiffuseSampler" }, { "name": "DepthSampler" }, { "name": "NearSampler" }, { "name": "SkySampler" }, { "name": "AirSampler" }, { "name": "GroundSampler" }],
+  "samplers": [{ "name": "DiffuseSampler" }, { "name": "DepthSampler" }, { "name": "FaceSampler" }, { "name": "NearSampler" }, { "name": "SkySampler" }, { "name": "AirSampler" }, { "name": "GroundSampler" }],
   "uniforms": [
     { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
     { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
@@ -20,6 +20,7 @@
     { "name": "CloudOver", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "CloudOffset", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
     { "name": "CloudGlow", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] },
+    { "name": "CloudLow", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 1.0] },
     { "name": "MistColor", "type": "float", "count": 3, "values": [0.8, 0.8, 0.8] },
     { "name": "MistShape", "type": "float", "count": 4, "values": [0.0, 1.0, 0.5, 96.0] },
     { "name": "MistPlace", "type": "float", "count": 4, "values": [0.0, 0.0, 0.003, 0.0] },

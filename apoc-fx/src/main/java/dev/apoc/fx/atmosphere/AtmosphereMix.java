@@ -84,6 +84,8 @@ public final class AtmosphereMix {
         public float washAmount, saturation = 1, contrast = 1, exposure, lift, vignette;
 
         public boolean haze;
+        /** How much of the layers that have a haze shows, 0 to 1. */
+        public float hazeShown;
         public final float[] hazeColor = new float[3];
         public float density, base, falloff, sky, indoor, indoorDensity = 1, hazeGust;
         public float directional;
@@ -93,7 +95,9 @@ public final class AtmosphereMix {
 
         public boolean clouds;
         public final float[] cloudDark = new float[3], cloudLight = new float[3];
-        public float cloudCover, cloudAmount, cloudDrift;
+        public float cloudCover, cloudAmount, cloudDrift, cloudShade;
+        /** What is left of the light on the clouds at night: red, green, blue. */
+        public final float[] cloudNight = new float[3];
         /** The share of the haze's density that lies over the clouds, and the most of the sky that part covers. */
         public float hazeOver, skyOver;
 
@@ -114,7 +118,8 @@ public final class AtmosphereMix {
         public float flashRate, flashBrightness;
         public final float[] flashColor = {1, 1, 1};
 
-        public float night = 1;
+        /** What is left of the light on the rest at night: red, green, blue. */
+        public final float[] night = {1, 1, 1};
 
         public boolean any() {
             return total > 0;
@@ -184,6 +189,7 @@ public final class AtmosphereMix {
             AtmosphereProfile.Haze h = merged.get(i).profile().haze().orElse(null);
             if (h == null || w[i] <= 0) continue;
             float d = w[i] * h.density();
+            m.hazeShown = Math.min(1, m.hazeShown + w[i]);
             m.density += d;
             densityWeight += d;
             addColor(color, h.color(), d);
@@ -251,7 +257,8 @@ public final class AtmosphereMix {
         // Particles, lens, flash, night.
         float flashWeight = 0;
         float[] flashColor = new float[3];
-        float nightWeight = 0, night = 0;
+        float nightWeight = 0;
+        float[] night = new float[3];
         for (int i = 0; i < n; i++) {
             Layer l = merged.get(i);
             if (w[i] <= 0) continue;
@@ -277,7 +284,7 @@ public final class AtmosphereMix {
             }
             m.hush = Math.min(1, m.hush + w[i] * l.profile().hush());
             if (l.profile().haze().isPresent() || !l.profile().particles().isEmpty() || l.profile().clouds().isPresent() || l.profile().mist().isPresent()) {
-                night += w[i] * l.profile().night();
+                addNight(night, l.profile().night(), w[i]);
                 nightWeight += w[i];
             }
         }
@@ -285,7 +292,7 @@ public final class AtmosphereMix {
             m.flashBrightness = Math.min(FlashSchedule.MAX_BRIGHTNESS, m.flashBrightness / Math.max(1, flashWeight));
             for (int c = 0; c < 3; c++) m.flashColor[c] = flashColor[c] / flashWeight;
         }
-        if (nightWeight > 0) m.night = night / nightWeight;
+        if (nightWeight > 0) for (int c = 0; c < 3; c++) m.night[c] = night[c] / nightWeight;
         return m;
     }
 
@@ -309,6 +316,8 @@ public final class AtmosphereMix {
             addColor(m.cloudLight, c.light(), k);
             m.cloudCover += k * c.cover();
             m.cloudDrift += k * c.drift();
+            m.cloudShade += w[i] * c.shade();
+            addNight(m.cloudNight, c.night().orElse(p.night()), k);
         }
         if (over > 0) {
             m.skyOver /= over;
@@ -319,10 +328,12 @@ public final class AtmosphereMix {
         for (int c = 0; c < 3; c++) {
             m.cloudDark[c] /= shown;
             m.cloudLight[c] /= shown;
+            m.cloudNight[c] /= shown;
         }
         m.cloudCover /= shown;
         m.cloudDrift /= shown;
         m.cloudAmount = shown / Math.max(1, sum);
+        m.cloudShade /= Math.max(1, sum);
     }
 
     private static void mist(Mixed m, List<Layer> layers, float[] w) {
@@ -547,6 +558,12 @@ public final class AtmosphereMix {
         into[0] += (rgb >> 16 & 255) / 255f * weight;
         into[1] += (rgb >> 8 & 255) / 255f * weight;
         into[2] += (rgb & 255) / 255f * weight;
+    }
+
+    private static void addNight(float[] into, AtmosphereProfile.Night night, float weight) {
+        into[0] += night.red() * weight;
+        into[1] += night.green() * weight;
+        into[2] += night.blue() * weight;
     }
 
     /** The haze colour at 60%: the default colour of the directional haze. */

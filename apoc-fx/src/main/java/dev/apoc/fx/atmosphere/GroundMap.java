@@ -10,7 +10,8 @@ import java.util.stream.IntStream;
  *
  * <p>Out of the heights as read come two values for each cell: the ground without what stands up from it narrower than
  * three cells (houses, rocks, what is left of a tree), and how deep a pool of mist would be there. Mist runs into what is
- * lower than the land round it: {@link #FILL} of the depth, {@link #DEEPEST} at the most; below nothing, there is none.
+ * lower than the land round it and has a level top: over the lowest ground near by {@link #FILL} of the depth, {@link #DEEPEST}
+ * at the most; what is higher stands out of it. And how high a house stands there, for there is no mist in its rooms.
  */
 public final class GroundMap {
     public static final int CELLS = 128, CELL = 4, SPAN = CELLS * CELL;
@@ -18,7 +19,11 @@ public final class GroundMap {
     static final int NEW = 1024, AGAIN = 128;
     /** The land round a place: twice as many cells each way as this, those further off counting less. */
     static final int ROUND = 12;
+    /** Cells each way in which the lowest ground is the bottom of a pool. */
+    static final int NEAR = 6;
     public static final float FILL = 0.75f, DEEPEST = 12;
+    /** What stands this high over the ground was built. */
+    static final float BUILT = 2.5f;
     /** Ticks for a cell's mist to come up once it is known. */
     private static final int RISE = 20;
 
@@ -51,6 +56,17 @@ public final class GroundMap {
         Arrays.fill(texels, 0);
         missing = changed = true;
         middleX = Integer.MIN_VALUE;
+    }
+
+    /** A chunk has come: what of it was asked for before and not there is asked for again now, and not when its turn comes. */
+    public void arrived(int chunkX, int chunkZ) {
+        int cells = 16 / CELL;
+        for (int j = 0; j < cells; j++) for (int i = 0; i < cells; i++) {
+            int cx = chunkX * cells + i, cz = chunkZ * cells + j, at = at(cx, cz);
+            if (!read[at] || cellX[at] != cx || cellZ[at] != cz || !Float.isNaN(height[at])) continue;
+            read[at] = false;
+            missing = true;
+        }
     }
 
     /** Reads what is missing round the camera, and some of the rest again. Returns whether {@link #texels} are new. */
@@ -108,7 +124,7 @@ public final class GroundMap {
         changed = true;
     }
 
-    /** Four values a cell, row by row, for a texture that repeats: the ground, how deep the pool over it is (below 0: none), how much of it is known, 0. */
+    /** Four values a cell, row by row, for a texture that repeats: the ground, how deep the pool over it is (below 0: none), how much of it is known, how high a house stands on it. */
     public float[] texels() {
         return texels;
     }
@@ -123,13 +139,16 @@ public final class GroundMap {
         // The lowest round each cell, then the highest of those: slopes and hollows stay, what is narrow and high goes.
         round(raw, low, false);
         round(low, open, true);
-        float[] wide = blur(blur(open));
+        float[] wide = blur(blur(open, ROUND), ROUND);
+        // As far as the lowest is looked for it is evened out: in the middle of a hollow that is its own ground, and it is over it nowhere.
+        float[] floor = blur(lowest(open), NEAR);
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
             int from = j * n + i, to = at(middleX + i - n / 2, middleZ + j - n / 2) * 4;
             boolean there = !Float.isNaN(open[from]);
             float mean = Float.isNaN(wide[from]) ? 0 : wide[from], g = there ? open[from] : mean;
             texels[to] = g;
-            texels[to + 1] = there ? Math.min(DEEPEST, FILL * (mean - g)) : 0;
+            texels[to + 1] = there ? floor[from] + Math.min(DEEPEST, FILL * (mean - floor[from])) - g : 0;
+            texels[to + 3] = there && raw[from] - g >= BUILT ? raw[from] - g : 0;
         }
     }
 
@@ -145,8 +164,25 @@ public final class GroundMap {
         }
     }
 
-    /** The mean of what is known within {@link #ROUND} cells each way. */
-    private static float[] blur(float[] from) {
+    /** The least within {@link #NEAR} cells each way, along the rows and then along the columns. */
+    private static float[] lowest(float[] from) {
+        int n = CELLS;
+        float[] row = new float[n * n], to = new float[n * n];
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+            float least = Float.POSITIVE_INFINITY;
+            for (int a = Math.max(0, i - NEAR); a <= Math.min(n - 1, i + NEAR); a++) if (from[j * n + a] < least) least = from[j * n + a];
+            row[j * n + i] = least;
+        }
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+            float least = Float.POSITIVE_INFINITY;
+            for (int b = Math.max(0, j - NEAR); b <= Math.min(n - 1, j + NEAR); b++) least = Math.min(least, row[b * n + i]);
+            to[j * n + i] = least == Float.POSITIVE_INFINITY ? Float.NaN : least;
+        }
+        return to;
+    }
+
+    /** The mean of what is known within {@code round} cells each way. */
+    private static float[] blur(float[] from, int round) {
         int n = CELLS;
         double[] sum = new double[(n + 1) * (n + 1)];
         int[] count = new int[(n + 1) * (n + 1)];
@@ -158,7 +194,7 @@ public final class GroundMap {
         }
         float[] to = new float[n * n];
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
-            int x0 = Math.max(0, i - ROUND), x1 = Math.min(n, i + ROUND + 1), z0 = Math.max(0, j - ROUND) * (n + 1), z1 = Math.min(n, j + ROUND + 1) * (n + 1);
+            int x0 = Math.max(0, i - round), x1 = Math.min(n, i + round + 1), z0 = Math.max(0, j - round) * (n + 1), z1 = Math.min(n, j + round + 1) * (n + 1);
             int c = count[z1 + x1] - count[z0 + x1] - count[z1 + x0] + count[z0 + x0];
             to[j * n + i] = c == 0 ? Float.NaN : (float) ((sum[z1 + x1] - sum[z0 + x1] - sum[z1 + x0] + sum[z0 + x0]) / c);
         }

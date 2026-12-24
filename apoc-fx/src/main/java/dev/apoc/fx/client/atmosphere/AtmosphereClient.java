@@ -18,6 +18,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -27,10 +28,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /**
  * What the atmosphere does between the server's messages and the passes: each frame it mixes the sources
@@ -225,7 +228,7 @@ public final class AtmosphereClient {
         FLASH.tick(FxClock.tick(), mixed.flashRate, !mc.options.hideLightningFlash().get(), RANDOM::nextDouble);
         AtmosphereRenderer.tickHeights(mc, camera, !mixed.particles.isEmpty());
         dawn = approach(dawn, dawnNow(mc.level), 1f / POOL_TICKS);
-        MistGround.tick(mc, camera, mixed.mist);
+        MistGround.tick(mc, camera, mixed.mist || mixed.clouds && mixed.cloudShade > 0);
         // Layers no longer drawn forget their drift.
         if (DRIFT.size() > mixed.particles.size() + 8) {
             DRIFT.keySet().removeIf(k -> mixed.particles.stream().noneMatch(p -> Objects.equals(p.key(), k.key()) && p.index() == k.index()));
@@ -270,6 +273,27 @@ public final class AtmosphereClient {
                 LENS_LOOK.remove(kind);
             }
         }
+    }
+
+    @SubscribeEvent
+    static void chunkCame(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ClientLevel level) MistGround.arrived(level, event.getChunk().getPos().x, event.getChunk().getPos().z);
+    }
+
+    /**
+     * The game's own fog, at the end of the view, and what is behind everything have the haze's colour: at sunrise and sunset the game
+     * has them glow, before a sky that does not (which is ours, too, from half its strength on). Early, so that a mod that closes the view in (a surge) has the last word.
+     * Not under a shader pack, which goes by the colour for its sky.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void fogColor(ViewportEvent.ComputeFogColor event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mixed.haze || event.getCamera().getFluidInCamera() != FogType.NONE || skyHidden(mc) || ShaderPacks.inUse()) return;
+        float pt = (float) event.getPartialTick(), share = Math.min(1, 2 * mixed.hazeShown) * (1 - hazeIndoor(pt));
+        float[] haze = AtmosphereRenderer.hazeColor(mc);
+        event.setRed(Mth.lerp(share, event.getRed(), haze[0]));
+        event.setGreen(Mth.lerp(share, event.getGreen(), haze[1]));
+        event.setBlue(Mth.lerp(share, event.getBlue(), haze[2]));
     }
 
     /** The camera sways with the wind: a little, slowly, scaled by vanilla's distortion effects setting. */
