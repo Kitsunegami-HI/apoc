@@ -55,7 +55,9 @@ class WheelTest {
     @Test
     void groundOffersMovingThereAndAWallBlowingAWayIn() {
         assertEquals(WheelEntry.MOVE_THERE, Wheel.slots(PingKind.GROUND)[Wheel.MAIN]);
-        assertEquals(ALWAYS.length + 2, offered(PingKind.GROUND).size());
+        assertEquals(ALWAYS.length + 4, offered(PingKind.GROUND).size());
+        assertEquals(WheelEntry.MEAL, Wheel.slots(PingKind.GROUND)[Wheel.THIRD]);
+        assertEquals(WheelEntry.DOWNTIME, Wheel.slots(PingKind.GROUND)[Wheel.FIFTH]);
         assertEquals(WheelEntry.WALL_CHARGE, Wheel.slots(PingKind.GROUND, true, false)[Wheel.SECOND]);
         assertEquals(WheelEntry.GO, Wheel.slots(PingKind.GROUND, true, true)[Wheel.SECOND], "once ordered to the wall, the word");
         assertTrue(Wheel.offers(PingKind.GROUND, WheelEntry.WALL_CHARGE));
@@ -102,8 +104,11 @@ class WheelTest {
     }
 
     @Test
-    void theSkyFriendsAndItemsOfferOnlyWhatIsAlwaysThere() {
-        assertEquals(List.of(ALWAYS).stream().sorted().toList(), offered(PingKind.NOTHING).stream().sorted().toList());
+    void theSkyOffersDowntimeAndFoodIsHandedOnlyToYourOwnCompanion() {
+        assertEquals(ALWAYS.length + 2, offered(PingKind.NOTHING).size());
+        assertEquals(WheelEntry.DOWNTIME, Wheel.slots(PingKind.NOTHING)[Wheel.MAIN]);
+        assertEquals(WheelEntry.MEAL, Wheel.slots(PingKind.NOTHING)[Wheel.THIRD]);
+        for (PingKind k : PingKind.values()) assertEquals(k == PingKind.MINE, Wheel.offers(k, WheelEntry.OFFER_FOOD));
         assertEquals(ALWAYS.length + 1, offered(PingKind.FRIEND).size());
         assertEquals(ALWAYS.length + 1, offered(PingKind.ITEM).size());
     }

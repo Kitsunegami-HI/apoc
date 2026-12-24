@@ -26,6 +26,7 @@ public final class Lines {
             ACK_RETREAT = "ack_retreat", ACK_FOCUS = "ack_focus", ACK_ROE_FREE = "ack_roe_free", ACK_ROE_LEAD = "ack_roe_lead",
             ACK_ROE_HOLD = "ack_roe_hold", ACK_STACK = "ack_stack";
     /** Halted, crouching to watch; resting, a word or two; going to help someone up ({@code {name}}). */
+    public static final String AT_EASE = "at_ease", AFTER_MEAL = "after_meal";
     public static final String HALT_WATCH = "halt_watch", REST_CHAT = "rest_chat", REVIVING = "reviving";
     /**
      * In a fight: a contact called out ({@code {clock}}, {@code {distance}}, {@code {kind}}, {@code {height}}) and answered;
@@ -82,6 +83,7 @@ public final class Lines {
             Map.entry(RECRUITED, 4), Map.entry(LOW_AMMO, 4), Map.entry(OUT_OF_AMMO, 4), Map.entry(LOW_MEDS, 4), Map.entry(OUTFIT_SHOP, 4),
             Map.entry(OUTFIT_FIELD, 4), Map.entry(ACK_MOVE, 4), Map.entry(ACK_FOLLOW, 4), Map.entry(ACK_HOLD, 4), Map.entry(ACK_REGROUP, 4),
             Map.entry(ACK_RETREAT, 4), Map.entry(ACK_FOCUS, 4), Map.entry(ACK_ROE_FREE, 4), Map.entry(ACK_ROE_LEAD, 4), Map.entry(ACK_ROE_HOLD, 4),
+            Map.entry(AT_EASE, 2), Map.entry(AFTER_MEAL, 2),
             Map.entry(ACK_STACK, 4), Map.entry(HALT_WATCH, 4), Map.entry(REST_CHAT, 8), Map.entry(REVIVING, 4), Map.entry(CONTACT, 4),
             Map.entry(CONTACT_REPLY, 4), Map.entry(RELOADING, 4), Map.entry(ENEMY_DOWN, 4), Map.entry(FIGHT_OVER, 4), Map.entry(FRAG_OUT, 4),
             Map.entry(FLASH_OUT, 4), Map.entry(SMOKE_OUT, 4), Map.entry(CANT_REACH, 4), Map.entry(COVER_ME, 4), Map.entry(HEALING_OTHER, 4),

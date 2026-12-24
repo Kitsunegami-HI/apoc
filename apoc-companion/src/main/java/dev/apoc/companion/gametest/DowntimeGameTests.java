@@ -1,0 +1,192 @@
+package dev.apoc.companion.gametest;
+
+import static dev.apoc.companion.gametest.Squaddies.*;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Carried;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
+import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.brain.WeaponClass;
+import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.companion.squad.Engagement;
+import dev.apoc.companion.squad.Squads;
+import dev.apoc.companion.squad.WheelEntry;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(ApocCompanion.MODID)
+@PrefixGameTestTemplate(false)
+public final class DowntimeGameTests {
+    private static ServerPlayer owner(GameTestHelper h) {
+        CombatGameTests.clean(h);
+        RecruitGameTests.noHires(h);
+        TestMedical.DOWN.clear();
+        TestMedical.HURT.clear();
+        TestMedical.DISABLED.clear();
+        return player(h, 20.5, 8.5, 0);
+    }
+
+    private static CompanionEntity hire(GameTestHelper h, ServerPlayer owner, int x) {
+        CompanionEntity c = companion(h, x + .5, 9.5, owner, x < 20 ? "kotoba" : "senryou", WeaponClass.RIFLE);
+        Recruiting.join(c, owner.getUUID());
+        c.setSatiety(55);
+        return c;
+    }
+
+    private static int bread(CompanionEntity c) {
+        return Carried.count(c, new ItemStack(Items.BREAD));
+    }
+
+    private static void end(GameTestHelper h, ServerPlayer owner, Entity... all) {
+        Squads.forget(owner.getUUID());
+        leave(owner);
+        discard(all);
+        CombatGameTests.clean(h);
+        RecruitGameTests.noHires(h);
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_table", timeoutTicks = 360)
+    public static void aMarkedMealFeedsBothOnceAndKeepsHoldFire(GameTestHelper h) {
+        var p = owner(h);
+        var a = hire(h, p, 18);
+        var b = hire(h, p, 22);
+        Carried.put(a, new ItemStack(Items.BREAD, 2));
+        Carried.put(b, new ItemStack(Items.BREAD, 2));
+        h.startSequence().thenIdle(25).thenExecute(() -> {
+            Squads.wheel(p, sky(), WheelEntry.HOLD_FIRE);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            h.assertTrue(Squads.orders(p).downtime().relaxed(), "did not relax");
+            Squads.wheel(p, ground(h, 20, 12), WheelEntry.MEAL);
+            h.assertTrue(Squads.orders(p).downtime().place(p, a.getUUID(), now(h)) != null, "invitation rejected");
+        }).thenWaitUntil(() -> h.assertTrue(a.satiety() == 80 && b.satiety() == 80,
+                "not fed: " + a.satiety() + " / " + b.satiety() + " " + a.body().describe() + b.body().describe()))
+                .thenIdle(50).thenExecute(() -> {
+                    h.assertTrue(a.stance() == Doing.Stance.SIT && b.stance() == Doing.Stance.SIT && a.distanceTo(b) > 1, "not seated apart");
+                    h.assertTrue(bread(a) == 1 && bread(b) == 1, "not one meal each");
+                    Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+                    h.assertTrue(Squads.orders(p).engagement() == Engagement.HOLD_FIRE, "changed engagement");
+                }).thenWaitUntil(() -> h.assertTrue(!a.relaxed() && job(a).kind() == Job.Kind.FORMATION, "did not resume"))
+                .thenExecute(() -> end(h, p, a, b)).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_food", timeoutTicks = 400)
+    public static void giveOneAndFollowTheOwnersExample(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 2));
+        Squads.wheel(p, at(c), WheelEntry.OFFER_FOOD);
+        h.assertTrue(bread(c) == 1 && p.getMainHandItem().getCount() == 1, "bad hand-off");
+        Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+        h.startSequence().thenIdle(35).thenExecute(() -> {
+            p.getFoodData().setFoodLevel(10);
+            p.startUsingItem(InteractionHand.MAIN_HAND);
+        }).thenExecuteFor(38, () -> {
+            // This embedded player receives no movement packets to advance vanilla item use.
+            if (p.isUsingItem()) p.doTick();
+        }).thenExecute(() -> h.assertTrue(p.getMainHandItem().isEmpty(), "player has not finished eating"))
+                .thenWaitUntil(() -> h.assertTrue(c.satiety() > 55, "did not join his meal " + c.body().describe()))
+                .thenExecute(() -> {
+                    h.assertTrue(p.getMainHandItem().isEmpty() && bread(c) == 0, "food count");
+                    end(h, p, c);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_threat", timeoutTicks = 300)
+    public static void dangerInterruptsBeforeTheLastBite(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        Carried.put(c, new ItemStack(Items.BREAD));
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.MEAL))
+                .thenWaitUntil(() -> h.assertTrue(!c.meal().isEmpty(), "not eating " + c.body().describe()))
+                .thenExecute(() -> {
+                    h.assertTrue(bread(c) == 1, "debited before finishing");
+                    var threat = CombatGameTests.standing(h, 20.5, 14.5);
+                    dev.apoc.companion.brain.SquadBrains.noticed(c, threat);
+                }).thenWaitUntil(() -> h.assertTrue(c.meal().isEmpty() && !c.relaxed(), "not responding to danger"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.satiety() == 55 && bread(c) == 1, "interruption spent food");
+                    end(h, p, c);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_single", timeoutTicks = 350)
+    public static void selectedGuestAloneGetsDinnerAndFullnessSurvivesSave(GameTestHelper h) {
+        var p = owner(h);
+        var a = hire(h, p, 18);
+        var b = hire(h, p, 22);
+        Carried.put(a, new ItemStack(Items.BREAD));
+        Carried.put(b, new ItemStack(Items.BREAD));
+        h.startSequence().thenIdle(25).thenExecute(() -> {
+            Squads.ping(p, at(a));
+            Squads.wheel(p, ground(h, 20, 10), WheelEntry.MEAL);
+            var table = Squads.orders(p).downtime();
+            h.assertTrue(table.place(p, a.getUUID(), now(h)) != null && table.place(p, b.getUUID(), now(h)) == null, "wrong invitees");
+        }).thenWaitUntil(() -> h.assertTrue(a.satiety() == 80, "selected follower not fed"))
+                .thenExecute(() -> {
+                    h.assertTrue(b.satiety() == 55 && bread(b) == 1, "unselected companion spent food");
+                    var saved = new net.minecraft.nbt.CompoundTag();
+                    a.addAdditionalSaveData(saved);
+                    var copy = ApocCompanion.COMPANION.get().create(h.getLevel());
+                    copy.readAdditionalSaveData(saved);
+                    h.assertTrue(copy.satiety() == 80 && copy.meals().clock() == a.meals().clock() && copy.meal().isEmpty(), "save");
+                    end(h, p, a, b);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_full", timeoutTicks = 280)
+    public static void aFullGuestSitsWithoutSpendingFood(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        c.setSatiety(100);
+        Carried.put(c, new ItemStack(Items.BREAD));
+        h.startSequence().thenIdle(20).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.MEAL))
+                .thenWaitUntil(() -> h.assertTrue(c.stance() == Doing.Stance.SIT, "did not take a seat"))
+                .thenIdle(75).thenExecute(() -> {
+                    h.assertTrue(c.meal().isEmpty() && c.satiety() == 100 && bread(c) == 1, "spent food when full");
+                    end(h, p, c);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_removed", timeoutTicks = 350)
+    public static void takingFoodAwayMidBiteDoesNotCreateFoodOrSpendTheReplacement(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        c.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD));
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.MEAL))
+                .thenWaitUntil(() -> h.assertTrue(c.meal().is(Items.BREAD), "not eating"))
+                .thenExecute(() -> c.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.DIAMOND)))
+                .thenIdle(60).thenExecute(() -> {
+                    h.assertTrue(c.satiety() == 55 && c.getOffhandItem().is(Items.DIAMOND) && bread(c) == 0 && c.meal().isEmpty(),
+                            "spent the wrong item or awarded free food");
+                    end(h, p, c);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "downtime_supply", timeoutTicks = 600)
+    public static void aHungryFollowerUsesHerOwnPodShare(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        c.setSatiety(24);
+        Entity pod = TestSupplyPod.put(h, 20.5, 18.5, List.of(p, c), new ItemStack(Items.BREAD, 2));
+        h.startSequence().thenIdle(20).thenExecute(() -> {
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            var plan = dev.apoc.companion.squad.Resupply.divide(p, TestSupplyPod.offers(List.of(p, c), new ItemStack(Items.BREAD, 2)));
+            h.assertTrue(plan.stream().anyMatch(v -> v.recipient().equals(p.getUUID()) && v.amount() == 1), "nothing left for player");
+            Squads.ping(p, at(pod));
+            h.assertTrue(TestSupplyPod.due(pod, c) == 1, "expected one personal portion");
+        }).thenWaitUntil(() -> h.assertTrue(c.satiety() > 24, "did not eat pod ration " + c.body().describe()))
+                .thenExecute(() -> {
+                    h.assertTrue(bread(c) == 0 && TestSupplyPod.due(pod, c) == 0, "used another portion");
+                    end(h, p, c, pod);
+                }).thenSucceed();
+    }
+}

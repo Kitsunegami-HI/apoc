@@ -1,6 +1,7 @@
 package dev.apoc.companion.client.squad;
 
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.squad.Sightings;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -30,7 +31,7 @@ public final class SquadHud {
     /** How long the line shows after a change with no companion about (milliseconds); how often they are looked for (ticks). */
     private static final long SHOW_MS = 5000;
     private static final int LOOK_EVERY = 20;
-    private static boolean companionsAbout;
+    private static boolean companionsAbout, atEase;
     /** Where the lines were drawn last frame (left, top, right, bottom in GUI pixels), or null for nowhere. */
     private static @Nullable int[] area;
 
@@ -61,10 +62,14 @@ public final class SquadHud {
         }
         if (mc.level.getGameTime() % LOOK_EVERY != 0) return;
         boolean about = false;
+        atEase = false;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (Sightings.mine(mc.player, e)) {
                 about = true;
-                break;
+                if (e instanceof CompanionEntity her && her.relaxed()) {
+                    atEase = true;
+                    break;
+                }
             }
         }
         companionsAbout = about;
@@ -87,11 +92,24 @@ public final class SquadHud {
             Draw.text(g, font, rule, x + 9, y, Draw.fade(Palette.TEXT, alpha));
             right = Math.max(right, x + 9 + font.width(rule));
             y += 11;
+            if (SquadClient.downtime()) {
+                Component state = Component.translatable(atEase ? "apoc_companion.downtime.hud" : "apoc_companion.downtime.pending");
+                Draw.text(g, font, state, x + 9, y, Draw.fade(Palette.SELECTED, alpha));
+                right = Math.max(right, x + 9 + font.width(state));
+                y += 11;
+            }
             if (SquadClient.selected() >= 0 && SquadClient.selectedName() != null) {
                 Component selected = Component.translatable("apoc_companion.squad.hud.selected", SquadClient.selectedName());
                 Draw.text(g, font, selected, x + 9, y, Draw.fade(Palette.SELECTED, alpha));
                 right = Math.max(right, x + 9 + font.width(selected));
                 y += 11;
+                if (mc.level != null && mc.level.getEntity(SquadClient.selected()) instanceof CompanionEntity her) {
+                    Component food = Component.translatable(her.meal().isEmpty() ? "apoc_companion.downtime.satiety" : "apoc_companion.downtime.eating",
+                            her.satiety());
+                    Draw.text(g, font, food, x + 9, y, Draw.fade(her.satiety() <= 40 ? 0xffffbb65 : Palette.TEXT, alpha));
+                    right = Math.max(right, x + 9 + font.width(food));
+                    y += 11;
+                }
             }
             y += 3;
         }

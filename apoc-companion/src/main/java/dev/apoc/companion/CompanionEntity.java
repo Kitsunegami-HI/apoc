@@ -104,6 +104,23 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     /** Her face ({@link dev.apoc.companion.face.Face}, chosen by her {@link #mood}), and whether she is saying a line. */
     public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SATIETY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> MEAL = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> RELAXED = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private final dev.apoc.companion.body.Meals meals = new dev.apoc.companion.body.Meals(this);
+
+    public int satiety() { return entityData.get(SATIETY); }
+    public void setSatiety(int amount) { entityData.set(SATIETY, Math.clamp(amount, 0, 100)); }
+    public dev.apoc.companion.body.Meals meals() { return meals; }
+    public ItemStack meal() { return entityData.get(MEAL); }
+    public void showMeal(ItemStack prop) { entityData.set(MEAL, prop); }
+    public boolean relaxed() { return entityData.get(RELAXED); }
+    public void setRelaxed(boolean value) { entityData.set(RELAXED, value); }
+
+    public void enjoyedMeal() {
+        mood.cue(dev.apoc.companion.face.Face.CONTENT, 65, level().getGameTime());
+    }
+
     private static final EntityDataAccessor<Boolean> TALKING = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
@@ -213,6 +230,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(HITS, 0);
         builder.define(FACE, 0);
         builder.define(TALKING, false);
+        builder.define(SATIETY, 70);
+        builder.define(MEAL, ItemStack.EMPTY);
+        builder.define(RELAXED, false);
     }
 
     @Override
@@ -850,6 +870,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         }
         super.tick();
         if (!level().isClientSide()) {
+            meals.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);
@@ -987,6 +1008,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("outfit", outfit().serialName());
+        tag.putInt("satiety", satiety());
+        tag.putInt("satietyTicks", meals.clock());
         tag.putBoolean("shop", keepsShop());
         if (shop != null) tag.putLong("shop_at", shop.asLong());
         if (openShopHere) tag.putBoolean("open_shop", true);
@@ -1004,6 +1027,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setOutfit(Outfit.byName(tag.getString("outfit")));
+        setSatiety(tag.contains("satiety") ? tag.getInt("satiety") : 70);
+        meals.restore(tag.getInt("satietyTicks"));
         setKeepsShop(tag.getBoolean("shop"));
         if (tag.contains("shop_at")) {
             shop = net.minecraft.core.BlockPos.of(tag.getLong("shop_at"));

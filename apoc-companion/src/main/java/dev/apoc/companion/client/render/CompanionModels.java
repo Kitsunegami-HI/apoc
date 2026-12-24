@@ -67,12 +67,23 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     @Override
     protected Map<ResourceLocation, Loaded> prepare(ResourceManager resources, ProfilerFiller profiler) {
         Map<ResourceLocation, Loaded> out = new HashMap<>();
+        Map<String, Clip> common = Map.of();
+        ResourceLocation dining = ApocCompanion.id("animations/common/meal.animation.json");
+        try {
+            if (resources.getResource(dining).isPresent()) common = Clip.read(read(resources, dining));
+        } catch (Exception e) {
+            LOGGER.warn("Ignoring invalid dining animation {}", dining, e);
+        }
         for (ResourceLocation file : resources.listResources("geo", CompanionModels::companionGeometry).keySet()) {
             String name = file.getPath().substring("geo/".length(), file.getPath().length() - ".geo.json".length());
             ResourceLocation model = file.withPath(name), animations = Outfit.animations(model);
             try {
                 Rig rig = new Rig(GeoJson.bake(read(resources, file)));
                 Map<String, Clip> clips = resources.getResource(animations).isPresent() ? Clip.read(read(resources, animations)) : Map.of();
+                // Per-outfit clips win over the shared gesture.
+                Map<String, Clip> merged = new HashMap<>(common);
+                merged.putAll(clips);
+                clips = Map.copyOf(merged);
                 WetProfile wet = wet(resources, model, rig);
                 out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig), motion(resources, model, rig),
                         wet, wet == null ? null : shore(resources, model, rig, clips, wet)));

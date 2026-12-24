@@ -56,6 +56,7 @@ public final class Mood {
             Map.entry(Lines.FIGHT_OVER, faces(Face.HAPPY)), Map.entry(Lines.REVIVED_THANKS, faces(Face.HAPPY)), Map.entry(Lines.RECRUITED, faces(Face.HAPPY)),
             Map.entry(Lines.HURT, faces(Face.PAIN)), Map.entry(Lines.DOWNED, faces(Face.PAIN)),
             Map.entry(Lines.OUTFIT_SHOP, faces(Face.FLUSTERED)), Map.entry(Lines.OUTFIT_FIELD, faces(Face.FLUSTERED)),
+            Map.entry(Lines.AT_EASE, faces(Face.CONTENT)), Map.entry(Lines.AFTER_MEAL, faces(Face.HAPPY, Face.CONTENT)),
             Map.entry(Lines.REST_CHAT, faces(Face.CONTENT)), Map.entry(Lines.CANT_REACH, faces(Face.PUZZLED)),
             Map.entry(Lines.BREACH_COUNTDOWN, faces(Face.FOCUS)), Map.entry(Lines.BREACH_GO, faces(Face.FOCUS)));
     /** The face of each action of hers that has one (her clips of the spec's action layer). */

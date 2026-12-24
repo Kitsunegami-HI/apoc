@@ -52,6 +52,8 @@ public final class Wheel {
         switch (kind) {
             case GROUND -> {
                 s[MAIN] = WheelEntry.MOVE_THERE;
+                s[THIRD] = WheelEntry.MEAL;
+                s[FIFTH] = WheelEntry.DOWNTIME;
                 if (wall) s[SECOND] = ordered ? WheelEntry.GO : WheelEntry.WALL_CHARGE;
             }
             case SUPPLY -> s[MAIN] = WheelEntry.RESUPPLY;
@@ -72,8 +74,14 @@ public final class Wheel {
                 s[MAIN] = WheelEntry.SELECT;
                 s[SECOND] = WheelEntry.HER_FOLLOW;
                 s[THIRD] = WheelEntry.HER_HOLD;
+                s[FOURTH] = WheelEntry.OFFER_FOOD;
+                s[FIFTH] = WheelEntry.DOWNTIME;
             }
-            case FRIEND, ITEM, NOTHING -> {}
+            case NOTHING -> {
+                s[MAIN] = WheelEntry.DOWNTIME;
+                s[THIRD] = WheelEntry.MEAL;
+            }
+            case FRIEND, ITEM -> {}
         }
         return s;
     }
