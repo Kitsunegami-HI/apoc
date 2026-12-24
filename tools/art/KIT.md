@@ -389,7 +389,7 @@ def crash_barrier(k):
   | `SIGNAL` | `kind` | `car` `walk` | `car` |
   | `VARIANT2` | `variant` | 0–1 | 按位置挑 |
 
-  只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING`），取值看图册或 `Look.java`。
+  只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
 
 - **样子由谁挑**：随便哪个都行的一格小东西，用随机模型（`retail.looks`、`odd`）。占多格的、建筑里要写死的、一眼会被认出是“同一件”的（车、电线杆广告、门牌），用 `Look` 做成状态：结构里可以写死。
 
@@ -418,7 +418,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 43 种、占多格的 18 种、能搜的 2 种。策划案“设施”一章里“占多格的（……60 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 46 种、占多格的 19 种、能搜的 2 种。策划案“设施”一章里“占多格的（……60 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -475,6 +475,8 @@ def crash_barrier(k):
 | `mall_wayfinding_sign[symbol=…]`、`mall_neon_sign` | `anchor_blue` 家具，`anchor_red` 食品，`anchor_green` 工具，`electronics` 家電，`food` グルメ，`parking` 駐車場；カフェ |
 | `choishi[says=…]` | 丁石，离神社还有多远：`three` 三丁，`two` 二丁，`one` 一丁，越往上越小 |
 | `offering_box` | 奉納（从右往左）：只放神前 |
+| `gravestone` | 先祖代々，不写谁家。只有 `kind=washed` 那块看得清，一处只放一块；别的磨得只剩几笔 |
+| `folding_chair[mark=hall]` | 公民館，喷在椅背后面：村里公民馆的，成套地放。`mark=grown` 是同一套里被灌木顶起来的 |
 | `ema_rack` | 绘马。愿望淋没了，看得清的只有朝上的箭头，几块画着马或南瓜 |
 | 只有图形，没有字 | `military_sign[symbol=…]`：`hazard` 惊叹号（带弹孔），`restricted` 禁止入内，`shield` 盾徽，`radiation` 辐射。`hospital_wayfinding_sign`：`clinic` 心电 →，`pharmacy` 药 ←，`biolab` 烧瓶 →，`biohazard`。`port_wayfinding_sign`：`anchor` 锚 →，`crane` 吊机 →，`pier` 船 →，`customs` 验行李 ←，`cargo` 货箱 ←，`hazard`。`exit_sign`：逃生小人 ←。箭头是看的人的左右，画死的，按要指的方向挑 |
 | `wall_number[number=1…9]`、`stencil_decal[kind=…]` | 楼号；喷漆：0 直箭头，1 右转箭头，2–5 数字 1–4，6 斜线区，7 车位的角，8 行人，9 三角里一道闪电（有电） |
@@ -488,7 +490,7 @@ def crash_barrier(k):
 - **招牌**：`shop_sign_cleaning shop_sign_izakaya gantry_sign_green gantry_sign_blue`。
 - **按坐标隔几格才有**：`street_bench trash_cage overhead_wires jersey_barrier gabion_barrier`；`wire_mesh_fence` 是随机的。
 - **地**：`road_cracked road_gravel_shoulder road_curb`、`sidewalk_paver`（连楼梯、半砖）的缝里。
-- **山里的**：`rough_rock dry_stone_wall shrine_stone slip_earth` 的上沿或墙脚，`flagstone_path choishi stone_lantern_fallen`，`torii[make=red]` 上的藤，`jizo[figure=river_stone]`；`burnt_drum` 两种里的一种。`left_behind`、`offering_set` 旁边都有一两片落叶。
+- **山里的**：`rough_rock dry_stone_wall shrine_stone slip_earth` 的上沿或墙脚，`flagstone_path choishi stone_lantern_fallen`，`torii[make=red]` 上的藤，`jizo[figure=river_stone]`；`burnt_drum` 两种里的一种。`left_behind`、`offering_set` 旁边都有一两片落叶。`gravestone`、`grave_post`、`spider_lily` 脚下有草；`folding_chair[mark=grown]` 是一丛灌木。
 
 苔更多，这里不列：墙顶、墙脚、瓦、檐口、雨棚、断板上都有，图册里看得见。
 
