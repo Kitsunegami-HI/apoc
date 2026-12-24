@@ -1,7 +1,6 @@
 package dev.apoc.land.place;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -14,7 +13,12 @@ public final class Rims {
     /** One outermost column of a building, the side it is on, and the height one walks at there. */
     record Column(int x, int z, int y, int part, Direction side) {}
 
-    private record Part(BoundingBox box, List<Direction> walls) {}
+    private record Part(BoundingBox box, List<Direction> walls) {
+        /** Whether a wall stands there: at a corner it is the edge of the side round it too. */
+        boolean walled(int x, int z) {
+            return in(box, x, z) && walls.stream().anyMatch(side -> !in(box, x + side.getStepX(), z + side.getStepZ()));
+        }
+    }
 
     private final List<Part> parts = new ArrayList<>();
     private final List<Column> columns = new ArrayList<>();
@@ -64,13 +68,7 @@ public final class Rims {
      * wall. Where two edges ask for what excludes each other it is the mean.
      */
     public int[] range(int x, int z, int bank) {
-        int[] asked = asked(x, z, bank);
-        return asked == null ? null : Arrays.copyOf(asked, 2);
-    }
-
-    /** That, and how far off the nearest edge is that has a say there. */
-    private int[] asked(int x, int z, int bank) {
-        int low = Integer.MIN_VALUE, high = Integer.MAX_VALUE, nearest = bank;
+        int low = Integer.MIN_VALUE, high = Integer.MAX_VALUE;
         for (int p = 0; p < parts.size(); p++) {
             BoundingBox box = parts.get(p).box;
             int dx = x < box.minX() ? x - box.minX() : Math.max(0, x - box.maxX()), dz = z < box.minZ() ? z - box.minZ() : Math.max(0, z - box.maxZ());
@@ -81,20 +79,25 @@ public final class Rims {
                 if (c.part != p) continue;
                 int away = (int) Math.sqrt((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z));
                 if (away > bank) continue;
-                nearest = Math.min(nearest, away);
                 low = Math.max(low, c.y - away);
                 high = Math.min(high, c.y + away);
             }
         }
         if (low == Integer.MIN_VALUE) return null;
         if (low > high) low = high = Math.floorDiv(low + high, 2);
-        return new int[] {low, high, nearest};
+        return new int[] {low, high};
     }
 
-    /** How high dry land outside that was {@code top} high is once it is made to meet the edges. */
+    /** How high dry land that was {@code top} high is once all is built: at the edge of a building as that is, outside as it is made to meet it ({@link Shaping}). {@link Integer#MIN_VALUE} in a building where nothing says it. */
     public int shaped(int x, int z, int bank, int top) {
-        int[] asked = asked(x, z, bank);
-        return asked == null ? top : met(top, asked[0], asked[1], asked[2], bank);
+        if (holds(x, z)) return parts.stream().anyMatch(p -> p.walled(x, z)) ? Integer.MIN_VALUE : columns.stream().filter(c -> c.x == x && c.z == z).mapToInt(Column::y).findFirst().orElse(Integer.MIN_VALUE);
+        int[] range = range(x, z, bank);
+        return range == null ? top : met(top, range[0], range[1], away(x, z), bank);
+    }
+
+    /** How far off the nearest edge is. */
+    private int away(int x, int z) {
+        return columns.stream().mapToInt(c -> (int) Math.sqrt((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z))).min().orElseThrow();
     }
 
     /**
