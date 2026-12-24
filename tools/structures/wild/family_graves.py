@@ -70,7 +70,8 @@ def ground(b: Wild) -> None:
         if within(x, z):
             if x == GAP and z > 8:
                 return "flagstone_path"
-            return "moss_ground" if waves(b.dice ^ 3, x, z, 3) > .42 else "road_gravel_shoulder"
+            # Before the stones it was gravelled, and there the land grows nothing of its own that would stand in front of them
+            return "moss_ground" if z <= 8 or x > 12 and waves(b.dice ^ 3, x, z, 3) > .42 else "road_gravel_shoulder"
         if x == GAP and z > SOUTH:
             return "town_soil"
         return "moss_ground" if y and waves(b.dice ^ 9, x, z, 3) > .62 else TOP
@@ -161,9 +162,9 @@ def growth(b: Wild, n: int) -> None:
                 if luck < .3:
                     b.strew("leaf_litter" if luck < .2 else "moss_carpet_patch", x, z, 3)
             elif within(x, z) or z in (SOUTH, SOUTH + 1, SOUTH + 2) and abs(x - GAP) < 5:       # what is low: over it one sees the stones
-                if luck < .5:
-                    b.strew("leaf_litter" if luck < .3 else "moss_carpet_patch", x, z, 3)
-                elif luck < .62 and (z < 8 or z >= SOUTH):              # not before the stones and the posts
+                if luck < .58:
+                    b.strew("leaf_litter" if luck < .24 else "moss_carpet_patch", x, z, 3)
+                elif luck < .66 and (z < 8 or z > SOUTH):               # not before the stones and the posts
                     b.strew("weeds", x, z, 3, variant=0)
                 elif luck < .72 and z < 8:
                     b.strew("fern", x, z, 3, variant=int(4 * b.roll(x, z, 3)))
