@@ -72,7 +72,7 @@ def flakes(colour, alpha, size, count, radius, fall, **more): return {"shape": "
 
 MOTES = flakes("#cdd3c4", .4, [.012, .03], 160, 12, .02, flutter=.6, roofed=False)
 # Magic in the air: few, to be noticed and not counted.
-SPARKS = flakes("#6fb5a8", .9, [.02, .045], 26, 20, -.03, blend="add", flutter=1, roofed=False, pulse=.9)
+SPARKS = flakes("#86d8c8", 1, [.04, .085], 60, 20, -.03, blend="add", flutter=1, roofed=False, pulse=.9)
 ASHES = {"saturation": .8, "wash": "#c9c096", "wash_amount": .06}
 AIR = {
     "wild_grass": haze("#c0c8c3", 512, 60, .9, particles=[flakes("#d8d4c0", .8, [.03, .06], 80, 14, .06, wind=1, flutter=.7)],
@@ -89,7 +89,7 @@ AIR["cedar_grove"] = AIR["cedar_hills"] | haze("#93a89c", 240, 50, .93, grade={"
 AIR["seep_fen"] = AIR["cracked_flats"] | {"particles": [SPARKS], "mist": mist("#c4d6cf", .07, .6, 30, .5, 1)}
 # And the air of single places (4.4.3 of the wild's specification), over a look's and as whole as it.
 AIR["shrine"] = AIR["cedar_grove"] | {"mist": AIR["cedar_grove"]["mist"] | {"density": .06}}
-AIR["yard"] = haze("#7b7a90", 210, 70, .9, grade={"saturation": .9, "wash": "#7276a2", "wash_amount": .08}, particles=[flakes("#a9d4e6", .9, [.02, .05], 30, 16, -.3, blend="add", flutter=.8)],
+AIR["yard"] = haze("#7b7a90", 210, 70, .9, grade={"saturation": .9, "wash": "#7276a2", "wash_amount": .08}, particles=[flakes("#a9d4e6", 1, [.03, .07], 40, 16, -.3, blend="add", flutter=.8)],
                    flash={"per_minute": 1, "brightness": .25, "color": "#cfc8ff"}, clouds=clouds("#464a60", "#a7a2b4", .62, .95), mist=mist("#a9a3ba", .1, .7, 44, .45, 1))
 AIR["lake"] = haze("#b6c0c1", 260, 60, .93, clouds=clouds("#89959c", "#ccd5d8", .55), mist=mist("#dbe4e2", .1, .9, 48, .5, 1, pool="always"), hush=.8)
 

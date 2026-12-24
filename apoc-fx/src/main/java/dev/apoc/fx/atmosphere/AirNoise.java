@@ -3,7 +3,7 @@ package dev.apoc.fx.atmosphere;
 /**
  * The one texture the clouds and the mist are drawn with, made here and not loaded: {@link #SIZE} by {@link #SIZE}, four
  * values a texel, and it repeats without a seam. In each channel every value from 0 to 1 is as frequent as any other, so
- * what is over {@code 1 - cover} is just {@code cover} of the whole.
+ * what is over {@code 1 - cover} of one channel is just {@code cover} of the whole.
  * <ol>
  *     <li>red: masses of cloud, {@link #MASSES} across, rounded and drawn out of shape;</li>
  *     <li>green: finer billows, {@link #BILLOWS} across, to break up their edges;</li>

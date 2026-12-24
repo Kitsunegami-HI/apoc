@@ -25,13 +25,13 @@
     },
     {
       "shape": "flake",
-      "color": "#6fb5a8",
-      "alpha": 0.9,
+      "color": "#86d8c8",
+      "alpha": 1,
       "size": [
-        0.02,
-        0.045
+        0.04,
+        0.085
       ],
-      "count": 26,
+      "count": 60,
       "radius": 20,
       "fall": -0.03,
       "blend": "add",

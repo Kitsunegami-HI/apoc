@@ -114,7 +114,7 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
      *
      * @param dark   the undersides
      * @param light  the gaps, and what is thin
-     * @param cover  share of the sky under the dark masses
+     * @param cover  about what share of the sky is under the dark masses
      * @param amount how much of them shows
      * @param drift  blocks a second, {@link dev.apoc.fx.client.atmosphere.AtmosphereClient#CLOUD_HEIGHT} up, the way the wind blows
      */
@@ -151,7 +151,7 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
      * @param density per block, at the ground, in the middle of a patch
      * @param height  blocks over the ground at which it has halved
      * @param patch   blocks from one patch to the next
-     * @param cover   share of the ground under it
+     * @param cover   about what share of the ground is under it
      * @param drift   blocks a second, the way the wind blows
      * @param far     blocks from the camera at which it is gone (a pool is seen further)
      * @param day     share of the density by day
