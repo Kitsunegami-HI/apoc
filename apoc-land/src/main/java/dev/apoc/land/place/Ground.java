@@ -5,8 +5,17 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** The land as the noise of its world has it, before a chunk of it is made: before caves are cut, and with nothing on it. Heights are of the highest block there. For the thread that asked for it, which keeps what it was told. */
-public interface Ground {
+/**
+ * The land as the noise of its world has it, before a chunk of it is made: before caves and ravines are cut, and with nothing on
+ * it. Heights are of the highest block there.
+ *
+ * <p>Nor does it know the puddles of swamps and mangrove swamps, which is all of {@code cracked_flats}: where the land is as high
+ * as the sea the game's rules for the surface make its topmost block water, in half of the columns; in mangroves that of land
+ * up to two blocks lower too. So such land is wetter than {@link #wet} says, and its floor a block lower than {@link #floor}.
+ *
+ * <p>For one thread. It is closed once nothing is asked any more: another may use then what it knows.
+ */
+public interface Ground extends AutoCloseable {
     /** The highest block of the ground, be it under water. */
     int floor(int x, int z);
 
@@ -26,18 +35,27 @@ public interface Ground {
     /** The highest block of the sea. */
     int sea();
 
+    @Override
+    default void close() {}
+
     /** That of a world. */
     static Ground of(Source source) {
-        Heights heights = source.known();
         return new Ground() {
+            private Heights heights;
+
+            /** Lent with the first question: before that others ask a good deal. */
+            private Heights heights() {
+                return heights != null ? heights : (heights = source.lend());
+            }
+
             @Override
             public int floor(int x, int z) {
-                return (heights != null ? heights.floor(x, z) : source.generator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, source.heights(), source.noise())) - 1;
+                return (heights() != null ? heights.floor(x, z) : source.generator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, source.heights(), source.noise())) - 1;
             }
 
             @Override
             public int surface(int x, int z) {
-                return (heights != null ? heights.surface(x, z) : source.generator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, source.heights(), source.noise())) - 1;
+                return (heights() != null ? heights.surface(x, z) : source.generator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, source.heights(), source.noise())) - 1;
             }
 
             @Override
@@ -47,12 +65,18 @@ public interface Ground {
 
             @Override
             public int about(int x, int z) {
-                return heights != null ? Heights.about(source.noise().router(), x, z) - 1 : floor(x, z);
+                return heights() != null ? Heights.about(source.noise().router(), x, z) - 1 : floor(x, z);
             }
 
             @Override
             public int sea() {
                 return source.generator().getSeaLevel() - 1;
+            }
+
+            @Override
+            public void close() {
+                source.back(heights);
+                heights = null;
             }
         };
     }

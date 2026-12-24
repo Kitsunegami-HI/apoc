@@ -20,9 +20,9 @@ final class Quick extends NoiseBasedChunkGenerator {
         this.heights = heights;
     }
 
-    /** The generator of {@code source} so, if it is one of noise; else itself. */
-    static ChunkGenerator of(Source source) {
-        return source.generator() instanceof NoiseBasedChunkGenerator noise ? new Quick(noise, source.known()) : source.generator();
+    /** The generator of {@code source} with what that lent; itself if it lent nothing. */
+    static ChunkGenerator of(Source source, Heights lent) {
+        return lent != null ? new Quick((NoiseBasedChunkGenerator) source.generator(), lent) : source.generator();
     }
 
     @Override

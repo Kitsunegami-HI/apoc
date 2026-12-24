@@ -1,5 +1,7 @@
 package dev.apoc.land.place;
 
+import java.util.Deque;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
@@ -14,12 +16,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 /**
  * What the plan of a level is worked out of: what the game gives a structure that looks for its place. None of it changes, and
- * any thread may use it; each keeps the heights it has asked for to itself.
+ * any thread may use it.
+ *
+ * @param idle what is known of the heights and nobody asks just now, that used last in front
  */
-public record Source(RegistryAccess access, ChunkGenerator generator, RandomState noise, StructureTemplateManager templates, long seed, LevelHeightAccessor heights, ThreadLocal<Heights> asked) {
+public record Source(RegistryAccess access, ChunkGenerator generator, RandomState noise, StructureTemplateManager templates, long seed, LevelHeightAccessor heights, Deque<Heights> idle) {
     private Source(RegistryAccess access, ChunkGenerator generator, RandomState noise, StructureTemplateManager templates, long seed, LevelHeightAccessor heights) {
-        this(access, generator, noise, templates, seed, LevelHeightAccessor.create(heights.getMinBuildHeight(), heights.getHeight()),
-                ThreadLocal.withInitial(() -> generator instanceof NoiseBasedChunkGenerator of ? new Heights(noise, of) : null));
+        this(access, generator, noise, templates, seed, LevelHeightAccessor.create(heights.getMinBuildHeight(), heights.getHeight()), new ConcurrentLinkedDeque<>());
     }
 
     public static Source of(ServerLevel level) {
@@ -30,11 +33,21 @@ public record Source(RegistryAccess access, ChunkGenerator generator, RandomStat
         return new Source(c.registryAccess(), c.chunkGenerator(), c.randomState(), c.structureTemplateManager(), c.seed(), c.heightAccessor());
     }
 
-    /** What this thread knows of the heights of a world of noise; null for another. */
-    Heights known() {
-        Heights known = asked.get();
-        if (known != null) known.clear();
-        return known;
+    /**
+     * What tells the heights of a world of noise, for the one who takes it alone until he gives it {@link #back}; null for
+     * another world. So there are only as many as ask at once: the game makes its chunks on any of its threads in turn, and one
+     * for each of these would keep hundreds of megabytes.
+     */
+    Heights lend() {
+        if (!(generator instanceof NoiseBasedChunkGenerator of)) return null;
+        Heights its = idle.pollFirst();
+        return its != null ? its : new Heights(noise, of);
+    }
+
+    void back(Heights its) {
+        if (its == null) return;
+        its.clear();
+        idle.addFirst(its);
     }
 
     /** What the biome is there, as from the sky: no cave is so high up. */
