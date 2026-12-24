@@ -11,6 +11,7 @@
 | `palette.py` | 全部色阶：感染体肤色、术式核与裂纹、血 → 灰、魔导城市（凝灰岩、铜、铜绿、紫水晶、方解石、铁、木）、旧职业服装、发色；HUD 的三套状态色 |
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
+| `crow.py` | apoc-mobs 的乌鸦：`CrowModel` 的贴图（每单位两像素），同一张上还有鸦群远看用的 `CrowFar`；颜色是压暗的蓝灰，亮处只在背、头顶、嘴脊和翅膀的羽边 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |

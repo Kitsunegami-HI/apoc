@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:utility_pole_base",
+  "spots": [
+    {"feet": [[[8, 16, 8]]]}
+  ]
+}

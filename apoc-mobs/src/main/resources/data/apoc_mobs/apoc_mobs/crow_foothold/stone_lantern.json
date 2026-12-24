@@ -1,0 +1,9 @@
+{
+  "block": "apoc_facility:stone_lantern",
+  "spots": [
+    {"when": {"condition": "whole", "part": "0"}, "along": "z", "feet": [[[11.5, 16.09, 10]]]},
+    {"when": {"condition": "whole", "part": "1"}, "along": "x", "feet": [[[7, 15.69, 7.5]]]},
+    {"when": {"condition": "broken", "part": "0"}, "along": "z", "feet": [[[4.5, 16.13, 6.5]]]},
+    {"when": {"condition": "broken", "part": "1"}, "feet": [[[9.5, 12.34, 8]]]}
+  ]
+}

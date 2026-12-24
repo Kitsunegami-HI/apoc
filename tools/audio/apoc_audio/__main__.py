@@ -6,6 +6,7 @@
     uv run --project tools/audio apoc-audio geiger      # the Geiger counter's clicks (geiger.py) -> apoc-medical's sounds/geiger
     uv run --project tools/audio apoc-audio loudspeaker # what a town's loudspeakers say (loudspeaker.py) -> apoc-facility's sounds/loudspeaker
     uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
+    uv run --project tools/audio apoc-audio crow        # a crow and a flock of them (crow.py) -> apoc-mobs' sounds/crow
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -32,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import geiger, land, loudspeaker, safehouse, supply
+from . import crow, geiger, land, loudspeaker, safehouse, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -74,9 +75,14 @@ def main() -> None:
     sub.add_parser("geiger", help="make the Geiger counter's clicks in apoc-medical")
     sub.add_parser("land", help="make the wind over each land and the small sounds in it in apoc-land")
     sub.add_parser("loudspeaker", help="make what a town's loudspeakers say, and its table, in apoc-facility")
+    sub.add_parser("crow", help="make the crow's calls, its wings and the far flock in apoc-mobs")
     args = parser.parse_args()
     if args.command == "loudspeaker":
         for path in loudspeaker.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, loudspeaker.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "crow":
+        for path in crow.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, crow.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "land":

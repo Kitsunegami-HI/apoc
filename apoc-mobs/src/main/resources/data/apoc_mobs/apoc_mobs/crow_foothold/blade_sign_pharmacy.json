@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:blade_sign_pharmacy",
+  "spots": [
+    {"when": {"part": "0"}, "feet": [[[7, 23.2, 4]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[8, 16, 7]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[8, 15.6, 10.5]]]}
+  ]
+}

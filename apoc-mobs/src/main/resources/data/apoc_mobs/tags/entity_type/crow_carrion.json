@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "apoc_raid:corpse",
+      "required": false
+    },
+    {
+      "id": "apoc_raid:mob_corpse",
+      "required": false
+    }
+  ]
+}

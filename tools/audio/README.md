@@ -58,3 +58,13 @@ uv run --project tools/audio apoc-audio loudspeaker
 `loudspeaker.py`，做法同上：五点的曲子（`tune`）、听不懂的广播（`announcement`）、只有机器（`machine`）、起不来的警报（`siren`）。全部走同一条路：快坏的磁带（跑调、断音）、功放（咔嗒、50 赫兹的嗡嗡声、沙沙声、过载）、喇叭（350 到 3500 赫兹，两处硬的共鸣）、街上的回声。每一条写两个一样长的文件：杆下听到的，和几条街外听到的（`_far`），游戏按距离混。
 
 写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/loudspeaker/`，同时写 `sounds.json` 里 `loudspeaker.` 开头的那一段（一直放在文件最后），和 `data/apoc_facility/apoc_facility/broadcast/<种类>.json` 的 `takes`（每一条多少 tick）；那里面的 `daily`、`weight` 是手写的，重跑不动。全部重做约一分钟。
+
+## 乌鸦的声音
+
+```
+uv run --project tools/audio apoc-audio crow
+```
+
+`crow.py`，做法同上，写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/crow/`。先做鸣管的一串脉冲（谐波丰富），再过喉咙和嘴（几个共振带，嘴张得越开越高），沙哑是脉冲不匀、隔一下弱一下，加上漏气的噪声。六只大嘴乌鸦（清亮的“嘎——”）和两只小嘴乌鸦（沙哑）各有各的嗓子；最响的频率和上限按论文量到的数定，出处写在文件开头。
+
+单声 `caw`、三到五声一串 `series`、喉中的咯咯声 `rattle`、惊飞时又急又哑的 `alarm`、起飞拍翅 `wings`、啄东西 `peck`，和远处一大群 `flock`：十几二十只，隔着一两百米，空气吃掉高音，山坡和墙送回回声。`flock` 每个 7.5 到 12 秒，头尾淡入淡出，隔几秒叠着放就听不出循环。

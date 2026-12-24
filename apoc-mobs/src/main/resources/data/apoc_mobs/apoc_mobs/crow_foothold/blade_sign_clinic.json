@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:blade_sign_clinic",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[5.5, 16.3, 7]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[6, 29.7, 7]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[8, 14.4, 7]]]}
+  ]
+}

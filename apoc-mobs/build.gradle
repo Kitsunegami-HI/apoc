@@ -12,6 +12,12 @@ neoForge {
     runs {
         client {
             if (project.hasProperty('mobsScenes')) systemProperty 'apoc.mobs.scenes', project.property('mobsScenes') ?: 'all'
+            // -PcrowScenes=<seed>: the crows of a town and a shrine of that world (dev.apoc.mobs.client.gametest.CrowScenes); needs apoc-city,
+            // apoc-land and what those need in run/mods. -PcrowOut=<dir>, -PcrowGo=<town or shrine>, -PcrowOnly=<beginning of a scene's name>.
+            if (project.hasProperty('crowScenes')) systemProperty 'apoc.mobs.crows', project.property('crowScenes')
+            if (project.hasProperty('crowOut')) systemProperty 'apoc.mobs.crows.out', project.property('crowOut')
+            if (project.hasProperty('crowGo')) systemProperty 'apoc.mobs.crows.go', project.property('crowGo')
+            if (project.hasProperty('crowOnly')) systemProperty 'apoc.mobs.crows.only', project.property('crowOnly')
         }
     }
 }

@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:charred_trunk",
+  "spots": [
+    {"when": {"top": "trunk"}, "feet": [[[8, 16, 8]]]},
+    {"when": {"top": "branch"}, "feet": [[[8, 16, 8]]]},
+    {"when": {"top": "broken"}, "along": "z", "feet": [[[3.5, 17.6, 8]]]}
+  ]
+}

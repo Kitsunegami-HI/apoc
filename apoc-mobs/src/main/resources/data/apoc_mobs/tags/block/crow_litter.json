@@ -1,0 +1,52 @@
+{
+  "values": [
+    {
+      "id": "apoc_facility:trash_bags",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:scattered_papers",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:leaf_litter",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:left_behind",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:cardboard_boxes",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:roof_debris",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:twigs",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:weeds",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:offering_set",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:wood_debris",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:concrete_rubble",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:broken_glass_debris",
+      "required": false
+    }
+  ]
+}
