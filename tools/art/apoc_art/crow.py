@@ -45,7 +45,7 @@ HAND = ('.......##',
         '.########')
 # The foot from above: heel at the top (its back), three toes to the front.
 FOOT = ('.#.',
-        '.#.',
+        '###',
         '###',
         '#.#')
 # The far bird: from above, bill at the top; and from its left side, bill at the top, back to the right.
@@ -205,7 +205,7 @@ def wing(c: Canvas) -> None:
 def tail(c: Canvas) -> None:
     for name, base in (('tail', 3), ('tail_side', 2.4)):
         # The first row of the face is the end of the feather; the outer corner is round.
-        shape = (lambda i, j: j > 0 or i == 1) if name == 'tail' else (lambda i, j: j > 1 or (j == 1 and i > 0) or (j == 0 and i == 1))
+        shape = (lambda i, j: True) if name == 'tail' else (lambda i, j: j > 0 or i > 0)
         thin(c, name, shape, lambda i, j, b=base: at_step(FEATHER, b + (1 if i == 1 else -.6 if i == 2 else 0) - (.7 if j <= 1 else 0)),
              lambda i, j: MATT[3 if i == 1 else 2], FEATHER[1])
 

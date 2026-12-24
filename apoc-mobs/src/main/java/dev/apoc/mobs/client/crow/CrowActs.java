@@ -16,6 +16,9 @@ public final class CrowActs {
     /** Wing beats: radians a tick. A crow rows along at some four beats a second, slower than any small bird. */
     public static final float BEAT = Mth.TWO_PI * 4.1F / 20;
 
+    /** {@link CrowPose#walk} for each block it walks, so that the feet do not slide; a hop takes it a third of a block. */
+    public static final float STEPS = 18.5F;
+
     /** Standing with nothing to look at: never quite still. The head goes in quick steps and holds between them. */
     public static CrowPose standing(int seed, float time) {
         float yaw = jerky(seed, time, 17, 0) * 62;

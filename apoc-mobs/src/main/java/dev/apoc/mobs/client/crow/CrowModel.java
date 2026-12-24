@@ -125,7 +125,9 @@ public class CrowModel<T extends Entity> extends HierarchicalModel<T> {
         float air = 1 - p.fold(), beat = air * (1 - p.glide());
         float brake = air * smooth((p.tail() - 0.6F) / 0.4F);
         float hop = p.walk() < 0 ? Math.abs(Mth.sin(p.walk() / 2)) : 0;
-        float step = p.walk() > 0 ? Mth.sin(p.walk()) : 0, nod = p.walk() > 0 ? Mth.sin(p.walk() * 2 + 0.6F) : 0;
+        float step = p.walk() > 0 ? Mth.sin(p.walk()) : 0, nod = p.walk() > 0 ? Mth.sin(p.walk() * 2) : 0;
+        // A foot leaves the ground behind the body and comes down as it passes the other.
+        float tread = -0.8F * step * (p.walk() > 0 ? Mth.cos(p.walk()) : 0);
         float up = Mth.sin(p.wing());
 
         // The trunk: reared on the ground, level in the air; bows as it crouches, rears again to brake.
@@ -166,8 +168,8 @@ public class CrowModel<T extends Entity> extends HierarchicalModel<T> {
         wing(leftArm, leftHand, leftBlade, 1, p, up, beat, brake);
 
         // The legs: stand under it, step in turn, give as it crouches; drawn up under the tail in the air, out to land.
-        leg(rightLeg, rightFoot, step, low, hop, air, brake);
-        leg(leftLeg, leftFoot, -step, low, hop, air, brake);
+        leg(rightLeg, rightFoot, step, tread, low, hop, air, brake);
+        leg(leftLeg, leftFoot, -step, tread, low, hop, air, brake);
     }
 
     private void wing(ModelPart arm, ModelPart hand, ModelPart blade, int side, CrowPose p, float up, float beat, float brake) {
@@ -197,12 +199,12 @@ public class CrowModel<T extends Entity> extends HierarchicalModel<T> {
         hand.visible = !blade.visible;
     }
 
-    private static void leg(ModelPart leg, ModelPart foot, float step, float low, float hop, float air, float brake) {
+    private static void leg(ModelPart leg, ModelPart foot, float step, float tread, float low, float hop, float air, float brake) {
         float tuck = air * (1 - brake);
         float swing = Mth.lerp(tuck, 34 * step * (1 - air) - 18 * hop - 40 * brake, 78);
         leg.xRot = swing * Mth.DEG_TO_RAD;
         foot.xRot = Mth.DEG_TO_RAD * (tuck > 0.5F ? 60 : -swing * 0.9F);
-        leg.y += Math.max(0, low) * 0.75F - 2.2F * hop * (1 - air) - 0.7F * tuck - Math.max(0, step) * 0.5F * (1 - air);
+        leg.y += Math.max(0, low) * 0.75F - 2.2F * hop * (1 - air) - 0.7F * tuck - Math.max(0, step > 0 ? tread : -tread) * (1 - air);
         leg.yScale = 1 - 0.32F * Math.max(0, low);
     }
 

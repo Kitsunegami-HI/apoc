@@ -50,7 +50,8 @@ public final class CrowFar {
         void quad(float u, float v, float w, float h, float ax, float ay, float az, float bx, float by, float bz,
                   float cx, float cy, float cz, float dx, float dy, float dz) {
             Vector3f n = new Vector3f(cx - ax, cy - ay, cz - az).cross(dx - bx, dy - by, dz - bz).normalize();
-            if (n.y < 0) n.negate();
+            // Lit as from below, whichever side is seen: against the sky it is dark.
+            if (n.y > 0) n.negate();
             corner(ax, ay, az, u + w, v, n);
             corner(bx, by, bz, u, v, n);
             corner(cx, cy, cz, u, v + h, n);
