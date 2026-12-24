@@ -56,6 +56,11 @@ public record Contour(Rims rims, int bank, List<Track.Walked> ways, List<Boundin
         return ways.stream().anyMatch(w -> w.near(x, z, by));
     }
 
+    /** Whether one is to see over what grows there: right beside one of them, or who walks on it loses it; and round a stone that is to be read. */
+    public boolean seen(int x, int z) {
+        return near(x, z, 1) || ways.stream().flatMap(w -> w.stops().stream()).anyMatch(s -> !s.what().count().isEmpty() && Math.abs(s.x() - x) <= 1 && Math.abs(s.z() - z) <= 1);
+    }
+
     /** Whether something there would be in the way of who walks on one of them. */
     public boolean blocks(int x, int y, int z) {
         for (Track.Walked way : ways) {

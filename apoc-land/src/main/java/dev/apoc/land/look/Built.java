@@ -138,7 +138,13 @@ final class Built {
 
     /** Whether a way of a place lies there, or did before it was worn away. */
     boolean trodden(int x, int z) {
-        for (Contour place : places) if (place.on(x, z) != null) return true;
+        for (Contour place : places) if (place.near(x, z, 0)) return true;
+        return false;
+    }
+
+    /** Whether nothing may grow there that one does not see over: beside such a way. */
+    boolean seen(int x, int z) {
+        for (Contour place : places) if (place.seen(x, z)) return true;
         return false;
     }
 

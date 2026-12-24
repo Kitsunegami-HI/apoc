@@ -143,6 +143,77 @@ public final class WayGameTests {
         h.succeed();
     }
 
+    /**
+     * Nothing grows on a way, where it is worn away neither; and right beside it, or round a stone that counts, nothing that one does not see
+     * over, no bush and no grass as high as a man: else who stands at its end finds none. A little further off there is such.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 12000)
+    public static void nothingHidesAWay(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
+        List<Plan.Placed> all = Plan.of(level).near(new BoundingBox(-3000, 0, -3000, 3000, 0, 3000), 0).stream().filter(p -> p.id().equals(TestPlaces.SLOPE) && p.ways().getFirst().length() >= 32).limit(8).toList();
+        List<String> wrong = new ArrayList<>();
+        int[] seen = new int[3];
+        TestLand.inTurn(h, all.iterator(), placed -> {
+            Track.Walked lead = placed.ways().getFirst();
+            make(level, BoundingBox.encapsulatingBoxes(lead.boxes()).orElseThrow().inflatedBy(4));
+            Contour contour = placed.contour();
+            Set<BlockPos> tall = new LinkedHashSet<>(), stones = new LinkedHashSet<>();
+            for (ChunkPos column : columns(lead)) {
+                if (contour.rims().holds(column.x, column.z)) continue;
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(column.x, level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x, column.z), column.z);
+                while (level.getBlockState(p.move(Direction.DOWN)).is(Trees.TREES) || !level.getBlockState(p).blocksMotion()) if (is(level.getBlockState(p), "choishi")) break;
+                if (is(level.getBlockState(p), "choishi")) {
+                    stones.add(p.immutable());
+                    continue;
+                }
+                BlockState over = level.getBlockState(p.move(Direction.UP));
+                if (over.isAir() || over.is(Trees.TREES)) continue;
+                if (contour.near(column.x, column.z, 0)) wrong.add(over + " grows on the way at " + p.toShortString());
+                if (!Stream.of("shrub", "dry_bush", "tall_dry_grass", "silver_grass", "dead_reeds").anyMatch(name -> is(over, name))) continue;
+                tall.add(p.immutable());
+                if (contour.near(column.x, column.z, 1)) wrong.add(over + " hides the way at " + p.toShortString());
+            }
+            for (BlockPos stone : stones) for (BlockPos p : tall) if (Math.max(Math.abs(stone.getX() - p.getX()), Math.abs(stone.getZ() - p.getZ())) <= 1) wrong.add(level.getBlockState(p) + " hides the stone at " + stone.toShortString());
+            seen[0]++;
+            seen[1] += stones.size();
+            seen[2] += tall.size();
+        }, () -> {
+            LOG.info("beside {} leads with {} stones stand {} bushes and high grass", seen[0], seen[1], seen[2]);
+            h.assertTrue(seen[1] > 6 && seen[2] > 20 && wrong.isEmpty(), seen[0] + " leads, " + seen[1] + " stones, " + seen[2] + " high plants, " + wrong.size() + " wrong: " + String.join("; ", wrong.stream().limit(12).toList()));
+            h.succeed();
+        });
+    }
+
+    /** The leads of the game's own places that lie lowest, by rivers, on shores and in swamps: no column of any is water. */
+    @GameTest(template = EMPTY, timeoutTicks = 12000)
+    public static void noLeadRunsThroughWater(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        record Low(Plan.Placed placed, Track.Walked lead, long points) {}
+        List<Low> all = new ArrayList<>();
+        for (Place.Size size : Place.Size.values()) for (int x = -6144 / size.cell; x < 6144 / size.cell; x++) for (int z = -6144 / size.cell; z < 6144 / size.cell; z++) Plan.of(level).in(size, x, z).ifPresent(placed -> placed.ways().forEach(lead -> {
+            long points = lead.points().stream().filter(p -> p.y <= level.getSeaLevel()).count();
+            if (points > 0) all.add(new Low(placed, lead, points));
+        }));
+        all.sort(Comparator.comparingLong(Low::points).reversed());
+        List<String> wrong = new ArrayList<>();
+        int[] columns = new int[1];
+        TestLand.inTurn(h, all.stream().limit(10).iterator(), low -> {
+            make(level, BoundingBox.encapsulatingBoxes(low.lead.boxes()).orElseThrow());
+            Contour contour = low.placed.contour();
+            for (ChunkPos column : columns(low.lead)) {
+                if (contour.rims().holds(column.x, column.z) || low.lead.height(column.x, column.z) == Contour.NONE) continue;
+                columns[0]++;
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(column.x, level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x, column.z) - 1, column.z);
+                while (level.getFluidState(p).isEmpty() && (level.getBlockState(p).is(Trees.TREES) || !level.getBlockState(p).blocksMotion())) p.move(Direction.DOWN);
+                if (!level.getFluidState(p).isEmpty()) wrong.add(low.placed.id() + " is led to through " + level.getBlockState(p) + " at " + p.toShortString());
+            }
+        }, () -> {
+            LOG.info("{} leads come down to the sea; of the lowest {} columns looked at", all.size(), columns[0]);
+            h.assertTrue(all.size() >= 5 && columns[0] > 300 && wrong.isEmpty(), all.size() + " leads, " + columns[0] + " columns, " + wrong.size() + " wrong: " + String.join("; ", wrong.stream().limit(12).toList()));
+            h.succeed();
+        });
+    }
+
     /** Between the houses of a place it is trodden from door to door, of the way's own ground, where nobody stands on anything. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aTrackIsTroddenFromDoorToDoor(GameTestHelper h) {

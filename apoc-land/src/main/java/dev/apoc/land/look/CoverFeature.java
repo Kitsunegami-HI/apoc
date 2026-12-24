@@ -25,6 +25,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+    /** What stands so close that one sees nothing behind it, though it is one block high. */
+    private static final TagKey<Block> BUSHES = TagKey.create(Registries.BLOCK, ApocLand.id("bushes"));
     /** The game's own ground as it is on top, which a building may have brought. */
     private static final TagKey<Block> TOPS = TagKey.create(Registries.BLOCK, ApocLand.id("tops"));
     /** How far a lump of dirt that the game puts into the rock of one chunk may reach into the next, in blocks. */
@@ -89,7 +91,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             float thick = cover.chance() > 0 ? Math.max(0, Patches.across(seed + 401 + i, at.getX(), at.getZ(), cover.patch(), cover.chance())) : 0;
             if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick)) || cover.near().isPresent() && !cover.near().get().is(level, at) || !relief.is(cover.at(), at.getX(), at.getZ())) continue;
             Growth its = Growth.pick(cover.things(), Patches.roll(dice, 1));
-            if (!built.hides(at, its.cells().size(), 0)) return its;
+            if (!built.hides(at, its.cells().size(), 0) && !((its.cells().size() > 1 || its.is(BUSHES)) && built.seen(at.getX(), at.getZ()))) return its;
         }
         return null;
     }

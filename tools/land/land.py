@@ -176,6 +176,8 @@ GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
 TOPS = "grass_block podzol mycelium sand red_sand".split()
+# One sees nothing behind them, though they are one block high.
+BUSHES = ["shrub", "dry_bush"]
 TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
 # Rocks and great trees that a place brings with it are no buildings.
 NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
@@ -227,6 +229,7 @@ def main():
     n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})
     n += write(f"{D}tags/block/natural.json", {"values": NATURAL})
     n += write(f"{D}tags/block/trees.json", {"values": TREES})
+    n += write(f"{D}tags/block/bushes.json", {"values": [F + b for b in BUSHES]})
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
     for id, way in WAYS.items(): n += write(f"{D}apoc_land/way/{id}.json", way)
     # What fits the land to itself only once that is there: how high it is near such a building nobody can tell beforehand.

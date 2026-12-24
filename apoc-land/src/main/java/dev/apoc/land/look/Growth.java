@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
@@ -41,6 +42,10 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
         float left = roll * all;
         for (Growth g : things) if ((left -= g.weight) < 0) return g;
         return things.getLast();
+    }
+
+    boolean is(TagKey<Block> tag) {
+        return BuiltInRegistries.BLOCK.getHolder(block).filter(b -> b.is(tag)).isPresent();
     }
 
     void place(WorldGenLevel level, BlockPos pos, long dice) {
