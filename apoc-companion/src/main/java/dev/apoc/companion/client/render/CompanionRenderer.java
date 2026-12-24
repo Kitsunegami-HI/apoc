@@ -83,6 +83,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     /** For the screenshot scenes: no blinking (a shot may catch her eyes shut). */
     public static volatile boolean blinks = true;
 
+    private static final String SHORE = "shore";
     private final Map<CompanionEntity, Animator> animators = new WeakHashMap<>();
     private final Map<CompanionEntity, Seen> seen = new WeakHashMap<>();
 
@@ -127,7 +128,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         boolean chestGear = !MotionConfig.chest() || (her.outfit().showsGear() && (!her.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
                 || !Gear.of(her).get(GearSlot.RIG).isEmpty()));
         if (wet != null) WetPose.apply(loaded.rig(), loaded.wet(), wet.state, partialTick, helmet,
-                her.getMainHandItem().isEmpty() && her.getDeltaMovement().horizontalDistanceSqr() < .02, (float) weight);
+                loaded.shore() == null && her.getMainHandItem().isEmpty() && her.getDeltaMovement().horizontalDistanceSqr() < .02, (float) weight);
         motion.apply(loaded.motion(), (her.tickCount + (double) partialTick) / 20, frame.x(), frame.y(), frame.z(),
                 frame.yaw(), weight, her.isInWater(), helmet, chestGear, wet == null ? null : wet.state);
     }
@@ -207,7 +208,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * Her head turns to where she looks; aiming, her chest turns up or down with it.
      */
     private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick, boolean headGear) {
-        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, GEAR, ACTION));
+        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, SHORE, GEAR, ACTION));
         Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
         Map<String, Clip> clips = loaded.clips();
         java.util.function.Predicate<String> has = clips::containsKey;
@@ -311,7 +312,23 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (hurt && !seen.hurt && !downed && animator.playing(ACTION) == null && clips.containsKey("act_hurt")) animator.restart(ACTION, clips.get("act_hurt"), FIRE_FADE, now);
         seen.hurt = hurt;
 
-        face(companion, animator, seen, clips, now);
+        // A world-only flourish, subordinate to gameplay, a helmet and the server's action layer.
+        boolean world = RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z;
+        WetWorld wet = world ? WetWorld.of(companion) : null;
+        var shore = loaded.shore();
+        boolean busy = animator.playing(ACTION) != null || now < seen.upperBusy || reloading || downed || companion.talking()
+                || airborne || climbing || swimming || riding || carried || bed || hurt || Ragdolls.limp(companion) || Ragdolls.tailOnly(companion);
+        if (wet != null && wet.playback.playing(shore) && busy) wet.playback.cancel();
+        boolean performing = wet != null && shore != null && wet.playback.playing(shore);
+        Clip expression = null;
+        if (performing) {
+            float at = wet.playback.time(partialTick);
+            animator.play(SHORE, shore.body(), .12F, now, at);
+            expression = shore.face(at);
+        } else {
+            animator.stop(SHORE, busy || !world ? 0 : .14F, now);
+        }
+        face(companion, animator, seen, clips, now, expression);
         helmet(animator, clips, headGear, now);
         animator.apply(loaded.rig(), now);
         if (seen.flap != null) {
@@ -330,7 +347,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (head != null && !downed && companion.stance() != Doing.Stance.LIE) {
             float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
             float headPitch = aiming && chest != null ? 0 : pitch;
-            head.updateRotation(head.getRotX() - headPitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
+            float tracking = 1;
+            if (performing) {
+                float at = wet.playback.time(partialTick);
+                tracking -= .9F * Mth.clamp(Math.min(at, shore.body().length() - at) / .28F, 0, 1);
+            }
+            head.updateRotation(head.getRotX() - tracking * headPitch * Mth.DEG_TO_RAD,
+                    head.getRotY() - tracking * Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
         }
         if (bed) {
             // In a bed, straight and still: her arms down at her sides (her rest pose holds them out a little).
@@ -363,20 +386,21 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * its own plays; a blink now and then, unless her eyes are shut or a clip has them; her talk clip while she says a
      * line, if her face has her everyday mouth, else that face's mouth opening and closing ({@link Seen#flap}).
      */
-    private static void face(CompanionEntity companion, Animator animator, Seen seen, Map<String, Clip> clips, float now) {
+    private static void face(CompanionEntity companion, Animator animator, Seen seen, Map<String, Clip> clips, float now, Clip shoreFace) {
         Clip rest = clips.get(dev.apoc.companion.face.Face.REST);
         if (rest == null) return;
         animator.play(REST, rest, 0, now);
         Clip action = animator.playing(ACTION), base = animator.playing(BASE);
         boolean actionFace = Faces.keysFace(action);
-        Clip face = clips.get(companion.face().clip());
+        Clip face = shoreFace != null ? shoreFace : clips.get(companion.face().clip());
+        if (shoreFace != null) animator.stop(BLINK, 0, now);
         if (face == null) face = clips.get(dev.apoc.companion.face.Face.DEFAULT.clip());
-        if (face != null && !actionFace) animator.play(FACE, face, FACE_FADE, now);
+        if (face != null && !actionFace) animator.play(FACE, face, shoreFace == null ? FACE_FADE : 0, now);
         else animator.stop(FACE, FACE_FADE, now);
         Clip shown = animator.playing(FACE);
         float t = animator.time(FACE, now);
 
-        if (now >= seen.nextBlink) {
+        if (shoreFace == null && now >= seen.nextBlink) {
             seen.nextBlink = now + BLINK_GAP + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * BLINK_GAP_MORE;
             Clip blink = clips.get("act_blink");
             if (blink != null && blinks && !Faces.shut(shown, t) && !Faces.keysEyes(base) && !Faces.keysEyes(action)) {

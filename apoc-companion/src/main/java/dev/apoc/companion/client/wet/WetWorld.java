@@ -2,7 +2,9 @@ package dev.apoc.companion.client.wet;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
 import dev.apoc.companion.client.motion.MotionConfig;
+import dev.apoc.companion.client.render.CompanionModels;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -22,8 +24,9 @@ import org.joml.Vector3f;
 public final class WetWorld {
     private static final Map<CompanionEntity, WetWorld> TRACKED = new WeakHashMap<>();
     public final Wetness state = new Wetness();
-    private final Vector3f[] tips = new Vector3f[4];
-    private final int[] sampled = new int[4];
+    public final ShoreAction.Playback playback = new ShoreAction.Playback();
+    private final Vector3f[] tips = new Vector3f[5];
+    private final int[] sampled = new int[5];
     private boolean warm;
 
     private WetWorld() {}
@@ -57,9 +60,21 @@ public final class WetWorld {
         }
         if (her.tickCount % 20 == 0) w.warm = nearFire(her);
         w.state.tick(water, rain, w.warm);
+        var model = CompanionModels.of(her);
+        ShoreAction action = model == null ? null : model.shore();
+        boolean blocked = her.downed() || her.limp() || !her.isAlive() || her.isPassenger() || her.hurtTime > 0
+                || her.talking() || !her.getMainHandItem().isEmpty() || !her.getOffhandItem().isEmpty()
+                || her.stance() != Doing.Stance.STAND || her.lean() != Doing.Lean.NONE || her.onClimbable()
+                || switch (her.face()) {
+                    case PAIN, FLASHED, OUT, ALERT, FOCUS, ANGRY, SAD, WORRIED -> true;
+                    default -> false;
+                };
+        double dx = her.getX() - her.xo, dz = her.getZ() - her.zo;
+        boolean still = water < .18 && !her.isInWater() && dx * dx + dz * dz < .0004 && Math.abs(her.getY() - her.yo) < .02;
+        w.playback.tick(action, w.state.shoreTicks(), still, blocked);
         if (!w.state.active()) TRACKED.remove(her);
         else if (water < .3 && !her.isInvisible() && her.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < 24 * 24)
-            w.drip(her);
+            w.drip(her, action);
     }
 
     private static boolean nearFire(CompanionEntity her) {
@@ -70,20 +85,31 @@ public final class WetWorld {
         return false;
     }
 
-    private void drip(CompanionEntity her) {
+    private void drip(CompanionEntity her, @Nullable ShoreAction action) {
         int shore = state.shoreTicks();
-        boolean shake = shore >= 6 && shore <= 24 && !her.downed() && !her.limp();
+        boolean shake = action == null && shore >= 6 && shore <= 24 && !her.downed() && !her.limp();
         Minecraft mc = Minecraft.getInstance();
         ParticleStatus particles = mc.options.particles().get();
         if (particles == ParticleStatus.MINIMAL) return;
+        if (action != null && playback.playing(action)) {
+            for (var cue : action.sprays()) {
+                if (cue.tick() == playback.elapsed()) {
+                    emit(her, cue.tip(), true);
+                    if (particles != ParticleStatus.DECREASED) emit(her, cue.tip(), true);
+                }
+            }
+        }
         int interval = (shake ? 2 : shore < 100 ? 4 : 15) * (particles == ParticleStatus.DECREASED ? 2 : 1);
         if ((her.tickCount + her.getId()) % interval != 0) return;
-        int i = Math.floorMod((her.tickCount + her.getId()) / interval, tips.length);
+        int i = Math.floorMod((her.tickCount + her.getId()) / interval, 4);
+        emit(her, i, shake && i != 2);
+    }
+
+    private void emit(CompanionEntity her, int i, boolean spray) {
         Vector3f tip = tips[i];
         if (tip == null || Math.abs(her.tickCount - sampled[i]) > 2 || state.beads(Wetness.band(tip.y * 32)) < .16F) return;
         var random = her.level().random;
-        boolean spray = shake && i != 2;
-        var droplet = mc.particleEngine.createParticle(spray ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER,
+        var droplet = Minecraft.getInstance().particleEngine.createParticle(spray ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER,
                 her.getX() + tip.x, her.getY() + tip.y, her.getZ() + tip.z,
                 0, 0, 0);
         if (droplet != null) {

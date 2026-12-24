@@ -10,6 +10,7 @@ import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.motion.MotionProfile;
 import dev.apoc.companion.client.ragdoll.RagdollSetup;
+import dev.apoc.companion.client.wet.ShoreAction;
 import dev.apoc.companion.client.wet.WetMask;
 import dev.apoc.companion.client.wet.WetProfile;
 import dev.apoc.companion.geo.GeoJson;
@@ -38,7 +39,8 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     private static volatile Map<ResourceLocation, Loaded> loaded = Map.of();
 
     /** A model's rig, its clips by name, and its ragdoll (null if its data would not load: she lies as her clips have her). */
-    public record Loaded(Rig rig, Map<String, Clip> clips, @Nullable RagdollSetup ragdoll, MotionProfile motion, @Nullable WetProfile wet) {}
+    public record Loaded(Rig rig, Map<String, Clip> clips, @Nullable RagdollSetup ragdoll, MotionProfile motion, @Nullable WetProfile wet,
+                         @Nullable ShoreAction shore) {}
 
     /** The model {@code model} ({@link Outfit#model(ResourceLocation)}), if it was read. */
     public static @Nullable Loaded of(ResourceLocation model) {
@@ -71,12 +73,25 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
             try {
                 Rig rig = new Rig(GeoJson.bake(read(resources, file)));
                 Map<String, Clip> clips = resources.getResource(animations).isPresent() ? Clip.read(read(resources, animations)) : Map.of();
-                out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig), motion(resources, model, rig), wet(resources, model, rig)));
+                WetProfile wet = wet(resources, model, rig);
+                out.put(model, new Loaded(rig, clips, ragdoll(resources, model, rig), motion(resources, model, rig),
+                        wet, wet == null ? null : shore(resources, model, rig, clips, wet)));
             } catch (Exception e) {
                 LOGGER.error("Could not load the companion model {}", model, e);
             }
         }
         return out;
+    }
+
+    private static @Nullable ShoreAction shore(ResourceManager resources, ResourceLocation model, Rig rig,
+                                                Map<String, Clip> clips, WetProfile wet) {
+        ResourceLocation file = model.withPath("shore/" + wet.response.name().toLowerCase(java.util.Locale.ROOT) + ".animation.json");
+        try {
+            if (resources.getResource(file).isPresent()) return ShoreAction.read(read(resources, file), rig, clips);
+        } catch (Exception e) {
+            LOGGER.warn("Ignoring shore action {} for {}", file, model, e);
+        }
+        return null;
     }
 
     private static @Nullable WetProfile wet(ResourceManager resources, ResourceLocation model, Rig rig) {

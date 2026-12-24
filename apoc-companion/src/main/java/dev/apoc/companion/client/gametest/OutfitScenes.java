@@ -258,6 +258,10 @@ public final class OutfitScenes {
                 p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
         SHOTS.add(new Shot(prefix + "_shore", x, GROUND + .85, .5 - OFF, 0, 0,
                 p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 18, false));
+        for (int beat = 1; beat <= 6; beat++) {
+            SHOTS.add(new Shot(prefix + "_beat_" + beat, x, GROUND + .85, .5 - OFF, 0, 0,
+                    p -> {}, () -> {}, 1, 11, false));
+        }
         for (int i = 0; i < WHO.size(); i++)
             SHOTS.add(new Shot(prefix + "_" + WHO.get(i), x + (i - 1.5) * SPACING, GROUND + .84, -1.67,
                     0, 0, p -> {}, () -> {}, 1, 14, false));

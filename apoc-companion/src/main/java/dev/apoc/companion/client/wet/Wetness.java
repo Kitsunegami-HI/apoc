@@ -12,6 +12,7 @@ public final class Wetness {
     private final float[][] amount = new float[Material.values().length][BANDS];
     private final float[] beads = new float[BANDS];
     private boolean immersed;
+    private int deepTicks;
     private float peak;
     private int shore = 1000;
 
@@ -39,7 +40,9 @@ public final class Wetness {
             beads[i] = gain > 0 ? Math.min(1, beads[i] + gain * (rain ? 3 : 1))
                     : Math.max(0, beads[i] - drying / 15);
         }
-        if (depth > .82 && at(Material.SKIN, 4) >= .55F) immersed = true;
+        // Retained moisture alone must not re-arm the gesture on every bob at the waterline.
+        deepTicks = depth > .82 ? Math.min(11, deepTicks + 1) : 0;
+        if (deepTicks >= 11) immersed = true;
         if (immersed && depth < .18) {
             shore = 0;
             immersed = false;

@@ -56,10 +56,11 @@ public final class WetLayer {
                 case "LeftSideHair" -> 1;
                 case "RightHand" -> 2;
                 case "Tail10" -> 3;
+                case "LeftHand" -> 4;
                 default -> -1;
             };
             if (i >= 0) {
-                Vector3f tip = new Vector3f(b.getPivotX(), b.getPivotY() - (i < 2 ? 8 : i == 2 ? 2 : 0), b.getPivotZ()).div(16);
+                Vector3f tip = new Vector3f(b.getPivotX(), b.getPivotY() - (i < 2 ? 8 : i == 2 || i == 4 ? 2 : 0), b.getPivotZ()).div(16);
                 stack.last().pose().transformPosition(tip);
                 world.tip(i, tick, toFeet.transformPosition(tip));
             }
