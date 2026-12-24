@@ -102,7 +102,7 @@ public final class WildBlocks {
     public static final DeferredBlock<BankBlock> BURNT_BANK = WILD.add("burnt_bank", () -> new BankBlock(bank(MapColor.TERRACOTTA_BLACK, SoundType.GRAVEL)));
 
     // --- village (1) ---
-    /** Of each other boards are gone, and one falls through where they are. */
+    /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
 
     /** Earth, but no block's worth of it: whatever measures the land sees the ground under it. */
