@@ -33,8 +33,8 @@ public final class PowerLines {
     private static final float THERE = 0.55f;
     /** Where a mast is tried, in blocks along its row from its own place: so a steep bank or a pond does not break the row. */
     private static final int[] TRIED = {0, 16, -16};
-    /** What is kept off, in blocks: the middle of a region, by the whole row; a town; a building or a place; a place in sight; and by a rope whatever is under it. */
-    private static final int CAMP = 60, TOWN = 48, BUILDING = 4, IN_SIGHT = 64, UNDER = 3;
+    /** What is kept off, in blocks: the middle of a region, by the whole row; a town; a building or a place; a place in sight; by a mast along z a row along x, whose masts may have fallen that way; and by a rope whatever is under it. */
+    private static final int CAMP = 60, TOWN = 48, BUILDING = 4, IN_SIGHT = 64, CROSSING = 32, UNDER = 3;
     /** Within so many blocks of its mast a rope has come down that the next one let go of, from and to. */
     private static final int NEAR = 16, FAR = 42;
     /** A row keeps so many chunks off the borders of its strip: so two are never side by side. */
@@ -200,7 +200,7 @@ public final class PowerLines {
             BlockPos middle = middle(slot).relative(slot.along, by);
             BoundingBox foot = new BoundingBox(middle).inflatedBy(3, 0, 3);
             Under under = Under.of(ground, foot, 2);
-            if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || slot.along == Direction.Axis.Z && Math.abs(line(Direction.Axis.X, Math.floorDiv(middle.getZ(), ROWS)) - middle.getZ()) < 16 || !free(foot)) continue;
+            if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || slot.along == Direction.Axis.Z && Math.abs(line(Direction.Axis.X, Math.floorDiv(middle.getZ(), ROWS)) - middle.getZ()) < CROSSING || !free(foot)) continue;
             return Optional.of(stand(slot, middle, ground, under));
         }
         return Optional.empty();

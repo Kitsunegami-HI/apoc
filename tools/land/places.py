@@ -63,7 +63,8 @@ def files(places: dict[str, dict]) -> dict[Path, dict]:
                                                                "placement": {"type": "minecraft:random_spread", "spacing": 1, "separation": 0, "salt": 20261224}}
     small = [id for id, p in places.items() if p["size"] == "small"]
     out[DATA / "apoc_raid/tags/worldgen/structure/renewed.json"] = tag(places)
-    out[DATA / "apoc_ark/tags/worldgen/structure/unmarked.json"] = tag(small)
+    # The masts of the power lines are structures of their own (PylonStructure).
+    out[DATA / "apoc_ark/tags/worldgen/structure/unmarked.json"] = tag(["pylon", *small])
     out[DATA / "apoc_ark/tags/worldgen/structure/unnamed.json"] = tag(id for id in places if id not in small)
     out[land / "tags/worldgen/structure/under_trees.json"] = tag(id for id, p in places.items() if p.get("trees") == "under")
     out[land / "apoc_raid/loot_value/wild.json"] = OURS | {"structures": {f"apoc_land:{id}": {"value": PLACES[id][2], "theme": (*PLACES[id], "apoc_raid:civil")[3]} for id in places}}

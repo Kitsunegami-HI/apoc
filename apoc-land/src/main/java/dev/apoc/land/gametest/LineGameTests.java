@@ -25,12 +25,14 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
@@ -211,10 +213,22 @@ public final class LineGameTests {
         all.add(nearest(level, "rope through a wood", whole.and(m -> lines.next(m).isPresent() && TestLand.look(level, "mist_wood").biomes().contains(TestLand.biome(level, m.foot().getX(), m.foot().getZ())))));
         all.add(nearest(level, "mast along z", whole.and(m -> m.slot().along() == Direction.Axis.Z && lines.next(m).isPresent())));
         for (PowerLines.State state : List.of(PowerLines.State.HEADLESS, PowerLines.State.FALLEN, PowerLines.State.BASE)) all.add(nearest(level, state.name(), m -> m.state() == state && !m.wet()));
+        all.add(nearest(level, "rope that came down", whole.and(m -> !m.wet() && boxes(start(level, m), Rope.class).stream().anyMatch(r -> r.minY() < m.foot().getY() + 2))));
         List<String> wrong = new ArrayList<>();
         for (PowerLines.Mast m : all) built(level, lines, m, wrong);
+        // By command it comes from some chunks off too, by the world from its own alone.
+        Holder<Structure> pylon = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(ApocLand.id("pylon")).orElseThrow();
+        ChunkPos off = new ChunkPos(new ChunkPos(all.getFirst().foot()).x + 1, new ChunkPos(all.getFirst().foot()).z + 1);
+        if (!begins(level, off, level) || begins(level, off, LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight()))) wrong.add("beside its chunk a mast begins " + begins(level, off, level) + " by command");
+        for (String not : List.of("apoc_raid:renewed", "apoc_ark:unnamed")) if (pylon.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(not)))) wrong.add("masts are in " + not);
+        if (!pylon.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse("apoc_ark:unmarked")))) wrong.add("every mast has a mark on the chart");
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
         h.succeed();
+    }
+
+    private static boolean begins(ServerLevel level, ChunkPos at, LevelHeightAccessor by) {
+        Structure pylon = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ApocLand.id("pylon"));
+        return pylon.generate(level.registryAccess(), level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), at, 0, by, b -> true).isValid();
     }
 
     private static void built(ServerLevel level, PowerLines lines, PowerLines.Mast m, List<String> wrong) {
