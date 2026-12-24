@@ -4,8 +4,8 @@ Was: nothing. What happened: on a clear night in November a village came up here
 village hall, three rows of them, all to one side, put straw mats before them for the children, lit a fire in a drum behind, for it was cold,
 and waited. How long ago: a bush has come up through three of the chairs and holds them off the ground, and grass stands between the rows.
 
-One chair stands the other way round. It is the first at the aisle, and it looks at whoever comes up. The grass has not closed in before it:
-there the earth is bare, as before a chair somebody sits in. Nothing says who, and nobody is there.
+One chair stands the other way round. It is where the aisle meets the front row, by itself, and it looks at whoever comes up. The grass has not
+closed in before it: there the earth is bare, as before a chair somebody sits in. Nothing says who, and nobody is there.
 
 South, where one comes from, behind them all: one sees twenty backs with the hall's name on them, then the sky. North, the edge.
 
@@ -29,7 +29,7 @@ PLACE = {
 }
 # Coming up behind them; the aisle, at the end of which that one looks back; from the mats, at all who are not there.
 SHOTS = {"behind": {"eye": (11.5, 2.6, 21), "look": (11.3, 2.0, 5), "wide": 22, "fans": [((11.5, 8, 5), 22)], "fov": 65},
-         "aisle": {"eye": (11.4, 2.6, 13.6), "look": (12.2, 1.7, 5), "fov": 65},
+         "aisle": {"eye": (11.6, 2.6, 12.8), "look": (11.5, 1.6, 5), "fov": 65},
          "front": {"eye": (8.6, 2.6, 2.6), "look": (12, 1.4, 9), "fov": 75}}
 WAY_IN = [(11, -1, 18)]
 DRESSINGS = 3
@@ -45,7 +45,7 @@ SEATS = (5, 6, 7, 8, 9, 13, 14, 15, 16, 17)
 # Who took his chair home, or never had one: gaps in the rows; and where the bush is.
 GONE = {0: {(5, 6), (17, 6), (16, 8), (5, 10), (13, 10), (17, 10), (9, 8), (15, 6)}, 1: {(5, 6), (16, 6), (17, 8), (5, 8), (8, 10), (17, 10), (14, 10), (7, 6)}, 2: {(17, 6), (14, 6), (5, 8), (9, 8), (16, 10), (17, 10), (6, 10), (8, 6)}}
 GROWN = {0: ((6, 8), (7, 8), (7, 10)), 1: ((6, 8), (7, 8), (6, 10)), 2: ((15, 8), (16, 8), (15, 10))}
-TURNED = (12, 6)                                                        # the first at the aisle, in the front row
+TURNED = (11, 6)                                                        # in the front row, across the aisle's end
 
 
 def height(b: Wild, x: int, z: int) -> int:
@@ -73,7 +73,7 @@ def ground(b: Wild) -> None:
     b.ground(lambda x, z: levels[(x, z)], top=top, under=2, air=7)
 
 
-BARE = {TURNED, (12, 7), (11, 7)}                                       # where its feet would be: he who looks south has the south before him
+BARE = {TURNED, (11, 7), (11, 8)}                                       # where its feet would be: he who looks south has the south before him
 
 
 def chairs(b: Wild, n: int) -> None:
@@ -114,9 +114,9 @@ def growth(b: Wild, n: int) -> None:
                 continue
             luck, edge = b.roll(x, z, 4), x < 4 or x > 18
             tall = z > 14 and 5 < abs(x - MID) or edge
-            if x == MID and z > 6:
-                if luck < .2:
-                    b.strew("leaf_litter" if luck < .1 else "dry_grass", x, z, 1)
+            if x in AISLE and 5 < z < 13:                               # nothing stands between that one and who comes up
+                if luck < .45 + .4 * (x != MID):
+                    b.strew("leaf_litter" if luck < .4 else "moss_carpet_patch", x, z, 1)
             elif tall and luck < .42:
                 if b.roll(x, z, 7) < .6:
                     b.thing("silver_grass", x, y + 1, z, HORIZONTAL[int(4 * b.roll(x, z, 6))])
@@ -149,5 +149,5 @@ MORE = {
     "air": {"yaw": 180 - 35, "pitch": 32, "cut": [[-4, -6, -4], [26, 9, 22]]},
     "plan": {"yaw": 180, "pitch": 89, "cut": [[-4, -6, -4], [26, 5, 22]]},
     "lead": {"eye": (11.5, 2.6, 32), "look": (11.5, 2, 9), "fov": 60},
-    "turned": {"eye": (11.6, 2.4, 9.2), "look": (12.5, 1.6, 6.4), "fov": 60},
+    "turned": {"eye": (12.0, 2.4, 9.4), "look": (11.5, 1.6, 6.4), "fov": 60},
 }
