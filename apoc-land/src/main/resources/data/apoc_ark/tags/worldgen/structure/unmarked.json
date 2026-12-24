@@ -7,6 +7,10 @@
     {
       "id": "apoc_land:jizo_bridge",
       "required": false
+    },
+    {
+      "id": "apoc_land:lost_crossing",
+      "required": false
     }
   ]
 }

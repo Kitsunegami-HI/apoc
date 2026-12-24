@@ -42,6 +42,7 @@ PLACES = {
     "fire_tower": ("Fire Tower", "火警瞭望塔", 0.9),
     "gate_house": ("Only the Gate", "只剩大门", 0.8),
     "crack_stakes": ("Survey Stakes", "裂地测桩", 1.3),
+    "lost_crossing": ("Lost Crossing", "无人的铁道口", 0.7),
 }
 
 

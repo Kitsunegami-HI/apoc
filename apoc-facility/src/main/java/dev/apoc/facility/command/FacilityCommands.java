@@ -7,16 +7,21 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.broadcast.Broadcast;
 import dev.apoc.facility.broadcast.Broadcasts;
+import dev.apoc.facility.crossing.CrossingSignalBlockEntity;
+import dev.apoc.facility.crossing.Crossings;
+import dev.apoc.facility.crossing.Ringing;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.LockMode;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.lib.service.TownQuery;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -43,6 +48,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class FacilityCommands {
+    private static final int CROSSING_REACH = 128;
+
     private FacilityCommands() {}
 
     @SubscribeEvent
@@ -98,6 +105,12 @@ public final class FacilityCommands {
                                 .executes(c -> broadcast(c.getSource(), StringArgumentType.getString(c, "kind"), 0))
                                 .then(Commands.argument("take", IntegerArgumentType.integer(1))
                                         .executes(c -> broadcast(c.getSource(), StringArgumentType.getString(c, "kind"), IntegerArgumentType.getInteger(c, "take"))))))
+                .then(Commands.literal("crossing")
+                        .then(Commands.literal("ring")
+                                .executes(c -> ringCrossing(c.getSource(), null))
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((c, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Ringing.Kind.values()).map(Ringing.Kind::getSerializedName), builder))
+                                        .executes(c -> ringCrossing(c.getSource(), StringArgumentType.getString(c, "kind"))))))
                 .then(Commands.literal("givekey")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("type", StringArgumentType.word())
@@ -150,6 +163,27 @@ public final class FacilityCommands {
         Broadcasts.start(level, town, new Broadcasts.Choice(what.getKey(), which, what.getValue().takes().get(which)));
         source.sendSuccess(() -> Component.literal("On the air in ").append(town.name()).append(": " + kind + " " + (which + 1)), true);
         return 1;
+    }
+
+    /** Has the nearest level crossing ring, whether it rests or not: {@code kind} whole, bell or cut, or by chance. */
+    private static int ringCrossing(CommandSourceStack source, @Nullable String kind) {
+        ServerLevel level = source.getLevel();
+        Optional<Ringing.Kind> of = Arrays.stream(Ringing.Kind.values()).filter(k -> k.getSerializedName().equals(kind)).findFirst();
+        if (kind != null && of.isEmpty()) {
+            source.sendFailure(Component.literal("Unknown kind (expected whole, bell, cut): " + kind));
+            return 0;
+        }
+        List<CrossingSignalBlockEntity> near = Crossings.round(level, BlockPos.containing(source.getPosition()), CROSSING_REACH);
+        if (near.isEmpty()) {
+            source.sendFailure(Component.literal("No level crossing signal within " + CROSSING_REACH + " blocks"));
+            return 0;
+        }
+        List<CrossingSignalBlockEntity> all = Crossings.of(level, near.getFirst());
+        long now = level.getGameTime();
+        Ringing ringing = of.map(k -> Ringing.of(now, k, level.random)).orElseGet(() -> Ringing.draw(now, level.random));
+        Crossings.ring(level, all, ringing);
+        source.sendSuccess(() -> Component.literal("The crossing at " + all.getFirst().getBlockPos().toShortString() + " rings (" + ringing.kind().getSerializedName() + "): " + all.size() + " signals, " + ringing.length() / 20 + " s"), true);
+        return all.size();
     }
 
     private static int jamDoor(CommandSourceStack source, BlockPos pos, int seconds) {

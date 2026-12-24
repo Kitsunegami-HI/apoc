@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.crossing.CrossingSignalBlock;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
@@ -277,7 +278,8 @@ public final class KitBlockGameTests {
             for (JsonElement e : file.getAsJsonArray("blocks")) named.put(ResourceLocation.parse(e.getAsString().split("\\[")[0]).getPath(), e.getAsString());
         }
         for (Block block : all()) {
-            boolean container = block.defaultBlockState().hasBlockEntity();
+            // A level crossing's signal has one of its own: when it rings.
+            boolean container = block.defaultBlockState().hasBlockEntity() && !(block instanceof CrossingSignalBlock);
             h.assertTrue(container == named.containsKey(id(block)), block + (container ? " is in no data" : " is no container, but in the data"));
             if (!container) continue;
             for (String property : values(named.get(id(block))).keySet()) h.assertTrue(block.getStateDefinition().getProperty(property) != null, named.get(id(block)));

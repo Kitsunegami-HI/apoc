@@ -2,6 +2,7 @@ package dev.apoc.facility.kit;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.commercial.DirectionalFullBlock;
+import dev.apoc.facility.crossing.CrossingSignalBlock;
 import dev.apoc.facility.military.PowerState;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,7 @@ public final class BlockSet {
 
     /** Those with a block entity other mods keep things on. */
     public Stream<Block> containers() {
-        return all().stream().filter(block -> block instanceof EntityBlock);
+        return all().stream().filter(block -> block instanceof EntityBlock && !(block instanceof CrossingSignalBlock));
     }
 
     public <T extends Block> DeferredBlock<T> add(String id, Supplier<T> block) {
@@ -145,6 +146,16 @@ public final class BlockSet {
     /** {@code yields}: as {@link #prop}. Whichever cell is broken, that one's loot table says what all of it leaves; the others go without. */
     public DeferredBlock<BigBlock> big(String id, int width, int height, int depth, Stuff stuff, MapColor color, @Nullable Look<?> look, boolean yields) {
         return add(id, () -> new BigBlock(id, width, height, depth, look, big(yields ? yielding(stuff, color) : thing(stuff, color))));
+    }
+
+    /** One of a class of its own, made of its id, its size and how it is. */
+    public <T extends BigBlock> DeferredBlock<T> big(String id, int width, int height, int depth, BigMaker<T> maker, Stuff stuff, MapColor color) {
+        return add(id, () -> maker.make(id, width, height, depth, big(thing(stuff, color))));
+    }
+
+    @FunctionalInterface
+    public interface BigMaker<T extends BigBlock> {
+        T make(String id, int width, int height, int depth, BlockBehaviour.Properties properties);
     }
 
     /** One that is searched, as one: {@code main} is the cell its loot is in, by its number in the whole box, x + width * (y + height * z). */
