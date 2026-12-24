@@ -1086,7 +1086,7 @@ PLAQUE = Tone('#4d4133', '#6c5c49', '#8b7961', '#a6937a', '#bcab92', of='wood')
 
 def wish(kind: str, key, wide: float, high: float):
     """A wooden plaque, cut to a house's gable: what is painted on it, a horse or a child's pumpkin, or a wish of which the rain has left strokes; on nearly
-    all of them an arrow that points up."""
+    all of them an arrow that points up, in the ink of the shrine's own brush; one or two had red."""
     def on(p):
         grain(p, 0, key, PLAQUE, .5 + .1 * math.sin(hash_(key)), .7)
         x, y = p.x / p.k, high + CORD - p.y / p.k                       # from its left lower corner
@@ -1094,10 +1094,11 @@ def wish(kind: str, key, wide: float, high: float):
         line = lambda a, b, c, d, w=.22: step(_near(x, y, a, b, c, d), w + .1, w - .1)
         ink = '#2f2a23'
         if kind == 'horse':
-            body = np.maximum.reduce([q(wide * .5, high * .42, .62, 1.7), line(wide * .68, high * .5, wide * .82, high * .72, .32), line(wide * .8, high * .74, wide * .95, high * .62, .26),
-                                      *(line(wide * a, high * .36, wide * b, high * .1, .17) for a, b in ((.3, .22), (.42, .44), (.58, .54), (.68, .76))), line(wide * .28, high * .48, wide * .12, high * .3, .16)])
-            p.lay('#6b3a2e' if hash_(key) % 2 else '#4a4239', body * .85, of='paint')
-            p.lay('#7f4a3a', line(wide * .42, high * .56, wide * .58, high * .54, .26) * .8, of='paint')
+            # It walks to the right: a long body, four legs one can count, a neck held up, a tail; a cloth on its back.
+            body = np.maximum.reduce([line(wide * .3, high * .5, wide * .62, high * .5, .5), line(wide * .62, high * .54, wide * .76, high * .74, .28), line(wide * .74, high * .76, wide * .92, high * .66, .22),
+                                      *(line(wide * a, high * .42, wide * b, high * .08, .13) for a, b in ((.24, .18), (.36, .36), (.56, .54), (.67, .72))), line(wide * .22, high * .54, wide * .1, high * .3, .12)])
+            p.lay('#54402f' if hash_(key) % 2 else '#403a31', body * .9, of='paint')
+            p.lay('#8a7f68', line(wide * .4, high * .6, wide * .52, high * .6, .2) * .75, of='paint')
         elif kind == 'pumpkin':
             p.lay('#a0643a', np.maximum.reduce([q(wide * a, high * .36, .85, .75) for a in (.36, .5, .64)]) * .85, of='paint')
             p.lift(-np.maximum(line(wide * .43, high * .16, wide * .43, high * .56, .08), line(wide * .57, high * .16, wide * .57, high * .56, .08)) * .1)
@@ -1115,7 +1116,7 @@ def wish(kind: str, key, wide: float, high: float):
             a = wide * (.3 if kind == 'strokes' else .86)
             tip, foot_ = high * .8, high * .2
             m = np.maximum.reduce([line(a, foot_, a, tip, .2), line(a, tip, a - .62, tip - .72, .18), line(a, tip, a + .62, tip - .72, .18)])
-            p.lay('#7c342b', m * (.55 + .45 * step(p.f(1.3, key, 'dry', octaves=2), .3, .5)), of='paint')
+            p.lay('#7a4a3e' if key in (6, 13) else '#35302a', m * (.55 + .4 * step(p.f(1.3, key, 'dry', octaves=2), .3, .5)), of='paint')
         p.lay(WET, step(p.f((1.2, 6, 1.2), key, 'run', octaves=2), .62, .85) * .4)
         p.lift(p.rim * .07, flat=True)
         p.lift(-step(np.hypot(x - wide / 2, y - high * .9), .3, .15) * .3)
@@ -1123,7 +1124,7 @@ def wish(kind: str, key, wide: float, high: float):
         p.lift(step(p.f(5, key, 'light', octaves=1), .3, .7) * .06 - .03, flat=True)
         cut = np.maximum(np.abs(x - wide / 2) - (high - y) * 1.5 - .5, y - high)
         cord = np.maximum(line(wide / 2, high * .88, wide / 2 - .5, high + CORD, .1), line(wide / 2, high * .88, wide / 2 + .4, high + CORD, .1))
-        p.lay('#8c5a4c', cord, of='cloth')
+        p.lay('#8f8160', cord, of='straw')
         p.cut(step(cut, -.12, .12) * (1 - step(cord, .4, .6)))
     return on
 
