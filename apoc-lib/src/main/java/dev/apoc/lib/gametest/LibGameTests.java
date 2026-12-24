@@ -108,12 +108,13 @@ public final class LibGameTests {
         h.succeed();
     }
 
-    /** Without apoc-raid every place is a neutral region. */
+    /** Without apoc-raid every place is a neutral region, and none is in the danger zone. */
     @GameTest(template = EMPTY)
     public static void regionNeutralWhenAbsent(GameTestHelper h) {
         if (!ApocServices.present(RegionQuery.KEY)) {
             RegionQuery.Info info = RegionQuery.get().at(h.getLevel(), h.absolutePos(BlockPos.ZERO));
             h.assertTrue(info.equals(RegionQuery.Info.NEUTRAL), "expected a neutral region, got " + info);
+            h.assertFalse(RegionQuery.get().risk(h.getLevel(), h.absolutePos(BlockPos.ZERO)), "an absent region service has a danger zone");
         }
         h.succeed();
     }

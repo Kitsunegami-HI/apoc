@@ -1,6 +1,7 @@
 package dev.apoc.raid.gametest;
 
 import dev.apoc.lib.event.SortieEvent;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.ApocRaid;
@@ -108,6 +109,27 @@ public final class SortieGameTests {
         } finally {
             SortieTestHooks.stop();
             RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Other mods are told the danger zone as sorties have it (lib 1.52.0 {@code RegionQuery#risk}): dimension, distance, layer. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void othersAreToldTheRiskZone(GameTestHelper h) {
+        ServerLevel level = h.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
+        BlockPos here = h.absolutePos(BlockPos.ZERO), spawn = level.getSharedSpawnPos();
+        double distance = Math.hypot(here.getX() - spawn.getX(), here.getZ() - spawn.getZ());
+        try {
+            h.assertTrue(RegionQuery.get().risk(level, here), "the overworld is no danger zone");
+            h.assertFalse(RegionQuery.get().risk(nether, here), "the nether is one");
+            RaidConfig.RISK_MIN_DISTANCE.set(distance + 5);
+            h.assertFalse(RegionQuery.get().risk(level, here), "nearer the spawn than it begins is in it");
+            RaidConfig.RISK_MIN_DISTANCE.set(0.0);
+            RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.OFF);
+            h.assertFalse(RegionQuery.get().risk(level, here), "there is one with the extraction layer off");
+        } finally {
+            RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.ON);
+            RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         }
         h.succeed();
     }
