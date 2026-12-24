@@ -908,7 +908,8 @@ def shrine_stone(k):
 # --- Ground, put out ------------------------------------------------------------------------------------------------------
 
 # How high above the ground their edges lie, to the north, south, west and east (nature.FRINGE): flagstones under the grass of the next one, moss over it.
-RIM = {'flagstone_path': (.26, .31, .36, .41), 'moss_ground': (1.08, 1.13, 1.18, 1.23)}
+# Those of the flagstones lie between the heights of what is strewn on them (litter .28, moss .31 and .40), or both would flicker.
+RIM = {'flagstone_path': (.355, .355, .45, .45), 'moss_ground': (1.08, 1.13, 1.18, 1.23)}
 FRINGE.update(RIM)
 LINE = 6
 

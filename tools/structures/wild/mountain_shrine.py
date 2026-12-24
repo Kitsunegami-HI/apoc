@@ -192,6 +192,7 @@ def hall(b: Wild, broken: bool) -> None:
                 b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
         b.set(MIDDLE, e + 4, z, "bark_roof_slab[type=bottom]")
     b.set(MIDDLE, e + 3, 8, "lattice_panel[facing=south,condition=whole]")
+    b.set(MIDDLE, e + 3, 7, "town_wood_siding")     # dark behind it
     for x in (12, 13, 14):
         b.set(x, e + 2, 8, "town_wood_siding")
     if broken:
@@ -448,7 +449,8 @@ def build(n: int) -> Wild:
                 x = 20
             b.lay(x, z, "burnt_soil", 12)
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                if b.roll(x + dx, z + dz) < .6 and b.get(x + dx, 9, z + dz)[0] in (F + "town_soil", F + "moss_ground"):
+                # Not beside the stump, whose roots lie as flat as it does.
+                if b.roll(x + dx, z + dz) < .6 and b.get(x + dx, 9, z + dz)[0] in (F + "town_soil", F + "moss_ground") and not any("great_stump" in b.get(x + dx + i, 10, z + dz)[0] for i in (-1, 1)):
                     b.lay(x + dx, z + dz, "burnt_soil", 12)
             y = b.floor(x, z, 12) + 1
             b.set(x, y, z, "burnt_drum", {"facing": HORIZONTAL[int(4 * b.roll(x, z, 1))]})

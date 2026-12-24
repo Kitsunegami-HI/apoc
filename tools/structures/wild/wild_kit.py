@@ -224,6 +224,9 @@ STANDS = {F + b for b in (
     "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 
 
+FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
+
+
 def banks_of(b, tops: dict[tuple[int, int], int], but) -> dict[tuple[int, int], tuple[str, dict]]:
     """Which column has a bank on its ground, and in which state: by the heights ``tops`` of the ground, as the land has it
     (dev.apoc.land.look.Banks). A corner of a column is high if one of the three others that meet there is exactly one higher; one
@@ -353,6 +356,8 @@ class Wild(StructureBuilder):
     def strew(self, name: str, x: int, z: int, most: int | None = None, facing: str | None = None, **props) -> bool:
         """A plant or a small thing on the ground there, turned by chance; False if something is there or the floor is no whole block."""
         y = self.floor(x, z, most)
+        if self.get(x, y, z)[0] == F + "burnt_soil" and full(name) in FLAT:
+            return False                    # it has a skin of its own, as high as these lie: they would flicker, and it is black already
         if y >= self.top or (self.x(x), z) in self.kept or not self.free(x, y + 1, z) or bumps(*self.get(x, y, z)[:2]) != WHOLE:
             return False
         self.set(x, y + 1, z, name, {"facing": facing or HORIZONTAL[int(4 * self.roll(x, z, 9))], **props})
