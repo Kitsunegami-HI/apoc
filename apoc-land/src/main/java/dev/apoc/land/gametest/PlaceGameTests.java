@@ -504,7 +504,7 @@ public final class PlaceGameTests {
         for (ResourceLocation id : List.of(TestPlaces.SLOPE, TestPlaces.OWN, TestPlaces.WALLED)) {
             Plan.Placed placed = nearest(one, id);
             BoundingBox round = placed.box().inflatedBy(Rims.BANK + 2);
-            List<ChunkPos> chunks = chunks(round);
+            List<ChunkPos> chunks = Stream.concat(Stream.of(round), placed.taken().stream()).flatMap(b -> chunks(b).stream()).distinct().toList();
             chunks.forEach(c -> one.getChunk(c.x, c.z));
             chunks.reversed().forEach(c -> other.getChunk(c.x, c.z));
             int same = 0;

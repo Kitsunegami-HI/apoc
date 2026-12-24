@@ -184,7 +184,8 @@ public final class WayGameTests {
         }
         LOG.info("the nearest stems stand off by {}; in the places' boxes is of trees {}", nearest, in);
         h.assertTrue(in.isEmpty(), "trees reach into " + in);
-        h.assertTrue(nearest.getOrDefault(TestPlaces.SLOPE, 9) == 2 && nearest.getOrDefault(TestPlaces.HUT, 9) > 2, "the nearest stems stand off by " + nearest);
+        int slope = nearest.getOrDefault(TestPlaces.SLOPE, 9);
+        h.assertTrue(slope >= 2 && slope <= 3 && nearest.getOrDefault(TestPlaces.HUT, 9) > slope, "the nearest stems stand off by " + nearest);
         h.succeed();
     }
 

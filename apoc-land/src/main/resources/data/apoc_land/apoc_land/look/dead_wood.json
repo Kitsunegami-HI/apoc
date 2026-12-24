@@ -15,6 +15,14 @@
       },
       {
         "block": {
+          "Name": "apoc_facility:moss_ground"
+        },
+        "patch": 9,
+        "chance": 0.45,
+        "where": "steep"
+      },
+      {
+        "block": {
           "Name": "apoc_facility:town_turf"
         },
         "patch": 14,
@@ -58,9 +66,9 @@
         }
       ],
       "patch": 8,
-      "chance": 0.5,
-      "fill": 0.55,
-      "rest": 0.08,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.14,
       "at": "foot"
     },
     {
@@ -76,9 +84,9 @@
         }
       ],
       "patch": 7,
-      "chance": 0.45,
-      "fill": 0.5,
-      "rest": 0.05,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.12,
       "at": "edge"
     },
     {

@@ -111,8 +111,8 @@ LOOKS = {
         name=("Dead wood", "枯林"),
         biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
         climate=(True, .65, .4), colours=GREY | {"sky": "#a19fa8", "fog": "#a9a6ae", "grass": "#827f6c", "foliage": "#7d7462"},
-        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .3, "steep"), patch("town_turf", 14, .3)], under="town_soil", depth=2),
-        cover=[cover([LITTER, LITTER, TWIGS], 6, .6, .6, .15, at="foot"), cover(DRY, 8, .5, .55, .08, at="foot"), cover([DRY, MOSS], 7, .45, .5, .05, at="edge"),
+        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 9, .45, "steep"), patch("town_turf", 14, .3)], under="town_soil", depth=2),
+        cover=[cover([LITTER, LITTER, TWIGS], 6, .6, .6, .15, at="foot"), cover(DRY, 8, .6, .6, .14, at="foot"), cover([DRY, MOSS], 7, .6, .6, .12, at="edge"),
                cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
         trees=[stand("spar", 11, .4, 11, 18, trunk=BARE), stand("leaning", 16, .3, 7, 11, trunk=BARE), stand("dead", 6, .8, 5, 13, [WITHERED], .35, 44, BARE), *fallen(9, .45, 3, 6, BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
     "cracked_flats": dict(
