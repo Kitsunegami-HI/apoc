@@ -1,22 +1,29 @@
 package dev.apoc.land.client.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.LandConfig;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.PowerLines;
 import dev.apoc.land.place.Track;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CloudStatus;
@@ -50,6 +57,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -64,14 +72,16 @@ import org.slf4j.Logger;
  * ways out in the open, three where its trees are thickest, before one that fell, on two hillsides, and from the air. {@code ./gradlew :apoc-land:runClient
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
- * how fast each picture is drawn. {@code -PlandTime=<ticks>}: the time of day, 5000 if not said. {@code -PlandPlain}: the
- * game's own land, looked at from the same places. {@code -PlandPlace=<id>[,...]}: places of the wild instead, with their leads.
+ * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
+ * and its name then ends with it. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
+ * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code pylon}: a mast and its row. {@code
+ * -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street", "eye": [x, y, z], "look": [x, y, z]}]}}.
  */
 @EventBusSubscriber(modid = ApocLand.MODID, value = Dist.CLIENT)
 public final class LandScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final @Nullable String SEEDS = System.getProperty("apoc.land.scenes"), OUT = System.getProperty("apoc.land.out"), ONLY = System.getProperty("apoc.land.only"), WILD = System.getProperty("apoc.land.place");
-    private static final long TIME = Long.getLong("apoc.land.time", 5000);
+    private static final @Nullable String SEEDS = System.getProperty("apoc.land.scenes"), OUT = System.getProperty("apoc.land.out"), ONLY = System.getProperty("apoc.land.only"), WILD = System.getProperty("apoc.land.place"), SHOTS = System.getProperty("apoc.land.shots");
+    private static final long[] TIMES = Stream.of(System.getProperty("apoc.land.time", "5000").split(",")).mapToLong(t -> Long.parseLong(t.trim())).toArray();
     private static final boolean PLAIN = System.getProperty("apoc.land.plain") != null;
     /** How far round the spawn the land is counted, how far a look is searched for, and how fine, in blocks. */
     private static final int COUNTED = 4096, STEP = 32;
@@ -82,8 +92,8 @@ public final class LandScenes {
 
     private record Shot(String name, Vec3 eye, Vec3 look) {}
 
-    /** @param wild a place of the wild; null for a look of the land */
-    private record Place(String look, int x, int z, @Nullable Plan.Placed wild) {}
+    /** @param wild a place of the wild; null for a look of the land, a mast, and where {@link #SHOTS} looks from */
+    private record Place(String look, int x, int z, @Nullable Plan.Placed wild, @Nullable PowerLines.Mast mast, @Nullable Shot shot) {}
 
     private enum Stage { TITLE, LOADING, MAKING, SHOOTING, DONE }
 
@@ -93,7 +103,7 @@ public final class LandScenes {
     private static final Deque<Place> places = new ArrayDeque<>();
     private static Place place;
     private static volatile List<Shot> shots;
-    private static int ticks, frames, index;
+    private static int ticks, frames, index, time;
 
     static {
         if (SEEDS != null) for (String s : SEEDS.split(",")) seeds.add(Long.parseLong(s.trim()));
@@ -123,12 +133,13 @@ public final class LandScenes {
         count.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> all.append(String.format(Locale.ROOT, " %s %.1f%%", e.getKey(), 100.0 * e.getValue() / land)));
         LOG.info("Land scenes {}: of the dry land within {} blocks:{}", seed, COUNTED, all);
         places.clear();
-        if (WILD != null) for (String id : WILD.split(",")) Plan.of(level).nearest(ApocLand.id(id), level.getSharedSpawnPos(), COUNTED).ifPresentOrElse(p -> {
+        if (SHOTS != null) from(Path.of(SHOTS));
+        if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else Plan.of(level).nearest(ApocLand.id(id), level.getSharedSpawnPos(), COUNTED).ifPresentOrElse(p -> {
             LOG.info("Land scenes {}: {} at {}, turned {}, its leads {} long", seed, id, p.box().getCenter().atY(p.site().y()).toShortString(), p.site().frame().turn(), p.ways().stream().map(Track.Walked::length).toList());
-            places.add(new Place(id, p.box().getCenter().getX(), p.box().getCenter().getZ(), p));
+            places.add(new Place(id, p.box().getCenter().getX(), p.box().getCenter().getZ(), p, null, null));
         }, () -> LOG.warn("Land scenes {}: no {}", seed, id));
         for (String look : looks.keySet()) {
-            if (ONLY != null ? !List.of(ONLY.split(",")).contains(look) : WILD != null) continue;
+            if (ONLY != null ? !List.of(ONLY.split(",")).contains(look) : WILD != null || SHOTS != null) continue;
             Place best = null;
             double least = Double.MAX_VALUE;
             for (int i = 2; i < n - 2; i++) for (int k = 2; k < n - 2; k++) {
@@ -137,12 +148,41 @@ public final class LandScenes {
                 double away = Math.hypot(i - n / 2.0, k - n / 2.0) + (25 - same) * 6;
                 if (of[i][k].equals(look) && away < least) {
                     least = away;
-                    best = new Place(look, sx + i * STEP, sz + k * STEP, null);
+                    best = new Place(look, sx + i * STEP, sz + k * STEP, null, null, null);
                 }
             }
             if (best == null) LOG.info("Land scenes {}: no {} there", seed, look);
             else places.add(best);
         }
+    }
+
+    /** The pictures a file asks for of this seed: each where nobody else looks from. */
+    private static void from(Path file) {
+        try {
+            JsonElement of = JsonParser.parseString(Files.readString(file)).getAsJsonObject().get(String.valueOf(seed));
+            if (of != null) for (JsonElement e : of.getAsJsonArray()) {
+                JsonObject one = e.getAsJsonObject();
+                Vec3 eye = vec(one.getAsJsonArray("eye"));
+                places.add(new Place("shot", Mth.floor(eye.x), Mth.floor(eye.z), null, null, new Shot(one.get("name").getAsString(), eye, vec(one.getAsJsonArray("look")))));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Vec3 vec(JsonArray at) {
+        return new Vec3(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
+    }
+
+    /** The whole mast nearest to the spawn whose ropes go on to another. */
+    private static void mast(ServerLevel level) {
+        PowerLines lines = PowerLines.of(level);
+        BlockPos spawn = level.getSharedSpawnPos();
+        lines.near(new BoundingBox(spawn), COUNTED / 4).stream().filter(m -> m.state() == PowerLines.State.WHOLE && lines.next(m).isPresent())
+                .min(Comparator.comparingDouble(m -> m.foot().distSqr(spawn))).ifPresentOrElse(m -> {
+                    LOG.info("Land scenes {}: a mast at {}, its row goes {}, the next at {}", seed, m.foot().toShortString(), m.way(), lines.next(m).orElseThrow().foot().toShortString());
+                    places.add(new Place("pylon", m.foot().getX(), m.foot().getZ(), null, m, null));
+                }, () -> LOG.warn("Land scenes {}: no pylon", seed));
     }
 
     @SubscribeEvent
@@ -208,12 +248,13 @@ public final class LandScenes {
         place = places.remove();
         shots = null;
         ticks = 0;
+        time = 0;
         stage = Stage.MAKING;
         MinecraftServer server = mc.getSingleplayerServer();
         Place to = place;
         server.execute(() -> {
             ServerLevel level = server.overworld();
-            level.setDayTime(TIME);
+            level.setDayTime(TIMES[0]);
             level.setWeatherParameters(12000, 0, false, false);
             ChunkPos at = new ChunkPos(to.x() >> 4, to.z() >> 4);
             long from = System.nanoTime();
@@ -223,6 +264,13 @@ public final class LandScenes {
             List<Shot> list = new ArrayList<>();
             if (to.wild() != null) {
                 wild(level, to.wild(), list);
+                watch(server, level, list.getFirst().eye());
+                shots = list;
+                return;
+            }
+            if (to.shot() != null) list.add(to.shot());
+            if (to.mast() != null) masts(level, to.mast(), list);
+            if (!list.isEmpty()) {
                 watch(server, level, list.getFirst().eye());
                 shots = list;
                 return;
@@ -268,6 +316,17 @@ public final class LandScenes {
         }
         Vec3 middle = Vec3.atCenterOf(placed.box().getCenter().atY(placed.site().y()));
         list.add(new Shot("air", placed.site().frame().at(new Vec3(placed.site().frame().wide() / 2.0 + 24, 26, placed.site().frame().deep() + 24), placed.site().y()), middle));
+    }
+
+    /** A mast from its foot, along its row, and from far off beside it. */
+    private static void masts(ServerLevel level, PowerLines.Mast mast, List<Shot> list) {
+        Vec3 foot = Vec3.atBottomCenterOf(mast.foot()), way = Vec3.atLowerCornerOf(mast.way().getNormal()), side = Vec3.atLowerCornerOf(mast.way().getClockWise().getNormal());
+        Vec3 near = foot.add(side.scale(20)), behind = foot.add(way.scale(-30)).add(side.scale(10)), off = foot.add(side.scale(84)).add(way.scale(20));
+        Vec3 head = foot.with(Direction.Axis.Y, mast.head()), next = PowerLines.of(level).next(mast).map(m -> Vec3.atBottomCenterOf(m.foot()).with(Direction.Axis.Y, m.head())).orElse(head);
+        list.add(new Shot("near", eye(level, Mth.floor(near.x), Mth.floor(near.z)), foot.lerp(head, 0.6)));
+        list.add(new Shot("row", eye(level, Mth.floor(behind.x), Mth.floor(behind.z)), head.lerp(next, 0.4)));
+        list.add(new Shot("far", eye(level, Mth.floor(off.x), Mth.floor(off.z)), foot.lerp(next, 0.5).add(0, 8, 0)));
+        list.add(new Shot("air", head.add(way.scale(-34)).add(side.scale(26)).add(0, 12, 0), head.lerp(next, 0.5)));
     }
 
     /** Where one stands with the open round them: of the places near there the one with the fewest trees in the way. */
@@ -412,8 +471,15 @@ public final class LandScenes {
 
     private static void next(Minecraft mc) {
         if (++index >= shots.size()) {
-            go(mc);
-            return;
+            if (++time >= TIMES.length) {
+                go(mc);
+                return;
+            }
+            // All of them once more, at the next hour.
+            MinecraftServer server = mc.getSingleplayerServer();
+            long hour = TIMES[time];
+            server.execute(() -> server.overworld().setDayTime(hour));
+            index = 0;
         }
         ticks = 0;
         frames = 0;
@@ -433,7 +499,7 @@ public final class LandScenes {
             return;
         }
         if (++frames < SETTLE_FRAMES || ticks < SCENE_TICKS || !mc.levelRenderer.hasRenderedAllSections() && ticks < 6 * SCENE_TICKS) return;
-        Path file = (OUT == null ? mc.gameDirectory.toPath().resolve("screenshots") : Path.of(OUT)).resolve(seed + "-" + place.look() + "-" + shots.get(index).name() + ".png");
+        Path file = (OUT == null ? mc.gameDirectory.toPath().resolve("screenshots") : Path.of(OUT)).resolve(seed + "-" + place.look() + "-" + shots.get(index).name() + (TIMES.length > 1 ? "-" + TIMES[time] : "") + ".png");
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             Files.createDirectories(file.getParent());
             image.writeToFile(file);

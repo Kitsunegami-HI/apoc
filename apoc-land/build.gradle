@@ -39,13 +39,14 @@ tasks.named('generateModMetadata') {
 // -PlandScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, finds each look of the land nearest its
 // spawn, photographs it, logs how long its chunks took and how many frames a second it is drawn at, and quits.
 // -PlandOut=<dir>: where the pictures go. -PlandOnly=<look>[,...]: only those. -PlandPlace=<id>[,...]: places of the wild with
-// their leads, the nearest of each, and looks only if -PlandOnly names some. -PlandTime=<ticks>: the time of day.
+// their leads, the nearest of each (pylon: a row of masts), and looks only if -PlandOnly names some. -PlandShots=<file>: from
+// where that says. -PlandTime=<ticks>[,...]: the time of day.
 // -PlandPlain: the land as the game has it, to compare. See LandScenes.
 neoForge {
     runs {
         client {
-            for (String name : ['landScenes', 'landOut', 'landOnly', 'landPlace', 'landTime', 'landPlain'])
-                if (project.hasProperty(name)) systemProperty "apoc.land.${name.substring(4).toLowerCase()}", name == 'landOut' ? project.file(project.property(name)).toString() : project.property(name).toString()
+            for (String name : ['landScenes', 'landOut', 'landOnly', 'landPlace', 'landShots', 'landTime', 'landPlain'])
+                if (project.hasProperty(name)) systemProperty "apoc.land.${name.substring(4).toLowerCase()}", name in ['landOut', 'landShots'] ? project.file(project.property(name)).toString() : project.property(name).toString()
         }
     }
 }
