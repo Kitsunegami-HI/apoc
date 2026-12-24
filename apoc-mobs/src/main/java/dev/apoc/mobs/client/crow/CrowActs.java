@@ -9,8 +9,8 @@ import net.minecraft.util.Mth;
 public final class CrowActs {
     private CrowActs() {}
 
-    /** How long one caw takes with its bow, in ticks. In a series the next one begins when this is over. */
-    public static final float CAW = 11;
+    /** How long one caw takes with its bow, in ticks, and from the beginning of one to the next in a row of them. */
+    public static final float CAW = 11, EVERY = 15;
     /** How long it wipes its bill, and how long it ruffles its feathers. */
     public static final float WIPE = 26, RUFFLE = 30;
     /** Wing beats: radians a tick. A crow rows along at some four beats a second, slower than any small bird. */
@@ -42,6 +42,12 @@ public final class CrowActs {
         return new CrowPose(p.walk(), p.headYaw() * (1 - bow), Mth.lerp(bow, p.headPitch() - 10 * pulse(t, 0, 0.8F, 1, 2.5F), -4),
                 p.headTilt() * (1 - bow), p.wing(), p.fold() - 0.05F * bow, p.glide(), Math.max(p.tail(), 0.35F * bow), open,
                 Math.max(p.crouch(), 0.75F * bow), Math.max(p.puff(), 0.45F * bow), p.breath());
+    }
+
+    /** {@code count} caws in a row, a bow with each: one every {@link #EVERY} ticks. */
+    public static CrowPose calls(CrowPose p, float t, int count) {
+        int k = Mth.floor(t / EVERY);
+        return k < 0 || k >= count ? p : caw(p, t - k * EVERY);
     }
 
     /** Wipes its bill on what it stands on, one side and the other. */

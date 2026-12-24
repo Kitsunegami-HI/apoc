@@ -38,10 +38,30 @@ public final class MobsSounds {
     /** A bandit calls out, throwing a grenade or a flashbang. Borrowed from vanilla until there is a voice of its own. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_THROW = sound("entity.bandit.throw");
 
+    // The crow's voice is its own, made by tools/audio (crow.py).
+    /** A crow calls once, and three to five times in a row, as they do. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_CAW = sound("entity.crow.caw", 48);
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_SERIES = sound("entity.crow.series", 56);
+    /** The low rattle in the throat, close by. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_RATTLE = sound("entity.crow.rattle", 12);
+    /** Fast and harsh, flying off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_ALARM = sound("entity.crow.alarm", 40);
+    /** The flaps of a take-off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_WINGS = sound("entity.crow.wings", 16);
+    /** The bill on something hard. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_PECK = sound("entity.crow.peck", 12);
+    /** Many of them, far off, with the echo of an empty valley. Files of 7 to 12 seconds that may overlap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CROW_FLOCK = sound("ambient.crow.flock", 128);
+
     private MobsSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(ApocMobs.id(path)));
+    }
+
+    /** One that is heard {@code blocks} far at volume 1: the same distance as its {@code attenuation_distance} in sounds.json. */
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String path, float blocks) {
+        return SOUNDS.register(path, () -> SoundEvent.createFixedRangeEvent(ApocMobs.id(path), blocks));
     }
 
     public static void register(IEventBus modBus) {
