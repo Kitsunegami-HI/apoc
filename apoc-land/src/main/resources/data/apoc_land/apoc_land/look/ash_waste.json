@@ -17,7 +17,7 @@
         "block": {
           "Name": "apoc_facility:burnt_soil"
         },
-        "patch": 4,
+        "patch": 7,
         "chance": 0.6,
         "where": "steep"
       },
