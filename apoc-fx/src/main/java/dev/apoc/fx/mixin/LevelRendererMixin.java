@@ -40,7 +40,7 @@ public abstract class LevelRendererMixin {
     /**
      * Copies the world's depth just before translucent terrain: the one point where the depth holds terrain and every
      * entity alike in vanilla, with Sodium, and with Iris (which holds entities back until here). Iris's shadow pass
-     * draws its layers through its own accessor, not these call sites, so it never reaches this.
+     * draws its layers through its own accessor, not these call sites, so it never reaches this. And once more right after it.
      */
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSectionLayer(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
@@ -48,6 +48,7 @@ public abstract class LevelRendererMixin {
                                                 Matrix4f modelView, Matrix4f projection, Operation<Void> original) {
         if (type == RenderType.translucent()) FxPasses.captureDepth(modelView, projection);
         original.call(self, type, x, y, z, modelView, projection);
+        if (type == RenderType.translucent()) FxPasses.captureFace();
     }
 
     // For SectionRedraw (#150). require = 0: a renderer that takes these methods over only turns that off. Sodium does not.

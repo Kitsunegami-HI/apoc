@@ -69,7 +69,8 @@ import org.slf4j.Logger;
 
 /**
  * Development only (excluded from jar): each look of the land nearest the spawn of a fresh ordinary world, at eye height four
- * ways out in the open, three where its trees are thickest, before one that fell, on two hillsides, and from the air. {@code ./gradlew :apoc-land:runClient
+ * ways out in the open, three where its trees are thickest, before one that fell, from a height over low ground, level from there and back up out of the low ground,
+ * on two hillsides, and from the air. {@code ./gradlew :apoc-land:runClient
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
@@ -278,9 +279,18 @@ public final class LandScenes {
             }
             measure(level, at, to.look());
             Vec3 eye = eye(level, to.x(), to.z()), among = among(level, to.x(), to.z()), fell = fallen(level, to.x(), to.z());
+            Shot over = over(level, to.x(), to.z());
             for (int i = 0; i < 4; i++) list.add(new Shot(String.valueOf(i + 1), eye, eye.add(20 * Math.cos(0.4 + i * Math.PI / 2), 0.6, 20 * Math.sin(0.4 + i * Math.PI / 2))));
             if (among != null) for (int i = 0; i < 3; i++) list.add(new Shot("in" + (i + 1), among, among.add(20 * Math.cos(1.2 + i * Math.PI * 2 / 3), 3.2, 20 * Math.sin(1.2 + i * Math.PI * 2 / 3))));
             if (fell != null) list.add(new Shot("fallen", fell.add(5, 3.4, 5), fell));
+            if (over != null) {
+                list.add(over);
+                Vec3 away = over.look().subtract(over.eye()).multiply(1, 0, 1).normalize();
+                list.add(new Shot("ridge", over.eye(), over.eye().add(away.scale(20)).add(0, -2.4, 0)));
+                int lowX = Mth.floor(over.look().x), lowZ = Mth.floor(over.look().z);
+                Vec3 under = new Vec3(lowX + 0.5, level.getHeight(Heightmap.Types.WORLD_SURFACE, lowX, lowZ) + 1.62, lowZ + 0.5);
+                list.add(new Shot("under", under, under.subtract(away.scale(20)).add(0, 1.5, 0)));
+            }
             hills(level, to.x(), to.z(), list);
             list.add(new Shot("air", eye.add(-46, 42, -46), eye.add(10, -6, 10)));
             watch(server, level, eye);
@@ -431,6 +441,32 @@ public final class LandScenes {
             if (all <= most || !level.isEmptyBlock(at.offset(5, 3, 5)) || !level.isEmptyBlock(at.offset(3, 2, 3)) || !level.isEmptyBlock(at.offset(4, 3, 4))) continue;
             most = all;
             best = at.getCenter();
+        }
+        return best;
+    }
+
+    /** From the height, with nothing in the way, that is furthest over the lowest ground one sees from it, 30 to 90 blocks off; null in flat land. */
+    private static @Nullable Shot over(ServerLevel level, int x, int z) {
+        Shot best = null;
+        double most = 6;
+        for (int dx = -72; dx <= 72; dx += 8) for (int dz = -72; dz <= 72; dz += 8) {
+            double y = ground(level, x + dx, z + dz) + 2.6;
+            for (int i = 0; i < 16; i++) for (int far = 30; far <= 90; far += 12) {
+                double ax = Math.cos(i * Math.PI / 8), az = Math.sin(i * Math.PI / 8);
+                int tx = (int) (x + dx + ax * far), tz = (int) (z + dz + az * far);
+                if (Math.abs(tx - x) > 96 || Math.abs(tz - z) > 96) continue;
+                double deep = y - ground(level, tx, tz) - far * 0.06;
+                if (deep <= most) continue;
+                boolean clear = true;
+                for (int s = 2; s < far - 6 && clear; s += 2) {
+                    int at = level.getHeight(s < 24 ? Heightmap.Types.MOTION_BLOCKING : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) (x + dx + ax * s), (int) (z + dz + az * s));
+                    clear = at < y - (y - ground(level, tx, tz)) * s / far;
+                }
+                if (!clear) continue;
+                most = deep;
+                Vec3 eye = new Vec3(x + dx + 0.5, y, z + dz + 0.5);
+                best = new Shot("over", eye, new Vec3(tx, Mth.lerp(0.45, ground(level, tx, tz), y), tz));
+            }
         }
         return best;
     }

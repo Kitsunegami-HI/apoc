@@ -1,16 +1,35 @@
 {
   "grade": {
-    "saturation": 0.8,
+    "saturation": 0.85,
     "wash": "#8b8894",
-    "wash_amount": 0.06
+    "wash_amount": 0.06,
+    "exposure": -0.1
   },
   "haze": {
-    "color": "#aaa6af",
-    "visibility": 170,
+    "color": "#a8a6ad",
+    "visibility": 250,
     "falloff": 40,
     "sky": 0.93,
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1
+  "night": "#38404f",
+  "clouds": {
+    "dark": "#6b707d",
+    "light": "#ccd1db",
+    "cover": 0.6,
+    "amount": 0.9,
+    "night": "#21242b"
+  },
+  "mist": {
+    "color": "#e0d9f0",
+    "density": 0.4,
+    "height": 0.7,
+    "patch": 26,
+    "cover": 0.45,
+    "drift": 0.3,
+    "day": 1,
+    "night": 1,
+    "pool": "never"
+  }
 }

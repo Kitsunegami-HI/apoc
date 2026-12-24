@@ -30,6 +30,7 @@ public final class ToneGameTests {
         int rgb = t.rgb(0x40A06030), abgr = t.abgr(0x403060A0);
         h.assertTrue((abgr & 255) == (rgb >> 16 & 255) && (abgr >> 8 & 255) == (rgb >> 8 & 255) && (abgr >> 16 & 255) == (rgb & 255)
                 && abgr >>> 24 == 0x40, "a texture's pixel is toned another way than a colour");
+        h.assertTrue(new Tone(1, 1, 1, 1, 0.5f).abgr(0x80FFFFFF) == 0x40FFFFFF, "half the opacity is not half of what the texture covers");
         h.succeed();
     }
 
