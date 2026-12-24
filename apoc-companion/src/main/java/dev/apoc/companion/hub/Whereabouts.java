@@ -27,11 +27,11 @@ public final class Whereabouts {
 
     private Whereabouts() {}
 
-    /** {@code companion}, alive in some loaded level; null if she is in none. */
+    /** {@code companion}, alive in some loaded level; null if she is in none ({@linkplain Roster#leftover a body left over} is not her). */
     public static @Nullable CompanionEntity find(MinecraftServer server, UUID companion) {
         for (ServerLevel level : server.getAllLevels()) {
             Entity e = level.getEntity(companion);
-            if (e instanceof CompanionEntity her && her.isAlive()) return her;
+            if (e instanceof CompanionEntity her && her.isAlive() && !Roster.leftover(her)) return her;
         }
         return null;
     }

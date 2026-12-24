@@ -864,6 +864,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     @Override
     public void tick() {
+        if (dev.apoc.companion.recruit.Roster.leftover(this)) {
+            discard();
+            return;
+        }
         if (openShopHere && !level().isClientSide()) {
             openShopHere = false;
             openShop(blockPosition());

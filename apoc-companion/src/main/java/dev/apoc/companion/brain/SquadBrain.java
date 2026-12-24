@@ -17,6 +17,7 @@ import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.squad.Orders;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.Target;
+import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.tag.ApocTags;
@@ -1641,12 +1642,12 @@ public final class SquadBrain {
         Halt halt = halts.getOrDefault(p.getUUID(), Halt.MOVING);
         float travel = Formation.yaw(l.travel);
         Formation.Slot placed = Formation.place(spec.slot(), c.weapon());
-        // Only adapt a normal follow assignment after urgent jobs have been allocated.
+        // Only adapt a normal follow assignment after urgent jobs have been allocated. Aboard a craft she keeps her seat there.
         var orders = Squads.orders(p);
         var leisure = orders.downtime();
         var meal = leisure.place(p, c.getUUID(), now);
         if (!job.urgent() && (meal != null || leisure.relaxed() && l.still(now) >= 16)
-                && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now)) {
+                && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now) && !CraftCabin.get().aboard(p)) {
             Vec3 centre = meal != null ? meal.centre() : p.position();
             Vec3 seat;
             if (meal != null) seat = meal.seat();

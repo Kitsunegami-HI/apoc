@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.joml.Vector3f;
@@ -39,6 +40,13 @@ public final class WetWorld {
     public void tip(int i, int tick, Vector3f pos) {
         tips[i] = pos;
         sampled[i] = tick;
+    }
+
+    /** Out of the client's level, her wetness goes: the map finds her by id, and would hand it to her as she comes back. */
+    @SubscribeEvent
+    static void left(ClientTickEvent.Post event) {
+        var level = Minecraft.getInstance().level;
+        TRACKED.keySet().removeIf(her -> her.isRemoved() || her.level() != level);
     }
 
     @SubscribeEvent

@@ -6,6 +6,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.hub.Whereabouts;
 import dev.apoc.companion.rescue.CarriedSnapshot;
 import dev.apoc.companion.rescue.Plight;
+import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.gear.Gear;
 import dev.apoc.lib.service.MedicalApi;
@@ -41,7 +42,7 @@ public final class Roster {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String GENERATION = "apoc_companion:roster_generation";
     private static final Set<CompanionEntity> ARRIVING = new HashSet<>();
-    private static final TicketType<ChunkPos> LEGACY = TicketType.create("apoc_companion_roster", Comparator.comparingLong(ChunkPos::toLong), 80);
+    private static final TicketType<ChunkPos> FETCH = TicketType.create("apoc_companion_roster", Comparator.comparingLong(ChunkPos::toLong), 80);
 
     private Roster() {}
 
@@ -84,37 +85,78 @@ public final class Roster {
         return true;
     }
 
+    /**
+     * Out of the roster and to {@code owner}'s side. He logged off with her in the danger zone and is out of it now: she is
+     * where she was then, her things with her, for him to fetch.
+     */
     public static boolean summon(ServerPlayer owner, Hires.Hire hire) {
+        if (SquadView.get().room(owner) < 1) return false;
+        return arrive(owner, hire, Rescues.inDanger(owner.server, hire, null) && !Rescues.inDanger(owner)) != null;
+    }
+
+    /** Out of the roster and where she was as she went into it; null if she could not be. */
+    public static @Nullable CompanionEntity putBack(ServerPlayer owner, Hires.Hire hire) {
+        return arrive(owner, hire, true);
+    }
+
+    private static @Nullable CompanionEntity arrive(ServerPlayer owner, Hires.Hire hire, boolean back) {
         Hires hires = Hires.of(owner.server);
         UUID id = hire.companion();
         if (!owner.getUUID().equals(hire.owner()) || !hires.of(id).filter(hire::equals).isPresent() || !movable(hire) || !hires.parked(id)
-                || Whereabouts.find(owner.server, id) != null || SquadView.get().room(owner) < 1) return false;
+                || Whereabouts.find(owner.server, id) != null) return null;
         CompoundTag tag = hires.snapshot(id).orElseThrow();
         if (!tag.hasUUID("UUID") || !tag.getUUID("UUID").equals(id) || !tag.hasUUID("owner")
-                || !tag.getUUID("owner").equals(hire.owner())) return false;
-        ServerLevel level = owner.serverLevel();
-        CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
-        if (her == null) return false;
+                || !tag.getUUID("owner").equals(hire.owner())) return null;
+        ServerLevel level = back ? hire.seen().map(at -> owner.server.getLevel(at.dimension())).orElse(null) : owner.serverLevel();
+        CompanionEntity her = level == null ? null : ApocCompanion.COMPANION.get().create(level);
+        if (her == null) return null;
         try {
             her.load(tag);
         } catch (RuntimeException ex) {
             LOG.error("Could not read companion {}, keeping her saved data", id, ex);
-            return false;
+            return null;
         }
-        if (!matches(hire, her) || !her.isAlive() || !Arrival.place(owner, her)) return false;
+        if (!matches(hire, her) || !her.isAlive()) return null;
+        if (back) {
+            ChunkPos chunk = her.chunkPosition();
+            level.getChunkSource().addRegionTicket(FETCH, chunk, 1, chunk);
+            level.getChunk(chunk.x, chunk.z);
+        } else if (!Arrival.place(owner, her)) {
+            return null;
+        }
         long generation = hires.generation(id) + 1;
         her.getPersistentData().putLong(GENERATION, generation);
+        // On duty as she joins the level: a full cabin of the ark's lets in his squad mates, no other creature.
+        hires.leaving(id);
+        hires.setOnDuty(id, true);
+        boolean in = false;
         ARRIVING.add(her);
         try {
-            if (!level.addFreshEntity(her)) return false;
+            in = level.addFreshEntity(her);
         } finally {
             ARRIVING.remove(her);
+            if (!in) {
+                hires.parkBackup(id);
+                hires.setOnDuty(id, hire.onDuty());
+            }
         }
+        if (!in) return null;
         hires.arrived(id, generation);
         Squads.returned(owner, id);
-        hires.setOnDuty(id, true);
         hires.seen(id, GlobalPos.of(level.dimension(), her.blockPosition()));
-        return true;
+        return her;
+    }
+
+    /**
+     * A body left over: hers is in the roster, or she has been summoned again since. As her chunk unloads she can be
+     * recalled before the game lets go of her body in it; is the chunk loaded again by then, that body is back without
+     * joining the level ({@link #joining}).
+     */
+    public static boolean leftover(CompanionEntity her) {
+        if (her.getOwnerUUID() == null || !(her.level() instanceof ServerLevel level)) return false;
+        Hires hires = Hires.of(level.getServer());
+        UUID id = her.getUUID();
+        return hires.of(id).isPresent() && (hires.parked(id) || her.getPersistentData().getLong(GENERATION) != hires.generation(id));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -123,9 +165,8 @@ public final class Roster {
                 || her.getOwnerUUID() == null || ARRIVING.contains(her)) return;
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
-        long generation = her.getPersistentData().getLong(GENERATION);
         Hires.Hire hire = hires.of(id).orElse(null);
-        if (hires.parked(id) || generation != hires.generation(id)
+        if (leftover(her)
                 || hire != null && !hire.owner().equals(her.getOwnerUUID())
                 || hire == null && her.getPersistentData().contains(GENERATION)) {
             event.setCanceled(true);
@@ -134,17 +175,21 @@ public final class Roster {
         if (event.loadedFromDisk() && hire != null) hires.reconcile.add(id);
     }
 
-    /** Keep a fallback when the owner's chunk unloads before the owner logs out. */
+    /**
+     * Keep a fallback when the owner's chunk unloads before the owner logs out. The game tells of it as the chunk is
+     * hidden, before it removes her: there is no reason yet.
+     */
     @SubscribeEvent
     static void unloaded(EntityLeaveLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof CompanionEntity her)
-                || her.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK || her.getOwnerUUID() == null) return;
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof CompanionEntity her) || her.getOwnerUUID() == null
+                || her.getRemovalReason() != null && her.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) return;
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
         Hires.Hire hire = hires.of(id).orElse(null);
         if (hire == null || !movable(hire) || !matches(hire, her) || hires.parked(id) || her.getHealth() <= 0) return;
         if (her.getPersistentData().getLong(GENERATION) != hires.generation(id)) return;
-        boolean park = !hire.onDuty() || level.getServer().getPlayerList().getPlayer(hire.owner()) == null;
+        boolean park = (!hire.onDuty() || level.getServer().getPlayerList().getPlayer(hire.owner()) == null)
+                && !Rescues.inDanger(level.getServer(), hire, her);
         CompoundTag tag = snapshot(her);
         MedicalApi medical = MedicalApi.get();
         tag.putBoolean("apoc_can_recall", !medical.isDowned(her) && !medical.isOut(her) && !her.laidUp() && !her.isPassenger() && !her.isVehicle());
@@ -153,7 +198,7 @@ public final class Roster {
 
     @SubscribeEvent
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer owner) depart(owner);
+        if (event.getEntity() instanceof ServerPlayer owner && depart(owner)) Hires.write(owner.server);
     }
 
     @SubscribeEvent
@@ -161,15 +206,26 @@ public final class Roster {
         for (ServerPlayer owner : event.getServer().getPlayerList().getPlayers()) depart(owner);
     }
 
-    private static void depart(ServerPlayer owner) {
+    /**
+     * Parks {@code owner}'s companions; whether any was. One in the danger zone goes with him only if he is there and she on
+     * duty: he out of it (extracted, dead, elsewhere), logging off does not bring her and her things home (the lead,
+     * 2026-12-24). She stays where she is.
+     */
+    private static boolean depart(ServerPlayer owner) {
+        boolean parked = false;
         Hires hires = Hires.of(owner.server);
         for (UUID id : hires.companionsOf(owner.getUUID())) {
             Hires.Hire hire = hires.of(id).orElseThrow();
             if (hires.parked(id)) continue;
             CompanionEntity her = Whereabouts.find(owner.server, id);
-            if (movable(hire) && (her != null ? park(hires, hire, her) : hires.parkBackup(id))) continue;
+            if (movable(hire) && Rescues.inDanger(owner.server, hire, her) && !(hire.onDuty() && Rescues.inDanger(owner))) continue;
+            if (movable(hire) && (her != null ? park(hires, hire, her) : hires.parkBackup(id))) {
+                parked = true;
+                continue;
+            }
             hires.reconcile.add(id);
         }
+        return parked;
     }
 
     @SubscribeEvent
@@ -180,14 +236,15 @@ public final class Roster {
             Hires.Hire hire = hires.of(id).orElseThrow();
             if (hires.parked(id) || !movable(hire)) continue;
             hires.reconcile.add(id);
-            if (Whereabouts.find(owner.server, id) != null) continue;
+            // Found, or left behind in the danger zone, she stays where she is.
+            if (Whereabouts.find(owner.server, id) != null || Rescues.inDanger(owner.server, hire, null)) continue;
             if (hires.parkBackup(id)) continue;
             hires.locate.add(id);
             // One bounded ticket for an older save with only a last sighting. Never fabricate a replacement.
             hire.seen().ifPresent(at -> {
                 ServerLevel level = owner.server.getLevel(at.dimension());
                 ChunkPos pos = new ChunkPos(at.pos());
-                if (level != null) level.getChunkSource().addRegionTicket(LEGACY, pos, 1, pos);
+                if (level != null) level.getChunkSource().addRegionTicket(FETCH, pos, 1, pos);
             });
         }
     }
@@ -207,7 +264,7 @@ public final class Roster {
         } else if (her != null && hires.reconcile.remove(id)) {
             ServerPlayer owner = server.getPlayerList().getPlayer(hire.owner());
             boolean legacy = hires.locate.remove(id);
-            if (!hire.onDuty() || owner == null || legacy) park(hires, hire, her);
+            if ((!hire.onDuty() || owner == null || legacy) && !Rescues.inDanger(server, hire, her) && park(hires, hire, her)) Hires.write(server);
         }
     }
 }

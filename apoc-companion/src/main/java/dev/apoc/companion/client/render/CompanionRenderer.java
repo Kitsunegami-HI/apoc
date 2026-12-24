@@ -116,9 +116,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     }
 
     /** Run only in the world, after the animator and the ragdoll have had their say, before drawing any layers. */
-    private void secondaryMotion(CompanionEntity her, CompanionModels.Loaded loaded, Carrying.Frame frame, float partialTick, boolean helmet, WetWorld wet) {
+    private void secondaryMotion(CompanionEntity her, SecondaryMotion motion, CompanionModels.Loaded loaded, Carrying.Frame frame, float partialTick,
+                                 boolean helmet, WetWorld wet) {
         if (RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z) return;
-        SecondaryMotion motion = seen.get(her).motion;
         double weight = MotionConfig.weight(Math.sqrt(entityRenderDispatcher.distanceToSqr(her)));
         if (weight <= 0 || loaded.motion() == MotionProfile.OFF || her.downed() || her.limp() || her.deathTime > 0 || frame.lying() || her.isPassenger()
                 || her.stance() == Doing.Stance.LIE || Ragdolls.limp(her) || Ragdolls.tailOnly(her)) {
@@ -151,7 +151,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         Rig rig = loaded.rig();
         float now = (companion.tickCount + partialTick) / 20F;
         ArmourFits.Worn worn = ArmourFits.worn(companion, rig);
-        animate(companion, loaded, now, partialTick, worn.headGear());
+        Seen seen = animate(companion, loaded, now, partialTick, worn.headGear());
 
         if (this.entityRenderDispatcher.shouldRenderHitBoxes()) RagdollDebug.draw(companion, partialTick, pose, buffers);
         pose.pushPose();
@@ -159,7 +159,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         Carrying.Frame frame = Carrying.frame(companion, rig, partialTick);
         WetWorld wet = loaded.wet() != null && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z
                 ? WetWorld.of(companion) : null;
-        secondaryMotion(companion, loaded, frame, partialTick, worn.headGear(), wet);
+        secondaryMotion(companion, seen.motion, loaded, frame, partialTick, worn.headGear(), wet);
         WetLayer sheen = wet == null ? null : new WetLayer(wetBatch, wet, loaded.wet(), pose.last().pose(), companion.tickCount, now,
                 Math.sqrt(entityRenderDispatcher.distanceToSqr(companion)));
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
@@ -205,9 +205,10 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     /**
      * Her clips, from what she is doing ({@link Moves}): her body's on the base layer, at the speed she goes; how she holds
      * a gun on the upper layer, a round's kick and a reload over it until they are done; a lean; one-off actions over all.
-     * Her head turns to where she looks; aiming, her chest turns up or down with it.
+     * Her head turns to where she looks; aiming, her chest turns up or down with it. What has been seen of her, for the rest
+     * of this draw: looked up again it may be gone (the map finds her by id, and lets go of one who left and came back).
      */
-    private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick, boolean headGear) {
+    private Seen animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick, boolean headGear) {
         Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, SHORE, GEAR, ACTION));
         Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
         Map<String, Clip> clips = loaded.clips();
@@ -321,9 +322,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (hurt && !seen.hurt && !downed && animator.playing(ACTION) == null && clips.containsKey("act_hurt")) animator.restart(ACTION, clips.get("act_hurt"), FIRE_FADE, now);
         seen.hurt = hurt;
 
-        // A world-only flourish, subordinate to gameplay, a helmet and the server's action layer.
-        boolean world = RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z;
-        WetWorld wet = world ? WetWorld.of(companion) : null;
+        // A flourish, subordinate to gameplay, a helmet and the server's action layer. The same in every pass: a shader pack's
+        // shadow pass (sorted as a screen is) comes first in each frame, and stopping the layer there would begin its fade anew.
+        WetWorld wet = WetWorld.of(companion);
         var shore = loaded.shore();
         boolean busy = eating || animator.playing(ACTION) != null || now < seen.upperBusy || reloading || downed || companion.talking()
                 || airborne || climbing || swimming || riding || carried || bed || hurt || Ragdolls.limp(companion) || Ragdolls.tailOnly(companion);
@@ -335,7 +336,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             animator.play(SHORE, shore.body(), .12F, now, at);
             expression = shore.face(at);
         } else {
-            animator.stop(SHORE, busy || !world ? 0 : .14F, now);
+            animator.stop(SHORE, busy ? 0 : .14F, now);
         }
         face(companion, animator, seen, clips, now, expression);
         helmet(animator, clips, headGear, now);
@@ -377,6 +378,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         // Her ragdoll over it all, if she is one (or her tail is), and the way out of it.
         Ragdolls.pose(companion, loaded, partialTick, now);
+        return seen;
     }
 
     /**

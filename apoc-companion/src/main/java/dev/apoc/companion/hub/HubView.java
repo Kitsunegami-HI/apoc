@@ -130,10 +130,12 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
      * @param fee       in the infirmary, her revival fee for him now (0 for none); otherwise -1
      * @param canPay    whether his account covers the fee
      * @param restLeft  resting, the seconds left; otherwise 0
+     * @param abandon   recalled now she would leave her things behind (the danger zone): the minutes she would rest for it;
+     *                  otherwise -1
      */
     public record Mate(UUID id, Component name, String who, String specialty, boolean onDuty, State state, float health, int entity, ItemStack held, String gunClass,
                        int loaded, int carried, int medicine, Optional<Spot> spot, Outfit outfit, boolean canAct, boolean inReach, OrderKind order,
-                       long fee, boolean canPay, int restLeft) {
+                       long fee, boolean canPay, int restLeft, int abandon) {
         static final StreamCodec<RegistryFriendlyByteBuf, Mate> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, m.id);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, m.name);
@@ -156,10 +158,11 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
             buf.writeVarLong(m.fee + 1);
             buf.writeBoolean(m.canPay);
             buf.writeVarInt(m.restLeft);
+            buf.writeVarInt(m.abandon + 1);
         }, buf -> new Mate(UUIDUtil.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readUtf(32), buf.readBoolean(),
                 buf.readEnum(State.class), buf.readFloat(), buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(32), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readOptional(Spot.STREAM_CODEC::decode), buf.readEnum(Outfit.class), buf.readBoolean(),
-                buf.readBoolean(), buf.readEnum(OrderKind.class), buf.readVarLong() - 1, buf.readBoolean(), buf.readVarInt()));
+                buf.readBoolean(), buf.readEnum(OrderKind.class), buf.readVarLong() - 1, buf.readBoolean(), buf.readVarInt(), buf.readVarInt() - 1));
     }
 
     /** A player he may ask into his squad: online and in none. Only the name. */

@@ -87,6 +87,14 @@ public final class Duty {
      * when recalled, keeping her state in the roster. Asking for what she already is does nothing and goes through.
      */
     public static SquadControl.Outcome set(ServerPlayer owner, UUID companion, boolean on) {
+        return set(owner, companion, on, false);
+    }
+
+    /**
+     * {@link #set(ServerPlayer, UUID, boolean)}. Recalled out of the danger zone, she leaves her things behind as one given up
+     * does ({@link Rescues#abandon}; the lead, 2026-12-24): refused unless he is {@code sure}.
+     */
+    static SquadControl.Outcome set(ServerPlayer owner, UUID companion, boolean on, boolean sure) {
         Hires hires = Hires.of(owner.server);
         Hires.Hire hire = hires.of(companion).orElse(null);
         boolean his = hire != null && hire.owner().equals(owner.getUUID());
@@ -100,14 +108,25 @@ public final class Duty {
         if (hire.plight() == Plight.RESTING) {
             return SquadControl.Outcome.no(Component.translatable(Refusal.RESTING.key(), name, Rescues.clock(Rescues.restLeft(hire))));
         }
-        if (!on && her == null && Roster.movable(hire) && hires.canRecallBackup(companion) && hires.parkBackup(companion)) {
+        boolean remote = !on && her == null && !parked && hires.canRecallBackup(companion);
+        boolean ready = Roster.movable(hire) && (parked || remote || her != null && owner.getUUID().equals(her.getOwnerUUID())
+                && free(her) && !her.isPassenger() && !her.isVehicle());
+        Refusal no = check(his, parked || remote || her != null, ready, on, SquadView.get().room(owner));
+        if (no != null) return SquadControl.Outcome.no(Component.translatable(no.key(), name));
+        if (!on && Rescues.inDanger(owner.server, hire, her)) {
+            if (!sure) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.danger", name));
+            // Still to come back beside him there: she comes back where she was, to leave her things.
+            if (parked) {
+                her = Roster.putBack(owner, hire);
+                if (her == null) return SquadControl.Outcome.no(Component.translatable(Refusal.NO_SPACE.key(), name));
+            }
+            Rescues.abandon(owner, companion, her);
+            return SquadControl.Outcome.done(Component.translatable("apoc_companion.duty.abandoned", name));
+        }
+        if (remote && hires.parkBackup(companion)) {
             dev.apoc.companion.squad.Squads.recalled(owner.server, hire.owner(), companion);
             parked = true;
         }
-        boolean ready = Roster.movable(hire) && (parked || her != null && owner.getUUID().equals(her.getOwnerUUID())
-                && free(her) && !her.isPassenger() && !her.isVehicle());
-        Refusal no = check(his, parked || her != null, ready, on, SquadView.get().room(owner));
-        if (no != null) return SquadControl.Outcome.no(Component.translatable(no.key(), name));
         if (on && parked && !Roster.summon(owner, hire)) {
             return SquadControl.Outcome.no(Component.translatable(Refusal.NO_SPACE.key(), name));
         }
@@ -115,6 +134,7 @@ public final class Duty {
             return SquadControl.Outcome.no(Component.translatable(Refusal.CANNOT_ACT.key(), name));
         }
         hires.setOnDuty(companion, on);
+        if (!on) Hires.write(owner.server);
         return SquadControl.Outcome.done(message);
     }
 }
