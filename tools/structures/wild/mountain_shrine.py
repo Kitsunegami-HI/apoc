@@ -137,7 +137,7 @@ def ground_at(b: Wild, x: int, z: int, mirror: bool = False) -> int:
 
 def hillside(b: Wild, other: float | None) -> None:
     """What the ledges are held by: stone laid dry where people cut the landing out of the hill and filled it up before, rock where it is steep, roots
-    where a tree stands over an edge; and the path in the east, with steps of field stones set into it."""
+    where a tree stands over an edge; and the path in the east, with steps of stone set into it."""
     for x in (5, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22):
         for z, h in ((29, 4), (32, 3)):
             if b.floor(x, z, 11) == h == b.floor(x, z + 1, 11) + 1 and b.free(x, h + 1, z):
@@ -150,7 +150,7 @@ def hillside(b: Wild, other: float | None) -> None:
             b.set(x, 8, 17, "town_soil")
         for x, z in way:
             b.lay(x, z, "town_soil", 11)
-        b.climb(way, "dry_stone_wall_stairs", 11)
+        b.climb(way, "shrine_stone_stairs", 11)     # as the lead has them: old ones from the flights, dark and mossy, nothing that catches the eye beside the gate
         b.smooth((18, 1, 40), (25, 10, 16), way)
     b.smooth((13, 1, 43), (13, 10, 13), [(x, z) for x in range(11, 16) for z in range(b.d)])
 
@@ -525,7 +525,7 @@ def build(n: int) -> Wild:
     # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
     b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
     b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
-    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (8, 41, "small"), (17, 39, "small")) if n != 1 else ((18, 39, "large"), (19, 40, "medium"), (18, 41, "small")):
+    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (20, 39, "medium"), (8, 41, "small"), (17, 39, "small")) if n != 1 else ((18, 39, "large"), (19, 40, "medium"), (18, 41, "small")):
         b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
     with b.flipped(other):
         b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
