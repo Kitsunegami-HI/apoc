@@ -686,10 +686,11 @@ def edging(stones: list, row: int, top: float, when: dict, whole: bool = False) 
                               quad('#edge', (g(x1, h1, -deep), g(x1, top - .1, -deep), g(x0, top - .1, -deep), g(x0, h0, -deep)), ((u(x1), v(18)), (u(x1), v(19)), (u(x0), v(19)), (u(x0), v(18))), None, ambientocclusion=False)]
                     for x, h, o, to in ((x0, h0, o0, left), (x1, h1, o1, right)):
                         low = top if x < .01 or x > 15.99 else top - .1   # there the block's own side begins
-                        for q in ((g(x, h, -deep), g(x, low, -deep), g(x, low, o - c), g(x, h, o - c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o)),
-                                  *([(g(x, h, o - c), g(x, top, o - c), g(x, h - c, o), g(x, h - c / 2, o - c / 2))] if c else [])):
+                        for k_, q in enumerate(((g(x, h, -deep), g(x, low, -deep), g(x, low, o - c), g(x, h, o - c)), (g(x, h - c if c else top - .1, -.1), g(x, y, -.1), g(x, y, o), g(x, h - c if c else top - .1, o)),
+                                  *([(g(x, h, o - c), g(x, min(top, h - c), o - c), g(x, h - c, o), g(x, h - c / 2, o - c / 2))] if c else []))):
                             q = quad('#edge', q if to == left else q[::-1], ((u(x), v(17)), (u(x), v(31)), (u(x) + .02, v(31)), (u(x) + .02, v(17))), None, ambientocclusion=False)
-                            (ends_[to] if x < .01 or x > 15.99 else quads).append(q)
+                            # What stands up over a slab is closed at each end: round an inner corner the next one has no edge there, and one would see in.
+                            (ends_[to] if (x < .01 or x > 15.99) and not (c and k_ != 1) else quads).append(q)
             parts.append({'when': {**when, side: False}, 'every': every(side, i, n), 'quads': quads})
             for to, q in ends_.items():
                 if q: parts.append({'when': {**when, side: False, to: False}, 'every': every(side, i, n), 'quads': q})
@@ -863,7 +864,10 @@ def _steps(k, id: str, low: list, high: list, sheets: dict, tex: dict, overs: li
                             y1, d2 = (foot_, d1) if not edge else (0 if n == 0 else under[side], 16)
                             q = (g(x, y + h, d2), g(x, y1, d2), g(x, y1, d0 - o), g(x, y + h, d0 - o))
                             q = q if side == left else q[::-1]
-                            if edge: sides[side].append(quad('#side', q, ((0, 0), (0, 16), (16, 16), (16, 0)), side))
+                            if edge:                                    # worn off as the edge is, or a tip of it would stand out before that
+                                nose = d0 - o + CH
+                                for four in ((g(x, y + h, d2), g(x, y1, d2), g(x, y1, nose), g(x, y + h, nose)), (g(x, y + h, nose), g(x, y1, nose), g(x, y1, d0 - o), g(x, y + h - CH, d0 - o))):
+                                    sides[side].append(quad('#side', four if side == left else four[::-1], ((0, 0), (0, 16), (16, 16), (16, 0)), side))
                             else: quads.append(quad('#steps', q, ((u(x), v(0)), (u(x), v(30)), (u(x) + .02, v(30)), (u(x) + .02, v(0)))))
                     x = (b - i * 16) % wide                             # what one sees between it and the next
                     if .3 < x < 15.7:
