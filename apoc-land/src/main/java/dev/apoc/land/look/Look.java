@@ -20,8 +20,11 @@ import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -365,6 +368,9 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         private final WorldGenLevel level;
         private final List<Look> looks;
         private final Map<Holder<Biome>, Optional<Look>> known = new HashMap<>();
+        /** How far off the land is looked for that a bank is of, and how fine, in blocks. */
+        private static final int FAR = 32, FINE = 8;
+        private final Map<Long, Optional<Look>> banks = new HashMap<>(), about = new HashMap<>();
 
         public Here(WorldGenLevel level) {
             this.level = level;
@@ -378,7 +384,30 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));
             // Caves reach up to where a hollow in the land is open to the sky: that is still of the land round it.
             if (biome.is(Tags.Biomes.IS_CAVE)) biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz));
-            return known.computeIfAbsent(biome, b -> looks.stream().filter(l -> l.biomes.contains(b)).findFirst()).orElse(null);
+            Look its = of(biome).orElse(null);
+            // A river's banks are of the land it runs through. (Beaches and stony shores have no soil.)
+            if (its != null || !biome.is(BiomeTags.IS_RIVER)) return its;
+            return banks.computeIfAbsent(ChunkPos.asLong(QuartPos.fromBlock(bx), QuartPos.fromBlock(bz)), q -> beside(bx & ~3, bz & ~3)).orElse(null);
+        }
+
+        private Optional<Look> of(Holder<Biome> biome) {
+            return known.computeIfAbsent(biome, b -> looks.stream().filter(l -> l.biomes.contains(b)).findFirst());
+        }
+
+        /** The look nearest to there, by the land's own noise: so it is the same whichever chunk is first. */
+        private Optional<Look> beside(int x, int z) {
+            Optional<Look> best = Optional.empty();
+            double least = FAR * FAR + 1;
+            for (int i = Math.floorDiv(x - FAR, FINE); i <= Math.floorDiv(x + FAR, FINE); i++) for (int k = Math.floorDiv(z - FAR, FINE); k <= Math.floorDiv(z + FAR, FINE); k++) {
+                int cx = i * FINE + FINE / 2, cz = k * FINE + FINE / 2;
+                double away = Mth.square((double) cx - x) + Mth.square((double) cz - z);
+                if (away >= least) continue;
+                Optional<Look> its = about.computeIfAbsent(ChunkPos.asLong(i, k), q -> of(level.getUncachedNoiseBiome(QuartPos.fromBlock(cx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(cz))));
+                if (its.isEmpty()) continue;
+                least = away;
+                best = its;
+            }
+            return best;
         }
     }
 }

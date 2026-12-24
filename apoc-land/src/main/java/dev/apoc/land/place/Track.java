@@ -207,6 +207,19 @@ public final class Track {
             int target = lead.turn().map(d -> index(site.frame().turn().rotate(d))).orElse(heading + (Patches.roll(dice, 1) < 0.5f ? 4 : -4));
             boolean on = true;
             for (int left = lead.straight(); left > 0 && on; left -= STRETCH) on = go(heading * SIXTEENTH, Math.min(left, STRETCH), true);
+            List<Vec3> door = points;
+            onward(heading, target, length, most, on);
+            // Where that comes to nothing, before a pond, it turns off to one side right behind the door, or to the other.
+            int first = Math.floorMod(target - heading, WAYS) > WAYS / 2 ? -WAYS / 4 : WAYS / 4;
+            for (int turn = first, n = 0; n < 2 && on && length() < LEAST; turn = -turn, n++) {
+                points = new ArrayList<>(door);
+                onward(Math.floorMod(heading + turn, WAYS), Math.floorMod(heading + turn, WAYS), length, most, go((heading + turn) * SIXTEENTH, STRETCH, true));
+            }
+            return length() < LEAST ? none() : walked(lead.beside().map(land::way).map(Way::beside).orElse(List.of()));
+        }
+
+        /** Goes on with the land for {@code length} blocks in all, or up to {@code most} to a path of the land; and back to where no water is before it. */
+        private void onward(int heading, int target, int length, int most, boolean on) {
             Vec3 goal = null;
             while (on && length() < length) {
                 // Half way it may see a path of the land, and goes there.
@@ -220,7 +233,6 @@ public final class Track {
                 }
             }
             while (length() >= LEAST && shore()) back(points.size() - STRETCH);
-            return length() < LEAST ? none() : walked(lead.beside().map(land::way).map(Way::beside).orElse(List.of()));
         }
 
         Walked between(Place.Track track) {
@@ -390,8 +402,9 @@ public final class Track {
 
         private Walked walked(List<Way.Beside> more) {
             List<Stop> stops = new ArrayList<>();
-            List<Way.Beside> all = new ArrayList<>(way.beside());
-            all.addAll(more);
+            // What is told of this lead alone goes before what grows along all of its kind.
+            List<Way.Beside> all = new ArrayList<>(more);
+            all.addAll(way.beside());
             for (int k = 0; k < all.size(); k++) {
                 Way.Beside its = all.get(k);
                 for (int n = 0, s = its.first(); n < its.most() && s < length(); n++, s += its.every()) {

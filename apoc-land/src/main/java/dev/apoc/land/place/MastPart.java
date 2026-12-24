@@ -155,7 +155,7 @@ public final class MastPart extends StructurePiece {
         for (int x = Math.max(chunk.minX(), foot.minX() - bank); x <= Math.min(chunk.maxX(), foot.maxX() + bank); x++) for (int z = Math.max(chunk.minZ(), foot.minZ() - bank); z <= Math.min(chunk.maxZ(), foot.maxZ() + bank); z++) {
             int dx = Math.max(0, Math.max(foot.minX() - x, x - foot.maxX())), dz = Math.max(0, Math.max(foot.minZ() - z, z - foot.maxZ())), away = (int) Math.sqrt(dx * dx + dz * dz);
             int top = GroundFeature.top(level, x, z), to = away == 0 ? y : Rims.met(top, y - away, y + away, away, bank);
-            if (to != top && (away == 0 && to > top || level.getFluidState(at.set(x, top + 1, z)).isEmpty())) Shaping.meet(level, looks, at, x, z, top, to);
+            if (to != top && (away == 0 && to > top || level.getFluidState(at.set(x, top + 1, z)).isEmpty())) Shaping.meet(level, looks, at, x, z, top, to, false);
         }
     }
 }

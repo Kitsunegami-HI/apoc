@@ -66,16 +66,19 @@ public final class TrackPiece extends StructurePiece {
             if (contour.rims().holds(x, z) || its.piece(x, z) != piece) continue;
             int top = GroundFeature.top(level, x, z), to = contour.top(x, z, top);
             if (!level.getFluidState(at.set(x, top + 1, z)).isEmpty()) continue;
-            if (to != top) Shaping.meet(level, looks, at, x, z, top, to);
+            Shaping.meet(level, looks, contour, at, x, z, top, to);
             BlockState stair = contour.stair(x, z), on = stair != null ? stair : contour.on(x, z);
             if (on != null) level.setBlock(at.set(x, to, z), on, Block.UPDATE_CLIENTS);
         }
         for (Track.Stop stop : its.stops()) {
             if (stop.along() / Track.PIECE != piece || !chunk.isInside(at.set(stop.x(), chunk.minY(), stop.z()))) continue;
+            int top = GroundFeature.top(level, stop.x(), stop.z());
+            Look there = stop.what().land().isEmpty() ? null : looks.at(stop.x(), top, stop.z());
+            if (!stop.what().land().isEmpty() && (there == null || !stop.what().land().contains(level.registryAccess().registryOrThrow(Look.KEY).getKey(there)))) continue;
             long roll = Patches.dice(dice, stop.x(), 109, stop.z());
             Map<String, String> more = new HashMap<>(Map.of("facing", stop.faces().getSerializedName()));
             stop.what().count().forEach((property, values) -> more.put(property, values.get(stop.n())));
-            Growth.pick(stop.what().things(), Patches.roll(roll, 0)).place(level, new BlockPos(stop.x(), contour.top(stop.x(), stop.z(), GroundFeature.top(level, stop.x(), stop.z())) + 1, stop.z()), roll >>> 12, more);
+            Growth.pick(stop.what().things(), Patches.roll(roll, 0)).place(level, new BlockPos(stop.x(), contour.top(stop.x(), stop.z(), top) + 1, stop.z()), roll >>> 12, more);
         }
     }
 }

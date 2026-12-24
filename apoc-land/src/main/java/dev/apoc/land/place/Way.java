@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,8 +80,13 @@ public record Way(List<Ring> across, Optional<BlockState> steps, float worn, Lis
      * @param every  each next one from the one before
      * @param chance how many of them are there
      * @param count  properties that count them from the door: the values of each, the nearest first; there are no more of them than values
+     * @param land   only in land of these looks; in any if it names none
      */
-    public record Beside(List<Growth> things, float off, Side side, int first, int every, float chance, Map<String, List<String>> count) {
+    public record Beside(List<Growth> things, float off, Side side, int first, int every, float chance, Map<String, List<String>> count, List<ResourceLocation> land) {
+        public Beside(List<Growth> things, float off, Side side, int first, int every, float chance, Map<String, List<String>> count) {
+            this(things, off, side, first, every, chance, count, List.of());
+        }
+
         static final Codec<Beside> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.nonEmptyList(Growth.CODEC.listOf()).fieldOf("things").forGetter(Beside::things),
                 Codec.floatRange(0.5f, 12).fieldOf("off").forGetter(Beside::off),
@@ -88,7 +94,8 @@ public record Way(List<Ring> across, Optional<BlockState> steps, float worn, Lis
                 Codec.intRange(0, 96).optionalFieldOf("first", 8).forGetter(Beside::first),
                 Codec.intRange(1, 96).fieldOf("every").forGetter(Beside::every),
                 Codec.floatRange(0, 1).optionalFieldOf("chance", 1f).forGetter(Beside::chance),
-                Codec.unboundedMap(Codec.STRING, ExtraCodecs.nonEmptyList(Codec.STRING.listOf())).optionalFieldOf("count", Map.of()).forGetter(Beside::count)
+                Codec.unboundedMap(Codec.STRING, ExtraCodecs.nonEmptyList(Codec.STRING.listOf())).optionalFieldOf("count", Map.of()).forGetter(Beside::count),
+                ResourceLocation.CODEC.listOf().optionalFieldOf("land", List.of()).forGetter(Beside::land)
         ).apply(i, Beside::new));
 
         /** The most there are of it. */

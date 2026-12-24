@@ -7,12 +7,14 @@ import dev.apoc.land.look.Patches;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.TownQuery;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,8 +49,8 @@ public final class Plan {
     private static final int CAMP = 48, SPAWN = 64, TOWN = 32, ROAD = Rims.BANK, LARGER = 24, BUILDING = 8, QUIET = 40, IN_SIGHT = 96, FAR_APART = 96;
     /** How many points of a cell are looked at for land, and how many of those on land for one that has a look. */
     private static final int POINTS = 96, DRY = 16;
-    /** A lead shorter than this makes a place give way to the next spot that will do, for so many spots. */
-    private static final int LEAD = 32, SPOTS = 4;
+    /** A lead shorter than this, or than it can be, makes a place give way to the next spot that will do, for so many spots; and so far off the border of its cell there is room for one. */
+    private static final int LEAD = 32, SPOTS = 4, ROOM = 24;
     /** A structure is seen by the chunks this many round the one it starts in, and no others. */
     private static final int SEEN = 8;
     /** How many points of the net are worked out at a time, and which of them is asked on the true ground; and the sea so deep is not asked how deep. */
@@ -85,6 +87,16 @@ public final class Plan {
         /** The chunk its structure starts in. */
         public ChunkPos start() {
             return Plan.start(box());
+        }
+
+        /** How long the longest of its leads is. */
+        int longest() {
+            return ways.stream().mapToInt(Track.Walked::length).max().orElse(0);
+        }
+
+        /** Whether each of its leads goes as far as one is to go. */
+        boolean led() {
+            return IntStream.range(0, ways.size()).allMatch(i -> ways.get(i).length() >= Math.min(LEAD, place.lead().get(i).length().getLast()));
         }
 
         /** All it takes, across: its frame, its leads and its heralds. */
@@ -313,20 +325,29 @@ public final class Plan {
     private Optional<Placed> find(Place.Size size, int cx, int cz, Draw draw, List<Kind> left, Ground ground) {
         Ground rough = new Rough();
         for (Kind kind : left) {
-            Placed second = null;
+            Placed best = null;
             int spots = 0;
-            for (Sites.Found good : Sites.sweep(kind.place, cx * size.cell, cz * size.cell, rough, draw.dice)) {
+            List<Sites.Found> all = new ArrayList<>(Sites.sweep(kind.place, cx * size.cell, cz * size.cell, rough, draw.dice));
+            // First those with room for their leads before the border of the cell.
+            all.sort(Comparator.comparing(good -> !roomy(kind.place, good.frame(), size, cx, cz)));
+            for (Sites.Found good : all) {
                 BoundingBox about = good.frame().box();
                 if (kind.place.weight(source.biome(Math.floorDiv(about.minX() + about.maxX(), 2), Math.floorDiv(about.minZ() + about.maxZ(), 2))) == 0 || !clear(about, size, cx, cz)) continue;
                 Placed found = here(kind, good.frame(), size, cx, cz, ground, draw.dice);
                 if (found == null) continue;
-                if (found.ways.stream().allMatch(w -> w.length() >= LEAD)) return Optional.of(found);
-                if (second == null) second = found;
-                if (++spots == SPOTS) break;
+                if (found.led()) return Optional.of(found);
+                if (best == null || found.longest() > best.longest()) best = found;
+                if (++spots >= SPOTS && best.longest() > 0) break;
             }
-            if (second != null) return Optional.of(second);
+            // Where no way leads to it, it is not.
+            if (best != null && best.longest() > 0) return Optional.of(best);
         }
         return Optional.empty();
+    }
+
+    /** Whether its leads have room, each on the side it leaves by, before they come to the border of the cell. */
+    private static boolean roomy(Place place, Frame frame, Place.Size size, int cx, int cz) {
+        return place.lead().stream().map(lead -> frame.turn().rotate(lead.side())).allMatch(out -> within(frame.box().moved(ROOM * out.getStepX(), 0, ROOM * out.getStepZ()), size, cx, cz, Place.Size.SMALL.margin));
     }
 
     /** The spot itself or one of the eight round it, whichever will do first on the true ground. */

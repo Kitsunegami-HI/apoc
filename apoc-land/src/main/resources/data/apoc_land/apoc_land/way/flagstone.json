@@ -10,5 +10,103 @@
   "steps": {
     "Name": "apoc_facility:shrine_stone_stairs"
   },
-  "worn": 0.45
+  "worn": 0.45,
+  "beside": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "off": 2.5,
+      "side": "high",
+      "first": 1,
+      "every": 1,
+      "chance": 0.6,
+      "land": [
+        "apoc_land:mist_wood",
+        "apoc_land:cedar_hills",
+        "apoc_land:dead_wood"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:fern",
+          "any": [
+            "variant"
+          ]
+        }
+      ],
+      "off": 1.5,
+      "side": "high",
+      "first": 3,
+      "every": 3,
+      "chance": 0.45,
+      "land": [
+        "apoc_land:mist_wood",
+        "apoc_land:cedar_hills",
+        "apoc_land:dead_wood"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "off": 2.5,
+      "side": "high",
+      "first": 1,
+      "every": 1,
+      "chance": 0.5,
+      "land": [
+        "apoc_land:wild_grass"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "off": 1.5,
+      "side": "high",
+      "first": 3,
+      "every": 3,
+      "chance": 0.4,
+      "land": [
+        "apoc_land:wild_grass"
+      ]
+    }
+  ]
 }

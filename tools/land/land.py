@@ -182,8 +182,16 @@ NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apo
 
 
 # What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
+def along(things, off, every, chance, lands, side="high", first=1):
+    """What grows beside a way in some lands. The land is level one block out from it and then goes up or down by one: 2.5 off its middle is the edge of the first step, 1.5 its foot."""
+    return {"things": things, "off": off, "side": side, "first": first, "every": every, "chance": chance, "land": ["apoc_land:" + l for l in lands]}
+
+
+WOODS = ["mist_wood", "cedar_hills", "dead_wood"]
 WAYS = {
-    "flagstone": {"across": [{"block": state("flagstone_path"), "half": 1}], "steps": state("shrine_stone_stairs"), "worn": .45},
+    "flagstone": {"across": [{"block": state("flagstone_path"), "half": 1}], "steps": state("shrine_stone_stairs"), "worn": .45,
+                  "beside": [along([MOSS, MOSS, WEEDS], 2.5, 1, .6, WOODS), along([FERN], 1.5, 3, .45, WOODS, first=3),
+                             along([DRY, DRY, WEEDS], 2.5, 1, .5, ["wild_grass"]), along([DRY], 1.5, 3, .4, ["wild_grass"], first=3)]},
     "trodden": {"across": [{"block": state("town_soil"), "half": 1}], "worn": .5},
     # The stones that count how far it is, the nearest saying one.
     "choishi": {"beside": [{"things": [grow("choishi")], "off": 2.5, "side": "high", "first": 8, "every": 16, "count": {"says": ["one", "two", "three"]}}]},

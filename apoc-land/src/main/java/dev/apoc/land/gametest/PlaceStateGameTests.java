@@ -4,10 +4,12 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.place.Place;
 import dev.apoc.land.place.Plan;
+import dev.apoc.land.place.Track;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,6 +37,23 @@ public final class PlaceStateGameTests {
     /** The game's own, without the tests'. */
     private static List<ResourceLocation> places(ServerLevel level) {
         return level.registryAccess().registryOrThrow(Place.KEY).keySet().stream().filter(id -> !id.getPath().startsWith("gametest/")).sorted().toList();
+    }
+
+    /** Four thousand blocks round, no place of the game's stands where no way leads to it. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aWayLeadsToEveryPlace(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        List<String> wrong = new ArrayList<>();
+        Map<String, List<Integer>> all = new TreeMap<>();
+        for (Place.Size size : Place.Size.values()) for (int x = -4096 / size.cell; x < 4096 / size.cell; x++) for (int z = -4096 / size.cell; z < 4096 / size.cell; z++) Plan.of(level).in(size, x, z).ifPresent(placed -> {
+            if (placed.place().lead().isEmpty()) return;
+            int longest = placed.ways().stream().mapToInt(Track.Walked::length).max().orElse(0);
+            all.computeIfAbsent(placed.id().getPath(), k -> new ArrayList<>()).add(longest);
+            if (longest < 16) wrong.add(placed.id() + " at " + placed.box().getCenter().toShortString() + " has ways of " + placed.ways().stream().map(Track.Walked::length).toList());
+        });
+        all.forEach((id, ways) -> LogUtils.getLogger().info("{}: {} places, the longest way of {} is 32 blocks or more", id, ways.size(), ways.stream().filter(w -> w >= 32).count()));
+        h.assertTrue(!all.isEmpty() && wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong));
+        h.succeed();
     }
 
     /** Ten seconds after somebody has stirred it, the water of each place is where it was: none has run out over the land, and none of its springs is gone. */

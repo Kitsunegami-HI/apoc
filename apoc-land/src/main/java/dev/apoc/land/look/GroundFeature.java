@@ -23,8 +23,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
     /** What of the game's own is replaced. */
     public static final TagKey<Block> EARTH = TagKey.create(Registries.BLOCK, ApocLand.id("earth"));
-    /** How far down a slope or a cliff what shows is seen to. */
-    private static final int MOST = 128;
+    /** How far down a slope or a cliff what shows is seen to; and how deep the game's own soil goes, which shows where a hollow cuts in under the top. */
+    private static final int MOST = 128, SOIL = 6;
     /** It is steep where the land falls three blocks from three on this side to three on the other. */
     private static final int ASIDE = 3, FALL = 3;
 
@@ -48,7 +48,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             Look look = here.at(x, top, z);
             if (look == null) continue;
             Look.Ground ground = look.ground();
-            lay(level, ground, at, x, top, z, Math.min(top - ground.depth(), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))));
+            lay(level, ground, at, x, top, z, Math.min(top - Math.max(ground.depth(), SOIL), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))));
             any = true;
         }
         return any;
@@ -56,15 +56,20 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Makes a column of the game's earth, from {@code top} down to {@code lowest}, one of this ground. */
     public static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest) {
-        lay(level, ground, at, x, top, z, lowest, true);
+        lay(level, ground, at, x, top, z, lowest, true, false);
+    }
+
+    /** Likewise where a place has cut the land or heaped it up; {@code edge}: on the edge of a step, which then is a steep one. */
+    public static void cut(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, boolean edge) {
+        lay(level, ground, at, x, top, z, top - Math.max(ground.depth(), SOIL), true, edge);
     }
 
     /** Likewise in a building's yard: whoever made that level left nothing of a steep slope there. */
     public static void yard(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z) {
-        lay(level, ground, at, x, top, z, top - ground.depth(), false);
+        lay(level, ground, at, x, top, z, top - ground.depth(), false, false);
     }
 
-    private static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest, boolean open) {
+    private static void lay(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, int lowest, boolean open, boolean edge) {
         long seed = level.getSeed();
         BlockState on = ground.top(), under = ground.under();
         // A path is trodden bare in the middle, half grown over at its sides.
@@ -74,7 +79,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             Look.Patch p = ground.patches().get(i);
             boolean steep = p.where() == Look.Lie.STEEP;
             // Whole in the middle, crumbling at the edge.
-            if (Patches.roll(Patches.dice(seed + i, x, 9, z), 0) >= 3 * Patches.across(seed + 101 + i, x, z, p.patch(), p.chance()) || steep && !(open && steep(level, x, z))) continue;
+            if (Patches.roll(Patches.dice(seed + i, x, 9, z), 0) >= 3 * Patches.across(seed + 101 + i, x, z, p.patch(), p.chance()) || steep && !edge && !(open && steep(level, x, z))) continue;
             on = p.block();
             if (steep) under = on;
             break;
@@ -90,7 +95,8 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
                 && Math.max(Math.abs(height(level, x + ASIDE, z) - height(level, x - ASIDE, z)), Math.abs(height(level, x, z + ASIDE) - height(level, x, z - ASIDE))) >= FALL;
     }
 
-    private static int height(WorldGenLevel level, int x, int z) {
+    /** One over the highest block of the land from before anything was built. */
+    public static int height(WorldGenLevel level, int x, int z) {
         return level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
     }
 
