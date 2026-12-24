@@ -436,32 +436,32 @@ public final class WildBlockGameTests {
                     double here = height(body, x, z);
                     for (Direction to : Direction.Plane.HORIZONTAL) {
                         int nx = x + to.getStepX(), nz = z + to.getStepZ();
-                        // Out of the block: on to the step where it leans on one, else on to the ground.
+                        // Out of the block: on to the step where it leans on one, or the foot of the next bank there, else on to the ground.
                         boolean leans = switch (state.getValue(BankBlock.SHAPE)) {
                             case STRAIGHT -> to == behind;
                             case INNER -> to == behind || to == beside;
                             case OUTER -> false;
                         };
-                        double there = nx >= 0 && nx < 2 && nz >= 0 && nz < 2 ? height(body, nx, nz) : leans ? 1 : here;
+                        double there = nx >= 0 && nx < 2 && nz >= 0 && nz < 2 ? height(body, nx, nz) : leans ? 1.25 : here;
                         h.assertTrue(there - here <= 0.6, state + ": one steps " + (there - here) + " to the " + to + " from " + x + ", " + z);
                     }
                 }
                 // Its highest quarter is where its corner is.
                 Vec3i high = behind.getNormal().offset(beside.getNormal());
-                h.assertValueEqual(height(body, high.getX() > 0 ? 1 : 0, high.getZ() > 0 ? 1 : 0), 10 / 16.0, "how high " + state + " is in its corner");
+                h.assertValueEqual(height(body, high.getX() > 0 ? 1 : 0, high.getZ() > 0 ? 1 : 0), 12 / 16.0, "how high " + state + " is in its corner");
                 h.assertTrue(state.getValue(BankBlock.SHAPE) != BankBlock.Shape.OUTER || height(body, high.getX() > 0 ? 0 : 1, high.getZ() > 0 ? 0 : 1) == 0, state + " is not low where it ends");
             }
         }
         h.succeed();
     }
 
-    /** Two steps of one up to the east, a bank before each. */
+    /** Two steps of one up to the east, one right after the other, a bank before each. */
     private static void slope(GameTestHelper h) {
         for (int x = 9; x <= 20; x++) {
-            int floor = x < 13 ? 1 : x < 16 ? 2 : 3;
+            int floor = x < 13 ? 1 : x < 14 ? 2 : 3;
             for (int z = 9; z <= 13; z++) {
                 h.setBlock(new BlockPos(x, floor, z), Blocks.STONE);
-                if (x == 12 || x == 15) h.setBlock(new BlockPos(x, floor + 1, z), WildBlocks.TURF_BANK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
+                if (x == 12 || x == 13) h.setBlock(new BlockPos(x, floor + 1, z), WildBlocks.TURF_BANK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
             }
         }
     }

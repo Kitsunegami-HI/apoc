@@ -27,8 +27,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Earth that has slid down against a step of one, so that a slope is a slope: as high as its block where it leans on the
- * step, nothing at its foot. One walks up it without a jump: what one bumps into is 5/16 and then 10/16 high. (Mobs hop, as
- * they do on stairs.)
+ * step, nothing at its foot. One walks up it without a jump: what one bumps into is 4/16 and then 12/16 high, so that from each
+ * bank to the next, where one lies right behind the other a block higher, it is half a block as well. (With 5 and 10 it would be
+ * 11/16 there, more than anybody steps; mobs would stand before it for good.)
  *
  * <p>It is drawn, as all is, with its front to the north. The front is its low side: {@link #FACING} is the way down.
  * <ul>
@@ -53,9 +54,9 @@ public class BankBlock extends HorizontalDirectionalBlock {
     public static final EnumProperty<Shape> SHAPE = EnumProperty.create("shape", Shape.class);
 
     private static final Map<Shape, Map<Direction, VoxelShape>> BODIES = new EnumMap<>(Map.of(
-            Shape.STRAIGHT, turned(Shapes.or(Block.box(0, 0, 0, 16, 5, 8), Block.box(0, 0, 8, 16, 10, 16))),
-            Shape.INNER, turned(Shapes.or(Block.box(0, 0, 0, 8, 5, 8), Block.box(0, 0, 8, 16, 10, 16), Block.box(8, 0, 0, 16, 10, 8))),
-            Shape.OUTER, turned(Shapes.or(Block.box(8, 0, 0, 16, 5, 8), Block.box(0, 0, 8, 8, 5, 16), Block.box(8, 0, 8, 16, 10, 16)))));
+            Shape.STRAIGHT, turned(Shapes.or(Block.box(0, 0, 0, 16, 4, 8), Block.box(0, 0, 8, 16, 12, 16))),
+            Shape.INNER, turned(Shapes.or(Block.box(0, 0, 0, 8, 4, 8), Block.box(0, 0, 8, 16, 12, 16), Block.box(8, 0, 0, 16, 12, 8))),
+            Shape.OUTER, turned(Shapes.or(Block.box(8, 0, 0, 16, 4, 8), Block.box(0, 0, 8, 8, 4, 16), Block.box(8, 0, 8, 16, 12, 16)))));
 
     private static Map<Direction, VoxelShape> turned(VoxelShape north) {
         Map<Direction, VoxelShape> out = new EnumMap<>(Direction.class);
