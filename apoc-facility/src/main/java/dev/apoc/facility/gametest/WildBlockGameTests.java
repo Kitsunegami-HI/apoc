@@ -79,7 +79,7 @@ public final class WildBlockGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty", ROOM = "gametest/empty_48", BATCH = "wild_blocks";
     /** How many there are of all, of the big ones and of those that are searched, batch by batch. */
-    private static final int ALL = 43, BIG = 18, SEARCHED = 2;
+    private static final int ALL = 46, BIG = 19, SEARCHED = 2;
     /**
      * Whether every one has its pictures. Until then {@link #eachIsDrawn} only says in the log which have not; set it once
      * they are in, and one without fails.
@@ -450,7 +450,7 @@ public final class WildBlockGameTests {
             h.setBlock(at, WildBlocks.LATTICE_PANEL.get().defaultBlockState().setValue(Look.PANE.property(), look));
             h.assertValueEqual(h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at)).isEmpty(), look == Look.Condition.BROKEN, "whether one gets through a lattice that is " + look.getSerializedName());
         }
-        for (Block block : List.of(WildBlocks.LEFT_BEHIND.get(), WildBlocks.WHITE_STRIP.get(), WildBlocks.OFFERING_SET.get(), WildBlocks.STEEL_CABLE.get(), WildBlocks.FERN.get())) {
+        for (Block block : List.of(WildBlocks.LEFT_BEHIND.get(), WildBlocks.WHITE_STRIP.get(), WildBlocks.OFFERING_SET.get(), WildBlocks.STEEL_CABLE.get(), WildBlocks.FERN.get(), WildBlocks.GRAVE_POST.get(), WildBlocks.SPIDER_LILY.get())) {
             h.setBlock(at, block);
             h.assertTrue(h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at)).isEmpty(), block + " is in one's way");
         }

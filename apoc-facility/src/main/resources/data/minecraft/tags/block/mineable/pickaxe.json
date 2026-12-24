@@ -397,6 +397,7 @@
     "apoc_facility:stone_lantern",
     "apoc_facility:stone_lantern_fallen",
     "apoc_facility:jizo",
+    "apoc_facility:gravestone",
     "apoc_facility:choishi",
     "apoc_facility:offering_set",
     "apoc_facility:burnt_drum",

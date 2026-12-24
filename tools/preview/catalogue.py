@@ -86,6 +86,7 @@ PAGES = [
         ("木作", "", "bark_roof*3x1x3 bark_roof_stairs bark_roof_slab*3x1x1 heavy_timber lattice_panel hokora"),
         ("鸟居、灯笼、石像", "", "torii stone_lantern stone_lantern_fallen jizo choishi offering_box ema_rack"),
         ("小桥", "", "wooden_footbridge"),
+        ("墓", "", "gravestone grave_post spider_lily"),
     ]),
     ("wild", "山里：老树、人留下的、铁塔", [
         ("老树", "", "great_trunk great_trunk_top great_roots great_log great_stump tree_root fern"),
@@ -206,7 +207,7 @@ SAYS = {
     "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "本日の定食（菜单）", "lantern_red": "酒", "noren": "めし　そば",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
-    "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "ema_rack": "字淋没了，只剩朝上的箭头",
+    "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
 }
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ what there is
