@@ -333,6 +333,21 @@ class Wild(StructureBuilder):
                 for down in range(deep):
                     self.set(x, y - down, z, ROCK)
 
+    def earthed(self) -> None:
+        """A tree stands in earth: where ``crags`` or a scene's own ground has put bare rock right under a trunk there is moss; beside and below it stays rock.
+        Not where that rock goes on beside it as a face two high: there the one block of earth would be a patch in it."""
+        block = lambda x, y, z: self.cells.get((x, y, z), (VOID, {}, None))
+        feet = {(x, y - 1, z) for (x, y, z), cell in self.cells.items() if cell[0] in TRUNKS and block(x, y - 1, z)[0] == ROCK}
+
+        def sheer(x, y, z, dx, dz):
+            return all(not bumps(*block(x + dx, y - down, z + dz)[:2]) for down in (0, 1))
+
+        for x, y, z in feet:
+            ways = [(dx, dz) for dx, _, dz in DIR_VEC.values() if (dx or dz) and sheer(x, y, z, dx, dz)]
+            beside = [(x + side * dz, y, z + side * dx, dx, dz) for dx, dz in ways for side in (-1, 1)]
+            if not any(block(*at[:3])[0] == ROCK and at[:3] not in feet and sheer(*at) for at in beside):
+                self.cells[(x, y, z)] = (F + "moss_ground", {}, None)
+
     def climb(self, columns, name: str, most: int | None = None) -> int:
         """A way over the steps of the land: wherever it goes up by one its upper row is a stair, set into the step as apoc-land's own ways
         have it (Track). ``columns``: all of the way; it may step up to the north or south, west or east, but not round a corner."""
