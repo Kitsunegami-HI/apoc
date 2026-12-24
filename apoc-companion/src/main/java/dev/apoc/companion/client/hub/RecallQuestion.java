@@ -14,8 +14,8 @@ import net.minecraft.network.chat.Component;
  * 危险区收回有二次确认), so there the first click only asks, saying what it costs, and a second one in time does it.
  */
 final class RecallQuestion {
-    /** How long the question stands. */
-    private static final long OPEN_MS = 5000;
+    /** How long the question stands, and how long it takes no answer: a double click is one press. */
+    private static final long OPEN_MS = 5000, DEAF_MS = 400;
     private @Nullable UUID about;
     private long until;
 
@@ -32,6 +32,7 @@ final class RecallQuestion {
             HubClient.notice(new HubPayloads.Notice(false, cost(m)));
             return;
         }
+        if (m.onDuty() && asked(m) && Util.getMillis() < until - OPEN_MS + DEAF_MS) return;
         HubClient.act(!m.onDuty() ? HubActions.Kind.DUTY_ON : m.abandon() >= 0 ? HubActions.Kind.ABANDON : HubActions.Kind.DUTY_OFF, m.id());
         drop();
     }
