@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/pylon", "all": "apoc_facility:block/pylon"},
+  "quads": [
+    {"texture": "#all", "points": [[2.0876, 0, 8.5729, 7.0029, 4.3586], [13.2764, 8, 11.0235, 7.8761, 4.3586], [10.7556, 15, -7.9616, 7.7923, 1.8153], [10.7556, 15, -7.9616, 7.7923, 1.8153]]},
+    {"texture": "#all", "points": [[2.0876, 0, 8.5729, 6.5223, 2.0716], [5.7997, 0, 21.0368, 7.3351, 2.0716], [13.2764, 8, 11.0235, 6.8687, 0.4685], [13.2764, 8, 11.0235, 6.8687, 0.4685]]}
+  ]
+}

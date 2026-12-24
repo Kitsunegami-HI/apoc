@@ -1,0 +1,46 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/bark_roof_ns",
+    "flat": "apoc_facility:block/bark_roof_ns",
+    "wood": "apoc_facility:block/town_roof_boards",
+    "trim": "apoc_facility:block/bark_roof_trim"
+  },
+  "sheets": {"flat": [8, 8], "wood": [4, 4]},
+  "quads": [
+    {"texture": "#flat", "points": [[0, 16, 0, 0, 0], [0, 16, 16, 0, 0], [16, 16, 16, 0, 0], [16, 16, 0, 0, 0]]},
+    {"texture": "#wood", "points": [[0, 9.4, 16, 0, 0], [0, 9.4, 0, 0, 0], [16, 9.4, 0, 0, 0], [16, 9.4, 16, 0, 0]]}
+  ],
+  "parts": [
+    {
+      "when": {"north": false},
+      "quads": [
+        {"texture": "#trim", "points": [[16, 16, 0, 0, 0], [16, 11.6, 0, 0, 2.2], [0, 11.6, 0, 8, 2.2], [0, 16, 0, 8, 0]]},
+        {"texture": "#trim", "points": [[16, 11.6, 0, 0, 10], [16, 9.4, 0, 0, 11], [0, 9.4, 0, 8, 11], [0, 11.6, 0, 8, 10]]}
+      ]
+    },
+    {
+      "when": {"east": false},
+      "quads": [
+        {"texture": "#trim", "points": [[16, 16, 16, 0, 0], [16, 11.6, 16, 0, 2.2], [16, 11.6, 0, 8, 2.2], [16, 16, 0, 8, 0]]},
+        {"texture": "#trim", "points": [[16, 11.6, 16, 0, 10], [16, 9.4, 16, 0, 11], [16, 9.4, 0, 8, 11], [16, 11.6, 0, 8, 10]]}
+      ]
+    },
+    {
+      "when": {"south": false},
+      "quads": [
+        {"texture": "#trim", "points": [[0, 16, 16, 0, 0], [0, 11.6, 16, 0, 2.2], [16, 11.6, 16, 8, 2.2], [16, 16, 16, 8, 0]]},
+        {"texture": "#trim", "points": [[0, 11.6, 16, 0, 10], [0, 9.4, 16, 0, 11], [16, 9.4, 16, 8, 11], [16, 11.6, 16, 8, 10]]}
+      ]
+    },
+    {
+      "when": {"west": false},
+      "quads": [
+        {"texture": "#trim", "points": [[0, 16, 0, 0, 0], [0, 11.6, 0, 0, 2.2], [0, 11.6, 16, 8, 2.2], [0, 16, 16, 8, 0]]},
+        {"texture": "#trim", "points": [[0, 11.6, 0, 0, 10], [0, 9.4, 0, 0, 11], [0, 9.4, 16, 8, 11], [0, 11.6, 16, 8, 10]]}
+      ]
+    }
+  ]
+}

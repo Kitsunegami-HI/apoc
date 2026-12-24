@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/burnt_drum"},
+      {"model": "apoc_facility:block/burnt_drum_b"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/burnt_drum", "y": 90},
+      {"model": "apoc_facility:block/burnt_drum_b", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/burnt_drum", "y": 180},
+      {"model": "apoc_facility:block/burnt_drum_b", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/burnt_drum", "y": 270},
+      {"model": "apoc_facility:block/burnt_drum_b", "y": 270}
+    ]
+  }
+}

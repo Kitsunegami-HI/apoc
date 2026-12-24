@@ -57,6 +57,7 @@
     "apoc_facility:shopfront_glass",
     "apoc_facility:roller_shutter",
     "apoc_facility:shoji_screen",
+    "apoc_facility:lattice_panel",
     "apoc_facility:balcony_railing",
     "apoc_facility:balcony_panel",
     "apoc_facility:awning_red",

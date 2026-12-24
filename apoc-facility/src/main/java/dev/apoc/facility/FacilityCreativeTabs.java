@@ -7,6 +7,7 @@ import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.town.TownBlocks;
+import dev.apoc.facility.wild.WildBlocks;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -94,6 +95,8 @@ public final class FacilityCreativeTabs {
     public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), TownBlocks.TOWN::acceptAll);
     /** The country between the towns: ash, mud, dry grass, dead trees. */
     public static final Supplier<CreativeModeTab> LAND = tab("land", () -> LandBlocks.TALL_DRY_GRASS.get(), LandBlocks.LAND::acceptAll);
+    /** What people built and left out there: a shrine, a row of pylons; and old trees, rocks, slopes. */
+    public static final Supplier<CreativeModeTab> WILD = tab("wild", () -> WildBlocks.STONE_LANTERN.get(), WildBlocks.WILD::acceptAll);
     /** What is in the rooms: offices, warehouses, homes, shops, ships. */
     public static final Supplier<CreativeModeTab> INTERIOR = tab("interior", () -> InteriorBlocks.TANSU.get(), InteriorBlocks.INTERIOR::acceptAll);
 

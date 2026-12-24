@@ -15,6 +15,7 @@ import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.Gunners;
+import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.SunkPoolElement;
@@ -53,6 +54,7 @@ public final class ApocFacility {
         CoastalBlocks.register(modBus);
         TownBlocks.TOWN.register(modBus);
         LandBlocks.LAND.register(modBus);
+        WildBlocks.WILD.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
         FixedWeapons.register(modBus);

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/boulder_mossy", "all": "apoc_facility:block/boulder_mossy"},
+  "quads": [
+    {"texture": "#all", "points": [[4.4673, 1.5418, 16.5264, 9.2629, 11.9725], [5.4398, 1.6897, 14.8329, 9.2743, 11.4834], [4.4075, 1.8359, 12.1347, 9.0054, 11], [2.6521, 1.7723, 12.1749, 8.8125, 11.2101]], "ambientocclusion": false}
+  ]
+}

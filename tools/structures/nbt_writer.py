@@ -1,7 +1,8 @@
 """Pure-Python StructureTemplate NBT writer and structural audit toolkit for apoc-facility blueprints.
 
-Produces sparse gzip-compressed Minecraft 1.21.1 (DataVersion 3955) StructureTemplate ``.nbt`` files directly under
-``apoc-facility/src/main/resources/data/apoc_facility/structure/<name>/<variant>.nbt``.
+Produces sparse gzip-compressed Minecraft 1.21.1 (DataVersion 3955) StructureTemplate ``.nbt`` files, wherever
+``StructureBuilder.write_nbt`` is told to or, with ``StructureBuilder.save("mountain_shrine", 0, module="land")``, where a
+module of ours has its own: ``apoc-land/src/main/resources/data/apoc_land/structure/mountain_shrine/0.nbt``.
 
 Sparse ``minecraft:structure_void`` support:
   Cells left as ``minecraft:structure_void`` are omitted from the exported NBT ``blocks`` list so native terrain and
@@ -16,10 +17,37 @@ from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
+import re
 import struct
 
 DATA_VERSION = 3955
-ASSETS = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources/assets/apoc_facility"
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "apoc-facility/src/main/resources/assets/apoc_facility"
+
+
+def structure_file(place: str, variant: str | int, module: str = "facility", namespace: str | None = None) -> Path:
+    """Where a module keeps the template ``<namespace>:<place>/<variant>``; its namespace is ``apoc_<module>`` unless said."""
+    namespace = namespace or f"apoc_{module}"
+    return ROOT / f"apoc-{module}/src/main/resources/data/{namespace}/structure/{place}/{variant}.nbt"
+
+
+def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
+    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks), so that nobody types them
+    twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
+    how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
+    out: dict[str, dict[str, tuple[int, ...]]] = {}
+    path = ROOT / "apoc-facility/src/main/java/dev/apoc/facility/wild/WildBlocks.java"
+    if path.exists():
+        for made, name, rest in re.findall(r'WILD\s*\.(\w+)\(\s*"([a-z0-9_]+)"([^;]*);', path.read_text(encoding="utf-8")):
+            if made == "add":
+                made = re.search(r"new (\w+)\(", rest)[1]
+            numbers = re.match(r"\s*((?:,\s*\d+\s*)+)", rest)
+            out.setdefault(made, {})[f"apoc_facility:{name}"] = tuple(map(int, re.findall(r"\d+", numbers[1]))) if numbers else ()
+    return out
+
+
+WILD = _wild()
+WILD_BLOCKS = {name for made in WILD.values() for name in made}
 
 INDESTRUCTIBLE_BLOCKS = {
     "apoc_facility:radiation_source",
@@ -93,6 +121,8 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:noren",
     "apoc_facility:rebar_burst",
 }
+
+NON_COLLIDING_PASSABLE.update(*(WILD.get(made, {}) for made in ("loose", "plant", "decal", "PlantBlock", "DecalBlock")))
 
 # Doors one opens by hand (StructureTestHelper.isPassable). Those of several cells only if they are whole: see walks_through.
 HAND_PASSABLE_DOORS = {
@@ -273,6 +303,7 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
+    *(name for made in ("cube", "face", "TownGroundBlock") for name in WILD.get(made, {})),
 }
 
 WALL_MOUNTED_BLOCKS = {
@@ -434,6 +465,7 @@ BIG_SPECS = {
         "xray_tunnel": (3, 3, 3), "transformer_unit": (2, 2, 1), "switchgear_cabinet": (1, 2, 1), "reefer_unit": (3, 3, 1),
         "marine_engine": (3, 3, 6), "ct_scanner": (3, 3, 3),
     }.items()},
+    **{name: size[:3] for made in ("big", "bigContainer", "BigBlock", "BigContainerBlock") for name, size in WILD.get(made, {}).items()},
 }
 # Which cell of those that are searched is the container.
 BIG_MAIN = {
@@ -446,7 +478,28 @@ BIG_MAIN = {
     "apoc_facility:kei_truck": 12,
     "apoc_facility:army_truck": 58,
     "apoc_facility:bus_wreck": 40,
+    **{name: size[3] for name, size in WILD.get("bigContainer", {}).items()},
 }
+
+
+@lru_cache(maxsize=None)
+def big_cells(name: str) -> tuple[int, ...]:
+    """The numbers of the cells a big thing has: all of its box, or of a hollow one (a gate, a mast) those its shape file
+    names. What it has not is free for others."""
+    w, h, d = BIG_SPECS[name]
+    path = ASSETS / "shapes" / f"{name.split(':', 1)[1]}.json"
+    doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if "cells" not in doc:
+        return tuple(range(w * h * d))
+    assert doc["size"] == [w, h, d], f"{name} is {(w, h, d)}, its shape file is of one of {doc['size']}"
+    return tuple(doc["cells"])
+
+
+def big_part(name: str, x: int, y: int, z: int) -> int:
+    """The number of the cell ``x`` to the right (as the thing itself looks), ``y`` up and ``z`` back from its front."""
+    w, h, d = BIG_SPECS[name if ":" in name else f"apoc_facility:{name}"]
+    assert 0 <= x < w and 0 <= y < h and 0 <= z < d, f"{name} is {(w, h, d)} and has no cell {(x, y, z)}"
+    return x + w * (y + h * z)
 
 
 def big_cell(name: str, x: int, y: int, z: int, facing: str, part: int) -> tuple[int, int, int]:
@@ -504,6 +557,7 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:cardboard_boxes",
     "apoc_facility:magazine_rack",
     *BIG_MAIN,
+    *WILD.get("container", {}),
 }
 
 
@@ -535,7 +589,7 @@ def _shape(name: str) -> tuple | None:
     if not name.startswith("apoc_facility:") or not path.exists():
         return None
     return tuple((dict(pair.split("=") for pair in key.split(",") if pair), boxes)
-                 for key, boxes in json.loads(path.read_text(encoding="utf-8")).items())
+                 for key, boxes in json.loads(path.read_text(encoding="utf-8")).items() if key not in ("size", "cells"))
 
 
 @lru_cache(maxsize=None)
@@ -823,10 +877,11 @@ def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
 
 @lru_cache(maxsize=None)
 def _states(name: str) -> dict[str, set[str]] | None:
-    """The properties a block of ours is drawn by, with their values; None if there is no such block."""
+    """The properties a block of ours is drawn by, with their values; None if there is no such block. One that is registered
+    but not drawn yet has none that are known."""
     path = ASSETS / "blockstates" / f"{name.split(':', 1)[1]}.json"
     if not path.exists():
-        return None
+        return {} if name in WILD_BLOCKS else None
     doc, known = json.loads(path.read_text(encoding="utf-8")), {}
 
     def add(when: dict) -> None:
@@ -842,6 +897,10 @@ def _states(name: str) -> dict[str, set[str]] | None:
     for part in doc.get("multipart", []):
         add(part.get("when", {}))
     return {k: (v if "variants" in doc else set()) for k, v in known.items()}
+
+
+# Stairs that are the slope of a roof: nobody has to get up them.
+ROOFS = ("roof_", "thatch_", "town_corrugated_")
 
 
 def audit_blockstates(cells: dict, in_bounds_fn) -> None:
@@ -895,12 +954,11 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
 
         # 1b. Things of several cells
         elif name in BIG_SPECS:
-            w, h, d = BIG_SPECS[name]
             part = int(props.get("part", "0"))
             (cx, cy, cz) = big_cell(name, 0, 0, 0, f, part)
             origin = (x - cx, y - cy, z - cz)
-            missing = []
-            for n in range(w * h * d):
+            missing = [] if part in big_cells(name) else [f"{part}, it has none of that number"]
+            for n in big_cells(name):
                 at = big_cell(name, *origin, f, n)
                 cn, cp = nb_cell(*at)
                 if cn != name or cp.get("facing") != f or cp.get("part") != str(n):
@@ -961,7 +1019,7 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
                             errors.append(f"Double door@{pos} and {(x+sdx, y, z+sdz)} share same hinge={props.get('hinge')}")
 
         # 5. Walkable bottom stairs
-        elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom" and not name.startswith("apoc_facility:roof_"):
+        elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom" and not any(roof in name for roof in ROOFS):
             dx, _, dz = DIR_VEC[f]
             if blocked(x, y + 1, z) or blocked(x, y + 2, z):
                 errors.append(f"Stair@{pos} f={f} lacks 2-block headroom")
@@ -1237,17 +1295,18 @@ def _free(b, name: str, cells: list[tuple[int, int, int]]) -> None:
 def big(b, name: str, x: int, y: int, z: int, facing: str, loot: dict | None = None, over: bool = False, **props) -> None:
     """Every cell of a thing of ``BIG_SPECS`` (``name`` with or without ``apoc_facility:``), front to ``facing``.
 
-    (x, y, z) is its lower front left cell, left as one looks the way it faces: the rest goes to the right of that (north:
-    +x, east: +z, south: -x, west: -z), up, and back. ``loot``: its marks (loot_marks), put on the cell that is searched. What
-    stands in water is told so. It asks for free room; ``over`` lets it take the place of what is there.
+    (x, y, z) is the lower front left cell of its box, left as one looks the way it faces: the rest goes to the right of that
+    (north: +x, east: +z, south: -x, west: -z), up, and back. A hollow thing (``big_cells``) leaves the cells it has not as they
+    are, perhaps that one too. ``loot``: its marks (loot_marks), put on the cell that is searched. What stands in water is told
+    so. It asks for free room; ``over`` lets it take the place of what is there.
     """
     name = name if ":" in name else f"apoc_facility:{name}"
-    w, h, d = BIG_SPECS[name]
     assert loot is None or name in BIG_MAIN, f"{name} is not searched: no loot marks on it"
-    cells = [big_cell(name, x, y, z, facing, part) for part in range(w * h * d)]
+    parts = big_cells(name)
+    cells = [big_cell(name, x, y, z, facing, part) for part in parts]
     if not over:
         _free(b, name, cells)
-    for part, at in enumerate(cells):
+    for part, at in zip(parts, cells):
         state = {"facing": facing, "part": str(part), **props}
         if name not in VEHICLE_SPECS and b.get(*at)[0] == "minecraft:water":
             state["waterlogged"] = "true"
@@ -1507,6 +1566,7 @@ class StructureBuilder:
         entrance_seed: tuple[int, int, int],
         unlocked_targets: list[tuple[int, int, int]],
         allow_weapons: bool = True,
+        namespaces: tuple[str, ...] = ("minecraft", "apoc_facility"),
     ) -> None:
         self.auto_connect_blocks()
         audit_blockstates(self.cells, lambda px, py, pz: 0 <= px < self.sx and 0 <= py < self.sy and 0 <= pz < self.sz)
@@ -1514,7 +1574,7 @@ class StructureBuilder:
         # 1. Namespace & forbidden blocks check
         for pos, (name, props, _nbt) in self.cells.items():
             ns = name.split(":", 1)[0]
-            assert ns in ("minecraft", "apoc_facility"), f"Disallowed mod block at {pos}: {name}"
+            assert ns in namespaces, f"Disallowed mod block at {pos}: {name}"
             assert name not in FORBIDDEN_BLOCKS, f"Forbidden vanilla block at {pos}: {name}"
             if not allow_weapons:
                 assert name not in (
@@ -1616,6 +1676,12 @@ class StructureBuilder:
                         f"Mortar obstructed overhead at {(wx, sky_y, wz)}"
                     )
 
+    def save(self, place: str, variant: str | int, module: str = "facility", namespace: str | None = None) -> Path:
+        """Writes the template ``<namespace>:<place>/<variant>`` where ``module`` keeps it (structure_file)."""
+        path = structure_file(place, variant, module, namespace)
+        self.write_nbt(path)
+        return path
+
     def write_nbt(self, out_path: Path) -> None:
         self.auto_connect_blocks()
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1661,6 +1727,8 @@ class StructureBuilder:
             } for at, nbt in self.entities]),
         }
         raw = encode_root_compound(root)
+        if Path(out_path).exists() and gzip.decompress(Path(out_path).read_bytes()) == raw:
+            return print(f"{out_path} is as it was")        # another Python packs the same otherwise
         with gzip.GzipFile(filename=out_path, mode="wb", mtime=0) as f:
             f.write(raw)
         print(f"Wrote {out_path} ({self.sx}x{self.sy}x{self.sz}, {len(blocks)} blocks, {len(palette)} palette states)")

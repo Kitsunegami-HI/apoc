@@ -14,6 +14,10 @@ NOTHING = (AIR, "minecraft:cave_air")      # the second is air that is set, to c
 
 _facts = json.load(open(f"{HERE}/shapes.json", encoding="utf-8"))
 BIG = {k: tuple(v) for k, v in _facts["big"].items()}
+# Those of the open country tell their size where they are registered.
+_WILD = f"{ROOT}/apoc-facility/src/main/java/dev/apoc/facility/wild/WildBlocks.java"
+if os.path.exists(_WILD):
+    BIG.update({m[0]: tuple(map(int, m[1:])) for m in re.findall(r'\.big(?:Container)?\(\s*"(\w+)",\s*(\d+),\s*(\d+),\s*(\d+)', open(_WILD, encoding="utf-8").read())})
 _BOXES = _facts["boxes"]
 # states the game has though no model asks for them
 _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persistent": {"true", "false"},
@@ -181,9 +185,20 @@ def _turn_box(b, quarter):
 
 
 @functools.lru_cache(None)
-def _shape_file(name):
+def _shape_doc(name):
     p = f"{ASSETS['apoc_facility']}/shapes/{name}.json"
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+def _shape_file(name):
+    data = _shape_doc(name)
+    return data and {k: v for k, v in data.items() if k not in ("size", "cells")}
+
+
+def parts_of(name):
+    """The numbers of the cells a big thing has: all of its box, or of a hollow one (a gate) those its shape file names."""
+    w, h, d = BIG[name]
+    return (_shape_doc(name) or {}).get("cells") or range(w * h * d)
 
 
 def _drawn(data, props):

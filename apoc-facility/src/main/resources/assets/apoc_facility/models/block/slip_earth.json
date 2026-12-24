@@ -1,0 +1,46 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/slip_earth",
+    "side": "apoc_facility:block/slip_earth",
+    "up": "apoc_facility:block/slip_earth_up",
+    "roots": "apoc_facility:block/slip_earth_roots"
+  },
+  "sheets": {"side": [8, 5], "up": [8, 4], "roots": [8, 1]},
+  "elements": [
+    {"from": [0, 16, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+    {"from": [0, 0, 0], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}}
+  ],
+  "parts": [
+    {
+      "when": {"up": false, "north": false},
+      "elements": [
+        {"from": [0, 0, -0.5], "to": [16, 16, -0.5], "faces": {"north": {"texture": "#roots", "cullface": "north"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "south": false},
+      "elements": [
+        {"from": [0, 0, 16.5], "to": [16, 16, 16.5], "faces": {"south": {"texture": "#roots", "cullface": "south"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "west": false},
+      "elements": [
+        {"from": [-0.5, 0, 0], "to": [-0.5, 16, 16], "faces": {"west": {"texture": "#roots", "cullface": "west"}}}
+      ]
+    },
+    {
+      "when": {"up": false, "east": false},
+      "elements": [
+        {"from": [16.5, 0, 0], "to": [16.5, 16, 16], "faces": {"east": {"texture": "#roots", "cullface": "east"}}}
+      ]
+    }
+  ]
+}

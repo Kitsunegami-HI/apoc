@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/torii_faded", "all": "apoc_facility:block/torii_faded"},
+  "quads": [
+    {"texture": "#all", "points": [[9.5, 15.3, 10.8, 12.9375, 2.25], [9.5, 7.4, 10.8, 12.9375, 3.0832], [9.5, 7.4, 5.2, 13.5281, 3.0832], [9.5, 15.3, 5.2, 13.5281, 2.25]]}
+  ]
+}

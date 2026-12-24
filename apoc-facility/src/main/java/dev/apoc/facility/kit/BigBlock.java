@@ -2,7 +2,13 @@ package dev.apoc.facility.kit;
 
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -28,10 +34,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A thing of {@code width x height x depth} cells that one item puts up and any cell takes down, as the wrecked vehicles
  * are ({@link WreckVehicleBlock}), with the shape its painter gave it ({@link Shapes}) cut up among its cells, and water in
  * those that stand in some.
+ *
+ * <p>One is hollow if its shape file says which cells it has: under a gate or between the legs of a mast there is then none of
+ * it, and whatever else may stand there. The numbers of those it has are the ones they have in the whole box, so that a cell
+ * more or less changes no other's.
  */
 public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-    private static final Map<Integer, IntegerProperty> PARTS = new ConcurrentHashMap<>();
+    private static final Map<List<Integer>, IntegerProperty> PARTS = new ConcurrentHashMap<>();
 
     private final IntegerProperty part;
     private final @Nullable Look<?> look;
@@ -43,15 +53,51 @@ public class BigBlock extends WreckVehicleBlock implements SimpleWaterloggedBloc
     }
 
     public BigBlock(String id, int width, int height, int depth, @Nullable Look<?> look, Properties properties) {
-        super(width, height, depth, Shapes.of(id).body(width, height, depth), Look.give(parts(width * height * depth), look == null ? null : look.property(), properties));
+        super(width, height, depth, state -> Shapes.of(id).body(state, width, height, depth), Look.give(parts(id, width, height, depth), look == null ? null : look.property(), properties));
         this.look = look;
-        this.part = parts(width * height * depth);
+        this.part = parts(id, width, height, depth);
         this.through = !hasCollision || Shapes.of(id).through();
         registerDefaultState((look == null ? defaultBlockState() : look.usual(defaultBlockState())).setValue(WATERLOGGED, false));
     }
 
-    private static IntegerProperty parts(int cells) {
-        return PARTS.computeIfAbsent(cells, n -> IntegerProperty.create("part", 0, n - 1));
+    private static IntegerProperty parts(String id, int width, int height, int depth) {
+        Shapes shapes = Shapes.of(id);
+        int all = width * height * depth;
+        if (shapes.cells().isEmpty()) return PARTS.computeIfAbsent(List.of(all), n -> IntegerProperty.create("part", 0, all - 1));
+        if (!shapes.size().equals(List.of(width, height, depth))) {
+            throw new IllegalStateException(id + " is " + width + " x " + height + " x " + depth + " cells, but its shape file is of one of " + shapes.size());
+        }
+        return PARTS.computeIfAbsent(shapes.cells(), HollowPart::new);
+    }
+
+    /** The {@code part} of a hollow thing: only the numbers of the cells it has, or it would have thousands of states nobody can put down. */
+    private static final class HollowPart extends IntegerProperty {
+        private final Set<Integer> cells;
+
+        HollowPart(List<Integer> cells) {
+            super("part", 0, Collections.max(cells));
+            this.cells = Collections.unmodifiableSet(new TreeSet<>(cells));
+        }
+
+        @Override
+        public Collection<Integer> getPossibleValues() {
+            return cells;
+        }
+
+        @Override
+        public Optional<Integer> getValue(String name) {
+            return super.getValue(name).filter(cells::contains);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return this == other || other instanceof HollowPart part && part.cells.equals(cells);
+        }
+
+        @Override
+        public int generateHashCode() {
+            return cells.hashCode();
+        }
     }
 
     @Override

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/choishi_three",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.31, 1.52, 0], "scale": [0.75, 0.75, 0.75]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.26, 3.52, 0.09], "scale": [0.28, 0.28, 0.28]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.52, 1.04, 0.19], "scale": [0.57, 0.57, 0.57]}
+  }
+}

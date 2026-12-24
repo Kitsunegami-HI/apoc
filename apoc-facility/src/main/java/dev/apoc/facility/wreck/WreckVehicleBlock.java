@@ -1,9 +1,11 @@
 package dev.apoc.facility.wreck;
 
 import dev.apoc.facility.VoxelShapes;
+import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,32 +37,79 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>Cells: x across to the vehicle's right, y up, z back from the nose; {@code part} is x + width * (y + height * z). The
  * nose faces {@link #FACING}, so facing north the vehicle runs south from its nose and east from its left side. Its body is
- * given as boxes in its own pixels, in the same frame (x 0 .. 16 * width, z 0 .. 16 * length).
+ * given as boxes in its own pixels, in the same frame (x 0 .. 16 * width, z 0 .. 16 * length). A hollow thing has not all of
+ * them: those there are, the values of {@link #part}, keep the numbers they have in the whole box.
  */
 public abstract class WreckVehicleBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     private final int width, height, length;
+    /** Those there are, from the first up. */
+    private final int[] parts;
+    private final boolean[] there;
+    private final int foot;
     private final Map<BlockState, VoxelShape> shapes = new IdentityHashMap<>();
 
     protected WreckVehicleBlock(int width, int height, int length, List<AABB> body, Properties properties) {
+        this(width, height, length, state -> body, properties);
+    }
+
+    /** {@code body}: its boxes, in the look a state of it has. */
+    protected WreckVehicleBlock(int width, int height, int length, Function<BlockState, List<AABB>> body, Properties properties) {
         super(properties);
         this.width = width;
         this.height = height;
         this.length = length;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(part(), 0));
-        for (BlockState state : stateDefinition.getPossibleStates()) shapes.put(state, shape(state, body));
+        this.parts = part().getPossibleValues().stream().mapToInt(Integer::intValue).sorted().toArray();
+        this.there = new boolean[cells()];
+        int foot = parts[0];
+        for (int part : parts) {
+            there[part] = true;
+            // The first of its row, as they go: the front one, and of those the left one.
+            if (part / width % height < foot / width % height) foot = part;
+        }
+        this.foot = foot;
+        for (int part : parts) {
+            if (!there[mirrored(part)]) throw new IllegalStateException("a hollow thing with cell " + part + " needs its mirror image, " + mirrored(part));
+        }
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(part(), foot));
+        Map<List<AABB>, Map<Direction, VoxelShape[]>> cut = new IdentityHashMap<>();
+        Map<BlockState, List<AABB>> bodies = new IdentityHashMap<>();      // of the look a state has, whatever its cell
+        for (BlockState state : stateDefinition.getPossibleStates()) {
+            List<AABB> boxes = bodies.computeIfAbsent(state.setValue(FACING, Direction.NORTH).setValue(part(), foot), body);
+            VoxelShape[] of = cut.computeIfAbsent(boxes, b -> new EnumMap<>(Direction.class)).computeIfAbsent(state.getValue(FACING), f -> new VoxelShape[cells()]);
+            int part = state.getValue(part());
+            if (of[part] == null) of[part] = shape(part, state.getValue(FACING), boxes);
+            shapes.put(state, of[part]);
+        }
     }
 
-    /** The cell property, 0 .. width * height * length - 1: a static constant, as it is asked for while the block is made. */
+    /**
+     * The cell property, 0 .. width * height * length - 1, or of a hollow thing those of these it has: a constant, as it is
+     * asked for while the block is made.
+     */
     protected abstract IntegerProperty part();
 
+    /** How many cells its whole box has, those a hollow one has not among them: see {@link #has}. */
     public int cells() {
         return width * height * length;
     }
 
-    private VoxelShape shape(BlockState state, List<AABB> body) {
-        int part = state.getValue(part());
+    /** Whether it has the cell {@code part}: a hollow one has not all of its box. */
+    public boolean has(int part) {
+        return part >= 0 && part < there.length && there[part];
+    }
+
+    /** The cell it is put down by, where one aims: the lowest there is, of these the foremost, of these the one on the left. */
+    public int foot() {
+        return foot;
+    }
+
+    private int mirrored(int part) {
+        return part - part % width + width - 1 - part % width;
+    }
+
+    private VoxelShape shape(int part, Direction facing, List<AABB> body) {
         int x = part % width, y = part / width % height, z = part / (width * height);
         VoxelShape north = Shapes.empty();
         for (AABB box : body) {
@@ -71,7 +120,7 @@ public abstract class WreckVehicleBlock extends Block {
                 north = Shapes.or(north, Block.box(x0 - 16 * x, y0 - 16 * y, z0 - 16 * z, x1 - 16 * x, y1 - 16 * y, z1 - 16 * z));
             }
         }
-        return VoxelShapes.rotateHorizontal(north.optimize(), state.getValue(FACING));
+        return VoxelShapes.rotateHorizontal(north.optimize(), facing);
     }
 
     @Override
@@ -112,25 +161,27 @@ public abstract class WreckVehicleBlock extends Block {
         if (!state.is(this)) return false;
         Direction facing = state.getValue(FACING);
         BlockPos origin = origin(pos, state);
-        for (int part = 0; part < cells(); part++) {
+        for (int part : parts) {
             if (!isCell(level.getBlockState(cell(origin, facing, part)), facing, part)) return false;
         }
         return true;
     }
 
     /**
-     * The nose faces whoever puts it down; the vehicle runs away from them from the block they aimed at, and to their left.
-     * It goes up only if every cell could take a block of its own: in the world and its border, where they may build,
-     * with nothing there that would not give way, and nobody standing in it.
+     * The nose faces whoever puts it down; the vehicle runs away from them from the block they aimed at, and to their left; a
+     * hollow one stands with its {@link #foot} there, as a gate with the post on their right. It goes up only if every cell
+     * could take a block of its own: in the world and its border, where they may build, with nothing there that would not give
+     * way, and nobody standing in it.
      */
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
         CollisionContext collision = player == null ? CollisionContext.empty() : CollisionContext.of(player);
-        BlockPos origin = context.getClickedPos();
         Direction facing = context.getHorizontalDirection().getOpposite();
-        for (int part = 0; part < cells(); part++) {
+        BlockState first = defaultBlockState().setValue(FACING, facing).setValue(part(), foot);
+        BlockPos origin = origin(context.getClickedPos(), first);
+        for (int part : parts) {
             BlockPos cell = cell(origin, facing, part);
             BlockState state = defaultBlockState().setValue(FACING, facing).setValue(part(), part);
             if (!level.isInWorldBounds(cell) || !level.getWorldBorder().isWithinBounds(cell)
@@ -140,15 +191,17 @@ public abstract class WreckVehicleBlock extends Block {
                 return null;
             }
         }
-        return defaultBlockState().setValue(FACING, facing).setValue(part(), 0);
+        return first;
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (level.isClientSide) return;
         Direction facing = state.getValue(FACING);
-        for (int part = 1; part < cells(); part++) {
-            BlockPos cell = cell(pos, facing, part);
+        BlockPos origin = origin(pos, state);
+        for (int part : parts) {
+            if (part == state.getValue(part())) continue;
+            BlockPos cell = cell(origin, facing, part);
             level.setBlock(cell, inCell(level, cell, state.setValue(part(), part)), Block.UPDATE_ALL);
         }
     }
@@ -158,7 +211,7 @@ public abstract class WreckVehicleBlock extends Block {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             Direction facing = state.getValue(FACING);
             BlockPos origin = origin(pos, state);
-            for (int part = 0; part < cells(); part++) {
+            for (int part : parts) {
                 BlockPos cell = cell(origin, facing, part);
                 if (!cell.equals(pos) && isCell(level.getBlockState(cell), facing, part)) {
                     level.setBlock(cell, level.getFluidState(cell).createLegacyBlock(), Block.UPDATE_ALL);
@@ -177,9 +230,7 @@ public abstract class WreckVehicleBlock extends Block {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         if (mirror == Mirror.NONE) return state;
-        int part = state.getValue(part());
-        int x = part % width, rest = part / width;
-        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(part(), width - 1 - x + width * rest);
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(part(), mirrored(state.getValue(part())));
     }
 
     @Override
