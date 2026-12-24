@@ -99,7 +99,8 @@ final class CrowStandIns {
     }
 
     private static <T> void provide(String unless, ServiceKey<T> key, T impl) {
-        if (!ModList.get().isLoaded(unless)) ApocServices.provide(key, impl, ApocMobs.MODID);
+        // apoc-companion's tests run with this mod beside it, and have stand-ins of their own.
+        if (!ModList.get().isLoaded(unless) && !ModList.get().isLoaded("apoc_companion")) ApocServices.provide(key, impl, ApocMobs.MODID);
     }
 
     private static final class Towns implements TownQuery {
@@ -115,7 +116,7 @@ final class CrowStandIns {
 
         @Override
         public Optional<Town> town(ServerLevel level, ChunkPos chunk) {
-            return Optional.empty();
+            return centre == null || !town.test(chunk) ? Optional.empty() : Optional.of(new Town(centre, 120, Component.literal("gametest")));
         }
 
         @Override
@@ -125,8 +126,7 @@ final class CrowStandIns {
 
         @Override
         public List<Town> towns(ServerLevel level, ChunkPos around, int chunks) {
-            ChunkPos c = centre;
-            return c == null || Math.max(Math.abs(c.x - around.x), Math.abs(c.z - around.z)) > chunks ? List.of() : List.of(new Town(c, 120, Component.literal("gametest")));
+            return List.of();
         }
     }
 }

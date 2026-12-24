@@ -8,10 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * One way through the air, laid out before it is flown: a curve through a few points, looked along once for anything in the
@@ -21,7 +18,7 @@ final class Flight {
     /** How far apart the points of the curve are. */
     private static final double STEP = 0.8;
     /** So far over its feet nothing of what it stands on is in the way. */
-    private static final double SHOES = 0.55;
+    private static final double SHOES = 0.3;
     /** How far over the roofs one goes that only wants to be up. */
     private static final int OVER = 7;
 
@@ -177,18 +174,14 @@ final class Flight {
         int last = at.length - 1;
         for (int i = 0; i < last; ) {
             int next = Math.min(last, i + 2);
-            if (!(over[i] && over[Math.min(last, i + 1)] && over[next]) && !clear(level, seen(i), seen(next))) return false;
+            if (!(over[i] && over[Math.min(last, i + 1)] && over[next]) && !Sight.clear(level, seen(i), seen(next), null)) return false;
             i = next;
         }
         return true;
     }
 
-    /** Where to look along from: not right where it stands and comes down, for a fence there stops one half a block over it. */
+    /** Where to look along from: not right where it stands and comes down, on something that is round or uneven. */
     private Vec3 seen(int i) {
         return at[i].add(0, i == 0 || i == at.length - 1 && lands ? SHOES : 0.12, 0);
-    }
-
-    private static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 }

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,6 +33,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class FlockRenderer {
     /** Nearer than this a bird is drawn as a crow in full. */
     private static final double FULL = 22;
+    /** So much larger than life the far ones are drawn. */
+    private static final float LARGER = 1.5F;
     private static final Ring.Bird BIRD = new Ring.Bird();
     private static @Nullable CrowModel<CrowFlock> model;
     /** What drawing them took, for the scenes that measure it: nanoseconds and birds, summed up. */
@@ -75,8 +78,15 @@ public final class FlockRenderer {
             pose.mulPose(Axis.YP.rotationDegrees(-BIRD.yaw));
             pose.mulPose(Axis.XP.rotationDegrees(-BIRD.climb));
             int light = LightTexture.pack(0, 15);
-            if (x * x + y * y + z * z > FULL * FULL) CrowFar.draw(out, pose.last(), BIRD.wing, BIRD.glide, BIRD.bank, light);
-            else full(pose, out, light);
+            double off = Math.sqrt(x * x + y * y + z * z);
+            if (off > FULL) {
+                // Further off a little larger than life, or it would be a speck and no bird.
+                float size = 1 + (LARGER - 1) * (float) Mth.clamp((off - FULL) / FULL, 0, 1);
+                pose.scale(size, size, size);
+                CrowFar.draw(out, pose.last(), BIRD.wing, BIRD.glide, BIRD.bank, light);
+            } else {
+                full(pose, out, light);
+            }
             pose.popPose();
         }
     }

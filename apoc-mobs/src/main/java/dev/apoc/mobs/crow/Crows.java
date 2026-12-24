@@ -28,14 +28,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
@@ -194,7 +191,7 @@ public final class Crows {
     private record Scored(Perch perch, double score) {}
 
     /** The best few of {@code perches}, the best first: those from which it sees somebody before the others. {@code bonus} adds to the score. */
-    static List<Perch> best(ServerLevel level, List<Perch> perches, List<? extends Player> people, List<Vec3> seats, RandomSource random, ToDoubleFunction<Perch> bonus) {
+    public static List<Perch> best(ServerLevel level, List<Perch> perches, List<? extends Player> people, List<Vec3> seats, RandomSource random, ToDoubleFunction<Perch> bonus) {
         List<Scored> found = new ArrayList<>();
         for (Perch p : perches) {
             double score = score(p, people, seats, random);
@@ -202,15 +199,14 @@ public final class Crows {
         }
         found.sort(Comparator.comparingDouble(s -> -s.score));
         List<Scored> few = new ArrayList<>();
-        for (Scored s : found.subList(0, Math.min(FEW, found.size()))) few.add(people.stream().anyMatch(p -> p.position().distanceToSqr(s.perch.foot()) < 40 * 40 && sees(level, s.perch.foot(), p)) ? new Scored(s.perch, s.score + 3) : s);
+        for (Scored s : found.subList(0, Math.min(FEW, found.size()))) few.add(people.stream().anyMatch(p -> p.position().distanceToSqr(s.perch.foot()) < 40 * 40 && sees(level, s.perch, p)) ? new Scored(s.perch, s.score + 3) : s);
         few.sort(Comparator.comparingDouble(s -> -s.score));
         return few.stream().map(Scored::perch).toList();
     }
 
-    /** Whether one with its feet at {@code foot} has {@code p}'s head in sight. */
-    static boolean sees(Level level, Vec3 foot, Player p) {
-        // From a little over its own eyes: a fence stops what comes half a block over its top, sight too.
-        return level.clip(new ClipContext(foot.add(0, 0.55, 0), p.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
+    /** Whether one on {@code perch} has {@code p}'s head in sight. */
+    static boolean sees(Level level, Perch perch, Player p) {
+        return Sight.clear(level, perch.foot().add(0, 0.38, 0), p.getEyePosition(), perch.block());
     }
 
     /** Whether the chunk runs, and those round it are there to fly through. */

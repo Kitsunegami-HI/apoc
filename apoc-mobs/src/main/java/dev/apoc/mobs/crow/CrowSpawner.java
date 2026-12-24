@@ -8,7 +8,9 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -31,7 +33,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * Brings the crows. Vanilla's spawning looks for grass at any height and would hardly find a sign, so this looks for perches
  * round each player every few seconds, by day, in towns and at shrines. They are animals and take up animals' room: no more
- * come than vanilla would let come. One comes to sit where nobody sees it come, or flies in over the roofs.
+ * come than vanilla would let come, but for a few ({@link #KEPT}). One comes to sit where nobody sees it come, or flies in over the roofs.
  */
 public final class CrowSpawner {
     /** What it marks them with. */
@@ -40,6 +42,11 @@ public final class CrowSpawner {
     static final int EVERY = 100;
     /** How far off a player they come to sit, in blocks; and how far round him they are counted. */
     static final double LEAST = 20, MOST = 56, ROUND = 80;
+    /**
+     * So many may come though the animals' room is taken: the turtles on one beach, which never leave, would else keep every crow
+     * out of the town behind it for good.
+     */
+    static final int KEPT = 4;
     /** The chunks in which vanilla counts one player's animals. */
     private static final int CHUNKS = 17 * 17;
 
@@ -54,41 +61,63 @@ public final class CrowSpawner {
         });
     }
 
+    /** Why none came at a try. */
+    public enum Why {
+        NOT_YET, OFF, PLACE, NIGHT, STORM, ENOUGH, ANIMALS, LAND, NOT_HOME, PERCH, SEEN;
+
+        public Component text() {
+            return Component.translatable("commands.apoc_mobs.crows.why." + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    /** Of the last try that brought none, for whoever wonders ({@code /apoc_mobs crows}). */
+    private static Why why = Why.NOT_YET;
+
+    private static int none(Why reason) {
+        why = reason;
+        return 0;
+    }
+
+    public static Why why() {
+        return why;
+    }
+
     /** One try round {@code player}; how many came. */
     public static int attempt(ServerLevel level, ServerPlayer player, RandomSource random) {
-        if (player.isSpectator() || !player.isAlive() || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return 0;
-        if (!level.dimensionType().hasSkyLight() || ArkQuery.get().aboard(level)) return 0;
-        if (Crows.night(level) || Crows.storm(level, player.blockPosition())) return 0;
+        if (player.isSpectator() || !player.isAlive() || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return none(Why.OFF);
+        if (!level.dimensionType().hasSkyLight() || ArkQuery.get().aboard(level)) return none(Why.PLACE);
+        if (Crows.night(level)) return none(Why.NIGHT);
+        if (Crows.storm(level, player.blockPosition())) return none(Why.STORM);
         List<Crow> about = level.getEntitiesOfClass(Crow.class, new AABB(player.position(), player.position()).inflate(ROUND), Crow::isAlive);
         int most = MobsConfig.crowsRound(), together = Math.max(most, MobsConfig.crowsTogether());
-        if (about.size() >= together) return 0;
-        int left = room(level, player);
-        if (left <= 0) return 0;
+        if (about.size() >= together) return none(Why.ENOUGH);
+        int left = Math.max(room(level, player), Math.min(KEPT, most) - about.size());
+        if (left <= 0) return none(Why.ANIMALS);
 
         // Somewhere round him, a street wide.
         double angle = random.nextDouble() * Mth.TWO_PI, far = Mth.lerp(random.nextDouble(), LEAST + 4, MOST - 10);
         Vec3 middle = player.position().add(far * Math.cos(angle), 0, far * Math.sin(angle));
         BlockPos at = BlockPos.containing(middle);
-        if (!Crows.runs(level, at)) return 0;
+        if (!Crows.runs(level, at)) return none(Why.LAND);
         boolean haunt = Crows.haunt(level, at);
-        if (!haunt && !Crows.home(level, at)) return 0;
+        if (!haunt && !Crows.home(level, at)) return none(Why.NOT_HOME);
 
         // A group now and then; there may be more at a shrine.
         boolean group = random.nextFloat() < 0.12F;
         int wanted = group ? 3 + random.nextInt(3) : random.nextFloat() < 0.3F ? 2 : 1;
         wanted = Math.min(Math.min(wanted, left), (haunt || group ? together : most) - about.size());
-        if (wanted <= 0) return 0;
+        if (wanted <= 0) return none(Why.ENOUGH);
 
         List<Vec3> seats = new ArrayList<>(about.stream().map(Crow::seat).toList());
         List<Perch> found = Perches.around(level, middle, 0, 13, 56, random);
         found.removeIf(p -> !allowed(level, p));
         List<Perch> best = Crows.best(level, found, level.players(), seats, random, p -> 0);
-        if (best.isEmpty()) return 0;
+        if (best.isEmpty()) return none(Why.PERCH);
         List<Perch> taken = new ArrayList<>(List.of(best.getFirst()));
         if (wanted > 1) beside(level, best.getFirst(), wanted, taken, seats, random);
         int came = 0;
         for (Perch p : taken) if (bring(level, p, random)) came++;
-        return came;
+        return came > 0 ? came : none(Why.SEEN);
     }
 
     /** Far enough from everybody, near somebody; where they live; in no safehouse and no safe zone. */

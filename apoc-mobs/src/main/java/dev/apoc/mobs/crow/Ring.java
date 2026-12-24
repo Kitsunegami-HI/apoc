@@ -75,18 +75,19 @@ public record Ring(float height, float radius, float spread, float speed, int se
         // The middle of them all wanders, and each keeps its own middle a little off it.
         double mx = 0.07 * wave(time, 1710, chance(seed, -1, 0)) + 0.02 * wave(time, 610, chance(seed, -1, 1));
         double mz = 0.07 * wave(time, 2270, chance(seed, -1, 2)) + 0.02 * wave(time, 730, chance(seed, -1, 3));
-        double own = chance(seed, n, 0) * Mth.TWO_PI + time / 5200;
-        mx += 0.07 * chance(seed, n, 1) * Math.cos(own);
-        mz += 0.07 * chance(seed, n, 1) * Math.sin(own);
-        // (No circle so small that one would spin on it.)
-        double wide = Mth.lerp(Math.sqrt(chance(seed, n, 2)), Mth.clamp(6 / radius, 0.2, 0.5), 0.54);
+        // (No circle so small that one would spin on it.) The smaller it is the further off the middle it may lie: so they fill
+        // the whole of the ring and do not go round a hole.
+        double wide = Mth.lerp(chance(seed, n, 2), Mth.clamp(6 / radius, 0.2, 0.5), 0.54);
+        double own = chance(seed, n, 0) * Mth.TWO_PI + time / 5200, off = Math.sqrt(chance(seed, n, 1)) * (0.58 - wide);
+        mx += off * Math.cos(own);
+        mz += off * Math.sin(own);
         // They draw together and apart, each a little against the rest.
         double r = wide * (1 + 0.1 * wave(time, 830, chance(seed, -1, 4)) + 0.07 * wave(time, 330 + 260 * chance(seed, n, 3), chance(seed, n, 4)));
         // Now and then one is off on its own, out to the edge, and comes back.
         double period = 1100 + 1500 * chance(seed, n, 5), when = Mth.frac(time / period + chance(seed, n, 6)) / 0.16;
         double out1 = when < 1 ? Math.sin(when * Math.PI) : 0;
         out1 *= out1;
-        r += out1 * Math.min(0.66 - wide, 0.8 * wide) * 0.95;
+        r += out1 * Math.max(0, Math.min(0.8 * wide, 0.8 - off - 1.17 * wide));
         double pace = speed * (0.82 + 0.4 * chance(seed, n, 7)), round = chance(seed, n, 8) < 0.17 ? -1 : 1;
         if (chance(seed, -1, 5) < 0.5) round = -round;
         double angle = chance(seed, n, 9) * Mth.TWO_PI + round * (time * pace / (wide * radius) + 0.3 * wave(time, 190 + 170 * chance(seed, n, 15), chance(seed, n, 16)) + 0.8 * fright);

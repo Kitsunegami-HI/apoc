@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.apoc.mobs.crow.CrowFlock;
+import dev.apoc.mobs.crow.CrowSpawner;
 import dev.apoc.mobs.crow.Crows;
 import java.util.Comparator;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code /apoc_mobs crows flock <pos> [height] [radius] [count]} puts a flock of crows over a place; {@code /apoc_mobs crows
- * remove} takes the nearest away again.
+ * remove} takes the nearest away again; {@code /apoc_mobs crows} tells how many are about and why no more came.
  */
 final class CrowCommands {
     /** How far off a flock may be to be the nearest, in blocks. */
@@ -25,7 +26,7 @@ final class CrowCommands {
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         CrowFlock.Settings usual = CrowFlock.Settings.USUAL;
-        return Commands.literal("crows")
+        return Commands.literal("crows").executes(CrowCommands::about)
                 .then(Commands.literal("flock").then(Commands.argument("pos", Vec3Argument.vec3())
                         .executes(c -> flock(c, usual))
                         .then(Commands.argument("height", FloatArgumentType.floatArg(-64, 256))
@@ -35,6 +36,15 @@ final class CrowCommands {
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, CrowFlock.MOST))
                                                 .executes(c -> flock(c, usual.with(height(c), radius(c), IntegerArgumentType.getInteger(c, "count")))))))))
                 .then(Commands.literal("remove").executes(CrowCommands::remove));
+    }
+
+    /** How many are about, and why no more came at the last try. */
+    private static int about(CommandContext<CommandSourceStack> c) {
+        Vec3 at = c.getSource().getPosition();
+        int crows = c.getSource().getLevel().getEntities(Crows.CROW.get(), crow -> crow.distanceToSqr(at) < 80 * 80).size();
+        int flocks = c.getSource().getLevel().getEntities(Crows.FLOCK.get(), f -> f.distanceToSqr(at) < NEAREST * NEAREST).size();
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_mobs.crows.about", crows, flocks, CrowSpawner.why().text()), false);
+        return crows;
     }
 
     private static float height(CommandContext<CommandSourceStack> c) {

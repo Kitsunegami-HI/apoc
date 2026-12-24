@@ -8,10 +8,13 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.mobs.MobsConfig;
 import java.util.ArrayDeque;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -38,14 +41,14 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Over which places of the world flocks circle: files in {@code data/<namespace>/apoc_mobs/crow_flock/}, so that a new place
  * needs no code. Each says of which structures, or that of towns, and how many in a hundred have one ({@code chance}); which
  * they are follows from the seed. A flock is put there once, as the chunk its place begins in is made; for a town that is
- * the chunk of its centre.
+ * {@link #heart}.
  */
 public final class FlockPlaces {
     /**
      * @param structures the structures it goes over: an id, or a tag with {@code #}. Those that are not there are no error
-     * @param towns      it goes over towns
+     * @param towns      it goes over towns ({@link #heart})
      * @param at         where the marker is: x and z from the middle of the structure's first piece, as the world lies, and y from
-     *                   the lowest of it; {@code "middle"} for just there. Of a town: from the ground at its centre
+     *                   the lowest of it; {@code "middle"} for just there. Of a town: from the street in the middle of that chunk
      */
     public record Rule(Optional<String> structures, boolean towns, BlockPos at, CrowFlock.Settings settings, float chance) {
         private static final Codec<BlockPos> AT = Codec.either(BlockPos.CODEC, Codec.STRING.validate(s -> s.equals("middle") ? DataResult.success(s) : DataResult.error(() -> "no place: " + s)))
@@ -72,6 +75,8 @@ public final class FlockPlaces {
     private record Made(ResourceKey<Level> level, ChunkPos chunk, List<StructureStart> starts) {}
 
     private static final Queue<Made> MADE = new ArrayDeque<>();
+    /** The hearts of the towns asked for so far, by level and town. */
+    private static final Map<String, ChunkPos> HEARTS = new HashMap<>();
 
     private FlockPlaces() {}
 
@@ -90,16 +95,40 @@ public final class FlockPlaces {
                 else MADE.add(made);
             }
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> MADE.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            MADE.clear();
+            HEARTS.clear();
+        });
     }
 
-    /** The flocks a chunk just made begins: of the structures that start in it, and of the town whose centre it is. */
+    /** The flocks a chunk just made begins: of the structures that start in it, and of the town whose heart it is. */
     public static void made(ServerLevel level, ChunkPos chunk, List<StructureStart> starts) {
         for (Map.Entry<ResourceLocation, Rule> e : LOADER.entries().entrySet()) {
             Rule rule = e.getValue();
             if (rule.structures.isPresent()) for (StructureStart start : starts) over(level, e.getKey(), rule, start);
-            if (rule.towns && !TownQuery.get().towns(level, chunk, 0).isEmpty()) town(level, e.getKey(), rule, chunk);
+            if (rule.towns && TownQuery.get().isTown(level, chunk)) {
+                TownQuery.get().town(level, chunk).filter(t -> heart(level, t).equals(chunk)).ifPresent(t -> town(level, e.getKey(), rule, t.centre(), chunk));
+            }
         }
+    }
+
+    /**
+     * The chunk of {@code town} nearest to its centre that lies in the thick of it, with town all round; if there is none, the
+     * nearest that is town at all. The centre itself may lie in a bay. Asks for no chunk.
+     */
+    public static ChunkPos heart(ServerLevel level, TownQuery.Town town) {
+        return HEARTS.computeIfAbsent(level.dimension().location() + " " + town.id(), k -> {
+            ChunkPos c = town.centre(), first = null;
+            Map<ChunkPos, Boolean> land = new HashMap<>();
+            Predicate<ChunkPos> its = p -> land.computeIfAbsent(p, q -> TownQuery.get().town(level, q).filter(t -> t.centre().equals(c)).isPresent());
+            // From the centre outwards, and no further than need be.
+            for (ChunkPos p : ChunkPos.rangeClosed(c, town.radius() / 16 + 1).sorted(Comparator.comparingInt((ChunkPos p) -> p.distanceSquared(c)).thenComparingInt(p -> p.x).thenComparingInt(p -> p.z)).toList()) {
+                if (!its.test(p)) continue;
+                if (ChunkPos.rangeClosed(p, 1).allMatch(its)) return p;
+                if (first == null) first = p;
+            }
+            return first == null ? c : first;
+        });
     }
 
     private static void over(ServerLevel level, ResourceLocation id, Rule rule, StructureStart start) {
@@ -112,15 +141,15 @@ public final class FlockPlaces {
         CrowFlock.place(level, Vec3.atBottomCenterOf(middle), rule.settings, dice(level, id, start.getChunkPos()).nextInt(), true);
     }
 
-    private static void town(ServerLevel level, ResourceLocation id, Rule rule, ChunkPos centre) {
+    private static void town(ServerLevel level, ResourceLocation id, Rule rule, ChunkPos centre, ChunkPos heart) {
         if (!has(level, id, centre, rule.chance)) return;
         // The street, not the roof: the lowest there is in the chunk.
         int low = Integer.MAX_VALUE;
-        for (int x = 0; x < 16; x += 3) for (int z = 0; z < 16; z += 3) low = Math.min(low, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centre.getMinBlockX() + x, centre.getMinBlockZ() + z));
-        CrowFlock.place(level, Vec3.atBottomCenterOf(centre.getMiddleBlockPosition(low).offset(rule.at)), rule.settings, dice(level, id, centre).nextInt(), true);
+        for (int x = 0; x < 16; x += 3) for (int z = 0; z < 16; z += 3) low = Math.min(low, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, heart.getMinBlockX() + x, heart.getMinBlockZ() + z));
+        CrowFlock.place(level, Vec3.atBottomCenterOf(heart.getMiddleBlockPosition(low).offset(rule.at)), rule.settings, dice(level, id, centre).nextInt(), true);
     }
 
-    /** Whether the place that begins in chunk {@code at} is one of the {@code chance} in one that {@code rule} gives a flock. */
+    /** Whether the place that begins in chunk {@code at} (a town: its centre) is one of the {@code chance} in one that {@code rule} gives a flock. */
     public static boolean has(ServerLevel level, ResourceLocation rule, ChunkPos at, float chance) {
         RandomSource dice = dice(level, rule, at);
         dice.nextInt();

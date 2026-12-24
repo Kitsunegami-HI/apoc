@@ -1,6 +1,7 @@
 package dev.apoc.mobs.gametest;
 
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.TownQuery;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.crow.CrowFlock;
 import dev.apoc.mobs.crow.Crows;
@@ -13,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -128,7 +130,10 @@ public final class CrowFlockGameTests {
         h.succeed();
     }
 
-    /** About a third of the towns have one, over the middle; which, the seed says; and it is put there as the chunk is made. */
+    /**
+     * About a third of the towns have one, by the seed; it is put there as the chunk is made that lies nearest to the centre in the
+     * thick of the town, not over the bay the centre lies in.
+     */
     @GameTest(template = MobsGameTests.EMPTY, batch = "flock-town", timeoutTicks = 8000)
     public static void aThirdOfTheTownsHaveOne(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -139,11 +144,15 @@ public final class CrowFlockGameTests {
         // A new chunk far from everything, and the town is there.
         ChunkPos at = new ChunkPos(h.absolutePos(BlockPos.ZERO).offset(2000, 0, 2000));
         while (!FlockPlaces.has(level, rule, at, 0.33F)) at = new ChunkPos(at.x + 3, at.z);
-        ChunkPos centre = at;
+        ChunkPos centre = at, heart = new ChunkPos(centre.x + 3, centre.z);
         CrowStandIns.centre = centre;
-        level.setChunkForced(centre.x, centre.z, true);
-        level.getChunk(centre.x, centre.z);
-        Vec3 over = Vec3.atCenterOf(centre.getMiddleBlockPosition(-55));
+        CrowStandIns.town = c -> c.x >= centre.x + 2 && c.getChessboardDistance(centre) < 8;
+        h.assertTrue(FlockPlaces.heart(level, new TownQuery.Town(centre, 120, Component.literal("gametest"))).equals(heart), "the heart of the town is elsewhere");
+        for (ChunkPos c : List.of(centre, heart)) {
+            level.setChunkForced(c.x, c.z, true);
+            level.getChunk(c.x, c.z);
+        }
+        Vec3 over = Vec3.atCenterOf(heart.getMiddleBlockPosition(-55));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(!about(level, over, 20).isEmpty(), "no flock over the town"))
                 .thenIdle(5)
@@ -152,7 +161,9 @@ public final class CrowFlockGameTests {
                     CrowFlock.Settings s = there.getFirst().settings();
                     h.assertTrue(there.size() == 1 && s.count() == 60 && s.height() == 40, there.size() + " flocks, the first " + s);
                     there.forEach(CrowFlock::discard);
+                    h.assertTrue(about(level, Vec3.atCenterOf(centre.getMiddleBlockPosition(-55)), 12).isEmpty(), "there is one over the bay");
                     level.setChunkForced(centre.x, centre.z, false);
+                    level.setChunkForced(heart.x, heart.z, false);
                     CrowStandIns.clear();
                 })
                 .thenSucceed();

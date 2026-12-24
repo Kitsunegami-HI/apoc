@@ -524,7 +524,7 @@ public class Crow extends Mob {
         double near = night ? 10 * 10 : SEES * SEES;
         for (Player p : level.players()) {
             double d = p.distanceToSqr(this);
-            if (d < near && !p.isSpectator() && p.isAlive() && !p.isInvisible() && Crows.sees(level, position(), p)) {
+            if (d < near && !p.isSpectator() && p.isAlive() && !p.isInvisible() && (perch == null ? hasLineOfSight(p) : Crows.sees(level, perch, p))) {
                 near = d;
                 best = p;
             }
@@ -610,7 +610,7 @@ public class Crow extends Mob {
 
     // ---- its voice ------------------------------------------------------------------------------------------------------------
 
-    /** Now and then a call at whom it looks at, one or a few in a row; those near answer, seldom all. */
+    /** Now and then a call at whom it looks at, one or a few in a row; one or two of those near answer. */
     private void speak(ServerLevel level, long now) {
         if (more > 0) {
             if (now < again) return;
@@ -642,8 +642,14 @@ public class Crow extends Mob {
         long now = level.getGameTime();
         again = now + EVERY;
         if (!first) return;
+        int answer = 0;
         for (Crow c : level.getEntitiesOfClass(Crow.class, getBoundingBox().inflate(ANSWERS), c -> c != this && c.way() != Way.FLYING && !c.asleep())) {
-            if (random.nextFloat() < 0.35F) c.answers = now + (more + 1) * EVERY + 5 + random.nextInt(40);
+            if (answer < 2 && random.nextFloat() < 0.35F) {
+                c.answers = now + (more + 1) * EVERY + 5 + random.nextInt(40);
+                answer++;
+            }
+            // The others let it be: ten of them in a street, and still it is quiet most of the time.
+            c.calls = Math.max(c.calls, now + 200 + random.nextInt(500));
         }
     }
 
@@ -734,6 +740,8 @@ public class Crow extends Mob {
             return;
         }
         if (beat % 10 == 0) look(level, false);
+        // The ground may be gone from under it.
+        if (beat % 60 == 0 && Double.isNaN(Perches.ground(level, getX(), getZ(), getY(), 0.6))) stays = now;
         if (now >= stays || Crows.night(level) || beat % 100 == 50 && Crows.storm(level, blockPosition())) {
             danger = Vec3.ZERO;
             loud = false;

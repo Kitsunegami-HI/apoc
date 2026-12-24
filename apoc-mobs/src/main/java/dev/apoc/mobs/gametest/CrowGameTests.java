@@ -92,12 +92,13 @@ public final class CrowGameTests {
             h.assertTrue(on.foot().y == top(level, on), "its feet are at " + on.foot().y + ", the top of what is there at " + top(level, on));
             crows.add(crow(h, on));
         }
-        // Somebody in the middle, or they might come down to the ground.
-        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 7.5));
+        // Somebody whom all three see, or they might come down to the ground, or go to look for him.
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(1.5, 0, 8.5));
         h.runAfterDelay(100, () -> {
             for (int i = 0; i < 3; i++) {
                 Crow c = crows.get(i);
                 h.assertTrue(c.way() == Crow.Way.PERCHED && c.perch() != null, "number " + i + " does not sit any more: " + c.way());
+                h.assertTrue(c.watched() == p, "number " + i + " does not see him");
                 h.assertTrue(c.position().equals(c.perch().foot()) && c.getY() == top(level, c.perch()), "number " + i + " sits beside its perch");
             }
             float yaw = crows.getFirst().getYRot();
@@ -143,8 +144,13 @@ public final class CrowGameTests {
         noon(h);
         // Low walls all about, and a row of poles.
         for (int x = 1; x < 17; x += 3) h.setBlock(new BlockPos(x, 0, 15), Blocks.COBBLESTONE_WALL);
-        for (int x = 0; x < 17; x++) for (int z = 0; z < 3; z++) post(h, new BlockPos(x, 5, z));
+        for (int x = 0; x < 15; x++) for (int z = 0; z < 3; z++) post(h, new BlockPos(x, 5, z));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 12.5));
+        // Of a wall lower than his head and a pole, only the pole will do.
+        h.setBlock(new BlockPos(16, 0, 1), Blocks.COBBLESTONE_WALL);
+        Perch low = perch(h, new BlockPos(16, 0, 1)), high = perch(h, new BlockPos(2, 5, 1));
+        List<Perch> best = Crows.best(h.getLevel(), List.of(low, high), List.of(p), List.of(), h.getLevel().random, any -> 0);
+        h.assertTrue(best.equals(List.of(high)), "it would sit on " + best);
         Crow crow = h.spawn(Crows.CROW.get(), new Vec3(1.5, 0, 4.5));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(crow.way() == Crow.Way.PERCHED, "it has not gone up: " + crow.way()))
@@ -295,11 +301,13 @@ public final class CrowGameTests {
             h.assertTrue(infected.getTarget() != crow && bandit.getTarget() != crow, "somebody is after it: " + infected.getTarget() + ", " + bandit.getTarget());
             infected.discard();
             bandit.discard();
-            crow.hurt(h.getLevel().damageSources().generic(), 1);
-            h.assertTrue(crow.getHealth() == 3 && crow.getTarget() == null, "it does not take a hit as others do: " + crow.getHealth());
+            // Another, for the first may have flown from their fight.
+            Crow hit = on(h, new BlockPos(8, 4, 14));
+            hit.hurt(h.getLevel().damageSources().generic(), 1);
+            h.assertTrue(hit.getHealth() == 3 && hit.getTarget() == null, "it does not take a hit as others do: " + hit.getHealth());
             h.runAfterDelay(12, () -> {
-                h.assertTrue(crow.way() == Crow.Way.FLYING, "hit, it does not fly");
-                over(h, List.of(crow));
+                h.assertTrue(hit.way() == Crow.Way.FLYING, "hit, it does not fly");
+                over(h, List.of(crow, hit));
             });
         });
     }
@@ -308,7 +316,7 @@ public final class CrowGameTests {
 
     /**
      * They come in a town and about a shrine, nowhere else: on perches twenty to fifty-six blocks off, marked, not persistent,
-     * no more than ten; not at night, in a storm, in a safehouse, on the ark or with the animals' room taken.
+     * no more than ten, or four with the animals' room taken; not at night, in a storm, in a safehouse or on the ark.
      */
     @GameTest(template = MobsGameTests.ARENA, skyAccess = true, batch = "crow-comes", timeoutTicks = 1200)
     public static void theyComeInTownsAndAtShrinesAndNowhereElse(GameTestHelper h) {
@@ -358,7 +366,10 @@ public final class CrowGameTests {
                         cows[i].setPos(middle.add(i - 5, 0, 6));
                         level.addFreshEntity(cows[i]);
                     }
-                    h.assertTrue(tries(level, p, random, 60) == 0, "they come though the animals' room is taken");
+                    // A few there is always room for.
+                    int few = tries(level, p, random, 300);
+                    h.assertTrue(few >= 1 && few <= 4, few + " come though the animals' room is taken");
+                    about(level, middle).forEach(Crow::discard);
                     for (Cow cow : cows) cow.discard();
                     CrowStandIns.quiet = true;
                 })
