@@ -38,7 +38,8 @@ final class StandInTowns implements TownQuery {
 
     @SubscribeEvent
     static void onConstruct(FMLConstructModEvent event) {
-        if (!ModList.get().isLoaded("apoc_city")) ApocServices.provide(TownQuery.KEY, new StandInTowns(), ApocLand.MODID);
+        // With raid beside it (CompatTests) that brings one of its own.
+        if (!ModList.get().isLoaded("apoc_city") && !ModList.get().isLoaded("apoc_raid")) ApocServices.provide(TownQuery.KEY, new StandInTowns(), ApocLand.MODID);
     }
 
     @Override

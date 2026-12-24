@@ -10,6 +10,10 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // every run and test, with the library it embeds and this mod does not. Only its blocks: no class of it is used here.
 List<String> blocksOf = ['apoc-facility']
 List<String> theirs = ['apoc-ui']
+// -PlandWith=apoc-mobs,apoc-raid,apoc-gear,apoc-companion: those mods beside it in any run. With -PcompatTests as well,
+// runGameTestServer runs the GameTests that need them, and only those (namespace apoc_land_compat; dev.apoc.land.gametest.CompatTests),
+// in run/compat. Look for "required tests" in its log: a run that never began says BUILD SUCCESSFUL too.
+theirs += (project.findProperty('landWith') ?: '').toString().split(',')*.trim().findAll { it }
 (blocksOf + theirs).each { evaluationDependsOn(":${it}") }
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution { theirs.each { substitute module("${mod_group_id}:${it}") using project(":${it}") } }
@@ -34,6 +38,16 @@ tasks.named('generateModMetadata') {
     File made = layout.buildDirectory.file('generated/sources/modMetadata/META-INF/neoforge.mods.toml').get().asFile
     inputs.property 'needed', needed
     doLast { made.append(needed, 'UTF-8') }
+}
+
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') {
+        gameDirectory = file('run/compat')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_land_compat'
+    }
+    processResources {
+        from('src/main/resources/data/apoc_land/structure/gametest') { into 'data/apoc_land_compat/structure/gametest' }
+    }
 }
 
 // -PlandScenes=<seed>[,<seed>...]: the client makes an ordinary world of each seed, finds each look of the land nearest its
