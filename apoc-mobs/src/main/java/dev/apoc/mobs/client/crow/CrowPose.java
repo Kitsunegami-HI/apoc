@@ -9,7 +9,7 @@ package dev.apoc.mobs.client.crow;
  * @param headYaw   where the bill points, in degrees relative to the body; positive is to its right
  * @param headPitch the same up and down, from the horizontal, whatever the body does; positive is down
  * @param headTilt  the sideways tilt with which it looks at something with one eye, in degrees; positive brings the
- *                  right ear down
+ *                  left ear down
  * @param wing      phase of the wing beat in radians: highest at pi / 2, lowest at 3 pi / 2
  * @param fold      1 with the wings folded, 0 spread
  * @param glide     1 with the wings held in a shallow V, 0 beating
