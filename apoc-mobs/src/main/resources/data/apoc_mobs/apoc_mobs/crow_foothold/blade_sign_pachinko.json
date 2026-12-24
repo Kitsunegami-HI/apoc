@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:blade_sign_pachinko",
+  "spots": [
+    {"when": {"part": "0"}, "feet": [[[8, 12.8, 14]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[6, 23.6, 8]]]},
+    {"when": {"part": "2"}, "feet": [[[8, 15.23, 7.5]]]}
+  ]
+}

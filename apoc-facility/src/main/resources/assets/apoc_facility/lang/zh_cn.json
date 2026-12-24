@@ -403,6 +403,8 @@
   "block.apoc_facility.overhead_wires": "架空电线",
   "block.apoc_facility.service_drop": "入户线",
   "block.apoc_facility.street_lamp_head": "路灯头",
+  "block.apoc_facility.village_speaker": "村广播喇叭",
+  "subtitles.apoc_facility.loudspeaker": "远处的广播",
   "block.apoc_facility.signal_arm": "信号灯横臂",
   "block.apoc_facility.traffic_light": "红绿灯",
   "block.apoc_facility.guardrail": "护栏",

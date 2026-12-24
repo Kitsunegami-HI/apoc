@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:bus_stop_sign",
+  "spots": [
+    {"along": "x", "feet": [[[9, 31.66, 7.5]]]}
+  ]
+}

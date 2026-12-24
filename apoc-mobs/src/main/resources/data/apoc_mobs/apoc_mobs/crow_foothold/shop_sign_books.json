@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_books",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[7.5, 14.4, 12]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[8, 14.4, 13]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[8.5, 14.4, 13]]]}
+  ]
+}

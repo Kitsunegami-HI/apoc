@@ -148,5 +148,277 @@
     "sounds": [
       {"name": "minecraft:block.anvil.destroy", "type": "event", "pitch": 1.15}
     ]
+  },
+  "loudspeaker.tune_1": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_1",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_1_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_1_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_2": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_2_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_2_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_3": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_3",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_3_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_3_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_4": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_4",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_4_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_4_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_5": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_5",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.tune_5_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/tune_5_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_1": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_1",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_1_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_1_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_2": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_2_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_2_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_3": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_3",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_3_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_3_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_4": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_4",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_4_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_4_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_5": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_5",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_5_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_5_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_6": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_6",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.announcement_6_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/announcement_6_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_1": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_1",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_1_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_1_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_2": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_2_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_2_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_3": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_3",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.machine_3_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/machine_3_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.siren_1": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/siren_1",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.siren_1_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/siren_1_far",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.siren_2": {
+    "subtitle": "subtitles.apoc_facility.loudspeaker",
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/siren_2",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "loudspeaker.siren_2_far": {
+    "sounds": [
+      {
+        "name": "apoc_facility:loudspeaker/siren_2_far",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

@@ -1,0 +1,8 @@
+{
+  "structures": "apoc_land:mountain_shrine",
+  "at": "middle",
+  "height": 28,
+  "radius": 22,
+  "count": 40,
+  "chance": 0.5
+}

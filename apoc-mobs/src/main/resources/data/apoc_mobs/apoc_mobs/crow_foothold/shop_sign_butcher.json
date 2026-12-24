@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:shop_sign_butcher",
+  "spots": [
+    {"along": "x", "feet": [[[8, 15.5, 13]]]}
+  ]
+}

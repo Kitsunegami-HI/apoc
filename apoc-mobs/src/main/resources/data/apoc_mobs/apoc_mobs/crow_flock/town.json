@@ -1,0 +1,8 @@
+{
+  "towns": true,
+  "height": 40,
+  "radius": 30,
+  "count": 60,
+  "spread": 8,
+  "chance": 0.33
+}

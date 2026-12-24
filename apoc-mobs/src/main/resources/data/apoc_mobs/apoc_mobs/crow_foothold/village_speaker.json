@@ -1,0 +1,7 @@
+{
+  "block": "apoc_facility:village_speaker",
+  "spots": [
+    {"when": {"part": "0"}, "feet": [[[7.5, 27, 7.5]]]},
+    {"when": {"part": "1"}, "feet": [[[8, 15.6, 8]]]}
+  ]
+}

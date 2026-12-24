@@ -65,7 +65,7 @@ PAGES = [
             caution_a_frame"""),
     ]),
     ("street", "街上的东西", [
-        ("电线杆、路灯、红绿灯", "", """utility_pole_base utility_pole utility_pole_arms utility_pole_transformer overhead_wires service_drop street_lamp_head signal_arm traffic_light"""),
+        ("电线杆、路灯、红绿灯", "", """utility_pole_base utility_pole utility_pole_arms utility_pole_transformer overhead_wires service_drop street_lamp_head village_speaker signal_arm traffic_light"""),
         ("护栏和路障", "", "guardrail guard_pipe traffic_cone traffic_barrier jersey_barrier warning_post wire_mesh_fence wire_mesh_top"),
         ("机器和亭子", "", "drink_machine_red drink_machine_white drink_machine_blue post_box phone_booth fuel_pump guard_booth"),
         ("门口和路边", "", "mailbox_bank trash_bags trash_cage planter street_bench bus_shelter_seat bicycle greenhouse_hoop*1x1x3"),
@@ -174,7 +174,7 @@ LAID = {
     "utility_pole_base": ["$ 0 0 0", "utility_pole 0 1 0"], "utility_pole_arms": ["utility_pole 0 0-1 0", "$ 0 2 0"], "utility_pole_transformer": ["utility_pole 0 0 0", "$ 0 1 0", "utility_pole 0 2 0"],
     "overhead_wires": ["utility_pole 0 0 0", "utility_pole 0 0 4", "utility_pole_arms 0 1 0", "utility_pole_arms 0 1 4", "$ 0 1 1-3"],
     "white_strip": ["town_trunk[axis=y] 0 0-2 1", "$ 0 1 0"],
-    "service_drop": ["town_plaster_grey 0-2 0-1 3", "$ 1 1 0-2"], "street_lamp_head": ["utility_pole 0 0-1 0", "$ 0 2 0"],
+    "service_drop": ["town_plaster_grey 0-2 0-1 3", "$ 1 1 0-2"], "street_lamp_head": ["utility_pole 0 0-1 0", "$ 0 2 0"], "village_speaker": ["utility_pole 0 0 0", "$ 0 1 0"],
     "signal_arm": ["utility_pole 0 0-2 0", "$ 1-2 2 0", "traffic_light[kind=car] 3 2 0"], "traffic_light[kind=car]": ["utility_pole 0 0-2 0", "signal_arm 1-2 2 0", "$ 3 2 0"],
     "traffic_light": ["utility_pole 1 0-1 0", "$ 0 1 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
@@ -264,7 +264,8 @@ def made():
         for m in wall.finditer(java): stands[m[1] or m[2] or m[3]] = "wall"
         for m in re.finditer(r'"([a-z0-9_]+)",\s*\(\) -> new \w+\([\w.]*CEILING_PANEL', java): stands[m[1]] = "ceiling"
         for m in re.finditer(r'\b(?:big|bigContainer)\("([a-z0-9_]+)", *(\d+), *(\d+), *(\d+)', java): size[m[1]] = tuple(map(int, m.groups()[1:]))
-    return {**size, **{k: tuple(v) for k, v in said["size"].items()}}, {**STANDS, **said["stands"], **stands}, said["with"]
+    on = {k: "floor" if how == "free" else how for k, how in said["stands"].items()}      # what is only looked at from below as well stands on the ground here
+    return {**size, **{k: tuple(v) for k, v in said["size"].items()}}, {**STANDS, **on, **stands}, said["with"]
 
 
 def numbered(to):

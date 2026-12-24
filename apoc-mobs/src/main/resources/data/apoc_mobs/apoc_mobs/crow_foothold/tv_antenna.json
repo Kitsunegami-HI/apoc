@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:tv_antenna",
+  "spots": [
+    {"along": "z", "feet": [[[12, 27.54, 7]]]}
+  ]
+}

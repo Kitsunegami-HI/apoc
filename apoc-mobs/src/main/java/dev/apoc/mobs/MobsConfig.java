@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, how much they may break, how elites call for help, and how far off a lamp is seen. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, how much they may break, how elites call for help, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -145,6 +145,29 @@ public final class MobsConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The crows of the dead towns. They harm nobody and help nobody.").push("crows");
+    }
+
+    static final ModConfigSpec.BooleanValue CROWS = BUILDER
+            .comment("Whether crows come by themselves, in towns and at the structures in #apoc_mobs:crows. They are animals and",
+                    "take up the room vanilla gives those.")
+            .define("enabled", true);
+
+    static final ModConfigSpec.IntValue CROWS_ROUND = BUILDER
+            .comment("At most this many round one player.")
+            .defineInRange("mostRoundPlayer", 6, 0, 64);
+
+    static final ModConfigSpec.IntValue CROWS_TOGETHER = BUILDER
+            .comment("At most this many where there is a shrine, or once a group has come down together.")
+            .defineInRange("mostTogether", 10, 0, 64);
+
+    static final ModConfigSpec.BooleanValue CROW_FLOCKS = BUILDER
+            .comment("Whether new land gets the flocks its data gives it (data/*/apoc_mobs/crow_flock): over some shrines, over some",
+                    "towns. Those that are there stay; /apoc_mobs crows flock works either way.")
+            .define("flocks", true);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -271,6 +294,22 @@ public final class MobsConfig {
         double was = lampRange();
         LAMP_RANGE.set(times);
         return was;
+    }
+
+    public static boolean crows() {
+        return SPEC.isLoaded() ? CROWS.getAsBoolean() : CROWS.getDefault();
+    }
+
+    public static int crowsRound() {
+        return SPEC.isLoaded() ? CROWS_ROUND.getAsInt() : CROWS_ROUND.getDefault();
+    }
+
+    public static int crowsTogether() {
+        return SPEC.isLoaded() ? CROWS_TOGETHER.getAsInt() : CROWS_TOGETHER.getDefault();
+    }
+
+    public static boolean crowFlocks() {
+        return SPEC.isLoaded() ? CROW_FLOCKS.getAsBoolean() : CROW_FLOCKS.getDefault();
     }
 
     private static double value(ModConfigSpec.DoubleValue v) {

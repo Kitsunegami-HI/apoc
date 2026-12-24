@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_cleaning",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[8, 15, 12]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[8, 15, 12]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[11, 16.2, 9.5]]]}
+  ]
+}

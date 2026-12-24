@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:choishi",
+  "spots": [
+    {"when": {"says": "three"}, "feet": [[[7.5, 13.35, 7.5]]]},
+    {"when": {"says": "two"}, "feet": [[[8.5, 13.34, 8.5]]]},
+    {"when": {"says": "one"}, "feet": [[[8, 13.3, 8.5]]]}
+  ]
+}

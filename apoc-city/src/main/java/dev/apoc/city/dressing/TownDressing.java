@@ -56,6 +56,7 @@ public final class TownDressing extends Feature<Dressing> {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         boolean any = work.vines();
         for (int x = here.getMinBlockX() - RUBBLE; x <= here.getMaxBlockX() + RUBBLE; x++) for (int z = here.getMinBlockZ() - RUBBLE; z <= here.getMaxBlockZ() + RUBBLE; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
+        if (context.config().loudspeakers().isPresent()) any |= context.config().loudspeakers().get().raise(context.level(), work.of, here);
         return any;
     }
 

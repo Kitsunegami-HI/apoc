@@ -23,7 +23,19 @@
     "rebar_burst[facing=down]": "ceiling",
     "ivy": "attached",
     "barracks_washbasin": "wall",
-    "field_stove": "floor wall"
+    "field_stove": "floor wall",
+    "town_trunk": "free",
+    "*_branch": "free",
+    "bare_trunk": "free",
+    "charred_trunk": "free",
+    "great_*": "free",
+    "tree_root": "free",
+    "town_leaves*": "free",
+    "garden_hedge": "free"
+  },
+  "below": {
+    "bare_trunk[axis=y]": "[top=trunk]",
+    "charred_trunk[axis=y]": "[top=trunk]"
   },
   "with": {
     "tall_locker_bottom": [["apoc_facility:tall_locker_top", 0, 1, 0]],
@@ -51,6 +63,22 @@
       [["[facing=east]", 0, 0, 0], ["[facing=east]", 0, 0, 1], ["[facing=east]", 0, 0, 2]],
       [["[facing=south]", 0, 0, 0], ["[facing=south]", 1, 0, 0]],
       [["minecraft:stone", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 2, 0, 0]]
+    ],
+    "town_trunk[axis=x]": [
+      [["[]", 0, 0, 0], ["[axis=y]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[axis=z]", 1, 0, 0]]
+    ],
+    "bare_trunk[axis=x]": [
+      [["[]", 0, 0, 0], ["[axis=y,top=trunk]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[axis=z]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 1, 1, 0], ["[]", 2, 1, 0]],
+      [["[axis=y,top=trunk]", 0, 0, 0], ["[]", 0, 1, 0], ["[axis=y,top=broken]", 0, 2, 0]]
+    ],
+    "charred_trunk[axis=x]": [
+      [["[]", 0, 0, 0], ["[axis=y,top=trunk]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[axis=z]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 1, 1, 0], ["[]", 2, 1, 0]],
+      [["[axis=y,top=trunk]", 0, 0, 0], ["[]", 0, 1, 0], ["[axis=y,top=broken]", 0, 2, 0]]
     ]
   },
   "core": {
@@ -76,10 +104,6 @@
     "shrine_stone": "as rough_rock, at its foot",
     "shrine_stone_slab[type=double]": "as rough_rock, at its foot",
     "slip_earth": "as rough_rock, over its edge",
-    "bare_trunk[axis=y,top=branch]": "it never stands under more trunk: seen from below, where one of these is on another",
-    "bare_trunk[axis=y,top=broken]": "as with a branch on it",
-    "charred_trunk[axis=y,top=branch]": "as bare_trunk",
-    "charred_trunk[axis=y,top=broken]": "as bare_trunk",
     "*_branch[root=north,north=false]": "cannot be: it comes out of a trunk only where it goes on to one",
     "*_branch[root=east,east=false]": "cannot be: it comes out of a trunk only where it goes on to one",
     "*_branch[root=south,south=false]": "cannot be: it comes out of a trunk only where it goes on to one",
@@ -106,13 +130,13 @@
     "transformer_unit": 4.2, "quarantine_strip_curtain": 3.9, "display_cooler": 3.7, "floodlight": 3.7, "heavy_bunker_door": 3.7,
     "window_sliding": 3.7, "ct_scanner": 3.5, "shop_sign_greengrocer": 3.5, "steel_post": 3.5, "utility_pole_arms": 3.5, "window_frosted": 3.5,
     "window_ribbon": 3.5, "gantry_sign_blue": 3.4, "blast_airlock_door": 3.2, "downpipe": 3.2, "lighthouse_beacon_lamp": 3.2, "boarded_window": 3.0,
-    "home_fridge": 3.0, "level_crossing_signal": 3.0, "road_curb": 3.0, "shopping_cart": 2.9, "supermarket_shelf": 2.9, "armor_stand_military": 2.7,
+    "home_fridge": 3.0, "level_crossing_signal": 3.0, "road_curb": 3.0, "great_roots": 3.0, "shopping_cart": 2.9, "supermarket_shelf": 2.9, "armor_stand_military": 2.7,
     "conveyor_belt": 2.7, "gutter_grate": 2.7, "pier_piling": 2.7, "surgical_lamp": 2.7, "timber_post": 2.7, "weapon_case_right": 2.7,
     "mall_glass_railing": 2.5, "scrub_sink": 2.5, "emergency_beacon": 2.4, "mall_trash_bin": 2.4, "mast_head": 2.2, "metal_catwalk": 2.2,
     "pachinko_machine": 2.2, "shopfront_glass": 2.2, "town_plaster_grey_worn": 2.2, "warning_block": 2.2, "washing_machine": 2.2,
     "bunk_bed_frame": 2.0, "catwalk_railing": 2.0, "mailbox_bank": 2.0, "pipe_large": 2.0, "town_plaster_white_worn": 2.0, "traffic_cone": 1.9,
     "barrier_gate_pole": 1.7, "fuel_pipe_manifold": 1.7, "greenhouse_hoop": 1.7, "guard_pipe": 1.7, "hermetic_blast_door": 1.7, "post_box": 1.7,
     "steel_bookshelf": 1.7, "tactical_map_table": 1.7, "town_plaster_ochre_worn": 1.7, "utility_pole_transformer": 1.7, "weapon_case_left": 1.7,
-    "wire_mesh_fence": 1.7
+    "wire_mesh_fence": 1.7, "great_log": 1.5
   }
 }

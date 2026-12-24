@@ -5,6 +5,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.broadcast.Broadcast;
+import dev.apoc.facility.broadcast.Broadcasts;
 import dev.apoc.facility.crossing.CrossingSignalBlockEntity;
 import dev.apoc.facility.crossing.Crossings;
 import dev.apoc.facility.crossing.Ringing;
@@ -13,9 +15,11 @@ import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.LockMode;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
+import dev.apoc.lib.service.TownQuery;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
@@ -32,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -94,6 +99,12 @@ public final class FacilityCommands {
                                                         IntegerArgumentType.getInteger(c, "seconds")))))
                                 .then(Commands.literal("free")
                                         .executes(c -> freeDoor(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
+                .then(Commands.literal("broadcast")
+                        .then(Commands.argument("kind", StringArgumentType.word())
+                                .suggests((c, builder) -> SharedSuggestionProvider.suggest(Broadcast.LOADER.entries().keySet().stream().map(ResourceLocation::getPath), builder))
+                                .executes(c -> broadcast(c.getSource(), StringArgumentType.getString(c, "kind"), 0))
+                                .then(Commands.argument("take", IntegerArgumentType.integer(1))
+                                        .executes(c -> broadcast(c.getSource(), StringArgumentType.getString(c, "kind"), IntegerArgumentType.getInteger(c, "take"))))))
                 .then(Commands.literal("crossing")
                         .then(Commands.literal("ring")
                                 .executes(c -> ringCrossing(c.getSource(), null))
@@ -137,6 +148,21 @@ public final class FacilityCommands {
                                                                 StringArgumentType.getString(c, "tier"),
                                                                 StringArgumentType.getString(c, "facilityId"),
                                                                 ResourceLocationArgument.getId(c, "category")))))))));
+    }
+
+    /** Has the loudspeakers of the town one stands in say it now; {@code take} 0 for any. */
+    private static int broadcast(CommandSourceStack source, String kind, int take) {
+        ServerLevel level = source.getLevel();
+        TownQuery.Town town = TownQuery.get().town(level, new ChunkPos(BlockPos.containing(source.getPosition()))).orElse(null);
+        Map.Entry<ResourceLocation, Broadcast> what = Broadcast.LOADER.entries().entrySet().stream().filter(e -> e.getKey().getPath().equals(kind)).findFirst().orElse(null);
+        if (town == null || what == null || take > what.getValue().takes().size()) {
+            source.sendFailure(Component.literal(town == null ? "This is no town" : what == null ? "No broadcast " + kind : kind + " has " + what.getValue().takes().size() + " takes"));
+            return 0;
+        }
+        int which = take > 0 ? take - 1 : level.random.nextInt(what.getValue().takes().size());
+        Broadcasts.start(level, town, new Broadcasts.Choice(what.getKey(), which, what.getValue().takes().get(which)));
+        source.sendSuccess(() -> Component.literal("On the air in ").append(town.name()).append(": " + kind + " " + (which + 1)), true);
+        return 1;
     }
 
     /** Has the nearest level crossing ring, whether it rests or not: {@code kind} whole, bell or cut, or by chance. */

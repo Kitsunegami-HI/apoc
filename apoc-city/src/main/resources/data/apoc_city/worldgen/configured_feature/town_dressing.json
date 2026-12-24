@@ -182,6 +182,39 @@
         "patch": 7,
         "fill": 0.3
       }
-    ]
+    ],
+    "loudspeakers": {
+      "foot": {
+        "block": "apoc_facility:utility_pole_base",
+        "with": {
+          "band": "true"
+        }
+      },
+      "pole": {
+        "block": "apoc_facility:utility_pole",
+        "with": {
+          "sheet": "0"
+        },
+        "any": [
+          "facing"
+        ]
+      },
+      "head": {
+        "block": "apoc_facility:village_speaker",
+        "any": [
+          "facing"
+        ],
+        "cells": [
+          {
+            "part": "0"
+          },
+          {
+            "part": "1"
+          }
+        ]
+      },
+      "high": 11,
+      "every": 3
+    }
   }
 }

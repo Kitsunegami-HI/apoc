@@ -1,0 +1,32 @@
+{
+  "block": "apoc_facility:box_truck_wreck",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[1, 20, 9]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[15, 20, 9]]]},
+    {"when": {"part": "2"}, "feet": [[[2, 15.24, 14.5]]]},
+    {"when": {"part": "3"}, "along": "x", "feet": [[[7.5, 18.15, 14.5]]]},
+    {"when": {"part": "6"}, "along": "z", "feet": [[[2, 20.4, 6.5]]]},
+    {"when": {"part": "7"}, "along": "x", "feet": [[[10.5, 20, 12.5]]]},
+    {"when": {"part": "8"}, "along": "z", "feet": [[[3, 17.18, 6]]]},
+    {"when": {"part": "9"}, "along": "x", "feet": [[[8, 29.4, 14.5]]]},
+    {"when": {"part": "10"}, "along": "z", "feet": [[[4.5, 3.58, 5]]]},
+    {"when": {"part": "11"}, "along": "x", "feet": [[[8, 13.6, 14.5]]]},
+    {"when": {"part": "12"}, "along": "z", "feet": [[[1, 12.5, 8]]]},
+    {"when": {"part": "13"}, "along": "z", "feet": [[[14.5, 12.5, 8]]]},
+    {"when": {"part": "14"}, "along": "z", "feet": [[[1.5, 29.4, 8]]]},
+    {"when": {"part": "16"}, "along": "z", "feet": [[[1, 14, 8]]]},
+    {"when": {"part": "17"}, "feet": [[[8, 13.6, 8]]]},
+    {"when": {"part": "18"}, "along": "x", "feet": [[[8, 16, 13.5]]]},
+    {"when": {"part": "19"}, "feet": [[[7, 16, 6.5]]]},
+    {"when": {"part": "20"}, "along": "x", "feet": [[[8, 13.2, 14]]]},
+    {"when": {"part": "21"}, "along": "z", "feet": [[[14.5, 29.4, 8]]]},
+    {"when": {"part": "22"}, "along": "z", "feet": [[[1, 14, 8]]]},
+    {"when": {"part": "23"}, "along": "z", "feet": [[[14.5, 14, 8]]]},
+    {"when": {"part": "24"}, "along": "x", "feet": [[[8, 16, 4]]]},
+    {"when": {"part": "25"}, "along": "x", "feet": [[[11, 13, 14.5]]]},
+    {"when": {"part": "26"}, "along": "z", "feet": [[[1.5, 29.4, 7.5]]]},
+    {"when": {"part": "27"}, "feet": [[[6.5, 4.2, 6]]]},
+    {"when": {"part": "28"}, "along": "x", "feet": [[[4.5, 14.1, 14.5]]]},
+    {"when": {"part": "29"}, "feet": [[[8, 13.6, 8]]]}
+  ]
+}
