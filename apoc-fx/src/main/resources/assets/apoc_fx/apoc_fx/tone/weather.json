@@ -1,0 +1,6 @@
+{
+  "sprites": [
+    {"namespaces": ["minecraft"], "paths": "environment/rain", "tone": {"saturation": 0, "multiply": [1.7, 1.79, 1.81], "opacity": 0.5}},
+    {"namespaces": ["minecraft"], "paths": "splash_\\d", "tone": {"saturation": 0, "multiply": [1.8, 1.93, 1.97]}}
+  ]
+}
