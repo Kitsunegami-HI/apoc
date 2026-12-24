@@ -321,7 +321,7 @@ public final class LandScenes {
     /** A mast from its foot, along its row, and from far off beside it. */
     private static void masts(ServerLevel level, PowerLines.Mast mast, List<Shot> list) {
         Vec3 foot = Vec3.atBottomCenterOf(mast.foot()), way = Vec3.atLowerCornerOf(mast.way().getNormal()), side = Vec3.atLowerCornerOf(mast.way().getClockWise().getNormal());
-        Vec3 near = foot.add(side.scale(20)), behind = foot.add(way.scale(-30)).add(side.scale(10)), off = foot.add(side.scale(84)).add(way.scale(20));
+        Vec3 near = foot.add(side.scale(20)), behind = foot.add(way.scale(-30)).add(side.scale(10)), off = foot.add(side.scale(60)).add(way.scale(20));
         Vec3 head = foot.with(Direction.Axis.Y, mast.head()), next = PowerLines.of(level).next(mast).map(m -> Vec3.atBottomCenterOf(m.foot()).with(Direction.Axis.Y, m.head())).orElse(head);
         list.add(new Shot("near", eye(level, Mth.floor(near.x), Mth.floor(near.z)), foot.lerp(head, 0.6)));
         list.add(new Shot("row", eye(level, Mth.floor(behind.x), Mth.floor(behind.z)), head.lerp(next, 0.4)));
@@ -333,6 +333,8 @@ public final class LandScenes {
     private static Vec3 eye(ServerLevel level, int x, int z) {
         Vec3 best = null;
         int least = Integer.MAX_VALUE;
+        // Of a chunk that is not made yet no height is known.
+        ChunkPos.rangeClosed(new ChunkPos(x - 28 >> 4, z - 28 >> 4), new ChunkPos(x + 28 >> 4, z + 28 >> 4)).forEach(c -> level.getChunk(c.x, c.z));
         for (int dx = -24; dx <= 24; dx += 3) for (int dz = -24; dz <= 24; dz += 3) {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz), worse = level.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) > y + 2 ? 20 : 0;
             for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 4; b += 2) worse += Math.min(4, Math.abs(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx + a, z + dz + b) - y));
