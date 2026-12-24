@@ -41,11 +41,11 @@
     "amount": 0.95
   },
   "mist": {
-    "color": "#918ca0",
-    "density": 0.04,
-    "height": 1.4,
+    "color": "#a9a3ba",
+    "density": 0.1,
+    "height": 0.7,
     "patch": 44,
-    "cover": 0.5,
+    "cover": 0.45,
     "drift": 0.3,
     "day": 1,
     "night": 1,

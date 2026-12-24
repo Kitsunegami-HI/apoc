@@ -18,7 +18,7 @@ public final class GroundMap {
     static final int NEW = 1024, AGAIN = 128;
     /** The land round a place: twice as many cells each way as this, those further off counting less. */
     static final int ROUND = 12;
-    public static final float FILL = 0.6f, DEEPEST = 12;
+    public static final float FILL = 0.75f, DEEPEST = 12;
     /** Ticks for a cell's mist to come up once it is known. */
     private static final int RISE = 20;
 
@@ -48,7 +48,8 @@ public final class GroundMap {
         Arrays.fill(read, false);
         Arrays.fill(known, 0);
         Arrays.fill(height, Float.NaN);
-        missing = true;
+        Arrays.fill(texels, 0);
+        missing = changed = true;
         middleX = Integer.MIN_VALUE;
     }
 

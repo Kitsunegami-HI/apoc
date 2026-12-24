@@ -6,7 +6,7 @@
   },
   "haze": {
     "color": "#d8cfa8",
-    "visibility": 170,
+    "visibility": 210,
     "falloff": 90,
     "sky": 0.95,
     "indoor": 8,
@@ -56,11 +56,11 @@
     "amount": 0.9
   },
   "mist": {
-    "color": "#c2b896",
-    "density": 0.03,
-    "height": 1.5,
+    "color": "#e8dfbd",
+    "density": 0.12,
+    "height": 0.8,
     "patch": 60,
-    "cover": 0.3,
+    "cover": 0.35,
     "drift": 1.6,
     "day": 1,
     "night": 0.6,
