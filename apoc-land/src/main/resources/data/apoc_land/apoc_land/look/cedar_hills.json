@@ -10,7 +10,7 @@
           "Name": "apoc_facility:rough_rock"
         },
         "patch": 5,
-        "chance": 0.3,
+        "chance": 0.32,
         "where": "steep"
       },
       {
@@ -18,7 +18,7 @@
           "Name": "apoc_facility:moss_ground"
         },
         "patch": 9,
-        "chance": 0.45,
+        "chance": 0.95,
         "where": "steep"
       },
       {
@@ -45,9 +45,9 @@
         }
       ],
       "patch": 9,
-      "chance": 0.55,
-      "fill": 0.5,
-      "rest": 0.05,
+      "chance": 0.8,
+      "fill": 0.6,
+      "rest": 0.13,
       "at": "foot"
     },
     {
@@ -88,9 +88,9 @@
         }
       ],
       "patch": 7,
-      "chance": 0.5,
-      "fill": 0.55,
-      "rest": 0.08,
+      "chance": 0.7,
+      "fill": 0.65,
+      "rest": 0.18,
       "at": "edge"
     },
     {

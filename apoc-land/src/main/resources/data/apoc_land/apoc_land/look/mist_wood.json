@@ -18,7 +18,7 @@
           "Name": "apoc_facility:moss_ground"
         },
         "patch": 8,
-        "chance": 0.4,
+        "chance": 0.7,
         "where": "steep"
       },
       {
@@ -52,9 +52,9 @@
         }
       ],
       "patch": 8,
-      "chance": 0.55,
-      "fill": 0.55,
-      "rest": 0.06,
+      "chance": 0.7,
+      "fill": 0.6,
+      "rest": 0.08,
       "at": "foot"
     },
     {

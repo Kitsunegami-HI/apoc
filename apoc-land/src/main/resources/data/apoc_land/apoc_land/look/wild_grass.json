@@ -37,37 +37,6 @@
     {
       "things": [
         {
-          "block": "apoc_facility:weeds",
-          "any": [
-            "variant",
-            "facing"
-          ]
-        }
-      ],
-      "patch": 7,
-      "chance": 0.45,
-      "fill": 0.45,
-      "rest": 0.05,
-      "at": "foot"
-    },
-    {
-      "things": [
-        {
-          "block": "apoc_facility:dry_grass",
-          "any": [
-            "facing"
-          ]
-        }
-      ],
-      "patch": 8,
-      "chance": 0.5,
-      "fill": 0.5,
-      "rest": 0.1,
-      "at": "edge"
-    },
-    {
-      "things": [
-        {
           "block": "apoc_facility:tall_dry_grass",
           "cells": [
             {
@@ -108,6 +77,37 @@
       "on": [
         "apoc_facility:town_turf"
       ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.06,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 8,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.1,
+      "at": "edge"
     },
     {
       "things": [

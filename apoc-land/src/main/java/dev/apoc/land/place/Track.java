@@ -28,7 +28,7 @@ public final class Track {
     private static final int LEAST = 16;
     /** It is walked in stretches of so many blocks, and built in pieces of so many. */
     static final int STRETCH = 4, PIECE = 8;
-    /** So far beside it the land is made to meet it, a block of height for each block out; and so far it is itself cut into the land or laid over it, at most: one more right before the door, where the land falls away. */
+    /** So far beside it the land is made to meet it, the first block level and then one up or down for each block out; and so far it is itself cut into the land or laid over it, at most: one more right before the door, where the land falls away. */
     public static final int SHOULDER = 3;
     private static final int DIG = 2;
     /** So far before water it ends; and so far off its end a path of the land is seen. */
@@ -137,8 +137,9 @@ public final class Track {
         int shaped(int x, int z, int was) {
             double[] spot = spot(x, z, way.half() + SHOULDER);
             if (spot == null) return was;
-            int y = height(spot[0]), off = spot[1] < way.half() ? 0 : 1 + (int) (spot[1] - way.half());
-            return Math.clamp(was, y - (stair(point(spot[0])) ? Math.max(0, off - 1) : off), y + off);
+            // The next column on each side is as high as it is: it runs in no ditch, and a stair lies in the land.
+            int y = height(spot[0]), off = Math.max(0, (int) (spot[1] - way.half()));
+            return Math.clamp(was, y - off, y + off);
         }
 
         /** What of it lies there, where {@code roll} (0 to 1) says how soon it wears away. */

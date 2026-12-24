@@ -7,18 +7,10 @@
     "patches": [
       {
         "block": {
-          "Name": "apoc_facility:rough_rock"
-        },
-        "patch": 5,
-        "chance": 0.18,
-        "where": "steep"
-      },
-      {
-        "block": {
           "Name": "apoc_facility:town_soil"
         },
         "patch": 7,
-        "chance": 0.4,
+        "chance": 0.65,
         "where": "steep"
       },
       {
@@ -45,9 +37,9 @@
         }
       ],
       "patch": 8,
-      "chance": 0.5,
-      "fill": 0.55,
-      "rest": 0.08,
+      "chance": 0.6,
+      "fill": 0.6,
+      "rest": 0.12,
       "at": "foot"
     },
     {
@@ -66,9 +58,9 @@
         }
       ],
       "patch": 9,
-      "chance": 0.3,
-      "fill": 0.2,
-      "rest": 0.02,
+      "chance": 0.4,
+      "fill": 0.25,
+      "rest": 0.03,
       "at": "foot"
     },
     {
@@ -81,9 +73,9 @@
         }
       ],
       "patch": 7,
-      "chance": 0.35,
-      "fill": 0.35,
-      "rest": 0.02,
+      "chance": 0.45,
+      "fill": 0.45,
+      "rest": 0.04,
       "at": "edge"
     },
     {
