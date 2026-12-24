@@ -136,12 +136,13 @@ def _footbridge(key: str, gone: tuple, through: int, like: dict, down: tuple) ->
 def wooden_footbridge(k):
     """A footbridge over a brook, arched: two bent beams, boards across them, a rail on short posts. Moss has closed over what nobody treads on and hangs from the edges; a board or two are
     gone, another has broken through, and a length of the rail has come down. Two looks on one sheet: other boards, another length."""
-    looks = {key: _footbridge(key, **of) for key, of in BRIDGES.items()}
+    looks, shape = {key: _footbridge(key, **of) for key, of in BRIDGES.items()}, {}
     for s in looks.values():                                            # what lies in both alike is one picture
         for pa in s.patches: pa.name, pa.mark = re.sub(r' \(.*\)-\(.*\)', '', pa.name), tuple(round(float(np.linalg.norm(v)), 1) for v in (pa.u, pa.v))
     share(*looks.values())
-    high = looks['variant=0'].high                                      # one body for both: a gap is too narrow for anybody
-    walk = [(7, max(0, math.floor(high(z + 4) - 2)), z, 41, max(2, round(high(z + 4))), z + 8) for z in range(0, 112, 8)]
-    rail = [(x, max(0, math.floor(high(z + 8)) - 2), z, x + 3, round(high(z + 8)) + 13, z + 16) for x in (3, 42) for z in range(0, 112, 16)]
-    shape = [(a, b, c, d, max(e, b + 2), f) for a, b, c, d, e, f in walk] + rail
+    for key, s in looks.items():
+        high, open_ = s.high, {round((i + .5) * 112 / 21 / 8 - .5) * 8 for i in BRIDGES[key]['gone']}
+        walk = [(7, max(0, math.floor(high(z + 4) - 2)), z, 41, max(2, round(high(z + 4))), z + 8) for z in range(0, 112, 8) if z not in open_]
+        rail = [(x, max(0, math.floor(high(z + 8)) - 2), z, x + 3, round(high(z + 8)) + 13, z + 16) for x in (3, 42) for z in range(0, 112, 16)]
+        shape[key] = [(a, b, c, d, max(e, b + 2), f) for a, b, c, d, e, f in walk] + rail
     k.big('wooden_footbridge', (3, 3, 7), None, states=looks, shape=shape, texture='wooden_footbridge', hollow=True)

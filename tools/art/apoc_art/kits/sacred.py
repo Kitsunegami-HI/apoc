@@ -961,7 +961,7 @@ def vane(p: Paint, n: int) -> None:
 def jizo(k):
     """Those who look after travellers and children: small monks of stone by the way, each dressed by somebody. The fifth's bib is new. And a seventh that is none."""
     looks = {f'figure={n}': _figure(n) for n in ('bib', 'cap', 'headless', 'moss', 'new_bib')}
-    k.big('jizo', (1, 2, 1), None, states={**looks, 'figure=field_god': _field_god(), 'figure=river_stone': _river_stone()}, shape=[(3, 0, 3, 13, 21, 13)])
+    k.big('jizo', (1, 2, 1), None, states={**looks, 'figure=field_god': _field_god(), 'figure=river_stone': _river_stone()}, shape={'': [(3, 0, 3, 13, 21, 13)], 'figure=river_stone': [(4, 0, 5, 12, 9, 13)]})
 
 
 # --- What people brought ------------------------------------------------------------------------------------------------------

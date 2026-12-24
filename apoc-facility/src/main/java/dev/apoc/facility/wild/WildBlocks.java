@@ -96,7 +96,7 @@ public final class WildBlocks {
     public static final DeferredBlock<BigBlock> PYLON_FALLEN_HEAD = WILD.big("pylon_fallen_head", 9, 8, 12, Stuff.STEEL, MapColor.COLOR_BROWN);
 
     // --- village (1) ---
-    /** {@code variant}: which boards are gone. To what comes against it, it is whole in both: a gap is too narrow for anybody. */
+    /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
 
     private WildBlocks() {}
