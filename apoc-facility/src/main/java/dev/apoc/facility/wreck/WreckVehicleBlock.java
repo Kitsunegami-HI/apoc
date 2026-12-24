@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A wrecked vehicle as big as the real one. One item puts up every cell of it; each cell is a block of its own that shows
  * its piece of the model and has its piece of the body to bump into. Taking out any cell takes the whole vehicle, and
- * nothing drops. Whatever else is of several cells is one of these too ({@link dev.apoc.facility.kit.BigBlock}).
+ * nothing drops: the other cells go without, whatever is said of the one that was hit. Whatever else is of several cells is one of these too ({@link dev.apoc.facility.kit.BigBlock}).
  *
  * <p>Cells: x across to the vehicle's right, y up, z back from the nose; {@code part} is x + width * (y + height * z). The
  * nose faces {@link #FACING}, so facing north the vehicle runs south from its nose and east from its left side. Its body is

@@ -67,15 +67,15 @@ public final class WildBlocks {
     /** Searched at cell [1, 1, 0]: its doors. {@code variant}: which corner of its roof has gone, facing it the left or the right. */
     public static final DeferredBlock<BigContainerBlock> HOKORA = WILD.bigContainer("hokora", 3, 4, 3, 4, Stuff.WOOD, MapColor.WOOD, Look.VARIANT2);
 
-    // --- forest: old trees and what grows about them (7) ---
-    public static final DeferredBlock<BigBlock> GREAT_TRUNK = WILD.big("great_trunk", 3, 4, 3, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT);
-    public static final DeferredBlock<BigBlock> GREAT_TRUNK_TOP = WILD.big("great_trunk_top", 3, 4, 3, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT_END);
-    public static final DeferredBlock<BigBlock> GREAT_ROOTS = WILD.big("great_roots", 5, 3, 5, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT_END);
+    // --- forest: old trees and what grows about them (7); those of wood leave some, once each ---
+    public static final DeferredBlock<BigBlock> GREAT_TRUNK = WILD.big("great_trunk", 3, 4, 3, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT, true);
+    public static final DeferredBlock<BigBlock> GREAT_TRUNK_TOP = WILD.big("great_trunk_top", 3, 4, 3, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT_END, true);
+    public static final DeferredBlock<BigBlock> GREAT_ROOTS = WILD.big("great_roots", 5, 3, 5, Stuff.TIMBER, MapColor.PODZOL, Look.GIANT_END, true);
     /** {@code run}: it comes in at its front; it goes out behind, on its right (facing north: to the east), on both, or not at all. */
-    public static final DeferredBlock<PropBlock> TREE_ROOT = WILD.prop("tree_root", Stuff.WOOD, MapColor.PODZOL, Look.ROOT_RUN);
-    public static final DeferredBlock<BigBlock> GREAT_LOG = WILD.big("great_log", 2, 2, 4, Stuff.TIMBER, MapColor.PODZOL, Look.LOG);
+    public static final DeferredBlock<PropBlock> TREE_ROOT = WILD.prop("tree_root", Stuff.WOOD, MapColor.PODZOL, Look.ROOT_RUN, true);
+    public static final DeferredBlock<BigBlock> GREAT_LOG = WILD.big("great_log", 2, 2, 4, Stuff.TIMBER, MapColor.PODZOL, Look.LOG, true);
     public static final DeferredBlock<PlantBlock> FERN = WILD.plant("fern", false, Look.VARIANT);
-    public static final DeferredBlock<BigBlock> GREAT_STUMP = WILD.big("great_stump", 3, 1, 3, Stuff.TIMBER, MapColor.PODZOL);
+    public static final DeferredBlock<BigBlock> GREAT_STUMP = WILD.big("great_stump", 3, 1, 3, Stuff.TIMBER, MapColor.PODZOL, null, true);
 
     // --- things: what people left (4), all but the drum walked through ---
     public static final DeferredBlock<PropBlock> LEFT_BEHIND = WILD.loose("left_behind", false, Stuff.CLOTH, MapColor.NONE, Look.THING);

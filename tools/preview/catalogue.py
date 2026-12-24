@@ -264,7 +264,8 @@ def made():
         for m in wall.finditer(java): stands[m[1] or m[2] or m[3]] = "wall"
         for m in re.finditer(r'"([a-z0-9_]+)",\s*\(\) -> new \w+\([\w.]*CEILING_PANEL', java): stands[m[1]] = "ceiling"
         for m in re.finditer(r'\b(?:big|bigContainer)\("([a-z0-9_]+)", *(\d+), *(\d+), *(\d+)', java): size[m[1]] = tuple(map(int, m.groups()[1:]))
-    return {**size, **{k: tuple(v) for k, v in said["size"].items()}}, {**STANDS, **said["stands"], **stands}, said["with"]
+    on = {k: "floor" if how == "free" else how for k, how in said["stands"].items()}      # what is only looked at from below as well stands on the ground here
+    return {**size, **{k: tuple(v) for k, v in said["size"].items()}}, {**STANDS, **on, **stands}, said["with"]
 
 
 def numbered(to):

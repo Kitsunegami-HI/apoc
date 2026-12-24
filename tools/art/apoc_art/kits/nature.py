@@ -1133,14 +1133,14 @@ def town_trunk(k):
         c = [(8 + (x - 8) * (1 + out / 5), 8 + (z - 8) * (1 + out / 5)) for x, z in ring_]
         return [q([(*(b[0], y1), b[1]), (b[0], y0, b[1]), (a[0], y0, a[1]), (a[0], y1, a[1])], tex) for i, (a, b) in enumerate(zip(c, c[1:] + c[:1])) if i not in skip]
 
-    def lid(ring_, at_, face):
+    def lid(ring_, at_, face, **more):
         """The end of one: its eight corners in three pieces."""
         pts = [at_(u, v) for u, v in ring_]
         uv = [(num(u), num(v)) for u, v in ring_]
         out = []
         for i in ((0, 1, 2, 7), (7, 2, 3, 6), (6, 3, 4, 5)):
             i = i if face else i[::-1]
-            out.append(q([pts[j] for j in i], '#end', [uv[j] for j in i]))
+            out.append(q([pts[j] for j in i], '#end', [uv[j] for j in i], **more))
         return out
     bough = ring(8, 8, 3.3, 3.9, .5)                                    # (across, up); higher than wide: its slanting faces look to the side
 
@@ -1158,7 +1158,7 @@ def town_trunk(k):
         return out
 
     def roots(r):
-        """Six roots, each a ridge that comes out of the trunk, bends down and goes into the ground; four flat pieces."""
+        """Six roots, each a ridge that comes out of the trunk, bends down and goes into the ground; four flat pieces, and two below."""
         out = []
         for i in range(6):
             t = 6.283 * (i + r.uniform(-.24, .24)) / 6
@@ -1169,12 +1169,16 @@ def town_trunk(k):
                 n = np.cross(tri[1] - tri[0], tri[2] - tri[0])
                 if n @ (sum(tri) / 3 - np.array((8, -4, 8))) < 0: tri = tri[::-1]
                 out.append(q([*tri, tri[2]], '#root', shade=False, ambientocclusion=False))
+            for sole in ((left, tip, right), (right, at_(3.3, t, .1), left)):      # the second goes on up to the trunk's own end
+                if np.cross(sole[1] - sole[0], sole[2] - sole[0])[1] > 0: sole = sole[::-1]
+                out.append(q([*sole, sole[2]], '#root', cullface='down', ambientocclusion=False))
         return out
     names = []
     for n in range(3):
         r = np.random.default_rng(seed_of('town_trunk', n))
         quads = tube(small)
-        parts = [{'when': {'down': False}, 'quads': tube(small, 0, 16, '#foot', .1) + roots(r)},
+        # Its lower end and its roots' undersides are for where it hangs in the air: a whole block below hides them.
+        parts = [{'when': {'down': False}, 'quads': tube(small, 0, 16, '#foot', .1) + roots(r) + lid(ring(8, 8, 5.1, 5.1), lambda u, v: (u, 0, v), True, cullface='down')},
                  {'when': {'up': False}, 'quads': lid(small, lambda u, v: (u, 16, v), False)},
                  {'when': {'east': True}, 'quads': limb('x', 12.4, 16)}, {'when': {'west': True}, 'quads': limb('x', 0, 3.6)},
                  {'when': {'south': True}, 'quads': limb('z', 12.4, 16)}, {'when': {'north': True}, 'quads': limb('z', 0, 3.6)}]
@@ -1189,7 +1193,10 @@ def town_trunk(k):
             parts.append({'when': when, 'quads': [q(a), q(b)]})
             lo, hi = (3 if ew == 'east' else 0, 3 if ns == 'south' else 0), (16 if ew == 'east' else 13, 16 if ns == 'south' else 13)
             top = [(lo[0], 15.9, lo[1]), (lo[0], 15.9, hi[1]), (hi[0], 15.9, hi[1]), (hi[0], 15.9, lo[1])]
-            parts.append({'when': {**when, 'up': False}, 'quads': [q(top, '#end', [(num(c[0]), num(c[2])) for c in top])]})
+            # Both ends from within as well: with one of the four gone one sees in there.
+            level = lambda y_, order, **more: q([(x_, y_, z_) for x_, _, z_ in top[::order]], '#end', [(num(c[0]), num(c[2])) for c in top[::order]], **more)
+            parts.append({'when': {**when, 'up': False}, 'quads': [level(15.9, 1), level(15.9, -1)]})
+            parts.append({'when': {**when, 'down': False}, 'quads': [level(.1, o, cullface='down') for o in (-1, 1)]})
         names.append(f'town_trunk_{n}')
         save_kit(k, names[-1], {'particle': 'town_trunk', 'bark': 'town_trunk', 'along': 'town_trunk_side', 'end': 'town_trunk_end', 'foot': 'town_trunk_foot', 'root': 'town_trunk_root'}, {'bark': [2, 4], 'along': [4, 2], 'foot': [4, 1], 'root': [2, 1]}, quads, parts)
     for axis, (lo, hi) in (('x', ('west', 'east')), ('z', ('north', 'south'))):
@@ -1201,17 +1208,17 @@ def town_trunk(k):
                 pts = np.array([c[:3] for c in f['points']], float)
                 n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
                 if n[0 if axis == 'x' else 2] * (-1 if part['when'].get(lo) is False else 1) < 0: f['points'] = f['points'][::-1]
-        save_kit(k, f'town_trunk_{axis}', {'particle': 'town_trunk', 'bark': 'town_trunk', 'along': 'town_trunk_side', 'end': 'town_trunk_end'}, {'bark': [2, 4], 'along': [4, 2]}, limb(axis, 0, 16), parts)
+        save_kit(k, f'town_trunk_{axis}', {'particle': 'town_trunk', 'bark': 'town_trunk', 'along': 'town_trunk_side', 'end': 'town_trunk_end'}, {'bark': [2, 4], 'along': [4, 2]}, limb(axis, 0, 16), parts, alike=('axis',))     # beside one that goes another way it ends
     k.state('town_trunk', {'axis=y': names, 'axis=x': 'town_trunk_x', 'axis=z': 'town_trunk_z'}, False)
     k.json('models/item/town_trunk.json', {'parent': f'{k.ns}:block/{names[0]}'})
     k.show('town_trunk', *[('town_trunk[axis=y]', 0, y, 0) for y in range(3)], ('town_trunk[axis=x]', 1, 1, 0), ('town_turf', 0, -1, 0), *[('town_trunk[axis=y]', x, y, z) for x in (3, 4) for y in range(3) for z in (0, 1)])
     k.shape('town_trunk', {'axis=y': [[3, 0, 3, 13, 16, 13]], 'axis=x': [[0, 4, 4, 16, 12, 12]], 'axis=z': [[4, 4, 0, 12, 12, 16]]})
 
 
-def save_kit(k, name: str, textures: dict, sheets: dict, quads=(), parts=(), elements=(), soft: bool = True) -> None:
-    """A model of our own from cut-out textures; {@code soft}: with the game's soft corners."""
+def save_kit(k, name: str, textures: dict, sheets: dict, quads=(), parts=(), elements=(), soft: bool = True, alike=()) -> None:
+    """A model of our own from cut-out textures; {@code soft}: with the game's soft corners; {@code alike}: what of its state a neighbour must share to be the same."""
     k.json(f'models/block/{name}.json', {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', **({} if soft else {'ambientocclusion': False}), 'textures': {n: f'{k.ns}:block/{t}' for n, t in textures.items()},
-                                        'sheets': sheets, **({'elements': list(elements)} if elements else {}), **({'quads': list(quads)} if quads else {}), **({'parts': list(parts)} if parts else {})})
+                                        'sheets': sheets, **({'alike': list(alike)} if alike else {}), **({'elements': list(elements)} if elements else {}), **({'quads': list(quads)} if quads else {}), **({'parts': list(parts)} if parts else {})})
 
 
 @makes('garden_hedge')
@@ -1286,6 +1293,7 @@ def garden_hedge(k):
     k.picture('textures/block/garden_hedge_foot.png', f)
     names = []
     low = 1.6                                                           # its top is a little under a full block, the leaves reach over it
+    bare = 4.7                                                          # and from below it is closed where its leaves end, over the stems
     for n in range(4):
         r = np.random.default_rng(seed_of('garden_hedge', n))
         parts = []
@@ -1301,6 +1309,7 @@ def garden_hedge(k):
             for j in ('north', None, 'south'):
                 (x0, x1), (z0, z1) = spans[i], spans[j]
                 parts.append({'when': {'up': False, **{s_: True for s_ in (i, j) if s_}}, 'quads': [{'texture': '#deep', 'points': [[x, 16 - low, z, x, z] for x, z in ((x0, z0), (x0, z1), (x1, z1), (x1, z0))], 'shade': False, 'ambientocclusion': False}]})
+                parts.append({'when': {'down': False, **{s_: True for s_ in (i, j) if s_}}, 'quads': [{'texture': '#deep', 'points': [[x, bare, z, x, z] for x, z in ((x1, z0), (x1, z1), (x0, z1), (x0, z0))], 'cullface': 'down', 'shade': False, 'ambientocclusion': False}]})
         parts.append({'when': {'up': False}, 'quads': put(top, 'up', 8 + r.uniform(-1, 1), 8 + r.uniform(-1, 1), r.uniform(-.7, .1), r.uniform(0, 360), r.uniform(-6, 6), r.uniform(-6, 6))
                       + put(wild, 'north', 8 + r.uniform(-2, 2), 20.6 + r.uniform(-2, .6), -8 + r.uniform(-3, 3), r.uniform(-5, 5), r.uniform(-38, 38), r.uniform(-8, 8), both=True)
                       + put(wild, 'west', 8 + r.uniform(-2, 2), 20.2 + r.uniform(-2, .6), -8 + r.uniform(-3, 3), r.uniform(-5, 5), r.uniform(-38, 38), r.uniform(-8, 8), both=True)})
