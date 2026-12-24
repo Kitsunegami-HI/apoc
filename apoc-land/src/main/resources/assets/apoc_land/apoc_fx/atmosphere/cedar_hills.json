@@ -7,7 +7,7 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1,
+  "night": "#38404f",
   "particles": [
     {
       "shape": "flake",
@@ -28,7 +28,8 @@
     "dark": "#a1aeb1",
     "light": "#e8eeed",
     "cover": 0.5,
-    "amount": 0.9
+    "amount": 0.9,
+    "night": "#333847"
   },
   "mist": {
     "color": "#d2dcd8",

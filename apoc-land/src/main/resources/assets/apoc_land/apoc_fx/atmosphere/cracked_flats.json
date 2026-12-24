@@ -7,19 +7,21 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1,
+  "night": "#38404f",
   "clouds": {
     "dark": "#59656d",
     "light": "#b4bfc3",
     "cover": 0.62,
-    "amount": 0.95
+    "amount": 0.95,
+    "night": "#333847",
+    "shade": 0.5
   },
   "mist": {
     "color": "#e4e8e4",
-    "density": 0.18,
-    "height": 0.55,
-    "patch": 38,
-    "cover": 0.45,
+    "density": 0.45,
+    "height": 0.8,
+    "patch": 22,
+    "cover": 0.38,
     "drift": 0.3,
     "day": 0.9,
     "night": 1,

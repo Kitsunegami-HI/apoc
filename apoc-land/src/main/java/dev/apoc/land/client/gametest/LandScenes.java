@@ -59,7 +59,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (excluded from jar): each look of the land nearest the spawn of a fresh ordinary world, at eye height four
- * ways out in the open, three where its trees are thickest, before one that fell, from a height over low ground, and from the air. {@code ./gradlew :apoc-land:runClient
+ * ways out in the open, three where its trees are thickest, before one that fell, from a height over low ground, level from there and back up out of the low ground, and from the air. {@code ./gradlew :apoc-land:runClient
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>}: the time of day, 5000 if not said. {@code -PlandPlain}: the
@@ -220,7 +220,14 @@ public final class LandScenes {
             for (int i = 0; i < 4; i++) list.add(new Shot(String.valueOf(i + 1), eye, eye.add(20 * Math.cos(0.4 + i * Math.PI / 2), 0.6, 20 * Math.sin(0.4 + i * Math.PI / 2))));
             if (among != null) for (int i = 0; i < 3; i++) list.add(new Shot("in" + (i + 1), among, among.add(20 * Math.cos(1.2 + i * Math.PI * 2 / 3), 3.2, 20 * Math.sin(1.2 + i * Math.PI * 2 / 3))));
             if (fell != null) list.add(new Shot("fallen", fell.add(5, 3.4, 5), fell));
-            if (over != null) list.add(over);
+            if (over != null) {
+                list.add(over);
+                Vec3 away = over.look().subtract(over.eye()).multiply(1, 0, 1).normalize();
+                list.add(new Shot("ridge", over.eye(), over.eye().add(away.scale(20)).add(0, -2.4, 0)));
+                int lowX = Mth.floor(over.look().x), lowZ = Mth.floor(over.look().z);
+                Vec3 under = new Vec3(lowX + 0.5, level.getHeight(Heightmap.Types.WORLD_SURFACE, lowX, lowZ) + 1.62, lowZ + 0.5);
+                list.add(new Shot("under", under, under.subtract(away.scale(20)).add(0, 1.5, 0)));
+            }
             list.add(new Shot("air", eye.add(-46, 42, -46), eye.add(10, -6, 10)));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setGameMode(GameType.SPECTATOR);

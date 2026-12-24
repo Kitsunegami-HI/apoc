@@ -7,7 +7,7 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1,
+  "night": "#38404f",
   "particles": [
     {
       "shape": "flake",
@@ -28,16 +28,18 @@
       "color": "#86d8c8",
       "alpha": 1,
       "size": [
-        0.04,
-        0.085
+        0.02,
+        0.045
       ],
-      "count": 60,
+      "count": 36,
       "radius": 20,
       "fall": -0.03,
       "blend": "add",
       "flutter": 1,
       "roofed": false,
       "pulse": 0.9,
+      "halo": 0.25,
+      "above": 3,
       "day": 0
     }
   ],
@@ -45,7 +47,8 @@
     "dark": "#a5b2b4",
     "light": "#eaefee",
     "cover": 0.5,
-    "amount": 0.9
+    "amount": 0.9,
+    "night": "#333847"
   },
   "mist": {
     "color": "#d6dfdb",
