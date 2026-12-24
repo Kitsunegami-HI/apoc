@@ -439,7 +439,8 @@ def heap(s: Solid, xs, zs, high, seed) -> None:
 
 
 def fallen(s: Solid) -> None:
-    """The mast as it leans: two feet torn out and standing in the air with what they stood in, the other two gone into the ground."""
+    """The mast as it leans: two feet torn out and standing in the air with what they stood in, the other two gone into the ground. It has wrung itself round by a
+    quarter above: of each pair of arms one stands up into the sky and one hangs down, for one sees it from the side, where they would be nothing else."""
     ends = []
     with s.turned(('y', TWIST, (56, 0, 56)), ('x', LEAN, (56, 0, 56)), move=(16, STEM[1], STEM[0] - 56)):
         base(s, torn=True)
@@ -449,9 +450,10 @@ def fallen(s: Solid) -> None:
         with s.turned(('y', WRUNG, (56, 192, 56)), ('x', SAG, (56, 192, 79))):
             for i in (1, 2):
                 with s.turned(move=(32, 128 + 64 * i, 32)): body(s, i == 1)
-            with s.turned(move=(-16, 320, 32)):
+            with s.turned(('y', 90, (72, 0, 24)), move=(-16, 320, 32)):
                 ends += head(s, {(LOWER[0], 1): [('z', -24, (90, 26, 24)), ('y', 9, (90, 26, 24))], (UPPER[0], -1): [('z', 10, (60, 55, 24))]})
-    for i, at in enumerate(ends): hung(s, at, stub=i != 2)
+    for i, at in enumerate(ends):
+        with s.turned(('y', 90, tuple(at))): hung(s, at, stub=i != 2)
     heap(s, (14, 30, 46, 62, 80, 98, 118), (0, 12, 26, 44, 62), ((0, 0, 0, 0, 0, 0, 0), (0, 9, 24, 26, 13, 5, 0), (3, 15, 29, 27, 16, 9, 0), (0, 8, 14, 17, 12, 6, 0), (0, 0, 0, 0, 0, 0, 0)), 'front 2')
     s.quad([(-2, -1.5, -4), (-2, -1.5, 118), (144, -1.5, 118), (144, -1.5, -4)], 'clod', both=True, name='under')     # they are closed from below, where the mast goes on
     for x, z in ((21, 90), (120, 80)):                                  # where the other two went in
