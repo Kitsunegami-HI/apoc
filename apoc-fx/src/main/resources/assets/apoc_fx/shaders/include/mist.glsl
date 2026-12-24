@@ -10,7 +10,7 @@ uniform vec4 GroundPlace;         // xy: the camera in the map, in textures; z: 
 uniform float MistPieces;
 
 const float MIST_CLEAR = 30.0;     // MistMath.CLEAR
-const float MIST_GROUND = 0.693;   // MistMath.GROUND
+const float MIST_GROUND = 0.67;    // MistMath.GROUND
 const float MIST_FURTHER = 0.09;   // MistMath.FURTHER
 const float MIST_STANDS = 0.44;    // MistMath.STANDS
 const float MIST_UNDER = -1.0;     // the map is coarse: the ground may lie so much lower than in it

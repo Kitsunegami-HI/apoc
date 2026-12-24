@@ -85,11 +85,11 @@ AIR = {
                       wind={"direction": 250, "speed": .8, "gust": .4, "gust_period": 260}, clouds=clouds("#b0a481", "#eddfb4", .5), mist=mist("#e8dfbd", .12, .8, 60, .35, 1, .6, drift=1.6)),
 }
 # Looks within a look, which come with their own ground: the grove of old cedars, the fen that glows. {@code hush}: the wind goes.
-AIR["cedar_grove"] = AIR["cedar_hills"] | haze("#a3b2aa", 180, 50, .93, particles=[MOTES, SPARKS], mist=mist("#cbd8d1", .12, .9, 40, .65, .9, pool="always"), hush=.8)
+AIR["cedar_grove"] = AIR["cedar_hills"] | haze("#93a89c", 240, 50, .93, grade={"tint": "#eaf4ec", "saturation": 1.08, "exposure": -.2}, particles=[MOTES, SPARKS], mist=mist("#c2d3ca", .12, .9, 40, .65, .9, pool="always"), hush=.8)
 AIR["seep_fen"] = AIR["cracked_flats"] | {"particles": [SPARKS], "mist": mist("#c4d6cf", .07, .6, 30, .5, 1)}
 # And the air of single places (4.4.3 of the wild's specification), over a look's and as whole as it.
 AIR["shrine"] = AIR["cedar_grove"] | {"mist": AIR["cedar_grove"]["mist"] | {"density": .06}}
-AIR["yard"] = haze("#7f7a8c", 190, 70, .9, grade={"saturation": .9, "wash": "#7d74a0", "wash_amount": .08}, particles=[flakes("#a9d4e6", .9, [.02, .05], 30, 16, -.3, blend="add", flutter=.8)],
+AIR["yard"] = haze("#7b7a90", 210, 70, .9, grade={"saturation": .9, "wash": "#7276a2", "wash_amount": .08}, particles=[flakes("#a9d4e6", .9, [.02, .05], 30, 16, -.3, blend="add", flutter=.8)],
                    flash={"per_minute": 1, "brightness": .25, "color": "#cfc8ff"}, clouds=clouds("#464a60", "#a7a2b4", .62, .95), mist=mist("#a9a3ba", .1, .7, 44, .45, 1))
 AIR["lake"] = haze("#b6c0c1", 260, 60, .93, clouds=clouds("#89959c", "#ccd5d8", .55), mist=mist("#dbe4e2", .1, .9, 48, .5, 1, pool="always"), hush=.8)
 

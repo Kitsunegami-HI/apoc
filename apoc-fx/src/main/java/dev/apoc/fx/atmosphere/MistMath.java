@@ -9,7 +9,7 @@ package dev.apoc.fx.atmosphere;
 public final class MistMath {
     public static final float CLEAR = 30;
     /** The most haze and mist, as an optical depth, before the ground within {@link #CLEAR} blocks (half covered), and how much more for every block further. */
-    public static final float GROUND = 0.693f, FURTHER = 0.09f;
+    public static final float GROUND = 0.67f, FURTHER = 0.09f;
     /** The same before what is a block and a half and more over the ground (a third), as much again for every {@link #CLEAR} blocks. */
     public static final float STANDS = 0.44f;
     /** The density of a pool, per block: from a height one looks on a white floor. Within it {@link #room} keeps it thin. */

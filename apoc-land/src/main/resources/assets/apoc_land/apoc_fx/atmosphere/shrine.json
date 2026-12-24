@@ -1,7 +1,7 @@
 {
   "haze": {
-    "color": "#a3b2aa",
-    "visibility": 180,
+    "color": "#93a89c",
+    "visibility": 240,
     "falloff": 50,
     "sky": 0.93,
     "indoor": 8,
@@ -47,7 +47,7 @@
     "amount": 0.9
   },
   "mist": {
-    "color": "#cbd8d1",
+    "color": "#c2d3ca",
     "density": 0.06,
     "height": 0.9,
     "patch": 40,
@@ -56,6 +56,11 @@
     "day": 0.9,
     "night": 1,
     "pool": "always"
+  },
+  "grade": {
+    "tint": "#eaf4ec",
+    "saturation": 1.08,
+    "exposure": -0.2
   },
   "hush": 0.8
 }
