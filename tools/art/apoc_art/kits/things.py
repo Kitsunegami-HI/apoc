@@ -102,7 +102,8 @@ def leaves(s: Carved, *at, key='leaf') -> None:
 def shoe(s: Carved, x: float, z: float, turn: float, upper, sole: Tone, size: float = 1.0, shaft: float = 0, tip: float = 0, left: bool = True, name: str = 'shoe') -> None:
     """One shoe with its heel's middle at (x, z), its toes to the north. {@code shaft}: how high a boot's leg is; {@code upper}: the painter of all but the sole."""
     k, way = size, -1 if left else 1
-    rows = ((0, 2.1, 2.6, 0), (-1.7, 2.75, 2.6, 0), (-3.4, 2.75, 2.45, .1), (-5.2, 3.05, 1.6, .25), (-6.5, 2.0, 1.15, .3))      # back to front: width, height, how far it bends inwards
+    # Back to front: width, height, how far it bends inwards. Its front third is as wide as the ball of the foot, the toe round.
+    rows = ((0, 2.1, 2.6, 0), (-1.4, 2.75, 2.6, 0), (-3.2, 2.7, 2.4, .08), (-4.5, 3.15, 1.8, .2), (-5.8, 3.25, 1.55, .3), (-6.7, 2.75, 1.3, .3), (-7.15, 1.7, .9, .25))
     outline = lambda dz, w, h, b: [(b * -way - w / 2, 0, dz), (b * -way - w * .36, h, dz), (b * -way + w * .36, h, dz), (b * -way + w / 2, 0, dz)]
 
     def on(p):
@@ -111,7 +112,7 @@ def shoe(s: Carved, x: float, z: float, turn: float, upper, sole: Tone, size: fl
         p.lay(sole, step(lx[..., 1], .62 * k + .05, .5 * k), .5 + .2 * (p.n_[1] > .3))
         p.lift(-step(np.abs(lx[..., 1] - .62 * k), .22, .1) * .12)
     with s.turned(('y', turn, (0, 0, 0)), move=(x, tip, z)):
-        s.loft([[tuple(k * c for c in q) for q in outline(*r)] for r in rows], 'soled', on, along=(0, 0, 1), sharp=(.5, .1), skip=[(i, 3) for i in range(4)], name=name)
+        s.loft([[tuple(k * c for c in q) for q in outline(*r)] for r in rows], 'soled', on, along=(0, 0, 1), sharp=(.5, .1), skip=[(i, 3) for i in range(len(rows) - 1)], name=name)
         if shaft:
             leg = lambda y, r, dz: ring(0, y, dz, r * k, 7, .3, r * 1.05 * k)
             s.loft([leg(1.9 * k, 1.2, -1.35 * k), leg(shaft, 1.35, -1.1 * k)], 'soled', upper, (False, False), sharp=(0, 1), name=f'{name} leg')
@@ -126,21 +127,34 @@ def mouth(p, x0: float, z0: float, k: float = 1.0, turn: float = 0) -> None:
     if p.n_[1] > .5: p.lay('#1f1c19', step(np.hypot(u / (.72 * k), (v + 1.6 * k) / (1.55 * k)), 1.05, .85), of='cloth')
 
 
-def _trainers() -> Carved:
-    s = thing('trainers')
-    for i, (x, z, turn, tip) in enumerate(((5.6, 11.4, 4, 0), (9.6, 11.0, -7, 0))):
+def _pair(name: str, tn: Tone, size: float, places, laces: bool) -> Carved:
+    """Canvas shoes on a pale sole that goes up round the toe; laced, or a child's, with one strap over them."""
+    s, k = thing(name), size
+    for i, (x, z, turn) in enumerate(places):
         def lace(p, x=x, z=z, turn=turn):
-            coat(TEAL, ('t', i), .5)(p)
+            coat(tn, ('t', i), .5)(p)
             c, d = math.cos(math.radians(turn)), math.sin(math.radians(turn))
             a, b = p.at[..., 0] - x, p.at[..., 2] - z
-            u, v = a * c - b * d, a * d + b * c
-            if p.n_[1] > .3: p.lay(WHITE, step(np.abs(u), .75, .6) * step(np.abs((v + 4.1) % .8 - .4), .22, .1) * step(np.abs(v + 4.1), 1.0, .8), .5)
-            if abs(p.n_[0]) > .4: p.lay(WHITE, step(np.abs(v + 2.9 + (p.at[..., 1] - 1.3) * .5), .3, .15) * step(p.at[..., 1], 2.0, 1.8), .55)
-            p.lay(WHITE, step(v, -5.5, -5.8) * step(p.at[..., 1], 1.2, 1.0), .5)
-            mouth(p, x, z, 1, turn)
-        shoe(s, x, z, turn, lace, WHITE, left=i == 0, tip=tip, name=f'shoe {i}')
+            u, v = (a * c - b * d) / k, (a * d + b * c) / k
+            if p.n_[1] > .3 and laces:
+                p.lay('#2f3a38', step(np.abs(u), .8, .65) * step(np.abs(v + 4.0), 1.5, 1.3) * .5, of='cloth')
+                p.lay(WHITE, step(np.abs(u), .95, .8) * step(np.abs((v + 4.0) % 1.0 - .5), .3, .14) * step(np.abs(v + 4.0), 1.5, 1.3), .7)
+            if not laces: p.lay(WHITE, step(np.abs(v + 3.3), .55, .4) * (p.at[..., 1] > .9 * k), .55)
+            if abs(p.n_[0]) > .4 and laces: p.lay(WHITE, step(np.abs(v + 2.4 + (p.at[..., 1] / k - 1.3) * .5), .3, .15) * step(p.at[..., 1] / k, 2.0, 1.8), .6)
+            p.lay(WHITE, step(v, -5.9, -6.2) * step(p.at[..., 1] / k, 1.45, 1.25), .6)      # the cap over the toes
+            mouth(p, x, z, k, turn)
+        shoe(s, x, z, turn, lace, WHITE, k, left=i == 0, name=f'shoe {i}')
     leaves(s, (11.6, 5.0, 40, .12), (4.0, 12.6, 160, .14))
     return s
+
+
+def _trainers() -> Carved:
+    return _pair('trainers', TEAL, 1, ((5.6, 11.4, 4), (9.6, 11.0, -7)), True)
+
+
+def _small_trainers() -> Carved:
+    """The same of somebody who was six or seven."""
+    return _pair('small_trainers', Tone('#5a3530', '#7a4a42', '#976159', '#ae7d74', '#c39b92', of='cloth'), .68, ((6.2, 10.4, 7), (9.0, 10.1, -4)), False)
 
 
 def _work_boots() -> Carved:
@@ -357,15 +371,18 @@ def _yellow_cap() -> Carved:
     """The yellow cap that small children wear on their way to school."""
     s = thing('yellow_cap')
     with s.turned(('z', -3, (8, 0, 8)), ('y', 18, (8, 0, 8))):
-        o = lambda r, y, z=8.4: [(8 + r * math.cos(2 * math.pi * (i + .5) / 8), y, z + r * 1.05 * math.sin(2 * math.pi * (i + .5) / 8)) for i in range(8)]
+        o = lambda r, y, z=8.8, n=10: [(8 + r * math.cos(2 * math.pi * (i + .5) / n), y, z + r * 1.08 * math.sin(2 * math.pi * (i + .5) / n)) for i in range(n)]
         def felt(p):
             coat(YELLOW, 'cap', .52, .2)(p)
-            a = np.arctan2(p.at[..., 2] - 8.4, p.at[..., 0] - 8)
+            a = np.arctan2(p.at[..., 2] - 8.8, p.at[..., 0] - 8)
             p.lift(-step(np.abs(np.sin(a * 3)), .14, .04) * .1 * (p.at[..., 2] > 5.8) * (p.at[..., 1] > 1))
             p.lay(NAVY, step(p.at[..., 1], .85, .7) * .85, .5)
-        s.loft([o(3.1, 0), o(3.15, 1.3), o(2.6, 2.7), o(1.1, 3.5)], 'spun wool', felt, (False, True), sharp=(0, 0), name='cap')
-        bill = [(5.2, .9, 6.6), (5.7, .75, 3.6), (7.0, .65, 2.5), (9.0, .65, 2.5), (10.3, .75, 3.6), (10.8, .9, 6.6)]
-        s.loft([[(x, y, z) for x, y, z in bill], [(x, y + .35, z) for x, y, z in bill]], 'spun wool', felt, sharp=(.4, 1), name='bill')
+        s.loft([o(3.3, 0), o(3.4, 1.0), o(2.9, 2.2), o(1.6, 2.95)], 'spun wool', felt, (False, True), sharp=(0, 0), name='cap')
+        s.block((7.65, 2.9, 8.45), (8.35, 3.2, 9.15), 'spun wool', felt, sharp=0, skip=('foot',), name='button')
+        # Its peak, wide and flat, bent down a little towards the front: from the side it says what it is.
+        bill = [(4.7, .95, 7.6), (4.8, .8, 4.6), (5.9, .55, 2.6), (8.0, .45, 1.8), (10.1, .55, 2.6), (11.2, .8, 4.6), (11.3, .95, 7.6)]
+        hem = lambda p: (coat(YELLOW, 'bill', .58, .18)(p), p.lift(-step(np.abs(p.rim - .5), .3, .1) * .07))
+        s.loft([[(x, y, z) for x, y, z in bill], [(x, y + .3, z) for x, y, z in bill]], 'spun wool', hem, sharp=(.4, 1), name='bill')
     leaves(s, (12.2, 10.6, 70, .12))
     return s
 
@@ -497,13 +514,14 @@ def _doll() -> Carved:
     with s.turned(('z', 7, (8, 0, 8)), ('x', -6, (8, 0, 9)), ('y', -8, (8, 0, 8))):
         dress = coat(RED, 'dress', .56, .2, after=lambda p: (p.lay(WHITE, step(p.f(1.1, 'dots', octaves=1), .8, .86) * .7, .5), p.lay(WHITE, step(np.abs(p.at[..., 1] - 1.0), .25, .1) * .6, .5)))
         s.loft([ring(8, 0, 8.4, 2.7, 8, .5, 2.3), ring(8, 1.6, 8.5, 2.1, 8, .5, 1.8), ring(8, 4.3, 8.7, 1.0, 8, .5, .86)], 'spun wool', dress, (False, True), sharp=(0, 0), name='dress')
-        skin = coat(Tone('#6f5a48', '#917864', '#b0957e', '#c7ad95', '#d6c1ab', of='cloth'), 'skin', .56, .12, .3)
+        cotton = Tone('#6f5a48', '#917864', '#b0957e', '#c7ad95', '#d6c1ab', of='cloth')
+        skin, pale = coat(cotton, 'skin', .62, .12, .3), coat(Tone('#a08a74', '#bda78f', '#d2bfa8', '#dfcfba', '#e8dcca', of='cloth'), 'face', .72, .1, 0)
         for x in (-1, 1):
             s.loft([[(8 + x * 1.0 + a, y, z) for a, y in ((-.5, .1), (.5, .1), (.5, 1.0), (-.5, 1.0))] for z in (7.2, 3.9)], 'spun wool', skin, (False, True), sharp=(.2, .4), name=f'leg {x}')
             s.loft([[(8 + x * (1.05 + b), y + c, 8.5 + a) for a, c in ((-.4, -.4), (.4, -.4), (.4, .4), (-.4, .4))] for b, y in ((0, 3.6), (1.7, 1.7))], 'spun wool', skin, (False, True), sharp=(.2, .4), name=f'arm {x}')
 
         def face_(p):
-            skin(p)
+            pale(p)
             x, y = p.at[..., 0], p.at[..., 1]
             if p.n_[2] < -.3:
                 for side in (-1, 1):
@@ -512,10 +530,10 @@ def _doll() -> Carved:
                 p.lay('#8c463a', step(_near(x, y, 7.38, 4.95, 7.82, 4.95), .13, .05), of='cloth')
             strands = .4 + .28 * np.sin(np.arctan2(p.at[..., 2] - 8.4, x - 7.6) * 13)
             hair = np.maximum(step(y, 6.35 + .25 * np.sin(x * 5), 6.5 + .25 * np.sin(x * 5)), step(p.at[..., 2], 7.7, 7.95))
-            p.lay(BROWN, hair, np.clip(strands, 0, 1), of='cloth')
+            p.lay(BROWN, hair, np.clip(strands * .62, 0, 1), of='cloth')
         s.loft([ring(7.6, 4.2, 8.5, .9, 8), ring(7.6, 5.0, 8.4, 1.75, 8), ring(7.6, 6.4, 8.4, 1.85, 8), ring(7.6, 7.6, 8.5, 1.0, 8)], 'spun wool', face_, (False, True), sharp=(0, 0), detail=2, ends=.5, name='head')
         for x in (-1, 1):
-            braid = lambda p: (p.fill(BROWN, np.clip(.4 + .3 * np.sin(p.at[..., 1] * 7), 0, 1), of='cloth'), p.lay(RED, step(np.abs(p.at[..., 1] - 3.3), .3, .15), .5))
+            braid = lambda p: (p.fill(BROWN, np.clip(.26 + .22 * np.sin(p.at[..., 1] * 7), 0, 1), of='cloth'), p.lay(RED, step(np.abs(p.at[..., 1] - 3.3), .3, .15), .5))
             s.loft([ring(7.6 + x * 1.75, 2.4, 7.5, .2, 5), ring(7.6 + x * 1.8, 3.3, 7.6, .42, 5), ring(7.6 + x * 1.65, 5.4, 8.0, .42, 5)], 'spun wool', braid, (True, True), sharp=(0, 0), name=f'plait {x}')
     leaves(s, (12.4, 5.4, 40, .12), (4.2, 10.4, 150, .12))
     return s
@@ -547,20 +565,19 @@ def _photograph() -> Carved:
 
 
 def _glove() -> Carved:
-    """A child's mittens on their string."""
+    """One mitten of a child's; it lies flat, as it was laid down."""
     s = thing('glove')
-    for i, (x, z, turn, flip) in enumerate(((5.6, 8.6, 18, 1), (10.8, 6.8, -48, -1))):
+    for i, (x, z, turn, flip) in enumerate(((8.0, 8.4, 18, 1),)):
         def wool(p, i=i):
-            coat(RED, ('mitten', i), .54, .16)(p)
+            coat(RED, ('mitten', i), .34, .16)(p)
             a, b = p.at[..., 0] - x, p.at[..., 2] - z
             p.lift(-step(np.sin(p.at[..., 0] * 7.5) * np.sin(p.at[..., 2] * 7.5), .1, .6) * .05)
         with s.turned(('y', turn, (0, 0, 0)), move=(x, 0, z)):
-            hand = [(-1.35, 2.2), (1.35, 2.2), (1.5, 0), (1.3, -2.0), (.5, -2.8), (-.5, -2.8), (-1.3, -2.0), (-1.5, 0)]
-            s.loft([[(a * .94, y, b * .96) for a, b in hand] if y else [(a, y, b) for a, b in hand] for y in (0, 1.5)], 'spun wool', wool, (False, True), sharp=(0, .4), name=f'hand {i}')
-            s.loft([[(-1.15, y, 3.6), (1.15, y, 3.6), (1.25, y, 2.1), (-1.25, y, 2.1)] for y in (0, 1.35)], 'spun wool', lambda p, i=i: (coat(WHITE, ('cuff', i), .6)(p), p.lift(-step(np.sin(p.at[..., 0] * 8), .1, .7) * .08)), (False, True), sharp=(.3, .4), name=f'cuff {i}')
-            t = [(1.3 * flip, .9), (2.5 * flip, -.5), (2.2 * flip, -1.3), (1.2 * flip, -.7)]
-            s.loft([[(a, y, b) for a, b in t] for y in (0, 1.25)], 'spun wool', wool, (False, True), sharp=(0, .4), name=f'thumb {i}')
-    s.tube([(6.6, 1.0, 11.8), (8.2, 1.15, 13.2), (11.0, 1.1, 12.6), (12.8, 1.1, 10.6), (13.3, 1.0, 9.4)], .17, 'spun wool', sides=3)
+            hand = [(-1.6, 2.2), (1.6, 2.2), (2.0, 0), (1.8, -2.0), (.8, -3.1), (-.8, -3.1), (-1.8, -2.0), (-2.0, 0)]
+            s.loft([[(a * .94, y, b * .96) for a, b in hand] if y else [(a, y, b) for a, b in hand] for y in (0, .95)], 'spun wool', wool, (False, True), sharp=(0, .4), name=f'hand {i}')
+            s.loft([[(-1.15, y, 3.6), (1.15, y, 3.6), (1.25, y, 2.1), (-1.25, y, 2.1)] for y in (0, .85)], 'spun wool', lambda p, i=i: (coat(CANVAS, ('cuff', i), .42)(p), p.lift(-step(np.sin(p.at[..., 0] * 6), .1, .7) * .12)), (False, True), sharp=(.3, .4), name=f'cuff {i}')
+            t = [(1.6 * flip, 1.3), (3.5 * flip, -.6), (3.1 * flip, -1.5), (1.7 * flip, -.8)]
+            s.loft([[(a, y, b) for a, b in t] for y in (0, .8)], 'spun wool', wool, (False, True), sharp=(0, .4), name=f'thumb {i}')
     leaves(s, (3.6, 4.4, 60, .12))
     return s
 
@@ -613,7 +630,7 @@ def _lantern() -> Carved:
 def left_behind(k):
     """What people set down: one thing to a block. Of shoes the toes look to its front."""
     order = ('sandals trainers work_boots indoor_shoes satchel travel_bag rucksack bedding umbrella sun_hat yellow_cap flask paper_cup bowl lunch_box sewing_box doll photograph glove blanket '
-             'notebook lantern').split()
+             'notebook lantern small_trainers').split()
     k.states('left_behind', {f'thing={n}': globals()[f'_{n}']() for n in order}, item='thing=satchel', shape=[])
 
 

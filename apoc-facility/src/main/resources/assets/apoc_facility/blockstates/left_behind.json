@@ -87,6 +87,10 @@
     "facing=north,thing=lantern": {"model": "apoc_facility:block/left_behind_lantern"},
     "facing=east,thing=lantern": {"model": "apoc_facility:block/left_behind_lantern", "y": 90},
     "facing=south,thing=lantern": {"model": "apoc_facility:block/left_behind_lantern", "y": 180},
-    "facing=west,thing=lantern": {"model": "apoc_facility:block/left_behind_lantern", "y": 270}
+    "facing=west,thing=lantern": {"model": "apoc_facility:block/left_behind_lantern", "y": 270},
+    "facing=north,thing=small_trainers": {"model": "apoc_facility:block/left_behind_small_trainers"},
+    "facing=east,thing=small_trainers": {"model": "apoc_facility:block/left_behind_small_trainers", "y": 90},
+    "facing=south,thing=small_trainers": {"model": "apoc_facility:block/left_behind_small_trainers", "y": 180},
+    "facing=west,thing=small_trainers": {"model": "apoc_facility:block/left_behind_small_trainers", "y": 270}
   }
 }

@@ -623,6 +623,16 @@ def rotten(tn: Tone, light: float = .5):
 DARK = (-.5, 13, 30, 39, 48), (.66, .46, .16, .04, 0)                    # how dark it is on the trunk between its roots, by the height
 
 
+def crumbled(tn: Tone, light: float = .5):
+    """The inside of a fallen trunk after thirty years: brown rot that falls apart in cubes, a little moss where it is damp, darker towards the rim that stands over it."""
+    def paint(p, c):
+        x = p.cloud(2.6, 'fibre', octaves=3, stretch=5) - .5
+        p.fill(tn, np.clip(light + x * .5 + (p.cloud(8, 'broad', octaves=3) - .5) * .5, .2, 1), of='wood')
+        p.lift(-step(np.minimum(np.abs(p.cloud(6, 'check', octaves=3) - .5), np.abs(p.cloud(7, 'cross', octaves=3) - .5)), .03, .01) * .07)
+        shaded(p, np.clip(1 - .5 * c.more[..., 0], .4, 1))
+    return paint
+
+
 def roots(s: Grown, bark, inside, mark: str) -> None:
     """The foot of a great tree: it widens, eight roots leave it, and between two of them it is hollow."""
     r = np.random.default_rng(seed_of('great_roots'))
@@ -809,15 +819,16 @@ def great_trunk(k):
     k.big('great_trunk', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 64, 32), (16, 0, 0, 32, 64, 48), (7, 0, 7, 41, 64, 41)], texture='great_trunk')
 
 
-def snag(s: Grown, base, v0: float, bark, inside, tall, r, name: str = 'tooth', round_: float = ROUND, deep: float = 9, within: float = .5, splinters: int = 6, fine: float = .75, rot: str = '', **kw) -> None:
+def snag(s: Grown, base, v0: float, bark, inside, tall, r, name: str = 'tooth', round_: float = ROUND, deep: float = 9, within: float = .5, splinters: int = 6, fine: float = .75, rot: str = '', dim: float = 1, low=None, **kw) -> None:
     """Where a trunk broke off over the round {@code base}: its outer wood stands up in long teeth, {@code tall} each, within them it is hollow and more splinters stand.
-    {@code rot}: what its inside is called, where two such ends have the same pictures there."""
+    {@code rot}: what its inside is called, where two such ends have the same pictures there. {@code dim}: how much darker it grows inwards;
+    {@code low}: how high it stands between one tooth and the next, if not by chance."""
     n = len(base)
     y0, mid = base[0][1], base.mean(0) * (1, 0, 1)
     wide = float(np.linalg.norm((base - mid) * (1, 0, 1), axis=1).mean())
     u, v_ = lambda i: -round_ * i / n, lambda y: v0 - (y - y0) * 2
     out = lambda p: (p - mid) * (1, 0, 1) / np.linalg.norm((p - mid) * (1, 0, 1))
-    low = np.array([max(y0 + 1, min(tall[i], tall[(i + 1) % n]) - r.uniform(*((1, 5) if r.random() < .45 else (7, 19))) * wide / 23) for i in range(n)])
+    if low is None: low = np.array([max(y0 + 1, min(tall[i], tall[(i + 1) % n]) - r.uniform(*((1, 5) if r.random() < .45 else (7, 19))) * wide / 23) for i in range(n)])
     rim = np.array([p - out(p) * (h - y0) * .05 + (0, h - y0, 0) for p, h in zip(base, low)])
     inner = np.array([p - out(p) * wide * .2 - (0, wide * .15, 0) for p in rim])
     well = np.array([mid + out(p) * wide * within + (0, y0 - deep, 0) for p in rim])
@@ -828,11 +839,11 @@ def snag(s: Grown, base, v0: float, bark, inside, tall, r, name: str = 'tooth', 
         look = [out(p) + (0, .1, 0) for p in (base[i], base[h], rim[h], rim[i])]
         s.face([base[i], base[h], rim[h], rim[i]], bark, [(u(i + .5), v0), (u(i - .5), v0), (u(i - .5), v_(rim[h][1])), (u(i + .5), v_(rim[i][1]))], look, name=f'{name} {i} foot', **kw)
         s.face([rim[i], rim[h], peak], bark, [(u(i + .5), v_(rim[i][1])), (u(i - .5), v_(rim[h][1])), (u(i), v_(peak[1]))], [look[3], look[2], out(m)], name=f'{name} {i}', **kw)
-        s.face([inner[h], inner[i], peak], inside, n=[-out(m) + (0, .3, 0)] * 3, more=[(.5,), (.5,), (0,)], m='greatwood', name=f'{rot or name} {i} in', detail=fine, **kw)
+        s.face([inner[h], inner[i], peak], inside, n=[-out(m) + (0, .3, 0)] * 3, more=[(.5 * dim,), (.5 * dim,), (0,)], m='greatwood', name=f'{rot or name} {i} in', detail=fine, **kw)
         for j, side in ((i, 1), (h, -1)):
-            s.face([rim[j], inner[j], peak], inside, n=[np.cross((0, 1, 0), out(m)) * -side + (0, .4, 0)] * 3, more=[(0,), (.4,), (0,)], m='greatwood', name=f'{rot or name} {i} side {side}', detail=fine, **kw)
-        s.face([inner[i], inner[h], well[h], well[i]], inside, n=[-out(m) + (0, .3, 0)] * 4, more=[(.5,), (.5,), (1.1,), (1.1,)], m='greatwood', name=f'{rot or name} well {i}', detail=fine, **kw)
-    lid(s, well, lambda p, c: inside(p, Place(np.stack([c.u, c.v], -1), np.stack([c.x, c.y, c.z], -1), c.n, np.full((*c.u.shape, 1), 1.1))), True, f'{rot or name} floor', detail=.5, **kw)
+            s.face([rim[j], inner[j], peak], inside, n=[np.cross((0, 1, 0), out(m)) * -side + (0, .4, 0)] * 3, more=[(0,), (.4 * dim,), (0,)], m='greatwood', name=f'{rot or name} {i} side {side}', detail=fine, **kw)
+        s.face([inner[i], inner[h], well[h], well[i]], inside, n=[-out(m) + (0, .3, 0)] * 4, more=[(.5 * dim,), (.5 * dim,), (1.1 * dim,), (1.1 * dim,)], m='greatwood', name=f'{rot or name} well {i}', detail=fine, **kw)
+    lid(s, well, lambda p, c: inside(p, Place(np.stack([c.u, c.v], -1), np.stack([c.x, c.y, c.z], -1), c.n, np.full((*c.u.shape, 1), 1.1 * dim))), True, f'{rot or name} floor', detail=.5 if dim == 1 else 1, **kw)
     for i in range(splinters):                                          # of the heart
         a, far = i * 6.283 / splinters + r.uniform(-.3, .3), r.uniform(.13, .4) * wide
         foot, thick = mid + (math.sin(a) * far, y0 - deep - .5, -math.cos(a) * far), r.uniform(.14, .22) * wide
@@ -840,7 +851,7 @@ def snag(s: Grown, base, v0: float, bark, inside, tall, r, name: str = 'tooth', 
         three = [foot + np.array((math.sin(a + q), 0, -math.cos(a + q))) * thick for q in (0, 2.1, 4.2)]
         for j in range(3):
             q = [three[j], three[j - 1], top]
-            s.face(q, inside, n=[(np.mean(q[:2], 0) - foot) * (1, 0, 1) + (0, .2, 0)] * 3, more=[(.8,), (.8,), (0,)], m='greatwood', name=f'{rot or name} splinter {i} {j}', detail=fine, **kw)
+            s.face(q, inside, n=[(np.mean(q[:2], 0) - foot) * (1, 0, 1) + (0, .2, 0)] * 3, more=[(.8 * dim,), (.8 * dim,), (0,)], m='greatwood', name=f'{rot or name} splinter {i} {j}', detail=fine, **kw)
 
 
 def stub(s: Grown, at, way_, long: float, thick: float, bark, inside, name: str, **kw) -> None:
@@ -892,9 +903,52 @@ def great_trunk_top(k):
 LOG, LOG_SIDES = 160, 12                                                # how many texels a fallen trunk is round, and how many sides it has
 
 
+def year_rings(p: Paint, c: Place, x, z, r: float = FLAT, green: float = 1.0) -> None:
+    """Sawn across by hand. Pale still where all round it is old: narrow rings, wide ones from when the tree was young, the red heart, cracks from the middle outwards, and
+    the marks of the saw. {@code x}, {@code z}: how far a place is from the middle of the trunk, which is {@code r} thick; its heart lies off that."""
+    k, edge = r / FLAT, np.hypot(x, z)
+    x, z = x - 2.5 * k, z + 1.8 * k
+    a = np.arctan2(z, x)
+    wob = 1 + .035 * np.sin(3 * a + 1) + .03 * np.sin(5 * a) + .05 * np.cos(a - .6)
+    far = np.hypot(x, z) * wob + (p.cloud(16, 'wave', octaves=3) - .5) * .9
+    k_ = np.maximum(far, 0) ** .86 * 1.24
+    line = .5 + .5 * np.cos(k_ * 2 * math.pi)
+    year = np.sin(np.floor(k_) * 12.9898) * 43758.5453 % 1              # good years and bad ones
+    red = step(far + (p.cloud(12, 'heart', octaves=3) - .5) * 2.4, 14.4 * k, 12.6 * k)
+    t_ = np.clip(.64 + (year - .5) * .2 - .32 * line ** 3 + (p.cloud(2, 'fine', octaves=2) - .5) * .12 + (p.cloud(30, 'broad', octaves=3) - .5) * .22, 0, 1)
+    p.fill(FRESH, t_)
+    p.lay(HEART, red * .85, t_)
+    saw = c.x * .93 + (c.z if green == 1 else c.y) * .37 + (p.cloud(40, 'saw', octaves=2) - .5) * 3
+    p.lift((np.sin(saw * 5.2) * .5 + np.sin(saw * 2.3 + 1) * .5) * .022 * (.4 + p.cloud(9, 'where', octaves=2)))
+    for i, (turn, long, wide) in enumerate(((.5, 21, .7), (2.3, 16, .5), (3.5, 22, .85), (4.6, 12, .4), (5.5, 18, .5))):
+        long = long * k
+        off = (a - turn - (p.cloud(12, 'crack', i, octaves=3) - .5) * .16 + math.pi) % (2 * math.pi) - math.pi
+        open_ = step(np.abs(off) * far, wide * (1.2 - .5 * far / long), wide * .3) * step(far, long, long - 3) * step(far, 1, 3)
+        p.lay(ROT, open_ * .9, .04).raise_(-open_ * 1.4)
+    p.lay(ROT, step(edge + (p.cloud(5, 'rot', octaves=3) - .5) * 3, r - 2, r - .6) * .8, .45)
+    grey = p.patches(.34, 26, 'grey', edge=.4, octaves=4)
+    p.lay(SILVER, grey * .42, t_)
+    lies = even(p.cloud(9, 'moss', octaves=4))
+    q = (np.clip((edge - 14 * k) / 26, 0, .5) + .02) * green
+    m, m2 = (step(np.roll(lies, (d * SS, d * SS), (0, 1)), 1 - q - .01, 1 - q + .02) for d in (0, 1))
+    p.lift(-np.clip(m2 - m, 0, 1) * .1, flat=True)
+    p.lay(MOSSY, m, np.clip(.46 + (p.cloud(3, 'm', octaves=2) - .5) * .7, 0, 1), up=.6)
+    shaded(p, np.full(c.x.shape, .97))
+
+
+def torn(p: Paint, c: Place) -> None:
+    """Wood that tore along its fibres, where a saw had not gone through."""
+    x = p.cloud(1.5, 'fibre', octaves=3, stretch=5) - .5
+    p.fill(FRESH, np.clip(.5 + x * .9, 0, 1))
+    shaded(p, np.full(c.x.shape, .8))
+
+
 @makes('great_log')
 def great_log(k):
-    """A fallen trunk one can walk along: laid end to end it goes on, and where it ends it is broken. Moss has closed over it; on the one that was a god's the straw rope is still tied."""
+    """A fallen trunk one can walk along: laid end to end it goes on, and where it ends it is broken. Moss has closed over it; on the one that was a god's the straw rope is still tied.
+
+    {@code sawn}: moss too, but cut off with a hand saw at both ends; {@code butt}: at its front, and broken at its back. {@code roped} is the foot of its tree: sawn at its front,
+    where it widens as the stump does that it came from."""
     looks = {}
     skins = {'mossy': cedar_bark(26, LOG, 1, 0), 'grey': dead_bark(LOG, 1, 0), 'burnt': burnt_bark(LOG, 1, 0)}
     for skin in skins.values(): skin.moss = Skin(skin.p, 1, 7).moss     # in small patches: one lies behind the other, and a large one would come again in each
@@ -913,29 +967,65 @@ def great_log(k):
                 lies = skin.at(skin.moss, c) + (skin.at(skin.fine, c) - .5) * .12
                 p.lay(DUSTY, step(lies, *(1 - np.clip(.75 * up - .1, 0, .7) + e for e in (0, .04))) * .85, np.clip(.4 + (skin.at(skin.domes, c) - .5) * .7 + .2 * up, 0, 1), up=.4)
         return paint
-    for kind, inner in (('mossy', rotten(ROT, .5)), ('roped', rotten(ROT, .5)), ('grey', rotten(SILVER, .6)), ('burnt', rotten(COAL, .5))):
+    lies = (16, 12.3)                                                   # its middle
+
+    def cut(s, base, way_, tip, v0, paint, of, up=0.0, name='cut'):
+        """The end of it, from the round {@code base} on to where it was sawn off, {@code tip} thick there and so much higher ({@code up}); {@code way_}: 1 at its back, -1
+        at its front. Sawn from above and from below: the cuts missed each other by a finger's breadth or two, and on the other side of the saw it is the other way round."""
+        y0, end = base[0][1], 63.4 if way_ > 0 else .6
+        far = [end - way_ * (0 if (i in (9, 10, 11, 0, 1, 2)) == (way_ < 0) else 1.9) for i in range(n)]
+        rim = ring(tip, end - way_ * 3.5, (0, -up))
+        v = lambda y: v0 - (y - y0) * 2
+        for i in range(n):
+            for part, (a, b, ya, yb) in enumerate(((base, rim, y0, rim[0][1]), (rim, rim, rim[0][1], far[i]))):
+                q = [np.array((a[j][0], ya, a[j][2])) for j in (i, i - 1)] + [np.array((b[j][0], yb, b[j][2])) for j in (i - 1, i)]
+                out = [way(j - .5, n) for j in (i + 1, i, i, i + 1)]
+                u = lambda j: -LOG * j / n
+                s.face(q, paint, [(u(i + .5), v(ya)), (u(i - .5), v(ya)), (u(i - .5), v(yb)), (u(i + .5), v(yb))], out, name=f'{name} bark {part} {i}', mark=of)
+        at = lambda j, y: np.array((rim[j % n][0], y, rim[j % n][2]))
+        size = float(np.linalg.norm((rim - rim.mean(0)) * (1, 0, 1), axis=1).mean())
+        middle = (lies[0] + rim[:, 0].mean(), lies[1] - rim[:, 2].mean())
+        saw = lambda p, c: (year_rings(p, c, c.x - middle[0], c.y - middle[1], size, .45), shaded(p, .93 + .1 * np.clip((c.y - middle[1]) / size, -1, 1)))
+        for part, order in enumerate(([8, 9, 10, 11, 0, 1, 2], [2, 3, 4, 5, 6, 7, 8])):
+            y = far[(order[0] + 1) % n]
+            for i in range(3):
+                q = [at(order[j], y) for j in (i, i + 1, 5 - i, 6 - i)]
+                s.face(q if i < 2 else q[:2] + q[3:], saw, n=[(0, way_, 0)] * (4 if i < 2 else 3), m='greatwood', name=f'{name} saw {part} {i}', detail=1.5, mark=of)
+        low, high = sorted((far[0], far[6]))
+        s.face([at(8, high), at(2, high), at(2, low), at(8, low)], torn, n=[(0, 0, 1 if (far[0] == high) == (way_ > 0) else -1)] * 4, m='greatwood', name=f'{name} step', detail=1.5, mark=of)
+
+    # What each end is: broken, or sawn; at its front, at its back.
+    ends = {'mossy': 'BB', 'roped': 'SB', 'grey': 'BB', 'burnt': 'BB', 'sawn': 'SS', 'butt': 'SB'}
+    for kind, inner in (('mossy', crumbled(ROT, .62)), ('roped', crumbled(ROT, .62)), ('grey', crumbled(SILVER, .5)), ('burnt', crumbled(COAL, .5)), ('sawn', crumbled(ROT, .62)), ('butt', crumbled(ROT, .62))):
         s = looks[f'kind={kind}'] = Grown(f'great_log_{kind}')
-        of = 'mossy' if kind == 'roped' else kind
+        of = kind if kind in ('grey', 'burnt') else 'mossy'
         paint, r = painter(of), np.random.default_rng(seed_of('great_log', of))
         full = np.full(n, 12.7)
         # Built standing on its end and laid down: what was up lies to the south.
         with s.turned(('x', 90, (0, 0, 0)), move=(16, 12.3, 0)):
             rings = [ring(full - (0 if y in (0, 64) else lumps(r, 1.5, n=n)), y, (0, 0)) for y in (0, 11, 32, 53, 64)]
+            foot = ring(full + .9 - lumps(np.random.default_rng(seed_of('great_log', 'foot')), 1.2, n=n), 11, (0, -1.1)) if kind == 'roped' else rings[1]
             v = [128, 106, 64, 22, 0]
-            below = lambda i: .5 if i in (11, 0, 1) else .86             # on the ground nobody sees it
-            shell(s, rings[1:4], v[1:4], paint, 'bark', round_=LOG, coarse=below, mark=of)
+            below = lambda i: .5 if i in (5, 6, 7) else .86              # on the ground nobody sees it
+            shell(s, [foot, rings[2]], v[1:3], paint, 'bark', round_=LOG, coarse=below, mark=of if foot is rings[1] else kind)
+            shell(s, rings[2:4], v[2:4], paint, 'bark on', round_=LOG, coarse=below, mark=of)
             for side, (a, b) in (('north', (0, 1)), ('south', (3, 4))):
-                with s.only(**{side: True}): shell(s, rings[a:b + 1], v[a:b + 1], paint, f'on {side}', round_=LOG, coarse=below, mark=of)
+                with s.only(**{side: True}): shell(s, [rings[0], foot] if a == 0 else rings[a:b + 1], v[a:b + 1], paint, f'on {side}', round_=LOG, coarse=below, mark=of if side == 'south' or foot is rings[1] else kind)
             for side in ('north', 'south'):
-                a = np.arange(n) / n * 6.2832 - r.uniform(0, 6)
-                tall = 3 + 11.5 * np.clip(np.cos(a), 0, 1) ** 1.6 + r.uniform(0, 3.4, n)
+                r = np.random.default_rng(seed_of('great_log', of, side))
+                # It broke towards one side: there two or three long splinters stand, the others are short. What is behind them has rotted to brown crumbs.
+                tall = 1 + 12.5 * np.clip(np.cos(np.arange(n) / n * 6.2832 - r.uniform(0, 6)), 0, 1) ** 7 + 3.6 * r.random(n) ** 2
+                low = .4 + 3 * r.random(n)
                 with s.only(**{side: False}):                           # all of it within the last cell, or it would not know where the log ends
-                    if side == 'south': snag(s, rings[3], 22, paint, inner, 53 + tall, r, 'end', LOG, 4.6, .62, 4, .55, 'rot', mark=of)
+                    if ends[kind][side == 'south'] == 'S':
+                        if side == 'south': cut(s, rings[3], 1, full, 22, paint, of, name='cut end')
+                        elif kind == 'roped': cut(s, foot, -1, 15.4 - lumps(r, 2.2, n=n), 106, paint, of, 2.5, 'foot')
+                        else: cut(s, rings[1], -1, full, 106, paint, of, name='cut head')
+                    elif side == 'south': snag(s, rings[3], 22, paint, inner, 53 + tall, r, 'end', LOG, 1.2, .72, 2, .55, 'rot', .3, 53 + low, mark=of)
                     else:                                               # the same upside down: turned about, so that nothing is seen from behind
-                        flip = np.array([(-x, 11, -z) for x, _, z in rings[1]])
                         with s.turned(('x', 180, (0, 0, 0)), move=(0, 22, 0)):
                             turned = np.array([(x, 11, -z) for x, _, z in rings[1]])[::-1]
-                            snag(s, np.roll(turned, 1, 0), 22, paint, inner, 11 + tall, r, 'head', LOG, 4.6, .62, 4, .55, 'rot', mark=of)
+                            snag(s, np.roll(turned, 1, 0), 22, paint, inner, 11 + tall, r, 'head', LOG, 1.2, .72, 2, .55, 'rot', .3, 11 + low, mark=of)
         if kind == 'roped':
             with s.turned(('x', 90, (0, 0, 0)), move=(16, 12.3, 0)):
                 rope(s, n, 11.9, (0, 0, 0), lambda a: 33 + 2.2 * math.sin(a) + 1.5 * math.cos(a), ((-2.2, 3.5), (2.4, 1.9), (2.4, -1.7), (-2.2, -3.5)), 17)
@@ -955,7 +1045,7 @@ def great_stump(k):
     """What is left of the oldest tree: sawn by hand from two sides, a step where the cuts missed each other, and splinters where the last of it tore."""
     s, skin = Grown('great_stump'), cedar_bark()
     r = np.random.default_rng(seed_of('great_stump'))
-    mid, heart = np.array((24, 0, 24.)), np.array((26.5, 0, 22.2))
+    mid = np.array((24, 0, 24.))
 
     def bark(p, c):
         skin.lay(p, c)
@@ -964,34 +1054,7 @@ def great_stump(k):
         mossed(p, c, skin, np.clip(.1 + .3 * shady ** 1.5 + .7 * up + .3 * np.clip(1 - c.y / 12, 0, 1) - .2 * c.more[..., 0], 0, .9))
 
     def rings_(p, c):
-        """Pale still where all round it is old: narrow rings, wide ones from when the tree was young, the red heart, cracks from the middle outwards, and the marks of the saw."""
-        x, z = c.x - heart[0], c.z - heart[2]
-        a = np.arctan2(z, x)
-        wob = 1 + .035 * np.sin(3 * a + 1) + .03 * np.sin(5 * a) + .05 * np.cos(a - .6)
-        far = np.hypot(x, z) * wob + (p.cloud(16, 'wave', octaves=3) - .5) * .9
-        k_ = far ** .86 * 1.24
-        line = .5 + .5 * np.cos(k_ * 2 * math.pi)
-        year = np.sin(np.floor(k_) * 12.9898) * 43758.5453 % 1          # good years and bad ones
-        red = step(far + (p.cloud(12, 'heart', octaves=3) - .5) * 2.4, 14.4, 12.6)
-        t_ = np.clip(.64 + (year - .5) * .2 - .32 * line ** 3 + (p.cloud(2, 'fine', octaves=2) - .5) * .12 + (p.cloud(30, 'broad', octaves=3) - .5) * .22, 0, 1)
-        p.fill(FRESH, t_)
-        p.lay(HEART, red * .85, t_)
-        saw = c.x * .93 + c.z * .37 + (p.cloud(40, 'saw', octaves=2) - .5) * 3
-        p.lift((np.sin(saw * 5.2) * .5 + np.sin(saw * 2.3 + 1) * .5) * .022 * (.4 + p.cloud(9, 'where', octaves=2)))
-        for i, (turn, long, wide) in enumerate(((.5, 21, .7), (2.3, 16, .5), (3.5, 22, .85), (4.6, 12, .4), (5.5, 18, .5))):
-            off = (a - turn - (p.cloud(12, 'crack', i, octaves=3) - .5) * .16 + math.pi) % (2 * math.pi) - math.pi
-            open_ = step(np.abs(off) * far, wide * (1.2 - .5 * far / long), wide * .3) * step(far, long, long - 3) * step(far, 1, 3)
-            p.lay(ROT, open_ * .9, .04).raise_(-open_ * 1.4)
-        edge = np.hypot(c.x - mid[0], c.z - mid[2])
-        p.lay(ROT, step(edge + (p.cloud(5, 'rot', octaves=3) - .5) * 3, 21.2, 22.6) * .8, .45)
-        grey = p.patches(.34, 26, 'grey', edge=.4, octaves=4)
-        p.lay(SILVER, grey * .42, t_)
-        lies = even(p.cloud(9, 'moss', octaves=4))
-        q = np.clip((edge - 14) / 26, 0, .5) + .02
-        m, m2 = (step(np.roll(lies, (d * SS, d * SS), (0, 1)), 1 - q - .01, 1 - q + .02) for d in (0, 1))
-        p.lift(-np.clip(m2 - m, 0, 1) * .1, flat=True)
-        p.lay(MOSSY, m, np.clip(.46 + (p.cloud(3, 'm', octaves=2) - .5) * .7, 0, 1), up=.6)
-        shaded(p, np.full(c.x.shape, .97))
+        year_rings(p, c, c.x - mid[0], c.z - mid[2])
     ground, low = ring(26.4 - lumps(r, 2.4), -.5, (24, 24)), ring(24 - lumps(r, 1.2), 5.5, (24, 24))
     front = [12, 13, 14, 15, 0, 1, 2, 3]                                # the sides below the lower cut
     top = ring(FLAT - lumps(r, .7), 0, (24, 24))
@@ -1008,12 +1071,12 @@ def great_stump(k):
             q = [at(order[j], y) for j in (i, i + 1, 7 - i, 8 - i)]
             s.face(q if i < 3 else q[:2] + q[3:], rings_, n=[(0, 1, 0)] * (4 if i < 3 else 3), m='greatwood', name=f'{name} {i}', detail=1.5)
 
-    def torn(p, c):
+    def hinge(p, c):
         x = p.cloud(1.5, 'fibre', octaves=3, stretch=5) - .5
         p.fill(FRESH, np.clip(.5 + x * .9 - .3 * step(c.y, 12.6, 11.2), 0, 1))
         shaded(p, np.full(c.x.shape, .86))
     e, w = at(3, 0), at(11, 0)
-    s.face([w + (0, 14.3, 0), e + (0, 14.3, 0), e + (0, 11.2, 0), w + (0, 11.2, 0)], torn, n=[(0, 0, -1)] * 4, m='greatwood', name='step', detail=1.5)
+    s.face([w + (0, 14.3, 0), e + (0, 14.3, 0), e + (0, 11.2, 0), w + (0, 11.2, 0)], hinge, n=[(0, 0, -1)] * 4, m='greatwood', name='step', detail=1.5)
     along = (e - w) / np.linalg.norm(e - w)
     across = np.cross(along, (0, 1, 0))
     across = across if across[2] < 0 else -across
@@ -1023,7 +1086,7 @@ def great_stump(k):
         lean = across * r.uniform(-1.6, 1.2) + along * r.uniform(-1.5, 1.5)
         a, b, c_, tip = foot - along * wide + (0, 11.1, 0), foot + along * wide + (0, 11.1, 0), foot - across * 1.3 + (0, 11.1, 0), foot + lean + (0, 11.1 + tall * .8, 0)
         for j, (q, n) in enumerate((((a, b, tip), across), ((b, c_, tip), along - across), ((c_, a, tip), -along - across))):
-            s.face(q, torn, n=[n + (0, .2, 0)] * 3, m='greatwood', name=f'splinter {i} {j}')
+            s.face(q, hinge, n=[n + (0, .2, 0)] * 3, m='greatwood', name=f'splinter {i} {j}')
     for i, (turn, end, far, high_, stout) in enumerate(((20, 12, 33, 8.5, .8), (75, 84, 34, 9.5, .95), (137, 128, 35, 9, .9), (188, 199, 33, 7.5, .75), (244, 238, 35, 10, 1), (305, 318, 34, 8.5, .85))):
         a = Arm((turn, end), far, high_, stout, from_=20)
         joints = [(mid + p_, *more) for p_, *more in a.joints()]
