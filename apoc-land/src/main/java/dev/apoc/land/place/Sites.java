@@ -130,12 +130,10 @@ public final class Sites {
             so[1] = Math.max(so[1], top);
             if (so[1] - so[0] > most + loose) return false;
             looks++;
-            if (top > ground.sea() && site.water().isEmpty()) return true;
-            int deep = top - ground.floor(wx, wz);
-            if (deep <= 0) return true;
+            if (top > ground.sea() && site.water().isEmpty() || !ground.wet(wx, wz)) return true;
             wet++;
             so[2] = Math.max(so[2], top);
-            return site.water().isPresent() && deep <= site.water().get().deep() + loose;
+            return site.water().isPresent() && top - ground.floor(wx, wz) <= site.water().get().deep() + loose;
         }
 
         /** All parts of that seat at one height: midway between the lowest and the highest ground under them, or the water's. */

@@ -23,6 +23,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -158,10 +159,21 @@ public final class Plan {
             return source.access().registryOrThrow(Way.KEY).get(id);
         }
 
+        private Optional<Look> look(Holder<Biome> biome) {
+            return looks.stream().filter(l -> l.biomes().contains(biome)).findFirst();
+        }
+
         @Override
         public float path(int x, int z) {
-            Holder<Biome> biome = source.biome(x, z);
-            return looks.stream().filter(l -> l.biomes().contains(biome)).findFirst().flatMap(l -> l.ground().paths()).map(p -> GroundFeature.path(p, source.seed(), x, z)).orElse(Float.NaN);
+            return look(source.biome(x, z)).flatMap(l -> l.ground().paths()).map(p -> GroundFeature.path(p, source.seed(), x, z)).orElse(Float.NaN);
+        }
+
+        @Override
+        public boolean ours(int x, int z) {
+            BlockPos asked = Look.Here.asked(source.seed(), x, z);
+            Holder<Biome> biome = source.biome(asked.getX(), asked.getZ());
+            // The banks of a river have the ground of the land it runs through.
+            return look(biome).isPresent() || biome.is(BiomeTags.IS_RIVER);
         }
     };
 

@@ -48,6 +48,9 @@ public final class Track {
 
         /** How far it is to the nearest path of the land's own, about; NaN where the land has none. */
         float path(int x, int z);
+
+        /** Whether the land there is one of ours: else the game's grass and dirt lie there. */
+        boolean ours(int x, int z);
     }
 
     /** Something that stands beside a way: in which column, so far along it, the {@code n}th of its kind, its front that way. */
@@ -73,7 +76,9 @@ public final class Track {
         private double[] spot(int x, int z, double by) {
             double px = x + 0.5, pz = z + 0.5, along = 0, least = by * by;
             boolean any = false;
-            if (boxes.stream().noneMatch(b -> x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ())) return null;
+            // The boxes go as far as its shoulders; who asks for more looks so much further.
+            int more = Math.max(0, Mth.ceil(by - way.half() - SHOULDER));
+            if (boxes.stream().noneMatch(b -> x >= b.minX() - more && x <= b.maxX() + more && z >= b.minZ() - more && z <= b.maxZ() + more)) return null;
             for (int i = 0; i < points.size() - 1; i++) {
                 Vec3 a = points.get(i), b = points.get(i + 1);
                 double dx = b.x - a.x, dz = b.z - a.z, t = Mth.clamp(((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz), 0, 1), ox = px - a.x - t * dx, oz = pz - a.z - t * dz;
@@ -117,6 +122,11 @@ public final class Track {
         int height(int x, int z, double by) {
             double[] spot = spot(x, z, way.half() + by);
             return spot == null ? Contour.NONE : height(spot[0]);
+        }
+
+        /** How high it is there; {@link Contour#NONE} beside it. */
+        public int height(int x, int z) {
+            return height(x, z, 0);
         }
 
         boolean near(int x, int z, double by) {
@@ -218,7 +228,7 @@ public final class Track {
             return length() < LEAST ? none() : walked(lead.beside().map(land::way).map(Way::beside).orElse(List.of()));
         }
 
-        /** Goes on with the land for {@code length} blocks in all, or up to {@code most} to a path of the land; and back to where no water is before it. */
+        /** Goes on with the land for {@code length} blocks in all, or up to {@code most} to a path of the land; and back to where no water is before it, and to land of ours if enough of it is left. */
         private void onward(int heading, int target, int length, int most, boolean on) {
             Vec3 goal = null;
             while (on && length() < length) {
@@ -232,7 +242,7 @@ public final class Track {
                     on = false;
                 }
             }
-            while (length() >= LEAST && shore()) back(points.size() - STRETCH);
+            while (length() >= LEAST && (shore() || length() >= LEAST + STRETCH && foreign())) back(points.size() - STRETCH);
         }
 
         Walked between(Place.Track track) {
@@ -335,7 +345,7 @@ public final class Track {
             return dead;
         }
 
-        /** Goes so many blocks that way, if the land lets one: never more than one up or down in two, dry, off its own houses (or up to a door), and off what is not {@link #free}. */
+        /** Goes so many blocks that way, if the land lets one: never more than one up or down in two, dry all across, off its own houses (or up to a door), and off what is not {@link #free}. */
         private boolean go(double angle, int blocks, boolean off) {
             boolean stairs = way.steps().isPresent(), along = Math.abs(Math.sin(2 * angle)) < 1e-6;
             double dx = along ? Math.round(Math.cos(angle)) : Math.cos(angle), dz = along ? Math.round(Math.sin(angle)) : Math.sin(angle), half = way.half();
@@ -344,7 +354,7 @@ public final class Track {
                 Vec3 last = points.getLast();
                 double x = last.x + dx, z = last.z + dz;
                 int here = floor(x, z), after = floor(x + dx, z + dz), y = (int) last.y;
-                if (here == Contour.NONE || ground.wet(Mth.floor(x), Mth.floor(z))) return back(from);
+                if (here == Contour.NONE || wet(last, dx, dz, 1)) return back(from);
                 // It climbs where the ground goes on climbing, not over each bump; and where a stair is to lie a block before it and one behind go the same way.
                 int up = Integer.signum(here - y);
                 boolean may = !stairs || along && n < blocks && points.size() > 1 && points.get(points.size() - 2).distanceToSqr(last.x - dx, last.y, last.z - dz) < 1e-6;
@@ -364,10 +374,25 @@ public final class Track {
             return false;
         }
 
+        /** Whether there is water in any column it takes in the next {@code blocks} from there: all across, not under its middle alone. */
+        private boolean wet(Vec3 from, double dx, double dz, int blocks) {
+            double half = way.half(), tx = from.x + blocks * dx, tz = from.z + blocks * dz;
+            for (int x = Mth.floor(Math.min(from.x, tx) - half); x <= Mth.floor(Math.max(from.x, tx) + half); x++) for (int z = Mth.floor(Math.min(from.z, tz) - half); z <= Mth.floor(Math.max(from.z, tz) + half); z++) {
+                double px = x + 0.5 - from.x, pz = z + 0.5 - from.z, on = Mth.clamp(px * dx + pz * dz, 0, blocks);
+                if (Mth.square(px - on * dx) + Mth.square(pz - on * dz) < half * half - 1e-6 && !rims.holds(x, z) && ground.wet(x, z)) return true;
+            }
+            return false;
+        }
+
         /** Whether it would come to water if it went on as it goes. */
         private boolean shore() {
             Vec3 end = points.getLast(), last = points.get(points.size() - 2);
-            return IntStream.rangeClosed(1, SHORE / 2).anyMatch(i -> ground.wet(Mth.floor(end.x + 2 * i * (end.x - last.x)), Mth.floor(end.z + 2 * i * (end.z - last.z))));
+            return wet(end, end.x - last.x, end.z - last.z, SHORE);
+        }
+
+        /** Whether any of its last points lies in land that is not ours. */
+        private boolean foreign() {
+            return points.subList(points.size() - STRETCH, points.size()).stream().anyMatch(p -> !land.ours(Mth.floor(p.x), Mth.floor(p.z)));
         }
 
         /** Whether its last {@code blocks} are level. */
@@ -401,6 +426,9 @@ public final class Track {
         }
 
         private Walked walked(List<Way.Beside> more) {
+            List<BoundingBox> boxes = new ArrayList<>();
+            for (int s = 0; s < length(); s += PIECE) boxes.add(box(s, Math.min(length(), s + PIECE)));
+            Walked bare = new Walked(way, List.copyOf(points), List.of(), List.copyOf(boxes));
             List<Stop> stops = new ArrayList<>();
             // What is told of this lead alone goes before what grows along all of its kind.
             List<Way.Beside> all = new ArrayList<>(more);
@@ -415,18 +443,18 @@ public final class Track {
                     // The side to its right is the lower one, or the higher.
                     int falls = Integer.signum(IntStream.rangeClosed(1, 3).map(far -> 3 * far).map(far -> floor(at.x + far * ax, at.z + far * az) - floor(at.x - far * ax, at.z - far * az)).sum());
                     if (falls == 0) falls = Patches.roll(roll, 1) < 0.5f ? 1 : -1;
-                    for (int aside = -1; aside <= 1; aside += 2) {
-                        if (its.side() != Way.Side.BOTH && (its.side() == Way.Side.HIGH) != (aside == falls)) continue;
+                    int first = its.side() == Way.Side.LOW ? -falls : falls;
+                    for (int aside : new int[] {first, -first}) {
                         double ox = aside * ax, oz = aside * az;
                         int x = Mth.floor(at.x + its.off() * ox), z = Mth.floor(at.z + its.off() * oz);
-                        if (rims.holds(x, z)) continue;
+                        // Where a bend of the way itself lies there, or water, it stands on the other side.
+                        if (rims.holds(x, z) || bare.near(x, z, 0) || ground.wet(x, z)) continue;
                         stops.add(new Stop(x, z, s, its, n, Direction.getNearest(-ox, 0, -oz)));
+                        if (its.side() != Way.Side.BOTH) break;
                     }
                 }
             }
-            List<BoundingBox> boxes = new ArrayList<>();
-            for (int s = 0; s < length(); s += PIECE) boxes.add(box(s, Math.min(length(), s + PIECE)));
-            return new Walked(way, List.copyOf(points), List.copyOf(stops), List.copyOf(boxes));
+            return new Walked(way, bare.points, List.copyOf(stops), bare.boxes);
         }
     }
 }

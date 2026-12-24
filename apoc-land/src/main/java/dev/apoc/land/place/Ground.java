@@ -3,15 +3,16 @@ package dev.apoc.land.place;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The land as the noise of its world has it, before a chunk of it is made: before caves and ravines are cut, and with nothing on
  * it. Heights are of the highest block there.
  *
- * <p>Nor does it know the puddles of swamps and mangrove swamps, which is all of {@code cracked_flats}: where the land is as high
- * as the sea the game's rules for the surface make its topmost block water, in half of the columns; in mangroves that of land
- * up to two blocks lower too. So such land is wetter than {@link #wet} says, and its floor a block lower than {@link #floor}.
+ * <p>Nor do the heights know the puddles of swamps and mangrove swamps, which is all of {@code cracked_flats}: where the land is as
+ * high as the sea the game's rules for the surface make its topmost block water, in half of the columns; in mangroves that of land
+ * up to two blocks lower too. So the floor of such a column is a block lower than {@link #floor}; {@link #wet} takes all of them for water.
  *
  * <p>For one thread. It is closed once nothing is asked any more: another may use then what it knows.
  */
@@ -22,8 +23,19 @@ public interface Ground extends AutoCloseable {
     /** The highest block, water too. */
     int surface(int x, int z);
 
+    /** Whether water stands there, or may: between the puddles of a swamp there is no dry way. */
     default boolean wet(int x, int z) {
-        return surface(x, z) > floor(x, z);
+        int floor = floor(x, z);
+        return surface(x, z) > floor || floor <= sea() && puddles(x, z);
+    }
+
+    private boolean puddles(int x, int z) {
+        // The game's rules take the biome of a column from one of the four corners round it.
+        for (int dx = -2; dx <= 2; dx += 4) for (int dz = -2; dz <= 2; dz += 4) {
+            Holder<Biome> its = biome(x + dx, z + dz);
+            if (its != null && (its.is(Biomes.SWAMP) || its.is(Biomes.MANGROVE_SWAMP))) return true;
+        }
+        return false;
     }
 
     /** What the biome is there, as from the sky. */

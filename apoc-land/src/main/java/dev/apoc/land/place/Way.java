@@ -61,7 +61,7 @@ public record Way(List<Ring> across, Optional<BlockState> steps, float worn, Lis
         ).apply(i, Stroke::new));
     }
 
-    /** On which side something stands: where the land falls away from the way, where it rises, or on both. */
+    /** On which side something stands: where the land falls away from the way, where it rises, or on both; on the other if there is no room for it. */
     public enum Side implements StringRepresentable {
         LOW, HIGH, BOTH;
 

@@ -37,9 +37,20 @@ class TrackTest {
 
     private static final class Land implements Track.Land {
         private final IntBinaryOperator path;
+        private final Predicate<BlockPos> ours;
 
         Land(IntBinaryOperator path) {
+            this(path, at -> true);
+        }
+
+        Land(IntBinaryOperator path, Predicate<BlockPos> ours) {
             this.path = path;
+            this.ours = ours;
+        }
+
+        @Override
+        public boolean ours(int x, int z) {
+            return ours.test(new BlockPos(x, 0, z));
         }
 
         @Override
@@ -66,13 +77,13 @@ class TrackTest {
 
     /** A house 20 by 20 with its door in the south, and a lead that turns east there. */
     private static Track.Walked lead(Rotation turn, IntBinaryOperator height, IntBinaryOperator path, Predicate<BoundingBox> free) {
-        return lead(WAY, turn, height, path, free);
+        return lead(WAY, turn, height, new Land(path), free);
     }
 
-    private static Track.Walked lead(ResourceLocation way, Rotation turn, IntBinaryOperator height, IntBinaryOperator path, Predicate<BoundingBox> free) {
+    private static Track.Walked lead(ResourceLocation way, Rotation turn, IntBinaryOperator height, Land land, Predicate<BoundingBox> free) {
         Place place = with(Made.level(30).part(0, 0, 20, 20, Place.Seat.ONE).place(), List.of(new Place.Lead(way, List.of(9, 19), Direction.SOUTH, 4, Optional.of(Direction.EAST), List.of(40, 60), Optional.of(STONES))), List.of());
         Sites.Found site = new Sites.Found(new Frame(0, 0, 20, 20, turn), new int[] {height.applyAsInt(10, 10)}, 0, 4);
-        return Track.leads(place, site, new int[1], Made.ground(height), new Land(path), 5, free).getFirst();
+        return Track.leads(place, site, new int[1], Made.ground(height), land, 5, free).getFirst();
     }
 
     /** Uphill is where the house's north is: a slope that falls away from its door, one in four, with bumps in it. */
@@ -118,7 +129,7 @@ class TrackTest {
         for (Rotation turn : Rotation.values()) for (int lie = 0; lie < 3; lie++) {
             int l = lie;
             IntBinaryOperator land = l == 0 ? slope(turn) : l == 1 ? (x, z) -> 100 + Math.floorDiv(x + z, 6) : (x, z) -> 100 + (int) Math.floor(6 * Math.sin(x * 0.07 + turn.ordinal()) + 6 * Math.cos(z * 0.06));
-            Track.Walked its = lead(STAIRS, turn, land, null, box -> true);
+            Track.Walked its = lead(STAIRS, turn, land, new Land(null), box -> true);
             List<Vec3> line = its.points();
             Map<Integer, List<BlockPos>> rows = new HashMap<>();
             for (int x = -80; x < 100; x++) for (int z = -80; z < 100; z++) {
@@ -171,12 +182,67 @@ class TrackTest {
         Track.Walked shore = lead(Rotation.NONE, (x, z) -> x > 40 ? 55 : 70, null, box -> true);
         Vec3 end = shore.points().getLast(), on = end.add(end.subtract(shore.points().get(shore.length() - 1)).scale(8));
         assertTrue(shore.length() >= 16 && shore.points().stream().allMatch(p -> p.x < 41) && on.x < 41, "it goes on to " + end + " and would to " + on);
-        assertEquals(0, lead(Rotation.NONE, (x, z) -> x > 24 || z > 34 || x < 2 ? 55 : 70, null, box -> true).length(), "so short it says nothing");
+        assertEquals(0, lead(Rotation.NONE, (x, z) -> x > 14 || z > 29 || x < 4 ? 55 : 70, null, box -> true).length(), "so short it says nothing");
+        // A pond right before the door: it turns off to one side of it.
+        Track.Walked by = lead(Rotation.NONE, (x, z) -> z > 27 ? 55 : 70, null, box -> true);
+        assertTrue(by.length() >= 16 && by.points().stream().allMatch(p -> p.z < 28), "before the pond it goes " + by.points());
         Track.Walked kept = lead(Rotation.NONE, (x, z) -> 70, null, box -> box.maxX() < 40);
         assertTrue(kept.length() >= 16 && kept.boxes().stream().allMatch(b -> b.maxX() < 40), "it takes " + kept.boxes());
         assertEquals(0, lead(Rotation.NONE, (x, z) -> 70, null, box -> false).length());
         // A cliff right before the door.
         assertEquals(0, lead(Rotation.NONE, (x, z) -> z > 22 ? 90 : 70, null, box -> true).length());
+    }
+
+    /** Along a shore it keeps dry on both sides, whichever of them the water is on, and there is none right before its end; and the stones beside it stand on dry land too, on its other side if need be. */
+    @Test
+    void itIsDryAllAcross() {
+        int some = 0, stones = 0, wanted = 0;
+        for (Rotation turn : Rotation.values()) for (int off = 14; off < 30; off++) for (int wave = 0; wave < 3; wave++) {
+            Direction out = turn.rotate(Direction.SOUTH), aside = turn.rotate(Direction.EAST);
+            int far = off, high = wave;
+            IntBinaryOperator land = (x, z) -> (x - 10) * out.getStepX() + (z - 10) * out.getStepZ() > far + high * Math.sin(((x - 10) * aside.getStepX() + (z - 10) * aside.getStepZ()) * 0.3) ? 55 : 70;
+            Track.Walked its = lead(WAY, turn, land, new Land(null), box -> true);
+            if (its.length() == 0) continue;
+            some++;
+            stones += its.stops().size();
+            wanted += Math.min(3, (its.length() + 7) / 16);
+            for (Track.Stop stop : its.stops()) assertTrue(land.applyAsInt(stop.x(), stop.z()) > Made.SEA && its.height(stop.x(), stop.z(), 0) == Contour.NONE, turn + ", the water " + off + " off by waves of " + wave + ": " + stop + " stands in it, or on the way");
+            Vec3 end = its.points().getLast(), on = end.add(end.subtract(its.points().get(its.length() - 1)).scale(8));
+            for (int x = -90; x < 110; x++) for (int z = -90; z < 110; z++) {
+                if (its.height(x, z, 0) == Contour.NONE) continue;
+                assertTrue(land.applyAsInt(x, z) > Made.SEA, turn + ", the water " + off + " off by waves of " + wave + ": it lies in it at " + x + ", " + z);
+            }
+            for (int i = 0; i <= 8; i++) for (double by : new double[] {-0.5, 0.5}) {
+                Vec3 at = end.lerp(on, i / 8.0).add(by * (on.z - end.z) / 8, 0, by * (end.x - on.x) / 8);
+                assertTrue(land.applyAsInt((int) Math.floor(at.x), (int) Math.floor(at.z)) > Made.SEA, turn + ", the water " + off + " off by waves of " + wave + ": it ends before it, at " + end);
+            }
+        }
+        assertTrue(some > 100, "only " + some + " leads");
+        assertTrue(stones * 20 > wanted * 19, "beside them stand " + stones + " stones of " + wanted);
+    }
+
+    /** It ends where the land is one of ours, if sixteen blocks of it are left; if not it is there all the same. */
+    @Test
+    void itEndsInLandOfOurs() {
+        Track.Walked all = lead(WAY, Rotation.NONE, (x, z) -> 70, new Land(null), box -> true), some = lead(WAY, Rotation.NONE, (x, z) -> 70, new Land(null, at -> at.getX() < 36), box -> true);
+        assertTrue(all.points().getLast().x > 40, "it ends at " + all.points().getLast());
+        assertTrue(some.length() >= 16 && some.points().subList(some.length() - 3, some.length() + 1).stream().allMatch(p -> p.x < 36), "it ends at " + some.points().getLast());
+        assertEquals(all.points().subList(0, some.length() + 1), some.points());
+        assertTrue(lead(WAY, Rotation.NONE, (x, z) -> 70, new Land(null, at -> false), box -> true).length() >= 16);
+    }
+
+    /** How near a column is to it is told right however far off that is asked: trees ask for some more blocks than it is itself built in. */
+    @Test
+    void nearIsAsNearAsItSays() {
+        Track.Walked its = lead(Rotation.NONE, slope(Rotation.NONE), null, box -> true);
+        for (double by : new double[] {0, 1.5, 3, 5.5, 9}) for (int x = -20; x < 100; x++) for (int z = 0; z < 90; z++) {
+            double least = Double.MAX_VALUE;
+            for (int i = 0; i < its.length(); i++) {
+                Vec3 a = its.points().get(i).multiply(1, 0, 1), way = its.points().get(i + 1).multiply(1, 0, 1).subtract(a), at = new Vec3(x + 0.5, 0, z + 0.5).subtract(a);
+                least = Math.min(least, at.distanceTo(way.scale(Math.clamp(at.dot(way) / way.lengthSqr(), 0, 1))));
+            }
+            if (Math.abs(least - by - 1) > 1e-3) assertEquals(least < by + 1, its.near(x, z, by), x + ", " + z + " is " + (least - 1) + " off its edge, asked for " + by);
+        }
     }
 
     /** With a path of the land in sight it goes there and ends on it. */

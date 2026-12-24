@@ -377,10 +377,15 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             this.looks = level.registryAccess().registryOrThrow(KEY).stream().toList();
         }
 
+        /** The column whose biome tells what the land is at {@code x, z}. */
+        public static BlockPos asked(long seed, int x, int z) {
+            return new BlockPos(x + Math.round((Patches.waves(seed + 71, x, z, 7) - 0.5f) * 2 * BLEND), 0, z + Math.round((Patches.waves(seed + 73, x, z, 7) - 0.5f) * 2 * BLEND));
+        }
+
         /** That of the column whose top is at {@code y}; null if the land there is not ours. */
         public Look at(int x, int y, int z) {
-            long seed = level.getSeed();
-            int bx = x + Math.round((Patches.waves(seed + 71, x, z, 7) - 0.5f) * 2 * BLEND), bz = z + Math.round((Patches.waves(seed + 73, x, z, 7) - 0.5f) * 2 * BLEND);
+            BlockPos asked = asked(level.getSeed(), x, z);
+            int bx = asked.getX(), bz = asked.getZ();
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));
             // Caves reach up to where a hollow in the land is open to the sky: that is still of the land round it.
             if (biome.is(Tags.Biomes.IS_CAVE)) biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz));
