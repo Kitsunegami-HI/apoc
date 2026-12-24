@@ -45,7 +45,9 @@ public enum OrderKind {
      */
     GO(Slot.WORD),
     /** Dispatch one collection trip, leaving the standing order in place. */
-    RESUPPLY(Slot.WORD);
+    RESUPPLY(Slot.WORD),
+    /** A temporary invitation, leaving the standing order and engagement unchanged. */
+    MEAL(Slot.WORD);
 
     /**
      * What an order is about: where to be, whom to shoot first, whom to help up, which bed to lie down in; or a word that is

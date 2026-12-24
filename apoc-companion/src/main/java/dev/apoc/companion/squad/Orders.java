@@ -20,6 +20,10 @@ public final class Orders {
     private final EnumMap<OrderKind.Slot, Order> squad = new EnumMap<>(OrderKind.Slot.class);
     private final Map<UUID, EnumMap<OrderKind.Slot, Order>> own = new HashMap<>();
     private @Nullable Ping ping;
+    private final Downtime downtime = new Downtime();
+
+    public Downtime downtime() { return downtime; }
+
     private final Resupply supplies = new Resupply();
 
     public Resupply supplies() { return supplies; }
@@ -50,6 +54,7 @@ public final class Orders {
 
     public void give(Order order) {
         OrderKind.Slot slot = order.kind().slot();
+        downtime.cancel(order.to());
         if (slot == OrderKind.Slot.STANDING || slot == OrderKind.Slot.BED || slot == OrderKind.Slot.HELP)
             supplies.cancel(order.to());
         // Any other order that reaches her ends one to lie down she has not yet carried out.

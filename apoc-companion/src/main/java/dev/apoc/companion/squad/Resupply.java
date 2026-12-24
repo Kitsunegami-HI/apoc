@@ -135,6 +135,8 @@ public final class Resupply {
         Specialty role = member instanceof CompanionEntity c ? c.persona().specialty() : null;
         if (kind == SupplyPod.Kind.PERSONAL && member instanceof ServerPlayer player)
             return 1 + (20 - player.getFoodData().getFoodLevel()) / 20.;
+        if (kind == SupplyPod.Kind.PERSONAL && member instanceof CompanionEntity her)
+            return 1 + Math.max(0, 50 - her.satiety()) / 50.;
         if (kind != SupplyPod.Kind.SHARED) return 1;
         if (item.getNamespace().equals("apoc_medical")) {
             double hurt = 1 - member.getHealth() / Math.max(1, member.getMaxHealth());

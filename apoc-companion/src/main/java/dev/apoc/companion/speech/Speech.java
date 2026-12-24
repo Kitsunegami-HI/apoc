@@ -109,6 +109,8 @@ public final class Speech {
         RULES.put(Lines.OUTFIT_FIELD, new Rule(100, 70, Weight.NORMAL));
         RULES.put(Lines.HALT_WATCH, new Rule(1200, 50, Weight.NORMAL));
         RULES.put(Lines.REST_CHAT, new Rule(0, 110, Weight.CHATTER));
+        RULES.put(Lines.AT_EASE, new Rule(600, 80, Weight.CHATTER));
+        RULES.put(Lines.AFTER_MEAL, new Rule(400, 60, Weight.CHATTER));
         RULES.put(Lines.CONTACT, new Rule(100, 60, Weight.NORMAL));
         RULES.put(Lines.CONTACT_REPLY, new Rule(200, 45, Weight.NORMAL));
         RULES.put(Lines.RELOADING, new Rule(200, 40, Weight.NORMAL));

@@ -29,9 +29,9 @@ final class HubText {
         UiSkin skin = UiSkin.get();
         return switch (state) {
             case FINE -> skin.colour(UiSkin.POSITIVE);
-            case DOWNED, RESTING -> skin.colour(UiSkin.WARNING);
+            case DOWNED, RESTING, RETURNING -> skin.colour(UiSkin.WARNING);
             case OUT, AWAITING -> skin.colour(UiSkin.NEGATIVE);
-            case DEAD, AWAY, INFIRMARY -> skin.colour(UiSkin.MUTED);
+            case DEAD, AWAY, INFIRMARY, STORED, DISTANT -> skin.colour(UiSkin.MUTED);
         };
     }
 

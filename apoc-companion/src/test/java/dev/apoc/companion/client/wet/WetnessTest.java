@@ -1,0 +1,151 @@
+package dev.apoc.companion.client.wet;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import dev.apoc.companion.client.render.Rig;
+import dev.apoc.companion.client.wet.Wetness.Material;
+import dev.apoc.companion.geo.GeoJson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import javax.imageio.ImageIO;
+import net.minecraft.util.GsonHelper;
+import org.junit.jupiter.api.Test;
+
+class WetnessTest {
+    private static final Path ROOT = Path.of(System.getProperty("apoc.resources"), "assets/apoc_companion");
+
+    private static Wetness soaked() {
+        Wetness w = new Wetness();
+        for (int i = 0; i < 21; i++) w.tick(2, false, false);
+        return w;
+    }
+
+    @Test
+    void waterlineAndShoreTrigger() {
+        Wetness w = new Wetness();
+        for (int i = 0; i < 60; i++) w.tick(.28, false, false);
+        assertEquals(1, w.at(Material.SKIN, 0));
+        assertEquals(0, w.at(Material.FABRIC, 3));
+        assertEquals(0, w.at(Material.FUR, 8));
+        w.tick(0, false, false);
+        assertTrue(w.shoreTicks() > 100);
+        w = soaked();
+        assertEquals(1, w.at(Material.FUR, 8));
+        w.tick(.3, false, false);
+        w.tick(0, false, false);
+        assertEquals(0, w.shoreTicks());
+        w.tick(0, false, false);
+        assertEquals(1, w.shoreTicks());
+        assertFalse(new Wetness().active());
+    }
+
+    @Test
+    void beadsEvaporateFirstThenSkinThenClothingThenFur() {
+        Wetness w = soaked();
+        for (int i = 1; i <= 2410; i++) {
+            w.tick(0, false, false);
+            if (i == 310) {
+                assertEquals(0, w.beads(7));
+                assertTrue(w.at(Material.SKIN, 7) > .5);
+            }
+            if (i == 810) {
+                assertEquals(0, w.at(Material.SKIN, 5));
+                assertTrue(w.at(Material.FABRIC, 5) > .4);
+            }
+            if (i == 1610) {
+                assertEquals(0, w.at(Material.FABRIC, 5));
+                assertTrue(w.at(Material.FUR, 5) > .3);
+            }
+        }
+        assertFalse(w.active());
+    }
+
+    @Test
+    void rainIsGradualAndFireSpeedsDrying() {
+        Wetness w = new Wetness();
+        for (int i = 0; i < 300; i++) w.tick(0, true, false);
+        assertEquals(.5, w.at(Material.FUR, 8), .001);
+        assertTrue(w.shoreTicks() > 100);
+        for (int i = 0; i < 490; i++) w.tick(0, false, true);
+        assertFalse(w.active());
+    }
+
+    @Test
+    void everyModelHasBoundSurfacesAndLeavesFacialControlsAlone() throws Exception {
+        for (String actor : List.of("senryou", "nekoyashiki", "kosaka_akane", "kotoba")) {
+            for (String outfit : List.of("beach", "swim", "shop", "field")) {
+                String name = actor + "_" + outfit;
+                Rig rig = new Rig(GeoJson.bake(GsonHelper.parse(Files.readString(ROOT.resolve("geo/" + name + ".geo.json")))));
+                var file = GsonHelper.parse(Files.readString(ROOT.resolve("wetness/" + name + ".json")));
+                var image = ImageIO.read(ROOT.resolve("textures/entity/" + name + ".png").toFile());
+                var mask = new WetMask(image.getWidth(), image.getHeight(), image::getRGB);
+                WetProfile p = WetProfile.read(rig, file, mask);
+                int mixed = 0;
+                for (var entry : p.tiles.entrySet()) {
+                    double area = 0;
+                    var tiles = entry.getValue();
+                    if (tiles.length > 1) mixed++;
+                    for (var tile : tiles) {
+                        area += tile.w() * tile.h();
+                        var verts = tile.vertices();
+                        var v = entry.getKey().vertices();
+                        for (var point : verts) {
+                            assertTrue(Math.abs(point.position().distance(v[0].position())) <=
+                                    v[0].position().distance(v[2].position()) + 1e-4);
+                        }
+                    }
+                    assertEquals(1, area, 1e-5);
+                }
+                if (outfit.equals("swim") || outfit.equals("beach")) assertTrue(mixed > 0, name);
+                Set<Integer> tones = Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
+                for (String bone : List.of("UpperBody", "DownBody", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
+                    if (rig.bone(bone) == null) continue;
+                    for (var cube : rig.bone(bone).getCubes()) {
+                        for (var quad : cube.quads()) {
+                            if (quad == null) continue;
+                            var tiles = p.tiles.get(quad);
+                            if (tiles == null) {
+                                verify(name, image, quad.vertices(), p.surfaces.get(cube), tones);
+                            } else {
+                                for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones);
+                            }
+                        }
+                    }
+                }
+                assertTrue(p.sections.size() >= 10, name);
+                assertFalse(p.marks.isEmpty(), name);
+                for (var mark : p.marks.values()) {
+                    assertTrue(mark.u() + mark.width() <= 1 && mark.v() + mark.height() <= 1);
+                }
+                for (var cube : rig.bone("Head").getCubes()) assertFalse(p.surfaces.containsKey(cube));
+                for (Material material : Material.values())
+                    assertTrue(p.surfaces.values().stream().anyMatch(s -> s.material() == material), name);
+                WetPose.apply(rig, p, soaked(), 0, false, true, 1);
+                assertEquals(1, rig.bone("Tail").getScaleX());
+                assertEquals(0, rig.bone("Head").getRotY(), .001);
+                file.addProperty("tailWidth", .1);
+                assertThrows(IllegalArgumentException.class, () -> WetProfile.read(rig, file, mask));
+            }
+        }
+    }
+
+    private static void verify(String name, java.awt.image.BufferedImage image,
+                               dev.apoc.companion.geo.cache.object.GeoVertex[] vertices,
+                               WetProfile.Surface surface, Set<Integer> tones) {
+        float u0 = vertices[0].texU() * image.getWidth(), u1 = vertices[2].texU() * image.getWidth();
+        float v0 = vertices[0].texV() * image.getHeight(), v1 = vertices[2].texV() * image.getHeight();
+        int width = Math.max(1, Math.round(Math.abs(u1 - u0))), height = Math.max(1, Math.round(Math.abs(v1 - v0)));
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                int x = (int) (u0 + (u1 - u0) * (i + .5F) / width);
+                int y = (int) (v0 + (v1 - v0) * (j + .5F) / height);
+                int rgb = image.getRGB(x, y) & 0xffffff;
+                if (tones.contains(rgb)) assertEquals(Material.SKIN, surface.material(), name);
+                if (rgb == 0x6aa9ea || rgb == 0x322b4c || rgb == 0x07808a || rgb == 0xcf2937)
+                    assertEquals(Material.FABRIC, surface.material(), name);
+            }
+        }
+    }
+}

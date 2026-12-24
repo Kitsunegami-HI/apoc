@@ -59,8 +59,8 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
 /**
- * The companion. 千两 keeps shop at her stall ({@link #openShop}) until a player takes her on ({@link Recruiting}); from
- * then on she is his ({@link OwnableEntity}), one of his squad: its brain gives her a job ({@link SquadBrains}) and her
+ * The companion. The trader keeps shop at her stall ({@link #openShop}). A recruited companion
+ * ({@link Recruiting}) belongs to one player ({@link OwnableEntity}), one of his squad: its brain gives her a job ({@link SquadBrains}) and her
  * body does it ({@link Body}): her place as they follow him, his orders, someone to help up. She fires as his rule of
  * engagement lets her ({@link FireControl}), reflexes first ({@link ReflexGoal}), and treats herself, all from what she
  * carries ({@link Carried}). Who she is, her character, is data ({@link Persona}); what she says shows as subtitles to
@@ -104,6 +104,23 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     /** Her face ({@link dev.apoc.companion.face.Face}, chosen by her {@link #mood}), and whether she is saying a line. */
     public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SATIETY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> MEAL = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> RELAXED = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private final dev.apoc.companion.body.Meals meals = new dev.apoc.companion.body.Meals(this);
+
+    public int satiety() { return entityData.get(SATIETY); }
+    public void setSatiety(int amount) { entityData.set(SATIETY, Math.clamp(amount, 0, 100)); }
+    public dev.apoc.companion.body.Meals meals() { return meals; }
+    public ItemStack meal() { return entityData.get(MEAL); }
+    public void showMeal(ItemStack prop) { entityData.set(MEAL, prop); }
+    public boolean relaxed() { return entityData.get(RELAXED); }
+    public void setRelaxed(boolean value) { entityData.set(RELAXED, value); }
+
+    public void enjoyedMeal() {
+        mood.cue(dev.apoc.companion.face.Face.CONTENT, 65, level().getGameTime());
+    }
+
     private static final EntityDataAccessor<Boolean> TALKING = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
 
     // --- keeping shop (design doc: the trader; the lead, 2026-12-18)
@@ -213,6 +230,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(HITS, 0);
         builder.define(FACE, 0);
         builder.define(TALKING, false);
+        builder.define(SATIETY, 70);
+        builder.define(MEAL, ItemStack.EMPTY);
+        builder.define(RELAXED, false);
     }
 
     @Override
@@ -844,12 +864,22 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     @Override
     public void tick() {
+        if (dev.apoc.companion.recruit.Roster.leftover(this)) {
+            discard();
+            return;
+        }
         if (openShopHere && !level().isClientSide()) {
             openShopHere = false;
             openShop(blockPosition());
         }
         super.tick();
         if (!level().isClientSide()) {
+            if (candidate && getOwnerUUID() == null && hasRestriction()
+                    && !blockPosition().closerThan(getRestrictCenter(), dev.apoc.companion.recruit.Candidates.REACH + 1)) {
+                dev.apoc.companion.recruit.Candidates.returnToPost(this);
+                if (isRemoved()) return;
+            }
+            meals.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);
@@ -987,13 +1017,18 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("outfit", outfit().serialName());
+        tag.putInt("satiety", satiety());
+        tag.putInt("satietyTicks", meals.clock());
         tag.putBoolean("shop", keepsShop());
         if (shop != null) tag.putLong("shop_at", shop.asLong());
         if (openShopHere) tag.putBoolean("open_shop", true);
         UUID owner = getOwnerUUID();
         if (owner != null) tag.putUUID("owner", owner);
         tag.putString("character", character.toString());
-        if (candidate) tag.putBoolean("candidate", true);
+        if (candidate) {
+            tag.putBoolean("candidate", true);
+            if (hasRestriction()) tag.putLong("candidate_at", getRestrictCenter().asLong());
+        }
         net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
@@ -1004,6 +1039,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setOutfit(Outfit.byName(tag.getString("outfit")));
+        setSatiety(tag.contains("satiety") ? tag.getInt("satiety") : 70);
+        meals.restore(tag.getInt("satietyTicks"));
         setKeepsShop(tag.getBoolean("shop"));
         if (tag.contains("shop_at")) {
             shop = net.minecraft.core.BlockPos.of(tag.getLong("shop_at"));
@@ -1013,7 +1050,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
         setCharacter(who != null ? who : Persona.SENRYOU);
         candidate = tag.getBoolean("candidate");
-        if (candidate) restrictTo(blockPosition(), dev.apoc.companion.recruit.Candidates.REACH);
+        if (candidate) {
+            net.minecraft.core.BlockPos home = tag.contains("candidate_at") ? net.minecraft.core.BlockPos.of(tag.getLong("candidate_at")) : blockPosition();
+            restrictTo(home, dev.apoc.companion.recruit.Candidates.REACH);
+        }
         supplies.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");

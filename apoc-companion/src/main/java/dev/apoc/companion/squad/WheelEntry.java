@@ -49,7 +49,10 @@ public enum WheelEntry {
     FREE_FIRE,
     ON_MY_LEAD,
     HOLD_FIRE,
-    RESUPPLY;
+    RESUPPLY,
+    DOWNTIME,
+    MEAL,
+    OFFER_FOOD;
 
     /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */
     public boolean enabled() {

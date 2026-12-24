@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "response": "twins",
+  "fur": "b7adcb",
+  "fabric": "979ac5",
+  "shine": "d2caff",
+  "tailWidth": 0.95,
+  "skin": {"UpperBody": [0, 4, 7], "Arm": [0, 1], "RightArm": [0], "RightHand": [2, 3, 4], "LeftArm": [0, 1], "LeftForeArm": [0, 1], "LeftHand": [0, 1, 2, 3, 4], "AllHead": [0], "DownBody": [3, 6], "RightLeg": [0, 1, 2], "RightLowerLeg": [0, 1], "RightFoot": [0, 1, 2], "LeftLeg": [0, 1, 2], "LeftLowerLeg": [0, 1], "LeftFoot": [0, 1, 2]},
+  "mixed": {"skinRGB": ["ffe3d9"], "cubes": {"UpperBody": [0, 1, 2, 4, 7], "RightArm": [0], "RightHand": [0, 1], "TrainingShell": [0], "DownBody": [0, 1, 2, 3, 4, 5, 6, 8, 9], "RightLeg": [0], "LeftLeg": [0], "ChestFront": [0, 1, 2]}}
+}

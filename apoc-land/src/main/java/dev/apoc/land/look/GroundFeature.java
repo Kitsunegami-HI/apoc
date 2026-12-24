@@ -48,7 +48,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             Look look = here.at(x, top, z);
             if (look == null) continue;
             Look.Ground ground = look.ground();
-            lay(level, ground, at, x, top, z, Math.min(top - Math.max(ground.depth(), SOIL), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))));
+            lay(level, ground, at, x, top, z, Math.min(top - ground.depth(), Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1)))));
             any = true;
         }
         return any;
@@ -61,7 +61,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Likewise where a place has cut the land or heaped it up; {@code edge}: on the edge of a step, which then is a steep one. */
     public static void cut(WorldGenLevel level, Look.Ground ground, BlockPos.MutableBlockPos at, int x, int top, int z, boolean edge) {
-        lay(level, ground, at, x, top, z, top - Math.max(ground.depth(), SOIL), true, edge);
+        lay(level, ground, at, x, top, z, top - ground.depth(), true, edge);
     }
 
     /** Likewise in a building's yard: whoever made that level left nothing of a steep slope there. */
@@ -85,7 +85,17 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             break;
         }
         level.setBlock(at.set(x, top, z), on, Block.UPDATE_CLIENTS);
-        for (int y = top - 1; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, under, Block.UPDATE_CLIENTS);
+        int y = top - 1;
+        for (; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, under, Block.UPDATE_CLIENTS);
+        // And of the game's soil below that what shows in a hollow; the rest nobody sees, and lumps of the next chunk's lie there too.
+        for (; open && y >= top - SOIL; y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH) && bare(level, at)) level.setBlock(at.set(x, y, z), under, Block.UPDATE_CLIENTS);
+    }
+
+    /** Whether there is air below a block or beside it. */
+    private static boolean bare(WorldGenLevel level, BlockPos.MutableBlockPos at) {
+        int x = at.getX(), y = at.getY(), z = at.getZ();
+        return level.getBlockState(at.set(x, y - 1, z)).isAir() || level.getBlockState(at.set(x + 1, y, z)).isAir() || level.getBlockState(at.set(x - 1, y, z)).isAir()
+                || level.getBlockState(at.set(x, y, z + 1)).isAir() || level.getBlockState(at.set(x, y, z - 1)).isAir();
     }
 
     /** Whether a column stands on the edge of a step where it is steep, by the heights the game keeps from before anything was built: they are the same whichever chunk is first. */

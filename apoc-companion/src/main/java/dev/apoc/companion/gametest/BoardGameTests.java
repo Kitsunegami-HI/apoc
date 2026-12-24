@@ -107,6 +107,31 @@ public final class BoardGameTests {
                 .thenSucceed();
     }
 
+    /** In downtime (日常模式), he standing still, she takes her place aboard and keeps it; out again, she sits down by him. */
+    @GameTest(template = FIELD, batch = "board_relaxed", timeoutTicks = 900)
+    public static void atEaseSheKeepsHerPlace(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 22.5, 0);
+        CompanionEntity her = companion(h, 20.5, 16.5, owner, "kotoba", WeaponClass.RIFLE);
+        TestCabin.Cabin cabin = cabin(h, 20.5, 22.5, new double[] {18.5, 22.5});
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    Squads.wheel(owner, sky(), WheelEntry.DOWNTIME);
+                    h.assertTrue(Squads.orders(owner).downtime().relaxed(), "they are not at ease");
+                })
+                .thenWaitUntil(() -> h.assertTrue(CraftCabin.get().placed(her), "she does not come aboard: " + her.body().describe()))
+                .thenExecuteFor(60, () -> h.assertTrue(CraftCabin.get().placed(her) && job(her).kind() == Job.Kind.FORMATION, "she got up: " + her.body().describe()))
+                .thenExecute(() -> put(h, owner, 20.5, 32.5))
+                .thenWaitUntil(() -> h.assertTrue(!her.isPassenger() && job(her).kind() == Job.Kind.SOCIAL, "out again, she is not at ease: " + her.body().describe()))
+                .thenExecute(() -> {
+                    cabin.gone();
+                    Squads.forget(owner.getUUID());
+                    leave(owner);
+                    discard(her);
+                })
+                .thenSucceed();
+    }
+
     /** Taken along, she stays in her place whatever is ordered, free for nothing, though he is somewhere else by then. */
     @GameTest(template = FIELD, batch = "board_taken", timeoutTicks = 600)
     public static void takenAlongSheKeepsHerPlace(GameTestHelper h) {

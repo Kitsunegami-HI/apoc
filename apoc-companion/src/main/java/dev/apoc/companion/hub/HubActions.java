@@ -21,16 +21,17 @@ import net.minecraft.world.SimpleMenuProvider;
  * ({@code apoc_companion:hub/<action>}; apoc-medical refuses them all to a player who is down or out cold), then: the
  * squad's through the lib's {@link SquadControl} (apoc-raid's rules); a companion's only for her owner: on or off duty
  * ({@link Duty}), the outfit he picks for her (while she can act), her equipment screen (near her, as her own screen keeps to), giving
- * up her rescue while she waits for it, and paying her revival fee while she lies in the infirmary for it ({@link Rescues}).
+ * up her rescue while she waits for it, and paying her revival fee while she lies in the infirmary for it ({@link Rescues});
+ * recalling her out of the danger zone, her things left behind, is a button of its own.
  */
 public final class HubActions {
     /** The buttons. */
     public enum Kind {
-        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT, GIVE_UP, REVIVE;
+        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT, GIVE_UP, REVIVE, ABANDON;
 
         /**
          * The action posted before it: {@code apoc_companion:hub/<name>}, both duty buttons {@code hub/duty}, giving up her
-         * rescue {@code hub/give_up}, her revival fee {@code hub/revive}.
+         * rescue {@code hub/give_up}, her revival fee {@code hub/revive}, her recall out of the danger zone {@code hub/abandon}.
          */
         public ResourceLocation action() {
             return this == DUTY_ON || this == DUTY_OFF ? Duty.ACTION : ApocCompanion.id("hub/" + name().toLowerCase(Locale.ROOT));
@@ -67,6 +68,7 @@ public final class HubActions {
             case EQUIPMENT -> equipment(player, target);
             case GIVE_UP -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.giveUp(player, target.get());
             case REVIVE -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.pay(player, target.get());
+            case ABANDON -> target.isEmpty() ? no("apoc_companion.hub.refused") : Duty.set(player, target.get(), false, true);
         };
     }
 

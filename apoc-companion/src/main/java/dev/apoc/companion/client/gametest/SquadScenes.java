@@ -3,6 +3,12 @@ package dev.apoc.companion.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Carried;
+import dev.apoc.companion.Outfit;
+import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.companion.squad.Aim;
+import dev.apoc.companion.squad.Squads;
+import dev.apoc.companion.squad.WheelEntry;
 import dev.apoc.companion.client.squad.CommandKey;
 import dev.apoc.companion.client.squad.SquadClient;
 import dev.apoc.companion.squad.OrderKind;
@@ -66,7 +72,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class SquadScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "squad".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean DINING = "downtime".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean ENABLED = DINING || "squad".equals(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
 
@@ -123,6 +130,10 @@ public final class SquadScenes {
                     return;
                 }
                 Shot shot = SHOTS.get(stage);
+                if (DINING) {
+                    MC.options.hideGui = shot.name().startsWith("bite");
+                    MC.options.fov().set(shot.name().startsWith("bite") ? 55 : 70);
+                }
                 Vec3 eye = shot.feet().add(0, MC.player.getEyeHeight(), 0), d = shot.look().subtract(eye);
                 float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
                 // Put there twice (the first shot's may be lost while the world settles), and turned on the client too, the camera's.
@@ -138,7 +149,7 @@ public final class SquadScenes {
                     MC.player.xRotO = pitch;
                 }
                 if (ticks == 20) shot.client().run();
-                if (ticks < (stage == 0 ? 100 : 40)) return;
+                if (ticks < (stage == 0 ? 100 : DINING && shot.name().startsWith("bite") ? 12 : 40)) return;
                 Screenshot.grab(MC.gameDirectory, "apoc-companion_squad_" + shot.name() + ".png", MC.getMainRenderTarget(), m -> LOG.info("squad scenes: {}", m.getString()));
                 if (CommandKey.stagedWheel()) CommandKey.stageClose(shot.give());
                 next(stage + 1);
@@ -184,6 +195,10 @@ public final class SquadScenes {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
         // One of the infected, standing still.
+        if (DINING) {
+            dinner(player);
+            return;
+        }
         Monster shambler = InfectedTypes.SHAMBLER.get().create(level);
         shambler.moveTo(4.5, GROUND, 14.5, 180, 0);
         shambler.setNoAi(true);
@@ -251,6 +266,58 @@ public final class SquadScenes {
         // (TaCZ's Alt+R) marks nothing, so the mark stays where the tap put it.
         SHOTS.add(new Shot("key_tap", stand, at(2.5, 0, 11.5), () -> keys(GLFW.GLFW_KEY_LEFT_ALT)));
         SHOTS.add(new Shot("key_alt_r", stand, at(-2.5, 0, 12.5), () -> keys(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_R)));
+    }
+
+    private static void dinner(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.setDayTime(6000);
+        List<String> cast = List.of("kotoba", "senryou", "kosaka_akane", "nekoyashiki");
+        Vec3 stand = at(.5, 0, .5), centre = at(.5, 0, 5.5);
+        // Picnic clearing. Keep the path across the centre level and leave all seats to the AI.
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -1; z <= 12; z++) {
+                var surface = Math.abs(x) < 2 && Math.abs(z - 5) < 2
+                        ? ((x + z) % 2 == 0 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL)
+                        : Blocks.GRASS_BLOCK;
+                level.setBlock(new BlockPos(x, (int) GROUND - 1, z), surface.defaultBlockState(), 3);
+            }
+            for (int h = 0; h < 2; h++)
+                level.setBlock(new BlockPos(x, (int) GROUND + h, 11), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
+        }
+        for (int x : new int[] {-7, -4, 4, 7}) {
+            for (int h = 0; h < 6; h++)
+                level.setBlock(new BlockPos(x, (int) GROUND + h, 10), Blocks.SPRUCE_LOG.defaultBlockState(), 3);
+            for (int h = 3; h < 8; h++) {
+                int radius = (8 - h) / 2;
+                for (int i = -radius; i <= radius; i++) for (int k = -radius; k <= radius; k++)
+                    if (i != 0 || k != 0 || h > 5)
+                        level.setBlock(new BlockPos(x + i, (int) GROUND + h, 10 + k), Blocks.SPRUCE_LEAVES.defaultBlockState(), 3);
+            }
+            var barrel = new BlockPos(x, (int) GROUND, 8);
+            level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), 3);
+            level.setBlock(barrel.above(), Blocks.LANTERN.defaultBlockState(), 3);
+        }
+        for (int i = 0; i < cast.size(); i++) {
+            var c = ApocCompanion.COMPANION.get().create(level);
+            c.moveTo(at((i - 1.5) * 1.9, 0, 4.5));
+            c.setCharacter(ApocCompanion.id(cast.get(i)));
+            c.setCustomName(net.minecraft.network.chat.Component.translatable("apoc_companion." + cast.get(i)));
+            level.addFreshEntity(c);
+            Recruiting.join(c, player.getUUID());
+            c.setOutfit(Outfit.SHOP);
+            c.setSatiety(55);
+            Carried.put(c, new ItemStack(i % 2 == 0 ? Items.BREAD : Items.COOKED_BEEF, 2));
+        }
+        SHOTS.add(new Shot("ready", stand, centre, () -> {}));
+        SHOTS.add(new Shot("daily", stand, centre, () -> CommandKey.stageWheel(Wheel.FIFTH)));
+        SHOTS.add(new Shot("at_ease", stand, centre, p -> Squads.wheel(p, Aim.nothing(p.getLookAngle()), WheelEntry.DOWNTIME),
+                () -> {}, false));
+        SHOTS.add(new Shot("meal", stand, centre, () -> CommandKey.stageWheel(Wheel.THIRD)));
+        SHOTS.add(new Shot("gather", stand, centre,
+                p -> Squads.wheel(p, Aim.block(centre, BlockPos.containing(centre).below(), Direction.UP, p.getLookAngle()), WheelEntry.MEAL),
+                () -> {}, false));
+        for (int i = 0; i < 10; i++) SHOTS.add(new Shot("bite_" + i, stand, centre, () -> {}));
+        SHOTS.add(new Shot("done", stand, centre, () -> {}));
     }
 
     private static void createWorld() {

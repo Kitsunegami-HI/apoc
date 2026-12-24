@@ -1,0 +1,35 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bread",
+    "minecraft:baked_potato",
+    "minecraft:cooked_beef",
+    "minecraft:cooked_chicken",
+    "minecraft:cooked_cod",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_porkchop",
+    "minecraft:cooked_rabbit",
+    "minecraft:cooked_salmon",
+    "minecraft:apple",
+    "minecraft:carrot",
+    "minecraft:sweet_berries",
+    "minecraft:melon_slice",
+    "minecraft:cookie",
+    "minecraft:pumpkin_pie",
+    "minecraft:dried_kelp",
+    "minecraft:beetroot",
+    "minecraft:glow_berries",
+    {
+      "id": "apoc_raid:ration_can",
+      "required": false
+    },
+    {
+      "id": "apoc_raid:mre_ration",
+      "required": false
+    },
+    {
+      "id": "apoc_raid:iskra_ration",
+      "required": false
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package dev.apoc.companion.hub;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.recruit.Roster;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
@@ -26,11 +27,11 @@ public final class Whereabouts {
 
     private Whereabouts() {}
 
-    /** {@code companion}, alive in some loaded level; null if she is in none. */
+    /** {@code companion}, alive in some loaded level; null if she is in none ({@linkplain Roster#leftover a body left over} is not her). */
     public static @Nullable CompanionEntity find(MinecraftServer server, UUID companion) {
         for (ServerLevel level : server.getAllLevels()) {
             Entity e = level.getEntity(companion);
-            if (e instanceof CompanionEntity her && her.isAlive()) return her;
+            if (e instanceof CompanionEntity her && her.isAlive() && !Roster.leftover(her)) return her;
         }
         return null;
     }
@@ -41,7 +42,10 @@ public final class Whereabouts {
         if (server.getTickCount() % EVERY != 0) return;
         Hires hires = Hires.of(server);
         for (Hires.Hire hire : hires.all()) {
-            CompanionEntity her = find(server, hire.companion());
+            boolean parked = hires.parked(hire.companion());
+            if (parked && (!hire.onDuty() || server.getPlayerList().getPlayer(hire.owner()) == null)) continue;
+            CompanionEntity her = parked ? null : find(server, hire.companion());
+            Roster.tick(server, hires, hire, her);
             if (her != null) hires.seen(her.getUUID(), GlobalPos.of(her.level().dimension(), her.blockPosition()));
         }
     }

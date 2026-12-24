@@ -33,12 +33,14 @@ final class SquadPane {
     private @Nullable ScrollList<HubView.Candidate> candidates;
     private @Nullable UiButton invite, leave, kick, duty, accept, decline, send;
     private @Nullable Rect info;
+    private final RecallQuestion recall = new RecallQuestion();
 
     SquadPane(HubScreen screen) {
         this.screen = screen;
     }
 
     void layout(Rect area) {
+        recall.drop();
         UiSkin skin = UiSkin.get();
         int bh = skin.buttonHeight(), gap = skin.gap();
         info = area.top(bh);
@@ -76,6 +78,7 @@ final class SquadPane {
                     .tooltip(SquadPane::tooltip)
                     .emptyText(Component.translatable("apoc_companion.hub.loading"))
                     .onSelect(m -> {
+                        if (!m.id().equals(selected)) recall.drop();
                         selected = m.id();
                         refresh();
                     }));
@@ -88,8 +91,9 @@ final class SquadPane {
             leave = screen.add(new UiButton(cells[1], Component.translatable("apoc_companion.hub.squad.leave"), b -> act(HubActions.Kind.LEAVE, null)));
             kick = screen.add(new UiButton(cells[2], Component.translatable("apoc_companion.hub.squad.kick"), b -> act(HubActions.Kind.KICK, selected)));
             duty = screen.add(new UiButton(cells[3], Component.translatable("apoc_companion.hub.duty.on"), b -> {
-                HubView.Member m = selectedMember();
-                if (m != null) act(m.onDuty() ? HubActions.Kind.DUTY_OFF : HubActions.Kind.DUTY_ON, m.id());
+                HubView.Mate m = mate(selectedMember());
+                if (m != null) recall.press(m);
+                refresh();
             }));
         }
         screen.draw((g, mouseX, mouseY, partialTick) -> drawInfo(g));
@@ -168,17 +172,22 @@ final class SquadPane {
                     : m == null || !m.player() || m.id().equals(me) ? Component.translatable("apoc_companion.hub.squad.pick_member") : null);
         }
         if (duty != null) {
-            boolean off = m != null && m.mine() && m.onDuty();
-            duty.setMessage(Component.translatable(off ? "apoc_companion.hub.duty.off" : "apoc_companion.hub.duty.on"));
+            recall.label(duty, mate(m));
             duty.enabledUnless(dutyRefusal(m, v.room()));
         }
+    }
+
+    /** His own companion of the row {@code m}, as the companions' tab has her; null for anyone else. */
+    private static @Nullable HubView.Mate mate(@Nullable HubView.Member m) {
+        HubView v = HubClient.view();
+        return m == null || !m.mine() || v == null ? null : v.mate(m.id()).orElse(null);
     }
 
     /** Why the duty button cannot work for {@code m}, as the server would say; null if it can. */
     static @Nullable Component dutyRefusal(@Nullable HubView.Member m, int room) {
         if (m == null || !m.mine()) return Component.translatable("apoc_companion.hub.squad.pick_companion");
         if (m.state() == HubView.State.AWAY) return Component.translatable("apoc_companion.duty.away", m.name());
-        if (m.state() != HubView.State.FINE) return Component.translatable("apoc_companion.duty.cannot_act", m.name());
+        if (m.state() != HubView.State.FINE && !m.state().inRoster() && m.state() != HubView.State.DISTANT) return Component.translatable("apoc_companion.duty.cannot_act", m.name());
         if (!m.onDuty() && room == 0) return Component.translatable("apoc_companion.duty.full", m.name());
         return null;
     }

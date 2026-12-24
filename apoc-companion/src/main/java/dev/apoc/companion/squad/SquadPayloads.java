@@ -122,11 +122,11 @@ public final class SquadPayloads {
      * The player's own command state, for his screen: the rule of engagement, and the companion he has selected (her
      * network id and name; -1 and empty for none).
      */
-    public record StatePayload(Engagement engagement, int selected, Optional<Component> selectedName) implements CustomPacketPayload {
+    public record StatePayload(Engagement engagement, int selected, Optional<Component> selectedName, boolean downtime) implements CustomPacketPayload {
         public static final Type<StatePayload> TYPE = new Type<>(ApocCompanion.id("squad_state"));
         public static final StreamCodec<RegistryFriendlyByteBuf, StatePayload> STREAM_CODEC = StreamCodec.composite(
                 NeoForgeStreamCodecs.enumCodec(Engagement.class), StatePayload::engagement, ByteBufCodecs.VAR_INT, StatePayload::selected,
-                NAME, StatePayload::selectedName, StatePayload::new);
+                NAME, StatePayload::selectedName, ByteBufCodecs.BOOL, StatePayload::downtime, StatePayload::new);
 
         @Override
         public Type<StatePayload> type() {
@@ -139,7 +139,8 @@ public final class SquadPayloads {
     static void register(RegisterPayloadHandlersEvent event) {
         // 2: subtitles carry her recording (speech.VoiceTable).
         // 3: supply pods (PingKind.SUPPLY, OrderKind.RESUPPLY, WheelEntry.RESUPPLY).
-        PayloadRegistrar r = event.registrar("3");
+        // 4: downtime flag and meal commands.
+        PayloadRegistrar r = event.registrar("4");
         r.playToServer(PingPayload.TYPE, PingPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Squads.ping(player, p.aim());
         }));
