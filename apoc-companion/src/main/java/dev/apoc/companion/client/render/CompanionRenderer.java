@@ -1,6 +1,8 @@
 package dev.apoc.companion.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.apoc.companion.ApocCompanion;
@@ -12,13 +14,22 @@ import dev.apoc.companion.client.anim.Faces;
 import dev.apoc.companion.client.anim.Moves;
 import dev.apoc.companion.client.fit.BodyFit;
 import dev.apoc.companion.client.fit.PlayerPart;
+import dev.apoc.companion.client.motion.MotionConfig;
+import dev.apoc.companion.client.motion.MotionProfile;
+import dev.apoc.companion.client.motion.SecondaryMotion;
 import dev.apoc.companion.client.ragdoll.RagdollDebug;
 import dev.apoc.companion.client.ragdoll.Ragdolls;
+import dev.apoc.companion.client.wet.WetLayer;
+import dev.apoc.companion.client.wet.WetPose;
+import dev.apoc.companion.client.wet.WetProfile;
+import dev.apoc.companion.client.wet.WetWorld;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
 import dev.apoc.companion.geo.cache.object.GeoVertex;
 import dev.apoc.companion.geo.util.RenderUtil;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.MountQuery;
 import java.util.Map;
 import java.util.Set;
@@ -72,6 +83,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     /** For the screenshot scenes: no blinking (a shot may catch her eyes shut). */
     public static volatile boolean blinks = true;
 
+    private static final String SHORE = "shore";
     private final Map<CompanionEntity, Animator> animators = new WeakHashMap<>();
     private final Map<CompanionEntity, Seen> seen = new WeakHashMap<>();
 
@@ -80,6 +92,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * and what happened before she came into sight does not), and what keeps a layer busy until when (seconds).
      */
     private static final class Seen {
+        final SecondaryMotion motion = new SecondaryMotion();
         int shots, reloads, actions;
         boolean downed, airborne, hurt, reloadBegun;
         float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1, nextBlink;
@@ -93,12 +106,31 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             downed = c.downed();
         }
     }
+    private final WetLayer.Batch wetBatch = new WetLayer.Batch();
     private final ItemRenderer items;
 
     public CompanionRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.4F;
         this.items = context.getItemRenderer();
+    }
+
+    /** Run only in the world, after the animator and the ragdoll have had their say, before drawing any layers. */
+    private void secondaryMotion(CompanionEntity her, CompanionModels.Loaded loaded, Carrying.Frame frame, float partialTick, boolean helmet, WetWorld wet) {
+        if (RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z) return;
+        SecondaryMotion motion = seen.get(her).motion;
+        double weight = MotionConfig.weight(Math.sqrt(entityRenderDispatcher.distanceToSqr(her)));
+        if (weight <= 0 || loaded.motion() == MotionProfile.OFF || her.downed() || her.limp() || her.deathTime > 0 || frame.lying() || her.isPassenger()
+                || her.stance() == Doing.Stance.LIE || Ragdolls.limp(her) || Ragdolls.tailOnly(her)) {
+            motion.reset();
+            return;
+        }
+        boolean chestGear = !MotionConfig.chest() || (her.outfit().showsGear() && (!her.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                || !Gear.of(her).get(GearSlot.RIG).isEmpty()));
+        if (wet != null) WetPose.apply(loaded.rig(), loaded.wet(), wet.state, partialTick, helmet,
+                loaded.shore() == null && her.getMainHandItem().isEmpty() && her.getDeltaMovement().horizontalDistanceSqr() < .02, (float) weight);
+        motion.apply(loaded.motion(), (her.tickCount + (double) partialTick) / 20, frame.x(), frame.y(), frame.z(),
+                frame.yaw(), weight, her.isInWater(), helmet, chestGear, wet == null ? null : wet.state);
     }
 
     @Override
@@ -125,6 +157,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         pose.pushPose();
         // Carried, she hangs on her carrier's shoulder, turned as he is ({@link Carrying}); else where she is.
         Carrying.Frame frame = Carrying.frame(companion, rig, partialTick);
+        WetWorld wet = loaded.wet() != null && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z
+                ? WetWorld.of(companion) : null;
+        secondaryMotion(companion, loaded, frame, partialTick, worn.headGear(), wet);
+        WetLayer sheen = wet == null ? null : new WetLayer(wetBatch, wet, loaded.wet(), pose.last().pose(), companion.tickCount, now,
+                Math.sqrt(entityRenderDispatcher.distanceToSqr(companion)));
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
         float bodyYaw = frame.yaw();
@@ -146,7 +183,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         PoseStack.Pose[] poses = new PoseStack.Pose[index == null ? rig.bones().size() : index.size()];
         int overlay = LivingEntityRenderer.getOverlayCoords(companion, 0);
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(companion)));
-        for (GeoBone bone : rig.model().topLevelBones()) draw(pose, bone, body, light, overlay, worn.hidden(), index, poses);
+        for (GeoBone bone : rig.model().topLevelBones()) draw(pose, bone, body, light, overlay, worn.hidden(), index, poses, false, sheen);
+        if (sheen != null) sheen.flush(buffers, light, overlay);
 
         for (ArmourFits.Piece piece : worn.pieces()) {
             for (ArmourFits.Layer layer : piece.layers()) {
@@ -170,7 +208,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * Her head turns to where she looks; aiming, her chest turns up or down with it.
      */
     private void animate(CompanionEntity companion, CompanionModels.Loaded loaded, float now, float partialTick, boolean headGear) {
-        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, GEAR, ACTION));
+        Animator animator = animators.computeIfAbsent(companion, c -> new Animator(REST, BASE, UPPER, LEAN, FACE, BLINK, TALK, SHORE, GEAR, ACTION));
         Seen seen = this.seen.computeIfAbsent(companion, Seen::new);
         Map<String, Clip> clips = loaded.clips();
         java.util.function.Predicate<String> has = clips::containsKey;
@@ -274,7 +312,23 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (hurt && !seen.hurt && !downed && animator.playing(ACTION) == null && clips.containsKey("act_hurt")) animator.restart(ACTION, clips.get("act_hurt"), FIRE_FADE, now);
         seen.hurt = hurt;
 
-        face(companion, animator, seen, clips, now);
+        // A world-only flourish, subordinate to gameplay, a helmet and the server's action layer.
+        boolean world = RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z;
+        WetWorld wet = world ? WetWorld.of(companion) : null;
+        var shore = loaded.shore();
+        boolean busy = animator.playing(ACTION) != null || now < seen.upperBusy || reloading || downed || companion.talking()
+                || airborne || climbing || swimming || riding || carried || bed || hurt || Ragdolls.limp(companion) || Ragdolls.tailOnly(companion);
+        if (wet != null && wet.playback.playing(shore) && busy) wet.playback.cancel();
+        boolean performing = wet != null && shore != null && wet.playback.playing(shore);
+        Clip expression = null;
+        if (performing) {
+            float at = wet.playback.time(partialTick);
+            animator.play(SHORE, shore.body(), .12F, now, at);
+            expression = shore.face(at);
+        } else {
+            animator.stop(SHORE, busy || !world ? 0 : .14F, now);
+        }
+        face(companion, animator, seen, clips, now, expression);
         helmet(animator, clips, headGear, now);
         animator.apply(loaded.rig(), now);
         if (seen.flap != null) {
@@ -293,7 +347,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (head != null && !downed && companion.stance() != Doing.Stance.LIE) {
             float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
             float headPitch = aiming && chest != null ? 0 : pitch;
-            head.updateRotation(head.getRotX() - headPitch * Mth.DEG_TO_RAD, head.getRotY() - Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
+            float tracking = 1;
+            if (performing) {
+                float at = wet.playback.time(partialTick);
+                tracking -= .9F * Mth.clamp(Math.min(at, shore.body().length() - at) / .28F, 0, 1);
+            }
+            head.updateRotation(head.getRotX() - tracking * headPitch * Mth.DEG_TO_RAD,
+                    head.getRotY() - tracking * Mth.wrapDegrees(headYaw) * Mth.DEG_TO_RAD, head.getRotZ());
         }
         if (bed) {
             // In a bed, straight and still: her arms down at her sides (her rest pose holds them out a little).
@@ -326,20 +386,21 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      * its own plays; a blink now and then, unless her eyes are shut or a clip has them; her talk clip while she says a
      * line, if her face has her everyday mouth, else that face's mouth opening and closing ({@link Seen#flap}).
      */
-    private static void face(CompanionEntity companion, Animator animator, Seen seen, Map<String, Clip> clips, float now) {
+    private static void face(CompanionEntity companion, Animator animator, Seen seen, Map<String, Clip> clips, float now, Clip shoreFace) {
         Clip rest = clips.get(dev.apoc.companion.face.Face.REST);
         if (rest == null) return;
         animator.play(REST, rest, 0, now);
         Clip action = animator.playing(ACTION), base = animator.playing(BASE);
         boolean actionFace = Faces.keysFace(action);
-        Clip face = clips.get(companion.face().clip());
+        Clip face = shoreFace != null ? shoreFace : clips.get(companion.face().clip());
+        if (shoreFace != null) animator.stop(BLINK, 0, now);
         if (face == null) face = clips.get(dev.apoc.companion.face.Face.DEFAULT.clip());
-        if (face != null && !actionFace) animator.play(FACE, face, FACE_FADE, now);
+        if (face != null && !actionFace) animator.play(FACE, face, shoreFace == null ? FACE_FADE : 0, now);
         else animator.stop(FACE, FACE_FADE, now);
         Clip shown = animator.playing(FACE);
         float t = animator.time(FACE, now);
 
-        if (now >= seen.nextBlink) {
+        if (shoreFace == null && now >= seen.nextBlink) {
             seen.nextBlink = now + BLINK_GAP + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * BLINK_GAP_MORE;
             Clip blink = clips.get("act_blink");
             if (blink != null && blinks && !Faces.shut(shown, t) && !Faces.keysEyes(base) && !Faces.keysEyes(action)) {
@@ -355,14 +416,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         seen.flap = talking ? mouth : null;
     }
 
-    private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
-                      Map<String, Integer> index, PoseStack.Pose[] poses) {
-        draw(pose, bone, buffer, light, overlay, hidden, index, poses, false);
-    }
-
     /** {@code gone}: a bone above it is scaled to nothing, so it draws nothing (its pose is still kept, for what hangs on it). */
     private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
-                      Map<String, Integer> index, PoseStack.Pose[] poses, boolean gone) {
+                      Map<String, Integer> index, PoseStack.Pose[] poses, boolean gone, WetLayer wet) {
         pose.pushPose();
         RenderUtil.prepMatrixForBone(pose, bone);
         if (index != null) {
@@ -371,21 +427,27 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         gone |= Math.abs(bone.getScaleX()) < 1e-4F && Math.abs(bone.getScaleY()) < 1e-4F && Math.abs(bone.getScaleZ()) < 1e-4F;
         if (!bone.isHidden() && !gone) {
+            if (wet != null) {
+                pose.pushPose();
+                wet.shape(pose, bone);
+            }
             for (GeoCube cube : bone.getCubes()) {
                 if (hidden.contains(cube)) continue;
                 pose.pushPose();
                 RenderUtil.prepMatrixForCube(pose, cube);
-                cube(pose, cube, buffer, light, overlay);
+                cube(pose, cube, buffer, light, overlay, wet);
                 pose.popPose();
             }
+            if (wet != null) pose.popPose();
         }
         if (!bone.isHidingChildren()) {
-            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses, gone);
+            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses, gone, wet);
         }
         pose.popPose();
     }
 
-    private static void cube(PoseStack pose, GeoCube cube, VertexConsumer buffer, int light, int overlay) {
+    private static void cube(PoseStack pose, GeoCube cube, VertexConsumer buffer, int light, int overlay, WetLayer wet) {
+        WetProfile.Surface surface = wet == null ? null : wet.surface(cube);
         Matrix3f normalPose = pose.last().normal();
         Matrix4f posePose = pose.last().pose();
         Vector3f p = new Vector3f();
@@ -393,10 +455,22 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             if (quad == null) continue;
             Vector3f n = normalPose.transform(new Vector3f(quad.normal()));
             if (RenderUtil.isFlatQuad(cube, quad) && !RenderUtil.isFacingCamera(n, posePose.transformPosition(new Vector3f(quad.vertices()[0].position())))) n.negate();
-            for (GeoVertex v : quad.vertices()) {
-                posePose.transformPosition(v.position(), p);
-                buffer.addVertex(p.x, p.y, p.z, -1, v.texU(), v.texV(), overlay, light, n.x, n.y, n.z);
+            if (surface != null) wet.collect(surface, quad, posePose, n);
+            var tiles = surface == null ? null : wet.tiles(quad);
+            if (tiles == null) {
+                face(quad.vertices(), buffer, posePose, p, n, overlay, light, wet, surface);
+            } else {
+                for (var tile : tiles) face(tile.vertices(), buffer, posePose, p, n, overlay, light, wet, tile.surface());
             }
+        }
+    }
+
+    private static void face(GeoVertex[] vertices, VertexConsumer buffer, Matrix4f pose, Vector3f p, Vector3f n,
+                             int overlay, int light, WetLayer wet, WetProfile.Surface surface) {
+        for (GeoVertex v : vertices) {
+            pose.transformPosition(v.position(), p);
+            int colour = surface == null ? -1 : wet.colour(surface, v.position().y());
+            buffer.addVertex(p.x, p.y, p.z, colour, v.texU(), v.texV(), overlay, light, n.x, n.y, n.z);
         }
     }
 

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "response": "fox",
+  "fur": "e2aa94",
+  "fabric": "d18b9b",
+  "shine": "ffe1ac",
+  "tailWidth": 0.8,
+  "skin": {"UpperBody": [0, 1, 2, 3, 4, 5, 6, 7, 8], "RightHand": [1], "LeftHand": [1], "AllHead": [0], "FieldTop": [5], "RightLeg": [0, 2], "LeftLeg": [0, 2]}
+}

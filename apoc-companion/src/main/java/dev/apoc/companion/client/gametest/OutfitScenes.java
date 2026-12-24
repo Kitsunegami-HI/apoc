@@ -64,8 +64,9 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET;
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60, SPACING = 1.25, OFF = 3.6;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
@@ -225,12 +226,46 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (WET) {
+            wetRow(level, Outfit.SWIM, 0);
+            wetRow(level, Outfit.BEACH, COLUMNS);
+            return;
+        }
         List<Outfit> outfits = List.of(Outfit.BEACH, Outfit.SWIM);
         List<Pose> poses = poses();
         for (int o = 0; o < outfits.size() && ALL; o++) {
             for (int i = 0; i < poses.size(); i++) row(level, outfits.get(o), poses.get(i), COLUMNS * o, ROWS * i);
         }
         screens(level, -40);
+    }
+
+    /** The same four before and after real immersion, with a close view of each on shore. */
+    private static void wetRow(ServerLevel level, Outfit outfit, int x) {
+        String prefix = "wet_" + outfit.serialName();
+        int y = (int) GROUND;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 6, y, 4), new BlockPos(x + 6, y + 5, 4)))
+            level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 5, y - 3, 7), new BlockPos(x + 5, y - 1, 12)))
+            level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+        List<CompanionEntity> four = new ArrayList<>();
+        for (int i = 0; i < WHO.size(); i++) {
+            CompanionEntity her = spawn(level, WHO.get(i), x + (i - 1.5) * SPACING, GROUND, .5, outfit);
+            her.setNoGravity(true);
+            four.add(her);
+        }
+        SHOTS.add(new Shot(prefix + "_dry", x, GROUND + .85, .5 - OFF, 0, 0, p -> {}, () -> {}, 1, 25, false));
+        SHOTS.add(new Shot(prefix + "_pool", x, GROUND + .55, 5, 0, 18,
+                p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
+        SHOTS.add(new Shot(prefix + "_shore", x, GROUND + .85, .5 - OFF, 0, 0,
+                p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 18, false));
+        for (int beat = 1; beat <= 6; beat++) {
+            SHOTS.add(new Shot(prefix + "_beat_" + beat, x, GROUND + .85, .5 - OFF, 0, 0,
+                    p -> {}, () -> {}, 1, 11, false));
+        }
+        for (int i = 0; i < WHO.size(); i++)
+            SHOTS.add(new Shot(prefix + "_" + WHO.get(i), x + (i - 1.5) * SPACING, GROUND + .84, -1.67,
+                    0, 0, p -> {}, () -> {}, 1, 14, false));
+        SHOTS.add(new Shot(prefix + "_back", x, GROUND + .85, 3.98, 180, 0, p -> {}, () -> {}, 1, 15, false));
     }
 
     private static void row(ServerLevel level, Outfit outfit, Pose pose, int x, int z) {
