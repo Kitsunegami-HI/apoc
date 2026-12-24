@@ -1,0 +1,28 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            17,
+            4,
+            2
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 4,
+            "chance": 0.25,
+            "reach": 96
+          }
+        }
+      ]
+    }
+  ]
+}

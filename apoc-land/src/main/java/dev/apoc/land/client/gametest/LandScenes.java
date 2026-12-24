@@ -74,7 +74,7 @@ import org.slf4j.Logger;
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
- * and its name then ends with it; one with a t behind it: by the light of two torches before one. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
+ * and its name then ends with it; one with a t behind it: by the light of two torches before one; with an r: while the level crossing there rings. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
  * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code pylon}: a mast and its row. {@code
  * -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street", "eye": [x, y, z], "look": [x, y, z]}]}}.
  */
@@ -105,6 +105,7 @@ public final class LandScenes {
     private static Place place;
     private static volatile List<Shot> shots;
     private static int ticks, frames, index, time;
+    private static long rung;
 
     static {
         if (SEEDS != null) for (String s : SEEDS.split(",")) seeds.add(Long.parseLong(s.trim()));
@@ -214,6 +215,7 @@ public final class LandScenes {
                     mc.options.framerateLimit().set(260);
                     mc.resizeDisplay();
                     seed = seeds.remove();
+                    rung = -900;
                     createWorld(mc);
                     stage = Stage.LOADING;
                 }
@@ -511,7 +513,7 @@ public final class LandScenes {
     }
 
     private static long hour() {
-        return Long.parseLong(TIMES[time].replace("t", "").trim());
+        return Long.parseLong(TIMES[time].replaceAll("[tr]", "").trim());
     }
 
     /** Two torches on the ground, three and eight blocks before one, a step aside. */
@@ -539,6 +541,16 @@ public final class LandScenes {
         if (TIMES[time].endsWith("t")) {
             Shot shot = shots.get(index);
             mc.getSingleplayerServer().execute(() -> torches(mc.getSingleplayerServer().overworld(), shot));
+        }
+        if (TIMES[time].endsWith("r")) {
+            MinecraftServer server = mc.getSingleplayerServer();
+            Vec3 at = shots.get(index).look();
+            // It rings for as long as some pictures take: they show it from its first stroke on to what comes at last.
+            server.execute(() -> {
+                if (server.overworld().getGameTime() < rung + 640) return;
+                rung = server.overworld().getGameTime();
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withPosition(at).withSuppressedOutput(), "apoc_facility crossing ring whole");
+            });
         }
         ticks = 0;
         frames = 0;
