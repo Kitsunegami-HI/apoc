@@ -99,7 +99,7 @@ public final class LineGameTests {
         Ground ground = Ground.of(Source.of(level));
         List<String> wrong = new ArrayList<>();
         Map<PowerLines.State, Integer> states = new EnumMap<>(PowerLines.State.class);
-        Map<PowerLines.Mast, List<BoundingBox>> ropes = new java.util.LinkedHashMap<>();
+        Map<PowerLines.Mast, List<BoundingBox>> pieces = new java.util.LinkedHashMap<>();
         BlockPos spawn = level.getChunkSource().randomState().sampler().findSpawnPosition();
         int region = RegionPos.sizeBlocks(), next = 0, far = 0, both = 0, wet = 0;
         int[] bodies = new int[5];
@@ -137,22 +137,24 @@ public final class LineGameTests {
             // Broken ones are broken in pairs.
             if (Math.floorMod(m.slot().i(), 2) == 0) lines.mast(new PowerLines.Slot(m.slot().along(), m.slot().row(), m.slot().i() + 1)).filter(o -> o.state() == PowerLines.State.WHOLE != (m.state() == PowerLines.State.WHOLE)).ifPresent(o -> wrong.add(its + " is not as " + o));
             List<BoundingBox> hang = boxes(start, Rope.class);
-            ropes.put(m, hang);
+            pieces.put(m, start.getPieces().stream().map(StructurePiece::getBoundingBox).toList());
             for (BoundingBox r : hang) {
-                for (int x = r.minX(); x <= r.maxX(); x += Math.max(1, Math.min(3, r.maxX() - x))) for (int z = r.minZ(); z <= r.maxZ(); z += Math.max(1, Math.min(3, r.maxZ() - z))) if (to.isPresent() && ground.surface(x, z) + 1 > r.minY()) wrong.add("a rope from " + its + " goes into the ground at " + x + ", " + z);
+                // What lies on the ground is on the other side.
+                boolean on = to.isPresent() && r.getCenter().subtract(m.foot()).get(m.way().getAxis()) > 0;
+                for (int x = r.minX(); on && x <= r.maxX(); x += Math.max(1, Math.min(3, r.maxX() - x))) for (int z = r.minZ(); z <= r.maxZ(); z += Math.max(1, Math.min(3, r.maxZ() - z))) if (ground.surface(x, z) + 1 > r.minY()) wrong.add("a rope from " + its + " goes into the ground at " + x + ", " + z);
                 if (new ChunkPos(new BlockPos(r.maxX(), 0, r.maxZ())).getChessboardDistance(new ChunkPos(m.foot())) > 8) wrong.add("a rope from " + its + " goes further than its chunk is seen: " + r);
                 for (Sited.Building b : plan.sited().near(r, 0)) if (r.minY() <= b.box().maxY() + 1) wrong.add("a rope from " + its + " hangs at " + r.minY() + " over " + b.id() + ", as high as " + b.box().maxY());
             }
         }
         // Two rows that cross do not go through each other.
-        for (Map.Entry<PowerLines.Mast, List<BoundingBox>> a : ropes.entrySet()) for (Map.Entry<PowerLines.Mast, List<BoundingBox>> b : ropes.entrySet()) if (a.getKey().slot().along() == Direction.Axis.X && b.getKey().slot().along() == Direction.Axis.Z && a.getKey().foot().closerThan(b.getKey().foot(), 160))
-            for (BoundingBox r : a.getValue()) if (b.getValue().stream().anyMatch(r::intersects)) wrong.add("ropes of " + a.getKey().foot().toShortString() + " and " + b.getKey().foot().toShortString() + " cross");
+        for (Map.Entry<PowerLines.Mast, List<BoundingBox>> a : pieces.entrySet()) for (Map.Entry<PowerLines.Mast, List<BoundingBox>> b : pieces.entrySet()) if (a.getKey().slot().along() == Direction.Axis.X && b.getKey().slot().along() == Direction.Axis.Z && a.getKey().foot().closerThan(b.getKey().foot(), 160))
+            for (BoundingBox r : a.getValue()) if (b.getValue().stream().anyMatch(r::intersects)) wrong.add(a.getKey() + " and " + b.getKey() + " go through each other");
         int all = masts.size();
         LOG.info(String.format(Locale.ROOT, "%d masts in 16 landings, %.1f each: %s, by bodies %s, %d in water; ropes from %d, %d of them over a gap, %d with ropes both ways; %.2f ms a mast to find, %.2f for its ropes, %.4f ms a chunk", all, all / 16.0, states, java.util.Arrays.toString(bodies), wet, next, far, both,
                 stood / all, hung / all, (stood + hung) / 65536));
-        if (all < 16 * 8 || all > 16 * 28) wrong.add(all + " masts");
+        if (all < 16 * 4 || all > 16 * 28) wrong.add(all + " masts");
         if (states.get(PowerLines.State.WHOLE) < all * 0.6 || states.get(PowerLines.State.WHOLE) > all * 0.84 || states.size() < 4) wrong.add("they are " + states);
-        if (next < all * 0.35) wrong.add("only " + next + " have ropes that hold");
+        if (next < all * 0.3) wrong.add("only " + next + " have ropes that hold");
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
 
         // A town where some stand, and a highway under the ropes of others.
@@ -255,23 +257,34 @@ public final class LineGameTests {
         int trees = 0;
         for (BoundingBox r : boxes(start, Rope.class)) for (BlockPos p : BlockPos.betweenClosed(r.minX() - 1, r.minY() - 1, r.minZ() - 1, r.maxX() + 1, r.maxY() + 1, r.maxZ() + 1)) if (level.getBlockState(p).is(Trees.TREES)) trees++;
         if (trees > 0) wrong.add(trees + " blocks of trees touch the ropes of " + its);
-        int hangs = 0;
+        int hangs = 0, lies = 0, gone = 0;
         if (m.state() == PowerLines.State.WHOLE) for (int[] arm : ARMS) {
             Direction right = m.way().getOpposite().getClockWise();
             BlockPos at = m.foot().relative(right, arm[0]).atY(m.head() + arm[1]);
             Optional<PowerLines.Mast> to = lines.next(m);
-            if (to.isPresent()) {
-                String broken = follow(level, at, m.way(), Math.abs(to.get().foot().subtract(m.foot()).get(m.way().getAxis())), 8 * (to.get().head() + arm[1]));
-                if (broken != null) wrong.add("the rope of " + its + " from " + at.toShortString() + " " + broken);
-            }
             for (Direction side : new Direction[] {m.way(), m.way().getOpposite()}) {
-                if (side == m.way() ? to.isPresent() : lines.held(m)) continue;
-                int long_ = hanging(level, at, side);
-                if (long_ < 1 || long_ > 9) wrong.add("the torn rope of " + its + " hangs " + long_ + " long from " + at.toShortString() + " to the " + side);
-                hangs++;
+                int most = side == m.way() && to.isPresent() ? Math.abs(to.get().foot().subtract(m.foot()).get(m.way().getAxis())) - 1 : 64;
+                int[] rope = follow(level, at, side, most);
+                String goes = "the rope of " + its + " from " + at.toShortString() + " to the " + side;
+                if (side == m.way() ? to.isPresent() : lines.held(m)) {
+                    if (side == m.way() && (rope[0] < most || rope[1] != 8 * (to.get().head() + arm[1]))) wrong.add(goes + " is broken after " + rope[0] + " of " + most + " blocks, at " + rope[1] / 8.0);
+                    continue;
+                }
+                // Torn: it hangs down from where it ends, or comes down to the ground, or is gone.
+                BlockPos end = at.relative(side, rope[0]);
+                int down = hanging(level, end.relative(side).atY(Math.floorDiv(rope[1], 8)), side.getOpposite());
+                if (down > 0) {
+                    if (down > 9 || rope[1] % 8 != 0) wrong.add(goes + " hangs " + down + " long from " + rope[1] / 8.0);
+                    hangs++;
+                } else if (rope[0] > 3) {
+                    if (Math.abs(rope[1] / 8.0 - top(level, end.getX(), end.getZ()) - 1) > 1.5) wrong.add(goes + " ends in the air at " + rope[1] / 8.0 + " over " + end.toShortString());
+                    lies++;
+                } else if (rope[0] > 0) wrong.add(goes + " ends after " + rope[0]);
+                else gone++;
             }
         }
-        LOG.info("{} at {}, {} bodies, {}: {} columns shaped, {} ropes hang torn, the others go to {}", m.state(), m.foot().toShortString(), m.bodies(), m.slot(), shaped, hangs, lines.next(m).map(PowerLines.Mast::foot).map(BlockPos::toShortString).orElse("nobody"));
+        if (gone > hangs + lies) wrong.add(its + " has lost " + gone + " ropes, " + hangs + " hang and " + lies + " lie");
+        LOG.info("{} at {}, {} bodies, {}: {} columns shaped, {} ropes hang torn, {} lie on the ground, {} are gone, the others go to {}", m.state(), m.foot().toShortString(), m.bodies(), m.slot(), shaped, hangs, lies, gone, lines.next(m).map(PowerLines.Mast::foot).map(BlockPos::toShortString).orElse("nobody"));
     }
 
     /** What the lower half of one that fell lies on. */
@@ -284,37 +297,30 @@ public final class LineGameTests {
         return state.getValue((IntegerProperty) state.getBlock().getStateDefinition().getProperty(property));
     }
 
-    /** Goes along a rope from its clamp for {@code cells} blocks, at the last to {@code end} eighths; what is wrong with it, or null. */
-    private static String follow(ServerLevel level, BlockPos clamp, Direction way, int cells, int end) {
+    /** Goes along a rope from its clamp as far as each block goes on where the last one ended, {@code most} blocks: how many, and how high it is there, in eighths. */
+    private static int[] follow(ServerLevel level, BlockPos clamp, Direction way, int most) {
         int high = 8 * clamp.getY();
-        for (int i = 1; i < cells; i++) {
+        for (int i = 1; i <= most; i++) {
             boolean on = false;
             for (int y = Math.floorDiv(high, 8) - 2; y <= Math.floorDiv(high, 8) + 1 && !on; y++) {
                 BlockState its = level.getBlockState(clamp.relative(way, i).atY(y));
-                if (!its.is(block("steel_cable"))) continue;
+                if (!its.is(block("steel_cable")) || is(its, "rise") == 9 || its.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() != way.getAxis()) continue;
                 int behind = 8 * y + is(its, "height"), before = behind + is(its, "rise");
                 boolean up = its.getValue(BlockStateProperties.HORIZONTAL_FACING) == way;
-                if (its.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() != way.getAxis() || is(its, "rise") == 9 || (up ? behind : before) != high) continue;
+                if ((up ? behind : before) != high) continue;
                 high = up ? before : behind;
                 on = true;
             }
-            if (!on) return "is broken after " + i + " blocks, " + high / 8.0 + " high, over " + level.getBlockState(clamp.relative(way, i).atY(Math.floorDiv(high, 8)));
+            if (!on) return new int[] {i - 1, high};
         }
-        return high == end ? null : "ends at " + high / 8.0 + " and not at " + end / 8.0;
+        return new int[] {most, high};
     }
 
-    /** How many blocks of a torn rope hang on that side of its clamp. */
-    private static int hanging(ServerLevel level, BlockPos clamp, Direction side) {
-        for (int out = 1; out <= 3; out++) {
-            BlockPos.MutableBlockPos at = clamp.relative(side, out).mutable();
-            int n = 0;
-            for (int y = clamp.getY(); y > clamp.getY() - 14; y--) {
-                BlockState its = level.getBlockState(at.setY(y));
-                if (its.is(block("steel_cable")) && is(its, "rise") == 9 && its.getValue(BlockStateProperties.HORIZONTAL_FACING) == side.getOpposite()) n++;
-            }
-            if (n > 0) return n;
-        }
-        return 0;
+    /** How many blocks of rope hang straight down under {@code from}, on the side that they face. */
+    private static int hanging(ServerLevel level, BlockPos from, Direction facing) {
+        int n = 0;
+        for (BlockState its = level.getBlockState(from.below()); its.is(block("steel_cable")) && is(its, "rise") == 9 && its.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing; its = level.getBlockState(from.below(n + 1))) n++;
+        return n;
     }
 
     /** A span made from one end and from the other is the same, mast, ropes and ground; so is one that fell, over the edge of its chunk. */

@@ -55,20 +55,17 @@ class RopeTest {
     /** Torn it goes down from the clamp to the floor of a cell and hangs from there, as long as it is to be, all in one. */
     @Test
     void aTornOneHangsFromItsClamp() {
-        for (int out = 0; out <= 2; out++) for (int down : new int[] {32, 45, 71}) {
+        for (int out = 0; out <= 3; out++) for (int down : new int[] {32, 45, 71}) {
             Direction way = Direction.SOUTH;
-            BlockPos from = new BlockPos(0, 90, 0);
-            Rope rope = Rope.torn(from, way, out, down);
-            int[] heights = new int[out + 1];
-            if (out == 1) heights[1] = -8;
-            if (out == 2) {
-                heights[1] = -2;
-                heights[2] = -8;
-            }
-            List<Rope.Length> all = Rope.lengths(from, way, heights, down);
-            assertEquals(all.stream().map(Rope.Length::at).mapToInt(BlockPos::getY).min().orElseThrow(), rope.getBoundingBox().minY());
-            int bottom = out == 0 ? 90 : 89, hangs = (down + 7) / 8;
+            List<Rope.Length> all = Rope.torn(new BlockPos(0, 90, 0), way, out, down).lengths();
+            int bottom = List.of(90, 89, 89, 88).get(out), hangs = (down + 7) / 8, last = 8 * 90;
             assertEquals(out + hangs, all.size());
+            for (Rope.Length l : all.subList(0, out)) {
+                assertTrue(l.facing() == way.getOpposite() && l.rise() > 0 && l.rise() <= 8, "it does not fall: " + l);
+                assertEquals(last, 8 * l.at().getY() + l.height() + l.rise(), "it breaks off");
+                last = 8 * l.at().getY() + l.height();
+            }
+            assertEquals(8 * bottom, last, "it hangs from the floor of a cell");
             for (int i = 0; i < hangs; i++) {
                 Rope.Length l = all.get(out + i);
                 assertEquals(new BlockPos(0, bottom - 1 - i, out), l.at());

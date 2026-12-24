@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 
 /**
  * The power lines that cross the country: rows of masts straight along x and along z, a mast every {@link #APART} blocks in
- * the middle of a chunk. Each mast is a structure of its own ({@link PylonStructure}) and works out from the seed and the
+ * the middle of a chunk, or a chunk on or back where it cannot stand in its own. Each mast is a structure of its own ({@link PylonStructure}) and works out from the seed and the
  * noise of the land where the others of its row are, how they are and which its ropes go to; so it does not matter which is
  * made first.
  *
@@ -31,16 +31,21 @@ public final class PowerLines {
     /** From mast to mast, and from row to row, in blocks; and how many masts in a row are there together or not at all. */
     static final int APART = 48, ROWS = 768, STRETCH = 12;
     private static final float THERE = 0.55f;
+    /** Where a mast is tried, in blocks along its row from its own place: so a steep bank or a pond does not break the row. */
+    private static final int[] TRIED = {0, 16, -16};
     /** What is kept off, in blocks: the middle of a region, by the whole row; a town; a building or a place; a place in sight; and by a rope whatever is under it. */
     private static final int CAMP = 60, TOWN = 48, BUILDING = 4, IN_SIGHT = 64, UNDER = 3;
+    /** Within so many blocks of its mast a rope has come down that the next one let go of, from and to. */
+    private static final int NEAR = 16, FAR = 42;
     /** A row keeps so many chunks off the borders of its strip: so two are never side by side. */
     private static final int EDGE = 8;
     /** How uneven the ground under a mast may be, under one in the water, and under one that fell. */
     private static final int UNEVEN = 4, UNEVEN_WET = 2, UNEVEN_FALLEN = 3;
     /** How many bodies a mast has; how high its base is, each body, and a head over the ground if all is even; and over how many to each side it is evened out. */
     private static final int LEAST = 1, MOST = 4, BASE = 8, BODY = 4, HEAD = BASE + 10, EVENED = 2;
-    /** How deep a rope hangs from one mast to the next, and over one that is missing. */
-    private static final int SAG = 4, SAG_LONG = 8;
+    /** How deep a rope hangs for each block between its masts: 4 from one to the next, 8 over one that is missing. And how far it goes at most: no chunk further off sees it. */
+    private static final double SAG = 1 / 12.0;
+    private static final int LONGEST = 112;
     /** How many are broken, in pairs; and of all how many have lost their head, and how many fell. The rest of the broken are a base alone. */
     private static final float BROKEN = 0.28f, HEADLESS = 0.10f, FALLEN = 0.12f;
 
@@ -129,7 +134,10 @@ public final class PowerLines {
     public Optional<Mast> at(ChunkPos chunk) {
         for (Direction.Axis along : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
             int on = along == Direction.Axis.X ? chunk.x : chunk.z, across = along == Direction.Axis.X ? chunk.z : chunk.x, row = Math.floorDiv(across, ROWS / 16);
-            if (Math.floorMod(on, APART / 16) == 0 && line(along, row) == 16 * across + 8) return mast(new Slot(along, row, Math.floorDiv(on, APART / 16)));
+            if (line(along, row) != 16 * across + 8) continue;
+            // The one that has its own place there or beside.
+            Optional<Mast> its = mast(new Slot(along, row, Math.floorDiv(on + 1, APART / 16))).filter(m -> new ChunkPos(m.foot).equals(chunk));
+            if (its.isPresent()) return its;
         }
         return Optional.empty();
     }
@@ -143,7 +151,7 @@ public final class PowerLines {
             int first = x ? wide.minX() : wide.minZ(), last = x ? wide.maxX() : wide.maxZ(), low = x ? wide.minZ() : wide.minX(), high = x ? wide.maxZ() : wide.maxX();
             for (int row = Math.floorDiv(low, ROWS); row <= Math.floorDiv(high, ROWS); row++) {
                 if (line(along, row) < low || line(along, row) > high) continue;
-                for (int i = Math.ceilDiv(first - 8, APART); APART * i + 8 <= last; i++) mast(new Slot(along, row, i)).ifPresent(all::add);
+                for (int i = Math.floorDiv(first, APART) - 1; i <= Math.floorDiv(last, APART) + 1; i++) mast(new Slot(along, row, i)).filter(m -> Plan.across(new BoundingBox(m.foot), wide)).ifPresent(all::add);
             }
         }
         return all;
@@ -166,13 +174,13 @@ public final class PowerLines {
     }
 
     /** How deep the ropes hang between the two. */
-    static int sag(Mast from, Mast to) {
-        return to.slot.i - from.slot.i == 1 ? SAG : SAG_LONG;
+    static double sag(Mast from, Mast to) {
+        return SAG * (cells(from, to) + 1);
     }
 
     /** How many blocks of rope there are between the middles of the two. */
     static int cells(Mast from, Mast to) {
-        return APART * (to.slot.i - from.slot.i) - 1;
+        return to.foot.get(to.slot.along) - from.foot.get(from.slot.along) - 1;
     }
 
     private static Optional<Mast> keep(Map<Slot, Optional<Mast>> in, Slot slot, Optional<Mast> its) {
@@ -187,11 +195,18 @@ public final class PowerLines {
 
     private Optional<Mast> find(Slot slot) {
         if (Patches.roll(slot.dice(source.seed(), 97, Math.floorDiv(slot.i, STRETCH)), 0) >= THERE) return Optional.empty();
-        BlockPos middle = middle(slot);
-        BoundingBox foot = new BoundingBox(middle).inflatedBy(3, 0, 3);
         Ground ground = Ground.of(source);
-        Under under = Under.of(ground, foot, 2);
-        if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || !free(foot)) return Optional.empty();
+        for (int by : TRIED) {
+            BlockPos middle = middle(slot).relative(slot.along, by);
+            BoundingBox foot = new BoundingBox(middle).inflatedBy(3, 0, 3);
+            Under under = Under.of(ground, foot, 2);
+            if (under.deep > 1 || under.uneven() > (under.deep > 0 ? UNEVEN_WET : UNEVEN) || slot.along == Direction.Axis.Z && Math.abs(line(Direction.Axis.X, Math.floorDiv(middle.getZ(), ROWS)) - middle.getZ()) < 16 || !free(foot)) continue;
+            return Optional.of(stand(slot, middle, ground, under));
+        }
+        return Optional.empty();
+    }
+
+    private Mast stand(Slot slot, BlockPos middle, Ground ground, Under under) {
         long pair = slot.dice(source.seed(), 101, Math.floorDiv(slot.i, 2));
         float roll = Patches.roll(slot.dice(source.seed(), 103, slot.i), 0) * BROKEN;
         State state = Patches.roll(pair, 0) >= BROKEN ? State.WHOLE : roll < HEADLESS ? State.HEADLESS : roll < HEADLESS + FALLEN ? State.FALLEN : State.BASE;
@@ -207,7 +222,7 @@ public final class PowerLines {
             even += ground.surface(at.getX(), at.getZ()) / (2f * EVENED + 1);
         }
         int y = under.deep > 0 ? under.low() : under.middle(), bodies = state == State.BASE || state == State.FALLEN ? 0 : Math.clamp(Math.round((even + HEAD - y - BASE) / BODY), LEAST, MOST);
-        return Optional.of(new Mast(slot, middle.atY(y + 1), bodies, state, lean, under.deep > 0));
+        return new Mast(slot, middle.atY(y + 1), bodies, state, lean, under.deep > 0);
     }
 
     /** How the ground is under something: its heights, the lowest first, and how deep the water on it. */
@@ -250,11 +265,12 @@ public final class PowerLines {
     /** Whether ropes can hang between the two: nowhere too steep, over no town, highway or line that is there before them, and well over the ground and all that is built. */
     private boolean open(Mast from, Mast to) {
         int cells = cells(from, to);
+        if (cells >= LONGEST) return false;
         int[] rope = Rope.curve(cells, to.head() - from.head(), sag(from, to));
         Direction way = from.way();
         BlockPos first = from.foot.atY(0).relative(way), last = to.foot.atY(0).relative(way, -1);
         BoundingBox box = BoundingBox.fromCorners(first.relative(way.getClockWise(), -4), last.relative(way.getClockWise(), 4));
-        if (rope == null || TownQuery.get().touches(source.generator(), box) || TownQuery.get().touchesRoad(source.generator(), box) || crossed(from, to, box)) return false;
+        if (rope == null || !bare(box, from.slot.along)) return false;
         Ground ground = Ground.of(source);
         // The lowest of them hang from the ends of the lower arms.
         for (int i = 1; i <= cells; i += 4) for (int side = -4; side <= 4; side += 4) {
@@ -264,6 +280,29 @@ public final class PowerLines {
         for (Sited.Building b : plan.sited().near(box, UNDER)) if (lowest(from, rope, b.box()) < b.box().maxY() + 1 + UNDER) return false;
         for (Plan.Placed p : plan.near(box, UNDER)) if (lowest(from, rope, p.box()) < top(p) + UNDER) return false;
         return true;
+    }
+
+    /** How a rope lies whose other end came down with a broken mast on that side: from a clamp to the ground some way on, its heights as {@link Rope} has them; null where there is no room for it. */
+    int[] dropped(Mast from, BlockPos clamp, Direction side) {
+        Ground ground = Ground.of(source);
+        BlockPos first = clamp.relative(side);
+        for (int cells = NEAR; cells <= FAR; cells += 2) {
+            BlockPos end = first.relative(side, cells - 1);
+            int high = clamp.getY() - ground.surface(end.getX(), end.getZ()) - 1;
+            // It is flat where it meets the ground: half of one that hangs between two ends.
+            int[] rope = high <= 0 ? null : Rope.curve(2 * cells, 0, high);
+            if (rope == null) continue;
+            int on = 1;
+            for (BlockPos at = first; on <= cells && clamp.getY() * Rope.EIGHTHS + rope[on] >= (ground.surface(at.getX(), at.getZ()) + 1) * Rope.EIGHTHS; at = at.relative(side)) on++;
+            BoundingBox box = BoundingBox.fromCorners(first, end);
+            return on <= NEAR / 2 || !bare(box, from.slot.along) || !plan.sited().near(box, UNDER).isEmpty() || !plan.near(box, UNDER).isEmpty() ? null : Arrays.copyOf(rope, on);
+        }
+        return null;
+    }
+
+    /** Whether there is no town, no highway and no other row where ropes along that axis would be. */
+    private boolean bare(BoundingBox box, Direction.Axis along) {
+        return !TownQuery.get().touches(source.generator(), box) && !TownQuery.get().touchesRoad(source.generator(), box) && (along == Direction.Axis.X || !crossed(box));
     }
 
     /** How low the lowest rope hangs over {@code box}, some blocks round it too. */
@@ -291,13 +330,12 @@ public final class PowerLines {
         return top;
     }
 
-    /** Whether a row along x has a mast on either side where that one, along z, would go through its ropes. */
-    private boolean crossed(Mast from, Mast to, BoundingBox box) {
-        if (from.slot.along == Direction.Axis.X) return false;
+    /** Whether a row along x has a mast on either side of {@code box}, in which one along z has its ropes: these would go through each other. */
+    private boolean crossed(BoundingBox box) {
         for (int row = Math.floorDiv(box.minZ(), ROWS); row <= Math.floorDiv(box.maxZ(), ROWS); row++) {
             int line = line(Direction.Axis.X, row);
-            Slot slot = new Slot(Direction.Axis.X, row, Math.floorDiv(from.foot.getX() - 8, APART));
-            if (line >= from.foot.getZ() - 4 && line <= to.foot.getZ() + 4 && mast(slot).or(() -> mast(slot.on(1))).isPresent()) return true;
+            Slot slot = new Slot(Direction.Axis.X, row, Math.floorDiv(box.minX() + 4 - 8, APART));
+            if (line >= box.minZ() - 5 && line <= box.maxZ() + 5 && mast(slot).or(() -> mast(slot.on(1))).isPresent()) return true;
         }
         return false;
     }

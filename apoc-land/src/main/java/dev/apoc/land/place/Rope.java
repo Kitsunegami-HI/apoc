@@ -33,6 +33,8 @@ public final class Rope extends StructurePiece {
     static final int EIGHTHS = 8, HANGS = 9;
     /** How many blocks one piece is long: a tree keeps off the whole box of each. */
     private static final int LENGTH = 16;
+    /** How a torn one leaves its clamp, stiff at first, for none to three blocks: then it is at the floor of a cell, and hangs. */
+    private static final int[][] TORN = {{0}, {0, -8}, {0, -2, -8}, {0, -3, -8, -16}};
 
     /**
      * One block of it.
@@ -80,17 +82,19 @@ public final class Rope extends StructurePiece {
     /** One that hangs between two ends {@code cells} apart, the far one {@code rise} blocks higher; none if it would be steeper than a block shows. */
     static List<Rope> hung(BlockPos from, Direction way, int cells, int rise, double sag) {
         int[] all = curve(cells, rise, sag);
+        return all == null ? List.of() : along(from, way, all);
+    }
+
+    /** One of those heights, in pieces. */
+    static List<Rope> along(BlockPos from, Direction way, int[] heights) {
         List<Rope> ropes = new ArrayList<>();
-        for (int i = 0; all != null && i < cells; i += LENGTH) ropes.add(new Rope(from.relative(way, i), way, Arrays.copyOfRange(all, i, Math.min(i + LENGTH, cells) + 1), 0));
+        for (int i = 0; i < heights.length - 1; i += LENGTH) ropes.add(new Rope(from.relative(way, i), way, Arrays.copyOfRange(heights, i, Math.min(i + LENGTH + 1, heights.length)), 0));
         return ropes;
     }
 
-    /** One that is torn: it goes on for {@code out} blocks, to the floor of the cell below, and hangs from there, {@code down} eighths long. */
+    /** One that is torn: it goes on for {@code out} blocks and hangs from there, {@code down} eighths long. */
     static Rope torn(BlockPos from, Direction way, int out, int down) {
-        int[] heights = new int[out + 1];
-        // Stiff at the clamp, then it gives.
-        for (int i = 1; i <= out; i++) heights[i] = -(EIGHTHS * i * i + out * out / 2) / (out * out);
-        return new Rope(from, way, heights, down);
+        return new Rope(from, way, TORN[out], down);
     }
 
     /**
@@ -115,6 +119,10 @@ public final class Rope extends StructurePiece {
         return all;
     }
 
+    List<Length> lengths() {
+        return lengths(from, way, heights, down);
+    }
+
     /** What it is of, block by block. */
     static List<Length> lengths(BlockPos from, Direction way, int[] heights, int down) {
         List<Length> all = new ArrayList<>();
@@ -136,7 +144,7 @@ public final class Rope extends StructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunk, ChunkPos at, BlockPos pivot) {
         Block cable = BuiltInRegistries.BLOCK.getOptional(CABLE).orElse(null);
         if (cable == null) return;
-        for (Length l : lengths(from, way, heights, down)) {
+        for (Length l : lengths()) {
             if (!chunk.isInside(l.at)) continue;
             if (level.isEmptyBlock(l.at)) level.setBlock(l.at, with(with(cable.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, l.facing), "height", l.height), "rise", l.rise), Block.UPDATE_CLIENTS);
             // What hangs down ends on whatever is there.

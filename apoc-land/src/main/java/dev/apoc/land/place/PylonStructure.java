@@ -26,8 +26,9 @@ public final class PylonStructure extends Structure {
     private static final int BY_COMMAND = 4;
     /** How far round a mast the land is made to meet it, and round one that fell: no further than the chunks that it is in. */
     private static final int BANK = 4, BANK_FALLEN = 3;
-    /** How long a torn rope hangs, in blocks, and how much more it may. */
+    /** How long a torn rope hangs, in blocks, and how much more it may; how many are gone altogether, and how many of those to a broken mast have come down to the ground whole. */
     private static final int HANGS = 4, MORE = 5;
+    private static final float GONE = 0.2f, DROPPED = 0.4f;
 
     /** Where a rope is held: so far to the right of the middle, so high over the foot of the head. */
     record Arm(int aside, int up) {}
@@ -72,9 +73,11 @@ public final class PylonStructure extends Structure {
             for (Direction side : new Direction[] {way, facing}) {
                 if (side == way ? next.isPresent() : held) continue;
                 long dice = Patches.dice(seed ^ at.asLong(), i, 107, side.get2DDataValue());
+                boolean broken = lines.mast(mast.slot().on(side == way ? 1 : -1)).filter(m -> m.state() != PowerLines.State.WHOLE).isPresent();
+                int[] dropped = broken && Patches.roll(dice, 2) < DROPPED ? lines.dropped(mast, at, side) : null;
+                if (dropped != null) Rope.along(at.relative(side), side, dropped).forEach(pieces::addPiece);
                 // From the peak it has to come down clear of the head.
-                int out = arm.aside == 0 ? 2 : (int) (Patches.roll(dice, 0) * 3);
-                pieces.addPiece(Rope.torn(at.relative(side), side, out, Rope.EIGHTHS * HANGS + (int) (Patches.roll(dice, 1) * Rope.EIGHTHS * MORE)));
+                else if (Patches.roll(dice, 3) >= GONE) pieces.addPiece(Rope.torn(at.relative(side), side, arm.aside == 0 ? 3 : (int) (Patches.roll(dice, 0) * 4), Rope.EIGHTHS * HANGS + (int) (Patches.roll(dice, 1) * Rope.EIGHTHS * MORE)));
             }
         }
     }
