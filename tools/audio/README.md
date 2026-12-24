@@ -41,6 +41,14 @@ uv run --project tools/audio apoc-audio safehouse
 
 `safehouse.py`，做法同上：闸门升起和落下（`gate_open`、`gate_close`）、电网电人（`shock_1` 到 `shock_3`）、驱赶机的脉冲（`repel`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/safehouse/`。
 
+## 铁道口的声音
+
+```
+uv run --project tools/audio apoc-audio crossing
+```
+
+`crossing.py`，做法同上：警铃（`bell`，13 下正好 6 秒，首尾接得上，循环放）、单独的一下（`stroke`，最后三下用）、列车来以前的铁轨（`rails`，30 秒，越来越响，最响的时候断掉）、一阵风（`gust`）、继电器（`relay`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/crossing/`。警铃照查到的数做：700 和 750 赫兹，每分钟 130 下。什么时候放哪个、多快，写在 `crossing/Ringing` 和 `client/crossing/CrossingSounds`。
+
 ## 盖革计数器的声音
 
 ```

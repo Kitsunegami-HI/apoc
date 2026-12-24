@@ -66,8 +66,8 @@ public final class TrackPiece extends StructurePiece {
         for (int x = Math.max(chunk.minX(), boundingBox.minX()); x <= Math.min(chunk.maxX(), boundingBox.maxX()); x++) for (int z = Math.max(chunk.minZ(), boundingBox.minZ()); z <= Math.min(chunk.maxZ(), boundingBox.maxZ()); z++) {
             if (contour.rims().holds(x, z) || its.piece(x, z) != piece) continue;
             int top = GroundFeature.top(level, x, z), to = contour.top(x, z, top);
-            // Water beside it stays; it lies in none itself. What stands at the bottom of a ravine that was cut here since is filled up with the rest of that.
-            if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z)) continue;
+            // Water beside it stays; it lies in none itself. A ravine that was cut here since is filled up under it, be it full of water, as low land by a river has them.
+            if (!contour.near(x, z, 0) && level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) > level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z)) continue;
             Shaping.meet(level, looks, contour, at, x, z, top, to);
             BlockState stair = contour.stair(x, z), on = stair != null ? stair : contour.on(x, z);
             if (on != null) level.setBlock(at.set(x, to, z), on, Block.UPDATE_CLIENTS);

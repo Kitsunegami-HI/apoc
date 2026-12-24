@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
+import dev.apoc.facility.crossing.Crossings;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.land.LandBlocks;
@@ -57,6 +58,7 @@ public final class ApocFacility {
         WildBlocks.WILD.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
+        Crossings.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);
         FacilityProcessors.register(modBus);

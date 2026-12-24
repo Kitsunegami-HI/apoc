@@ -9,6 +9,10 @@
       "value": 0.8,
       "theme": "apoc_raid:civil"
     },
+    "apoc_land:lost_crossing": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
     "apoc_land:mountain_shrine": {
       "value": 1,
       "theme": "apoc_raid:civil"

@@ -5,6 +5,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:lost_crossing",
+      "required": false
+    },
+    {
       "id": "apoc_land:mountain_shrine",
       "required": false
     }
