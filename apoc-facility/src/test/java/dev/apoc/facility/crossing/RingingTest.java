@@ -123,7 +123,7 @@ class RingingTest {
                 }
             }
         }
-        for (String look : read("blockstates/level_crossing_signal.json").getAsJsonObject("variants").keySet()) assertFalse(look.contains(CrossingSignalBlock.RINGING.getName()), look);
+        for (String look : read("blockstates/level_crossing_signal.json").getAsJsonObject("variants").keySet()) assertFalse(look.contains(CrossingSignalBlock.SHINE.getName()), look);
         assertNotEquals(0, sounds.size());
     }
 

@@ -50,7 +50,7 @@ public final class LampLights {
             // One of its two lamps is lit all the while it rings: the light on the ground stays, they blink over it (CrossingLamps).
             LocalLights.register(TownBlocks.LEVEL_CROSSING_SIGNAL.get(), state -> {
                 int reach = state.getLightEmission();
-                return reach == 0 ? null : new LocalLight(0xFF2C1A, 0.78f, reach, Flicker.STEADY, 0.3f);
+                return reach == 0 ? null : new LocalLight(0xFF2C1A, reach < 10 ? 0.6f : 0.78f, reach, Flicker.STEADY, 0.3f);
             });
             LocalLights.register(MilitaryBlocks.RAIL_MOTOR.get(), state -> {
                 int reach = state.getLightEmission();

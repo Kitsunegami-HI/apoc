@@ -54,9 +54,10 @@ public class CrossingSignalBlockEntity extends BlockEntity {
         long now = level.getGameTime();
         if (ringing != null) {
             if (now >= ringing.start() + ringing.length() || now < ringing.start()) silence();
+            else if ((now - ringing.start()) % 20 == 0) shine(level, CrossingSignalBlock.shine(level, worldPosition));    // it may grow dark meanwhile
             return;
         }
-        if (getBlockState().getValue(CrossingSignalBlock.RINGING)) silence();
+        if (getBlockState().getValue(CrossingSignalBlock.SHINE) > 0) silence();
         if (Math.floorMod(now + worldPosition.asLong(), LOOK) != 0) return;
         look(level, now);
     }
@@ -98,11 +99,14 @@ public class CrossingSignalBlockEntity extends BlockEntity {
 
     private void changed(boolean rings) {
         if (!(level instanceof ServerLevel server)) return;
-        BlockState state = getBlockState();
-        // Its light is all there is to see of the block: no neighbour need hear of it.
-        if (state.getValue(CrossingSignalBlock.RINGING) != rings) server.setBlock(worldPosition, state.setValue(CrossingSignalBlock.RINGING, rings), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        shine(server, rings ? CrossingSignalBlock.shine(server, worldPosition) : 0);
         setChanged();
         server.getChunkSource().blockChanged(worldPosition);
+    }
+
+    private void shine(ServerLevel level, int much) {
+        // Its light is all there is to see of the block: no neighbour need hear of it.
+        if (getBlockState().getValue(CrossingSignalBlock.SHINE) != much) level.setBlock(worldPosition, getBlockState().setValue(CrossingSignalBlock.SHINE, much), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     @Override

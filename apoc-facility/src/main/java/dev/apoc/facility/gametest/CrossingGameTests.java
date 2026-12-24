@@ -8,6 +8,7 @@ import dev.apoc.facility.crossing.Crossings;
 import dev.apoc.facility.crossing.Ringing;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.lib.event.NoiseEvent;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -56,15 +57,13 @@ public final class CrossingGameTests {
         return h.getLevel().getBlockEntity(h.absolutePos(at.above())) instanceof CrossingSignalBlockEntity signal ? signal : null;
     }
 
-    private static boolean lit(GameTestHelper h, BlockPos at) {
-        BlockState lamps = h.getBlockState(at.above());
-        h.assertTrue(lamps.getValue(CrossingSignalBlock.RINGING) == lamps.getLightEmission() > 0, "it shines while it rings, and only then");
-        return lamps.getValue(CrossingSignalBlock.RINGING);
+    private static int light(GameTestHelper h, BlockPos at) {
+        return h.getBlockState(at.above()).getLightEmission();
     }
 
     private static boolean rings(GameTestHelper h, BlockPos at) {
         CrossingSignalBlockEntity signal = entity(h, at);
-        h.assertTrue(signal != null && signal.ringing() != null == lit(h, at), "its lamps are lit while it rings");
+        h.assertTrue(signal != null && (signal.ringing() != null || light(h, at) == 0), "it is dark while it does not ring");
         return signal.ringing() != null;
     }
 
@@ -86,6 +85,7 @@ public final class CrossingGameTests {
         double chance = FacilityConfig.CROSSING_CHANCE.get();
         FacilityConfig.CROSSING_CHANCE.set(1.0);
         level.setDayTime(NIGHT);
+        level.updateSkyBrightness();
         crossing(h);
         ServerPlayer[] player = {null};
         long[] at = {0, 0, 0};         // when they came, when it rang, when it stopped
@@ -107,6 +107,7 @@ public final class CrossingGameTests {
                 at[0] = now;
                 return;
             }
+            if (one && light(h, ONE) == 0) no.accept("it throws no light at night");
             if (at[1] == 0) {
                 if (now - at[0] > 330) no.accept("it does not ring for whoever stays");
                 // One in three rings only once they go.
@@ -160,7 +161,7 @@ public final class CrossingGameTests {
     }
 
     /** By command the nearest rings, whether it rests or not, and only that; what stands further than sixteen blocks off is another crossing. */
-    @GameTest(template = YARD, batch = "crossing_command")
+    @GameTest(template = YARD, batch = "crossing_command", timeoutTicks = 200)
     public static void theNearestRingsByCommand(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         crossing(h);
@@ -187,6 +188,25 @@ public final class CrossingGameTests {
         });
         h.runAfterDelay(9, () -> {
             h.assertFalse(rings(h, ONE), "it rings long after it should have stopped");
+        });
+        // By day its lamps blink and light nothing round them, as one would not see it; as it grows dark more and more.
+        long day = level.getDayTime();
+        long[] hours = {6000, 13000, NIGHT};
+        int[] lit = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int n = i;
+            h.runAfterDelay(10 + 40 * n, () -> {
+                level.setDayTime(hours[n]);
+                if (n == 0) Crossings.ring(level, List.of(entity(h, ONE)), Ringing.of(level.getGameTime(), Ringing.Kind.BELL, level.random));
+            });
+            h.runAfterDelay(45 + 40 * n, () -> {
+                h.assertTrue(rings(h, ONE), "it rings");
+                lit[n] = light(h, ONE);
+            });
+        }
+        h.runAfterDelay(130, () -> {
+            level.setDayTime(day);
+            h.assertTrue(lit[0] == 0 && lit[1] > 0 && lit[2] > lit[1], "by day, at dusk and at night it lights " + Arrays.toString(lit));
             h.succeed();
         });
     }

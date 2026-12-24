@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -13,21 +14,28 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
  * A level crossing's signal: dead, but that it rings now and then ({@link Crossings}). The cell with its lamps has all there
- * is to it, and shines while it rings; the lamps themselves the client draws over the dark ones, so its models know of none.
+ * is to it, and shines while it rings, but by daylight; the lamps themselves the client draws over the dark ones, so its models know of none.
  */
 public class CrossingSignalBlock extends BigBlock implements EntityBlock {
-    public static final BooleanProperty RINGING = BooleanProperty.create("ringing");
+    /** What its lamps light round it: nothing, dead or by day; a little at dusk; most at night. */
+    public static final IntegerProperty SHINE = IntegerProperty.create("shine", 0, 2);
     /** The cell with the lamps: the one on the post, one up. */
     public static final int LAMPS = 3;
-    private static final int LIGHT = 11;
+    private static final int[] LIGHT = {0, 7, 11};
 
     public CrossingSignalBlock(String id, int width, int height, int depth, Properties properties) {
-        super(id, width, height, depth, properties.lightLevel(state -> state.getValue(RINGING) && isLamps(state) ? LIGHT : 0));
-        registerDefaultState(defaultBlockState().setValue(RINGING, false));
+        super(id, width, height, depth, properties.lightLevel(state -> isLamps(state) ? LIGHT[state.getValue(SHINE)] : 0));
+        registerDefaultState(defaultBlockState().setValue(SHINE, 0));
+    }
+
+    /** How much one that rings at {@code pos} is to shine: what throws red light on the road at night throws none that one would see by day. */
+    static int shine(Level level, BlockPos pos) {
+        int day = level.getBrightness(LightLayer.SKY, pos) - level.getSkyDarken();
+        return day >= 13 ? 0 : day >= 8 ? 1 : 2;
     }
 
     public static boolean isLamps(BlockState state) {
@@ -58,6 +66,6 @@ public class CrossingSignalBlock extends BigBlock implements EntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(RINGING);
+        builder.add(SHINE);
     }
 }
