@@ -116,7 +116,7 @@ class SecondaryMotionTest {
     void wetMotionIsDampedAndGearLocksTheRightParts() throws Exception {
         Fixture f = open("kosaka_akane_beach");
         SecondaryMotion m = new SecondaryMotion();
-        GeoBone ear = f.rig.bone("Right_ear"), chest = f.rig.bone("FieldTop");
+        GeoBone ear = f.rig.bone("Right_ear"), chest = f.rig.bone("ChestFront");
         double[] rest = pose(f, m, 0, 0, false);
         double[] top = RigFrames.local(chest);
         pose(f, m, .05, .1, false);
@@ -133,6 +133,67 @@ class SecondaryMotionTest {
         assertEquals(0, turn(rest, ear), 1e-6);
         assertEquals(0, turn(top, chest), 1e-6);
         assertArrayEquals(rest, pose(f, m, .20, .2, false), 1e-6);
+    }
+
+    @Test
+    void differentStrandsLagSeparatelyAndTheFrontRespondsToRollWithoutTiltingTheWaist() throws Exception {
+        Fixture f = open("kotoba_beach");
+        SecondaryMotion m = new SecondaryMotion();
+        pose(f, m, 0, 0, false);
+        GeoBone trunk = f.rig.bone("UpperBody"), top = f.rig.bone("FieldTop"), front = f.rig.bone("ChestFront");
+        double[] fixed = RigFrames.local(top);
+        trunk.setRotZ(.17f);
+        m.apply(f.profile, .05, 0, 64, 0, 180, 1, false, false, false);
+        assertTrue(Math.abs(front.getRotZ()) > .002);
+        assertEquals(0, turn(fixed, top), 1e-6);
+        for (int i = 2; i <= 5; i++) pose(f, m, i * .05, .25, false);
+        assertTrue(turn(RigFrames.local(f.rig.bone("Fall3End")), f.rig.bone("Fall0End")) > .001);
+    }
+
+    @Test
+    void sustainedRunSweepsHairBackUntilSheStops() throws Exception {
+        Fixture f = open("kotoba_beach");
+        SecondaryMotion m = new SecondaryMotion();
+        GeoBone strand = f.rig.bone("Fall3");
+        double[] rest = RigFrames.local(strand);
+        for (int i = 0; i <= 120; i++) {
+            f.rig.toRest();
+            m.apply(f.profile, i / 60., 0, 64, -i / 12., 180, 1, false, false, false);
+        }
+        assertTrue(strand.getRotX() < -.06);
+        for (int i = 121; i <= 270; i++) {
+            f.rig.toRest();
+            m.apply(f.profile, i / 60., 0, 64, -10, 180, 1, false, false, false);
+        }
+        assertEquals(0, turn(rest, strand), 1e-4);
+    }
+
+    @Test
+    void animatedLegPushesClothOutEvenWithoutSpringInertia() throws Exception {
+        Fixture f = open("kotoba_beach");
+        JsonObject file = GsonHelper.parse("""
+                {"version":2,"bones":[{"bone":"RightBreeze","kind":"cloth","tip":[0,-4,-2.85],
+                "hz":3,"damping":0.7,"inertia":0,"limit":25,"contacts":[
+                {"body":"RightLeg","from":[0,0,0],"to":[0,-8,0],"radius":2.52}]}]}
+                """);
+        MotionProfile profile = MotionProfile.read(f.rig, file);
+        SecondaryMotion m = new SecondaryMotion();
+        GeoBone hem = f.rig.bone("RightBreeze");
+        double[] raw = RigFrames.local(hem);
+        m.apply(profile, 0, 0, 64, 0, 180, 1, false, false, false);
+        assertEquals(0, turn(raw, hem), 1e-6);
+        f.rig.toRest();
+        GeoBone leg = f.rig.bone("RightLeg");
+        leg.setRotX(.46f);
+        m.apply(profile, .05, 0, 64, 0, 180, 1, false, false, false);
+        assertTrue(hem.getRotX() > .02 && hem.getRotX() <= Math.toRadians(25));
+        assertEquals(.46f, leg.getRotX());
+        var contact = file.getAsJsonArray("bones").get(0).getAsJsonObject().getAsJsonArray("contacts").get(0).getAsJsonObject();
+        contact.addProperty("radius", -1);
+        assertThrows(IllegalArgumentException.class, () -> MotionProfile.read(f.rig, file));
+        contact.addProperty("radius", 2);
+        contact.addProperty("body", "missing");
+        assertThrows(IllegalArgumentException.class, () -> MotionProfile.read(f.rig, file));
     }
 
     @Test
