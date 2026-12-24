@@ -629,7 +629,7 @@ def _stencilled(n: int, words: str = '公民館'):
     glyphs = [np.asarray(glyph(c).resize((64, 64), Image.LANCZOS), float) / 255 for c in words]
 
     def on(p, at):
-        wide, high = 2.12, 2.75
+        wide, high = 1.95, 2.7
         m = np.zeros(np.broadcast_shapes(at[0].shape, at[1].shape))
         for i, g in enumerate(glyphs):
             u, v = (at[0] - 8 - (i - 1) * wide * 1.03) / wide + .5, (12.25 + high / 2 - at[1]) / high
