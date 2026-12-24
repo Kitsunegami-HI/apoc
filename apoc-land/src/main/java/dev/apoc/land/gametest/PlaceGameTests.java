@@ -21,19 +21,24 @@ import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Sites;
 import dev.apoc.land.place.Source;
 import dev.apoc.lib.region.RegionPos;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -214,7 +219,8 @@ public final class PlaceGameTests {
             if (Math.max(box.getXSpan(), box.getZSpan()) > Place.LONGEST) wrong.add(p.id() + " is too long: " + box);
             if (away(box, new BlockPos(Math.floorDiv(middle.getX(), region) * region + region / 2, 0, Math.floorDiv(middle.getZ(), region) * region + region / 2)) < 48) wrong.add(p.id() + " stands in the ark's camp: " + box);
             if (away(box, spawn) < 64) wrong.add(p.id() + " stands at the spawn: " + box);
-            for (Sited.Building b : plan.sited().near(box, 64)) if (away(box, b.box()) < (p.place().quiet() ? 40 : b.bank() + 8)) wrong.add(p.id() + " at " + box + " stands " + away(box, b.box()) + " from " + b.id());
+            // Its heralds too keep off the land that a building shapes.
+            for (Sited.Building b : plan.sited().near(box, 64)) if (p.place().quiet() && away(box, b.box()) < 40 || p.taken().stream().anyMatch(t -> away(t, b.box()) < b.bank() + 8)) wrong.add(p.id() + " at " + p.taken() + " stands " + away(box, b.box()) + " from " + b.id() + " at " + b.box());
             boolean inOpen = p.place().size() == Place.Size.SMALL && TestLand.biome(level, middle.getX(), middle.getZ()).is(far);
             if (inOpen) open++;
             for (Plan.Placed q : every.subList(0, i)) {
@@ -319,6 +325,61 @@ public final class PlaceGameTests {
         h.succeed();
     }
 
+    /**
+     * What is known of the heights goes from thread to thread, as the making of chunks does: kept for the next is only as much as
+     * was asked for at once, and little of it.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void littleIsKeptOfTheHeights(GameTestHelper h) throws Exception {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        Source source = Source.of(level);
+        CyclicBarrier all = new CyclicBarrier(8);
+        long[] room = new long[2];
+        try (ExecutorService threads = Executors.newFixedThreadPool(8)) {
+            for (boolean once : new boolean[] {false, true}) {
+                List<Future<?>> asked = new ArrayList<>();
+                for (int i = 0; i < 8; i++) {
+                    int from = 4096 * i;
+                    asked.add(threads.submit(() -> {
+                        try (Ground ground = Ground.of(source)) {
+                            for (int k = 0; k < 2500; k++) ground.surface(from + k % 50 * 8, k / 50 * 8);
+                            if (once) all.await();
+                        }
+                        return null;
+                    }));
+                    if (!once) asked.getLast().get();
+                }
+                for (Future<?> f : asked) f.get();
+                int many = source.idle().size();
+                h.assertTrue(once ? many <= 8 : many == 1, many + " are kept once 8 threads have asked, " + (once ? "all at once" : "one after another"));
+                room[once ? 1 : 0] = room(source);
+            }
+        }
+        LOG.info("of the heights of 8 times 2500 columns there is room for {} numbers left, asked all at once for {}", room[0], room[1]);
+        h.assertTrue(room[1] < 8 * 8192, "there is still room for " + room[1] + " numbers");
+        h.succeed();
+    }
+
+    /** How many numbers there is room for in all that is kept: the maps in it have more than they hold. */
+    private static long room(Source source) throws ReflectiveOperationException {
+        long room = 0;
+        for (Object heights : source.idle()) for (Field field : heights.getClass().getDeclaredFields()) {
+            Object its = of(heights, field);
+            if (its instanceof Long2IntOpenHashMap) room += room(its);
+            else if (its instanceof HashMap<?, ?> mine) for (Object f : mine.values()) for (Field known : f.getClass().getSuperclass().getDeclaredFields()) if (known.getName().equals("known")) room += room(of(f, known));
+        }
+        return room;
+    }
+
+    private static long room(Object map) throws ReflectiveOperationException {
+        return ((long[]) of(map, map.getClass().getDeclaredField("key"))).length;
+    }
+
+    private static Object of(Object its, Field field) throws ReflectiveOperationException {
+        field.setAccessible(true);
+        return field.get(its);
+    }
+
     /** The nearest of a kind to the middle of the level. */
     private static Plan.Placed nearest(ServerLevel level, ResourceLocation id) {
         return Plan.of(level).nearest(id, BlockPos.ZERO, 12000).orElseThrow(() -> new IllegalStateException("no " + id + " stands anywhere"));
@@ -335,14 +396,22 @@ public final class PlaceGameTests {
         return ChunkPos.rangeClosed(new ChunkPos(round.minX() >> 4, round.minZ() >> 4), new ChunkPos(round.maxX() >> 4, round.maxZ() >> 4)).toList();
     }
 
-    /** One of each of the tests' places, made as the world is, and one walks into it from the land before it. */
-    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    /** Some of each of the tests' places, most of those on slopes and on the edge of a cliff, made as the world is; and into the nearest one walks from the land before it. */
+    @GameTest(template = EMPTY, timeoutTicks = 12000)
     public static void aPlaceIsBuiltIntoTheLand(GameTestHelper h) {
         ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
         List<String> wrong = new ArrayList<>();
-        for (ResourceLocation id : List.of(TestPlaces.YARD, TestPlaces.SLOPE, TestPlaces.OWN, TestPlaces.WALLED, TestPlaces.HUT, TestPlaces.LEDGE)) {
-            Plan.Placed placed = nearest(level, id);
+        List<Plan.Placed> all = new ArrayList<>(), first = new ArrayList<>();
+        Map.of(TestPlaces.YARD, 1, TestPlaces.SLOPE, 7, TestPlaces.OWN, 3, TestPlaces.WALLED, 3, TestPlaces.HUT, 4, TestPlaces.LEDGE, 8).forEach((id, n) -> {
+            first.add(nearest(level, id));
+            List<Plan.Placed> its = Plan.of(level).near(new BoundingBox(BlockPos.ZERO), 6000).stream().filter(p -> p.id().equals(id)).sorted(Comparator.comparingDouble(p -> p.box().getCenter().distSqr(BlockPos.ZERO))).limit(n).toList();
+            h.assertValueEqual(its.size(), n, "how many of " + id + " there are");
+            all.addAll(its);
+        });
+        TestLand.inTurn(h, all.iterator(), placed -> {
+            ResourceLocation id = placed.id();
             built(level, placed, wrong);
+            if (first.stream().noneMatch(p -> p.box().equals(placed.box()))) return;
             // The middle of each part, and of the slope its back too.
             List<BlockPos> to = new ArrayList<>();
             for (int i = 0; i < placed.site().seats().length; i++) {
@@ -352,9 +421,10 @@ public final class PlaceGameTests {
             }
             Set<BlockPos> walked = Walk.from(level, before(level, placed), placed.box().inflatedBy(16));
             for (BlockPos at : to) if (walked.stream().noneMatch(w -> w.getX() == at.getX() && w.getZ() == at.getZ())) wrong.add("nobody gets to " + at.toShortString() + " in " + id);
-        }
-        h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
-        h.succeed();
+        }, () -> {
+            h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+            h.succeed();
+        });
     }
 
     /** Every place the game has, made as the world is; and one gets on foot, two blocks high as the infected are, to all there is to search in it and to wherever somebody waits. */
@@ -381,6 +451,12 @@ public final class PlaceGameTests {
         CommandDispatcher<CommandSourceStack> commands = level.getServer().getCommands().getDispatcher();
         int all = commands.execute("apoc_land places", from), small = commands.execute("apoc_land places small", from), large = commands.execute("apoc_land places large", from), middle = commands.execute("apoc_land places middle", from);
         h.assertTrue(small > 0 && middle > 0 && all == small + large + middle, all + " places, " + small + " small, " + middle + " middle, " + large + " large");
+        // Cells that do not try a kind are passed over: the nearest of all it is still.
+        Plan plan = Plan.of(level);
+        for (ResourceLocation id : TestPlaces.all(level).keySet()) {
+            double[] far = Stream.concat(plan.nearest(id, BlockPos.ZERO, 3000).stream(), plan.near(new BoundingBox(BlockPos.ZERO), 3000).stream().filter(p -> p.id().equals(id))).mapToDouble(p -> p.box().getCenter().atY(0).distSqr(BlockPos.ZERO)).toArray();
+            h.assertTrue(far.length > 1 && far[0] == Arrays.stream(far).min().orElseThrow(), "the nearest " + id + " is " + Math.sqrt(far[0]) + " off, there are " + Arrays.toString(far));
+        }
         for (String wrong : List.of("apoc_land goto apoc_land:nowhere", "apoc_land places huge")) try {
             commands.execute(wrong, from);
             h.fail("nobody minds /" + wrong);
@@ -453,7 +529,7 @@ public final class PlaceGameTests {
      */
     private static void built(ServerLevel level, Plan.Placed placed, List<String> wrong) {
         ResourceLocation id = placed.id();
-        int bank = placed.site().bank(), shaped = 0, filled = 0;
+        int bank = placed.site().bank(), shaped = 0, filled = 0, cliff = 0, untouched = 0;
         chunks(placed.box().inflatedBy(bank + 1)).forEach(c -> level.getChunk(c.x, c.z));
         StructureStart start = level.getChunk(placed.start().x, placed.start().z).getStartForStructure(level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id));
         if (start == null || !start.isValid()) {
@@ -489,10 +565,19 @@ public final class PlaceGameTests {
             int top = top(level, x, z);
             BlockState on = level.getBlockState(new BlockPos(x, top, z));
             if (!level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty() || !on.is(CoverFeature.GROUND) && !on.is(GroundFeature.EARTH)) continue;
-            if (top < range[0] || top > range[1]) wrong.add("beside " + id + " the land is at " + top + " for " + range[0] + " to " + range[1] + " at " + x + ", " + z + ", was at " + was.floor(x, z));
-            if (top != was.floor(x, z)) shaped++;
+            int land = was.floor(x, z);
+            // No earth is heaped up from the foot of a cliff.
+            if (top > Math.max(land, rims.shaped(x, z, bank, land))) wrong.add("beside " + id + " the land is at " + top + " for " + range[0] + " to " + range[1] + " at " + x + ", " + z + ", was at " + land);
+            // Where it is too steep to be met it has come nearer at least.
+            if (top < range[0] || top > range[1]) {
+                cliff++;
+                if (top == land) untouched++;
+            }
+            if (top != land) shaped++;
         }
-        LOG.info("{} at {}, turned {}: bank {}, {} columns filled under it, {} shaped round it, {} heralds", id, placed.box().getCenter().atY(placed.site().y()).toShortString(), placed.site().frame().turn(), bank, filled, shaped, placed.heralds().size());
+        // Out of a ravine a column may have come up to where it was before that was cut.
+        if (untouched > 3) wrong.add("beside " + id + " " + untouched + " columns do not meet it, and nobody touched them");
+        LOG.info("{} at {}, turned {}: bank {}, {} columns filled under it, {} shaped round it, {} of a cliff, {} heralds", id, placed.box().getCenter().atY(placed.site().y()).toShortString(), placed.site().frame().turn(), bank, filled, shaped, cliff, placed.heralds().size());
     }
 
     /** Made from one end and from the other, a place and the land shaped round it are the same; but for leaves and what grows, as anywhere. */

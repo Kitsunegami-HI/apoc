@@ -16,6 +16,7 @@ import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Source;
 import dev.apoc.lib.region.RegionPos;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,9 +119,10 @@ public final class LineGameTests {
             String its = m.state() + " at " + m.foot().toShortString();
             for (BoundingBox all : List.of(box, foot)) {
                 if (away(all, new BoundingBox(spawn)) < 60) wrong.add(its + " stands at the spawn");
-                for (Sited.Building b : plan.sited().near(all, 8)) if (away(all, b.box()) < 3) wrong.add(its + " stands " + away(all, b.box()) + " from " + b.id());
+                // Off a building that heaps up earth beyond what the game fits to it by all of that.
+                for (Sited.Building b : plan.sited().near(all, 40)) if (away(all, b.box()) < (b.bank() > 12 ? b.bank() + 4 : 3)) wrong.add(its + " stands " + away(all, b.box()) + " from " + b.id() + ", whose bank is " + b.bank());
                 for (Plan.Placed p : plan.near(all, 64)) {
-                    if (p.taken().stream().anyMatch(t -> away(all, t) < 3)) wrong.add(its + " stands in " + p.id());
+                    if (p.taken().stream().anyMatch(t -> away(all, t) < 3) || away(all, p.box()) < p.site().bank() + 4) wrong.add(its + " stands in " + p.id() + " or its bank");
                     if (p.views().stream().anyMatch(v -> v.meets(foot, 64))) wrong.add(its + " stands in the picture of " + p.id());
                 }
             }
@@ -184,7 +187,14 @@ public final class LineGameTests {
             Plan views = Plan.test(level, seen);
             Predicate<PowerLines.Mast> in = m -> views.near(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60).stream().anyMatch(p -> p.views().stream().anyMatch(v -> v.meets(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60)));
             h.assertTrue(masts.stream().anyMatch(in), "no mast would stand in a picture");
-            for (PowerLines.Mast m : PowerLines.of(level).near(landings, 0)) if (in.test(m)) wrong.add("a mast stands in a picture at " + m.foot().toShortString());
+            Predicate<BoundingBox> through = r -> views.near(r, 60).stream().anyMatch(p -> p.views().stream().anyMatch(v -> v.meets(r, 60)));
+            h.assertTrue(held.stream().anyMatch(m -> through.test(span(m, lines.next(m).get()))), "no ropes would hang through a picture");
+            for (PowerLines.Mast m : PowerLines.of(level).near(landings, 0)) {
+                if (in.test(m)) wrong.add("a mast stands in a picture at " + m.foot().toShortString());
+                if (PowerLines.of(level).next(m).filter(to -> through.test(span(m, to))).isPresent()) wrong.add("ropes from " + m.foot().toShortString() + " hang through a picture");
+                // Nor one that came down; what hangs from the arms alone is of the mast.
+                for (BoundingBox r : boxes(start(level, m), Rope.class)) if (Math.max(r.getXSpan(), r.getZSpan()) > 4 && through.test(r)) wrong.add("a rope from " + m.foot().toShortString() + " lies in a picture");
+            }
         } finally {
             StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
             Plan.test(level, TestPlaces.all(level));
@@ -193,11 +203,16 @@ public final class LineGameTests {
         h.succeed();
     }
 
+    /** The land under the ropes from one to the next. */
+    private static BoundingBox span(PowerLines.Mast from, PowerLines.Mast to) {
+        return BoundingBox.fromCorners(from.foot().relative(from.way(), 4), to.foot().relative(from.way(), -4));
+    }
+
     /** The nearest mast to the middle of the level of which that is true. */
     private static PowerLines.Mast nearest(ServerLevel level, String what, Predicate<PowerLines.Mast> such) {
         PowerLines lines = PowerLines.of(level);
         for (int far = 1024; far <= 8192; far += 1024) {
-            Optional<PowerLines.Mast> its = lines.near(new BoundingBox(0, 0, 0, 0, 0, 0), far).stream().filter(such).min(java.util.Comparator.comparingDouble(m -> m.foot().distSqr(BlockPos.ZERO.atY(m.foot().getY()))));
+            Optional<PowerLines.Mast> its = lines.near(new BoundingBox(0, 0, 0, 0, 0, 0), far).stream().filter(such).min(Comparator.comparingDouble(m -> m.foot().distSqr(BlockPos.ZERO.atY(m.foot().getY()))));
             if (its.isPresent()) return its.get();
         }
         throw new IllegalStateException("there is no " + what + " anywhere");
@@ -214,7 +229,15 @@ public final class LineGameTests {
         return at.getY();
     }
 
-    /** One of each sort, made as the world is: whole, its feet on the ground, the land round it sloped off, and its ropes in one from arm to arm or hanging from it; in a wood no tree in them. */
+    /** Where the land is not what its noise says: ravines and caves under the foot of a mast, and cliffs beside it. */
+    private static final int[][] CUT = {{2088, -1960}, {2024, 1080}, {-456, 1080}, {4632, 3432}, {5784, -2232}, {1208, 504}, {-5144, -2632}, {-168, 3128}};
+
+    /**
+     * One of each sort, and some dozens where the land is not simply land: in swamps, beside malls that heap up earth, over ravines
+     * and on the edge of cliffs. Made as the world is each is whole, its feet on the ground, the land round it sloped off but no
+     * earth heaped up from the foot of a cliff; and the ropes of the first are in one from arm to arm or hang from it, in a wood
+     * with no tree in them.
+     */
     @GameTest(template = EMPTY, timeoutTicks = 12000)
     public static void aRowIsBuiltWhole(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
@@ -228,11 +251,25 @@ public final class LineGameTests {
         all.add(nearest(level, "mast along z", whole.and(m -> m.slot().along() == Direction.Axis.Z && lines.next(m).isPresent())));
         for (PowerLines.State state : List.of(PowerLines.State.HEADLESS, PowerLines.State.FALLEN, PowerLines.State.BASE)) all.add(nearest(level, state.name(), m -> m.state() == state && !m.wet()));
         all.add(nearest(level, "rope that came down", whole.and(m -> !m.wet() && boxes(start(level, m), Rope.class).stream().anyMatch(r -> r.minY() < m.foot().getY() + 2))));
+        List<PowerLines.Mast> far = lines.near(new BoundingBox(0, 0, 0, 0, 0, 0), 6000);
+        Look flats = TestLand.look(level, "cracked_flats");
+        Set<PowerLines.Mast> roped = Set.copyOf(all);
+        List<PowerLines.Mast> swamps = far.stream().filter(m -> flats.biomes().contains(TestLand.biome(level, m.foot().getX(), m.foot().getZ()))).limit(12).toList();
+        ToIntFunction<PowerLines.Mast> mall = m -> Plan.of(level).sited().near(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 40).stream().filter(b -> b.bank() > 12).mapToInt(b -> away(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), b.box())).min().orElse(99);
+        List<PowerLines.Mast> malls = far.stream().filter(m -> mall.applyAsInt(m) < 40).sorted(Comparator.comparingInt(mall)).limit(5).toList();
+        h.assertTrue(swamps.size() == 12 && malls.size() == 5, swamps.size() + " stand in swamps and " + malls.size() + " by malls");
+        all.addAll(swamps);
+        all.addAll(malls);
+        for (int[] at : CUT) all.add(far.stream().min(Comparator.comparingDouble(m -> m.foot().distToCenterSqr(at[0], m.foot().getY(), at[1]))).orElseThrow());
         List<String> wrong = new ArrayList<>();
-        for (PowerLines.Mast m : all) built(level, lines, m, wrong);
+        TestLand.inTurn(h, all.stream().distinct().iterator(), m -> built(level, lines, m, roped.contains(m), wrong), () -> known(h, level, all.getFirst(), wrong));
+    }
+
+    /** What the game and the other mods know of a mast. */
+    private static void known(GameTestHelper h, ServerLevel level, PowerLines.Mast first, List<String> wrong) {
         // By command it comes from some chunks off too, by the world from its own alone.
         Holder<Structure> pylon = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(ApocLand.id("pylon")).orElseThrow();
-        ChunkPos off = new ChunkPos(new ChunkPos(all.getFirst().foot()).x + 1, new ChunkPos(all.getFirst().foot()).z + 1);
+        ChunkPos off = new ChunkPos(new ChunkPos(first.foot()).x + 1, new ChunkPos(first.foot()).z + 1);
         if (!begins(level, off, level) || begins(level, off, LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight()))) wrong.add("beside its chunk a mast begins " + begins(level, off, level) + " by command");
         for (String not : List.of("apoc_raid:renewed", "apoc_ark:unnamed")) if (pylon.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(not)))) wrong.add("masts are in " + not);
         if (!pylon.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse("apoc_ark:unmarked")))) wrong.add("every mast has a mark on the chart");
@@ -245,7 +282,8 @@ public final class LineGameTests {
         return pylon.generate(level.registryAccess(), level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), at, 0, by, b -> true).isValid();
     }
 
-    private static void built(ServerLevel level, PowerLines lines, PowerLines.Mast m, List<String> wrong) {
+    /** @param roped whether its ropes are looked at too: that takes many more chunks */
+    private static void built(ServerLevel level, PowerLines lines, PowerLines.Mast m, boolean roped, List<String> wrong) {
         String its = m.state() + " at " + m.foot().toShortString();
         ChunkPos chunk = new ChunkPos(m.foot());
         StructureStart start = level.getChunk(chunk.x, chunk.z).getStartForStructure(level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ApocLand.id("pylon")));
@@ -253,34 +291,50 @@ public final class LineGameTests {
             wrong.add(its + " does not begin in its chunk");
             return;
         }
-        make(level, start.getBoundingBox().inflatedBy(8));
+        BoundingBox box = boxes(start, MastPart.class).getFirst();
+        make(level, (roped ? start.getBoundingBox() : box).inflatedBy(8));
         StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
         StructureStart read = StructureStart.loadStaticStart(context, start.createTag(context, chunk), level.getSeed());
         if (read == null || !read.createTag(context, chunk).equals(start.createTag(context, chunk)) || !read.getPieces().stream().map(StructurePiece::getBoundingBox).toList().equals(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList())) wrong.add(its + " is not itself when it is read again");
 
-        BoundingBox box = boxes(start, MastPart.class).getFirst();
         Map<String, Long> cells = BlockPos.betweenClosedStream(box).map(p -> BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath()).filter(n -> n.startsWith("pylon_")).collect(Collectors.groupingBy(n -> n, Collectors.counting()));
         Map<String, Integer> of = m.state() == PowerLines.State.FALLEN ? Map.of("pylon_fallen_foot", 1, "pylon_fallen_head", 1)
                 : m.state() == PowerLines.State.BASE ? Map.of("pylon_base", 1) : m.state() == PowerLines.State.HEADLESS ? Map.of("pylon_base", 1, "pylon_body", m.bodies()) : Map.of("pylon_base", 1, "pylon_body", m.bodies(), "pylon_head", 1);
         if (!cells.keySet().equals(of.keySet())) wrong.add(its + " is of " + cells.keySet());
         of.forEach((name, n) -> {
             long is = cells.getOrDefault(name, 0L), one = block(name).getStateDefinition().getProperty("part").getPossibleValues().size();
-            if (is != n * one) wrong.add(its + " has " + is + " cells of " + name + ", not " + n + " times " + one);
+            // Of one in water that is not there which would be in the ground.
+            if (m.wet() ? is > n * one || is < n * one - 24 : is != n * one) wrong.add(its + " has " + is + " cells of " + name + ", not " + n + " times " + one);
         });
 
         // Its foot, and the land round it.
         BoundingBox foot = m.state() == PowerLines.State.FALLEN ? half(m) : new BoundingBox(m.foot()).inflatedBy(3, 0, 3);
-        int bank = m.wet() ? 0 : m.state() == PowerLines.State.FALLEN ? 3 : 4, ground = m.foot().getY() - 1, shaped = 0;
+        int bank = m.wet() ? 0 : m.state() == PowerLines.State.FALLEN ? 3 : 4, ground = m.foot().getY() - 1, shaped = 0, cliff = 0, untouched = 0;
+        // Near a building the game has fitted the land to that, and the noise says nothing.
+        boolean alone = Plan.of(level).sited().near(foot, 16).isEmpty();
         Ground was = Ground.of(Source.of(level));
         Look.Here looks = new Look.Here(level);
         for (int x = foot.minX() - bank; x <= foot.maxX() + bank; x++) for (int z = foot.minZ() - bank; z <= foot.maxZ() + bank; z++) {
             int dx = Math.max(0, Math.max(foot.minX() - x, x - foot.maxX())), dz = Math.max(0, Math.max(foot.minZ() - z, z - foot.maxZ())), away = (int) Math.sqrt(dx * dx + dz * dz), top = top(level, x, z);
-            if (m.wet() || !level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty()) continue;
-            if (Math.abs(top - ground) > away) wrong.add(its + ": the land is at " + top + ", " + away + " from its foot at " + ground + ": " + x + ", " + z);
+            // Whatever was there, puddle or ravine, under a mast in water there is ground for each of its feet, under another all over.
+            BlockPos under = new BlockPos(x, ground, z);
+            if (away == 0 && !level.getBlockState(under).blocksMotion() && (!m.wet() || BuiltInRegistries.BLOCK.getKey(level.getBlockState(under.above()).getBlock()).getPath().startsWith("pylon_"))) wrong.add(its + " stands on " + level.getBlockState(under) + " at " + under.toShortString() + ", the land is at " + top);
+            if (m.wet() || away > bank || !level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty()) continue;
             BlockState on = level.getBlockState(new BlockPos(x, top, z));
+            if (Math.abs(top - ground) > away) {
+                // Too steep to be met: then it has come nearer, by no more than the bank is wide there.
+                if (away == 0) wrong.add(its + ": the land is at " + top + " under it, not at " + ground + ": " + x + ", " + z);
+                if (top == was.floor(x, z)) untouched++;
+                cliff++;
+            }
+            if (alone && away > 0 && on.is(CoverFeature.GROUND) && top - was.floor(x, z) > bank + 1 - away) wrong.add(its + ": " + away + " off earth is heaped up from " + was.floor(x, z) + " to " + top + ": " + x + ", " + z);
             if (top != was.floor(x, z)) shaped++;
             if (looks.at(x, top, z) != null && !on.is(CoverFeature.GROUND) && on.is(GroundFeature.EARTH)) wrong.add(its + " shows the game's " + on.getBlock() + " at " + x + ", " + z);
         }
+        // Out of a ravine a column may have come up to where it was before that was cut.
+        if (untouched > 3) wrong.add(its + ": " + untouched + " columns round it do not meet it, and nobody touched them");
+        LOG.info("{} at {}, {} bodies, {}, in {}: {} columns shaped, {} of a cliff", m.state(), m.foot().toShortString(), m.bodies(), m.slot(), TestLand.biome(level, m.foot().getX(), m.foot().getZ()).unwrapKey().orElseThrow().location(), shaped, cliff);
+        if (!roped) return;
 
         int trees = 0;
         for (BoundingBox r : boxes(start, Rope.class)) for (BlockPos p : BlockPos.betweenClosed(r.minX() - 1, r.minY() - 1, r.minZ() - 1, r.maxX() + 1, r.maxY() + 1, r.maxZ() + 1)) if (level.getBlockState(p).is(Trees.TREES)) trees++;
@@ -312,7 +366,7 @@ public final class LineGameTests {
             }
         }
         if (gone > hangs + lies) wrong.add(its + " has lost " + gone + " ropes, " + hangs + " hang and " + lies + " lie");
-        LOG.info("{} at {}, {} bodies, {}: {} columns shaped, {} ropes hang torn, {} lie on the ground, {} are gone, the others go to {}", m.state(), m.foot().toShortString(), m.bodies(), m.slot(), shaped, hangs, lies, gone, lines.next(m).map(PowerLines.Mast::foot).map(BlockPos::toShortString).orElse("nobody"));
+        LOG.info("its ropes: {} hang torn, {} lie on the ground, {} are gone, the others go to {}", hangs, lies, gone, lines.next(m).map(PowerLines.Mast::foot).map(BlockPos::toShortString).orElse("nobody"));
     }
 
     /** A rope takes no block's place: it goes on behind what stands in its way, and what hangs down ends on it. */
