@@ -104,17 +104,37 @@ public final class Roster {
         if (!matches(hire, her) || !her.isAlive() || !Arrival.place(owner, her)) return false;
         long generation = hires.generation(id) + 1;
         her.getPersistentData().putLong(GENERATION, generation);
+        // On duty as she joins the level: a full cabin of the ark's lets in his squad mates, no other creature.
+        hires.leaving(id);
+        hires.setOnDuty(id, true);
+        boolean in = false;
         ARRIVING.add(her);
         try {
-            if (!level.addFreshEntity(her)) return false;
+            in = level.addFreshEntity(her);
         } finally {
             ARRIVING.remove(her);
+            if (!in) {
+                hires.parkBackup(id);
+                hires.setOnDuty(id, hire.onDuty());
+            }
         }
+        if (!in) return false;
         hires.arrived(id, generation);
         Squads.returned(owner, id);
-        hires.setOnDuty(id, true);
         hires.seen(id, GlobalPos.of(level.dimension(), her.blockPosition()));
         return true;
+    }
+
+    /**
+     * A body left over: hers is in the roster, or she has been summoned again since. As her chunk unloads she can be
+     * recalled before the game lets go of her body in it; is the chunk loaded again by then, that body is back without
+     * joining the level ({@link #joining}).
+     */
+    public static boolean leftover(CompanionEntity her) {
+        if (her.getOwnerUUID() == null || !(her.level() instanceof ServerLevel level)) return false;
+        Hires hires = Hires.of(level.getServer());
+        UUID id = her.getUUID();
+        return hires.of(id).isPresent() && (hires.parked(id) || her.getPersistentData().getLong(GENERATION) != hires.generation(id));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -123,9 +143,8 @@ public final class Roster {
                 || her.getOwnerUUID() == null || ARRIVING.contains(her)) return;
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
-        long generation = her.getPersistentData().getLong(GENERATION);
         Hires.Hire hire = hires.of(id).orElse(null);
-        if (hires.parked(id) || generation != hires.generation(id)
+        if (leftover(her)
                 || hire != null && !hire.owner().equals(her.getOwnerUUID())
                 || hire == null && her.getPersistentData().contains(GENERATION)) {
             event.setCanceled(true);
@@ -134,11 +153,14 @@ public final class Roster {
         if (event.loadedFromDisk() && hire != null) hires.reconcile.add(id);
     }
 
-    /** Keep a fallback when the owner's chunk unloads before the owner logs out. */
+    /**
+     * Keep a fallback when the owner's chunk unloads before the owner logs out. The game tells of it as the chunk is
+     * hidden, before it removes her: there is no reason yet.
+     */
     @SubscribeEvent
     static void unloaded(EntityLeaveLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof CompanionEntity her)
-                || her.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK || her.getOwnerUUID() == null) return;
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof CompanionEntity her) || her.getOwnerUUID() == null
+                || her.getRemovalReason() != null && her.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) return;
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
         Hires.Hire hire = hires.of(id).orElse(null);
@@ -153,7 +175,7 @@ public final class Roster {
 
     @SubscribeEvent
     static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer owner) depart(owner);
+        if (event.getEntity() instanceof ServerPlayer owner && depart(owner)) Hires.write(owner.server);
     }
 
     @SubscribeEvent
@@ -161,15 +183,21 @@ public final class Roster {
         for (ServerPlayer owner : event.getServer().getPlayerList().getPlayers()) depart(owner);
     }
 
-    private static void depart(ServerPlayer owner) {
+    /** Parks {@code owner}'s companions; whether any was. */
+    private static boolean depart(ServerPlayer owner) {
+        boolean parked = false;
         Hires hires = Hires.of(owner.server);
         for (UUID id : hires.companionsOf(owner.getUUID())) {
             Hires.Hire hire = hires.of(id).orElseThrow();
             if (hires.parked(id)) continue;
             CompanionEntity her = Whereabouts.find(owner.server, id);
-            if (movable(hire) && (her != null ? park(hires, hire, her) : hires.parkBackup(id))) continue;
+            if (movable(hire) && (her != null ? park(hires, hire, her) : hires.parkBackup(id))) {
+                parked = true;
+                continue;
+            }
             hires.reconcile.add(id);
         }
+        return parked;
     }
 
     @SubscribeEvent
@@ -207,7 +235,7 @@ public final class Roster {
         } else if (her != null && hires.reconcile.remove(id)) {
             ServerPlayer owner = server.getPlayerList().getPlayer(hire.owner());
             boolean legacy = hires.locate.remove(id);
-            if (!hire.onDuty() || owner == null || legacy) park(hires, hire, her);
+            if ((!hire.onDuty() || owner == null || legacy) && park(hires, hire, her)) Hires.write(server);
         }
     }
 }

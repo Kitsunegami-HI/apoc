@@ -133,6 +133,14 @@ public final class Hires extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Hires::new, Hires::load, null), ID);
     }
 
+    /**
+     * Writes the hires now, if anything changed, not at the next autosave. Someone is in the roster and no longer in the
+     * world: her chunk goes to the disk without her in seconds, and a server killed before the autosave would lose her.
+     */
+    public static void write(MinecraftServer server) {
+        if (of(server).isDirty()) server.overworld().getDataStorage().save();
+    }
+
     /** The hires saved in {@code tag}, as the world reads them back (also for GameTests). */
     public static Hires read(CompoundTag tag, HolderLookup.Provider registries) {
         return load(tag, registries);
@@ -283,6 +291,12 @@ public final class Hires extends SavedData {
         if (body == null) return false;
         if (!body.parked()) remember(id, body.tag(), true);
         return true;
+    }
+
+    /** Out of the roster for now, her body kept: {@link #arrived} drops it, {@link #parkBackup} puts her back. */
+    void leaving(UUID id) {
+        Body body = bodies.get(id);
+        if (body != null && body.parked()) remember(id, body.tag(), false);
     }
 
     Optional<CompoundTag> snapshot(UUID id) {

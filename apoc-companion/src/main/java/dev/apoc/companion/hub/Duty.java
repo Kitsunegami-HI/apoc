@@ -115,6 +115,7 @@ public final class Duty {
             return SquadControl.Outcome.no(Component.translatable(Refusal.CANNOT_ACT.key(), name));
         }
         hires.setOnDuty(companion, on);
+        if (!on) Hires.write(owner.server);
         return SquadControl.Outcome.done(message);
     }
 }
