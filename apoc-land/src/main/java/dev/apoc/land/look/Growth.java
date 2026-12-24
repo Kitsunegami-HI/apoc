@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
@@ -35,7 +36,7 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
     ).apply(i, Growth::new));
 
     /** One of {@code things}, as {@code roll} (0 to 1) falls. */
-    static Growth pick(List<Growth> things, float roll) {
+    public static Growth pick(List<Growth> things, float roll) {
         int all = 0;
         for (Growth g : things) all += g.weight;
         float left = roll * all;
@@ -43,11 +44,21 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
         return things.getLast();
     }
 
+    boolean is(TagKey<Block> tag) {
+        return BuiltInRegistries.BLOCK.getHolder(block).filter(b -> b.is(tag)).isPresent();
+    }
+
     void place(WorldGenLevel level, BlockPos pos, long dice) {
+        place(level, pos, dice, Map.of());
+    }
+
+    /** @param more properties it is to have besides, those of them it knows */
+    public void place(WorldGenLevel level, BlockPos pos, long dice, Map<String, String> more) {
         Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(this.block);
         if (block.isEmpty()) return;
         BlockState state = block.get().defaultBlockState();
         for (Map.Entry<String, String> p : with.entrySet()) state = set(state, p.getKey(), p.getValue());
+        for (Map.Entry<String, String> p : more.entrySet()) state = set(state, p.getKey(), p.getValue());
         for (int i = 0; i < any.size(); i++) state = random(state, any.get(i), dice >>> 7 * i);
         for (int up = 0; up < cells.size(); up++) if (!level.getBlockState(pos.above(up)).isAir()) return;
         if (!state.canSurvive(level, pos)) return;
@@ -58,7 +69,7 @@ public record Growth(ResourceLocation block, int weight, Map<String, String> wit
         }
     }
 
-    private static BlockState set(BlockState state, String name, String value) {
+    static BlockState set(BlockState state, String name, String value) {
         Property<?> property = state.getBlock().getStateDefinition().getProperty(name);
         return property == null ? state : set(state, property, value);
     }

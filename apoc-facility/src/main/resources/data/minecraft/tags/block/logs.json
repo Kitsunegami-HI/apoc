@@ -1,5 +1,10 @@
 {
   "values": [
-    "apoc_facility:town_trunk"
+    "apoc_facility:town_trunk",
+    "apoc_facility:great_trunk",
+    "apoc_facility:great_trunk_top",
+    "apoc_facility:great_roots",
+    "apoc_facility:great_stump",
+    "apoc_facility:great_log"
   ]
 }

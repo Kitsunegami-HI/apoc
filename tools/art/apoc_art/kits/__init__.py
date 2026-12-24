@@ -113,38 +113,52 @@ class Kit:
         self.show(full, *[(full, x, y, 0) for x in range(4 if 'x' in s.along else 1) for y in range(3 if 'y' in s.along else 1)])
 
     def big(self, id: str, size: tuple[int, int, int], s: Solid, model: Callable[[int], str] | None = None, states: dict[str, Solid] | None = None,
-            shape: list | None = None) -> None:
+            shape: list | dict | None = None, hollow: bool = False, texture: str | None = None) -> None:
         """A thing of several blocks (wide, high, deep), front to the north: a model a cell, {@code id/part_n} unless said,
         part = x + wide * (y + high * z). {@code states}: other looks by state ({@code s} may be None then), their models under
-        id_value/. It has one {@code shape}, whatever its state."""
-        if isinstance(shape, dict):                     # the game would read the one without a state and pass over the rest (Shapes.body)
-            raise ValueError(f'{id}: the shape of a thing of several blocks is a list, the same in every state')
+        id_value/. {@code shape}: one body for all looks, or by state for those that have another, as in {@link #shape}: what one
+        shoots at is what one sees.
+        {@code hollow}: only the cells with a face or a box of the shape in them, each with its mirror image, are there; in the
+        others stands what likes (a road under a gate). All looks have the same cells, and each keeps its number in the whole box.
+        {@code texture}: the sheet's name, where it is not the id and all looks and other things are on one: bake them first
+        with {@code solid.together(a, b, ...)}."""
         name = model or (lambda n: f'{id}/part_{n}')
-        if shape is not None:
-            self.shape(id, shape)
         w, h, d = size
         index = lambda x, y, z: x + w * (y + h * z)
-        variants = {}
-        for key, one in (states or {'': s}).items():
-            to = name if not key else (lambda n, v='_'.join(p.split('=')[1] for p in key.split(',')): f'{id}_{v}/part_{n}')
-            tex = id if not key else f'{id}_{"_".join(p.split("=")[1] for p in key.split(","))}'
+        looks = states or {'': s}
+        value = lambda key: '_'.join(p.split('=')[1] for p in key.split(','))
+        sheet = lambda key: texture or (id if not key else f'{id}_{value(key)}')
+        made = {}
+        for key, one in looks.items():
             self._bake(one)
+            made[key] = one.models(f'{self.ns}:block/{sheet(key)}', size)
+        there = [(x, y, z) for z in range(d) for y in range(h) for x in range(w)]
+        if hollow:
+            if shape is None:
+                raise ValueError(f'{id}: a hollow thing needs its shape')
+            has = {c for cells in made.values() for c in cells} | {c for b in (sum(shape.values(), []) if isinstance(shape, dict) else shape) for c in there if all(16 * c[i] < b[i + 3] and b[i] < 16 * c[i] + 16 for i in range(3))}
+            there = [c for c in there if c in has or (w - 1 - c[0], *c[1:]) in has]
+        if shape is not None:
+            self.shape(id, shape, *((size, [index(*c) for c in there]) if len(there) < w * h * d else ()))
+        variants = {}
+        for key, one in looks.items():
+            to = name if not key else (lambda n, v=value(key): f'{id}_{v}/part_{n}')
+            tex, cells = sheet(key), made[key]
             self._png(f'textures/block/{tex}.png', one)
-            cells = one.models(f'{self.ns}:block/{tex}', size)
-            for x in range(w):
-                for y in range(h):
-                    for z in range(d):
-                        self._json(f'models/block/{to(index(x, y, z))}.json', cells.get((x, y, z)) or {'textures': {'particle': f'{self.ns}:block/{tex}'}, 'elements': []})
+            for c in there:
+                self._json(f'models/block/{to(index(*c))}.json', cells.get(c) or {'textures': {'particle': f'{self.ns}:block/{tex}'}, 'elements': []})
+            for old in (self.assets / f'models/block/{to(0)}.json').parent.glob('part_*.json') if model is None else ():
+                if old not in self.made:                # of a cell it had once
+                    old.unlink()
             for f, turn in FACINGS.items():
-                for n in range(w * h * d):
-                    variants[','.join(sorted([f'facing={f}', f'part={n}'] + ([key] if key else [])))] = self._variant(to(n), turn)
-            self.show(f'{id}[{key}]' if key else id, *[(f'{id}[{",".join(sorted(["facing=north", f"part={index(x, y, z)}"] + ([key] if key else [])))}]', x, y, z)
-                                                      for x in range(w) for y in range(h) for z in range(d)])
+                for c in there:
+                    variants[','.join(sorted([f'facing={f}', f'part={index(*c)}'] + ([key] if key else [])))] = self._variant(to(index(*c)), turn)
+            self.show(f'{id}[{key}]' if key else id, *[(f'{id}[{",".join(sorted(["facing=north", f"part={index(*c)}"] + ([key] if key else [])))}]', *c) for c in there])
         self._json(f'blockstates/{id}.json', {'variants': variants})
         if s is None:                                   # {@code states} alone: in a slot it is the first of them
             key, s = next(iter(states.items()))
-            return self.item(id, s, texture=f'{id}_{"_".join(p.split("=")[1] for p in key.split(","))}')
-        self.item(id, s)
+            return self.item(id, s, texture=sheet(key))
+        self.item(id, s, texture=texture)
 
     # -- full blocks ----------------------------------------------------------------------------------------------
     def cube(self, id: str, sheet: Paint | dict[str, Paint], blocks: tuple[int, int] = (4, 4), item: bool = True, facing: bool = False, stairs: bool | str = False,
@@ -223,15 +237,16 @@ class Kit:
         return out
 
     # -- what is bumped into --------------------------------------------------------------------------------------
-    def shape(self, id: str, boxes: list | dict) -> None:
+    def shape(self, id: str, boxes: list | dict, size: tuple[int, int, int] | None = None, cells: list[int] | None = None) -> None:
         """What one bumps into and aims at: a few boxes (x0, y0, z0, x1, y1, z1) in the drawing's own sixteenths, front to the
-        north, over all of a big thing's blocks ([] : walked through, aimed at as a whole). By state if a thing of one block has several:
+        north, over all of a big thing's blocks ([] : walked through, aimed at as a whole). By state if they differ:
         {@code {'state=open': [...], '': [...]}}. Few, plain and whole numbers: the body, not each knob. The game reads them
-        from {@code assets/<ns>/shapes/<id>.json} (dev.apoc.facility.kit.Shapes)."""
+        from {@code assets/<ns>/shapes/<id>.json} (dev.apoc.facility.kit.Shapes). {@code size}, {@code cells}: of a hollow big
+        thing (see {@link #big}), which of its cells there are."""
         by = boxes if isinstance(boxes, dict) else {'': boxes}
         if any(len(b) != 6 or any(b[i] >= b[i + 3] for i in range(3)) for v in by.values() for b in v):
             raise ValueError(f'{id}: a shape is a list of (x0, y0, z0, x1, y1, z1)')
-        self._json(f'shapes/{id}.json', {k: [[num(c) for c in b] for b in v] for k, v in by.items()})
+        self._json(f'shapes/{id}.json', {**({'size': list(size), 'cells': cells} if cells else {}), **{k: [[num(c) for c in b] for b in v] for k, v in by.items()}})
 
     # -- pieces ---------------------------------------------------------------------------------------------------
     @property

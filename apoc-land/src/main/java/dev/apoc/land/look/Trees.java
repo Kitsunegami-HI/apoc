@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,7 +34,7 @@ public final class Trees {
     private static final int STUB = 3;
 
     /** All that trees are of. */
-    static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
+    public static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
 
     private Trees() {}
 
@@ -63,10 +64,13 @@ public final class Trees {
         private final BlockState trunk, branch;
         /** How far from its foot its branches may go. */
         private final int reach;
+        /** Where nothing of it may be. */
+        private final Predicate<BlockPos> shut;
         private final Map<BlockPos, BlockState> wood = new LinkedHashMap<>(), leaves = new LinkedHashMap<>();
 
-        Tree(WorldGenLevel level, BlockPos foot, Look.Stand stand) {
+        Tree(WorldGenLevel level, BlockPos foot, Look.Stand stand, Predicate<BlockPos> shut) {
             this.level = level;
+            this.shut = shut;
             this.foot = foot;
             this.trunk = stand.trunk();
             this.branch = stand.branch().orElse(stand.trunk());
@@ -84,7 +88,7 @@ public final class Trees {
         /** Whether the land leaves room there. */
         boolean free(BlockPos at) {
             BlockState there = level.getBlockState(at);
-            return there.is(TREES) || room(there);
+            return (there.is(TREES) || room(there)) && !shut.test(at);
         }
 
         /** It grows through all that one walks through but water, the game's mushrooms and cane as well: those of the next chunk may be there already or not yet. */
@@ -133,7 +137,7 @@ public final class Trees {
 
         private void set(BlockPos at, BlockState state) {
             BlockState there = level.getBlockState(at);
-            if (there.is(TREES) ? !before(state, there) : !room(there)) return;
+            if ((there.is(TREES) ? !before(state, there) : !room(there)) || shut.test(at)) return;
             level.setBlock(at, state, Block.UPDATE_CLIENTS);
             // Of a cane or a high plant that stood there the rest goes as well: as the world is made nothing else takes it away.
             for (BlockPos up = at.above(); !level.getBlockState(up).canSurvive(level, up); up = up.above()) level.setBlock(up, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -157,10 +161,29 @@ public final class Trees {
         }
     }
 
-    /** One of {@code stand} with its foot at {@code foot}, if there is room for its trunk. */
+    /** How long the trunk is that these dice give. */
+    private static int length(Look.Stand stand, long dice) {
+        return stand.lowest() + (int) ((stand.highest() - stand.lowest() + 1) * Patches.roll(dice, 0));
+    }
+
+    /** And how high all of it reaches over the ground. */
+    static int high(Look.Stand stand, long dice) {
+        return switch (stand.shape()) {
+            case LOG -> 1;
+            case FALLEN -> 4;
+            case STUMP -> length(stand, dice);
+            default -> length(stand, dice) + 2;
+        };
+    }
+
     public static void grow(WorldGenLevel level, BlockPos foot, Look.Stand stand, long dice) {
-        int high = stand.lowest() + (int) ((stand.highest() - stand.lowest() + 1) * Patches.roll(dice, 0));
-        Tree tree = new Tree(level, foot, stand);
+        grow(level, foot, stand, dice, at -> false);
+    }
+
+    /** One of {@code stand} with its foot at {@code foot}, if there is room for its trunk; none of it where it is {@code shut}. */
+    static void grow(WorldGenLevel level, BlockPos foot, Look.Stand stand, long dice, Predicate<BlockPos> shut) {
+        int high = length(stand, dice);
+        Tree tree = new Tree(level, foot, stand, shut);
         RandomSource random = RandomSource.create(dice);
         if (stand.shape() == Look.Shape.LOG) {
             log(tree, foot, high, dice);

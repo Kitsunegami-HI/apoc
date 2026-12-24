@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/burnt_drum",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.07, -0.46, 0], "scale": [0.61, 0.61, 0.61]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.04, 2.79, 0.0], "scale": [0.22, 0.22, 0.22]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.08, -0.42, 0.01], "scale": [0.44, 0.44, 0.44]}
+  }
+}

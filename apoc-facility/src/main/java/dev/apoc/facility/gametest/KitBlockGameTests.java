@@ -588,7 +588,7 @@ public final class KitBlockGameTests {
         BlockPos last = block.cell(BlockPos.ZERO, Direction.NORTH, block.cells() - 1);
         int width = last.getX() + 1, height = last.getY() + 1, depth = last.getZ() + 1;
         AABB room = new AABB(0, 0, 0, 16 * width, 16 * height, 16 * depth);
-        return Shapes.of(id(block)).body(width, height, depth).stream().anyMatch(box -> !room.minmax(box).equals(room));
+        return Shapes.of(id(block)).body(block.defaultBlockState(), width, height, depth).stream().anyMatch(box -> !room.minmax(box).equals(room));
     }
 
     /** What is wrong with {@code variants}, the keys of the blockstates of {@code block}. */

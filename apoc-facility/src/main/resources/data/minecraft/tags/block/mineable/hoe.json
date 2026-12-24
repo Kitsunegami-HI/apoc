@@ -5,6 +5,9 @@
     "apoc_facility:town_leaves_pine",
     "apoc_facility:town_leaves_withered",
     "apoc_facility:garden_hedge",
-    "apoc_facility:tatami"
+    "apoc_facility:tatami",
+    "apoc_facility:bark_roof",
+    "apoc_facility:bark_roof_stairs",
+    "apoc_facility:bark_roof_slab"
   ]
 }

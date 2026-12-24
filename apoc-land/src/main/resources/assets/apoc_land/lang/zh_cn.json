@@ -1,4 +1,9 @@
 {
   "region_type.apoc_land.dead_wood": "枯林",
-  "region_type.apoc_land.ash_waste": "灰烬荒地"
+  "region_type.apoc_land.ash_waste": "灰烬荒地",
+  "commands.apoc_land.places": "%2$s 格内有 %1$s 处地点",
+  "commands.apoc_land.places.one": "%s：%s, %s, %s，相距 %s 格",
+  "commands.apoc_land.goto.none": "%2$s 格内没有 %1$s",
+  "structure.apoc_land.jizo_bridge": "地藏与木桥",
+  "structure.apoc_land.mountain_shrine": "山中神社"
 }

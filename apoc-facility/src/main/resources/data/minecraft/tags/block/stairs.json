@@ -11,6 +11,9 @@
     "apoc_facility:roof_tin_red_stairs",
     "apoc_facility:town_wood_stairs",
     "apoc_facility:sidewalk_paver_stairs",
-    "apoc_facility:steel_stairs"
+    "apoc_facility:steel_stairs",
+    "apoc_facility:dry_stone_wall_stairs",
+    "apoc_facility:shrine_stone_stairs",
+    "apoc_facility:bark_roof_stairs"
   ]
 }

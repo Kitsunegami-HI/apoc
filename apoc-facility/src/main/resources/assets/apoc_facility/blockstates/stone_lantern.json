@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "condition=whole,facing=north,part=0": {"model": "apoc_facility:block/stone_lantern_whole/part_0"},
+    "condition=whole,facing=north,part=1": {"model": "apoc_facility:block/stone_lantern_whole/part_1"},
+    "condition=whole,facing=east,part=0": {"model": "apoc_facility:block/stone_lantern_whole/part_0", "y": 90},
+    "condition=whole,facing=east,part=1": {"model": "apoc_facility:block/stone_lantern_whole/part_1", "y": 90},
+    "condition=whole,facing=south,part=0": {"model": "apoc_facility:block/stone_lantern_whole/part_0", "y": 180},
+    "condition=whole,facing=south,part=1": {"model": "apoc_facility:block/stone_lantern_whole/part_1", "y": 180},
+    "condition=whole,facing=west,part=0": {"model": "apoc_facility:block/stone_lantern_whole/part_0", "y": 270},
+    "condition=whole,facing=west,part=1": {"model": "apoc_facility:block/stone_lantern_whole/part_1", "y": 270},
+    "condition=broken,facing=north,part=0": {"model": "apoc_facility:block/stone_lantern_broken/part_0"},
+    "condition=broken,facing=north,part=1": {"model": "apoc_facility:block/stone_lantern_broken/part_1"},
+    "condition=broken,facing=east,part=0": {"model": "apoc_facility:block/stone_lantern_broken/part_0", "y": 90},
+    "condition=broken,facing=east,part=1": {"model": "apoc_facility:block/stone_lantern_broken/part_1", "y": 90},
+    "condition=broken,facing=south,part=0": {"model": "apoc_facility:block/stone_lantern_broken/part_0", "y": 180},
+    "condition=broken,facing=south,part=1": {"model": "apoc_facility:block/stone_lantern_broken/part_1", "y": 180},
+    "condition=broken,facing=west,part=0": {"model": "apoc_facility:block/stone_lantern_broken/part_0", "y": 270},
+    "condition=broken,facing=west,part=1": {"model": "apoc_facility:block/stone_lantern_broken/part_1", "y": 270}
+  }
+}

@@ -7,6 +7,30 @@
     "patches": [
       {
         "block": {
+          "Name": "apoc_facility:rough_rock"
+        },
+        "patch": 5,
+        "chance": 0.32,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:moss_ground"
+        },
+        "patch": 9,
+        "chance": 0.95,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:moss_ground"
+        },
+        "patch": 4,
+        "chance": 0.3,
+        "where": "steep"
+      },
+      {
+        "block": {
           "Name": "apoc_facility:town_turf"
         },
         "patch": 12,
@@ -19,6 +43,64 @@
     "depth": 2
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:fern",
+          "any": [
+            "variant"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.8,
+      "fill": 0.6,
+      "rest": 0.13,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        },
+        {
+          "block": "apoc_facility:leaf_litter"
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.1,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.7,
+      "fill": 0.65,
+      "rest": 0.18,
+      "at": "edge"
+    },
     {
       "things": [
         {

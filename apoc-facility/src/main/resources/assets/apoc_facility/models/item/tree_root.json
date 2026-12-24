@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/tree_root_fork_0",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.78, 2.45, 0], "scale": [0.39, 0.39, 0.39]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.43, 3.92, 0.0], "scale": [0.15, 0.15, 0.15]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.86, 1.85, 0.0], "scale": [0.3, 0.3, 0.3]}
+  }
+}

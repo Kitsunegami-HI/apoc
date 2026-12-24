@@ -204,6 +204,7 @@
   "apoc_ark.chart.vote_mine_none": "你还没投（没投的算反对）",
   "apoc_ark.command.fuel": "方舟的燃料：%s（每跨一个区域烧 %s）",
   "apoc_ark.command.fuel.set": "方舟的燃料设为 %s",
+  "apoc_ark.structure.apoc_ark.something": "不明地点",
   "apoc_ark.structure.minecraft.village_plains": "平原村庄",
   "apoc_ark.structure.minecraft.village_desert": "沙漠村庄",
   "apoc_ark.structure.minecraft.village_savanna": "热带草原村庄",

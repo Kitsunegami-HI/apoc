@@ -1,0 +1,25 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/shrine_stone",
+    "side": "apoc_facility:block/shrine_stone",
+    "up": "apoc_facility:block/shrine_stone_up"
+  },
+  "sheets": {"side": [8, 3], "up": [6, 4]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 0, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}}},
+    {"from": [16, 0, 0], "to": [16, 16, 16], "faces": {"east": {"texture": "#side", "cullface": "east"}}},
+    {"from": [0, 0, 0], "to": [0, 8, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [0, 0, 0], "to": [16, 8, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 0, 16], "to": [16, 16, 16], "faces": {"south": {"texture": "#side", "cullface": "south"}}},
+    {"from": [8, 8, 0], "to": [16, 16, 0], "faces": {"north": {"texture": "#side", "cullface": "north"}}},
+    {"from": [0, 8, 8], "to": [0, 16, 16], "faces": {"west": {"texture": "#side", "cullface": "west"}}},
+    {"from": [0, 8, 0], "to": [8, 8, 8], "faces": {"up": {"texture": "#up"}}},
+    {"from": [8, 16, 0], "to": [16, 16, 8], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [0, 16, 8], "to": [8, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [8, 16, 8], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}}},
+    {"from": [8, 8, 0], "to": [8, 16, 8], "faces": {"west": {"texture": "#side"}}},
+    {"from": [0, 8, 8], "to": [8, 16, 8], "faces": {"north": {"texture": "#side"}}}
+  ]
+}

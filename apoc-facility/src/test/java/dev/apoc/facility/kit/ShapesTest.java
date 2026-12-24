@@ -78,8 +78,15 @@ class ShapesTest {
 
     @Test
     void aBigThingsBoxesAreItsBody() {
-        assertEquals(List.of(new AABB(0, 0, 0, 32, 20, 48)), read("{\"\": [[0, 0, 0, 32, 20, 48]]}").body(2, 2, 3));
-        assertEquals(List.of(new AABB(0, 0, 0, 32, 32, 48)), read("{}").body(2, 2, 3));
+        assertEquals(List.of(new AABB(0, 0, 0, 32, 20, 48)), read("{\"\": [[0, 0, 0, 32, 20, 48]]}").body(FURNACE, 2, 2, 3));
+        assertEquals(List.of(new AABB(0, 0, 0, 32, 32, 48)), read("{}").body(FURNACE, 2, 2, 3));
+    }
+
+    @Test
+    void aBigThingsLookMayHaveABodyOfItsOwn() {
+        Shapes shapes = read("{\"\": [[3, 0, 3, 13, 21, 13]], \"lit=true\": [[4, 0, 5, 12, 9, 13]]}");
+        assertEquals(List.of(new AABB(3, 0, 3, 13, 21, 13)), shapes.body(FURNACE, 1, 2, 1));
+        assertEquals(List.of(new AABB(4, 0, 5, 12, 9, 13)), shapes.body(FURNACE.setValue(FurnaceBlock.LIT, true), 1, 2, 1));
     }
 
     @Test

@@ -1,0 +1,14 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/bark_roof",
+    "side": "apoc_facility:block/bark_roof",
+    "up": "apoc_facility:block/bark_roof_ns",
+    "down": "apoc_facility:block/town_roof_boards"
+  },
+  "sheets": {"side": [4, 4], "up": [8, 8], "down": [4, 4]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}, "up": {"texture": "#up", "cullface": "up"}, "down": {"texture": "#down", "cullface": "down"}}}
+  ]
+}

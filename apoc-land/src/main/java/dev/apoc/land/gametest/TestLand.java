@@ -4,16 +4,21 @@ import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.Look;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -37,8 +43,8 @@ import net.minecraft.world.level.storage.WorldData;
  * is generated there is what a player would find. (As in apoc-city; mods do not use each other's classes.)
  */
 final class TestLand {
-    /** Two that are the same land, to be made in different orders; and one with towns in it ({@link StandInTowns}). */
-    static final ResourceKey<Level> ONE = key("one"), OTHER = key("other"), TOWNS = key("towns");
+    /** Two that are the same land, to be made in different orders; one with towns in it ({@link StandInTowns}); and two more with the tests' own places ({@link TestPlaces}). */
+    static final ResourceKey<Level> ONE = key("one"), OTHER = key("other"), TOWNS = key("towns"), PLACES = key("places"), PLACES_OTHER = key("places_other");
 
     private TestLand() {}
 
@@ -71,6 +77,18 @@ final class TestLand {
         return BIOMES.computeIfAbsent(new ChunkPos(QuartPos.fromBlock(x), QuartPos.fromBlock(z)), q -> level.getUncachedNoiseBiome(q.x, QuartPos.fromBlock(level.getMaxBuildHeight() - 17), q.z));
     }
 
+    /** What our land is of on the edges of its steps where it is steep, and nowhere else. */
+    static Set<Block> steep(ServerLevel level) {
+        Set<Block> steep = new HashSet<>(), other = new HashSet<>();
+        for (Look look : level.registryAccess().registryOrThrow(Look.KEY)) {
+            other.add(look.ground().top().getBlock());
+            other.add(look.ground().under().getBlock());
+            for (Look.Patch p : look.ground().patches()) (p.where() == Look.Lie.STEEP ? steep : other).add(p.block().getBlock());
+        }
+        steep.removeAll(other);
+        return steep;
+    }
+
     static Look look(ServerLevel level, String name) {
         return level.registryAccess().registryOrThrow(Look.KEY).getOptional(ApocLand.id(name)).orElseThrow();
     }
@@ -89,6 +107,16 @@ final class TestLand {
         if (!such.test(biome(level, at.getX(), at.getZ()))) return false;
         for (int dx = -reach; dx <= reach; dx += 16) for (int dz = -reach; dz <= reach; dz += 16) if (!such.test(biome(level, at.getX() + dx, at.getZ() + dz))) return false;
         return true;
+    }
+
+    /** One after another, a tick apart, and then {@code end}: between two the game lets go of the chunks that were made for the first. */
+    static <T> void inTurn(GameTestHelper h, Iterator<T> of, Consumer<T> each, Runnable end) {
+        if (!of.hasNext()) {
+            end.run();
+            return;
+        }
+        each.accept(of.next());
+        h.runAfterDelay(1, () -> inTurn(h, of, each, end));
     }
 
     private static void set(Class<?> of, Object on, String field, Object value) {

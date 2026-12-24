@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north,kind=cup": {"model": "apoc_facility:block/offering_set_cup"},
+    "facing=east,kind=cup": {"model": "apoc_facility:block/offering_set_cup", "y": 90},
+    "facing=south,kind=cup": {"model": "apoc_facility:block/offering_set_cup", "y": 180},
+    "facing=west,kind=cup": {"model": "apoc_facility:block/offering_set_cup", "y": 270},
+    "facing=north,kind=flowers": {"model": "apoc_facility:block/offering_set_flowers"},
+    "facing=east,kind=flowers": {"model": "apoc_facility:block/offering_set_flowers", "y": 90},
+    "facing=south,kind=flowers": {"model": "apoc_facility:block/offering_set_flowers", "y": 180},
+    "facing=west,kind=flowers": {"model": "apoc_facility:block/offering_set_flowers", "y": 270},
+    "facing=north,kind=tangerines": {"model": "apoc_facility:block/offering_set_tangerines"},
+    "facing=east,kind=tangerines": {"model": "apoc_facility:block/offering_set_tangerines", "y": 90},
+    "facing=south,kind=tangerines": {"model": "apoc_facility:block/offering_set_tangerines", "y": 180},
+    "facing=west,kind=tangerines": {"model": "apoc_facility:block/offering_set_tangerines", "y": 270},
+    "facing=north,kind=cucumber": {"model": "apoc_facility:block/offering_set_cucumber"},
+    "facing=east,kind=cucumber": {"model": "apoc_facility:block/offering_set_cucumber", "y": 90},
+    "facing=south,kind=cucumber": {"model": "apoc_facility:block/offering_set_cucumber", "y": 180},
+    "facing=west,kind=cucumber": {"model": "apoc_facility:block/offering_set_cucumber", "y": 270},
+    "facing=north,kind=lunch": {"model": "apoc_facility:block/offering_set_lunch"},
+    "facing=east,kind=lunch": {"model": "apoc_facility:block/offering_set_lunch", "y": 90},
+    "facing=south,kind=lunch": {"model": "apoc_facility:block/offering_set_lunch", "y": 180},
+    "facing=west,kind=lunch": {"model": "apoc_facility:block/offering_set_lunch", "y": 270}
+  }
+}

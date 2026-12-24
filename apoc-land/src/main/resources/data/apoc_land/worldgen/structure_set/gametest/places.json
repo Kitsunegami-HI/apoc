@@ -1,0 +1,34 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_land:gametest/yard",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:gametest/slope",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:gametest/own",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:gametest/walled",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:gametest/hut",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:gametest/ledge",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 1,
+    "separation": 0,
+    "salt": 20261224
+  }
+}

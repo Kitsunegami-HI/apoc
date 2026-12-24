@@ -1,0 +1,15 @@
+{
+  "blocks": [
+    "apoc_facility:offering_box",
+    "apoc_facility:hokora[part=4]"
+  ],
+  "type": "apoc_raid:junk",
+  "parts": [
+    { "block": "apoc_facility:hokora[part=3]", "main": "apoc_facility:hokora[part=4]", "side": "left" },
+    { "block": "apoc_facility:hokora[part=5]", "main": "apoc_facility:hokora[part=4]", "side": "right" },
+    { "block": "apoc_facility:hokora[part=1]", "main": "apoc_facility:hokora[part=4]", "side": "up" },
+    { "block": "apoc_facility:hokora[part=7]", "main": "apoc_facility:hokora[part=4]", "side": "down" },
+    { "block": "apoc_facility:hokora[part=16]", "main": "apoc_facility:hokora[part=4]", "side": "front" },
+    { "block": "apoc_facility:hokora", "main": "apoc_facility:hokora[part=4]", "side": "down" }
+  ]
+}

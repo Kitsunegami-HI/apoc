@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "structures": {
+    "apoc_land:jizo_bridge": {
+      "value": 0.8,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_land:mountain_shrine": {
+      "value": 1,
+      "theme": "apoc_raid:civil"
+    }
+  }
+}

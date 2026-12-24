@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/torii_red", "all": "apoc_facility:block/torii_red"},
+  "quads": [
+    {"texture": "#all", "points": [[12.6702, 18.2285, 7.575, 0.8125, 14.7266], [12.6702, 18.2285, 6.425, 0.8125, 14.8704], [19.1147, 12.8438, 6.112, 1.3374, 14.9095], [19.1147, 12.8438, 7.888, 1.3374, 14.6875]], "ambientocclusion": false}
+  ]
+}

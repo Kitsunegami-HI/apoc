@@ -1,0 +1,73 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            6,
+            11,
+            9
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 4,
+            "chance": 0.2,
+            "reach": 96
+          }
+        },
+        {
+          "at": [
+            16,
+            13,
+            7
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "west",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 20
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "processor_type": "minecraft:rule",
+      "rules": [
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_block_match",
+            "block": "minecraft:candle",
+            "probability": 0.25
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "Name": "minecraft:candle",
+            "Properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

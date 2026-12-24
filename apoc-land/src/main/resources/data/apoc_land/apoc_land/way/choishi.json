@@ -1,0 +1,22 @@
+{
+  "beside": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:choishi"
+        }
+      ],
+      "off": 2.5,
+      "side": "high",
+      "first": 8,
+      "every": 16,
+      "count": {
+        "says": [
+          "one",
+          "two",
+          "three"
+        ]
+      }
+    }
+  ]
+}

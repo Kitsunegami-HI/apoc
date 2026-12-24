@@ -23,7 +23,7 @@ def grow(name, weight=1, any=(), cells=None, **with_):
 
 
 SILVER = grow("silver_grass", any=["facing"], cells=[{"part": "0"}, {"part": "1"}])
-WEEDS, SHRUB, LITTER, MOSS = grow("weeds", any=["variant", "facing"]), grow("shrub"), grow("leaf_litter"), grow("moss_carpet_patch")
+WEEDS, SHRUB, LITTER, MOSS, FERN = grow("weeds", any=["variant", "facing"]), grow("shrub"), grow("leaf_litter"), grow("moss_carpet_patch"), grow("fern", any=["variant"])
 HALVES = [{"half": "lower"}, {"half": "upper"}]
 TALL, REEDS = grow("tall_dry_grass", cells=HALVES), grow("dead_reeds", cells=HALVES)
 DRY, BUSH, TWIGS, ASH = (grow(b, any=["facing"]) for b in ("dry_grass", "dry_bush", "twigs", "ash_cover"))
@@ -32,13 +32,18 @@ BARE, CHARRED = state("bare_trunk"), state("charred_trunk")
 BRANCH = {"town_trunk": state("town_branch"), "bare_trunk": state("bare_branch"), "charred_trunk": state("charred_branch")}
 
 
-def patch(block, patch, chance): return {"block": state(block), "patch": patch, "chance": chance}
+def patch(block, patch, chance, where=None):
+    """{@code where}: "steep", on the edges of steps where the land is steep, and down them: rock that shows, moss that hangs over."""
+    return {"block": state(block), "patch": patch, "chance": chance, **({"where": where} if where else {})}
+
+
 def paths(block, apart, wide): return {"block": state(block), "apart": apart, "wide": wide}
 
 
-def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=(), near=None):
-    """{@code on}: the only ground it is on; {@code near}: blocks and how near to one of them it keeps."""
-    return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {}), **({"near": {"blocks": near[0], "within": near[1]}} if near else {})}
+def cover(things, patch=8, chance=0.0, fill=.8, rest=0.0, on=(), near=None, at=None):
+    """{@code on}: the only ground it is on; {@code near}: blocks and how near to one of them it keeps; {@code at}: only on the
+    "edge" of the land's steps or at their "foot". A hillside is steps of whole blocks: what grows there breaks their lines."""
+    return {"things": things if isinstance(things, list) else [things], "patch": patch, "chance": chance, "fill": fill, "rest": rest, **({"on": [F + b for b in on]} if on else {}), **({"near": {"blocks": near[0], "within": near[1]}} if near else {}), **({"at": at} if at else {})}
 
 
 def stand(shape, every, chance, lowest, highest, leaves=(), rest=0.0, wide=48, trunk=TRUNK):
@@ -107,45 +112,51 @@ LOOKS = {
         name=("Wild grassland", "荒草野"),
         biomes="plains sunflower_plains meadow savanna savanna_plateau windswept_savanna mushroom_fields",
         climate=(True, .75, .5), colours=GREY,
-        ground=dict(top="town_turf", patches=[patch("town_soil", 13, .16)], paths=paths("town_soil", 46, 2.6), under="town_soil", depth=2),
+        ground=dict(top="town_turf", patches=[patch("rough_rock", 5, .22, "steep"), patch("town_soil", 13, .16)], paths=paths("town_soil", 46, 2.6), under="town_soil", depth=2),
         # Fields as high as a man, and between them grass to the knee.
-        cover=[cover(TALL, 48, .95, 1.0, .02, ["town_turf"]), cover(TALL, 27, .75, .95, 0, ["town_turf"]), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
+        cover=[cover(TALL, 48, .95, 1.0, .02, ["town_turf"]), cover(TALL, 27, .75, .95, 0, ["town_turf"]), cover(WEEDS, 7, .5, .5, .06, at="foot"), cover(DRY, 8, .5, .5, .1, at="edge"), cover(SILVER, 19, .2, .5), cover(DRY, 12, .8, .75, .3, ["town_turf"]), cover(WEEDS, 7, .4, .4, .03), cover([SHRUB, BUSH], 18, .2, .2), cover(DRY, 6, .3, .25, .02)],
         trees=[stand("broadleaf", 16, .12, 4, 6, [LEAVES, LEAVES, WITHERED], .02, 96), stand("dead", 16, .09, 5, 9, trunk=BARE)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
         biomes="forest cherry_grove",
         climate=(True, .7, .8), colours=GREY | {"sky": "#bcc6c5", "fog": "#aeb8b4"},
-        ground=dict(top="town_turf", patches=[patch("town_soil", 9, .5)], under="town_soil", depth=2),
-        cover=[cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
+        ground=dict(top="town_turf", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 8, .7, "steep"), patch("town_soil", 9, .5)], under="town_soil", depth=2),
+        cover=[cover([FERN, WEEDS], 8, .7, .6, .08, at="foot"), cover(LITTER, 6, .5, .6, .12, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .5, .55, .08, at="edge"),
+               cover(LITTER, 7, .6, .6), cover(TWIGS, 9, .5, .2, .02), cover(SHRUB, 8, .45, .45, .01), cover(WEEDS, 5, .5, .6, .07), cover(MOSS, 9, .3, .7)],
         trees=[stand("broadleaf", 6, .9, 5, 9, [LEAVES] * 6 + [WITHERED], .35, 40), stand("dead", 11, .3, 5, 10, [WITHERED], trunk=BARE), *fallen(13, .4, 3, 6, BARE)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
         biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
         climate=(True, .7, .8), colours=GREY | {"sky": "#b8c3c4", "fog": "#a9b4b1"},
-        ground=dict(top="town_soil", patches=[patch("town_turf", 12, .4)], under="town_soil", depth=2),
-        cover=[cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
+        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .32, "steep"), patch("moss_ground", 9, .95, "steep"), patch("moss_ground", 4, .3, "steep"), patch("town_turf", 12, .4)], under="town_soil", depth=2),
+        cover=[cover(FERN, 9, .8, .6, .13, at="foot"), cover([LITTER, LITTER, TWIGS], 6, .5, .5, .1, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .7, .65, .18, at="edge"),
+               cover(MOSS, 8, .5, .8), cover(TWIGS, 7, .6, .3, .04), cover(LITTER, 9, .5, .45), cover([SHRUB, WEEDS], 9, .3, .3, .02)],
         # Pillars: one sees far between them.
         trees=[stand("cedar", 5, .86, 15, 24, [PINE], .4, 44), stand("stump", 12, .3, 1, 2, trunk=BARE), *fallen(13, .5, 4, 7, BARE)]),
     "dead_wood": dict(
         name=("Dead wood", "枯林"),
         biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
         climate=(True, .65, .4), colours=GREY | {"sky": "#a19fa8", "fog": "#a9a6ae", "grass": "#827f6c", "foliage": "#7d7462"},
-        ground=dict(top="town_soil", patches=[patch("town_turf", 14, .3)], under="town_soil", depth=2),
-        cover=[cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
+        ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 9, .45, "steep"), patch("town_turf", 14, .3)], under="town_soil", depth=2),
+        cover=[cover([LITTER, LITTER, TWIGS], 6, .6, .6, .15, at="foot"), cover(DRY, 8, .6, .6, .14, at="foot"), cover([DRY, MOSS], 7, .6, .6, .12, at="edge"),
+               cover(LITTER, 8, .6, .6, .05), cover(TWIGS, 6, .7, .45, .08), cover(DRY, 11, .55, .7, .03), cover(BUSH, 12, .35, .22, .012), cover(WEEDS, 9, .15, .3)],
         trees=[stand("spar", 11, .4, 11, 18, trunk=BARE), stand("leaning", 16, .3, 7, 11, trunk=BARE), stand("dead", 6, .8, 5, 13, [WITHERED], .35, 44, BARE), *fallen(9, .45, 3, 6, BARE), stand("stump", 8, .35, 1, 3, trunk=BARE)]),
     "cracked_flats": dict(
         name=("Cracked flats", "龟裂滩"),
         biomes="swamp mangrove_swamp",
         climate=(True, .8, .4), colours=GREY | {"sky": "#adb3b0", "fog": "#bcc1bb", "water": "#5e6455", "water_fog": "#2c2f26"},
-        ground=dict(top="cracked_mud", patches=[patch("town_soil", 14, .35)], under="town_soil", depth=2),
-        cover=[cover(REEDS, 11, .8, .9, 0, near=("minecraft:water", 5)), cover(DRY, 9, .6, .7, .1, ["town_soil"]), cover(BUSH, 14, .3, .1, .006), cover(TWIGS, 12, .3, .15, .004), cover(DRY, 13, .3, .3)],
+        ground=dict(top="cracked_mud", patches=[patch("town_soil", 7, .65, "steep"), patch("town_soil", 14, .35)], under="town_soil", depth=2),
+        cover=[cover(DRY, 8, .6, .6, .12, at="foot"), cover([BUSH, TWIGS], 9, .4, .25, .03, at="foot"), cover(DRY, 7, .45, .45, .04, at="edge"),
+               cover(REEDS, 11, .8, .9, 0, near=("minecraft:water", 5)), cover(DRY, 9, .6, .7, .1, ["town_soil"]), cover(BUSH, 14, .3, .1, .006), cover(TWIGS, 12, .3, .15, .004), cover(DRY, 13, .3, .3)],
         trees=[stand("dead", 13, .4, 4, 8, rest=.06, trunk=BARE), *fallen(15, .25, 3, 5, BARE)]),
     "ash_waste": dict(
         name=("Ash waste", "灰烬荒地"),
         biomes="desert badlands eroded_badlands wooded_badlands",
         climate=(False, .95, 0), colours=GREY | {"sky": "#cfc8a2", "fog": "#cfc8a2", "water": "#54534c", "water_fog": "#242320", "grass": "#7d7666", "foliage": "#766d5b"},
-        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
-        cover=[cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
+        # No rock shows here nor on the flats: what we have is mossy, and the game's is as coarse as no other ground.
+        ground=dict(top="ash_ground", patches=[patch("burnt_soil", 10, 1, "steep"), patch("burnt_soil", 7, .6, "steep"), patch("burnt_soil", 15, .4)], under="burnt_soil", depth=4),
+        cover=[cover(ASH, 7, .7, .9, .3, ["burnt_soil"], at="foot"), cover([DRY, DRY, TWIGS, BUSH], 9, .5, .45, .05, at="foot"), cover(DRY, 8, .3, .35, .02, at="edge"),
+               cover(ASH, 7, .7, .8, .1, ["burnt_soil"]), cover(DRY, 9, .5, .5, .02), cover(BUSH, 16, .3, .06, .003), cover(TWIGS, 11, .3, .15, .004)],
         # A burnt wood: its conifers stand yet, one in eight of them leans.
         trees=[stand("leaning", 16, .36, 7, 12, rest=.02, wide=80, trunk=CHARRED), stand("spar", 7, .55, 11, 20, rest=.03, wide=80, trunk=CHARRED), stand("dead", 16, .4, 3, 10, rest=.06, wide=64, trunk=CHARRED),
                stand("stump", 7, .3, 1, 2, trunk=CHARRED), *fallen(12, .5, 2, 5, CHARRED)]),
@@ -161,12 +172,32 @@ patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangr
 patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
 
 EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
-GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
+GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "flagstone_path", "moss_ground", "slip_earth", "rough_rock"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
 TOPS = "grass_block podzol mycelium sand red_sand".split()
+# One sees nothing behind them, though they are one block high.
+BUSHES = ["shrub", "dry_bush"]
 TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
-NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+# Rocks and great trees that a place brings with it are no buildings.
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+
+
+# What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
+def along(things, off, every, chance, lands, side="high", first=1):
+    """What grows beside a way in some lands. The land is level one block out from it and then goes up or down by one: 2.5 off its middle is the edge of the first step, 1.5 its foot."""
+    return {"things": things, "off": off, "side": side, "first": first, "every": every, "chance": chance, "land": ["apoc_land:" + l for l in lands]}
+
+
+WOODS = ["mist_wood", "cedar_hills", "dead_wood"]
+WAYS = {
+    "flagstone": {"across": [{"block": state("flagstone_path"), "half": 1}], "steps": state("shrine_stone_stairs"), "worn": .45,
+                  "beside": [along([MOSS, MOSS, WEEDS], 2.5, 1, .6, WOODS), along([FERN], 1.5, 3, .45, WOODS, first=3),
+                             along([DRY, DRY, WEEDS], 2.5, 1, .5, ["wild_grass"]), along([DRY], 1.5, 3, .4, ["wild_grass"], first=3)]},
+    "trodden": {"across": [{"block": state("town_soil"), "half": 1}], "worn": .5},
+    # The stones that count how far it is, the nearest saying one.
+    "choishi": {"beside": [{"things": [grow("choishi")], "off": 2.5, "side": "high", "first": 8, "every": 16, "count": {"says": ["one", "two", "three"]}}]},
+}
 
 
 def write(path, data):
@@ -198,7 +229,11 @@ def main():
     n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})
     n += write(f"{D}tags/block/natural.json", {"values": NATURAL})
     n += write(f"{D}tags/block/trees.json", {"values": TREES})
+    n += write(f"{D}tags/block/bushes.json", {"values": [F + b for b in BUSHES]})
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
+    for id, way in WAYS.items(): n += write(f"{D}apoc_land/way/{id}.json", way)
+    # What fits the land to itself only once that is there: how high it is near such a building nobody can tell beforehand.
+    n += write(f"{D}tags/worldgen/structure/shaping.json", {"values": [{"id": F + b, "required": False} for b in ("mega_mall", "mega_mall_desert")]})
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})
         n += write(f"{D}worldgen/placed_feature/{f}.json", {"feature": f"apoc_land:{f}", "placement": []})
