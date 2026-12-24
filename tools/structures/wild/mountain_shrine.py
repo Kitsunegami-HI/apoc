@@ -192,7 +192,6 @@ def hall(b: Wild, broken: bool) -> None:
                 b.set(x, y, z, "bark_roof_stairs", {"facing": way, "half": "bottom"})
         b.set(MIDDLE, e + 4, z, "bark_roof_slab[type=bottom]")
     b.set(MIDDLE, e + 3, 8, "lattice_panel[facing=south,condition=whole]")
-    b.set(MIDDLE, e + 3, 7, "town_wood_siding")     # dark behind it
     for x in (12, 13, 14):
         b.set(x, e + 2, 8, "town_wood_siding")
     if broken:
