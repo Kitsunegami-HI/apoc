@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -213,9 +212,10 @@ public class CrowFlock extends Entity {
         }
     }
 
-    /** Every flock the client knows of. */
-    public static void eachSeen(Consumer<CrowFlock> to) {
-        for (CrowFlock f : SEEN) if (!f.isRemoved()) to.accept(f);
+    /** The flocks of the client's {@code level}, none for null; those of a level it has left, which nobody takes out of that, are forgotten. */
+    public static List<CrowFlock> seen(@Nullable Level level) {
+        SEEN.removeIf(f -> f.isRemoved() || f.level() != level);
+        return SEEN;
     }
 
     @Override
@@ -228,7 +228,7 @@ public class CrowFlock extends Entity {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        if (level().isClientSide()) SEEN.remove(this);
+        if (level().isClientSide()) SEEN.removeIf(f -> f == this);
         else HERE.remove(this);
     }
 

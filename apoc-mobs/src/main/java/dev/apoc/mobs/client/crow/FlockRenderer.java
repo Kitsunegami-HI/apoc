@@ -52,9 +52,7 @@ public final class FlockRenderer {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         RenderType type = RenderType.entityCutoutNoCull(CrowModel.TEXTURE);
-        CrowFlock.eachSeen(flock -> {
-            if (flock.level() == level) draw(flock, level, event.getCamera().getPosition(), event.getFrustum(), partial, event.getPoseStack(), buffers.getBuffer(type));
-        });
+        for (CrowFlock flock : CrowFlock.seen(level)) draw(flock, level, event.getCamera().getPosition(), event.getFrustum(), partial, event.getPoseStack(), buffers.getBuffer(type));
         if (birds == drawn) return;
         buffers.endBatch(type);
         nanos += System.nanoTime() - from;

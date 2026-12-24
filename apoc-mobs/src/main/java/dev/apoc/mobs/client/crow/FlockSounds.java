@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
@@ -49,9 +50,13 @@ public final class FlockSounds {
         ClientLevel level = mc.level;
         if (level == null || mc.isPaused()) return;
         Vec3 ear = mc.gameRenderer.getMainCamera().getPosition();
-        CrowFlock.eachSeen(flock -> {
-            if (flock.level() == level) sound(mc, level, flock, ear);
-        });
+        for (CrowFlock flock : CrowFlock.seen(level)) sound(mc, level, flock, ear);
+    }
+
+    @SubscribeEvent
+    static void left(ClientPlayerNetworkEvent.LoggingOut event) {
+        CrowFlock.seen(null);
+        VOICES.clear();
     }
 
     private static void sound(Minecraft mc, ClientLevel level, CrowFlock flock, Vec3 ear) {

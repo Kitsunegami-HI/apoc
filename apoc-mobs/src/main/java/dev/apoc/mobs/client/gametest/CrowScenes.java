@@ -28,6 +28,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CloudStatus;
@@ -80,6 +81,8 @@ import org.slf4j.Logger;
 public final class CrowScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String SEED = System.getProperty("apoc.mobs.crows"), OUT = System.getProperty("apoc.mobs.crows.out"), ONLY = System.getProperty("apoc.mobs.crows.only"), GO = System.getProperty("apoc.mobs.crows.go");
+    /** Sixty pictures of one thing, a tenth of a second apart: only if asked for by name ({@code -PcrowOnly=film}). */
+    private static final boolean FILM = ONLY != null && ONLY.startsWith("film");
     private static final long NOON = 4500;
     private static final int SQUARE = 7;
 
@@ -393,6 +396,11 @@ public final class CrowScenes {
             LATER = l.getGameTime() + 96;
             SHOT = from;
         }));
+        if (FILM) SCENES.add(new Scene("film-shot", best, look, 50, true, NOON, 100, IntStream.range(1, 60).map(i -> 2 * i).toArray(), l -> {
+            on.forEach(p -> sit(l, p));
+            LATER = l.getGameTime() + 120;
+            SHOT = from;
+        }));
         // And what comes by itself in two minutes, from the same place.
         SCENES.add(new Scene("comes", best, look, 70, true, NOON, 100, new int[] {30}, l -> {
             GameRules.BooleanValue comes = l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
@@ -444,6 +452,7 @@ public final class CrowScenes {
             if (eye == null) continue;
             Vec3 look = off < 40 ? eye.lerp(ring, 0.9) : ring.add(0, -5, 0);
             SCENES.add(new Scene(name + "-flock-" + off, eye, look, 70, false, NOON, 160, new int[] {5, 10, 15, 20, 25, 30, 60, 120}, l -> {}));
+            if (FILM && off == 20) SCENES.add(new Scene("film-" + name, eye, look, 60, false, NOON, 100, IntStream.range(1, 60).map(i -> 2 * i).toArray(), l -> {}));
             if (off == 80) {
                 SCENES.add(new Scene(name + "-dusk", eye, look, 70, false, 12750, 60, new int[] {60, 120}, l -> {}));
                 if (shot) SCENES.add(new Scene(name + "-burst", eye, look, 70, false, NOON, 100, new int[] {20, 50, 120, 300}, l -> {
