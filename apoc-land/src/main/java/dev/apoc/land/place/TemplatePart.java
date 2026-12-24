@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -49,17 +51,22 @@ public final class TemplatePart extends TemplateStructurePiece {
     private final Optional<Holder<StructureProcessorList>> processors;
     private final int ground;
     private final boolean sunk;
+    private final BlockPos middle;
+    /** What the land is in the middle of the place; null until somebody asks. */
+    private Optional<Look> land;
 
     /**
      * @param corner the north-western lowest corner of what it takes, turned as it is
      * @param ground the highest that its ground lies: what is solid up to there gets ground under it
      * @param sunk   whether it lies deeper than it was drawn: what is air in it is left as the land where that is over it
+     * @param middle that of all the place: by the land there the plan chose it
      */
-    public TemplatePart(StructureTemplateManager templates, ResourceLocation id, Optional<Holder<StructureProcessorList>> processors, Rotation turn, BlockPos corner, int ground, boolean sunk) {
+    public TemplatePart(StructureTemplateManager templates, ResourceLocation id, Optional<Holder<StructureProcessorList>> processors, Rotation turn, BlockPos corner, int ground, boolean sunk, BlockPos middle) {
         super(ApocLand.TEMPLATE_PART.get(), 0, templates, id, id.toString(), settings(processors, turn), templates.getOrCreate(id).getZeroPositionWithTransform(corner, Mirror.NONE, turn));
         this.processors = processors;
         this.ground = ground;
         this.sunk = sunk;
+        this.middle = middle;
         placeSettings.addProcessor(new Settled());
     }
 
@@ -68,6 +75,7 @@ public final class TemplatePart extends TemplateStructurePiece {
         this.processors = processors(context, tag);
         this.ground = tag.getInt("Ground");
         this.sunk = tag.getBoolean("Sunk");
+        this.middle = BlockPos.of(tag.getLong("Middle"));
         placeSettings.addProcessor(new Settled());
     }
 
@@ -89,6 +97,7 @@ public final class TemplatePart extends TemplateStructurePiece {
         processors.flatMap(Holder::unwrapKey).map(ResourceKey::location).ifPresent(id -> tag.putString("Processors", id.toString()));
         tag.putInt("Ground", ground);
         tag.putBoolean("Sunk", sunk);
+        tag.putLong("Middle", middle.asLong());
     }
 
     /** One chunk at a time: which that is is kept in the piece itself. */
@@ -99,18 +108,22 @@ public final class TemplatePart extends TemplateStructurePiece {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (Block block : new Block[] {Blocks.GRASS_BLOCK, Blocks.DIRT}) for (StructureBlockInfo its : template.filterBlocks(templatePosition, placeSettings, block)) {
             if (!level.getBlockState(its.pos()).is(block)) continue;
-            Look look = look(looks, its.pos());
+            Look look = look(level, looks, its.pos());
             if (look == null) continue;
             if (block == Blocks.DIRT) level.setBlock(its.pos(), look.ground().under(), Block.UPDATE_CLIENTS);
             else GroundFeature.lay(level, look.ground(), p, its.pos().getX(), its.pos().getY(), its.pos().getZ(), its.pos().getY() - look.ground().depth());
         }
     }
 
-    /** What the land is there; or in the middle of it, where a strip of other land begins. */
-    private Look look(Look.Here looks, BlockPos at) {
-        Look its = looks.at(at.getX(), at.getY(), at.getZ());
-        BlockPos middle = boundingBox.getCenter();
-        return its != null ? its : looks.at(middle.getX(), at.getY(), middle.getZ());
+    /** What the land is there; or in the middle of the place, where land that is not ours reaches in. There by the biome alone: with the tongues in which one land goes over into the next that may be none of ours either. */
+    private Look look(LevelReader level, Look.Here looks, BlockPos at) {
+        Look there = looks.at(at.getX(), at.getY(), at.getZ());
+        if (there != null) return there;
+        if (land == null) {
+            Holder<Biome> biome = level.getUncachedNoiseBiome(QuartPos.fromBlock(middle.getX()), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(middle.getZ()));
+            land = level.registryAccess().registryOrThrow(Look.KEY).stream().filter(l -> l.biomes().contains(biome)).findFirst();
+        }
+        return land.orElse(null);
     }
 
     @Override
@@ -141,7 +154,7 @@ public final class TemplatePart extends TemplateStructurePiece {
             for (int down = 1; down <= DEEP; down++) {
                 BlockState there = level.getBlockState(at.setY(from.getY() - down));
                 if (there.blocksMotion() || level.isOutsideBuildHeight(at)) return;
-                if (fill == null) fill = Optional.ofNullable(look(looks, from)).map(l -> l.ground().under()).orElse(Blocks.DIRT.defaultBlockState());
+                if (fill == null) fill = Optional.ofNullable(look(level, looks, from)).map(l -> l.ground().under()).orElse(Blocks.DIRT.defaultBlockState());
                 level.setBlock(at, fill, Block.UPDATE_CLIENTS);
             }
         }

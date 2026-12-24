@@ -71,9 +71,9 @@ public final class PlaceStructure extends Structure {
             int sunk = part.sunk().getFirst() + (int) (Patches.roll(Patches.dice(placed.dice(), i, 83, 0), 0) * (part.sunk().getLast() - part.sunk().getFirst() + 1));
             int ground = seat + part.at().getY() - sunk, highest = Arrays.stream(Direction.values()).filter(d -> d.getAxis().isHorizontal()).flatMapToInt(d -> Arrays.stream(its.rim().row(d))).filter(y -> y != Place.Rim.NONE).max().orElse(0);
             BoundingBox box = frame.box(part.at().getX(), part.at().getZ(), part.wide(), part.deep(), 0, 0);
-            pieces.addPiece(new TemplatePart(templates, its.id(), its.processors(), frame.turn(), new BlockPos(box.minX(), ground - part.ground() + 1, box.minZ()), ground + Math.max(0, highest), sunk > 0));
+            pieces.addPiece(new TemplatePart(templates, its.id(), its.processors(), frame.turn(), new BlockPos(box.minX(), ground - part.ground() + 1, box.minZ()), ground + Math.max(0, highest), sunk > 0, placed.box().getCenter()));
         }
-        for (Plan.Beside herald : placed.heralds()) pieces.addPiece(new TemplatePart(templates, herald.herald().piece(), Optional.empty(), herald.turn(), herald.corner(), herald.corner().getY() + herald.herald().ground() - 1, false));
+        for (Plan.Beside herald : placed.heralds()) pieces.addPiece(new TemplatePart(templates, herald.herald().piece(), Optional.empty(), herald.turn(), herald.corner(), herald.corner().getY() + herald.herald().ground() - 1, false, placed.box().getCenter()));
         Track.pieces(placed).forEach(pieces::addPiece);
     }
 
