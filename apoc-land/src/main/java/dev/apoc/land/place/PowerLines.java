@@ -262,7 +262,7 @@ public final class PowerLines {
                 && plan.near(box, IN_SIGHT).stream().noneMatch(p -> p.taken().stream().anyMatch(b -> Plan.across(Plan.around(b, BUILDING), box)) || p.views().stream().anyMatch(v -> v.meets(box, IN_SIGHT)));
     }
 
-    /** Whether ropes can hang between the two: nowhere too steep, over no town, highway or line that is there before them, and well over the ground and all that is built. */
+    /** Whether ropes can hang between the two: nowhere too steep, over no highway or line that is there before them, and well over the ground and all that is built. */
     private boolean open(Mast from, Mast to) {
         int cells = cells(from, to);
         if (cells >= LONGEST) return false;
@@ -300,9 +300,9 @@ public final class PowerLines {
         return null;
     }
 
-    /** Whether there is no town, no highway and no other row where ropes along that axis would be. */
+    /** Whether there is no highway and no other row where ropes along that axis would be. Nor a town: masts keep so far off those that none has room between two. */
     private boolean bare(BoundingBox box, Direction.Axis along) {
-        return !TownQuery.get().touches(source.generator(), box) && !TownQuery.get().touchesRoad(source.generator(), box) && (along == Direction.Axis.X || !crossed(box));
+        return !TownQuery.get().touchesRoad(source.generator(), box) && (along == Direction.Axis.X || !crossed(box));
     }
 
     /** How low the lowest rope hangs over {@code box}, some blocks round it too. */

@@ -36,6 +36,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -162,15 +163,17 @@ public final class LineGameTests {
         // A town where some stand, and a highway under the ropes of others.
         List<PowerLines.Mast> held = masts.stream().filter(m -> lines.next(m).isPresent()).toList();
         Set<ChunkPos> town = held.stream().limit(6).map(m -> new ChunkPos(m.foot())).collect(Collectors.toSet());
-        List<PowerLines.Mast> over = held.stream().filter(m -> town.stream().allMatch(t -> away(of(t), new BoundingBox(m.foot())) > 200)).limit(6).toList();
-        Set<ChunkPos> road = over.stream().map(m -> new ChunkPos(m.foot().relative(m.way(), 24))).collect(Collectors.toSet());
+        // Where the two are 48 apart it would drive one of them off.
+        List<PowerLines.Mast> over = held.stream().filter(m -> Math.sqrt(lines.next(m).get().foot().atY(0).distSqr(m.foot().atY(0))) >= 64 && town.stream().allMatch(t -> away(of(t), new BoundingBox(m.foot())) > 200)).limit(6).toList();
+        Set<ChunkPos> road = over.stream().map(m -> new ChunkPos(BlockPos.containing(m.foot().getCenter().lerp(lines.next(m).get().foot().getCenter(), 0.5)))).collect(Collectors.toSet());
         StandInTowns.in(level.getChunkSource().getGenerator(), town::contains, road::contains);
         try {
             Plan.test(level, TestPlaces.all(level));
             PowerLines other = PowerLines.of(level);
             for (PowerLines.Mast m : other.near(landings, 0)) for (ChunkPos t : town) if (away(of(t), new BoundingBox(m.foot()).inflatedBy(3, 0, 3)) < 48) wrong.add("one stands at " + m.foot().toShortString() + ", " + away(of(t), new BoundingBox(m.foot())) + " from a town");
             h.assertTrue(!over.isEmpty(), "no ropes to put a highway under");
-            for (PowerLines.Mast m : over) if (other.mast(m.slot()).flatMap(other::next).isPresent()) wrong.add("ropes from " + m.foot().toShortString() + " hang over a highway");
+            for (PowerLines.Mast m : over) if (!other.mast(m.slot()).equals(Optional.of(m))) wrong.add("a highway far enough off drives away " + m);
+            else if (other.next(m).isPresent()) wrong.add("ropes from " + m.foot().toShortString() + " hang over a highway");
         } finally {
             StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
             Plan.test(level, TestPlaces.all(level));
@@ -299,6 +302,23 @@ public final class LineGameTests {
         }
         if (gone > hangs + lies) wrong.add(its + " has lost " + gone + " ropes, " + hangs + " hang and " + lies + " lie");
         LOG.info("{} at {}, {} bodies, {}: {} columns shaped, {} ropes hang torn, {} lie on the ground, {} are gone, the others go to {}", m.state(), m.foot().toShortString(), m.bodies(), m.slot(), shaped, hangs, lies, gone, lines.next(m).map(PowerLines.Mast::foot).map(BlockPos::toShortString).orElse("nobody"));
+    }
+
+    /** A rope takes no block's place: it goes on behind what stands in its way, and what hangs down ends on it. */
+    @GameTest(template = EMPTY)
+    public static void aRopeGoesOnlyThroughTheAir(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos from = h.absolutePos(new BlockPos(1, 12, 1)), wall = from.east(2), floor = from.east(5).below(4);
+        for (BlockPos p : List.of(wall, floor)) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        Rope rope = new Rope(from, Direction.EAST, new int[6], 56);
+        rope.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.random, rope.getBoundingBox(), new ChunkPos(from), from);
+        List<BlockPos> cable = BlockPos.betweenClosedStream(rope.getBoundingBox()).filter(p -> level.getBlockState(p).is(block("steel_cable"))).map(BlockPos::immutable).sorted().toList();
+        List<BlockPos> is = java.util.stream.Stream.of(from, from.east(), from.east(3), from.east(4), floor.above(3), floor.above(2), floor.above()).sorted().toList();
+        boolean stone = level.getBlockState(wall).is(Blocks.STONE) && level.getBlockState(floor).is(Blocks.STONE);
+        BlockPos.betweenClosedStream(rope.getBoundingBox()).forEach(p -> level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+        h.assertTrue(stone, "it took a block's place");
+        h.assertValueEqual(cable, is, "where the rope is");
+        h.succeed();
     }
 
     /** What the lower half of one that fell lies on. */

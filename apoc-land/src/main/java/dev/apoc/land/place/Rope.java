@@ -55,7 +55,7 @@ public final class Rope extends StructurePiece {
      * @param heights how high it is at each border between two cells, over the floor of the first: one more than it is long
      * @param down    by so much it hangs straight down from its end, which then is at the floor of a cell; 0: it does not
      */
-    Rope(BlockPos from, Direction way, int[] heights, int down) {
+    public Rope(BlockPos from, Direction way, int[] heights, int down) {
         super(ApocLand.ROPE.get(), 0, box(lengths(from, way, heights, down)));
         this.from = from;
         this.way = way;
