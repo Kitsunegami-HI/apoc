@@ -472,9 +472,9 @@ def faces(tex: str, q: list, middle, inside: bool = False, **more) -> list[dict]
 STOUT = 1.75                                                            # how thick a branch is where it goes from one block into the next: half its width
 
 
-def pipe(points, thick, first: str | None = None, last: str | None = None, turn: float = 0, sides: int = 8, close: bool = False) -> list[dict]:
+def pipe(points, thick, first: str | None = None, last: str | None = None, turn: float = 0, sides: int = 8, close: bool = False, foot: bool = False) -> list[dict]:
     """A bent, tapering branch through the points, {@code thick} (half its width) at each. {@code first}, {@code last}: the axis its end is cut square to, so that
-    it meets the next block's edge to edge; {@code close}: with a face over its far end. Each round of it is the last one carried along the branch, so its faces are
+    it meets the next block's edge to edge; {@code close}: with a face over its far end, {@code foot}: over the near one too, the last three. Each round of it is the last one carried along the branch, so its faces are
     flat; and eight corners look the same from every side, so that it comes round a bend as it should. The grain of its texture runs along it."""
     pts = [np.array(q, float) for q in points]
     rim = [(math.cos((i + .5) * 2 * math.pi / sides), math.sin((i + .5) * 2 * math.pi / sides)) for i in range(sides)]
@@ -497,10 +497,9 @@ def pipe(points, thick, first: str | None = None, last: str | None = None, turn:
             q = [[*a[k], u0, run], [*b[k], u0, run + long], [*b[j], u0 + 1.4, run + long], [*a[j], u0 + 1.4, run]]
             out += faces('#wood', q, (pts[i] + pts[i + 1]) / 2)
         run = run + long if run + long < 6 else 0
-    if close:
-        c = rings[-1]
+    for c, from_ in [(rings[-1], pts[-2])] * close + [(rings[0], pts[1])] * foot:
         for i in range(1, sides - 1, 2):
-            out += faces('#wood', [[*c[0], 8, 8], [*c[i], 9, 8], [*c[i + 1], 9, 9], [*c[min(i + 2, sides - 1)], 8, 9]], pts[-2])
+            out += faces('#wood', [[*c[0], 8, 8], [*c[i], 9, 8], [*c[i + 1], 9, 9], [*c[min(i + 2, sides - 1)], 8, 9]], from_)
     return out
 
 
@@ -577,7 +576,7 @@ def branches(k):
         exact = lambda *on, **more: {**{f: 'true' if f in on else 'false' for f in every}, **more}
         turn = lambda name, y: {'model': f'{k.ns}:block/{name}', **({'y': y} if y else {})}
         # Alone: a stick in the air. One side: its end. Two: a bend. Drawn by the west side, turned for the others.
-        lone = write('alone', pipe([(3, 7, 8), (8, 8.4, 7.6), (13, 7.4, 8.6)], (1.1, STOUT, .9), turn=1, close=True) + spray((9, 8, 8), (1, .5, .2), 11, 40, '#twigs_0'))
+        lone = write('alone', pipe([(3, 7, 8), (8, 8.4, 7.6), (13, 7.4, 8.6)], (1.1, STOUT, .9), turn=1, close=True, foot=True) + spray((9, 8, 8), (1, .5, .2), 11, 40, '#twigs_0'))
         parts = [{'when': exact(), 'apply': turn(lone, 0)}]
         ways = {'west': 0, 'north': 90, 'east': 180, 'south': 270}
         ends = {f: [write(f'end_{f}_{n}', tip(f, n)) for n in range(4)] for f in ('west', 'down', 'up')}
@@ -597,8 +596,9 @@ def branches(k):
             parts.append({'when': {'OR': some((f, 'down'), every, 1)}, 'apply': turn(slant, y)})
             parts.append({'when': {'OR': [{**w, 'down': 'false'} for w in some((f,), every[:-1], 2)]}, 'apply': turn(level, y)})
         for f in ('down', 'up'): parts.append({'when': {'OR': some((f,), every, 2)}, 'apply': turn(write(f'arm_{f}', arm(f, False)), 0)})
-        knot = pipe([(8, 6.1, 8), (8.2, 8, 7.9), (8, 9.9, 8)], (1.5, 2.15, 1.4), turn=7, close=True)
-        parts.append({'when': {'OR': some((), every, 3)}, 'apply': turn(write('knot', knot), 0)})
+        knot = pipe([(8, 6.1, 8), (8.2, 8, 7.9), (8, 9.9, 8)], (1.5, 2.15, 1.4), turn=7, close=True, foot=True)
+        parts.append({'when': {'OR': some((), every, 3)}, 'apply': turn(write('knot', knot[:-3]), 0)})
+        parts.append({'when': {'OR': [{**w, 'down': 'false'} for w in some((), every[:-1], 3)]}, 'apply': turn(write('knot_below', knot[-3:]), 0)})
         # Out of a trunk, which is thinner than its block: down into it, and stouter.
         root = write('root', pipe([side['west'], (-2.4, 6.6, 8.1), (-5.6, 4.6, 8)], (STOUT, 2.05, 2.7), first='x', turn=9, close=True))
         for f, y in ways.items(): parts.append({'when': {'root': f}, 'apply': turn(root, y)})
@@ -665,12 +665,13 @@ def trunks(k):
             at_ = lambda rr, a, y: np.array((8 + rr * math.cos(a), y, 8 + rr * math.sin(a)))
             top, tip, left, right, m = at_(4.0, t, high), at_(far, bent, -.2), at_(4.1, t - wide, -.2), at_(4.1, t + wide, -.2), at_(5.9, (t + bent) / 2, high * .36)
             for tri in ((top, m, left), (left, m, tip), (top, right, m), (m, right, tip)): roots += face([*tri, tri[2]], '#root', (8, -4, 8), ambientocclusion=False)
-        foot = [{'when': {'down': False}, 'quads': roots}]
+            for sole in ((left, tip, right), (right, at_(3, t, .1), left)): roots += face([*sole, sole[2]], '#root', (8, 9, 8), ambientocclusion=False, cullface='down')
+        foot = [{'when': {'down': False}, 'quads': roots + lid(lambda a, u, v: (u, a, v), 0, 1, 16, cullface='down')}]     # its lower end: where it hangs in the air; a whole block below hides it
         tex, laid = {'particle': id, 'wood': id, 'along': f'{id}_side', 'end': f'{id}_end', 'root': f'{id}_root'}, {'wood': [2, 4], 'along': [4, 2], 'root': [2, 1]}
 
         def write(name: str, quads, parts=()) -> str:
             used = {q['texture'][1:] for q in [*quads, *(q for part in parts for q in part['quads'])]}
-            save_kit(k, f'{id}_{name}', {a: b for a, b in tex.items() if a in used | {'particle'}}, {a: b for a, b in laid.items() if a in used}, quads, parts)
+            save_kit(k, f'{id}_{name}', {a: b for a, b in tex.items() if a in used | {'particle'}}, {a: b for a, b in laid.items() if a in used}, quads, parts, alike=('axis',))
             return f'{id}_{name}'
         stand = lambda a, u, v: (u, a, v)
         looks = {'axis=y,top=trunk': write('whole', body(stand, 0, 16, '#wood'), foot + [{'when': {'up': False}, 'quads': lid(stand, 16, 1, 0, cullface='up')}]),

@@ -9,6 +9,7 @@ MISSING: cedar_trunk and a bough in the cedar's bark (they come later). Until th
 """
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -16,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from .. import materials
-from ..few import flat
+from ..few import flat, fresh
 from ..materials import mat
 from ..solid import Mat, Patch, Solid
 from ..stuff import paste
@@ -49,6 +50,8 @@ for _n, _of in (('greatbark', 'wood'), ('greatwood', 'wood'), ('greatcoal', 'cha
     materials.PLAIN.setdefault(_n, lambda of=_of: Mat(lambda: Paint(1, 1, 'forest').fill('#5b4a3e'), edge=0, grime=0, ao=0, of=of))      # all of it painted by its own painter
 
 
+SOLE = -.5                                                              # how deep in the ground what stands on it ends
+
 SHEET = (16, *range(32, 513, 32))                                                      # how wide and high a sheet may be
 
 
@@ -67,7 +70,8 @@ class Place:
 
 
 class Bent(Patch):
-    """A face of which the corners do not quite lie in one plane: they stay where they are, or there would be a crack beside the next one."""
+    """A face of which the corners do not quite lie in one plane: they stay where they are, or there would be a crack beside the next one. {@code places}: where on
+    its picture (0..1) each corner is that it was given by."""
 
     def corner(self, a: float, b: float) -> np.ndarray:
         near = min(range(len(self.poly)), key=lambda i: (self.poly[i][0] - a) ** 2 + (self.poly[i][1] - b) ** 2)
@@ -80,8 +84,9 @@ class Grown(Solid):
 
     def __init__(self, name: str, **kw):
         super().__init__(name, **{'ground': False, 'dirt': 0, 'wear': 0, **kw})
+        self.soles: list[np.ndarray] = []
 
-    def face(self, pts, paint, uv=None, n=None, more=None, m: str = 'greatbark', both: bool = False, detail: float = 1.0, name: str = 'face', mark=None, bend: float = .06) -> None:
+    def face(self, pts, paint, uv=None, n=None, more=None, m: str = 'greatbark', both: bool = False, detail: float = 1.0, name: str = 'face', mark=None, bend: float = .06) -> Bent | None:
         """A face by its three or four corners; {@code paint(p, place)} paints it. {@code uv}: where they are on the unrolled skin; {@code n}: which way the
         surface looks there, which also says on which side the face is (else its corners go counter-clockwise from the front); {@code more}: numbers to be
         spread over it. {@code mark}: faces of this name in several looks are one picture ({@link share}).
@@ -89,7 +94,8 @@ class Grown(Solid):
         turn, move = self.stack[-1]
         P = np.array([turn @ np.array(q, float) + move for q in pts])
         keep = [i for i in range(len(P)) if np.linalg.norm(P[i] - P[i - 1]) > 1e-3]
-        if len(keep) < 3: return
+        if len(keep) < 3: return None
+        given = len(P)
         plane = lambda P: np.cross(P[2] - P[0], P[-1] - P[1]) if len(P) == 4 else np.cross(P[1] - P[0], P[2] - P[0])
         count = len(P)
         N = np.tile(plane(P), (count, 1)) if n is None else np.array([turn @ np.array(q, float) for q in n])
@@ -150,6 +156,45 @@ class Grown(Solid):
                 pa.twin, pa.mark, pa.long = first, mark, (wide, high)
                 first = first or pa
                 self.patches.append(pa)
+        first.places = [ab[keep.index(i if i in keep else i - 1)] for i in range(given)]      # one left out lies where the one before it does
+        return first
+
+    def under(self, pts, of: Bent, places, look=(0, -1, 0), name: str = 'under', lent: tuple | None = None, cell=None) -> None:
+        """Closes it from below, for where it hangs in the air: a face by its corners that looks down, or on the side to {@code look}. It is not painted but shows
+        of the picture of {@code of} what is at {@code places} there (0..1 across and down), one to a corner; {@code lent}: whose that is, if not its own
+        ({@link Patch#lent}). It goes with the block {@code of} is in, or that below it, or with the one round {@code cell}; on a whole block it is not drawn."""
+        turn, move = self.stack[-1]
+        P, places = np.array([turn @ np.array(q, float) + move for q in pts]), np.clip(np.array(places, float), .02, .98)
+        keep = [i for i in range(len(P)) if np.linalg.norm(P[i] - P[i - 1]) > 1e-3]
+        P, places = P[keep], places[keep]
+        if len(P) < 3: return
+        where = np.array(of.p + (of.u + of.v) / 2 if cell is None else cell) * (1, 0, 1)
+        for i in ([list(range(len(P)))] if len(P) == 3 or np.abs((P - P.mean(0)) @ np.linalg.svd(P - P.mean(0))[2][2]).max() < .03 else [[0, 1, 2], [0, 2, 3]]):
+            at, ab = P[i], places[i]
+            n = sum(np.cross(a - at[0], b - at[0]) for a, b in zip(at[1:], at[2:]))
+            if np.linalg.norm(n) < .05: continue
+            if n @ look < 0: at, ab, n = at[::-1], ab[::-1], -n
+            n = n / np.linalg.norm(n)
+            u = (at[1] - at[0]) / np.linalg.norm(at[1] - at[0])
+            v = np.cross(u, n)
+            a, b = at @ u, at @ v
+            on = [((s - a.min()) / np.ptp(a), (t - b.min()) / np.ptp(b)) for s, t in zip(a, b)]
+            pa = Bent(at[0] + u * (a.min() - a[0]) + v * (b.min() - b[0]), u * np.ptp(a), v * np.ptp(b), n, of.mat, poly=on, round=True, name=name, cond=self.conds[-1], twin=of,
+                      near=where, against='down', lent=lent, shows=[tuple(map(float, q)) for q in ab])
+            pa.at = list(at)
+            self.patches.append(pa)
+
+    def sole(self, pts, of: Bent, places, name: str = 'sole') -> None:
+        """{@link #under} of what lies flat on the ground, {@code SOLE} high: only as much of it as those before it have not covered, or two would lie in one plane and flicker."""
+        at = np.array(pts, float)[:, [0, 2]]
+        put = np.linalg.lstsq(np.c_[at, np.ones(len(at))], np.array(places, float), rcond=None)[0]
+        mine = hull(at)
+        if mine is None: return
+        for piece in functools.reduce(lambda left, had: [q for one in left for q in less(one, had)], self.soles, [mine]):
+            for i in range(1, len(piece) - 1, 2):
+                q = piece[[0, *range(i, min(i + 3, len(piece)))]]
+                self.under([(x, SOLE, z) for x, z in q], of, np.c_[q, np.ones(len(q))] @ put, name=name)
+        self.soles.append(mine)
 
     def bake(self, mats=None) -> 'Grown':
         share(self, mats=mats)
@@ -194,6 +239,49 @@ class Grown(Solid):
         out = super().models(texture, size, free)
         for m in out.values(): m['ambientocclusion'] = False            # worked out from inside a block's cube: black outside of it, dark beside a full one
         return out
+
+
+def hull(at: np.ndarray) -> np.ndarray | None:
+    """The corners of what is spanned by these points (x, z), one way round; None if that is next to nothing."""
+    def half(pts) -> list:
+        out = []
+        for q in pts:
+            while len(out) > 1 and cross(out[-2], out[-1], q) < 1e-6: out.pop()
+            out.append(q)
+        return out[:-1]
+    at = sorted(map(tuple, np.round(at, 6)))
+    out = np.array(half(at) + half(at[::-1]))
+    return out if len(out) > 2 and ground_of(out) > .05 else None
+
+
+def cross(a, b, c) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def ground_of(at: np.ndarray) -> float:
+    """How much ground it covers."""
+    return abs(sum(cross(at[0], a, b) for a, b in zip(at[1:], at[2:]))) / 2
+
+
+def less(one: np.ndarray, had: np.ndarray) -> list[np.ndarray]:
+    """What is left of {@code one} without {@code had}, both corners of a convex shape in the order of {@link hull}: convex pieces of it."""
+    out, left = [], one
+    for a, b in zip(had, np.roll(had, -1, 0)):
+        side = np.array([cross(a, b, q) for q in left])                 # over 0: within
+        parts = []
+        for sign in (1, -1):
+            keep = []
+            for i in range(len(left)):
+                p, q, s, t = left[i], left[(i + 1) % len(left)], side[i] * sign, side[(i + 1) % len(left)] * sign
+                if s >= 0: keep.append(p)
+                if s * t < 0: keep.append(p + (q - p) * s / (s - t))
+            parts.append(np.array(keep))
+        within, beyond = parts
+        if len(beyond) > 2 and ground_of(beyond) > .02: out.append(beyond)
+        if len(within) < 3 or ground_of(within) < .02: break
+        left = within
+    else: return out
+    return [one]                                                        # they do not meet
 
 
 def packed(sizes: list[tuple[int, int]], wide: int, high: int) -> list[tuple[int, int]] | None:
@@ -481,11 +569,20 @@ def shell(s: Grown, rings, v, paint, name: str, skip=(), slope: float = 0, round
                    [out(i + 1), out(i), out(i), out(i + 1)], None if dark is None else [(dark[k],), (dark[k],), (dark[k + 1],), (dark[k + 1],)], name=f'{name} {k} {i}', **kw)
 
 
-def lid(s: Grown, corners: np.ndarray, paint, up: bool, name: str, **kw) -> None:
+def slices(corners: np.ndarray) -> list[list]:
+    """A round in strips."""
+    n = len(corners)
+    return [[corners[i], corners[i + 1], corners[n - 2 - i], corners[n - 1 - i]] for i in range(n // 2 - 1)]
+
+
+def lid(s: Grown, corners: np.ndarray, paint, up: bool, name: str, **kw) -> list[Bent]:
     """What closes a round: strips across it."""
-    n, look = len(corners), [(0, 1 if up else -1, 0)] * 4
-    for i in range(n // 2 - 1):
-        s.face([corners[i], corners[i + 1], corners[n - 2 - i], corners[n - 1 - i]], paint, n=look, name=f'{name} {i}', m='greatwood', **kw)
+    return [s.face(q, paint, n=[(0, 1 if up else -1, 0)] * 4, name=f'{name} {i}', m='greatwood', **kw) for i, q in enumerate(slices(corners))]
+
+
+def closed_below(s: Grown, corners: np.ndarray, ends: list[Bent], lent: tuple | None = None) -> None:
+    """The lower end of a trunk, over this round, with the pictures of an upper one ({@code lent}: of the thing whose sheet has this name)."""
+    for q, of in zip(slices(corners), ends): s.under(q, of, of.places, name='end below', lent=lent, cell=corners.mean(0))
 
 
 def lumps(r, much: float, low: float = 0, n: int = SIDES) -> np.ndarray:
@@ -544,8 +641,8 @@ ROOT_TOP, ROOT_BACK, ROOT_FOOT = 3.4, 1.4, 2.9                          # a root
 
 
 def tube(s: Grown, joints: list[tuple], paint, name: str, u0: float, v0: float, middle=None, far=None, **kw) -> None:
-    """A root over its {@code joints} ({@link Arm#joints}), three faces round. The first of what its corners say is how dark it is there, the second how far out along
-    it. {@code middle}: the trunk it leans on, from which its steep part leans away."""
+    """A root over its {@code joints} ({@link Arm#joints}), three faces round, and closed from below, but for its steep part: there its foot is within the trunk. The first
+    of what its corners say is how dark it is there, the second how far out along it. {@code middle}: the trunk it leans on, from which its steep part leans away."""
     rows, run = [], 0.0
     for k, (at, right, back, foot, low, near) in enumerate(joints):
         at = np.array(at, float)
@@ -561,9 +658,13 @@ def tube(s: Grown, joints: list[tuple], paint, name: str, u0: float, v0: float, 
                      (at - right * back, (u0 - back * 2, v0 + run * 2), -right * .42 + up, (0, t)), (at + right * back, (u0 + back * 2, v0 + run * 2), right * .42 + up, (0, t)),
                      (at + right * foot - in_ + (0, low - at[1], 0), (u0 + (back + side) * 2, v0 + run * 2), right * .9 + up * .3, (dark, t))])
     for k, (p, q) in enumerate(zip(rows, rows[1:])):
+        sides = []
         for i in range(3):
             four = p[i], p[i + 1], q[i + 1], q[i]
-            s.face([f[0] for f in four], paint, [f[1] for f in four], [f[2] for f in four], [f[3] for f in four], name=f'{name} {k} {i}', detail=.72 if i != 1 and middle is not None else 1, **kw)
+            sides.append(s.face([f[0] for f in four], paint, [f[1] for f in four], [f[2] for f in four], [f[3] for f in four], name=f'{name} {k} {i}', detail=.72 if i != 1 and middle is not None else 1, **kw))
+        foot, of = [p[0][0], p[3][0], q[3][0], q[0][0]], sides[0]
+        if max(f[1] for f in foot) > 2: continue
+        (s.sole if all(abs(f[1] - SOLE) < 1e-6 for f in foot) else s.under)(foot, of, of.places)
 
 
 ARMS = [Arm((-59, -21.8), 43.08, 40, .98, True, -2, wall=True), Arm((57, 42), 44, 43, 1.1, sway=3, wall=True), Arm((84, 90), 40, 47, 1.2, True, -4), Arm((125, 134), 47, 38, 1.0, sway=5),
@@ -594,11 +695,12 @@ def hollow(s: Grown, rings, bark, inside, **kw) -> None:
     lip = lambda by, up: [p + w * by * e + n * up * e for p, w, e in zip(rim, away, (.7, 1.1, .8, 1.3, .9, .6))]
     outer, top, inner = lip(8.5, 0), lip(3.2, 2.2), lip(-1, .8)
     outer = [np.array((x, y, 41.4 - math.sqrt(np.interp(y, (-.5, 13, 30), (27.4, 25.4, 24)) ** 2 - (x - 40) ** 2))) for x, y, _ in outer]      # just within the bark all round
+    lips = []
     for i in range(5):
         for j, (a, b, up, low) in enumerate(((outer, top, .75, .15), (top, inner, .1, -.9))):
             q = [a[i], a[i + 1], b[i + 1], b[i]]
             look = [n + away[k] * e for k, e in ((i, up), (i + 1, up), (i + 1, low), (i, low))]
-            s.face(q, bark, [(u(p), (48 - p[1]) * 2 + 3 * j) for p in q], look, [((.2, 0), (0, .5))[j][e] * np.array((1, 0)) for e in (0, 0, 1, 1)], name=f'lip {i} {j}', detail=.8, **kw)
+            lips.append(s.face(q, bark, [(u(p), (48 - p[1]) * 2 + 3 * j) for p in q], look, [((.2, 0), (0, .5))[j][e] * np.array((1, 0)) for e in (0, 0, 1, 1)], name=f'lip {i} {j}', detail=.8, **kw))
     belly = [(27.4, -.5, 27), (27.6, 14, 27), (32.5, 25.5, 28), (43, 27.5, 28), (51.6, 17, 27), (52.6, -.5, 27)]
     end = [(31, -.5, 41), (31.4, 11, 42), (35, 19.5, 43), (41.5, 21.5, 43), (48.6, 12, 42), (49, -.5, 41)]
     for d, (a, b) in enumerate(((inner, belly), (belly, end))):
@@ -606,8 +708,12 @@ def hollow(s: Grown, rings, bark, inside, **kw) -> None:
             q = [a[i], a[i + 1], b[i + 1], b[i]]
             look = np.array((40, 8, 30)) - np.mean(q, 0)
             s.face(q, inside, [(0, 0)] * 4, [look] * 4, [(d / 2,), (d / 2,), (d / 2 + .5,), (d / 2 + .5,)], m='greatwood', name=f'inside {d} {i}', detail=.6, **kw)
-    for i, q in enumerate(((end[0], end[1], end[4], end[5]), (end[1], end[2], end[3], end[4]))):
-        s.face(q, inside, n=[n] * 4, more=[(1,)] * 4, m='greatwood', name=f'inside end {i}', detail=.6, **kw)
+    low, _ = [s.face(q, inside, n=[n] * 4, more=[(1,)] * 4, m='greatwood', name=f'inside end {i}', detail=.6, **kw) for i, q in enumerate(((end[0], end[1], end[4], end[5]), (end[1], end[2], end[3], end[4])))]
+    for a, b in ((end, belly), (belly, inner), (inner, [at[0, 15], *[at[0, 0]] * 5])): s.under([a[0], b[0], b[5], a[5]], low, low.places, look=(0, 1, 0), name='inside floor')
+    for i, on, of in ((0, 1, lips[0]), (5, 4, lips[-2])):               # the lip goes on down past the bark: there one would see its back
+        up = outer[i] + (outer[on] - outer[i]) * (1 - outer[i][1]) / (outer[on][1] - outer[i][1])
+        s.under([outer[i], top[i], inner[i]], of, of.places[:3], name='lip below')
+        s.under([outer[i], inner[i], up], of, of.places[:3], look=inner[i] - top[i], name='lip behind')
 
 
 def rotten(tn: Tone, light: float = .5):
@@ -649,11 +755,12 @@ def roots(s: Grown, bark, inside, mark: str) -> None:
             s.face([a[i], a[i - 1], b[i - 1], b[i]], bark, [(u(i + .5), v(a[0][1])), (u(i - .5), v(a[0][1])), (u(i - .5), v(b[0][1])), (u(i + .5), v(b[0][1]))],
                    [n(i + 1), n(i), n(i), n(i + 1)], [(dark[k], 0), (dark[k], 0), (dark[k + 1], 0), (dark[k + 1], 0)], name=f'foot {k} {i}', detail=.8 if k < 2 else 1, mark=mark)
     hollow(s, rings, bark, inside, mark=mark)
+    s.soles.append(hull(rings[0][:, [0, 2]]))
     mid = np.array((40, 0, 40))
     for i, a in enumerate(ARMS):
         joints = [(mid + p, *more) for p, *more in a.joints()]
         tube(s, joints, bark, f'root {i}', -ROUND * a.turn[0] / 360, (48 - a.high) * 2, None if a.from_ else mid, (0, .3, .6, .85, 1, 1) if not a.from_ else (.6, .75, .9, 1), mark=mark)
-    lid(s, rings[-1], heartwood, True, 'top', detail=.5, mark=mark)
+    closed_below(s, rings[0], lid(s, rings[-1], heartwood, True, 'top', detail=.5, mark=mark))
 
 
 ROOTS_SHAPE = [(16, 26, 32, 64, 48, 48), (32, 26, 16, 48, 48, 64), (23, 26, 23, 57, 48, 57),                                        # over the hollow
@@ -801,9 +908,9 @@ def shreds(s: Grown, rings, bark, some) -> None:
                    [(0, rows[q][0], e) for q, e in ((j, 1), (j, -1), (j + 1, -1), (j + 1, 1))], both=True, name=f'shred {n} {j}')
 
 
-@makes('great_trunk')
-def great_trunk(k):
-    """Four blocks of a trunk nearly three thick: a cedar's, the same with the rope of a god's tree round it, a dead one's, a burnt one's. One stands on the next, however each is turned."""
+@functools.cache
+def great_trunks() -> dict[str, Grown]:
+    """All of {@link great_trunk} on one sheet: other things end as it does."""
     looks = {}
     coat = coats()
     for kind in ('cedar', 'roped', 'dead', 'burnt'):
@@ -812,11 +919,25 @@ def great_trunk(k):
         r = np.random.default_rng(seed_of('great_trunk', of))
         rings = [ring(FLAT - (np.zeros(SIDES) if y in (0, 64) else lumps(r, 1.7 if of == 'cedar' else 2.4)), y, (24, 24)) for y in (0, 16, 32, 48, 64)]
         shell(s, rings, [128, 96, 64, 32, 0], coat[of], 'bark', mark=of)
-        with s.only(up=False): lid(s, rings[-1], heartwood, True, 'top', detail=.5, mark='any')
+        with s.only(up=False): s.ends = lid(s, rings[-1], heartwood, True, 'top', detail=.5, mark='any')
+        with s.only(down=False): closed_below(s, rings[0], s.ends)
         if kind == 'roped': girdle(s)
         if kind == 'dead': shreds(s, rings, coat[of], ((1, 58, 22, 7), (4, 47, 17, 5), (6, 61, 25, 6), (9, 36, 20, 7), (11, 55, 14, 5), (14, 30, 18, 6)))
     share(*looks.values())
-    k.big('great_trunk', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 64, 32), (16, 0, 0, 32, 64, 48), (7, 0, 7, 41, 64, 41)], texture='great_trunk')
+    fresh()                                                             # who asks for these has tints of its own
+    return looks
+
+
+def great_end(s: Grown, corners: np.ndarray) -> None:
+    """The lower end of a great tree's trunk over this round, as {@link great_trunk} has it."""
+    of = great_trunks()['kind=cedar']
+    closed_below(s, corners, of.ends, ('great_trunk', of))
+
+
+@makes('great_trunk')
+def great_trunk(k):
+    """Four blocks of a trunk nearly three thick: a cedar's, the same with the rope of a god's tree round it, a dead one's, a burnt one's. One stands on the next, however each is turned."""
+    k.big('great_trunk', (3, 4, 3), None, states=great_trunks(), shape=[(0, 0, 16, 48, 64, 32), (16, 0, 0, 32, 64, 48), (7, 0, 7, 41, 64, 41)], texture='great_trunk')
 
 
 def snag(s: Grown, base, v0: float, bark, inside, tall, r, name: str = 'tooth', round_: float = ROUND, deep: float = 9, within: float = .5, splinters: int = 6, fine: float = .75, rot: str = '', dim: float = 1, low=None, **kw) -> None:
@@ -880,6 +1001,7 @@ def great_trunk_top(k):
     rings = [ring(np.full(SIDES, far) - lumps(r, much), y, (24, 24)) for y, far, much in ((0, FLAT, 0), (16, 21.8, 1.6), (32, 18.6, 1.6), (48, 13, .8), (64, 9.4, .3))]
     shell(s, rings, [128, 96, 64, 32, 0], coat['cedar'], 'bark', slope=.22, mark='cedar')
     lid(s, rings[-1], heartwood, True, 'top', detail=.5, mark='any')
+    great_end(s, rings[0])
     for i, (y, turn, far, long, thick, up) in enumerate(((11, 70, 21, 9, 2.6, .25), (25, 205, 19, 7, 2.2, -.1), (37, 318, 16, 10, 2.1, .35), (53, 182, 11, 8, 1.7, .5))):
         d = np.array((math.sin(math.radians(turn)), up, -math.cos(math.radians(turn))))
         stub(s, np.array((24, y, 24)) + d * (1, 0, 1) * far, d, long, thick, coat['cedar'], rotten(ROT, .55), f'stub {i}', mark='cedar')
@@ -891,6 +1013,7 @@ def great_trunk_top(k):
         tall = np.where(np.arange(SIDES) % 4 == 0, tall, np.minimum(tall, 50 - 5 * (np.arange(SIDES) % 4 == 2)))      # none of it in the uppermost corners: branches and leaves may be there
         rings = [ring(FLAT - lumps(r, much), y, (24, 24)) for y, much in ((0, 0), (12, 2.4), (23, 3))]
         shell(s, rings, [128, 104, 82], coat[kind], 'bark')
+        great_end(s, rings[0])
         snag(s, rings[-1], 82, coat[kind], rotten(tn, .55 if kind == 'dead' else .5), np.clip(tall, 30, 63), np.random.default_rng(seed_of('snag', kind)))
     for s in looks.values(): s.bake()
     k.big('great_trunk_top', (3, 4, 3), None, states=looks, shape=[(0, 0, 16, 48, 28, 32), (16, 0, 0, 32, 28, 48), (6, 0, 6, 42, 28, 42), (10, 28, 10, 38, 44, 38), (16, 44, 16, 32, 62, 32)],
@@ -1056,6 +1179,8 @@ def great_stump(k):
     def rings_(p, c):
         year_rings(p, c, c.x - mid[0], c.z - mid[2])
     ground, low = ring(26.4 - lumps(r, 2.4), -.5, (24, 24)), ring(24 - lumps(r, 1.2), 5.5, (24, 24))
+    great_end(s, ground)
+    s.soles.append(hull(ground[:, [0, 2]]))
     front = [12, 13, 14, 15, 0, 1, 2, 3]                                # the sides below the lower cut
     top = ring(FLAT - lumps(r, .7), 0, (24, 24))
     high = {i: (11.2 if i in front else 14.3) for i in range(SIDES)}
@@ -1111,7 +1236,8 @@ def great_stump(k):
     for i, (x, z, wide, y, turn) in enumerate(((3, 4, 17, .16, 12), (44, 1, 15, .2, 40), (24, -4, 19, .12, -6), (-3, 22, 14, .24, 70), (47, 41, 15, .18, 25))):
         with s.turned(('y', turn, (0, 0, 0)), move=(x, y, z)):
             w2 = wide / 2
-            s.face([(-w2, 0, -w2), (-w2, 0, w2), (w2, 0, w2), (w2, 0, -w2)], chips(i), n=[(0, 1, 0)] * 4, m='greatchips', name=f'chips {i}')
+            s.face([(-w2, 0, -w2), (-w2, 0, w2), (w2, 0, w2), (w2, 0, -w2)], chips(i), n=[(0, 1, 0)] * 4, m='greatchips', name=f'chips {i}', both=True)
+        s.patches[-1].against = 'down'
     k.big('great_stump', (3, 1, 3), s, shape=[(1, 0, 14, 47, 11, 24), (1, 0, 24, 47, 14, 34), (8, 0, 5, 40, 11, 14), (8, 0, 34, 40, 14, 43), (14, 0, 1, 34, 11, 5), (14, 0, 43, 34, 14, 47)])
 
 
