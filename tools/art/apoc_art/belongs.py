@@ -36,6 +36,7 @@ USES = {
     'accent': ((.25, .88), ((0, 35, .105), (35, 60, .09), (60, 100, .08), (100, 150, .065), (150, 185, .06), (185, 275, .045), (275, 345, .012), (345, 360, .105))),
     'light': ((.33, 1), ((0, 35, .15), (35, 60, .11), (60, 100, .08), (100, 150, .065), (150, 185, .10), (185, 275, .06), (275, 345, .075), (345, 360, .15))),
 }
+MOST = {'surface': (.44, .75), 'green': (.44, .48)}      # USES has the lightest and the darkest of all we have; between these most of ours lie
 GREEN = (105, 147)                          # the hues of plants
 LEAF = .021                                 # their least chroma
 GREY = (112, .011)                          # what our greys lean to: hue, chroma
@@ -46,7 +47,7 @@ STRONG = .05                                # a texel of more chroma stands out
 # lightness and chroma of its middle colour, how far its light and its dark parts are apart (from the tenth to the ninetieth in
 # a hundred), how much of it is strong, how many neighbouring texels are as light as each other.
 KINDS = (
-    ('plain wall', r'(town_plaster_[a-z]+|town_concrete_bare|(weathered|quay|reinforced_bunker|bunker_dado)_concrete|reinforced_architectural_wall|cleanroom_wall_panel|highway_soffit)'
+    ('plain wall', r'(town_plaster_[a-z]+(_worn_side)?|town_concrete_bare|(weathered|quay|reinforced_bunker|bunker_dado)_concrete|reinforced_architectural_wall|cleanroom_wall_panel|highway_soffit)'
                    r'(_top|_foot|_only)?', ((.51, .78), (.010, .032), (.03, .14), (0, 0), (.61, .92))),
     ('built wall', r'(town_(tile_[a-z]+|block_wall|wood_siding)|clinical_tile|hospital_dado_tile)(_top|_foot)?', ((.44, .76), (.011, .030), (.10, .24), (0, 0), (.42, .67))),
     ('painted metal', r'(mall_cladding_[a-z]+|reinforced_architectural_panel)(_top)?|shipping_container_(red|blue|green|yellow)|town_fascia_red', ((.48, .75), (.015, .047), (.07, .23), (0, .32), (.68, .89))),
@@ -157,13 +158,21 @@ def ranged(what: str, ends) -> str:
 
 def compare(textures: list[Path], beside: str | None = None) -> None:
     """Each texture's measures beside what is usual for its kind, or for the kind named."""
+    out = False
     for t in textures:
         middle, values = measured(t)
         of, usual = next((k, usual) for k, _, usual in KINDS if k == beside) if beside else kind(t.stem)
         print(f'{t.stem}  {middle}  ({of})')
         for what, v, ends in zip(MEASURES, values, usual):
             slack = .0006 if what == 'C' else .006                      # as much as is lost in the digits shown
-            print(f'  {what:7}{shown(what, v):>6}   usual {ranged(what, ends):12}{"" if ends[0] - slack <= v <= ends[1] + slack else "  outside"}'.rstrip())
+            fits = ends[0] - slack <= v <= ends[1] + slack
+            out |= not fits
+            print(f'  {what:7}{shown(what, v):>6}   usual {ranged(what, ends):12}{"" if fits else "  outside"}'.rstrip())
+        wall = re.sub(r'_worn(_\w)?$', '_worn_side', t.stem)
+        if wall != t.stem and (TEXTURES / f'{wall}.png').exists():
+            print(f'  laid over a wall, and mostly the inside of its holes: no wall measures like that. The wall is {wall}')
+    if out and not beside:
+        print('A kind goes by the name alone. If one is wrong, compare with another: --like "plain wall"')
 
 
 def kinds() -> None:
@@ -265,7 +274,7 @@ def main() -> int:
     p.add_argument('use', nargs='?', choices=USES, help='what the colours are for')
     p.add_argument('colours', nargs='*', help='"#rrggbb", or without the #')
     p.add_argument('--texture', nargs='+', metavar='NAME', help='finished textures of apoc-facility, * for any letters')
-    p.add_argument('--like', choices=[k for k, _, _ in KINDS], metavar='KIND', help='with --texture: the kind to compare with, for a new one whose name no kind knows (a kind of two words in quotes)')
+    p.add_argument('--like', choices=[k for k, _, _ in KINDS], metavar='KIND', help='with --texture: the kind to compare with, for one whose name no kind knows, or the wrong one (a kind of two words in quotes)')
     p.add_argument('--kinds', action='store_true', help='the kinds of texture and their ranges')
     p.add_argument('--sheet', type=Path, metavar='OUT', help='draw the palette')
     a = p.parse_args()
@@ -278,7 +287,9 @@ def main() -> int:
         code = '#' + code.lstrip('#').lower()
         (light, chroma, hue), wrong, near = judged(a.use, code)
         outside += bool(wrong)
-        print(f'{code}  L {light:.2f}  C {chroma:.3f}  hue {hue:3.0f}  ' + (f'outside: {"; ".join(wrong)}  -> {near}' if wrong else 'belongs'))
+        low, high = MOST.get(a.use, (0, 1))
+        edge = '' if low <= round(light, 2) <= high else f', but {"darker" if light < low else "lighter"} than most of ours, L {low} to {high}'
+        print(f'{code}  L {light:.2f}  C {chroma:.3f}  hue {hue:3.0f}  ' + (f'outside: {"; ".join(wrong)}  -> {near}' if wrong else f'belongs{edge}'))
     if a.texture:
         compare(named(a.texture), a.like)
     if a.kinds:

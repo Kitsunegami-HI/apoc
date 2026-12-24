@@ -10,7 +10,7 @@ Pipeline (following large-structure 32^3 Jigsaw pattern):
    - Global 2-tall walkability BFS from North highway into all buildings, towers, mortar pit, and down U-turn
      stairwell (enforcing >= 3 headroom clearance on every stair step) to the underground airlock;
    - 4 heavy_machine_guns (sandbag layers <= 2, gunner tile clear), 2 open-sky mortars, 4 searchlights,
-     5 light masts, 2 decorative auto_turrets, and 24 searchable containers.
+     5 light masts, 2 decorative auto_turrets, and 45 searchable containers.
 4. What stands in the rooms, and the walls that part the big ones, is in base_rooms.py.
 5. BFS spanning-tree Jigsaw stitching across all 11 non-empty tiles + sparse DataVersion 3955 NBT export &
    template_pool JSON emission.

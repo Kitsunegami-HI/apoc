@@ -1,9 +1,9 @@
 """The towns' generator. See README.md.
 
   python -X utf8 tools/city/city.py look shop_pair_1      check one place and draw it (also: shop_pair, all its variants)
-  python -X utf8 tools/city/city.py district [seed] [--town market_core] [--with shop_pair_1]     draw a made-up piece of town, those places in it
+  python -X utf8 tools/city/city.py district [seed] [--town market_core] [--with shop_pair_1 [--on main]]     draw a made-up piece of town, those places in it
   python -X utf8 tools/city/city.py roads [minor|main|alley|highway|front|other][/shape]   draw all versions of a road
-  python -X utf8 tools/city/city.py measure shop_pair_1   its size, openings, blank walls, signs, finds beside what is usual (also: all, streets, shots <png ...>)
+  python -X utf8 tools/city/city.py measure shop_pair_1   its size, openings, blank walls, signs, finds, furniture beside what is usual (also: all, streets, shots <png ...>)
   python -X utf8 tools/city/city.py build                 check everything and write the data
   python -X utf8 tools/city/city.py check                 the same without writing
 """
@@ -92,7 +92,7 @@ def measure(args):
     try: from lib import measure as M
     except ModuleNotFoundError as e:
         if e.name not in ("numpy", "PIL"): raise
-        raise SystemExit("`measure` alone wants numpy and Pillow: python -m pip install numpy pillow")
+        raise SystemExit("`measure` alone wants numpy and Pillow, which the environment of tools/art has: uv run --project tools/art python -X utf8 tools/city/city.py measure ...")
     import town
     what = args.what[0]
     if what == "shots": rows = M.of_shots(args.what[1:])
@@ -109,7 +109,8 @@ def main():
     s.add_argument("--from", dest="eye", help="x,y,z to look from"); s.add_argument("--to", dest="to", help="x,y,z to look at"); s.add_argument("--fov", type=float, default=75)
     s.add_argument("--only", help="which of the usual pictures: front, street, air, back, floors, rooms"); s.set_defaults(run=look)
     s = sub.add_parser("district"); s.add_argument("seed", nargs="?", type=int, default=1); s.add_argument("--town", default="market"); s.add_argument("--from", dest="eye"); s.add_argument("--to", dest="to")
-    s.add_argument("--with", dest="with_", help="places (or all of a file) that are to stand in it, with commas between"); s.add_argument("--fov", type=float, default=75); s.set_defaults(run=lambda x: picture.district(x, everything_quietly(), SHOTS))
+    s.add_argument("--with", dest="with_", help="places (or all of a file) that are to stand in it, with commas between"); s.add_argument("--on", choices=("main", "minor", "alley"), help="the kind of road those are to stand on")
+    s.add_argument("--no-pictures", action="store_true", help="only say where each stands (without --with: all of them)"); s.add_argument("--fov", type=float, default=75); s.set_defaults(run=lambda x: picture.district(x, everything_quietly(), SHOTS))
     s = sub.add_parser("roads"); s.add_argument("kind", nargs="?", default="minor"); s.set_defaults(run=lambda x: picture.roads(x.kind, SHOTS))
     s = sub.add_parser("measure"); s.add_argument("what", nargs="+", help="places (or all of a file), `all`, `streets`, or `shots` and pictures of the game")
     s.add_argument("--town", help="of streets: one belt only"); s.add_argument("--many", type=int, default=3, help="of streets: how many districts of a belt"); s.set_defaults(run=measure)

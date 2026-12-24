@@ -21,7 +21,9 @@ PLACE = {                       # (a tenth is under this, the middle, a tenth ov
     "largest blank of a flank": dict(shops=(20, 36, 56), homes=(5, 21, 50), offices=(28, 50, 74), outskirts=(12, 20, 35)),
     "signs on the front": dict(shops=(1, 2, 3), homes=(0, 0, 0), offices=(0, 1, 3), outskirts=(0, 0, 1)),
     "strong colour in the front, %": dict(shops=(.3, 1.4, 3.1), homes=(0, .2, 2.5), offices=(.1, .5, 1.6), outskirts=(0, .4, 2.4)),
-    "things to search on a lot": dict(shops=(5, 7, 8), homes=(3, 6, 8), offices=(5, 7, 7), outskirts=(3, 5, 7))}
+    "things to search on a lot": dict(shops=(5, 7, 8), homes=(3, 6, 8), offices=(5, 7, 7), outskirts=(3, 5, 7)),
+    "furniture on 100 of a floor": dict(shops=(8, 20, 26), homes=(10, 14, 22), offices=(9, 20, 31), outskirts=(7, 18, 28)),
+    "floor within 2 of furniture, %": dict(shops=(52, 86, 98), homes=(52, 70, 89), offices=(56, 80, 95), outskirts=(63, 87, 97))}
 STREET = {
     "clear width at eye height": dict(main=(10, 19, 28), minor=(7, 9, 21), alley=(7, 11, 22)),
     "things on 16 blocks": dict(main=(6, 10, 15), minor=(8, 14, 21), alley=(7, 17, 25)),
@@ -37,6 +39,9 @@ WALLS = ("town_plaster", "town_tile", "town_wood_siding", "town_block_wall", "to
          "town_fascia", "reinforced_architectural", "pier_timber_planks", "highway_soffit", "shipping_container")
 OPENINGS = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass", "mall_storefront_glass", "roller_shutter", "noren", "shop_door_glass", "apartment_door", "sliding_door_wood",
             "ship_door", "hospital_swing_door", "shoji_screen", "boarded_window"}
+BUILT = (*WALLS, "reinforced_", "bunker_dado", "hospital_dado", "cleanroom_wall", "tank_shell", "gantry_steel", "utility_pole", "steel_scaffolding", "desert_tent_wall")
+PARTS = OPENINGS | set("""timber_post steel_post burnt_beam pier_piling town_trunk town_soil wire_mesh_fence weathered_concrete_wall caged_ladder cubicle_partition medical_screen guardrail
+ balcony_railing balcony_panel catwalk_railing mall_glass_railing highway_parapet downpipe gas_meter electric_meter barrier_gate""".split())
 ON_A_WALL = ("shop_sign_", "blade_sign_", "wall_advert_", "nobori", "koban_sign", "price_sign")
 PLANTS = {"weeds", "moss_carpet_patch", "leaf_litter", "shrub", "silver_grass", "garden_hedge", "ivy", "ivy_hanging", "town_leaves", "town_leaves_pine", "town_leaves_withered", "town_turf"}
 HEAPED = {"crate_stack", "cardboard_boxes", "paper_box_stack", "oil_drum", "pier_timber_planks"}
@@ -120,9 +125,36 @@ class Side:
         return 100 * sum(got) / max(1, len(got))
 
 
+def is_furniture(s):
+    """What one bumps into that is no wall, door, window, partition, post, rail or stair."""
+    n = B.short(s)
+    return bool(B.boxes(s)) and n not in PARTS and not n.startswith(BUILT) and not n.endswith(("_stairs", "_slab"))
+
+
+def furnished(cells, storey, least=11):
+    """Of the rooms of a storey, none of less than `least` cells: how many cells of the floor have furniture on them, on 100; and how many of the free ones have some within two
+    cells in the same room. As tools/structures/README.md counts the set buildings. None if it has no such room."""
+    done, floor, things, near = set(), 0, 0, 0
+    for piece in storey:
+        free, full, q = {c: y for c, (y, _) in piece.items()}, set(), [(c, y) for c, (y, _) in piece.items()]
+        while q:
+            (x, z), y = q.pop()
+            for c in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+                if c in free or c in full or c in done or (c[0], y, c[1]) not in cells or not is_furniture(cells.get((c[0], y + 1, c[1]), B.AIR)): continue
+                if any((c[0], k, c[1]) in cells for k in range(y + 3, y + 12)): full.add(c); q.append((c, y))
+        if len(free) + len(full) < least: continue
+        done |= full; floor += len(free) + len(full); things += len(full)
+        for c in free:
+            got = {c}
+            for _ in range(2): got |= {(x + i, z + k) for x, z in got for i in (-1, 0, 1) for k in (-1, 0, 1)} & (free.keys() | full)
+            near += bool(got & full)
+    return floor and (100 * things / floor, 100 * near / max(1, floor - things)) or None
+
+
 def place(p):
     """{what is measured: [its values]}, by the names in PLACE."""
-    out, floors = collections.defaultdict(list), picture.storeys(p, p.joined())
+    cells = p.joined()
+    out, floors = collections.defaultdict(list), picture.storeys(p, cells)
     for lot in range(p.lots[0]):
         s = Side(p, "south", lot)
         if len(s.plane) < 4: continue
@@ -138,6 +170,7 @@ def place(p):
         for lot in range(p.lots[1]):
             s = Side(p, side, lot)
             if len(s.plane) >= 4: out["largest blank of a flank"].append(s.blank(s.before()[0]))
+    for much, near in filter(None, (furnished(cells, storey) for storey in floors)): out["furniture on 100 of a floor"].append(much); out["floor within 2 of furniture, %"].append(near)
     out["things to search on a lot"].append(sum(any(B.searchable(s) for _, s in l.options) for l in p.cells.values()) / (p.lots[0] * p.lots[1]))
     return out
 

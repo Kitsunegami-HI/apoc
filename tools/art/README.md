@@ -2,7 +2,7 @@
 
 策划案“美术与氛围”（已决第 7、32 条）：贴图、方块模型、界面精灵都由代码画，产物提交入库，正常构建（`./gradlew build`）不跑这些脚本。照 Logos 附属 `tools/` 的做法：Python + Pillow，一类素材一个模块，同一份代码每次写出同样的字节。
 
-依赖用 [uv](https://docs.astral.sh/uv/) 管（`pyproject.toml`、`uv.lock`），第一次运行时自动建 `.venv`。命令都在仓库根目录跑。
+依赖用 [uv](https://docs.astral.sh/uv/) 管（`pyproject.toml`、`uv.lock`），第一次运行时自动建 `.venv`。命令都在仓库根目录跑；只有 `python -m apoc_art.…` 的（`kits`、`belongs`、`shader_maps`）在 `tools/art` 里跑，见 [KIT.md](KIT.md)。别处的 Python 工具缺 numpy、Pillow 时借这个环境：`uv run --project tools/art python -X utf8 tools/city/city.py measure …`。
 
 ## 现在有什么（#83）
 
