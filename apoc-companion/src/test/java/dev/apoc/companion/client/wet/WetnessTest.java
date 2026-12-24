@@ -8,6 +8,8 @@ import dev.apoc.companion.geo.GeoJson;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
+import javax.imageio.ImageIO;
 import net.minecraft.util.GsonHelper;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +79,41 @@ class WetnessTest {
                 String name = actor + "_" + outfit;
                 Rig rig = new Rig(GeoJson.bake(GsonHelper.parse(Files.readString(ROOT.resolve("geo/" + name + ".geo.json")))));
                 var file = GsonHelper.parse(Files.readString(ROOT.resolve("wetness/" + name + ".json")));
-                WetProfile p = WetProfile.read(rig, file);
+                var image = ImageIO.read(ROOT.resolve("textures/entity/" + name + ".png").toFile());
+                var mask = new WetMask(image.getWidth(), image.getHeight(), image::getRGB);
+                WetProfile p = WetProfile.read(rig, file, mask);
+                int mixed = 0;
+                for (var entry : p.tiles.entrySet()) {
+                    double area = 0;
+                    var tiles = entry.getValue();
+                    if (tiles.length > 1) mixed++;
+                    for (var tile : tiles) {
+                        area += tile.w() * tile.h();
+                        var verts = tile.vertices();
+                        var v = entry.getKey().vertices();
+                        for (var point : verts) {
+                            assertTrue(Math.abs(point.position().distance(v[0].position())) <=
+                                    v[0].position().distance(v[2].position()) + 1e-4);
+                        }
+                    }
+                    assertEquals(1, area, 1e-5);
+                }
+                if (outfit.equals("swim") || outfit.equals("beach")) assertTrue(mixed > 0, name);
+                Set<Integer> tones = Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
+                for (String bone : List.of("UpperBody", "DownBody", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
+                    if (rig.bone(bone) == null) continue;
+                    for (var cube : rig.bone(bone).getCubes()) {
+                        for (var quad : cube.quads()) {
+                            if (quad == null) continue;
+                            var tiles = p.tiles.get(quad);
+                            if (tiles == null) {
+                                verify(name, image, quad.vertices(), p.surfaces.get(cube), tones);
+                            } else {
+                                for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones);
+                            }
+                        }
+                    }
+                }
                 assertTrue(p.sections.size() >= 10, name);
                 assertFalse(p.marks.isEmpty(), name);
                 for (var mark : p.marks.values()) {
@@ -90,7 +126,25 @@ class WetnessTest {
                 assertEquals(1, rig.bone("Tail").getScaleX());
                 assertEquals(0, rig.bone("Head").getRotY(), .001);
                 file.addProperty("tailWidth", .1);
-                assertThrows(IllegalArgumentException.class, () -> WetProfile.read(rig, file));
+                assertThrows(IllegalArgumentException.class, () -> WetProfile.read(rig, file, mask));
+            }
+        }
+    }
+
+    private static void verify(String name, java.awt.image.BufferedImage image,
+                               dev.apoc.companion.geo.cache.object.GeoVertex[] vertices,
+                               WetProfile.Surface surface, Set<Integer> tones) {
+        float u0 = vertices[0].texU() * image.getWidth(), u1 = vertices[2].texU() * image.getWidth();
+        float v0 = vertices[0].texV() * image.getHeight(), v1 = vertices[2].texV() * image.getHeight();
+        int width = Math.max(1, Math.round(Math.abs(u1 - u0))), height = Math.max(1, Math.round(Math.abs(v1 - v0)));
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                int x = (int) (u0 + (u1 - u0) * (i + .5F) / width);
+                int y = (int) (v0 + (v1 - v0) * (j + .5F) / height);
+                int rgb = image.getRGB(x, y) & 0xffffff;
+                if (tones.contains(rgb)) assertEquals(Material.SKIN, surface.material(), name);
+                if (rgb == 0x6aa9ea || rgb == 0x322b4c || rgb == 0x07808a || rgb == 0xcf2937)
+                    assertEquals(Material.FABRIC, surface.material(), name);
             }
         }
     }

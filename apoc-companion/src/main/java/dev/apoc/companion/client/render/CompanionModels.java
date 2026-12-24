@@ -1,6 +1,7 @@
 package dev.apoc.companion.client.render;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
@@ -9,6 +10,7 @@ import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.client.anim.Clip;
 import dev.apoc.companion.client.motion.MotionProfile;
 import dev.apoc.companion.client.ragdoll.RagdollSetup;
+import dev.apoc.companion.client.wet.WetMask;
 import dev.apoc.companion.client.wet.WetProfile;
 import dev.apoc.companion.geo.GeoJson;
 import dev.apoc.companion.ragdoll.RagdollConfig;
@@ -80,7 +82,15 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     private static @Nullable WetProfile wet(ResourceManager resources, ResourceLocation model, Rig rig) {
         ResourceLocation file = model.withPath("wetness/" + model.getPath() + ".json");
         try {
-            if (resources.getResource(file).isPresent()) return WetProfile.read(rig, read(resources, file));
+            if (resources.getResource(file).isEmpty()) return null;
+            var data = read(resources, file);
+            if (!data.has("mixed")) return WetProfile.read(rig, data, null);
+            try (var stream = resources.open(Outfit.texture(model)); NativeImage image = NativeImage.read(stream)) {
+                // NativeImage stores ABGR. Only the precomputed tiles survive the reload.
+                WetMask mask = new WetMask(image.getWidth(), image.getHeight(),
+                        (x, y) -> Integer.reverseBytes(image.getPixelRGBA(x, y)) >>> 8);
+                return WetProfile.read(rig, data, mask);
+            }
         } catch (Exception e) {
             LOGGER.warn("Ignoring invalid wetness profile {}", file, e);
         }

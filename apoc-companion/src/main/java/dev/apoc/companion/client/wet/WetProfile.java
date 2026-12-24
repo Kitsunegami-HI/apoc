@@ -6,6 +6,7 @@ import dev.apoc.companion.client.wet.Wetness.Material;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.companion.geo.cache.object.GeoQuad;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +26,7 @@ public final class WetProfile {
     public final Response response;
     public final int shine;
     public final float taper;
+    public final Map<GeoQuad, WetMask.Tile[]> tiles = new IdentityHashMap<>();
     public final Map<GeoCube, Surface> surfaces = new IdentityHashMap<>();
     public final Map<GeoQuad, Mark> marks = new IdentityHashMap<>();
     public final Map<GeoQuad, Mark> highlights = new IdentityHashMap<>();
@@ -50,16 +52,33 @@ public final class WetProfile {
         return false;
     }
 
-    public static WetProfile read(Rig rig, JsonObject file) {
-        WetProfile result = new WetProfile(file);
-        int fabric = rgb(file, "fabric"), fur = rgb(file, "fur");
-        var skin = GsonHelper.getAsJsonObject(file, "skin");
-        Set<GeoCube> exposed = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        skin.entrySet().forEach(entry -> {
+    private static Set<GeoCube> select(Rig rig, JsonObject groups) {
+        Set<GeoCube> cubes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        groups.entrySet().forEach(entry -> {
             GeoBone bone = rig.bone(entry.getKey());
             if (bone == null) throw new IllegalArgumentException("unknown skin bone " + entry.getKey());
-            for (var i : entry.getValue().getAsJsonArray()) exposed.add(bone.getCubes().get(i.getAsInt()));
+            for (var i : entry.getValue().getAsJsonArray()) cubes.add(bone.getCubes().get(i.getAsInt()));
         });
+        return cubes;
+    }
+
+    public static WetProfile read(Rig rig, JsonObject file, @javax.annotation.Nullable WetMask mask) {
+        WetProfile result = new WetProfile(file);
+        int fabric = rgb(file, "fabric"), fur = rgb(file, "fur");
+        Set<GeoCube> exposed = select(rig, GsonHelper.getAsJsonObject(file, "skin"));
+        Set<GeoCube> mixed = Set.of();
+        Set<Integer> palette = new HashSet<>();
+        if (file.has("mixed")) {
+            if (mask == null) throw new IllegalArgumentException("mixed surfaces require the outfit texture");
+            JsonObject mix = GsonHelper.getAsJsonObject(file, "mixed");
+            mixed = select(rig, GsonHelper.getAsJsonObject(mix, "cubes"));
+            for (var colour : GsonHelper.getAsJsonArray(mix, "skinRGB")) {
+                String hex = colour.getAsString();
+                if (!hex.matches("[0-9a-fA-F]{6}")) throw new IllegalArgumentException("skinRGB");
+                palette.add(Integer.parseInt(hex, 16));
+            }
+            if (palette.isEmpty()) throw new IllegalArgumentException("empty skin palette");
+        }
         for (GeoBone b : rig.bones().values()) {
             String name = b.getName();
             boolean tail = name.startsWith("Tail") || name.startsWith("Twin");
@@ -79,7 +98,16 @@ public final class WetProfile {
                     }
                     result.decal(face, m, random);
                 }
-                result.surfaces.put(cube, new Surface(m, Wetness.band((low + high) * 8), tint, .86F + random.nextFloat() * .24F));
+                int band = Wetness.band((low + high) * 8);
+                float variation = .86F + random.nextFloat() * .24F;
+                result.surfaces.put(cube, new Surface(m, band, tint, m == Material.SKIN ? 1 : variation));
+                if (mixed.contains(cube) && mask != null && m != Material.FUR) {
+                    Surface bare = new Surface(Material.SKIN, band, 0xffefeb, 1);
+                    Surface cloth = new Surface(Material.FABRIC, band, fabric, variation);
+                    for (GeoQuad face : cube.quads()) {
+                        if (face != null) result.tiles.put(face, mask.split(face, palette, bare, cloth));
+                    }
+                }
             }
         }
         return result;

@@ -432,11 +432,21 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             Vector3f n = normalPose.transform(new Vector3f(quad.normal()));
             if (RenderUtil.isFlatQuad(cube, quad) && !RenderUtil.isFacingCamera(n, posePose.transformPosition(new Vector3f(quad.vertices()[0].position())))) n.negate();
             if (surface != null) wet.collect(surface, quad, posePose, n);
-            for (GeoVertex v : quad.vertices()) {
-                posePose.transformPosition(v.position(), p);
-                int colour = surface == null ? -1 : wet.colour(surface, v.position().y());
-                buffer.addVertex(p.x, p.y, p.z, colour, v.texU(), v.texV(), overlay, light, n.x, n.y, n.z);
+            var tiles = surface == null ? null : wet.tiles(quad);
+            if (tiles == null) {
+                face(quad.vertices(), buffer, posePose, p, n, overlay, light, wet, surface);
+            } else {
+                for (var tile : tiles) face(tile.vertices(), buffer, posePose, p, n, overlay, light, wet, tile.surface());
             }
+        }
+    }
+
+    private static void face(GeoVertex[] vertices, VertexConsumer buffer, Matrix4f pose, Vector3f p, Vector3f n,
+                             int overlay, int light, WetLayer wet, WetProfile.Surface surface) {
+        for (GeoVertex v : vertices) {
+            pose.transformPosition(v.position(), p);
+            int colour = surface == null ? -1 : wet.colour(surface, v.position().y());
+            buffer.addVertex(p.x, p.y, p.z, colour, v.texU(), v.texV(), overlay, light, n.x, n.y, n.z);
         }
     }
 

@@ -80,6 +80,10 @@ public final class WetLayer {
         return profile.surfaces.get(cube);
     }
 
+    public WetMask.Tile[] tiles(GeoQuad quad) {
+        return profile.tiles.get(quad);
+    }
+
     public int colour(Surface s, float y) {
         float band = Math.clamp((y * 16 - 2.5F) / 5, 0, Wetness.BANDS - 1);
         int i = (int) band;
@@ -99,6 +103,19 @@ public final class WetLayer {
     }
 
     private void emit(Surface s, GeoQuad quad, Matrix4f matrix, Vector3f normal, Mark mark) {
+        // Keep one moving droplet per original face, even across a painted seam.
+        WetMask.Tile[] tiles = profile.tiles.get(quad);
+        if (tiles != null) {
+            float x = mark.u() + mark.width() / 2, y = mark.v() + mark.height() / 2;
+            if (mark.flip()) y = 1 - y;
+            float a = mark.swap() ? y : x, b = mark.swap() ? x : y;
+            for (var tile : tiles) {
+                if (a >= tile.x() && b >= tile.y() && a < tile.x() + tile.w() && b < tile.y() + tile.h()) {
+                    s = tile.surface();
+                    break;
+                }
+            }
+        }
         float wet = state.at(s.material(), s.band());
         if (wet <= 0) return;
         boolean drop = mark.sprite() == 0;
