@@ -4,6 +4,7 @@ import dev.apoc.land.ApocLand;
 import dev.apoc.lib.service.TownQuery;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * What stands, grows and lies on a chunk's land, once all is built there: trees first, then the rest where they left room.
+ * What stands, grows and lies on a chunk's land, once all is built there: what is wider than a column first ({@link Strewn}), then the trees, then the rest where they left room.
  * Buildings bring the game's grass and sand with them, for their yards and the land they are cut out of, and the game has
  * put lumps of dirt where rock shows: that becomes the land's own first. No tree comes near a building ({@link Built}), and in its yard nothing grows on what was laid there.
  */
@@ -59,21 +60,24 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             if (built.holds(at.set(x, y, z))) GroundFeature.yard(level, look.ground(), at, x, y, z);
             else GroundFeature.lay(level, look.ground(), at, x, y, z, y - look.ground().depth());
         }
+        Strewn strewn = new Strewn(level, chunk, built, looks);
+        strewn.place();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-            Look look = ground(level, looks, at, x, z);
+            Look look = strewn.takes(x, z) ? null : ground(level, looks, at, x, z);
             if (look == null) continue;
             for (int i = 0; i < look.trees().size(); i++) {
                 Look.Stand stand = look.trees().get(i);
-                if (!stands(seed + 211 * i, stand, x, z)) continue;
+                if (stand.shape().big() || !stands(seed + 211 * i, stand, x, z)) continue;
+                if (strewn.near(look, stand, x, z)) break;
                 BlockPos foot = at.immutable();
                 long dice = Patches.dice(seed + i, x, 41, z);
-                if (!built.near(foot, stand.highest() + 3, Trees.reach(stand), stand.shape().crown()) && !built.hides(foot, Trees.high(stand, dice), Trees.reach(stand))) Trees.grow(level, foot, stand, dice, built::shut);
+                if (!built.near(foot, stand.highest() + 3, Trees.reach(stand), stand.shape().crown(), strewn::mayTake) && !built.hides(foot, Trees.high(stand, dice), Trees.reach(stand))) Trees.grow(level, foot, stand, dice, built::shut);
                 break;
             }
         }
-        Relief relief = new Relief(level, chunk, built);
+        Relief relief = new Relief(level, chunk, built, strewn);
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-            Look look = ground(level, looks, at, x, z);
+            Look look = strewn.takes(x, z) ? null : ground(level, looks, at, x, z);
             if (look == null || lumps.contains(ChunkPos.asLong(x, z)) || built.trodden(x, z) || !level.getBlockState(at).isAir() || built.holds(at) && !look.ground().has(level.getBlockState(at.below()))) continue;
             Growth its = grown(level, look, at, built, relief);
             if (its != null) its.place(level, at.immutable(), Patches.dice(seed, x, 19, z));
@@ -81,15 +85,15 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    /** What grows in a free place on the land; null if nothing does. */
-    private static Growth grown(WorldGenLevel level, Look look, BlockPos at, Built built, Relief relief) {
+    /** What grows in a free place on the land; null if nothing does. Without {@code relief} none of what keeps to its steps. */
+    static @Nullable Growth grown(WorldGenLevel level, Look look, BlockPos at, Built built, @Nullable Relief relief) {
         long seed = level.getSeed();
         for (int i = 0; i < look.cover().size(); i++) {
             Look.Cover cover = look.cover().get(i);
-            if (cover.on().isPresent() && !level.getBlockState(at.below()).is(cover.on().get())) continue;
+            if (relief == null && cover.at() != Look.Step.ANYWHERE || cover.on().isPresent() && !level.getBlockState(at.below()).is(cover.on().get())) continue;
             long dice = Patches.dice(seed + 307 * i, at.getX(), 17, at.getZ());
             float thick = cover.chance() > 0 ? Math.max(0, Patches.across(seed + 401 + i, at.getX(), at.getZ(), cover.patch(), cover.chance())) : 0;
-            if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick)) || cover.near().isPresent() && !cover.near().get().is(level, at) || !relief.is(cover.at(), at.getX(), at.getZ())) continue;
+            if (Patches.roll(dice, 0) >= Math.max(cover.rest(), cover.fill() * Math.min(1, 1.6f * thick)) || cover.near().isPresent() && !cover.near().get().is(level, at) || relief != null && !relief.is(cover.at(), at.getX(), at.getZ())) continue;
             Growth its = Growth.pick(cover.things(), Patches.roll(dice, 1));
             if (!built.hides(at, its.cells().size(), 0) && !((its.cells().size() > 1 || its.is(BUSHES)) && built.seen(at.getX(), at.getZ()))) return its;
         }
@@ -111,7 +115,12 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         int every = stand.every(), i = Math.floorDiv(x, every), k = Math.floorDiv(z, every), room = Math.max(1, every - 1);
         long dice = Patches.dice(seed, i, 23, k);
         if (x - i * every != (int) (room * Patches.roll(dice, 0)) || z - k * every != (int) (room * Patches.roll(dice, 1))) return false;
-        float wood = Math.clamp((Patches.waves(seed + 5, x, z, stand.wide()) - 0.3f) / 0.4f, 0f, 1f);
-        return Patches.roll(dice, 2) < stand.rest() + (stand.chance() - stand.rest()) * wood;
+        return thick(seed, x, z, dice, stand.chance(), stand.rest(), stand.wide());
+    }
+
+    /** Whether the third of these dice has one there: by {@code chance} where the wood is thick, by {@code rest} where it is thin. */
+    static boolean thick(long seed, int x, int z, long dice, float chance, float rest, int wide) {
+        float wood = Math.clamp((Patches.waves(seed + 5, x, z, wide) - 0.3f) / 0.4f, 0f, 1f);
+        return Patches.roll(dice, 2) < rest + (chance - rest) * wood;
     }
 }

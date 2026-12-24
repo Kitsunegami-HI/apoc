@@ -37,10 +37,10 @@ import net.neoforged.neoforge.common.Tags;
  * @param biomes the biomes of the game that look so
  * @param ground its top
  * @param cover  what is on it, each by itself, the first that comes in a place
- * @param trees  likewise
+ * @param trees  likewise; those too thick for one block come before all others ({@link Strewn})
  * @param air    an atmosphere of apoc-fx that lies over it ({@link LandAir}), {@code assets/<namespace>/apoc_fx/atmosphere/}
- * @param within other looks that lie in it, the first that is there. <b>From batch 2.</b>
- * @param pieces small things of several blocks strewn over it. <b>From batch 2.</b>
+ * @param within other looks that lie in it, the first that is there
+ * @param pieces small things of several blocks strewn over it
  * @param heard  what is heard in it at its hour. <b>From batch 4.</b>
  */
 public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air, List<Within> within, List<Pieces> pieces, List<Heard> heard) {
@@ -80,28 +80,30 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     /**
      * Something else than the ground's own in patches: each square of {@code patch} blocks has one by {@code chance}.
      *
-     * @param where only on land that lies so; {@code steep} goes all the way down such a step. <b>{@code high} and {@code low} from batch 2.</b>
+     * @param where only on land that lies so; {@code steep} goes all the way down such a step. <b>{@code high} and {@code low} from batch 3.</b>
      */
     public record Patch(BlockState block, int patch, float chance, Lie where) {
         static final Codec<Patch> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("block").forGetter(Patch::block),
                 Codec.intRange(1, 128).fieldOf("patch").forGetter(Patch::patch),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Patch::chance),
-                from(2, named(Lie::values), lie -> lie == Lie.HIGH || lie == Lie.LOW).optionalFieldOf("where", Lie.ANYWHERE).forGetter(Patch::where)
+                from(3, named(Lie::values), lie -> lie == Lie.HIGH || lie == Lie.LOW).optionalFieldOf("where", Lie.ANYWHERE).forGetter(Patch::where)
         ).apply(i, Patch::new));
     }
 
     /**
      * Trodden ways through it, that wind and meet: about {@code apart} blocks from one to the next, {@code wide} blocks across.
      *
-     * @param step stairs, that are set into it where it climbs; their {@code facing} is the way up. <b>From batch 2.</b>
+     * @param step stairs, that are set into it where it climbs; their {@code facing} is the way up. No tree stands on a path that has them
+     * @param worn how much of it is gone, in patches
      */
-    public record Paths(BlockState block, int apart, float wide, Optional<BlockState> step) {
+    public record Paths(BlockState block, int apart, float wide, Optional<BlockState> step, float worn) {
         static final Codec<Paths> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("block").forGetter(Paths::block),
                 Codec.intRange(8, 256).fieldOf("apart").forGetter(Paths::apart),
                 Codec.floatRange(0, 16).fieldOf("wide").forGetter(Paths::wide),
-                from(2, BlockState.CODEC).optionalFieldOf("step").forGetter(Paths::step)
+                BlockState.CODEC.optionalFieldOf("step").forGetter(Paths::step),
+                Codec.floatRange(0, 1).optionalFieldOf("worn", 0f).forGetter(Paths::worn)
         ).apply(i, Paths::new));
     }
 
@@ -223,7 +225,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param on     the ground it keeps to; any if it says none
      * @param near   what it keeps near to, such as water; nothing if it says none
      * @param at     only there on the steps of the land: that is what makes a hillside of blocks a wild one
-     * @param where  on what it grows. <b>From batch 2.</b>
+     * @param where  on what it grows. <b>From batch 3.</b>
      */
     public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on, Optional<Near> near, Step at, Hold where) {
         static final Codec<Cover> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -235,7 +237,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
                 RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Cover::on),
                 Near.CODEC.optionalFieldOf("near").forGetter(Cover::near),
                 named(Step::values).optionalFieldOf("at", Step.ANYWHERE).forGetter(Cover::at),
-                from(2, named(Hold::values)).optionalFieldOf("where", Hold.GROUND).forGetter(Cover::where)
+                from(3, named(Hold::values)).optionalFieldOf("where", Hold.GROUND).forGetter(Cover::where)
         ).apply(i, Cover::new));
     }
 
@@ -257,11 +259,17 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
 
     /** How a tree is grown ({@link Trees}). */
     public enum Shape implements StringRepresentable {
-        BROADLEAF, CEDAR, DEAD, SPAR, LEANING, STUMP, LOG, FALLEN;
+        BROADLEAF, CEDAR, DEAD, SPAR, LEANING, STUMP, LOG, FALLEN,
+        /** Old ones, too thick for one block: a conifer, a broad tree, and one that is dead and broken off. */
+        GREAT, ELDER, SNAG;
 
         /** Whether it reaches out only high up: the rest of it is a stem. */
         boolean crown() {
             return this == BROADLEAF || this == CEDAR || this == DEAD || this == SPAR;
+        }
+
+        boolean big() {
+            return this == GREAT || this == ELDER || this == SNAG;
         }
 
         static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
@@ -270,6 +278,23 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         public String getSerializedName() {
             return name().toLowerCase(Locale.ROOT);
         }
+    }
+
+    /**
+     * What a trunk three blocks thick is put together of: templates, set one on the other, each with its middle over the tree's.
+     *
+     * @param roots the lowest, as wide as five blocks
+     * @param first the first length over them, if it is another than
+     * @param trunk those that follow
+     * @param top   and the last, that thins or is broken off; without one the trunk forks there
+     */
+    public record Parts(ResourceLocation roots, Optional<ResourceLocation> first, ResourceLocation trunk, Optional<ResourceLocation> top) {
+        static final Codec<Parts> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("roots").forGetter(Parts::roots),
+                ResourceLocation.CODEC.optionalFieldOf("first").forGetter(Parts::first),
+                ResourceLocation.CODEC.fieldOf("trunk").forGetter(Parts::trunk),
+                ResourceLocation.CODEC.optionalFieldOf("top").forGetter(Parts::top)
+        ).apply(i, Parts::new));
     }
 
     /**
@@ -284,27 +309,29 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param wide   how far it is from where it is thick to where it is thin, in blocks
      * @param lowest of the trunk, how high; and
      * @param highest how high at most
-     * @param thick  how many blocks thick its foot is at most. <b>From batch 2.</b>
-     * @param bare   how much of it has no live branch, from the foot up; 0: as its shape has it. <b>From batch 2.</b>
-     * @param room   so near none of the kinds after it stands, in blocks; none keeps off if it is 0. <b>From batch 2.</b>
-     * @param on     what grows on it. <b>From batch 2.</b>
+     * @param bare   of an old one: how much of it has no live branch, from the foot up
+     * @param room   of an old one: so near its ground no other tree stands, in blocks
+     * @param on     what grows on it. <b>From batch 3.</b>
+     * @param parts  what an old one three blocks thick is of; without them it is of two by two trunks
+     * @param before what lies on the ground before an old one, on one side
      */
-    public record Stand(Shape shape, BlockState trunk, Optional<BlockState> branch, List<BlockState> leaves, int every, float chance, float rest, int wide, int lowest, int highest, int thick, float bare, int room, List<Cover> on) {
+    public record Stand(Shape shape, BlockState trunk, Optional<BlockState> branch, List<BlockState> leaves, int every, float chance, float rest, int wide, int lowest, int highest, float bare, int room, List<Cover> on, Optional<Parts> parts, Optional<Growth> before) {
         static final Codec<Stand> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Shape.CODEC.fieldOf("shape").forGetter(Stand::shape),
                 BlockState.CODEC.fieldOf("trunk").forGetter(Stand::trunk),
                 BlockState.CODEC.optionalFieldOf("branch").forGetter(Stand::branch),
                 BlockState.CODEC.listOf().optionalFieldOf("leaves", List.of()).forGetter(Stand::leaves),
-                Codec.intRange(2, 64).fieldOf("every").forGetter(Stand::every),
+                Codec.intRange(2, 512).fieldOf("every").forGetter(Stand::every),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Stand::chance),
                 Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Stand::rest),
                 Codec.intRange(4, 256).optionalFieldOf("wide", 48).forGetter(Stand::wide),
                 Codec.intRange(1, 40).fieldOf("lowest").forGetter(Stand::lowest),
                 Codec.intRange(1, 40).fieldOf("highest").forGetter(Stand::highest),
-                from(2, Codec.intRange(1, 3)).optionalFieldOf("thick", 1).forGetter(Stand::thick),
-                from(2, Codec.floatRange(0, 1)).optionalFieldOf("bare", 0f).forGetter(Stand::bare),
-                from(2, Codec.intRange(0, 16)).optionalFieldOf("room", 0).forGetter(Stand::room),
-                from(2, Cover.CODEC.listOf()).optionalFieldOf("on", List.of()).forGetter(Stand::on)
+                Codec.floatRange(0, 1).optionalFieldOf("bare", 0.55f).forGetter(Stand::bare),
+                Codec.intRange(0, 8).optionalFieldOf("room", 2).forGetter(Stand::room),
+                from(3, Cover.CODEC.listOf()).optionalFieldOf("on", List.of()).forGetter(Stand::on),
+                Parts.CODEC.optionalFieldOf("parts").forGetter(Stand::parts),
+                Growth.CODEC.optionalFieldOf("before").forGetter(Stand::before)
         ).apply(i, Stand::new));
     }
 
@@ -318,26 +345,23 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     }
 
     /**
-     * Small things of several blocks, each a template of 16 by 16 at most, turned as it falls, with nothing in it to be searched and nobody.
+     * Small things of several blocks, each a template of 13 by 13 at most, with nothing in it to be searched and nobody. The lowest layer of one is
+     * the ground, where it brings any; what stands on that settles on the land, each thing by itself, and all is turned the way that is most level.
      *
      * @param templates one of them, each as likely
      * @param every     as of trees ({@link Stand}), {@code chance}, {@code rest} and {@code wide} too
-     * @param sink      how deep it lies in the ground
-     * @param slope     how uneven that may be
-     * @param on        the only ground it is on; any if it says none
+     * @param slope     how uneven the ground may be under all of it
      * @param room      so near no tree stands, in blocks
      */
-    public record Pieces(List<ResourceLocation> templates, int every, float chance, float rest, int wide, int sink, int slope, Optional<HolderSet<Block>> on, int room) {
+    public record Pieces(List<ResourceLocation> templates, int every, float chance, float rest, int wide, int slope, int room) {
         static final Codec<Pieces> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()).fieldOf("templates").forGetter(Pieces::templates),
                 Codec.intRange(2, 512).fieldOf("every").forGetter(Pieces::every),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Pieces::chance),
                 Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Pieces::rest),
                 Codec.intRange(4, 256).optionalFieldOf("wide", 48).forGetter(Pieces::wide),
-                Codec.intRange(0, 4).optionalFieldOf("sink", 0).forGetter(Pieces::sink),
-                Codec.intRange(0, 8).optionalFieldOf("slope", 1).forGetter(Pieces::slope),
-                RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Pieces::on),
-                Codec.intRange(0, 16).optionalFieldOf("room", 2).forGetter(Pieces::room)
+                Codec.intRange(0, 8).optionalFieldOf("slope", 2).forGetter(Pieces::slope),
+                Codec.intRange(0, 8).optionalFieldOf("room", 2).forGetter(Pieces::room)
         ).apply(i, Pieces::new));
     }
 
@@ -357,24 +381,32 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             Cover.CODEC.listOf().optionalFieldOf("cover", List.of()).forGetter(Look::cover),
             Stand.CODEC.listOf().optionalFieldOf("trees", List.of()).forGetter(Look::trees),
             ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Look::air),
-            from(2, Within.CODEC.listOf()).optionalFieldOf("within", List.of()).forGetter(Look::within),
-            from(2, Pieces.CODEC.listOf()).optionalFieldOf("pieces", List.of()).forGetter(Look::pieces),
+            Within.CODEC.listOf().optionalFieldOf("within", List.of()).forGetter(Look::within),
+            Pieces.CODEC.listOf().optionalFieldOf("pieces", List.of()).forGetter(Look::pieces),
             from(4, Heard.CODEC.listOf()).optionalFieldOf("heard", List.of()).forGetter(Look::heard)
     ).apply(i, Look::new));
+
+    /** This look, or that of those {@link #within} it which is there. */
+    public Look in(Registry<Look> all, long seed, int x, int z) {
+        for (Within w : within) if (Patches.waves(seed + 83, x, z, w.wide()) > w.over() && all.get(w.look()) != null) return all.get(w.look());
+        return this;
+    }
 
     /** Which look each place of a level has. For one chunk's turn; two sorts of land go over into each other in tongues, not along a line. */
     public static final class Here {
         private static final int BLEND = 9;
         private final WorldGenLevel level;
+        private final Registry<Look> all;
         private final List<Look> looks;
         private final Map<Holder<Biome>, Optional<Look>> known = new HashMap<>();
         /** How far off the land is looked for that a bank is of, and how fine, in blocks. */
         private static final int FAR = 32, FINE = 8;
-        private final Map<Long, Optional<Look>> banks = new HashMap<>(), about = new HashMap<>();
+        private final Map<Long, Optional<Look>> banks = new HashMap<>(), about = new HashMap<>(), off = new HashMap<>();
 
         public Here(WorldGenLevel level) {
             this.level = level;
-            this.looks = level.registryAccess().registryOrThrow(KEY).stream().toList();
+            this.all = level.registryAccess().registryOrThrow(KEY);
+            this.looks = all.stream().toList();
         }
 
         /** The column whose biome tells what the land is at {@code x, z}. */
@@ -389,10 +421,25 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(y), QuartPos.fromBlock(bz));
             // Caves reach up to where a hollow in the land is open to the sky: that is still of the land round it.
             if (biome.is(Tags.Biomes.IS_CAVE)) biome = level.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz));
-            Look its = of(biome).orElse(null);
+            Look its = of(biome).map(l -> l.in(all, level.getSeed(), bx, bz)).orElse(null);
             // A river's banks are of the land it runs through. (Beaches and stony shores have no soil.)
             if (its != null || !biome.is(BiomeTags.IS_RIVER)) return its;
-            return banks.computeIfAbsent(ChunkPos.asLong(QuartPos.fromBlock(bx), QuartPos.fromBlock(bz)), q -> beside(bx & ~3, bz & ~3)).orElse(null);
+            return banks.computeIfAbsent(ChunkPos.asLong(QuartPos.fromBlock(bx), QuartPos.fromBlock(bz)), q -> beside(bx & ~3, bz & ~3)).map(l -> l.in(all, level.getSeed(), bx, bz)).orElse(null);
+        }
+
+        /** Whether {@code look} is there, by the noise alone, so also where no chunk is yet; none is by a river. */
+        boolean off(Look look, int x, int z) {
+            BlockPos asked = asked(level.getSeed(), x, z);
+            int bx = asked.getX(), bz = asked.getZ();
+            // Of one that lies in others it is cheap to tell where it is not.
+            if (look.biomes.size() == 0 && looks.stream().noneMatch(l -> !l.within.isEmpty() && l.in(all, level.getSeed(), bx, bz) == look)) return false;
+            return off.computeIfAbsent(ChunkPos.asLong(QuartPos.fromBlock(bx), QuartPos.fromBlock(bz)), q -> of(level.getUncachedNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz))))
+                    .filter(l -> l.in(all, level.getSeed(), bx, bz) == look).isPresent();
+        }
+
+        /** All there are. */
+        List<Look> all() {
+            return looks;
         }
 
         private Optional<Look> of(Holder<Biome> biome) {

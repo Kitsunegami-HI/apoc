@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -49,6 +51,9 @@ public final class Trees {
             case STUMP -> 0;
             case LOG -> stand.highest() - 1;
             case FALLEN -> stand.highest() + 1;
+            case GREAT -> stand.parts().isPresent() ? 10 : 6;
+            case ELDER -> 9;
+            case SNAG -> 7;
         };
     }
 
@@ -74,7 +79,7 @@ public final class Trees {
             this.foot = foot;
             this.trunk = stand.trunk();
             this.branch = stand.branch().orElse(stand.trunk());
-            this.reach = stand.shape() == Look.Shape.FALLEN || stand.shape() == Look.Shape.LEANING ? Trees.reach(stand) : REACH;
+            this.reach = stand.shape() == Look.Shape.FALLEN || stand.shape() == Look.Shape.LEANING || stand.shape().big() ? Trees.reach(stand) : REACH;
         }
 
         void put(BlockPos at, BlockState state) {
@@ -109,7 +114,7 @@ public final class Trees {
             });
             for (BlockPos at : beside) {
                 BlockState there = level.getBlockState(at);
-                if (!there.is(TREES) || there.is(BlockTags.LEAVES)) continue;
+                if (!there.is(TREES) || there.is(BlockTags.LEAVES) || old(there)) continue;
                 // A branch does so from the beginning: it is not to matter which of its neighbours was there first.
                 level.setBlock(at, Block.updateFromNeighbourShapes(there.is(BlockTags.LOGS) ? there : there.getBlock().defaultBlockState(), level, at), Block.UPDATE_CLIENTS);
             }
@@ -152,6 +157,7 @@ public final class Trees {
 
         private static int rank(BlockState state) {
             if (!state.is(BlockTags.LOGS)) return state.is(BlockTags.LEAVES) ? 0 : 1;
+            if (old(state)) return 5;
             // Of two that lie across each other one has to give way, whichever it is.
             return switch (state.getOptionalValue(BlockStateProperties.AXIS).orElse(Direction.Axis.Y)) {
                 case Z -> 2;
@@ -159,6 +165,11 @@ public final class Trees {
                 case Y -> 4;
             };
         }
+    }
+
+    /** Whether it is a piece of a trunk that is thicker than a block: no log lies or stands as it does. */
+    private static boolean old(BlockState state) {
+        return state.is(BlockTags.LOGS) && !state.hasProperty(BlockStateProperties.AXIS);
     }
 
     /** How long the trunk is that these dice give. */
@@ -182,6 +193,10 @@ public final class Trees {
 
     /** One of {@code stand} with its foot at {@code foot}, if there is room for its trunk; none of it where it is {@code shut}. */
     static void grow(WorldGenLevel level, BlockPos foot, Look.Stand stand, long dice, Predicate<BlockPos> shut) {
+        if (stand.shape().big()) {
+            old(level, foot, stand, dice, shut);
+            return;
+        }
         int high = length(stand, dice);
         Tree tree = new Tree(level, foot, stand, shut);
         RandomSource random = RandomSource.create(dice);
@@ -202,6 +217,137 @@ public final class Trees {
             }
         }
         tree.stand();
+    }
+
+    /**
+     * An old one, thicker than a block, its middle over {@code foot}: of {@link Look.Parts}, or of two by two trunks, {@code foot} the
+     * north-western, each going down to the ground it stands on. It goes before all others that stand in its way.
+     */
+    static void old(WorldGenLevel level, BlockPos foot, Look.Stand stand, long dice, Predicate<BlockPos> shut) {
+        Tree tree = new Tree(level, foot, stand, shut);
+        RandomSource random = RandomSource.create(dice);
+        int high = length(stand, dice), bare = Math.round(high * stand.bare());
+        List<BlockPos> feet = new ArrayList<>(List.of(foot));
+        if (stand.parts().isPresent()) {
+            Look.Parts of = stand.parts().get();
+            // What is over the thick part: the thin end of a conifer, the crown of a broad tree, nothing over a broken one.
+            int over = stand.shape() == Look.Shape.GREAT ? 5 : stand.shape() == Look.Shape.ELDER ? 8 : 0, up = part(tree, of.roots(), 0, random);
+            for (int i = 0, lengths = Math.max(1, (high - 7 - over) / 4); i < lengths; i++) up = part(tree, i == 0 ? of.first().orElse(of.trunk()) : of.trunk(), up, random);
+            // Its crown begins where it thins, or one saw a stake with a small tree on it.
+            if (stand.shape() == Look.Shape.GREAT) bare = Math.min(bare, up - 1);
+            if (of.top().isPresent()) up = part(tree, of.top().get(), up, random);
+            else bare = up;
+            if (stand.shape() == Look.Shape.SNAG) high = up;
+            for (; up < high; up++) tree.put(foot.above(up), axis(tree.trunk, Direction.Axis.Y));
+        } else {
+            for (int i = 1; i < 4; i++) feet.add(foot.offset(i & 1, 0, i >> 1));
+            BlockPos one = feet.get(random.nextInt(4));
+            for (BlockPos column : feet) {
+                for (int y = -1; y >= -4 && tree.free(column.above(y)); y--) tree.put(column.above(y), axis(tree.trunk, Direction.Axis.Y));
+                for (int y = 0; y < (column == one ? high : Math.round(high * 0.7f)); y++) tree.put(column.above(y), axis(tree.trunk, Direction.Axis.Y));
+            }
+        }
+        for (BlockPos at : tree.wood.keySet()) if (!tree.free(at)) return;
+        BlockState leaf = stand.leaves().isEmpty() ? null : stand.leaves().get((int) (stand.leaves().size() * Patches.roll(dice, 1)));
+        // Where three of the four trunks end.
+        if (feet.size() > 1) for (int up = 0; up < 3; up++) pad(tree, foot.above(Math.round(high * 0.7f) - 1 + up), 2.4f - 0.4f * up, leaf, Patches.dice(dice, 0, up, 8));
+        switch (stand.shape()) {
+            case GREAT -> crown(tree, feet, foot.getY() + bare, foot.getY() + high, stand.parts().isPresent() ? 3.7f : 2.2f, leaf, dice, random);
+            case ELDER -> spread(tree, foot, leaf, bare, high, dice, random);
+            default -> stubs(tree, foot, bare, high, random);
+        }
+        tree.stand();
+    }
+
+    /** Sets a template on what there is of a trunk, turned as it falls; gives back how high that is then. */
+    private static int part(Tree tree, ResourceLocation id, int up, RandomSource random) {
+        Drawn its = Drawn.of(tree.level, id, Rotation.values()[random.nextInt(4)]);
+        its.blocks().forEach((at, state) -> tree.put(tree.foot.offset(at.getX(), up + at.getY(), at.getZ()), state));
+        return up + its.high();
+    }
+
+    /** The outermost wood of a trunk in that direction. */
+    private static BlockPos side(Tree tree, BlockPos from, Direction way) {
+        BlockPos at = from;
+        while (tree.wood.containsKey(at.relative(way))) at = at.relative(way);
+        return at;
+    }
+
+    /**
+     * The crown of an old conifer: a limb at each level or every other, {@code length} and a bit at the lowest and shorter the higher, turned by a half or a
+     * quarter from the last, with a flat pad of leaves at its end. No lids: one sees up between them.
+     */
+    private static void crown(Tree tree, List<BlockPos> feet, int bare, int top, float length, BlockState leaf, long dice, RandomSource random) {
+        int turn = random.nextInt(4);
+        for (int y = bare; y < top; ) {
+            Direction way = Direction.from2DDataValue(turn & 3), aside = random.nextBoolean() ? way.getCounterClockWise() : way.getClockWise();
+            float left = (top - y) / (float) Math.max(1, top - bare);
+            int far = Math.max(1, Math.round(0.6f + length * left + 0.8f * random.nextFloat())), level = y;
+            BlockPos stem = feet.get(random.nextInt(feet.size())).atY(y);
+            if (!tree.wood.containsKey(stem)) stem = feet.stream().map(f -> f.atY(level)).filter(tree.wood::containsKey).findFirst().orElse(stem);
+            BlockPos at = stem = side(tree, stem, way);
+            for (int i = 0; i < far; i++) {
+                BlockPos next = at.relative(i == far - 1 && far > 2 ? Direction.UP : i > 1 && random.nextFloat() < 0.3f ? aside : way);
+                if (!clear(tree, next, at)) break;
+                tree.put(at = next, tree.branch);
+            }
+            if (!at.equals(stem)) pad(tree, at, 1.4f + 0.36f * length * left, leaf, Patches.dice(dice, at.getX(), at.getY(), at.getZ()));
+            turn += random.nextFloat() < 0.55f ? 2 : 1;
+            y += left < 0.4f || feet.size() > 1 ? 1 : 2;
+        }
+        for (BlockPos foot : feet) {
+            if (tree.wood.containsKey(foot.atY(top - 1))) for (int up = 0; up < 2; up++) tree.leaf(foot.atY(top + up), leaf);
+            // Short sprays round the upper stem, so that the top is no bare pole.
+            for (int y = (bare + top) / 2; y < top; y++) if (tree.wood.containsKey(foot.atY(y))) for (Direction way : Direction.Plane.HORIZONTAL)
+                if (Patches.roll(Patches.dice(dice, y, 6, way.get2DDataValue()), 0) < 0.6f) tree.leaf(foot.atY(y).relative(way), leaf);
+        }
+    }
+
+    private static void pad(Tree tree, BlockPos middle, float r, BlockState leaf, long dice) {
+        int far = (int) Math.ceil(r);
+        for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) {
+            BlockPos at = middle.offset(dx, 0, dz);
+            double away = Math.hypot(dx, dz);
+            if (away > r + 0.2 - 0.8 * Patches.roll(Patches.dice(dice, at.getX(), 0, at.getZ()), 0)) continue;
+            tree.leaf(at, leaf);
+            if (away < r - 1.1) tree.leaf(at.above(), leaf);
+        }
+    }
+
+    /**
+     * The crown of an old broad tree. Its thick trunk is short: {@code up} blocks over the ground it forks into five stems, the middle one going on to {@code high}, the others up
+     * and far out, each into lumps of leaves: over a wide, dark floor on which one walks upright.
+     */
+    private static void spread(Tree tree, BlockPos foot, BlockState leaf, int up, int high, long dice, RandomSource random) {
+        lump(tree, foot.above(high), 3, 0.75f, leaf, dice);
+        // So that nobody sees where the thick one ends.
+        lump(tree, foot.above(up + 1), 2, 0.5f, leaf, dice >>> 8);
+        for (int y = up; y < high; y++) tree.put(foot.above(y), axis(tree.trunk, Direction.Axis.Y));
+        float turn = random.nextFloat() - 0.5f;
+        for (int i = 0; i < 4; i++) {
+            long own = Patches.dice(dice, i, 3, 0);
+            BlockPos stem = foot.offset(i == 0 || i == 3 ? 1 : -1, up - 1, i < 2 ? 1 : -1);
+            for (int y = 1 + random.nextInt(3); y > 0; y--) tree.put(stem = stem.above(), axis(tree.trunk, Direction.Axis.Y));
+            double a = Math.PI / 4 + i * Math.PI / 2 + turn, far = 4.4 + 1.2 * Patches.roll(own, 0);
+            BlockPos out = new BlockPos(foot.getX() + (int) Math.round(Math.cos(a) * far), stem.getY() + 1 + (int) (2 * Patches.roll(own, 1)), foot.getZ() + (int) Math.round(Math.sin(a) * far));
+            lump(tree, out.above(), 3, 0.7f, leaf, own);
+            hold(tree, stem, out);
+            // And one between two of those, from the middle stem.
+            BlockPos between = foot.offset((int) Math.round(Math.cos(a + Math.PI / 4) * 3.6), Math.min(high - 1, up + 4 + i % 2), (int) Math.round(Math.sin(a + Math.PI / 4) * 3.6));
+            lump(tree, between.above(), 2, 0.8f, leaf, own >>> 8);
+            hold(tree, foot.above(between.getY() - foot.getY() - 1), between);
+        }
+    }
+
+    /** What is left of the limbs of a dead one. */
+    private static void stubs(Tree tree, BlockPos foot, int bare, int high, RandomSource random) {
+        int turn = random.nextInt(4);
+        for (int y = bare; y < high - 3; y += 1 + random.nextInt(3)) {
+            Direction way = Direction.from2DDataValue(turn & 3);
+            int length = 2 + random.nextInt(4);
+            bough(tree, side(tree, foot.above(y), way), way, random.nextBoolean(), length, false, length / 3, random);
+            turn += random.nextFloat() < 0.5f ? 2 : 1;
+        }
     }
 
     /** A bole that forks, and a crown of several lumps, wider than it is high, each held up by a branch that shows below it. */

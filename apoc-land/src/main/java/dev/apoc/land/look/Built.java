@@ -160,12 +160,30 @@ final class Built {
         return holds(at);
     }
 
+    /** Whether there is room for that by all that is known before anything is built: no building, no way of a place, no town, no highway. */
+    boolean open(BlockPos foot, int high, int reach) {
+        // On a slope its ground goes down from there.
+        BoundingBox its = round(foot.below(reach), high + reach, reach);
+        for (Piece piece : pieces) if (piece.box.intersects(its)) return false;
+        for (BoundingBox box : shaped) if (box.intersects(its)) return false;
+        for (Contour place : places) if (place.near(foot.getX(), foot.getZ(), 1.5 + reach)) return false;
+        for (int x = its.minX() >> 4; x <= its.maxX() >> 4; x++) for (int z = its.minZ() >> 4; z <= its.maxZ() >> 4; z++)
+            if (town(new ChunkPos(x, z)) || road(new ChunkPos(x, z))) return false;
+        return true;
+    }
+
+    /** Some columns. */
+    interface Columns {
+        boolean has(int x, int z);
+    }
+
     /**
      * Whether there is no room for something {@code high} blocks high at {@code foot} that reaches so far each way.
      *
      * @param crown whether it reaches out only high up: over the ways of a place, and over those that stand under trees, that may be
+     * @param wild  where no building stands, whatever there is
      */
-    boolean near(BlockPos foot, int high, int reach, boolean crown) {
+    boolean near(BlockPos foot, int high, int reach, boolean crown, Columns wild) {
         BoundingBox its = round(foot, high, reach), stem = round(foot, high, 1);
         for (Piece piece : pieces) if (piece.box.intersects(crown && piece.underTrees ? stem : its)) return true;
         for (Contour place : places) if (place.near(foot.getX(), foot.getZ(), crown ? 1.5 : 1.5 + reach)) return true;
@@ -173,7 +191,7 @@ final class Built {
             if (town(new ChunkPos(x, z))) return true;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = its.minX(); x <= its.maxX(); x++) for (int z = its.minZ(); z <= its.maxZ(); z++)
-            if (!level.getBlockState(at.set(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z)).is(NATURAL) && !(crown && under(x, z))) return true;
+            if (!level.getBlockState(at.set(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z)).is(NATURAL) && !(crown && under(x, z)) && !wild.has(x, z)) return true;
         return false;
     }
 

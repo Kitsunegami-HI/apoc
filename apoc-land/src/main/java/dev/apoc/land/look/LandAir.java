@@ -37,6 +37,8 @@ public final class LandAir {
     private static final int UNDER = -2;
     /** Places asked about each way, and how far apart, in blocks; and how far somebody goes before it is looked at anew. */
     private static final int WIDE = 2, APART = 24, STEP = 6;
+    /** How far apart those are that are asked for a look within another: one is in a grove a few steps after its edge, or a small one had no air of its own. */
+    private static final int CLOSE = 8;
 
     /** Where it goes: apoc-fx, or a GameTest listening in. */
     public interface Screen {
@@ -97,7 +99,23 @@ public final class LandAir {
             Holder<Biome> biome = level.getNoiseBiome(QuartPos.fromBlock(at.getX() + i * APART), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ() + k * APART));
             for (Look look : looks) if (look.air().isPresent() && look.biomes().contains(biome)) airs.merge(look.air().get(), each, Float::sum);
         }
+        for (Look look : looks) if (!look.within().isEmpty() && look.air().map(airs::containsKey).orElse(false)) within(looks, look, level, at, airs);
         return airs;
+    }
+
+    /** Of the air of {@code look} what those looks have that lie within it, each as much as there is of it close by. */
+    private static void within(Registry<Look> looks, Look look, ServerLevel level, BlockPos at, Map<ResourceLocation, Float> airs) {
+        ResourceLocation its = look.air().orElseThrow();
+        float all = airs.get(its), each = all / ((2 * WIDE + 1) * (2 * WIDE + 1));
+        for (int i = -WIDE; i <= WIDE; i++) for (int k = -WIDE; k <= WIDE; k++) {
+            int x = at.getX() + i * CLOSE, z = at.getZ() + k * CLOSE;
+            Look there = look.in(looks, level.getSeed(), x, z);
+            if (there == look || there.air().isEmpty() || !look.biomes().contains(level.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(z)))) continue;
+            airs.merge(there.air().get(), each, Float::sum);
+            all -= each;
+        }
+        if (all > each / 2) airs.put(its, all);
+        else airs.remove(its);
     }
 
     @SubscribeEvent

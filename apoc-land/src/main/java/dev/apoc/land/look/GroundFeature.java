@@ -2,6 +2,7 @@ package dev.apoc.land.look;
 
 import dev.apoc.land.ApocLand;
 import dev.apoc.lib.service.TownQuery;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -77,7 +79,7 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         BlockState on = ground.top(), under = ground.under();
         // A path is trodden bare in the middle, half grown over at its sides.
         Look.Paths path = ground.paths().orElse(null);
-        if (path != null && path(path, seed, x, z) < path.wide() * (0.35f + 0.3f * Patches.roll(Patches.dice(seed + 98, x, 9, z), 0))) on = path.block();
+        if (path != null && path(path, seed, x, z) < path.wide() * (0.35f + 0.3f * Patches.roll(Patches.dice(seed + 98, x, 9, z), 0)) && (path.worn() == 0 || Patches.waves(seed + 96, x, z, 5) >= path.worn())) on = path.step().filter(s -> open && top + 1 == height(level, x, z)).flatMap(s -> step(level, path, s, x, z)).orElse(path.block());
         else for (int i = 0; i < ground.patches().size(); i++) {
             Look.Patch p = ground.patches().get(i);
             boolean steep = p.where() == Look.Lie.STEEP;
@@ -106,6 +108,20 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         int y = height(level, x, z);
         return (height(level, x + 1, z) < y || height(level, x - 1, z) < y || height(level, x, z + 1) < y || height(level, x, z - 1) < y)
                 && Math.max(Math.abs(height(level, x + ASIDE, z) - height(level, x - ASIDE, z)), Math.abs(height(level, x, z + ASIDE) - height(level, x, z - ASIDE))) >= FALL;
+    }
+
+    /** The stair of a path there: where it climbs its upper block is one, up from the side on which the path goes down. */
+    private static Optional<BlockState> step(WorldGenLevel level, Look.Paths path, BlockState step, int x, int z) {
+        int y = height(level, x, z);
+        Direction down = null;
+        float best = path.wide() / 2;
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            float off = path(path, level.getSeed(), x + way.getStepX(), z + way.getStepZ());
+            if (off >= best || height(level, x + way.getStepX(), z + way.getStepZ()) != y - 1 || height(level, x - way.getStepX(), z - way.getStepZ()) < y) continue;
+            best = off;
+            down = way;
+        }
+        return down == null ? Optional.empty() : Optional.of(step.setValue(BlockStateProperties.HORIZONTAL_FACING, down.getOpposite()));
     }
 
     /** One over the highest block of the land from before anything was built. */
