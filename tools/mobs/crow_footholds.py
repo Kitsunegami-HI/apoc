@@ -53,7 +53,8 @@ def faces(m):
             for f in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)): yield [c[i] for i in f]
     for part in [m] + [p for p in m.get("parts", []) if p.get("when", {}).get("up") is not True]:
         yield from boxes(part.get("elements", []))
-        for q in part.get("quads", []): yield [p[:3] for p in q["points"]]
+        for q in part.get("quads", []):
+            if q.get("cullface") != "down": yield [p[:3] for p in q["points"]]     # what closes a thing from below is nothing to stand on
 
 
 def heights(m):

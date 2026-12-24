@@ -147,6 +147,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:village_speaker",
+      "required": false
+    },
+    {
       "id": "apoc_facility:overhead_wires",
       "required": false
     },
