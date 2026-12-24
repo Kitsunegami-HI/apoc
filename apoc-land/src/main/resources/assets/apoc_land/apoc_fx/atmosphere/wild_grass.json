@@ -7,7 +7,7 @@
     "indoor": 8,
     "indoor_density": 0.4
   },
-  "night": 0.1,
+  "night": "#38404f",
   "particles": [
     {
       "shape": "flake",
@@ -29,5 +29,24 @@
     "speed": 1.1,
     "gust": 0.5,
     "gust_period": 220
+  },
+  "clouds": {
+    "dark": "#a0acb1",
+    "light": "#e2e8e8",
+    "cover": 0.55,
+    "amount": 0.9,
+    "night": "#333847",
+    "shade": 1
+  },
+  "mist": {
+    "color": "#dbe2de",
+    "density": 0.12,
+    "height": 0.7,
+    "patch": 46,
+    "cover": 0.35,
+    "drift": 0.3,
+    "day": 0.4,
+    "night": 1,
+    "pool": "dawn"
   }
 }

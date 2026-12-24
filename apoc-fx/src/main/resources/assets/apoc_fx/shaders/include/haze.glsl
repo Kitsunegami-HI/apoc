@@ -41,6 +41,11 @@ float hazeCover(vec3 dir, float dist, bool sky) {
     return sky ? min(amount, HazeSky) : amount;
 }
 
+// The same towards the sky for a share of the haze.
+float hazeCoverPart(vec3 dir, float share, float most) {
+    return min(1.0 - exp(-share * hazeOptical(dir.y, HazeClear, HAZE_SKY_DISTANCE)), most);
+}
+
 // The extra haze low on the horizon on one side, over what is far away (and the sky).
 float hazeToward(vec3 dir, float dist, bool sky) {
     if (HazeDirectional.a <= 0.0) return 0.0;

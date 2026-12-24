@@ -49,7 +49,7 @@ public record TonedSprites(String source, String prefix) implements SpriteSource
         return found.containsKey(file.withPath(path.substring(0, path.length() - "_n.png".length()) + ".png"));
     }
 
-    private static void tone(NativeImage image, Tone tone) {
+    static void tone(NativeImage image, Tone tone) {
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) image.setPixelRGBA(x, y, tone.abgr(image.getPixelRGBA(x, y)));
         }

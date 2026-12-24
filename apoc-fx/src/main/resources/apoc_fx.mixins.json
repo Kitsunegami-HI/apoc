@@ -16,6 +16,8 @@
     "GrassColorMixin",
     "ItemRendererMixin",
     "LevelRendererMixin",
+    "OptionsMixin",
+    "SoundEngineMixin",
     "TextureStateAccess"
   ],
   "injectors": {

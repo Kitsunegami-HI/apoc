@@ -13,6 +13,9 @@ uniform float NearHand;
 uniform vec4 ParticleColor;  // rgb already darkened for the time of day (not for added light); a: opacity
 uniform float Streak;
 uniform float Additive;
+uniform float Halo;          // how bright the light round it is, beside its middle; 0: none
+
+const float HALO_WIDE = 6.0;
 
 in vec2 corner;
 in float fade;
@@ -39,6 +42,9 @@ void main() {
     float shape;
     if (Streak > 0.5) {
         shape = (1.0 - corner.x * corner.x) * (1.0 - smoothstep(0.5, 1.0, abs(corner.y)));
+    } else if (Halo > 0.0) {
+        float from = min(length(corner), 1.0), middle = from * HALO_WIDE;
+        shape = max(1.0 - smoothstep(0.45, 1.0, middle * middle), Halo * (1.0 - from) * (1.0 - from));
     } else {
         shape = 1.0 - smoothstep(0.45, 1.0, dot(corner, corner));
     }
