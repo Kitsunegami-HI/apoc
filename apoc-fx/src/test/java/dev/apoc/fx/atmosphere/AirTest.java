@@ -97,6 +97,15 @@ class AirTest {
         assertEquals(0, MistMath.drawn(5, MistMath.room(30, 0, HazeMath.densityFor(24) * 30)));
     }
 
+    /** What the clouds are moved by is worked out in Java, how wide they lie in the shader: with other numbers they would run ahead of the camera. */
+    @Test
+    void theCloudsAreAsWideInTheShader() throws IOException {
+        String clouds = Files.readString(Path.of(System.getProperty("apoc.resources", "src/main/resources"), "assets/apoc_fx/shaders/include/clouds.glsl"));
+        assertEquals(AirNoise.MASSES_WIDE, constant(clouds, "CLOUD_MASSES"));
+        assertEquals(AirNoise.BILLOWS_WIDE, constant(clouds, "CLOUD_BILLOWS"));
+        assertTrue(clouds.contains("const mat2 CLOUD_TURN = mat2(0.80, 0.60, -0.60, 0.80);"), "as the renderer turns the billows");
+    }
+
     /** The shader has the same numbers and applies them; that the picture keeps the rule is measured in the scene {@code air_rule}. */
     @Test
     void theShaderKeepsTheSameRule() throws IOException {

@@ -237,8 +237,9 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("CloudOver").set(m.hazeOver, m.skyOver, 0f, 0f);
         double x = AtmosphereClient.cloudX(), z = AtmosphereClient.cloudZ();
         // The billows go a little faster than the masses, so the clouds change as they pass.
-        double bx = 1.12 * (0.8 * x - 0.6 * z) / CLOUD_BILLOWS, bz = 1.12 * (0.6 * x + 0.8 * z) / CLOUD_BILLOWS;
-        sh.safeGetUniform("CloudOffset").set(wrap(x / CLOUD_MASSES, WRAP), wrap(z / CLOUD_MASSES, WRAP), wrap(bx, 1), wrap(bz, 1));
+        double bx = 1.12 * (0.8 * x - 0.6 * z) / AirNoise.BILLOWS_WIDE, bz = 1.12 * (0.6 * x + 0.8 * z) / AirNoise.BILLOWS_WIDE;
+        // The masses' place is wrapped after so many textures that the regions, .37 as wide, have come round too.
+        sh.safeGetUniform("CloudOffset").set(wrap(x / AirNoise.MASSES_WIDE, 100), wrap(z / AirNoise.MASSES_WIDE, 100), wrap(bx, 1), wrap(bz, 1));
         // The sun goes up in the east (+X) and down in the west; the moon is across from it. What lies behind the clouds shows most when it is low.
         float turn = mc.level.getSunAngle(pt), up = Mth.cos(turn), day = Mth.clamp(up * 4 + 0.6f, 0, 1);
         float side = day > 0.5f ? 1 : -1, sun = Math.abs(day * 2 - 1);
@@ -257,10 +258,6 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("GroundPlace").set(wrap(eye.x, GroundMap.SPAN) / GroundMap.SPAN, wrap(eye.z, GroundMap.SPAN) / GroundMap.SPAN, 1f / GroundMap.SPAN, (float) eye.y);
         sh.safeGetUniform("MistPieces").set(mc.options.graphicsMode().get() == GraphicsStatus.FAST ? 6f : 10f);
     }
-
-    /** As in {@code clouds.glsl}; the masses' place is wrapped after so many textures that the regions, .37 as fast, have come round too. */
-    private static final double CLOUD_MASSES = 7, CLOUD_BILLOWS = 3.1;
-    private static final int WRAP = 100;
 
     private static void particles(Minecraft mc, RenderTarget main, AtmosphereMix.Mixed m, RenderTarget depth, RenderTarget near, Matrix4f viewProj,
                                   Matrix4f invViewProj, Camera camera, Vec3 eye, float light, float indoor, float inAir) {

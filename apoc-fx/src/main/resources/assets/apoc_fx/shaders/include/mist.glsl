@@ -47,7 +47,8 @@ vec2 mistAlong(vec3 dir, float dist) {
         float bottom = min(h0, h1), top = max(h0, h1);
         float part = top <= MIST_UNDER ? 0.0 : bottom >= MIST_UNDER ? 1.0 : (top - MIST_UNDER) / (top - bottom);
         float len = part * (t1 - t0), mid = h0 >= h1 ? t0 + 0.5 * len : t1 - 0.5 * len;
-        vec4 air = texture(AirSampler, MistPlace.xy + dir.xz * mid * MistPlace.z, -1.0);
+        // The longer the piece the coarser the pattern: 128 is a quarter of the texture's texels.
+        vec4 air = textureLod(AirSampler, MistPlace.xy + dir.xz * mid * MistPlace.z, clamp(log2((t1 - t0) * MistPlace.z * 128.0), 0.0, 3.0));
         // Thicker in the middle of a patch, and here and there a bank that stands higher.
         float patches = smoothstep(edge - 0.18, edge + 0.22, air.b + 0.4 * (air.g - 0.5));
         float a = max(h0, 0.0), b = max(h1, 0.0), k = MistShape.y / (0.5 + 0.7 * patches + smoothstep(0.6, 0.95, air.a));

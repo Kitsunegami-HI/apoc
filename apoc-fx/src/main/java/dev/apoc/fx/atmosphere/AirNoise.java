@@ -14,6 +14,8 @@ package dev.apoc.fx.atmosphere;
 public final class AirNoise {
     public static final int SIZE = 512, CHANNELS = 4;
     public static final int MASSES = 6, BILLOWS = 10, PATCHES = 8, REGIONS = 3;
+    /** How wide the texture lies over the sky for the masses and for the billows, in heights of the clouds; as in {@code clouds.glsl}. */
+    public static final float MASSES_WIDE = 11, BILLOWS_WIDE = 5.3f;
 
     private AirNoise() {}
 
