@@ -7,6 +7,22 @@
     "patches": [
       {
         "block": {
+          "Name": "apoc_facility:rough_rock"
+        },
+        "patch": 5,
+        "chance": 0.3,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:moss_ground"
+        },
+        "patch": 9,
+        "chance": 0.45,
+        "where": "steep"
+      },
+      {
+        "block": {
           "Name": "apoc_facility:town_turf"
         },
         "patch": 12,
@@ -16,16 +32,67 @@
     "under": {
       "Name": "apoc_facility:town_soil"
     },
-    "depth": 2,
-    "banks": {
-      "apoc_facility:town_turf": "apoc_facility:turf_bank",
-      "apoc_facility:town_soil": "apoc_facility:soil_bank",
-      "apoc_facility:cracked_mud": "apoc_facility:mud_bank",
-      "apoc_facility:ash_ground": "apoc_facility:ash_bank",
-      "apoc_facility:burnt_soil": "apoc_facility:burnt_bank"
-    }
+    "depth": 2
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:fern",
+          "any": [
+            "variant"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.55,
+      "fill": 0.5,
+      "rest": 0.05,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        },
+        {
+          "block": "apoc_facility:leaf_litter"
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.1,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:moss_carpet_patch"
+        },
+        {
+          "block": "apoc_facility:weeds",
+          "any": [
+            "variant",
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.5,
+      "fill": 0.55,
+      "rest": 0.08,
+      "at": "edge"
+    },
     {
       "things": [
         {

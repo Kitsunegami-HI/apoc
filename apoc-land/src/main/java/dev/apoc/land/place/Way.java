@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * data/<namespace>/apoc_land/way/}. One that says {@code beside} alone is no way, but what a lead has at its sides.
  *
  * @param across what lies on it, from the middle outwards
- * @param steps  stairs, that lie where it climbs; where there are none the land's own banks do
- * @param worn   how much of it is gone at its far end, and the land's own ground is there again; at the door it is whole
+ * @param steps  stairs, a straight row of them as wide as the way, set into the land where it climbs: it does so only where it runs along the blocks. One without has bare steps, wherever
+ * @param worn   how much of it is gone at its far end, and the land's own ground is there again; at the door it is whole, and so it is before and behind each stair
  * @param beside what stands beside it now and then
  * @param along  strokes on its middle line. <b>From batch 4.</b>
  */

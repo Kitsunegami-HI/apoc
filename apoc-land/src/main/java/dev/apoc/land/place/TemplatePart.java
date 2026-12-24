@@ -102,7 +102,7 @@ public final class TemplatePart extends TemplateStructurePiece {
             Look look = look(looks, its.pos());
             if (look == null) continue;
             if (block == Blocks.DIRT) level.setBlock(its.pos(), look.ground().under(), Block.UPDATE_CLIENTS);
-            else GroundFeature.lay(level, look.ground(), p, its.pos().getX(), its.pos().getY(), its.pos().getZ(), its.pos().getY() - look.ground().depth());
+            else GroundFeature.yard(level, look.ground(), p, its.pos().getX(), its.pos().getY(), its.pos().getZ());
         }
     }
 

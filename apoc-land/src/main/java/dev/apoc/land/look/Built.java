@@ -142,6 +142,12 @@ final class Built {
         return false;
     }
 
+    /** Whether a stair of such a way is the top of the land there. */
+    boolean stair(int x, int z) {
+        for (Contour place : places) if (place.stair(x, z) != null) return true;
+        return false;
+    }
+
     /** Whether nothing of a tree may be there: in a building whose roofs its crown goes over, or where one walks on a way. */
     boolean shut(BlockPos at) {
         for (Contour place : places) if (place.blocks(at.getX(), at.getY(), at.getZ())) return true;

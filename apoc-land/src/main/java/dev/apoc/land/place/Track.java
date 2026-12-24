@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.phys.Vec3;
@@ -19,14 +20,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The ways that bring one to a place ({@link Place.Lead}) and those between its buildings ({@link Place.Track}): where they
  * run, by the ground and the seed alone, before anything is built. A lead goes straight out of the door and then with the
- * slope, four blocks at a time, where it climbs or falls least. What they are of {@link Way} says; {@link TrackPiece} builds them.
+ * slope, four blocks at a time, where it climbs or falls least. One with stairs climbs only where it runs along the blocks, with
+ * a block before each step and one behind it: so a stair is a straight row across it. What they are of {@link Way} says; {@link TrackPiece} builds them.
  */
 public final class Track {
     /** A lead shorter than this says nothing: it is left out. */
     private static final int LEAST = 16;
     /** It is walked in stretches of so many blocks, and built in pieces of so many. */
     static final int STRETCH = 4, PIECE = 8;
-    /** So far beside it the land is made to meet it, a block of height for each block out; and so far it is itself cut into the land or laid over it, at most. */
+    /** So far beside it the land is made to meet it, a block of height for each block out; and so far it is itself cut into the land or laid over it, at most: one more right before the door, where the land falls away. */
     public static final int SHOULDER = 3;
     private static final int DIG = 2;
     /** So far before water it ends; and so far off its end a path of the land is seen. */
@@ -84,8 +86,31 @@ public final class Track {
             return any ? new double[] {along, Math.sqrt(least)} : null;
         }
 
+        /** Which of its points that is next to; of two as near to it the further one, for all of a row alike. */
+        private int point(double along) {
+            return Math.min(length(), (int) (along + 0.5 + 1e-6));
+        }
+
+        private int high(int point) {
+            return Mth.floor(points.get(Math.clamp(point, 0, length())).y);
+        }
+
         private int height(double along) {
-            return Mth.floor(points.get((int) Math.round(along)).y);
+            return high(point(along));
+        }
+
+        /** Whether a row of it is the upper one at a step, where a stair goes; and which way it is up there, along the way or back. */
+        private boolean stair(int point) {
+            return way.steps().isPresent() && (high(point - 1) < high(point) || high(point + 1) < high(point));
+        }
+
+        /** The stair that is there, with the land beside it as high as its top; null if none is. */
+        BlockState stair(int x, int z) {
+            double[] spot = spot(x, z, way.half());
+            if (spot == null || !stair(point(spot[0]))) return null;
+            int here = point(spot[0]);
+            Vec3 up = high(here - 1) < high(here) ? points.get(here).subtract(points.get(here - 1)) : points.get(here).subtract(points.get(here + 1));
+            return way.steps().get().trySetValue(BlockStateProperties.HORIZONTAL_FACING, Direction.getNearest(up.x, 0, up.z));
         }
 
         /** How high it is there, up to {@code by} blocks beside it; {@link Contour#NONE} elsewhere. */
@@ -113,13 +138,13 @@ public final class Track {
             double[] spot = spot(x, z, way.half() + SHOULDER);
             if (spot == null) return was;
             int y = height(spot[0]), off = spot[1] < way.half() ? 0 : 1 + (int) (spot[1] - way.half());
-            return Math.clamp(was, y - off, y + off);
+            return Math.clamp(was, y - (stair(point(spot[0])) ? Math.max(0, off - 1) : off), y + off);
         }
 
         /** What of it lies there, where {@code roll} (0 to 1) says how soon it wears away. */
         BlockState on(int x, int z, float roll) {
             double[] spot = spot(x, z, way.half());
-            if (spot == null || roll < way.worn() * spot[0] / length()) return null;
+            if (spot == null || roll < way.worn() * spot[0] / length() && !stair(point(spot[0]) - 1) && !stair(point(spot[0]) + 1)) return null;
             return way.across().stream().filter(r -> spot[1] < r.half()).findFirst().flatMap(Way.Ring::block).orElse(null);
         }
     }
@@ -283,23 +308,35 @@ public final class Track {
                 all.add(new Try(way, (bound ? 0.4 : 1.5) * climb + (bound ? 1.5 : 0.6) * Math.min(off, WAYS - off) + (turn == 0 ? 0 : Math.abs(turn) == 1 ? 0.5 : 1.6) + 0.4 * Patches.roll(Patches.dice(dice, length(), 103, turn), 0)));
             }
             all.sort(Comparator.comparingDouble(Try::cost));
-            for (Try t : all) if (go(t.heading * SIXTEENTH, blocks, true)) return t.heading;
-            return Integer.MIN_VALUE;
+            // Not into a corner, if another way goes on from there.
+            int dead = Integer.MIN_VALUE, from = points.size();
+            for (Try t : all) {
+                if (!go(t.heading * SIXTEENTH, blocks, true)) continue;
+                int reached = points.size();
+                boolean on = IntStream.rangeClosed(-2, 2).anyMatch(turn -> go((t.heading + turn) * SIXTEENTH, blocks, true));
+                back(on ? reached : from);
+                if (on) return t.heading;
+                if (dead == Integer.MIN_VALUE) dead = t.heading;
+            }
+            if (dead != Integer.MIN_VALUE) go(dead * SIXTEENTH, blocks, true);
+            return dead;
         }
 
         /** Goes so many blocks that way, if the land lets one: never more than one up or down in two, dry, off its own houses (or up to a door), and off what is not {@link #free}. */
         private boolean go(double angle, int blocks, boolean off) {
-            double dx = Math.cos(angle), dz = Math.sin(angle), half = way.half();
+            boolean stairs = way.steps().isPresent(), along = Math.abs(Math.sin(2 * angle)) < 1e-6;
+            double dx = along ? Math.round(Math.cos(angle)) : Math.cos(angle), dz = along ? Math.round(Math.sin(angle)) : Math.sin(angle), half = way.half();
             int from = points.size();
             for (int n = 1; n <= blocks; n++) {
                 Vec3 last = points.getLast();
                 double x = last.x + dx, z = last.z + dz;
                 int here = floor(x, z), after = floor(x + dx, z + dz), y = (int) last.y;
                 if (here == Contour.NONE || ground.wet(Mth.floor(x), Mth.floor(z))) return back(from);
-                // It climbs where the ground goes on climbing, not over each bump.
+                // It climbs where the ground goes on climbing, not over each bump; and where a stair is to lie a block before it and one behind go the same way.
                 int up = Integer.signum(here - y);
-                if (up != 0 && level(2) && (Math.abs(here - y) > 1 || after != Contour.NONE && Integer.signum(after - y) == up)) y += up;
-                if (Math.abs(here - y) > DIG) return back(from);
+                boolean may = !stairs || along && n < blocks && points.size() > 1 && points.get(points.size() - 2).distanceToSqr(last.x - dx, last.y, last.z - dz) < 1e-6;
+                if (up != 0 && may && level(2) && (Math.abs(here - y) > 1 || after != Contour.NONE && Integer.signum(after - y) == up)) y += up;
+                if (Math.abs(here - y) > (from <= 2 * STRETCH ? DIG + 1 : DIG)) return back(from);
                 points.add(new Vec3(x, y, z));
                 // Not along the walls of the place.
                 if (off && points.size() > STRETCH) for (int aside = -1; aside <= 1; aside += 2) if (rims.holds(Mth.floor(x - aside * dz * (half + 1)), Mth.floor(z + aside * dx * (half + 1)))) return back(from);

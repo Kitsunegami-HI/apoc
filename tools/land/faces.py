@@ -16,7 +16,7 @@ ASSETS = Path(__file__).resolve().parents[2] / "apoc-facility/src/main/resources
 ROUND, LOW, HIGH = 6, 32, 176
 WAYS = {"north": (0, 0, -1), "east": (1, 0, 0), "south": (0, 0, 1), "west": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
 TURN = ["north", "east", "south", "west"]
-FULL = re.compile(r"minecraft:.*(stone|dirt|deepslate|granite|diorite|andesite|tuff|gravel|_ore|sand|terracotta|calcite|grass_block)$|apoc_facility:(town_soil|town_turf|burnt_soil|ash_ground|cracked_mud|moss_ground|flagstone_path|slip_earth)$")
+FULL = re.compile(r"minecraft:.*(stone|dirt|deepslate|granite|diorite|andesite|tuff|gravel|_ore|sand|terracotta|calcite|grass_block)$|apoc_facility:(town_soil|town_turf|burnt_soil|ash_ground|cracked_mud|moss_ground|flagstone_path|slip_earth|rough_rock)$")
 
 
 def tag(f, t):

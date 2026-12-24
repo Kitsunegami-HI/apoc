@@ -7,6 +7,22 @@
     "patches": [
       {
         "block": {
+          "Name": "apoc_facility:rough_rock"
+        },
+        "patch": 5,
+        "chance": 0.18,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 7,
+        "chance": 0.4,
+        "where": "steep"
+      },
+      {
+        "block": {
           "Name": "apoc_facility:town_soil"
         },
         "patch": 14,
@@ -16,16 +32,60 @@
     "under": {
       "Name": "apoc_facility:town_soil"
     },
-    "depth": 2,
-    "banks": {
-      "apoc_facility:town_turf": "apoc_facility:turf_bank",
-      "apoc_facility:town_soil": "apoc_facility:soil_bank",
-      "apoc_facility:cracked_mud": "apoc_facility:mud_bank",
-      "apoc_facility:ash_ground": "apoc_facility:ash_bank",
-      "apoc_facility:burnt_soil": "apoc_facility:burnt_bank"
-    }
+    "depth": 2
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 8,
+      "chance": 0.5,
+      "fill": 0.55,
+      "rest": 0.08,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.3,
+      "fill": 0.2,
+      "rest": 0.02,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.35,
+      "fill": 0.35,
+      "rest": 0.02,
+      "at": "edge"
+    },
     {
       "things": [
         {

@@ -9,6 +9,14 @@
         "block": {
           "Name": "apoc_facility:burnt_soil"
         },
+        "patch": 7,
+        "chance": 0.45,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:burnt_soil"
+        },
         "patch": 15,
         "chance": 0.4
       }
@@ -16,16 +24,48 @@
     "under": {
       "Name": "apoc_facility:burnt_soil"
     },
-    "depth": 4,
-    "banks": {
-      "apoc_facility:town_turf": "apoc_facility:turf_bank",
-      "apoc_facility:town_soil": "apoc_facility:soil_bank",
-      "apoc_facility:cracked_mud": "apoc_facility:mud_bank",
-      "apoc_facility:ash_ground": "apoc_facility:ash_bank",
-      "apoc_facility:burnt_soil": "apoc_facility:burnt_bank"
-    }
+    "depth": 4
   },
   "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:ash_cover",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.7,
+      "fill": 0.9,
+      "rest": 0.3,
+      "on": [
+        "apoc_facility:burnt_soil"
+      ],
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.4,
+      "fill": 0.4,
+      "rest": 0.03,
+      "at": "foot"
+    },
     {
       "things": [
         {

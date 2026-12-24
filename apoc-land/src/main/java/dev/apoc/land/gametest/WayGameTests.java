@@ -31,6 +31,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -87,8 +88,9 @@ public final class WayGameTests {
     }
 
     /**
-     * A lead lies where the plan says: two wide, whole at the door and worn at its end, with stairs where it climbs and nowhere
-     * else, nothing on it, no stem beside it, the stones that count beside it, and the land goes up and down to it by steps of one.
+     * A lead lies where the plan says: two wide, whole at the door and worn at its end, nothing on it, no stem beside it, the stones
+     * that count beside it. Where it climbs, and nowhere else, there is a stair as people build one: straight, all across, set into
+     * the step, so that the land beside it is as high as its top, with stone before it and behind.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aLeadLiesInTheLand(GameTestHelper h) {
@@ -98,7 +100,8 @@ public final class WayGameTests {
         make(level, BoundingBox.encapsulatingBoxes(lead.boxes()).orElseThrow().inflatedBy(8));
         Contour contour = placed.contour();
         List<String> wrong = new ArrayList<>();
-        int stone = 0, gone = 0, near = 0, stairs = 0, climbs = 0;
+        int stone = 0, gone = 0, near = 0, climbs = 0;
+        Map<String, List<BlockPos>> stairs = new TreeMap<>();
         List<String> stones = new ArrayList<>();
         for (ChunkPos column : columns(lead)) {
             int x = column.x, z = column.z;
@@ -106,7 +109,7 @@ public final class WayGameTests {
             boolean on = contour.near(x, z, 0);
             int at = Stream.iterate(0, i -> i <= lead.length(), i -> i + 1).min(Comparator.comparingDouble(i -> Math.hypot(lead.points().get(i).x - x - 0.5, lead.points().get(i).z - z - 0.5))).orElseThrow();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
-            while (level.getBlockState(p).is(Trees.TREES) || !level.getBlockState(p).blocksMotion() || level.getBlockState(p).getBlock() instanceof StairBlock || is(level.getBlockState(p), "choishi")) {
+            while (level.getBlockState(p).is(Trees.TREES) || !level.getBlockState(p).blocksMotion() || is(level.getBlockState(p), "choishi")) {
                 BlockState there = level.getBlockState(p);
                 if (there.is(BlockTags.LOGS) && contour.near(x, z, 1.4)) wrong.add("a stem or a log at " + p.toShortString());
                 if (is(there, "choishi")) stones.add(there.getValues().entrySet().stream().filter(e -> e.getKey().getName().equals("says")).findFirst().orElseThrow().getValue().toString().toLowerCase(Locale.ROOT));
@@ -116,20 +119,25 @@ public final class WayGameTests {
             if (!on) continue;
             int high = (int) lead.points().get(at).y;
             if (Math.abs(p.getY() - high) > 1) wrong.add("it lies at " + p.toShortString() + ", not at " + high);
+            if (over.blocksMotion()) wrong.add("on it stands " + over + " at " + p.above().toShortString());
+            if (ground.getBlock() instanceof StairBlock) {
+                Direction up = ground.getValue(BlockStateProperties.HORIZONTAL_FACING), aside = up.getClockWise();
+                stairs.computeIfAbsent(up + " " + p.get(up.getAxis()), k -> new ArrayList<>()).add(p.immutable());
+                if (ground.getValue(BlockStateProperties.STAIRS_SHAPE) != StairsShape.STRAIGHT) wrong.add("a corner of a stair at " + p.toShortString());
+                // Behind one right before the door is the place's own ground.
+                if (!contour.rims().holds(x + up.getStepX(), z + up.getStepZ()) && !is(level.getBlockState(p.relative(up)), "flagstone_path") && !(level.getBlockState(p.relative(up)).getBlock() instanceof StairBlock)) wrong.add("no stone behind the stair at " + p.toShortString());
+                if (!is(level.getBlockState(p.relative(up.getOpposite()).below()), "flagstone_path") || level.getBlockState(p.relative(up.getOpposite())).blocksMotion()) wrong.add("no stone before the stair at " + p.toShortString());
+                for (Direction side : List.of(aside, aside.getOpposite())) if (!level.getBlockState(p.relative(side)).blocksMotion()) wrong.add("the stair at " + p.toShortString() + " is not set into the land");
+                continue;
+            }
             if (is(ground, "flagstone_path")) stone++;
             else gone++;
             if (at > 0 && at < 8 && !is(ground, "flagstone_path")) near++;
-            if (over.getBlock() instanceof StairBlock) {
-                stairs++;
-                Direction up = over.getValue(BlockStateProperties.HORIZONTAL_FACING);
-                boolean leads = Direction.Plane.HORIZONTAL.stream().anyMatch(d -> d != up.getOpposite() && level.getBlockState(p.above().relative(d)).isCollisionShapeFullBlock(level, p.above().relative(d))) || level.getBlockState(p.above().relative(up).relative(up.getCounterClockWise())).blocksMotion();
-                if (!leads) wrong.add("stairs that lead nowhere at " + p.above().toShortString());
-            } else if (is(ground, "flagstone_path") && over.blocksMotion()) wrong.add("on it stands " + over + " at " + p.above().toShortString());
         }
         for (int i = 1; i < lead.points().size(); i++) if (lead.points().get(i).y != lead.points().get(i - 1).y) climbs++;
-        LOG.info("a lead {} long, {} columns of stone, {} gone, of them {} by the door; {} steps, {} stairs; it is counted {}; {} wrong", lead.length(), stone, gone, near, climbs, stairs, stones, wrong.size());
+        LOG.info("a lead {} long, {} columns of stone, {} gone, of them {} by the door; {} steps, {} stairs; it is counted {}; {} wrong", lead.length(), stone, gone, near, climbs, stairs.values(), stones, wrong.size());
         if (stone < lead.length() || gone == 0 || near > 3) wrong.add(stone + " columns are of stone, " + gone + " are not, " + near + " of them by the door");
-        if (stairs < climbs) wrong.add("it climbs " + climbs + " times and has " + stairs + " stairs");
+        if (climbs == 0 || stairs.size() != climbs || stairs.values().stream().anyMatch(row -> row.size() != 2 || row.getFirst().distManhattan(row.getLast()) != 1)) wrong.add("it climbs " + climbs + " times and has stairs at " + stairs.values());
         if (!stones.contains("one") || stones.size() > 3 || stones.size() != stones.stream().distinct().count()) wrong.add("the stones beside it say " + stones);
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
         h.succeed();
@@ -200,7 +208,7 @@ public final class WayGameTests {
                 BlockPos at = new BlockPos(x, y, z);
                 BlockState state = level.getBlockState(at);
                 if (!state.is(Trees.TREES) && state.blocksMotion()) break;
-                boolean grown = state.is(Trees.TREES) || !state.isAir() && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility") && !(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().endsWith("_bank"));
+                boolean grown = state.is(Trees.TREES) || !state.isAir() && BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("apoc_facility");
                 if (!grown) continue;
                 if (Double.isNaN(line)) beside += state.is(BlockTags.LOGS) ? 1 : 0;
                 // It may reach as high as the line, not over it.

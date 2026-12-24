@@ -30,11 +30,22 @@ public record Contour(Rims rims, int bank, List<Track.Walked> ways, List<Boundin
         return !rims.holds(x, z) && ways.stream().anyMatch(w -> w.reaches(x, z));
     }
 
-    /** What of a way lies there; null if none does, or it is worn away. */
+    /** What of a way lies there; null if none does, or it is worn away: that is so in patches, not stone by stone. */
     public BlockState on(int x, int z) {
         if (rims.holds(x, z)) return null;
+        float roll = 0.6f * Patches.waves(dice, x, z, 5) + 0.4f * Patches.roll(Patches.dice(dice, x, 89, z), 0);
         for (Track.Walked way : ways) {
-            BlockState its = way.on(x, z, Patches.roll(Patches.dice(dice, x, 89, z), 0));
+            BlockState its = way.on(x, z, roll);
+            if (its != null) return its;
+        }
+        return null;
+    }
+
+    /** The stair of one of its ways that is the top of the land there; null if none is. */
+    public BlockState stair(int x, int z) {
+        if (rims.holds(x, z)) return null;
+        for (Track.Walked way : ways) {
+            BlockState its = way.stair(x, z);
             if (its != null) return its;
         }
         return null;

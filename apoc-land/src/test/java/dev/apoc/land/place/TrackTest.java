@@ -3,24 +3,36 @@ package dev.apoc.land.place;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Where leads and the ways between houses run, on ground made up as a function. */
 class TrackTest {
-    private static final ResourceLocation WAY = ResourceLocation.parse("test:way"), STONES = ResourceLocation.parse("test:stones");
+    private static final ResourceLocation WAY = ResourceLocation.parse("test:way"), STAIRS = ResourceLocation.parse("test:stairs"), STONES = ResourceLocation.parse("test:stones");
     /** Two wide, of the land's own ground; and stones beside it that count to three. */
     private static final Way PATH = new Way(List.of(new Way.Ring(Optional.empty(), 1, Optional.empty())), Optional.empty(), 0, List.of(), List.of());
+    private static Way stairs;
     private static final Way COUNT = new Way(List.of(), Optional.empty(), 0, List.of(new Way.Beside(List.of(), 2.5f, Way.Side.HIGH, 8, 16, 1, Map.of("says", List.of("one", "two", "three")))), List.of());
 
     private static final class Land implements Track.Land {
@@ -32,7 +44,7 @@ class TrackTest {
 
         @Override
         public Way way(ResourceLocation id) {
-            return id.equals(WAY) ? PATH : COUNT;
+            return id.equals(WAY) ? PATH : id.equals(STAIRS) ? stairs : COUNT;
         }
 
         @Override
@@ -45,9 +57,20 @@ class TrackTest {
         return new Place(place.size(), place.weights(), place.site(), place.parts(), place.trees(), leads, place.heralds(), tracks, place.views(), place.quiet(), place.kin(), place.ropes(), place.air(), place.heard());
     }
 
+    @BeforeAll
+    static void blocks() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        stairs = new Way(PATH.across(), Optional.of(Blocks.STONE_STAIRS.defaultBlockState()), 0, List.of(), List.of());
+    }
+
     /** A house 20 by 20 with its door in the south, and a lead that turns east there. */
     private static Track.Walked lead(Rotation turn, IntBinaryOperator height, IntBinaryOperator path, Predicate<BoundingBox> free) {
-        Place place = with(Made.level(30).part(0, 0, 20, 20, Place.Seat.ONE).place(), List.of(new Place.Lead(WAY, List.of(9, 19), Direction.SOUTH, 4, Optional.of(Direction.EAST), List.of(40, 60), Optional.of(STONES))), List.of());
+        return lead(WAY, turn, height, path, free);
+    }
+
+    private static Track.Walked lead(ResourceLocation way, Rotation turn, IntBinaryOperator height, IntBinaryOperator path, Predicate<BoundingBox> free) {
+        Place place = with(Made.level(30).part(0, 0, 20, 20, Place.Seat.ONE).place(), List.of(new Place.Lead(way, List.of(9, 19), Direction.SOUTH, 4, Optional.of(Direction.EAST), List.of(40, 60), Optional.of(STONES))), List.of());
         Sites.Found site = new Sites.Found(new Frame(0, 0, 20, 20, turn), new int[] {height.applyAsInt(10, 10)}, 0, 4);
         return Track.leads(place, site, new int[1], Made.ground(height), new Land(path), 5, free).getFirst();
     }
@@ -83,6 +106,40 @@ class TrackTest {
                 assertTrue(by.x * stop.faces().getStepX() + by.z * stop.faces().getStepZ() < -1, "a stone at " + stop + " looks away from the way");
             }
         }
+    }
+
+    /**
+     * One with stairs climbs as often as the land asks for, and each time over a straight row of them, two wide as it is, that looks up:
+     * on land that falls to the side, away from the door and across.
+     */
+    @Test
+    void aStairIsAStraightRow() {
+        int climbs = 0;
+        for (Rotation turn : Rotation.values()) for (int lie = 0; lie < 3; lie++) {
+            int l = lie;
+            IntBinaryOperator land = l == 0 ? slope(turn) : l == 1 ? (x, z) -> 100 + Math.floorDiv(x + z, 6) : (x, z) -> 100 + (int) Math.floor(6 * Math.sin(x * 0.07 + turn.ordinal()) + 6 * Math.cos(z * 0.06));
+            Track.Walked its = lead(STAIRS, turn, land, null, box -> true);
+            List<Vec3> line = its.points();
+            Map<Integer, List<BlockPos>> rows = new HashMap<>();
+            for (int x = -80; x < 100; x++) for (int z = -80; z < 100; z++) {
+                BlockState stair = its.stair(x, z);
+                if (stair == null) continue;
+                int y = its.height(x, z, 0);
+                Direction up = stair.getValue(StairBlock.FACING);
+                assertEquals(StairsShape.STRAIGHT, stair.getValue(StairBlock.SHAPE));
+                assertEquals(y - 1, its.height(x - up.getStepX(), z - up.getStepZ(), 0), turn + ": before the stair at " + x + ", " + z);
+                assertEquals(y, its.height(x + up.getStepX(), z + up.getStepZ(), 0), turn + ": behind the stair at " + x + ", " + z);
+                // The land beside it is as high as its top, however low it was.
+                for (Direction side : List.of(up.getClockWise(), up.getCounterClockWise())) if (its.height(x + side.getStepX(), z + side.getStepZ(), 0) == Contour.NONE) assertEquals(y, its.shaped(x + side.getStepX(), z + side.getStepZ(), y - 5));
+                int px = x, pz = z;
+                rows.computeIfAbsent(IntStream.range(0, line.size()).boxed().min(Comparator.comparingDouble(i -> Math.hypot(line.get(i).x - px - 0.5, line.get(i).z - pz - 0.5) - i * 1e-6)).orElseThrow(), k -> new ArrayList<>()).add(new BlockPos(x, y, z));
+            }
+            int here = (int) IntStream.range(1, line.size()).filter(i -> line.get(i).y != line.get(i - 1).y).count();
+            assertEquals(here, rows.size(), turn + ", land " + lie + ": stairs at " + rows + " on " + line);
+            assertTrue(rows.values().stream().allMatch(row -> row.size() == 2 && row.getFirst().distManhattan(row.getLast()) == 1), turn + ", land " + lie + ": " + rows);
+            climbs += here;
+        }
+        assertTrue(climbs > 20, "only " + climbs + " climbs in all");
     }
 
     /** Each column of it, and of the land that is made to meet it, is built once, in a piece whose box it lies in. */

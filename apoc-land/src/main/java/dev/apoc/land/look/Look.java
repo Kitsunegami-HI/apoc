@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -16,8 +17,6 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryCodecs;
-import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +48,12 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * until then, so that nobody waits for what does not come; who builds it takes this away, and "From batch" in the text.
      */
     public static <T> Codec<T> from(int batch, Codec<T> codec) {
-        return codec.validate(v -> DataResult.error(() -> "nothing is made of this before batch " + batch + ": " + v));
+        return from(batch, codec, v -> true);
+    }
+
+    /** Likewise, but only of what is {@code later}: the rest is made already. */
+    private static <T> Codec<T> from(int batch, Codec<T> codec, Predicate<T> later) {
+        return codec.validate(v -> later.test(v) ? DataResult.error(() -> "nothing is made of this before batch " + batch + ": " + v) : DataResult.success(v));
     }
 
     private static <E extends Enum<E> & StringRepresentable> Codec<E> named(Supplier<E[]> values) {
@@ -60,7 +64,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         return codec.listOf(2, 2);
     }
 
-    /** Where a patch lies, by the lie of the land: high against what is round it, low, or where it is steep. */
+    /** Where a patch lies, by the lie of the land: high against what is round it, low, or on the edges of its steps where it is steep. */
     public enum Lie implements StringRepresentable {
         ANYWHERE, HIGH, LOW, STEEP;
 
@@ -73,21 +77,21 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     /**
      * Something else than the ground's own in patches: each square of {@code patch} blocks has one by {@code chance}.
      *
-     * @param where only on land that lies so. <b>From batch 2.</b>
+     * @param where only on land that lies so; {@code steep} goes all the way down such a step. <b>{@code high} and {@code low} from batch 2.</b>
      */
     public record Patch(BlockState block, int patch, float chance, Lie where) {
         static final Codec<Patch> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("block").forGetter(Patch::block),
                 Codec.intRange(1, 128).fieldOf("patch").forGetter(Patch::patch),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Patch::chance),
-                from(2, named(Lie::values)).optionalFieldOf("where", Lie.ANYWHERE).forGetter(Patch::where)
+                from(2, named(Lie::values), lie -> lie == Lie.HIGH || lie == Lie.LOW).optionalFieldOf("where", Lie.ANYWHERE).forGetter(Patch::where)
         ).apply(i, Patch::new));
     }
 
     /**
      * Trodden ways through it, that wind and meet: about {@code apart} blocks from one to the next, {@code wide} blocks across.
      *
-     * @param step what lies there where it climbs, instead of a bank; its {@code facing} is the way up. <b>From batch 2.</b>
+     * @param step stairs, that are set into it where it climbs; their {@code facing} is the way up. <b>From batch 2.</b>
      */
     public record Paths(BlockState block, int apart, float wide, Optional<BlockState> step) {
         static final Codec<Paths> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -146,16 +150,16 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param radius from and to
      * @param down   how deep each step lies under the rim, from outside in; the water stands two under it
      * @param bed    what is under the water, and
-     * @param bank   what lies against the steps of its shore
+     * @param shore  what the steps down to it are of
      */
-    public record Pools(int every, float chance, List<Float> radius, List<Integer> down, BlockState bed, BlockState bank) {
+    public record Pools(int every, float chance, List<Float> radius, List<Integer> down, BlockState bed, BlockState shore) {
         static final Codec<Pools> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.intRange(8, 128).fieldOf("every").forGetter(Pools::every),
                 Codec.floatRange(0, 1).fieldOf("chance").forGetter(Pools::chance),
                 two(Codec.floatRange(1, 8)).optionalFieldOf("radius", List.of(3.2f, 6.6f)).forGetter(Pools::radius),
                 ExtraCodecs.nonEmptyList(Codec.intRange(1, 6).listOf()).optionalFieldOf("down", List.of(1, 2, 4)).forGetter(Pools::down),
                 BlockState.CODEC.fieldOf("bed").forGetter(Pools::bed),
-                BlockState.CODEC.fieldOf("bank").forGetter(Pools::bank)
+                BlockState.CODEC.fieldOf("shore").forGetter(Pools::shore)
         ).apply(i, Pools::new));
     }
 
@@ -165,19 +169,17 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param paths   and those, before them
      * @param under   what is under it, and shows on slopes
      * @param depth   how many blocks of that there are at least
-     * @param banks   what lies against a step of one, by the block at its foot: a block with a {@code facing} and a {@code shape} as {@code apoc_facility:turf_bank} has them; before others the step stays as it is
      * @param veins    cracks. <b>From batch 3.</b>
      * @param terraces old fields on a slope. <b>From batch 4.</b>
      * @param pools    small waters. <b>From batch 3.</b>
      */
-    public record Ground(BlockState top, List<Patch> patches, Optional<Paths> paths, BlockState under, int depth, Map<Block, Block> banks, Optional<Veins> veins, Optional<Terraces> terraces, Optional<Pools> pools) {
+    public record Ground(BlockState top, List<Patch> patches, Optional<Paths> paths, BlockState under, int depth, Optional<Veins> veins, Optional<Terraces> terraces, Optional<Pools> pools) {
         static final Codec<Ground> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("top").forGetter(Ground::top),
                 Patch.CODEC.listOf().optionalFieldOf("patches", List.of()).forGetter(Ground::patches),
                 Paths.CODEC.optionalFieldOf("paths").forGetter(Ground::paths),
                 BlockState.CODEC.fieldOf("under").forGetter(Ground::under),
                 Codec.intRange(0, 16).optionalFieldOf("depth", 2).forGetter(Ground::depth),
-                Codec.unboundedMap(BuiltInRegistries.BLOCK.byNameCodec(), BuiltInRegistries.BLOCK.byNameCodec()).optionalFieldOf("banks", Map.of()).forGetter(Ground::banks),
                 from(3, Veins.CODEC).optionalFieldOf("veins").forGetter(Ground::veins),
                 from(4, Terraces.CODEC).optionalFieldOf("terraces").forGetter(Ground::terraces),
                 from(3, Pools.CODEC).optionalFieldOf("pools").forGetter(Ground::pools)
@@ -186,6 +188,16 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         /** Whether {@code state} is one of the blocks it is of. */
         boolean has(BlockState state) {
             return state.is(top.getBlock()) || state.is(under.getBlock()) || patches.stream().anyMatch(p -> state.is(p.block().getBlock())) || paths.filter(p -> state.is(p.block().getBlock())).isPresent();
+        }
+    }
+
+    /** Where on the steps of the land something grows: anywhere; on the edge of one, where the ground beside it is lower; or at the foot of one, where it is higher. */
+    public enum Step implements StringRepresentable {
+        ANYWHERE, EDGE, FOOT;
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -207,10 +219,10 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param rest   and how much of it everywhere else
      * @param on     the ground it keeps to; any if it says none
      * @param near   what it keeps near to, such as water; nothing if it says none
-     * @param at     where each of its {@code cells} is, if they are not one over the other. <b>From batch 2.</b>
+     * @param at     only there on the steps of the land: that is what makes a hillside of blocks a wild one
      * @param where  on what it grows. <b>From batch 2.</b>
      */
-    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on, Optional<Near> near, List<Vec3i> at, Hold where) {
+    public record Cover(List<Growth> things, int patch, float chance, float fill, float rest, Optional<HolderSet<Block>> on, Optional<Near> near, Step at, Hold where) {
         static final Codec<Cover> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.nonEmptyList(Growth.CODEC.listOf()).fieldOf("things").forGetter(Cover::things),
                 Codec.intRange(1, 128).optionalFieldOf("patch", 8).forGetter(Cover::patch),
@@ -219,7 +231,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
                 Codec.floatRange(0, 1).optionalFieldOf("rest", 0f).forGetter(Cover::rest),
                 RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("on").forGetter(Cover::on),
                 Near.CODEC.optionalFieldOf("near").forGetter(Cover::near),
-                from(2, Vec3i.offsetCodec(8).listOf()).optionalFieldOf("at", List.of()).forGetter(Cover::at),
+                named(Step::values).optionalFieldOf("at", Step.ANYWHERE).forGetter(Cover::at),
                 from(2, named(Hold::values)).optionalFieldOf("where", Hold.GROUND).forGetter(Cover::where)
         ).apply(i, Cover::new));
     }

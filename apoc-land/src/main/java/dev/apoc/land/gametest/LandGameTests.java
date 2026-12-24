@@ -105,12 +105,11 @@ public final class LandGameTests {
                 + " 'cover': [" + growth + "], 'trees': [{'shape': 'cedar', 'trunk': " + stone + ", 'every': 5, 'chance': 1, 'lowest': 3, 'highest': 4%s}]%s}";
         // Each with where in that it stands: a patch, the paths, the ground, a plant, a tree, the look.
         Map<String, Integer> later = new LinkedHashMap<>();
-        later.put("'where': 'steep'", 0);
+        later.put("'where': 'high'", 0);
         later.put("'step': " + stone, 1);
         later.put("'veins': {'wide': [11, 17], 'over': 0.45, 'line': " + stone + ", 'cross': " + stone + ", 'dig': 1}", 2);
         later.put("'terraces': {'wall': " + stone + ", 'rubble': " + stone + ", 'bed': " + stone + "}", 2);
-        later.put("'pools': {'every': 22, 'chance': 0.8, 'bed': " + stone + ", 'bank': " + stone + "}", 2);
-        later.put("'at': [[0, 0, 0], [1, 0, 0]]", 3);
+        later.put("'pools': {'every': 22, 'chance': 0.8, 'bed': " + stone + ", 'shore': " + stone + "}", 2);
         later.put("'where': 'under'", 3);
         for (String tree : List.of("'thick': 3", "'bare': 0.5", "'room': 4", "'on': [" + growth.formatted(", 'fill': 0.2") + "]")) later.put(tree, 4);
         later.put("'within': [{'look': 'apoc_land:seep_fen', 'wide': 90, 'over': 0.5}]", 5);
@@ -118,6 +117,8 @@ public final class LandGameTests {
         later.put("'heard': [{'sound': 'apoc_land:wood', 'hours': [17.5, 19], 'every': [200, 600]}]", 5);
         DataResult<Look> bare = read(h, look.formatted("", "", "", "", "", ""));
         h.assertTrue(bare.isSuccess(), "a look without any of it is not read: " + bare);
+        DataResult<Look> steps = read(h, look.formatted(", 'where': 'steep'", "", "", ", 'at': 'foot'", "", ""));
+        h.assertTrue(steps.isSuccess(), "what is on the steps of the land is not read: " + steps);
         later.forEach((more, where) -> {
             Object[] in = {"", "", "", "", "", ""};
             in[where] = ", " + more;
