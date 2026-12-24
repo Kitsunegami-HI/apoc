@@ -73,8 +73,8 @@ def flight(z: int) -> float | None:
 
 # The hillside from the wall of the terrace down to the gate: the y of the ground, a row of each side for z 18 to 38. No row of it runs through from
 # side to side: broad ledges, narrow ones, and here and there a drop of two, which is rock ({@link Wild#crags}). At the outermost columns it goes down by one at
-# a time, or the land could not meet it. On the west the trunk lies in a bed of its own (3 and 4), on the east the path comes up. z 30 to 32 is the landing,
-# cut out of the hill as far as its walls go.
+# a time, or the land could not meet it. On the west the trunk lies in a bed of its own (3 and 4), on the east the path goes up from the landing. z 30 to 32 is
+# the landing, cut out of the hill as far as its walls go.
 WEST = """
     8888887777
     8888877777
@@ -119,9 +119,9 @@ EAST = """
     22211111111
     12211111111
     11100000001""".split()                  # x 17 to 27
-# The path up behind the trees on the east: which columns of each row. It comes out beside the storehouse.
-PATH = {**{z: (25, 26) for z in range(16, 29)}, 29: (24, 25, 26), 30: (24, 25), 31: (22, 23, 24, 25), 32: (21, 22), 33: (19, 20, 21, 22), 34: (19, 20), 35: (18, 19, 20),
-        36: (18, 19), 37: (18, 19), 38: (18, 19), 39: (18, 19), 40: (17, 18, 19)}
+# The path up behind the trees on the east: which columns of each row. It leaves the landing at its end and comes out beside the storehouse. Not from the gate:
+# steps there would be a second flight right beside the one everything looks at.
+PATH = {**{z: (25, 26) for z in range(16, 29)}, 29: (24, 25, 26), 30: (24, 25), 31: (22, 23, 24, 25), 32: (17, 18, 19, 20, 21, 22)}
 
 
 def ground_at(b: Wild, x: int, z: int, mirror: bool = False) -> int:
@@ -140,7 +140,7 @@ def hillside(b: Wild, other: float | None) -> None:
     where a tree stands over an edge; and the path in the east, with steps of stone set into it."""
     for x in (5, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22):
         for z, h in ((29, 4), (32, 3)):
-            if b.floor(x, z, 11) == h == b.floor(x, z + 1, 11) + 1 and b.free(x, h + 1, z):
+            if b.floor(x, z, 11) == h == b.floor(x, z + 1, 11) + 1 and (b.free(x, h + 1, z) or b.get(x, h + 1, z)[0] == F + "stone_rubble"):
                 b.set(x, h, z, "dry_stone_wall")
     b.crags([(x, z) for x in range(b.w) for z in range(18, 39) if not 10 <= x <= 16], 11, but=(F + "dry_stone_wall", F + "flagstone_path"))
     with b.flipped(other):
@@ -149,9 +149,10 @@ def hillside(b: Wild, other: float | None) -> None:
             b.set(x, 9, 17, AIR)
             b.set(x, 8, 17, "town_soil")
         for x, z in way:
-            b.lay(x, z, "town_soil", 11)
-        b.climb(way, "shrine_stone_stairs", 11)     # as the lead has them: old ones from the flights, dark and mossy, nothing that catches the eye beside the gate
-        b.smooth((18, 1, 40), (25, 10, 16), way)
+            if b.get(x, b.floor(x, z, 11), z)[0] not in (F + "dry_stone_wall", F + "flagstone_path"):      # on the landing one walks on what is there
+                b.lay(x, z, "town_soil", 11)
+        b.climb(way, "shrine_stone_stairs", 11)     # as the lead has them: old ones from the flights, dark and mossy
+        b.smooth((14, 4, 31), (25, 10, 16), way + [(x, z) for x in range(10, 19) for z in (30, 31, 32)])
     b.smooth((13, 1, 43), (13, 10, 13), [(x, z) for x in range(11, 16) for z in range(b.d)])
 
 
@@ -383,11 +384,11 @@ def felled(b: Wild) -> None:
     the stump on which it stood. They sawed on for a while: two more cuts, each length a little lower down; only the last still ends as it broke."""
     b.thing("great_stump", 3, 10, 11, "south")
 
-    def level(x: int, z: int, h: int) -> None:
+    def level(x: int, z: int, h: int, stone: bool = False) -> None:
         for up in range(b.low, b.top + 1):
             there = b.get(x, up, z)[0]
             if up <= h and (there == AIR or up == h):
-                b.set(x, up, z, "town_soil" if up == h else UNDER)
+                b.set(x, up, z, UNDER if up < h else ROCK if stone else "moss_ground")      # thirty years: moss has gone over the earth it pushed up
             elif up > h and there in (TOP, UNDER, DEEP, F + "town_soil", F + "moss_ground", F + "dry_stone_wall"):
                 b.set(x, up, z, AIR)
     for x in (3, 4):                                                # where it lay before it slid
@@ -398,10 +399,12 @@ def felled(b: Wild) -> None:
         for k, kind in enumerate(kinds):
             for z in range(first + 4 * k, first + 4 * k + 4):
                 for x in (3, 4):
-                    level(x, z, y - 1)                      # on the earth it pushed up before it
+                    level(x, z, y - 1, (x + z) % 5 == 3)    # on the earth it pushed up before it; here and there a stone comes out at the side, never at an open end
             b.thing("great_log", 3, y, first + 4 * k, "north", over=True, hangs=k > 0, kind=kind)
-    for x, z, size in ((2, 20, "large"), (5, 19, "large"), (6, 18, "medium"), (5, 21, "small"), (1, 19, "medium"), (6, 21, "small")):     # stones of the wall
+    for x, z, size in ((2, 20, "large"), (5, 19, "large"), (6, 18, "medium"), (5, 21, "small"), (1, 19, "medium"), (6, 21, "small"), (5, 32, "medium")):     # stones of the wall
         b.set(x, b.floor(x, z, 12) + 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
+    for x, z in ((4, 33), (2, 33)):         # at the end of the last length, or its bed is a box
+        b.set(x, b.floor(x, z, 12) + 1, z, "fern", {"facing": HORIZONTAL[x % 4], "variant": x % 4})
 
 
 def strips(b: Wild, other: float | None) -> None:
@@ -439,11 +442,15 @@ def growth(b: Wild, n: int) -> None:
                 continue
             if under in stone:
                 # It lies to the very edge of what is swept, thin elsewhere.
-                much = 1 if 11 <= x <= 15 and 12 <= z <= 30 else .3
+                much = 1 if 11 <= x <= 15 and 12 <= z <= 30 else .75 if under == F + "dry_stone_wall" and z >= 17 else .3
                 if luck < much:
                     b.strew("leaf_litter" if luck < .6 * much else "moss_carpet_patch", x, z)
                 continue
-            if any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+            near = any((x + dx, z + dz) in clear for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+            if under == ROCK and luck < .75:        # bare stone is what is lightest on the hillside
+                b.strew("fern" if luck < .12 and not near else "moss_carpet_patch", x, z)
+                continue
+            if near:
                 luck, beside = .2 + luck * .16, 0   # low things only round the lanterns
             if beside and luck < .5 or luck < .13:
                 b.strew("fern", x, z, variant=int(4 * b.roll(x, z, 2)))
@@ -525,10 +532,9 @@ def build(n: int) -> Wild:
     # In front, near the eye: a tree that fell since, and what the frost broke off the lowest curb
     b.thing("great_log", 23, 1, 42, "east", over=True, kind="mossy")
     b.thing("stone_lantern_fallen", 19, 1, 41, "west", over=True)
-    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (20, 39, "medium"), (8, 41, "small"), (17, 39, "small")) if n != 1 else ((18, 39, "large"), (19, 40, "medium"), (18, 41, "small")):
+    for x, z, size in ((8, 39, "large"), (7, 40, "medium"), (18, 40, "medium"), (8, 41, "small"), (17, 39, "small")):
         b.set(x, 1, z, "stone_rubble", {"size": size, "facing": HORIZONTAL[(x + z) % 4]})
-    with b.flipped(other):
-        b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
+    b.thing("boulder", 5, b.floor(6, 34, 12) + 1, 33, "south", over=True, make="mossy")
 
     # Four drums in a square: every night a fire in each
     with b.flipped(None):
@@ -566,6 +572,7 @@ def build(n: int) -> Wild:
             if n == 1 and x == 8:
                 continue        # on the other side it would stand before the hall
             assert b.tree(x, b.floor(x, z, 12) + 1, z, "cedar", 9, 17, own=40 + k), f"no room for the tree at {(x, z)}"
+    b.earthed()
     strips(b, other)
     roots(b, other)
     growth(b, n)

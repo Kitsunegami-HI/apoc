@@ -335,6 +335,7 @@ def build(n: int) -> Wild:
     b.find(19, 8, 1, "offering_box", "junk", 10, "south", "what the mothers brought")
     b.marker(1, 13, 1, (1, 1), .1)
 
+    b.earthed()
     growth(b, n)
     for at, level in flow(b, Brook.source).items():
         b.set(*at, WATER, {"level": level})
