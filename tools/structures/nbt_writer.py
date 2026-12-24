@@ -1727,6 +1727,8 @@ class StructureBuilder:
             } for at, nbt in self.entities]),
         }
         raw = encode_root_compound(root)
+        if Path(out_path).exists() and gzip.decompress(Path(out_path).read_bytes()) == raw:
+            return print(f"{out_path} is as it was")        # another Python packs the same otherwise
         with gzip.GzipFile(filename=out_path, mode="wb", mtime=0) as f:
             f.write(raw)
         print(f"Wrote {out_path} ({self.sx}x{self.sy}x{self.sz}, {len(blocks)} blocks, {len(palette)} palette states)")

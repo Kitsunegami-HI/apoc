@@ -63,7 +63,7 @@ def _footbridge(key: str, gone: tuple, through: int, like: dict, down: tuple) ->
         c = ((x0 + x1) / 2, high(at) + up, at)
         with s.turned(('z', roll, c), ('y', yaw, c), ('x', slope(at), c)):
             for only, detail in ((('north', 'south', 'west', 'east', 'up') if m == 'bridgeboard' else ('north', 'south', 'west', 'east'), 1), (('down',) if m == 'bridgeboard' else ('up', 'down'), .66)):       # from below one sees it from the brook, and in the dark
-                s.box((x0, c[1] - thick, at - wide / 2), (x1, c[1], at + wide / 2), m, on, only=only, detail=detail, hollow=detail < 1, **kw)
+                s.box((x0, c[1] - thick, at - wide / 2), (x1, c[1], at + wide / 2), m, on, only=only, detail=detail, hollow=detail < 1, keep=detail < 1 and m == 'bridgebeam', **kw)     # one sees a beam's top between the boards
     # The beams, each hewn from one crooked trunk.
     cut = np.linspace(-3, 115, 8)
     for x in (9.5, 34.5):

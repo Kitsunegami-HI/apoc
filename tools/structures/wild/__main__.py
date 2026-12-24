@@ -97,7 +97,7 @@ def main() -> None:
 
 def _plain(path: Path) -> bytes:
     import gzip
-    return gzip.decompress(path.read_bytes()) if path.suffix == ".nbt" else path.read_bytes()
+    return gzip.decompress(path.read_bytes()) if path.suffix == ".nbt" else path.read_bytes().replace(b"\r\n", b"\n")
 
 
 if __name__ == "__main__":
