@@ -209,7 +209,7 @@ public class CrowFlock extends Entity {
             if (f.level() != level || f.isRemoved()) continue;
             double dx = f.getX() - at.x, dz = f.getZ() - at.z, far = reach + f.settings().radius;
             // They are still about it for a while; then the next.
-            if (dx * dx + dz * dz <= far * far && level.getGameTime() - f.startled() > BURST / 2) f.entityData.set(STARTLED, level.getGameTime());
+            if (dx * dx + dz * dz <= far * far && (f.startled() == Long.MIN_VALUE || level.getGameTime() - f.startled() > BURST / 2)) f.entityData.set(STARTLED, level.getGameTime());
         }
     }
 

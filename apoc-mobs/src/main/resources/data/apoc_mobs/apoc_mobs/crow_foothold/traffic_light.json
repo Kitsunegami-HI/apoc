@@ -1,0 +1,7 @@
+{
+  "block": "apoc_facility:traffic_light",
+  "spots": [
+    {"when": {"kind": "car"}, "along": "x", "feet": [[[8, 11.6, 3]]]},
+    {"when": {"kind": "walk"}, "along": "x", "feet": [[[8, 15.4, 4]]]}
+  ]
+}

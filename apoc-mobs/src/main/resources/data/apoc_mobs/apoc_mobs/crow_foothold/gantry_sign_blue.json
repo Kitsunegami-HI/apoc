@@ -1,0 +1,11 @@
+{
+  "block": "apoc_facility:gantry_sign_blue",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[8, 16, 10]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[8, 16, 10]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[8, 16, 10]]]},
+    {"when": {"part": "3"}, "feet": [[[9, 15.3, 8.5]]]},
+    {"when": {"part": "4"}, "along": "x", "feet": [[[8, 15.3, 10]]]},
+    {"when": {"part": "5"}, "along": "x", "feet": [[[9.5, 16.37, 10]]]}
+  ]
+}

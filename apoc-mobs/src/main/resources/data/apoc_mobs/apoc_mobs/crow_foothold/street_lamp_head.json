@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:street_lamp_head",
+  "spots": [
+    {"along": "z", "feet": [[[8, 16.4, 2.5]]]}
+  ]
+}

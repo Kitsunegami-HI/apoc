@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_barber",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[5.5, 15.5, 15]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[7.5, 15.5, 14.5]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[10, 15.5, 15]]]}
+  ]
+}

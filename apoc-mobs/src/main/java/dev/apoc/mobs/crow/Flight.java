@@ -5,7 +5,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -21,6 +20,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 final class Flight {
     /** How far apart the points of the curve are. */
     private static final double STEP = 0.8;
+    /** So far over its feet nothing of what it stands on is in the way. */
+    private static final double SHOES = 0.55;
     /** How far over the roofs one goes that only wants to be up. */
     private static final int OVER = 7;
 
@@ -165,16 +166,29 @@ final class Flight {
 
     /** Whether nothing stands in the way, and all of it is where the world runs. */
     private boolean clear(ServerLevel level) {
-        for (Vec3 p : at) if (level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(Mth.floor(p.x)), SectionPos.blockToSectionCoord(Mth.floor(p.z))) == null) return false;
-        if (!level.isPositionEntityTicking(BlockPos.containing(end()))) return false;
-        // Not where it stands and where it comes down: there its feet are on something.
-        Vec3 was = at[0].add(0, 0.25, 0);
-        for (int i = 2; i < at.length; i += 2) {
-            Vec3 next = i >= at.length - 2 && lands ? end().add(0, 0.25, 0) : at[i].add(0, 0.12, 0);
-            if (level.clip(new ClipContext(was, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() != HitResult.Type.MISS) return false;
-            was = next;
+        // Over whatever is highest there is nothing to look for; and most of a way is.
+        boolean[] over = new boolean[at.length];
+        for (int i = 0; i < at.length; i++) {
+            int roof = Perches.surface(level, Mth.floor(at[i].x), Mth.floor(at[i].z));
+            if (roof == Integer.MIN_VALUE) return false;
+            over[i] = at[i].y > roof + 0.3;
         }
-        Vec3 last = lands ? end().add(0, 0.25, 0) : end();
-        return level.clip(new ClipContext(was, last, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
+        if (!level.isPositionEntityTicking(BlockPos.containing(end()))) return false;
+        int last = at.length - 1;
+        for (int i = 0; i < last; ) {
+            int next = Math.min(last, i + 2);
+            if (!(over[i] && over[Math.min(last, i + 1)] && over[next]) && !clear(level, seen(i), seen(next))) return false;
+            i = next;
+        }
+        return true;
+    }
+
+    /** Where to look along from: not right where it stands and comes down, for a fence there stops one half a block over it. */
+    private Vec3 seen(int i) {
+        return at[i].add(0, i == 0 || i == at.length - 1 && lands ? SHOES : 0.12, 0);
+    }
+
+    private static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 }

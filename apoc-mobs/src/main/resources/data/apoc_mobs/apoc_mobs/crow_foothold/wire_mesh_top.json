@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:wire_mesh_top",
+  "spots": [
+    {"along": "x", "feet": [[[2.5, 9.65, 1]]]}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:koban_sign",
+  "spots": [
+    {"along": "x", "feet": [[[8, 15, 13]]]}
+  ]
+}

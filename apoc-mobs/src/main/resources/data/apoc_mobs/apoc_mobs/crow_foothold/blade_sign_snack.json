@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:blade_sign_snack",
+  "spots": [
+    {"when": {"part": "0"}, "feet": [[[6.5, 20, 3]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[10, 29.6, 8]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[8, 15.43, 10.5]]]}
+  ]
+}

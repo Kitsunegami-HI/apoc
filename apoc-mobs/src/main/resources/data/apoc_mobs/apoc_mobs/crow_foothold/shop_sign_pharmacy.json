@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_pharmacy",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[8.5, 15.05, 13]]]},
+    {"when": {"part": "1"}, "feet": [[[8.5, 15.55, 13]]]},
+    {"when": {"part": "2"}, "feet": [[[8.5, 15.5, 13]]]}
+  ]
+}

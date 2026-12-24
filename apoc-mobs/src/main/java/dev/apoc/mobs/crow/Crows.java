@@ -6,8 +6,11 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
@@ -77,6 +81,8 @@ public final class Crows {
     private static final double LOUD = 24;
     /** A flock over it starts at a noise this loud: a shot. */
     private static final double SHOT = 40;
+    /** So many of the perches found are looked at more closely. */
+    private static final int FEW = 6;
     /** What is posted as a noise and is smelt: blood. */
     private static final ResourceLocation SMELL = ResourceLocation.fromNamespaceAndPath("apoc_medical", "blood");
     /** A bandit's gun, as a player's is posted. */
@@ -153,10 +159,11 @@ public final class Crows {
     }
 
     /**
-     * How good a perch is with these people about and others sitting there: over their heads, in sight of them, a sign or a
-     * wire rather than a roof, beside others but not on them. Minus infinity where none sits.
+     * How good a perch is with these people about and others sitting there: over their heads, near them, a sign or a wire rather
+     * than a roof, beside others but not on them. Minus infinity where none sits. Whether it sees them from there is asked of the
+     * best alone ({@link #best}).
      */
-    static double score(ServerLevel level, Perch perch, List<? extends Player> people, List<Vec3> seats, RandomSource random) {
+    private static double score(Perch perch, List<? extends Player> people, List<Vec3> seats, RandomSource random) {
         Vec3 foot = perch.foot();
         double score = random.nextDouble() * 2.5 + (perch.liked() ? 3 : 0);
         Player nearest = null;
@@ -180,9 +187,30 @@ public final class Crows {
         double over = foot.y - nearest.getEyeY();
         if (over < 0.4) return Double.NEGATIVE_INFINITY;
         if (near < Crow.SEES * Crow.SEES) score += 2;
-        score += over < 1.5 ? 0 : over < 10 ? 1.5 : over < 18 ? 0 : -2;
-        if (level.clip(new ClipContext(foot.add(0, 0.38, 0), nearest.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS) score += 3;
-        return score;
+        return score + (over < 1.5 ? 0 : over < 10 ? 1.5 : over < 18 ? 0 : -2);
+    }
+
+    /** One perch and how good it is. */
+    private record Scored(Perch perch, double score) {}
+
+    /** The best few of {@code perches}, the best first: those from which it sees somebody before the others. {@code bonus} adds to the score. */
+    static List<Perch> best(ServerLevel level, List<Perch> perches, List<? extends Player> people, List<Vec3> seats, RandomSource random, ToDoubleFunction<Perch> bonus) {
+        List<Scored> found = new ArrayList<>();
+        for (Perch p : perches) {
+            double score = score(p, people, seats, random);
+            if (score > Double.NEGATIVE_INFINITY) found.add(new Scored(p, score + bonus.applyAsDouble(p)));
+        }
+        found.sort(Comparator.comparingDouble(s -> -s.score));
+        List<Scored> few = new ArrayList<>();
+        for (Scored s : found.subList(0, Math.min(FEW, found.size()))) few.add(people.stream().anyMatch(p -> p.position().distanceToSqr(s.perch.foot()) < 40 * 40 && sees(level, s.perch.foot(), p)) ? new Scored(s.perch, s.score + 3) : s);
+        few.sort(Comparator.comparingDouble(s -> -s.score));
+        return few.stream().map(Scored::perch).toList();
+    }
+
+    /** Whether one with its feet at {@code foot} has {@code p}'s head in sight. */
+    static boolean sees(Level level, Vec3 foot, Player p) {
+        // From a little over its own eyes: a fence stops what comes half a block over its top, sight too.
+        return level.clip(new ClipContext(foot.add(0, 0.55, 0), p.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 
     /** Whether the chunk runs, and those round it are there to fly through. */

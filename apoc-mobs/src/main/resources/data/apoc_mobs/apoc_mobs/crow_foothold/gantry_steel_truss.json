@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:gantry_steel_truss",
+  "spots": [
+    {"along": "x", "feet": [[[8, 15.92, 2.5]]]}
+  ]
+}

@@ -58,8 +58,12 @@ public final class Perches {
         if (chunk == null) return;
         int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int thick = 0;
         for (int y = top; y > top - DEEP && y >= level.getMinBuildHeight(); y--) {
             BlockState state = chunk.getBlockState(pos.set(x, y, z));
+            // Under a roof there may be a sign, under the ground there is none.
+            thick = state.canOcclude() ? thick + 1 : 0;
+            if (thick > 2) return;
             if (state.isAir()) continue;
             boolean liked = state.is(LIKED);
             if (!liked && !Footholds.has(state)) {
@@ -68,15 +72,16 @@ public final class Perches {
             }
             if (y < top && level.getBrightness(LightLayer.SKY, pos.above()) < OUTSIDE) continue;
             on(level, pos, state, p -> {
-                if (free(level, p.foot())) out.accept(p);
+                if (free(level, p.foot(), p.block())) out.accept(p);
             });
         }
     }
 
     /** The top of the column at {@code pos}, if it is an edge: it sits right at it. */
     private static void edge(ServerLevel level, BlockPos pos, BlockState state, Consumer<Perch> out) {
+        if (!falls(level, pos)) return;
         Perch middle = top(level, pos, state, false);
-        if (middle == null || !free(level, middle.foot())) return;
+        if (middle == null || !free(level, middle.foot(), pos)) return;
         for (Direction side : Direction.Plane.HORIZONTAL.shuffledCopy(level.random)) {
             int beside = surface(level, pos.getX() + side.getStepX(), pos.getZ() + side.getStepZ());
             if (beside == Integer.MIN_VALUE || beside > pos.getY() + 1 - DROP) continue;
@@ -110,7 +115,11 @@ public final class Perches {
         if (box == null) return null;
         double wide = box.getXsize(), deep = box.getZsize();
         Direction.Axis along = Math.min(wide, deep) > 0.45 || Math.max(wide, deep) < 1.3 * Math.min(wide, deep) ? null : wide > deep ? Direction.Axis.X : Direction.Axis.Z;
-        return new Perch(pos.immutable(), new Vec3(pos.getX() + (box.minX + box.maxX) / 2, pos.getY() + box.maxY, pos.getZ() + (box.minZ + box.maxZ) / 2), along, liked);
+        double x = (box.minX + box.maxX) / 2, z = (box.minZ + box.maxZ) / 2;
+        // Along a fence it sits on the post.
+        if (along == Direction.Axis.X && box.minX < 0.45 && box.maxX > 0.55) x = 0.5;
+        if (along == Direction.Axis.Z && box.minZ < 0.45 && box.maxZ > 0.55) z = 0.5;
+        return new Perch(pos.immutable(), new Vec3(pos.getX() + x, pos.getY() + box.maxY, pos.getZ() + z), along, liked);
     }
 
     /** The widest of the highest boxes of {@code shape}. */
@@ -122,23 +131,34 @@ public final class Perches {
         return best;
     }
 
-    /** Whether there is room for one with its feet at {@code foot}. */
-    static boolean free(ServerLevel level, Vec3 foot) {
+    /** Whether there is room for one with its feet at {@code foot}, on {@code on}. */
+    static boolean free(ServerLevel level, Vec3 foot, BlockPos on) {
         BlockPos at = BlockPos.containing(foot.add(0, 0.05, 0));
-        return level.isLoaded(at) && level.getFluidState(at).isEmpty()
-                && level.noBlockCollision(null, new AABB(foot.x - HALF, foot.y + 0.02, foot.z - HALF, foot.x + HALF, foot.y + TALL, foot.z + HALF));
+        if (!level.isLoaded(at) || !level.getFluidState(at).isEmpty()) return false;
+        AABB room = new AABB(foot.x - HALF, foot.y + 0.02, foot.z - HALF, foot.x + HALF, foot.y + TALL, foot.z + HALF);
+        for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(room.minX), Mth.floor(room.minY), Mth.floor(room.minZ), Mth.floor(room.maxX), Mth.floor(room.maxY), Mth.floor(room.maxZ))) {
+            if (pos.equals(on)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.getCollisionShape(level, pos).isEmpty()) continue;
+            // What is seen of it, not what stops one: a fence below stops one up here too.
+            for (AABB b : state.getShape(level, pos).toAabbs()) if (b.move(pos).intersects(room)) return false;
+        }
+        return true;
     }
 
-    /** Whether {@code perch} is still there: the same foothold on what stands there now. */
+    /** Whether {@code perch} is still there: its feet would be on what stands there now, whatever else has changed. */
     static boolean stands(ServerLevel level, Perch perch) {
-        BlockState state = level.getBlockState(perch.block());
+        BlockPos pos = perch.block();
+        BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
         boolean[] same = {false};
-        on(level, perch.block(), state, p -> {
-            // Along an edge it sits off the middle of the top.
-            if (Math.abs(p.foot().y - perch.foot().y) < 1e-3 && (!perch.liked() || p.foot().distanceToSqr(perch.foot()) < 1e-4)) same[0] = true;
-        });
-        return same[0] && free(level, perch.foot());
+        if (Footholds.has(state)) {
+            Footholds.of(pos, state, p -> same[0] |= p.foot().distanceToSqr(perch.foot()) < 1e-4);
+        } else {
+            Vec3 foot = perch.foot().subtract(pos.getX(), pos.getY(), pos.getZ());
+            for (AABB b : state.getShape(level, pos).toAabbs()) same[0] |= Math.abs(b.maxY - foot.y) < 1e-3 && foot.x > b.minX - 0.01 && foot.x < b.maxX + 0.01 && foot.z > b.minZ - 0.01 && foot.z < b.maxZ + 0.01;
+        }
+        return same[0] && free(level, perch.foot(), pos);
     }
 
     /** What one at {@code at} has under its feet, if it is a perch; null if it is in the air or on the ground. */
@@ -149,11 +169,22 @@ public final class Perches {
             pos.set(Mth.floor(at.x) + dx, Mth.floor(at.y + 0.02) + dy, Mth.floor(at.z) + dz);
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || (dx != 0 || dz != 0) && !Footholds.has(state)) continue;
+            // Not the ground: a thing it likes, or an edge.
+            if (!state.is(LIKED) && !Footholds.has(state) && !falls(level, pos)) continue;
             on(level, pos, state, p -> {
                 if (Math.abs(p.foot().y - at.y) < 0.02 && p.foot().distanceToSqr(at) < (p.along() == null ? 0.5 : 0.05) && found[0] == null) found[0] = new Perch(p.block(), at, p.along(), p.liked());
             });
         }
         return found[0];
+    }
+
+    /** Whether the land beside the top of {@code pos} is lower on some side, as beside a roof. */
+    private static boolean falls(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            int beside = surface(level, pos.getX() + side.getStepX(), pos.getZ() + side.getStepZ());
+            if (beside != Integer.MIN_VALUE && beside <= pos.getY() + 1 - DROP) return true;
+        }
+        return false;
     }
 
     /** The height of the first free block over what stops one at x, z, leaves and all; {@link Integer#MIN_VALUE} where nothing is loaded. */
@@ -178,7 +209,7 @@ public final class Perches {
             for (AABB b : shape.toAabbs()) if (inX >= b.minX && inX <= b.maxX && inZ >= b.minZ && inZ <= b.maxZ) top = Math.max(top, b.maxY);
             if (top == Double.NEGATIVE_INFINITY) continue;
             double at = y + top;
-            return Math.abs(at - near) <= step && free(level, new Vec3(x, at, z)) ? at : Double.NaN;
+            return Math.abs(at - near) <= step && free(level, new Vec3(x, at, z), pos) ? at : Double.NaN;
         }
         return Double.NaN;
     }

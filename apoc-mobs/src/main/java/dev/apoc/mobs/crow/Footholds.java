@@ -15,25 +15,50 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where a crow sits on a thing whose shape does not say: a wire has none, a pole's says nothing of its arms. {@code
- * data/<namespace>/apoc_mobs/crow_foothold/}.
+ * Where a crow sits on a thing whose shape does not say it, or not to the pixel: a wire has none, a sign's stops short of its
+ * frame. {@code data/<namespace>/apoc_mobs/crow_foothold/}; those of apoc-facility's blocks {@code tools/mobs/crow_footholds.py}
+ * takes from the drawn models.
  *
- * @param block   the block; a file for one that is not there is left alone
- * @param feet    where the feet are, in sixteenths as the model is drawn (its front to the north), beyond the block too. One
- *                list for every block; or several, for a thing drawn over so many blocks along its z, taken by the block's
- *                place in the world, as apoc-fx's {@code every} does
- * @param along   the way that runs which it holds on to, as drawn
+ * @param block    the block; a file for one that is not there is left alone
  * @param mirrored seen from behind it is the same: it is turned to its axis, not to its front
+ * @param spots    the first that fits the block's state has the footholds; none does, none sits there
  */
-public record Footholds(ResourceLocation block, List<List<Vec3>> feet, Optional<Direction.Axis> along, boolean mirrored) {
+public record Footholds(ResourceLocation block, boolean mirrored, List<Spot> spots) {
+    /**
+     * @param when  properties the state must have; none, any state
+     * @param along the way that runs which it holds on to, as drawn; it sits across
+     * @param feet  where the feet are, in sixteenths as the model is drawn (its front to the north), beyond the block too. One
+     *              list for every block; or several, for a thing drawn over so many blocks along its z, taken by the block's
+     *              place in the world, as apoc-fx's {@code every} does
+     */
+    public record Spot(Map<String, String> when, Optional<Direction.Axis> along, List<List<Vec3>> feet) {
+        static final Codec<Spot> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("when", Map.of()).forGetter(Spot::when),
+                Direction.Axis.CODEC.optionalFieldOf("along").forGetter(Spot::along),
+                Vec3.CODEC.listOf(1, 64).listOf(1, 64).fieldOf("feet").forGetter(Spot::feet)
+        ).apply(i, Spot::new));
+
+        private boolean fits(BlockState state) {
+            for (Map.Entry<String, String> e : when.entrySet()) {
+                Property<?> property = state.getBlock().getStateDefinition().getProperty(e.getKey());
+                if (property == null || !name(state, property).equals(e.getValue())) return false;
+            }
+            return true;
+        }
+
+        private static <T extends Comparable<T>> String name(BlockState state, Property<T> property) {
+            return property.getName(state.getValue(property));
+        }
+    }
+
     public static final Codec<Footholds> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.fieldOf("block").forGetter(Footholds::block),
-            Vec3.CODEC.listOf(1, 64).listOf(1, 64).fieldOf("feet").forGetter(Footholds::feet),
-            Direction.Axis.CODEC.optionalFieldOf("along").forGetter(Footholds::along),
-            Codec.BOOL.optionalFieldOf("mirrored", false).forGetter(Footholds::mirrored)
+            Codec.BOOL.optionalFieldOf("mirrored", false).forGetter(Footholds::mirrored),
+            Spot.CODEC.listOf().fieldOf("spots").forGetter(Footholds::spots)
     ).apply(i, Footholds::new));
 
     private static volatile Map<Block, Footholds> of = Map.of();
@@ -55,10 +80,13 @@ public record Footholds(ResourceLocation block, List<List<Vec3>> feet, Optional<
     static void of(BlockPos pos, BlockState state, Consumer<Perch> out) {
         Footholds it = of.get(state.getBlock());
         if (it == null) return;
+        Spot spot = null;
+        for (Spot s : it.spots) if (spot == null && s.fits(state)) spot = s;
+        if (spot == null || state.hasProperty(BlockStateProperties.AXIS) && state.getValue(BlockStateProperties.AXIS) != Direction.Axis.Y) return;
         int turn = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? it.turn(state.getValue(BlockStateProperties.HORIZONTAL_FACING)) : 0;
         boolean across = turn % 2 == 1;
-        List<Vec3> feet = it.feet.get(Math.floorMod(across ? pos.getX() : pos.getZ(), it.feet.size()));
-        Direction.Axis along = it.along.map(a -> !across || a == Direction.Axis.Y ? a : a == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X).orElse(null);
+        List<Vec3> feet = spot.feet.get(Math.floorMod(across ? pos.getX() : pos.getZ(), spot.feet.size()));
+        Direction.Axis along = spot.along.map(a -> !across || a == Direction.Axis.Y ? a : a == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X).orElse(null);
         BlockPos block = pos.immutable();
         for (Vec3 f : feet) {
             double x = f.x / 16, z = f.z / 16;

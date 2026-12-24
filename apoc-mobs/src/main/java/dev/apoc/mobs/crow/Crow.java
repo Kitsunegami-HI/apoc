@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -55,7 +54,7 @@ public class Crow extends Mob {
     public enum Way { PERCHED, GROUND, FLYING }
 
     /** What the client is told of, for its pose ({@link #handleEntityEvent}). */
-    public static final byte CAW = 100, SERIES = 101, RATTLE = 102, ALARM = 103, PECK = 104, RUFFLE = 105, WIPE = 106, HOP = 107;
+    public static final byte CAW = 100, RATTLE = 101, ALARM = 102, PECK = 103, RUFFLE = 104, WIPE = 105, HOP = 106;
 
     /** How far off it looks at people, in blocks. */
     public static final double SEES = 24;
@@ -65,8 +64,8 @@ public class Crow extends Mob {
     public static final double ALONE = 12;
     /** How far a call carries to others who may answer. */
     private static final double ANSWERS = 28;
-    /** So far off a call is heard, in blocks (how it fades, sounds.json says), and a sound in its throat. */
-    private static final double FAR = 56, CLOSE = 14;
+    /** Ticks from one caw to the next of several in a row. */
+    private static final int EVERY = 15;
 
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Crow.class, EntityDataSerializers.BYTE);
     private static final int WATCHING = 4, ASLEEP = 8, GLIDING = 16, LANDING = 32;
@@ -83,6 +82,9 @@ public class Crow extends Mob {
 
     /** Game times: when it takes off, looks round again, calls, answers, moves along its perch, leaves it, ends its circling, preens. */
     private long leaves = Long.MAX_VALUE, looks, calls, answers = Long.MAX_VALUE, moves, restless, aloft, preens, cries = Long.MAX_VALUE;
+    /** How many more caws there are in this call, and when the next is due. */
+    private int more;
+    private long again;
     /** What it flies up from, and whether that was a noise. */
     private Vec3 danger = Vec3.ZERO;
     private boolean loud;
@@ -222,7 +224,7 @@ public class Crow extends Mob {
         if (beat % 4 == 0 && leaves == Long.MAX_VALUE && now >= stuck && !aloft(now)) watchOut(level, beat);
         if (now >= cries) {
             cries = Long.MAX_VALUE;
-            call(MobsSounds.CROW_ALARM, ALARM, FAR);
+            call(MobsSounds.CROW_ALARM, ALARM);
         }
         switch (way()) {
             case FLYING -> fly(level, now);
@@ -246,7 +248,7 @@ public class Crow extends Mob {
                 return;
             }
         }
-        if (beat % 12 != 0 || way() == Way.FLYING) return;
+        if (beat % 20 != 0 || way() == Way.FLYING) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(NEAR), e -> e.getBbWidth() >= 0.55F && !(e instanceof Player) && e.isAlive())) {
             // One that stands about, or lies there, is part of the street.
             if (gap(e, at) < NEAR && e.position().distanceToSqr(e.xOld, e.yOld, e.zOld) > 1e-4) {
@@ -299,7 +301,7 @@ public class Crow extends Mob {
 
     private void begin(@Nullable Flight way, @Nullable Perch to) {
         if (way() != Way.FLYING) {
-            playSound(MobsSounds.CROW_WINGS.get(), 0.8F, 0.92F + random.nextFloat() * 0.16F);
+            playSound(MobsSounds.CROW_WINGS.get(), 1, 0.92F + random.nextFloat() * 0.16F);
             speed = 0.12;
         }
         flight = way;
@@ -309,6 +311,7 @@ public class Crow extends Mob {
         goes = null;
         leaves = Long.MAX_VALUE;
         watched = null;
+        more = 0;
         way(Way.FLYING);
         flag(WATCHING, false);
         flag(ASLEEP, false);
@@ -438,25 +441,17 @@ public class Crow extends Mob {
         // Half the time it goes where it has somebody to look at.
         boolean after = nearest != null && !night && !loud && random.nextFloat() < 0.6F;
         List<Perch> found = after ? Perches.around(level, nearest.position(), 8, 24, 72, random) : Perches.around(level, position(), 3, 34, 72, random);
-        List<Crow> others = level.getEntitiesOfClass(Crow.class, new AABB(position(), position()).inflate(48), c -> c != this);
-        List<Scored> best = new ArrayList<>();
-        for (Perch p : found) {
-            if (danger != Vec3.ZERO && p.foot().distanceToSqr(danger) < clear * clear) continue;
-            double score = Crows.score(level, p, people, others.stream().map(Crow::seat).toList(), random);
-            if (night) score += Mth.clamp(p.foot().y - level.getSeaLevel(), 0, 60) * 0.25;
-            if (score > Double.NEGATIVE_INFINITY) best.add(new Scored(p, score));
-        }
-        best.sort(Comparator.comparingDouble(s -> -s.score));
-        for (int i = 0; i < Math.min(5, best.size()); i++) {
-            Flight way = Flight.to(level, position(), way() == Way.FLYING ? getDeltaMovement() : Vec3.ZERO, best.get(i).perch.foot());
+        if (danger != Vec3.ZERO) found.removeIf(p -> p.foot().distanceToSqr(danger) < clear * clear);
+        List<Vec3> seats = level.getEntitiesOfClass(Crow.class, new AABB(position(), position()).inflate(48), c -> c != this).stream().map(Crow::seat).toList();
+        List<Perch> best = Crows.best(level, found, people, seats, random, night ? p -> Mth.clamp(p.foot().y - level.getSeaLevel(), 0, 60) * 0.25 : p -> 0);
+        for (Perch p : best) {
+            Flight way = Flight.to(level, position(), way() == Way.FLYING ? getDeltaMovement() : Vec3.ZERO, p.foot());
             if (way == null) continue;
-            next = best.get(i).perch;
+            next = p;
             return way;
         }
         return null;
     }
-
-    private record Scored(Perch perch, double score) {}
 
     /** Where it sits, or will. */
     Vec3 seat() {
@@ -479,7 +474,7 @@ public class Crow extends Mob {
             hopOn(level, now);
             return;
         }
-        if (beat % 20 == 0 && !Perches.stands(level, perch)) {
+        if (beat % 60 == 0 && !Perches.stands(level, perch)) {
             perch = null;
             danger = position();
             loud = false;
@@ -488,7 +483,7 @@ public class Crow extends Mob {
             return;
         }
         boolean night = Crows.night(level);
-        if (beat % 40 == 0 && Crows.storm(level, blockPosition())) {
+        if (beat % 100 == 50 && Crows.storm(level, blockPosition())) {
             leavesForGood = true;
             danger = position();
             leaves = now + random.nextInt(200);
@@ -518,8 +513,8 @@ public class Crow extends Mob {
             loud = false;
         } else if (beat % 100 == 0) {
             // Alone it comes down; with nobody to look at, it goes after them sooner.
-            if (alone(level) && !level.isRaining() && random.nextFloat() < 0.12F) comeDown(level, now);
-            else if (watched == null && level.getNearestPlayer(this, 72) != null && random.nextFloat() < 0.08F) restless = now;
+            if (!level.isRaining() && random.nextFloat() < 0.12F && goDown()) return;
+            if (watched == null && level.getNearestPlayer(this, 72) != null && random.nextFloat() < 0.08F) restless = now;
         }
     }
 
@@ -529,7 +524,7 @@ public class Crow extends Mob {
         double near = night ? 10 * 10 : SEES * SEES;
         for (Player p : level.players()) {
             double d = p.distanceToSqr(this);
-            if (d < near && !p.isSpectator() && p.isAlive() && !p.isInvisible() && hasLineOfSight(p)) {
+            if (d < near && !p.isSpectator() && p.isAlive() && !p.isInvisible() && Crows.sees(level, position(), p)) {
                 near = d;
                 best = p;
             }
@@ -577,7 +572,7 @@ public class Crow extends Mob {
         List<Crow> others = level.getEntitiesOfClass(Crow.class, getBoundingBox().inflate(3), c -> c != this);
         beside.removeIf(p -> {
             double off = p.foot().distanceToSqr(position());
-            return off < 0.15 || off > 1.7 * 1.7 || Math.abs(p.foot().y - getY()) > 0.6 || !Perches.free(level, p.foot())
+            return off < 0.15 || off > 1.7 * 1.7 || Math.abs(p.foot().y - getY()) > 0.6 || !Perches.free(level, p.foot(), p.block())
                     || others.stream().anyMatch(c -> c.seat().distanceToSqr(p.foot()) < 4 * wide * wide);
         });
         if (beside.isEmpty()) return;
@@ -617,6 +612,13 @@ public class Crow extends Mob {
 
     /** Now and then a call at whom it looks at, one or a few in a row; those near answer, seldom all. */
     private void speak(ServerLevel level, long now) {
+        if (more > 0) {
+            if (now < again) return;
+            more--;
+            again = now + EVERY;
+            call(MobsSounds.CROW_CAW, CAW);
+            return;
+        }
         if (now >= answers) {
             answers = Long.MAX_VALUE;
             caw(level, false);
@@ -627,30 +629,29 @@ public class Crow extends Mob {
         // 15 to 60 seconds with somebody there; without, it has less to say.
         calls = now + 300 + random.nextInt(901) + (watched == null ? 600 + random.nextInt(1200) : 0);
         if (watched != null && random.nextFloat() < 0.15F && watched.distanceToSqr(this) < 14 * 14) {
-            call(MobsSounds.CROW_RATTLE, RATTLE, CLOSE);
+            call(MobsSounds.CROW_RATTLE, RATTLE);
             return;
         }
         caw(level, true);
     }
 
+    /** Once, or three or four times in a row. */
     private void caw(ServerLevel level, boolean first) {
-        boolean series = random.nextFloat() < (first ? 0.4F : 0.25F);
-        call(series ? MobsSounds.CROW_SERIES : MobsSounds.CROW_CAW, series ? SERIES : CAW, FAR);
-        if (!first) return;
+        more = random.nextFloat() < (first ? 0.4F : 0.25F) ? 2 + random.nextInt(2) : 0;
+        call(MobsSounds.CROW_CAW, CAW);
         long now = level.getGameTime();
+        again = now + EVERY;
+        if (!first) return;
         for (Crow c : level.getEntitiesOfClass(Crow.class, getBoundingBox().inflate(ANSWERS), c -> c != this && c.way() != Way.FLYING && !c.asleep())) {
-            if (random.nextFloat() < 0.35F) c.answers = now + (series ? 40 : 18) + random.nextInt(40);
+            if (random.nextFloat() < 0.35F) c.answers = now + (more + 1) * EVERY + 5 + random.nextInt(40);
         }
     }
 
-    private void call(Holder<SoundEvent> sound, byte act, double far) {
-        ServerLevel level = (ServerLevel) level();
-        level.broadcastEntityEvent(this, act);
+    private void call(Holder<SoundEvent> sound, byte act) {
+        level().broadcastEntityEvent(this, act);
         // Each has a voice of its own.
         float own = 0.93F + 0.14F * (getUUID().getLeastSignificantBits() & 255) / 255F;
-        // Not by its loudness, by which vanilla would send it: that also stretches how it fades.
-        level.getServer().getPlayerList().broadcast(null, getX(), getY(), getZ(), far, level.dimension(),
-                new ClientboundSoundPacket(sound, SoundSource.NEUTRAL, getX(), getY() + 0.3, getZ(), 1, own * (0.97F + random.nextFloat() * 0.06F), random.nextLong()));
+        level().playSound(null, getX(), getY() + 0.3, getZ(), sound, SoundSource.NEUTRAL, 1, own * (0.97F + random.nextFloat() * 0.06F));
     }
 
     // ---- the night -------------------------------------------------------------------------------------------------------------
@@ -670,18 +671,19 @@ public class Crow extends Mob {
             loud = false;
         } else if (now >= calls) {
             calls = now + 2400 + random.nextInt(4800);
-            call(MobsSounds.CROW_RATTLE, RATTLE, CLOSE);
+            call(MobsSounds.CROW_RATTLE, RATTLE);
         }
     }
 
     // ---- on the ground --------------------------------------------------------------------------------------------------------
 
-    private boolean alone(ServerLevel level) {
-        return level.players().stream().noneMatch(p -> !p.isSpectator() && p.distanceToSqr(this) < ALONE * ALONE);
-    }
-
-    /** Down to the ground: to the dead first, then litter, else anywhere. */
-    private void comeDown(ServerLevel level, long now) {
+    /**
+     * Down to the ground, if nobody is near it or near where it would come down: to the dead first, then to litter, else
+     * anywhere. Whether it goes.
+     */
+    public boolean goDown() {
+        ServerLevel level = (ServerLevel) level();
+        if (way() != Way.PERCHED || flight != null || somebody(level, position())) return false;
         Vec3 to = null;
         for (Entity e : level.getEntities(this, getBoundingBox().inflate(16, 14, 16), e -> e.getType().is(CARRION))) {
             to = spot(level, e.position(), 0.7, 1.1);
@@ -689,7 +691,7 @@ public class Crow extends Mob {
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Vec3 plain = null;
-        for (int i = 0; i < 40 && to == null; i++) {
+        for (int i = 0; i < 24 && to == null; i++) {
             int x = Mth.floor(getX()) + random.nextInt(23) - 11, z = Mth.floor(getZ()) + random.nextInt(23) - 11;
             int y = Perches.surface(level, x, z);
             if (y == Integer.MIN_VALUE || y > getY() - 1.5 || y < getY() - 24) continue;
@@ -697,10 +699,16 @@ public class Crow extends Mob {
             else if (plain == null && low(level, x, y, z)) plain = spot(level, new Vec3(x + 0.5, y, z + 0.5), 0, 0.4);
         }
         if (to == null) to = plain;
-        Vec3 spot = to;
-        if (spot == null || level.players().stream().anyMatch(p -> !p.isSpectator() && p.distanceToSqr(spot) < ALONE * ALONE)) return;
-        Flight way = Flight.to(level, position(), Vec3.ZERO, spot);
-        if (way != null) begin(way, null);
+        if (to == null || somebody(level, to)) return false;
+        Flight way = Flight.to(level, position(), Vec3.ZERO, to);
+        if (way == null) return false;
+        begin(way, null);
+        return true;
+    }
+
+    /** Whether anybody is nearer to {@code at} than it likes, to come down there. */
+    private static boolean somebody(ServerLevel level, Vec3 at) {
+        return level.players().stream().anyMatch(p -> !p.isSpectator() && p.distanceToSqr(at) < ALONE * ALONE);
     }
 
     /** Whether it is ground there, not the top of something. */
@@ -726,7 +734,7 @@ public class Crow extends Mob {
             return;
         }
         if (beat % 10 == 0) look(level, false);
-        if (now >= stays || Crows.night(level) || beat % 40 == 0 && Crows.storm(level, blockPosition())) {
+        if (now >= stays || Crows.night(level) || beat % 100 == 50 && Crows.storm(level, blockPosition())) {
             danger = Vec3.ZERO;
             loud = false;
             stays = now + 100; // tried again, if there is nowhere to go
@@ -741,7 +749,7 @@ public class Crow extends Mob {
             pecks--;
             moves = now + 9 + random.nextInt(8);
             level.broadcastEntityEvent(this, PECK);
-            playSound(MobsSounds.CROW_PECK.get(), 0.6F, 0.9F + random.nextFloat() * 0.2F);
+            playSound(MobsSounds.CROW_PECK.get(), 1, 0.9F + random.nextFloat() * 0.2F);
         } else if (now < moves) {
             if (now >= looks) glance(now);
         } else if (random.nextFloat() < 0.5F) {
@@ -773,7 +781,9 @@ public class Crow extends Mob {
         face(goes);
         setYHeadRot(bodyYaw);
         setXRot(0);
-        double x = getX() + off.x / far * pace, z = getZ() + off.z / far * pace, y = Perches.ground(level, x, z, getY(), 1.05);
+        double x = getX() + off.x / far * pace, z = getZ() + off.z / far * pace, y = getY();
+        // Every half a block is enough: a stair is no finer.
+        if (Mth.floor(2 * x) != Mth.floor(2 * getX()) || Mth.floor(2 * z) != Mth.floor(2 * getZ())) y = Perches.ground(level, x, z, y, 1.05);
         if (Double.isNaN(y)) {
             goes = null;
             return;
@@ -848,8 +858,16 @@ public class Crow extends Mob {
         return distanceSqr < far * far;
     }
 
+    /**
+     * Ticked in full only now and then, but on the client and while something ails it: it moves by itself, and vanilla looks each
+     * tick for what it wears, what it stands in and what pushes it.
+     */
     @Override
     public void tick() {
+        if (!level().isClientSide() && (tickCount + getId()) % 40 != 0 && !fresh && !isNoAi() && isAlive() && hurtTime == 0 && invulnerableTime == 0 && getActiveEffects().isEmpty() && !isOnFire()) {
+            customServerAiStep();
+            return;
+        }
         super.tick();
         if (level().isClientSide()) gait.tick(this);
     }

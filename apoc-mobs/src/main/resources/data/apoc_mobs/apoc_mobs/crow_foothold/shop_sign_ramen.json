@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:shop_sign_ramen",
+  "spots": [
+    {"when": {"part": "0"}, "along": "z", "feet": [[[1.5, 15.24, 11.5]]]},
+    {"when": {"part": "1"}, "along": "x", "feet": [[[8, 15.17, 13]]]},
+    {"when": {"part": "2"}, "along": "z", "feet": [[[14.5, 15.24, 11.5]]]}
+  ]
+}

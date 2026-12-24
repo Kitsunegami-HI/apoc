@@ -1,7 +1,6 @@
 {
   "block": "apoc_facility:service_drop",
-  "along": "z",
-  "feet": [
-    [[8, 10.15, 4], [8, 10.15, 12]]
+  "spots": [
+    {"along": "z", "feet": [[[8, 10.15, 4], [8, 10.15, 12]]]}
   ]
 }

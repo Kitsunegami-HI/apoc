@@ -80,19 +80,12 @@ public final class CrowSpawner {
         if (wanted <= 0) return 0;
 
         List<Vec3> seats = new ArrayList<>(about.stream().map(Crow::seat).toList());
-        Perch best = null;
-        double highest = Double.NEGATIVE_INFINITY;
-        for (Perch p : Perches.around(level, middle, 0, 13, 56, random)) {
-            if (!allowed(level, p)) continue;
-            double score = Crows.score(level, p, level.players(), seats, random);
-            if (score > highest) {
-                highest = score;
-                best = p;
-            }
-        }
-        if (best == null) return 0;
-        List<Perch> taken = new ArrayList<>(List.of(best));
-        if (wanted > 1) beside(level, best, wanted, taken, seats, random);
+        List<Perch> found = Perches.around(level, middle, 0, 13, 56, random);
+        found.removeIf(p -> !allowed(level, p));
+        List<Perch> best = Crows.best(level, found, level.players(), seats, random, p -> 0);
+        if (best.isEmpty()) return 0;
+        List<Perch> taken = new ArrayList<>(List.of(best.getFirst()));
+        if (wanted > 1) beside(level, best.getFirst(), wanted, taken, seats, random);
         int came = 0;
         for (Perch p : taken) if (bring(level, p, random)) came++;
         return came;

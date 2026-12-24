@@ -64,7 +64,6 @@ public class CrowRenderer extends MobRenderer<Crow, CrowModel<Crow>> {
         float since = g.since(age);
         return switch (g.act()) {
             case Crow.CAW, Crow.ALARM -> CrowActs.caw(p, since);
-            case Crow.SERIES -> since < 4 * CrowActs.EVERY ? CrowActs.caw(p, since % CrowActs.EVERY) : p;
             case Crow.RATTLE -> since < 16 ? p.withBeak(0.35F * Mth.abs(Mth.sin(since * 1.3F))).withPuff(Math.max(p.puff(), 0.6F * Mth.sin(Mth.PI * since / 16))) : p;
             case Crow.RUFFLE -> fold > 0.95F ? CrowActs.ruffle(p, since) : p;
             case Crow.WIPE -> fold > 0.95F ? CrowActs.wipe(p, since) : p;

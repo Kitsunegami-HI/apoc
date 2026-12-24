@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:utility_pole_transformer",
+  "spots": [
+    {"feet": [[[8, 16.4, 8]]]}
+  ]
+}

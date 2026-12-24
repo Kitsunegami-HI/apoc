@@ -1,0 +1,17 @@
+{
+  "block": "apoc_facility:pylon_body",
+  "spots": [
+    {"when": {"part": "3"}, "along": "z", "feet": [[[1.5, 16.65, 5]]]},
+    {"when": {"part": "5"}, "along": "x", "feet": [[[11, 16.65, 1.5]]]},
+    {"when": {"part": "9"}, "along": "z", "feet": [[[4.5, 16.37, 3]]]},
+    {"when": {"part": "10"}, "along": "x", "feet": [[[8, 15.8, 1.5]]]},
+    {"when": {"part": "11"}, "along": "x", "feet": [[[13, 16.37, 4.5]]]},
+    {"when": {"part": "21"}, "along": "z", "feet": [[[1.5, 15.8, 8]]]},
+    {"when": {"part": "23"}, "along": "z", "feet": [[[14, 15.8, 8]]]},
+    {"when": {"part": "27"}, "along": "x", "feet": [[[5, 16.65, 14.5]]]},
+    {"when": {"part": "29"}, "along": "z", "feet": [[[14.5, 16.65, 11]]]},
+    {"when": {"part": "33"}, "along": "x", "feet": [[[3, 16.37, 11.5]]]},
+    {"when": {"part": "34"}, "along": "x", "feet": [[[8, 15.8, 14]]]},
+    {"when": {"part": "35"}, "along": "z", "feet": [[[11.5, 16.37, 13]]]}
+  ]
+}

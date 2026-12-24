@@ -8,7 +8,6 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.mobs.MobsConfig;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -95,7 +94,7 @@ public final class FlockPlaces {
     }
 
     /** The flocks a chunk just made begins: of the structures that start in it, and of the town whose centre it is. */
-    static void made(ServerLevel level, ChunkPos chunk, List<StructureStart> starts) {
+    public static void made(ServerLevel level, ChunkPos chunk, List<StructureStart> starts) {
         for (Map.Entry<ResourceLocation, Rule> e : LOADER.entries().entrySet()) {
             Rule rule = e.getValue();
             if (rule.structures.isPresent()) for (StructureStart start : starts) over(level, e.getKey(), rule, start);
@@ -103,36 +102,34 @@ public final class FlockPlaces {
         }
     }
 
-    static void over(ServerLevel level, ResourceLocation id, Rule rule, StructureStart start) {
+    private static void over(ServerLevel level, ResourceLocation id, Rule rule, StructureStart start) {
         Registry<Structure> all = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         if (!rule.of(all.wrapAsHolder(start.getStructure())) || start.getPieces().isEmpty()) return;
-        RandomSource dice = dice(level, id, start.getChunkPos());
-        if (dice.nextFloat() >= rule.chance) return;
+        if (!has(level, id, start.getChunkPos(), rule.chance)) return;
         // Its first piece, not all of it: a path led to it draws the middle of the whole far off.
         BoundingBox box = start.getPieces().getFirst().getBoundingBox();
         BlockPos middle = box.getCenter().atY(box.minY()).offset(rule.at);
-        CrowFlock.place(level, Vec3.atBottomCenterOf(middle), rule.settings, dice.nextInt(), true);
+        CrowFlock.place(level, Vec3.atBottomCenterOf(middle), rule.settings, dice(level, id, start.getChunkPos()).nextInt(), true);
     }
 
     private static void town(ServerLevel level, ResourceLocation id, Rule rule, ChunkPos centre) {
-        RandomSource dice = dice(level, id, centre);
-        if (dice.nextFloat() >= rule.chance) return;
+        if (!has(level, id, centre, rule.chance)) return;
         // The street, not the roof: the lowest there is in the chunk.
         int low = Integer.MAX_VALUE;
         for (int x = 0; x < 16; x += 3) for (int z = 0; z < 16; z += 3) low = Math.min(low, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centre.getMinBlockX() + x, centre.getMinBlockZ() + z));
-        CrowFlock.place(level, Vec3.atBottomCenterOf(centre.getMiddleBlockPosition(low).offset(rule.at)), rule.settings, dice.nextInt(), true);
+        CrowFlock.place(level, Vec3.atBottomCenterOf(centre.getMiddleBlockPosition(low).offset(rule.at)), rule.settings, dice(level, id, centre).nextInt(), true);
+    }
+
+    /** Whether the place that begins in chunk {@code at} is one of the {@code chance} in one that {@code rule} gives a flock. */
+    public static boolean has(ServerLevel level, ResourceLocation rule, ChunkPos at, float chance) {
+        RandomSource dice = dice(level, rule, at);
+        dice.nextInt();
+        return dice.nextFloat() < chance;
     }
 
     /** The same for the same place of the same world, whenever it is made. */
-    static RandomSource dice(ServerLevel level, ResourceLocation rule, ChunkPos at) {
+    private static RandomSource dice(ServerLevel level, ResourceLocation rule, ChunkPos at) {
         long mixed = level.getSeed() ^ rule.toString().hashCode() * 0x9E3779B97F4A7C15L ^ at.x * 0x4F9939F508L ^ at.z * 0x1EF1565BD5L;
-        RandomSource dice = RandomSource.create(mixed);
-        dice.nextInt();
-        return dice;
-    }
-
-    /** For tests. */
-    static List<ResourceLocation> rules() {
-        return new ArrayList<>(LOADER.entries().keySet());
+        return RandomSource.create(mixed);
     }
 }

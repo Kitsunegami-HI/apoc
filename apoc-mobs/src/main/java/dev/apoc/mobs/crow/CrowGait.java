@@ -6,8 +6,8 @@ import net.minecraft.util.Mth;
 public final class CrowGait {
     /** Four beats a second, and a little. */
     private static final float BEAT = Mth.TWO_PI * 4.1F / 20;
-    /** Blocks it comes along with one step. */
-    private static final double STRIDE = 0.17;
+    /** Phase of its steps for each block it walks: the feet do not slide. */
+    private static final float STEPS = 18.5F;
 
     private float fold = 1, foldO = 1, glide, glideO, tail, tailO, wing, wingO, walk, walkO, pitch, pitchO, bank, bankO, sleep, sleepO, watch, watchO;
     private byte act;
@@ -36,7 +36,7 @@ public final class CrowGait {
         wing += BEAT * (1 - 0.8F * glide) * (crow.landing() ? 1.25F : 1);
         double dx = crow.getX() - crow.xo, dy = crow.getY() - crow.yo, dz = crow.getZ() - crow.zo, flat = Math.sqrt(dx * dx + dz * dz);
         if (crow.way() == Crow.Way.GROUND && flat > 0.004 && flat < 0.4) {
-            walk += (float) (flat / STRIDE * Mth.PI);
+            walk += (float) flat * STEPS;
         } else {
             // The feet come together.
             float together = Mth.ceil(walk / Mth.PI - 0.02F) * Mth.PI;
