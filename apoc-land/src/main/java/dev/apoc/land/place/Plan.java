@@ -357,10 +357,11 @@ public final class Plan {
         return Optional.empty();
     }
 
-    /** Whether the land there is its own: in the middle, and at all four corners, or a street deep in snow would end in green yards. */
+    /** Whether the land in its middle is its own; of a large one at all four corners too, or a street deep in snow would end in green yards. */
     private boolean home(Place place, BoundingBox box) {
-        return place.weight(source.biome(Math.floorDiv(box.minX() + box.maxX(), 2), Math.floorDiv(box.minZ() + box.maxZ(), 2))) > 0 && place.weight(source.biome(box.minX(), box.minZ())) > 0
-                && place.weight(source.biome(box.maxX(), box.minZ())) > 0 && place.weight(source.biome(box.minX(), box.maxZ())) > 0 && place.weight(source.biome(box.maxX(), box.maxZ())) > 0;
+        if (place.weight(source.biome(Math.floorDiv(box.minX() + box.maxX(), 2), Math.floorDiv(box.minZ() + box.maxZ(), 2))) == 0) return false;
+        return place.size() != Place.Size.LARGE || place.weight(source.biome(box.minX(), box.minZ())) > 0 && place.weight(source.biome(box.maxX(), box.minZ())) > 0
+                && place.weight(source.biome(box.minX(), box.maxZ())) > 0 && place.weight(source.biome(box.maxX(), box.maxZ())) > 0;
     }
 
     /** Whether its leads have room, each on the side it leaves by, before they come to the border of the cell. */
