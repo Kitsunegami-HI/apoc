@@ -11,7 +11,7 @@ Dressings: 0 as told. 1 mirrored: she went to look for him; the lantern lies in 
 """
 from __future__ import annotations
 
-from .house_kit import House, course, ring, roof
+from .house_kit import House, course, roof
 from .wild_kit import *
 from .wild_kit import dice, roll
 
@@ -30,11 +30,11 @@ PLACE = {
 }
 SHOTS = {"road": {"eye": (30, 2.6, 60), "look": (22, 7, 16), "wide": 30, "fov": 55},
          "yard": {"eye": (27, 2.6, 45), "look": (21, 7, 16), "fov": 70},
-         "lantern": {"eye": (15.5, 11.6, 21.6), "look": (25.5, 1.4, 43.5), "fov": 60},
+         "lantern": {"eye": (17.5, 11.6, 23.5), "look": (25.5, 1.4, 43.5), "fov": 60},
          "water": {"eye": (41, 2.6, 36), "look": (20, 9, 15), "fov": 70},
          "passage": {"eye": (13, 7.6, 13), "look": (31, 7, 13.2), "fov": 80},
          "best": {"eye": (15.5, 11.6, 14.6), "look": (15.5, 10.9, 24), "fov": 80},
-         "back": {"eye": (28, 2.6, 1), "look": (28, 7, 9), "fov": 75}}
+         "back": {"eye": (34, 3.6, 0), "look": (26, 7, 9), "fov": 75}}
 WAY_IN = [(23, 1, 45)]
 DRESSINGS = 3
 LOOK = "snow_wood"
@@ -60,7 +60,7 @@ W,l,,,,,n%_____%B...cW
 #,,,,,,,,%m___m%.....W
 #WWWW:WWW#LD:DL#wwwww#"""
 TWO = """
-##w##w##w###w##w#W####
+##w#####w###w##w#W####
 #..<<<<.%T.T.a%qq..qq#
 #..<<<<.%.....%......#
 #%.%%%%.%%%:%%%%%:%%%#
@@ -118,7 +118,7 @@ BATH = """
 #r....%''''#
 ######ww:ww#"""
 # Where the roof has come down, through the ceiling of the eastern room.
-HOLE = {(x, z) for x in range(27, 32) for z in range(14, 21) if abs(x - 29.2) + abs(z - 17.4) < 4.1}
+HOLE = {(x, z) for x in range(26, 30) for z in range(14, 21) if abs(x - 27.6) + abs(z - 17.2) < 4.1}
 HEAP = {2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 5}                              # rows behind the house: how high the snow lies that slid off
 
 
@@ -185,7 +185,7 @@ def main_house(b: Wild, n: int) -> None:
             b.set(x, 10, z, "snow_drift", {"layers": 2 + int(5 * b.roll(x, z, 11))})
     if gone:
         b.set(28, 10, 20, "roof_debris[facing=north]")
-        b.set(31, 10, 15, "wood_debris[facing=west]")
+        b.set(30, 10, 15, "wood_debris[facing=west]")
 
 
 def galleries(b: Wild, n: int) -> None:
@@ -228,7 +228,7 @@ def front(b: Wild, n: int) -> None:
             b.set(x, 1, 24, "halt_deck[facing=south]")
     for x in (12, 16, 20):
         for y in (2, 3):
-            b.set(x, y, 24, "timber_post[axis=y]")
+            b.set(x, y, 24, "heavy_timber[axis=y]")
     for x in range(20, 27):                                             # room for the porch
         for z in (23, 24, 25, 26):
             for y in range(1, 5):
@@ -238,7 +238,11 @@ def front(b: Wild, n: int) -> None:
         for z in range(23, 28):
             b.set(x, 0, z, "valley_stone")
     b.thing("karahafu_porch", 21, 1, 24, "south", variant=0 if n != 2 else 1)
-    b.thing("inn_sign", 22, 5, 24, "south", of="otonashi")
+    for x in (21, 25):
+        b.set(x, 3, 23, "heavy_timber[axis=z]")                          # from the wall to the porch
+    for x in (22, 23, 24):
+        b.set(x, 1, 23, "valley_stone_slab[type=bottom]")
+    b.thing("inn_sign", 22, 6, 24, "south", of="otonashi")              # before the rail of the gallery: over the porch its roof would hide it
     b.set(23, 3, 22, "noren[facing=south,text=1]")
 
 
@@ -248,15 +252,11 @@ def kitchen(b: Wild, n: int) -> None:
     for x in range(3, 11):
         for z in range(11, 20):
             b.set(x, 5, z, "town_wood_slab[type=top]")
-    for k in range(6):                                                  # its ridge runs the other way, from the back to the yard
-        for z in range(8, 23):
-            for x, way in ((k, "east"), (11 - k, "west")):
-                if x < 11 or z > 22:
-                    course(b, x, 5, z, k, way, "edge" if k == 5 else "")
-        for z in (10, 20):
-            for x in range(k + 1, 11 - k):
-                if 2 <= x <= 10 and b.free(x, 5 + k // 2, z):
-                    b.set(x, 5 + k // 2, z, "inn_wall")
+    for z in (10, 20):
+        for x in range(2, 11):
+            b.set(x, 5, z, "inn_wall")
+    # Its ridge runs the other way, from the back to the yard; the last eave would lie in the wall of the house.
+    roof(b, 0, 11, 8, 22, 5, gables=(10, 20), along="z", gone={(11, z) for z in range(8, 23)})
 
 
 def bath(b: Wild, n: int) -> None:
@@ -284,17 +284,7 @@ def bath(b: Wild, n: int) -> None:
     for x in range(35, 44):
         for z in (9, 21):
             b.set(x, 5, z, "inn_wall")
-    for k in range(9):                                                  # its ridge along x, a gable in the east; in the west it dies against the house
-        for x in range(33, 46):
-            if k == 8:
-                course(b, x, 5, 15, k, "south", "ridge")
-            else:
-                for z, way in ((7 + k, "south"), (23 - k, "north")):
-                    if x >= 35 or b.free(x, 5 + k // 2, z):
-                        course(b, x, 5, z, k, way)
-        for z in range(8 + k, 23 - k):
-            if 9 <= z <= 21 and b.free(43, 5 + k // 2, z):
-                b.set(43, 5 + k // 2, z, "inn_wall")
+    roof(b, 33, 45, 7, 23, 5, gables=(43,))                             # a gable in the east; in the west it dies against the house
 
 
 def garden(b: Wild, n: int) -> None:
@@ -302,7 +292,7 @@ def garden(b: Wild, n: int) -> None:
     for x in (39, 40, 41):                                              # boards from the bath house to the water
         for z in range(22, 29):
             if (x, z) not in water:
-                b.set(x, 0, z, "halt_deck[facing=north]")
+                b.set(x, 0, z, "halt_deck[facing=south]")                 # its open side to the water
                 b.kept.add((b.x(x), z))
     for x, z in ((43, 33), (32, 35), (38, 36)):
         if all(b.free(x + i, 1, z + k) and b.get(x + i, 0, z + k)[0] != WATER for i in (0, 1) for k in (0, 1)):
@@ -335,14 +325,14 @@ def snow(b: Wild, n: int) -> None:
     for x, z in eaves:
         if (x, z) not in warm and b.free(x, 1, z) and b.floor(x, z, 1) == 0:
             b.set(x, 1, z, "snow_drift", {"layers": 2 + int(5 * waves(b.dice ^ 33, x, z, 3))})
-    ice = lambda x, y, z, often: b.free(x, y, z) and b.roll(x + 7 * y, z, 13) < often and b.set(x, y, z, "icicles", {"facing": "north", "size": ("large", "medium", "medium", "small", "small", "small", "small")[int(7 * b.roll(x + 5 * y, z, 14))]})
+    ice = lambda x, y, z, often, out="south": b.free(x, y, z) and b.roll(x + 7 * y, z, 13) < often and b.set(x, y, z, "icicles", {"facing": out, "size": ("large", "medium", "medium", "small", "small", "small", "small")[int(7 * b.roll(x + 5 * y, z, 14))]})
     for x in range(9, 35):
-        ice(x, 12, 24, .75), ice(x, 12, 6, .6)
+        ice(x, 12, 24, .75), ice(x, 12, 6, .6, "north")
         ice(x, 7, 24, .5)
         if not 20 <= x <= 26:
             ice(x, 3, 25, .5)
     for z in range(8, 23):
-        ice(9, 12, z, .5), ice(34, 12, z, .5), ice(0, 4, z, .4)
+        ice(9, 12, z, .5, "west"), ice(34, 12, z, .5, "east"), ice(0, 4, z, .4, "west")
     for x in range(35, 46):
         ice(x, 4, 23, .5)
 

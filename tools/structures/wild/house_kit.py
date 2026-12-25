@@ -159,8 +159,6 @@ class House:
         elif ch in ":-":
             for up in (1, 2):
                 b.set(x, y + up, z, AIR)
-        if ch in "=-":
-            b.set(x, y + 3, z, "town_wood_siding")
 
 
 # ---------------------------------------------------------------- roofs: courses of roof_snow_slope, counted from the eave
@@ -183,28 +181,33 @@ def ring(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, k: int, gone=()) -
         course(b, x, y, z, k, way, piece, gone)
 
 
-def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, hip: int = 0, wall: str = "inn_wall", gone=(), gables: tuple[int, ...] | None = None) -> int:
-    """A roof with its ridge along x over the box of its eaves (inclusive): the first ``hip`` courses go round, above them, or from the eave on, it has gables of ``wall`` at
-    these x (None: one in from each end of the ridge). Gives back the ridge's y."""
-    deep, k = z1 - z0 + 1, 0
-    ends = gables if gables is not None else (x0 + hip + (1 if hip else 0), x1 - hip - (1 if hip else 0))
-    while 2 * k < deep:
-        a, c = z0 + k, z1 - k
+def roof(b: Wild, x0: int, x1: int, z0: int, z1: int, y: int, hip: int = 0, wall: str = "inn_wall", gone=(), gables: tuple[int, ...] | None = None, along: str = "x") -> int:
+    """A roof over the box of its eaves (inclusive), its ridge ``along`` x or z: the first ``hip`` courses go round, above them, or from the eave on, it has gables of ``wall`` at
+    these places along it (None: one in from each end of the ridge, which lies over the last course that goes round). Gives back the ridge's y."""
+    assert along == "x" or not hip, "hips only round a ridge along x"
+    side = along == "z"
+    a0, a1, c0, c1 = (z0, z1, x0, x1) if side else (x0, x1, z0, z1)      # along it, and across
+    up, down = ("east", "west") if side else ("south", "north")
+    cell = lambda a, c: (c, a) if side else (a, c)
+    out, k = max(hip - 1, 0), 0
+    ends = gables if gables is not None else (a0 + out + 1, a1 - out - 1)
+    while 2 * k < c1 - c0 + 1:
+        lo, hi, high = c0 + k, c1 - k, y + k // 2
         if k < hip:
-            ring(b, x0 + k, x1 - k, a, c, y, k, gone)
+            ring(b, x0 + k, x1 - k, z0 + k, z1 - k, y, k, gone)
         else:
-            lo, hi = (x0 + hip, x1 - hip)
-            for x in range(lo, hi + 1):
-                if a == c:
-                    course(b, x, y, a, k, "south", "ridge", gone)
-                else:
-                    last = c - a == 1
-                    course(b, x, y, a, k, "south", "edge" if last else "", gone)
-                    course(b, x, y, c, k, "north", "edge" if last else "", gone)
-            for x in ends:
-                for z in range(a + 1, c):
-                    if b.free(x, y + k // 2, z) and (x, z) not in gone:
-                        b.set(x, y + k // 2, z, wall)
+            for a in range(a0 + out, a1 - out + 1):
+                for c, way in ((lo, up),) if lo == hi else ((lo, up), (hi, down)):
+                    x, z = cell(a, c)
+                    piece = "ridge" if lo == hi else "edge" if hi - lo == 1 else ""
+                    if a in ends and (hip or not b.free(x, high - 1, z)):     # closed where it stands on the gable
+                        piece = f"{piece}_gable".lstrip("_")
+                    course(b, x, y, z, k, way, piece, gone)
+            for a in ends:
+                for c in range(lo + 1, hi):
+                    x, z = cell(a, c)
+                    if b.free(x, high, z) and (x, z) not in gone:
+                        b.set(x, high, z, wall)
         k += 1
     return y + (k - 1) // 2
 

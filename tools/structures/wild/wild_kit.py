@@ -634,8 +634,9 @@ def _mirrored(name: str, props: dict[str, str]) -> dict[str, str]:
         out["east"], out["west"] = props.get("west", "false"), props.get("east", "false")
     if "hinge" in out:
         out["hinge"] = "left" if out["hinge"] == "right" else "right"
-    if name.endswith("_stairs") and "shape" in out:
-        out["shape"] = out["shape"].replace("left", "#").replace("right", "left").replace("#", "right")
+    for corner in ("shape", "slope"):                                   # of stairs and of a roof under snow
+        if corner in out:
+            out[corner] = out[corner].replace("left", "#").replace("right", "left").replace("#", "right")
     # What joins two sides that are not opposite is its own mirror image turned by a quarter.
     if name == F + "tree_root" and out.get("run") == "bend":
         out["facing"] = CCW[out.get("facing", "north")]

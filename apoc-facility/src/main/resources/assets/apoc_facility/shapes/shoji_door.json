@@ -1,0 +1,5 @@
+{
+  "open=false": [[0, 0, 13, 16, 16, 16]],
+  "hinge=left,open=true": [[0, 0, 13, 3, 16, 16]],
+  "hinge=right,open=true": [[13, 0, 13, 16, 16, 16]]
+}

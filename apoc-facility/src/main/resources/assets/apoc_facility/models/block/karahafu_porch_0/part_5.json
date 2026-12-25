@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/karahafu_porch_0", "all": "apoc_facility:block/karahafu_porch_0"},
+  "elements": [
+    {"from": [5.2, 0, 1.2], "to": [11.8, 16, 7.8], "faces": {"north": {"uv": [8.2188, 0.4062, 8.6312, 1.4062], "texture": "#all"}, "south": {"uv": [8.7188, 0.4062, 9.1312, 1.4062], "texture": "#all"}, "west": {"uv": [9.2188, 0.4062, 9.6312, 1.4062], "texture": "#all"}, "east": {"uv": [9.7188, 0.4062, 10.1312, 1.4062], "texture": "#all"}}}
+  ]
+}

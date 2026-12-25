@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/karahafu_porch_0", "all": "apoc_facility:block/karahafu_porch_0"},
+  "quads": [
+    {"texture": "#all", "points": [[12, 19.4, 16, 4.3438, 10.0312], [12, 15.8, 16, 4.3438, 10.2562], [18, 12.3, 16, 4.7779, 10.2562], [18, 15.9, 16, 4.7779, 10.0312]], "ambientocclusion": false}
+  ]
+}

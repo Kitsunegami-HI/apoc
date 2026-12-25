@@ -12,10 +12,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * low piece and a high one make one step of the roof.
  */
 public class SnowSlopeBlock extends PropBlock {
-    /** The piece: {@code edge} and {@code ridge} end at the top, half and whole; corners climb the way they face and to that side of it. */
+    /** The piece: {@code edge} and {@code ridge} end at the top, half and whole; corners climb the way they face and to that side of it; a {@code gable} is closed at both its sides, to stand on the wall there. */
     public enum Slope implements Named {
         LOW, HIGH, LOW_EDGE, HIGH_EDGE, LOW_RIDGE, HIGH_RIDGE,
-        LOW_OUTER_LEFT, LOW_OUTER_RIGHT, LOW_INNER_LEFT, LOW_INNER_RIGHT, HIGH_OUTER_LEFT, HIGH_OUTER_RIGHT, HIGH_INNER_LEFT, HIGH_INNER_RIGHT;
+        LOW_OUTER_LEFT, LOW_OUTER_RIGHT, LOW_INNER_LEFT, LOW_INNER_RIGHT, HIGH_OUTER_LEFT, HIGH_OUTER_RIGHT, HIGH_INNER_LEFT, HIGH_INNER_RIGHT,
+        LOW_GABLE, HIGH_GABLE, LOW_EDGE_GABLE, HIGH_EDGE_GABLE, LOW_RIDGE_GABLE, HIGH_RIDGE_GABLE;
 
         private Slope mirrored() {
             return valueOf(name().endsWith("_LEFT") ? name().replace("_LEFT", "_RIGHT") : name().replace("_RIGHT", "_LEFT"));

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,make=wood": {"model": "apoc_facility:block/timber_rail_wood"},
+    "facing=east,make=wood": {"model": "apoc_facility:block/timber_rail_wood", "y": 90},
+    "facing=south,make=wood": {"model": "apoc_facility:block/timber_rail_wood", "y": 180},
+    "facing=west,make=wood": {"model": "apoc_facility:block/timber_rail_wood", "y": 270},
+    "facing=north,make=broken": {"model": "apoc_facility:block/timber_rail_broken"},
+    "facing=east,make=broken": {"model": "apoc_facility:block/timber_rail_broken", "y": 90},
+    "facing=south,make=broken": {"model": "apoc_facility:block/timber_rail_broken", "y": 180},
+    "facing=west,make=broken": {"model": "apoc_facility:block/timber_rail_broken", "y": 270},
+    "facing=north,make=red": {"model": "apoc_facility:block/timber_rail_red"},
+    "facing=east,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 90},
+    "facing=south,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 180},
+    "facing=west,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 270}
+  }
+}
