@@ -20,6 +20,7 @@ import dev.apoc.land.place.Rims;
 import dev.apoc.land.place.Sited;
 import dev.apoc.land.place.Sites;
 import dev.apoc.land.place.Source;
+import dev.apoc.land.place.TemplatePart;
 import dev.apoc.land.place.Track;
 import dev.apoc.land.place.TrackPiece;
 import dev.apoc.lib.region.RegionPos;
@@ -44,6 +45,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -529,6 +531,22 @@ public final class PlaceGameTests {
         return all;
     }
 
+    /** There is water where its template has some, none has become ice, and no water of the ground has run into it. */
+    private static void watered(ServerLevel level, ResourceLocation id, TemplatePart part, List<String> wrong) {
+        // The piece's own settings are left with the chunk it was last in.
+        StructurePlaceSettings whole = new StructurePlaceSettings().setRotation(part.placeSettings().getRotation());
+        Map<Block, Map<BlockPos, BlockState>> drawn = new HashMap<>();
+        Function<Block, Map<BlockPos, BlockState>> its = block -> drawn.computeIfAbsent(block, b -> part.template().filterBlocks(part.templatePosition(), whole, b).stream().collect(Collectors.toMap(StructureTemplate.StructureBlockInfo::pos, StructureTemplate.StructureBlockInfo::state)));
+        its.apply(Blocks.WATER).keySet().stream().filter(p -> !level.getFluidState(p).isSource()).forEach(p -> wrong.add(id + " has " + level.getBlockState(p) + " for its water at " + p.toShortString()));
+        BoundingBox box = part.getBoundingBox();
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            BlockState state = level.getBlockState(p);
+            if (state.getFluidState().isEmpty()) continue;
+            BlockState meant = its.apply(state.getBlock()).getOrDefault(p, its.apply(Blocks.AIR).get(p));
+            if (meant != null && meant.getFluidState().isEmpty()) wrong.add(id + " has " + state + " at " + p.toShortString() + ", meant dry");
+        }
+    }
+
     /**
      * Whether a place is there whole: all its parts stand where the plan has them, on ground without a gap, none of the game's
      * grass or dirt is in them, under a roof neither, nor what our land shows where it is steep, and the land outside comes to their edges.
@@ -564,6 +582,7 @@ public final class PlaceGameTests {
                 if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) && Direction.stream().anyMatch(d -> !level.getBlockState(p.relative(d)).isSolidRender(level, p.relative(d)))) wrong.add(id + " shows the game's " + state.getBlock() + " at " + p.toShortString());
                 if (steep.contains(state.getBlock())) wrong.add(id + " has " + state.getBlock() + " of a slope in it at " + p.toShortString());
             }
+            watered(level, id, (TemplatePart) start.getPieces().get(i), wrong);
             for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
                 int land = was.floor(x, z);
                 if (land < box.minY() - 1) filled++;

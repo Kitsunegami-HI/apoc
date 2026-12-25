@@ -28,6 +28,8 @@ final class Steam extends TextureSheetParticle {
     private Steam(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
         super(level, x, y, z);
         pickSprite(sprites);
+        // Under a shader pack white steam in the sun is so bright that the thinnest of it still hides what is behind, and each puff has an edge where the pack leaves off drawing it. Grey, a little cold, it is soft.
+        if (ShaderPacks.inUse()) setColor(0.42f, 0.44f, 0.47f);
         lifetime = 70 + random.nextInt(70);
         small = 0.35f + 0.2f * random.nextFloat();
         large = 1.2f + 0.9f * random.nextFloat();
@@ -82,8 +84,7 @@ final class Steam extends TextureSheetParticle {
 
         @SubscribeEvent
         static void particles(RegisterParticleProvidersEvent event) {
-            // A shader pack draws each puff a good deal thicker: there every second is left out.
-            event.registerSpriteSet(Springs.STEAM.get(), sprites -> (type, level, x, y, z, dx, dy, dz) -> ShaderPacks.inUse() && level.random.nextBoolean() ? null : new Steam(level, x, y, z, sprites));
+            event.registerSpriteSet(Springs.STEAM.get(), sprites -> (type, level, x, y, z, dx, dy, dz) -> new Steam(level, x, y, z, sprites));
         }
     }
 }

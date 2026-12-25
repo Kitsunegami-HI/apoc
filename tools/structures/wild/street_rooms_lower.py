@@ -400,7 +400,7 @@ def shimotsuki(b: Wild, n: int, p) -> None:
 #.:..<<<<.:....#
 #%%..%%%%.%%%%%#
 #..............#
-#...........xx.#
+#..........xx..#
 #==-=%==-=%==-=#
 #,,,J%,,,,%,,,,#
 #z,,,%,,,,%,,,,#
@@ -410,7 +410,7 @@ def shimotsuki(b: Wild, n: int, p) -> None:
 #....%....%.234#
 #WWWW#WWWW#WWWW#""", {"1": LEFT % "lunch_box", "2": LEFT % "rucksack", "3": LEFT % "work_boots", "4": LEFT % "lantern"},
         {"a": "south", (1, 8): "east", (4, 7): "west", "l": "south", (3, 10): "west", (3, 11): "west", "1": "east", "2": "north", "3": "south", "4": "west"},
-        [{}, {(12, 12): "3", (13, 12): "2"}, {(1, 8): ",", (4, 7): "z", (1, 7): "J", (12, 5): ".", (11, 12): "2", (12, 12): "3", (13, 12): "4", (14, 12): "."}][n])
+        [{}, {(12, 12): "3", (13, 12): "2"}, {(1, 8): ",", (4, 7): "z", (1, 7): "J", (11, 5): ".", (11, 12): "2", (12, 12): "3", (13, 12): "4", (14, 12): "."}][n])
     r.shelf([(u, 1) for u in (11, 12, 13, 14)], [LEFT % thing for thing in ("sun_hat", "glove", "photograph", "flask")], "south")       # what guests forgot
     r.alcove(6, (7, 8), "east", OFFER % "flowers")
     r.drift(range(6, 10), range(9, 14), lambda u, v: 1.4 * (v - 9.9) + .4 * abs(u - 7.5), (61, 64, 67)[n])
@@ -456,7 +456,7 @@ def kissa(b: Wild, n: int, p) -> None:
 #.O...K#
 #..__KQ#
 #M.__..#
-#W#dD#W#""", {"M": ("magazine_rack", "sack", 10, "in the tea room"), "F": ("home_fridge", "sack", 10, "in the back")},
+#W#dD#W#""", {"M": ("magazine_rack", "sack", 10, "in the tea room"), "F": ("home_fridge", "sack", 10, "in the back"), "O": "reception_counter"},
         {"k": "east", (4, 2): "east", "f": "east", "F": "east", "O": "east", (1, 8): "south", "M": "north", (5, 8): "east", (5, 11): "east", (6, 10): "south", (6, 9): "north", "p": "east", "Q": "south"},
         [{}, {(5, 8): ".", (6, 9): "K"}, {(1, 2): "."}][n])
     r.put(3, 10, 1, "bar_stool", "west"), r.cloth(3, 7, "south"), r.pane(6, 13)

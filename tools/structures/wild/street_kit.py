@@ -173,18 +173,19 @@ class Lot:
     boarded; ``open_``: how many of the doors in its front stand open; ``n``: the dressing, by which these come out otherwise; ``high``: how many of its storeys go over the whole house, if not all."""
 
     def __init__(self, plot: Plot, n: int, seed: int, walls: tuple[str, ...] | str = "inn_wall", low: str | None = "town_wood_siding", fate: tuple[int, int, int] = (5, 4, 1), open_: float = 0, high: int | None = None):
-        self.plot, self.L, self.n, self.seed = plot, plot.long, high or len(plot.plans), seed
-        walls = (walls,) * self.n if isinstance(walls, str) else walls
-        assert len(walls) == self.n, plot.name
-        self.walls, self.wall, self.T = walls, walls[-1], 4 * self.n + 1
+        storeys = high or len(plot.plans)
+        self.plot, self.L, self.seed = plot, plot.long, seed
+        walls = (walls,) * storeys if isinstance(walls, str) else walls
+        assert len(walls) == storeys, plot.name
+        self.walls, self.wall, self.T = walls, walls[-1], 4 * storeys + 1
         b = self.b = Wild(self.L + 4, 20, self.T + 22, -1, dice=seed)
         self.h = StreetHouse(b, 2, VB, low=low, fate=fate, seed=seed + 1000 * n)
-        for i, art in enumerate(plot.plans[:self.n]):
+        for i, art in enumerate(plot.plans[:storeys]):
             self.h.wall, self.h.low = walls[i], None if walls[i] == "town_wood_siding" else low
             *back, front = rows(art)                                    # a door stood open when they went, or was opened since
             front = "".join("d" if ch == "D" and luck(seed + 1000 * n, u, 3, i) < open_ else ch for u, ch in enumerate(front))
             self.h.storey("\n".join([*back, front]), 4 * i + 1, base=i == 0)
-        last = rows(plot.plans[self.n - 1])
+        last = rows(plot.plans[storeys - 1])
         for u in range(self.L):                                         # the ceiling, and the wall's last row
             for k in range(DEEP_):
                 edge = u in (0, self.L - 1) or k in (0, DEEP_ - 1)
@@ -218,7 +219,7 @@ class Lot:
                     up = {"<": (-1, 0), ">": (1, 0), "^": (0, -1), "v": (0, 1)}[below(u, v)]
                     for way, (du, dv) in (("west", (-1, 0)), ("east", (1, 0)), ("north", (0, -1)), ("south", (0, 1))):
                         if (du, dv) != up and at(u + du, v + dv) in FLOORS:
-                            self.b.set(2 + u + du, 4 * i + 2, VB + v + dv, "timber_rail", {"facing": way, "make": "wood"})
+                            self.b.set(2 + u + du, 4 * i + 2, VB + v + dv, "timber_rail", {"facing": way, "make": "bare"})
 
     # ---- before the front
     def pent(self, i: int, u0: int = 0, u1: int | None = None) -> None:
@@ -228,10 +229,13 @@ class Lot:
             course(self.b, u, 4 * i, FR + 1, 1, "north")
 
     def gallery(self, i: int, gone: float = .06, u0: int = 0, u1: int | None = None) -> None:
-        """One in the open on the pent under storey ``i``; a ``D`` in the front of that storey's plan leads on to it. ``gone``: how much of its rail is broken."""
-        for u in range(2 + u0, 3 + (self.L - 1 if u1 is None else u1)):
+        """One in the open on the pent under storey ``i``; a ``D`` in the front of that storey's plan leads on to it. ``gone``: how much of its rail is broken; of a longer piece only the stumps at its ends are left."""
+        span = range(2 + u0, 3 + (self.L - 1 if u1 is None else u1))
+        out = [luck(self.seed, u // 2, i, 7) < gone for u in span]
+        for k, u in enumerate(span):
             self.b.set(u, 4 * i + 1, FR + 1, "town_wood_slab[type=top]")
-            self.b.set(u, 4 * i + 2, FR + 1, "timber_rail", {"facing": "north", "make": "broken" if luck(self.seed, u // 2, i, 7) < gone else "wood"})
+            if not all(out[max(0, k - 1):k + 2]):
+                self.b.set(u, 4 * i + 2, FR + 1, "timber_rail", {"facing": "north", "make": "broken" if out[k] else "wood"})
 
     def glazed(self, i: int, u0: int = 0, u1: int | None = None, fate: tuple[str, ...] | None = None) -> None:
         """A gallery with sliding windows all along, a block before the wall: behind them the old front is gone but for its posts. ``fate``: how each bay of them is."""

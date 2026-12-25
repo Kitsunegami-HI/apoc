@@ -511,7 +511,7 @@ def channel(b: Wild) -> None:
     for x, z0, up in OUT:
         for i in range(4):
             column(x, z0 - i, (up - 4 + i, "valley_stone"))
-            b.set(x, up - 3 + i, z0 - i, "valley_stone_stairs", {"facing": "north", "half": "bottom"})
+            b.set(x, up - 3 + i, z0 - i, "valley_stone_stairs", {"facing": "north", "half": "bottom", "waterlogged": "false" if i else "true"})      # its lowest step lies in the water
         _trim(b, (x, up - 3, z0))
     for x, z, up in ((34, 67, 0), (35, 67, 0), (35, 44, 4)):            # what they lead on to, where that is not the street itself
         column(x, z, (up, "valley_stone"))
@@ -534,9 +534,9 @@ def steps(b: Wild) -> None:
             for y in range(LOW, 5):
                 b.set(x, y, z, "valley_stone" if y >= 0 else DEEP)
     _trim(b, (24, 4, 62), *((x, 66 - z, z) for x in (29, 36) for z in (62, 65)))
-    # Under the walls a heap has run up over the lowest steps.
-    for x, z, layers in ((24, 65, 5), (25, 65, 4), (26, 65, 2), (24, 64, 2), (40, 65, 5), (39, 65, 3), (40, 64, 2)):
-        b.set(x, 66 - z, z, "snow_drift", {"layers": layers})
+    # Under the walls a heap has run up over the lowest steps; never lower than the step under it, or that looks broken out.
+    for x, z in ((24, 65), (25, 65), (24, 64), (40, 65), (39, 65), (40, 64)):
+        b.set(x, 66 - z, z, "snow_drift[layers=8]")
 
 
 def bridges(b: Wild) -> None:
@@ -570,7 +570,7 @@ def red_bridge(b: Wild) -> None:
                 if z != middle:
                     _trim(b, (x, y, z))
             elif z == middle:
-                b.set(x, y, z, "pier_timber_planks")
+                b.set(x, y, z, "halt_deck[facing=east]")
             else:
                 b.set(x, y, z, "town_wood_slab", {"type": "double" if y == 5 else "top"})
         b.set(x, y + 1, north, "timber_rail[facing=south,make=red]")
@@ -711,8 +711,8 @@ def hut(b: Wild) -> None:
         b.set(x1, 6, z, "window_ribbon[facing=east,condition=whole]")
     for y, z in ((5, 21), (5, 24), (7, 21), (7, 24), (8, 22), (8, 23)):  # timber under and over each opening
         b.set(x1, y, z, "town_wood_slab[type=double]")
-    for z, text in ((22, 3), (23, 2)):
-        b.set(x1, 7, z, "noren", {"facing": "east", "text": text})
+    for z in (22, 23):                                                  # with a word two of them read as the women's
+        b.set(x1, 7, z, "noren[facing=east,text=1]")
     for z in (21, 22, 24):
         b.find(17, z, 5, "clothes_basket", "suitcase", 10, "east", "in the changing hut")
     roof(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, 9, wall="town_wood_siding", gables=(z0, z1), along="z")
@@ -722,7 +722,7 @@ def hut(b: Wild) -> None:
 
 
 def tunnel(b: Wild, n: int) -> None:
-    beside = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}
+    beside = (-1, 0), (1, 0), (0, -1), (0, 1)
     for x, z in sorted(TUNNEL):
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
@@ -734,9 +734,8 @@ def tunnel(b: Wild, n: int) -> None:
         for y in range(1, 5):
             b.set(x, y, z, AIR)
         b.set(x, 5, z, "valley_stone")
-        walls = [way for way, (dx, dz) in beside.items() if (x + dx, z + dz) not in TUNNEL and 102 <= z + dz <= 112]
-        if walls:                                                       # its vault
-            b.set(x, 4, z, "valley_stone_stairs", {"facing": walls[0], "half": "top"})
+        if any((x + dx, z + dz) not in TUNNEL and 102 <= z + dz <= 112 for dx, dz in beside):      # its vault; stairs hanging there would show the snow on their treads
+            b.set(x, 4, z, "valley_stone_slab[type=top]")
     for x in range(19, 33):                                             # the wall it comes out of on the street, and the one outside
         for y in range(10):
             if (x, 102) not in TUNNEL or y > 4:
@@ -753,7 +752,7 @@ def tunnel(b: Wild, n: int) -> None:
         if z < 115:
             b.set(x, 0, z, "valley_stone")
     b.thing("inn_sign", 36, 6, 113, "south", of="kitsunezawa")
-    for x, z, layers in ((35, 113, 4), (39, 113, 5), (35, 112, 2), (39, 112, 3), (36, 113, 2), (38, 113, 1), (35, 114, 2), (39, 114, 3), (38, 112, 1), (35, 111, 1), (34, 113, 7), (40, 113, 6), (34, 114, 4), (40, 114, 6), (34, 115, 2), (40, 115, 3),
+    for x, z, layers in ((35, 113, 4), (39, 113, 5), (35, 112, 2), (39, 112, 3), (36, 113, 2), (38, 113, 1), (35, 114, 2), (38, 112, 1), (35, 111, 1), (34, 113, 7), (40, 113, 6), (34, 114, 4), (40, 114, 3), (34, 115, 2),
                     (35, 115, 1), (39, 115, 1), (40, 116, 1), (34, 116, 1), (36, 115, 1), (37, 116, 1)):
         b.set(x, 1, z, "snow_drift", {"layers": layers})
     lamp(b, 33, heights()[(33, 114)] + 1, 114)
@@ -1043,11 +1042,12 @@ def trees(b: Wild) -> int:
 
 
 def sky(b: Wild) -> None:
-    """High over the street nothing is written: only as much air as the land there may be higher."""
+    """High over the street nothing is written: only as much air as the land there may be higher. Within the street it may lie further over the rims than ``site`` lets it do at them: on 182 pieces of ground
+    up to 25 blocks."""
     for x in range(W):
         for z in range(D):
             top = max(y for y in range(b.sy) if b.cells[(x, y, z)][0] != AIR)
-            clear = max(top + 3, (_WEST if x < 31 else _EAST)[z] + 16 - LOW)
+            clear = max(top + 3, (_WEST if x < 31 else _EAST)[z] + 25 - LOW)
             for y in range(clear + 1, b.sy):
                 b.cells[(x, y, z)] = (VOID, {}, None)
 
@@ -1069,6 +1069,7 @@ def whole(n: int) -> Wild:
         for i, y in enumerate(p.floors):
             v, u = next((v, u) for v, row in enumerate(rows(p.plans[i])) if v > 3 for u, ch in enumerate(row) if ch in ".,")
             p.view(b).smooth((door[1], p.ground + 1, 15), (u, y + 1, v))
+    b.smooth((37, 1, 116), (26, 1, 100), TUNNEL | CUTTING | {(x, z) for x in range(24, 28) for z in range(99, 102)})      # the only road in: over the hill one would get in as well
     return b
 
 

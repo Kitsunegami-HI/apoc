@@ -87,7 +87,7 @@ def ground(p: Plot, b: Wild, h: Front, n: int) -> None:
     for u, v, what, way in ((22, 1, "work_boots", "south"), (22, 2, "glove", "east")):    # at the back door, which one took to the wood and the snow
         put(h, u, y, v, left(what), way)
     # Cloths over the ways to the bath, a door before the privy.
-    put(h, 11, y + 1, 4, "noren[text=3]", "east")
+    put(h, 11, y + 1, 4, "noren[text=1]", "east")
     for u in (4, 5):
         put(h, u, y + 1, 7, "noren[text=1]", "south")
     for half, up in (("lower", 0), ("upper", 1)):

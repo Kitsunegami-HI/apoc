@@ -43,17 +43,20 @@ def umbrella_in_snow() -> Wild:
 
 
 def bench_in_snow() -> Wild:
-    """A bench up to its seat in the snow, a travel bag on the ground beside it: somebody waited out here for the bus. 4 x 2; it looks south."""
-    b = Wild(4, 2, 2, 0, dice=5)
+    """A bench up to its seat in the snow, a travel bag on the ground beside it: somebody waited out here for the bus. 4 x 3; it looks south. The snow at its back hides
+    the green tuft it is painted with."""
+    b = Wild(4, 3, 2, 0, dice=5)
     for x in range(4):
-        for z in (0, 1):
+        for z in range(3):
             b.set(x, 0, z, UNDER)
     for x in (0, 1):
-        b.set(x, 1, 0, "street_bench[facing=south]")
-        b.set(x, 1, 1, "snow_drift", {"layers": 5 - x})
-    b.set(2, 1, 0, "snow_drift[layers=4]")
-    b.set(2, 1, 1, "left_behind[facing=south,thing=travel_bag]")
-    b.set(3, 1, 1, "snow_drift[layers=1]")
+        b.set(x, 1, 0, "snow_drift", {"layers": 6 + x})
+        b.set(x, 1, 1, "street_bench[facing=south]")
+        b.set(x, 1, 2, "snow_drift", {"layers": 5 - x})
+    b.set(2, 1, 0, "snow_drift[layers=3]")
+    b.set(2, 1, 1, "snow_drift[layers=4]")
+    b.set(2, 1, 2, "left_behind[facing=south,thing=travel_bag]")
+    b.set(3, 1, 2, "snow_drift[layers=1]")
     return b
 
 

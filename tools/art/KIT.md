@@ -453,7 +453,6 @@ def crash_barrier(k):
 | `shrine_stone` | 台阶底下、台沿，一两层高。叠成墙，每层缝里都伸出一条落叶；挡土的墙用 `dry_stone_wall` |
 | `bark_roof_stairs`、`bark_roof_slab` | 斜坡和下面的瓦一样；檐另摆一排 `half=top`，比最下面的斜坡低一格、往外一格，朝向相同。脊用半砖，`type=top` 的是平的 |
 | `roof_tile_grey_slab`、`roof_tin_red_slab` | 排成一行是屋脊：两边斜，灰瓦的脊顶到 12、两头到 13，红铁皮的到 10；前后有、左右也有的那几块是平的，高 8 |
-
 | `roof_snow_slope` | 一格升半格：`facing` 是往上爬的方向，`low`、`high` 一圈一圈轮着，两圈一格高；转角用 `*_outer_*`，脊用 `*_ridge`，两坡背靠背收顶用 `*_edge`；`*_gable` 只用在压着山墙的那一格。屋顶要伸出山墙至少一格。它挡得住上面的光，高段背后漏进阁楼的光挡不住，下面的屋子要有天花板。写场景用 `tools/structures/wild/house_kit.py` 的 `roof` |
 | `roof_snow_stairs` | 45 度的陡坡；檐另摆一排 `half=top`，比最下面的低一格、往外一格，朝向相同，下面不挂冰柱 |
 | `karahafu_porch`、`inn_sign` | 门廊两边各空一格；匾挂在它的屋脊上面一格，同高会被脊挡住 |
@@ -467,7 +466,7 @@ def crash_barrier(k):
 
 | 方块 | 写着 |
 | --- | --- |
-| 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
+| 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**（镇上的澡堂和狐沢温泉街的公共浴场共用）；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
 | 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
 | 行业竖招牌 `blade_sign_trade[of=…]` | `ramen` 中華そば **浜や**；`cafe` 珈琲 **かもめ**；`liquor` 地酒 **升屋**；`electric` 電器 **ヒカリ**；`barber` 理容 **ハマナス**；`greengrocer` 青果 **八百清**；`ironmonger` 金物 かじや；`clothes` 洋品 **スミレ**；`butcher` 精肉 **福**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`school` 学習塾 そろばん；`office` 会計事務所；`to_let` 貸室 空あり；`bar` バー **夜船**；`business_hotel` ホテル **汐風**；`parking` P 駐車場；`doctor` 只有图形；`street` **中央商店会** |
 | 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫 |
