@@ -63,7 +63,7 @@ def files(places: dict[str, dict]) -> dict[Path, dict]:
     out[land / "worldgen/structure_set/places.json"] = OURS | {"structures": [{"structure": f"apoc_land:{id}", "weight": 1} for id in places],
                                                                "placement": {"type": "minecraft:random_spread", "spacing": 1, "separation": 0, "salt": 20261224}}
     small = [id for id, p in places.items() if p["size"] == "small"]
-    out[DATA / "apoc_raid/tags/worldgen/structure/renewed.json"] = tag(places)
+    out[DATA / "apoc_raid/tags/worldgen/structure/renewed.json"] = tag([*places, "railway"])
     # The masts of the power lines are structures of their own (PylonStructure).
     out[DATA / "apoc_ark/tags/worldgen/structure/unmarked.json"] = tag(["pylon", "railway", *small])
     out[DATA / "apoc_ark/tags/worldgen/structure/unnamed.json"] = tag(id for id in places if id not in small)
