@@ -456,6 +456,7 @@ def crash_barrier(k):
 | `roof_snow_slope` | 一格升半格：`facing` 是往上爬的方向，`low`、`high` 一圈一圈轮着，两圈一格高；转角用 `*_outer_*`，脊用 `*_ridge`，两坡背靠背收顶用 `*_edge`；`*_gable` 只用在压着山墙的那一格。屋顶要伸出山墙至少一格。它挡得住上面的光，高段背后漏进阁楼的光挡不住，下面的屋子要有天花板。写场景用 `tools/structures/wild/house_kit.py` 的 `roof` |
 | `roof_snow_stairs` | 45 度的陡坡；檐另摆一排 `half=top`，比最下面的低一格、往外一格，朝向相同，下面不挂冰柱 |
 | `karahafu_porch`、`inn_sign` | 门廊两边各空一格；匾挂在它的屋脊上面一格，同高会被脊挡住 |
+| `timber_rail` | 屋里的用 `make=bare`，别的上面都压着雪。`make=broken` 只放一两格，一长排都断的只留两头 |
 | `chain_post` | 木桩、铁链一格隔一格摆，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的那段链子垂到地上，下面要有实地 |
 | `gas_lamp`、`gas_lamp_post` | 灯柱一到两节，朝向一样（不一样会各长一个底座）；灯两格高，摆在柱顶，没有灯柱就没有底座。坏的那块玻璃在 `facing` 那面 |
 | `ice_fall` | 整块，图按世界坐标 16 格一轮，前后错开的几层接得上。顶上自带雪檐；悬空的底下挂 `icicles`，朝向和冰面一样 |
