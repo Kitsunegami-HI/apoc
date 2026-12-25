@@ -19,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -82,6 +83,10 @@ public final class LandingAreaTests {
     public static void theArksRegionsAreAllTheLandingAreaReaches(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        BoundingBox told = ArkQuery.get().landingArea(server).orElseThrow();
+        h.assertTrue(told.minX() == area.minX() && told.maxX() == area.maxX() && told.minZ() == area.minZ() && told.maxZ() == area.maxZ(), "told of " + told + ", not " + area);
+        h.assertTrue(told.isInside(new BlockPos(area.centerX(), h.getLevel().getMinBuildHeight(), area.centerZ()))
+                && told.isInside(new BlockPos(area.maxX(), h.getLevel().getMaxBuildHeight() - 1, area.minZ())), "not of every height: " + told);
         Set<RegionPos> regions = ArkQuery.get().arkRegions(server);
         h.assertTrue(regions.contains(ArkQuery.get().arkRegion(server).orElseThrow()), "the ark's regions leave out the anchor's: " + regions);
         List<Integer> xs = new ArrayList<>(), zs = new ArrayList<>();

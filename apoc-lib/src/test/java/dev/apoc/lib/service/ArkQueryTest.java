@@ -10,6 +10,8 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.jupiter.api.Test;
 
 class ArkQueryTest {
@@ -58,5 +60,14 @@ class ArkQueryTest {
     void anArkThatKnowsOnlyItsRegionHasThatOne() {
         assertEquals(Set.of(new RegionPos(-1, 2)), new OldArk(Optional.of(new RegionPos(-1, 2))).arkRegions(null));
         assertEquals(Set.of(), new OldArk(Optional.empty()).arkRegions(null));
+    }
+
+    /** lib 1.53.0: an ark from before has all of its regions for a landing area; without one there is none. */
+    @Test
+    void anArkFromBeforeLib1_53LandsAnywhereInItsRegions() {
+        assertEquals(Optional.empty(), ArkQuery.ABSENT.landingArea(null));
+        BoundingBox area = new OldArk(Optional.of(new RegionPos(-1, 2))).landingArea(null).orElseThrow();
+        int side = RegionPos.sizeBlocks();
+        assertEquals(new BoundingBox(-side, DimensionType.MIN_Y, 2 * side, -1, DimensionType.MAX_Y, 3 * side - 1), area);
     }
 }
