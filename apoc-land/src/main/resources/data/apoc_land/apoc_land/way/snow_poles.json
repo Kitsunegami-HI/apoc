@@ -1,0 +1,29 @@
+{
+  "beside": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:snow_pole",
+          "cells": [
+            {
+              "part": "0"
+            },
+            {
+              "part": "1"
+            },
+            {
+              "part": "2"
+            },
+            {
+              "part": "3"
+            }
+          ]
+        }
+      ],
+      "off": 2.5,
+      "side": "low",
+      "first": 7,
+      "every": 13
+    }
+  ]
+}

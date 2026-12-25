@@ -9,13 +9,16 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
+import dev.apoc.facility.town.SlidingDoorBlock;
 import dev.apoc.facility.town.TownGroundBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -112,6 +115,25 @@ public final class WildBlocks {
     // --- village (1) ---
     /** {@code variant}: which boards are gone. Where one is, it is open to what falls or is shot; a gap is too narrow for anybody. */
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
+
+    // --- inn: the timber houses of the hot springs, under snow (14): painters inn_roof, inn_walls, inn_wood, inn_front ---
+    public static final DeferredBlock<Block> ROOF_SNOW = WILD.cube("roof_snow", Stuff.CERAMIC, MapColor.SNOW);
+    public static final DeferredBlock<StairBlock> ROOF_SNOW_STAIRS = WILD.stairs("roof_snow_stairs", ROOF_SNOW, Stuff.CERAMIC, MapColor.SNOW);
+    public static final DeferredBlock<SnowSlopeBlock> ROOF_SNOW_SLOPE = WILD.add("roof_snow_slope", () -> new SnowSlopeBlock("roof_snow_slope", BlockSet.thing(Stuff.CERAMIC, MapColor.SNOW)));
+    public static final DeferredBlock<Block> INN_WALL = WILD.cube("inn_wall", Stuff.WALL, MapColor.TERRACOTTA_WHITE);
+    public static final DeferredBlock<Block> INN_WALL_WORN = WILD.cube("inn_wall_worn", Stuff.WALL, MapColor.TERRACOTTA_WHITE);
+    public static final DeferredBlock<Block> VALLEY_STONE = WILD.cube("valley_stone", Stuff.WALL, MapColor.STONE);
+    public static final DeferredBlock<StairBlock> VALLEY_STONE_STAIRS = WILD.stairs("valley_stone_stairs", VALLEY_STONE, Stuff.WALL, MapColor.STONE);
+    public static final DeferredBlock<SlabBlock> VALLEY_STONE_SLAB = WILD.slab("valley_stone_slab", Stuff.WALL, MapColor.STONE);
+    public static final DeferredBlock<PropBlock> TIMBER_RAIL = WILD.prop("timber_rail", Stuff.WOOD, MapColor.WOOD, InnLooks.RAIL);
+    /** Of paper on a lattice; it slides as the wooden one of the towns does. */
+    public static final DeferredBlock<SlidingDoorBlock> SHOJI_DOOR = WILD.add("shoji_door",
+            () -> new SlidingDoorBlock(BlockSetType.BAMBOO, BlockSet.thing(Stuff.WOOD, MapColor.WOOD).pushReaction(PushReaction.DESTROY)));
+    public static final DeferredBlock<PropBlock> BAMBOO_FENCE = WILD.prop("bamboo_fence", Stuff.WOOD, MapColor.WOOD, InnLooks.FENCE);
+    public static final DeferredBlock<PlantBlock> ICICLES = WILD.add("icicles",
+            () -> new PlantBlock("icicles", true, InnLooks.ICE, BlockSet.plant().mapColor(MapColor.ICE).sound(SoundType.GLASS)));
+    public static final DeferredBlock<BigBlock> KARAHAFU_PORCH = WILD.big("karahafu_porch", 5, 4, 2, Stuff.TIMBER, MapColor.PODZOL, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> INN_SIGN = WILD.big("inn_sign", 3, 1, 1, Stuff.WOOD, MapColor.PODZOL, InnLooks.INN);
 
     private WildBlocks() {}
 }

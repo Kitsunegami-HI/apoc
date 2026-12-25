@@ -32,6 +32,10 @@
     {
       "structure": "apoc_land:mountain_shrine",
       "weight": 1
+    },
+    {
+      "structure": "apoc_land:onsen_inn",
+      "weight": 1
     }
   ],
   "placement": {

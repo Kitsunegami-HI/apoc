@@ -171,7 +171,12 @@ def _bumps(name: str, props: tuple) -> tuple:
     facing = p.get("facing", "north")
     turn = {"north": tuple, "east": lambda b: (16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]), "south": lambda b: (16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]),
             "west": lambda b: (b[2], b[1], 16 - b[3], b[5], b[4], 16 - b[0])}[facing if facing in HORIZONTAL else "north"]
-    if name in AIR_LIKE or name == WATER or name in NON_COLLIDING_PASSABLE or name.endswith("_door"):
+    if name in AIR_LIKE or name == WATER or name in NON_COLLIDING_PASSABLE or name.endswith("_door") or name == F + "sliding_door_wood":
+        return ()
+    if name == F + "snow_drift":                                        # as the game's own snow: one stands a layer lower than one sees
+        high = 2 * (int(p.get("layers", 1)) - 1)
+        return ((0, 0, 0, 16, high, 16),) if high else ()
+    if name.startswith(F + "window_") and p.get("condition") == "broken":
         return ()
     if name == "apoc_raid:loot_container":
         return (turn(LOOKS.get(p.get("look"), WHOLE[0])),)
@@ -205,7 +210,7 @@ def bumps(name: str, props: dict[str, str]) -> tuple:
     return _bumps(name, tuple(sorted(props.items())))
 
 
-EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "cracked_mud")} | {TOP, UNDER, DEEP, M + "andesite", M + "gravel", M + "tuff"}
+EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "cracked_mud", "snow_ground", "snow_rock", "shore_ice")} | {TOP, UNDER, DEEP, M + "andesite", M + "gravel", M + "tuff"}
 
 
 def is_ground(name: str, props: dict[str, str]) -> bool:

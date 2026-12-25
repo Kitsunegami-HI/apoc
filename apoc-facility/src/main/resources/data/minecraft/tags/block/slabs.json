@@ -9,6 +9,7 @@
     "apoc_facility:town_wood_slab",
     "apoc_facility:sidewalk_paver_slab",
     "apoc_facility:asphalt_slab",
+    "apoc_facility:valley_stone_slab",
     "apoc_facility:dry_stone_wall_slab",
     "apoc_facility:shrine_stone_slab",
     "apoc_facility:bark_roof_slab"

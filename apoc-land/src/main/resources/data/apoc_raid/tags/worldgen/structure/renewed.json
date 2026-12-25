@@ -29,6 +29,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:onsen_inn",
+      "required": false
+    },
+    {
       "id": "apoc_land:railway",
       "required": false
     }

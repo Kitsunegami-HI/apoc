@@ -81,6 +81,8 @@
     "apoc_facility:torii",
     "apoc_facility:stone_lantern",
     "apoc_facility:stone_lantern_fallen",
+    "apoc_facility:karahafu_porch",
+    "apoc_facility:inn_sign",
     "apoc_facility:ema_rack",
     "apoc_facility:jizo",
     "apoc_facility:gravestone",

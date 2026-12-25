@@ -1,5 +1,6 @@
 {
   "values": [
+    "apoc_facility:shoji_door",
     "apoc_facility:sliding_door_wood"
   ]
 }

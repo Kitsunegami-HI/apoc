@@ -269,6 +269,9 @@ WAYS = {
     "trodden": {"across": [{"block": state("town_soil"), "half": 1}], "worn": .5},
     # The stones that count how far it is, the nearest saying one.
     "choishi": {"beside": [{"things": [grow("choishi")], "off": 2.5, "side": "high", "first": 8, "every": 16, "count": {"says": ["one", "two", "three"]}}]},
+    # In the snow a way is what was shovelled: the land's own ground, bare of the loose snow beside it. Its poles tell the plough and whoever walks where it runs.
+    "snow_way": {"across": [{"half": 1.5}]},
+    "snow_poles": {"beside": [{"things": [grow("snow_pole", cells=[{"part": str(k)} for k in range(4)])], "off": 2.5, "side": "low", "first": 7, "every": 13}]},
 }
 
 
