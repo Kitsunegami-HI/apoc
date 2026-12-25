@@ -46,6 +46,13 @@ class CommissionReadTest {
         }
     }
 
+    /** Which goal it is, and what is wrong in the only thing of a list. */
+    @Test
+    void theMistakeItselfIsTold() {
+        wrong("\"item\":\"minecraft:wheat\"", "\"goals\": [" + KILL + ", {\"type\": \"deliver\", \"item\": \"minecraft:wheat\"}]");
+        wrong("minecraft:diamnod_helmet", "\"goals\": [{\"type\": \"kill\", \"entity\": \"minecraft:zombie\", \"when\": [{\"type\": \"apoc_trade:wearing\", \"items\": [{\"item\": \"minecraft:diamnod_helmet\"}]}]}]");
+    }
+
     /** It would pay again with each draw. */
     @Test
     void anAdvancementComesOnceOutOfAPool() {
@@ -76,7 +83,10 @@ class CommissionReadTest {
             assertEquals(List.of(), CommissionCheck.wordless(commission(goal.formatted(said, ""))), said);
         }
         for (String unsaid : List.of(trust, "{\"type\": \"apoc:any_of\", \"conditions\": [" + night + ", " + trust + "]}", "{\"type\": \"apoc:region\", \"types\": [\"apoc_raid:city\"], \"min_tier\": 3}",
-                "{\"type\": \"apoc_trade:wearing\", \"items\": [{\"tag\": \"minecraft:chest_armor\"}]}")) {
+                "{\"type\": \"apoc_trade:wearing\", \"items\": [{\"tag\": \"minecraft:chest_armor\"}]}",
+                // "Not at night, holding a stick" is something else.
+                "{\"type\": \"apoc:not\", \"condition\": {\"type\": \"apoc:all_of\", \"conditions\": [" + night + ", " + stick + "]}}",
+                "{\"type\": \"apoc:any_of\", \"conditions\": [{\"type\": \"apoc:all_of\", \"conditions\": [" + night + ", " + stick + "]}, " + night + "]}")) {
             assertEquals(1, CommissionCheck.wordless(commission(goal.formatted(unsaid, ""))).size(), unsaid);
             assertEquals(List.of(), CommissionCheck.wordless(commission(goal.formatted(unsaid, ", \"text\": \"Said\""))), unsaid);
         }

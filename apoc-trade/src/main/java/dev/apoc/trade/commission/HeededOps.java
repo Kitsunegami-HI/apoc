@@ -50,6 +50,12 @@ final class HeededOps extends JsonOps {
                 heeded.addAll(object.keySet());
                 return map.entries();
             }
+
+            /** As it stands in the messages about it. */
+            @Override
+            public String toString() {
+                return map.toString();
+            }
         });
     }
 

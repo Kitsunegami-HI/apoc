@@ -84,14 +84,19 @@ public interface When extends Condition {
     static boolean spoken(Condition condition) {
         return switch (condition) {
             case Conditions.AllOf all -> all.conditions().stream().allMatch(When::spoken);
-            case Conditions.AnyOf any -> any.conditions().stream().allMatch(When::spoken);
-            case Conditions.Not not -> spoken(not.condition());
+            case Conditions.AnyOf any -> any.conditions().stream().allMatch(c -> spoken(c) && !several(c));
+            case Conditions.Not not -> spoken(not.condition()) && !several(not.condition());
             case Conditions.Region r -> !r.types().isEmpty() && r.minTier().isEmpty() && r.maxTier().isEmpty() && r.surge().isEmpty() && r.safeZone().isEmpty();
             case Wearing wearing -> wearing.items().stream().allMatch(When::named);
             case Holding holding -> holding.item().stream().allMatch(When::named);
             case When when -> true;
             default -> false;
         };
+    }
+
+    /** Whether its words are a list of things that must all hold: after a "not" or beside an "or" that reads as something else. */
+    private static boolean several(Condition condition) {
+        return condition instanceof Conditions.AllOf all && all.conditions().size() > 1 || condition instanceof Wearing wearing && wearing.items().size() > 1;
     }
 
     /** Whether {@link #name} says what {@code ingredient} takes: one item, not a tag or several, of which it says the first. */
@@ -111,7 +116,7 @@ public interface When extends Condition {
      */
     record Wearing(List<Ingredient> items) implements When {
         public static final MapCodec<Wearing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Ingredient.CODEC_NONEMPTY.listOf(1, Integer.MAX_VALUE).fieldOf("items").forGetter(Wearing::items)
+                GunSpec.someOf(Ingredient.CODEC_NONEMPTY).fieldOf("items").forGetter(Wearing::items)
         ).apply(i, Wearing::new));
 
         @Override

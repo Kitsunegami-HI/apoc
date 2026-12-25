@@ -216,7 +216,7 @@ public sealed interface Goal {
 
         @Override
         public Component task(ServerPlayer player, Component spot) {
-            Component name = entity.tag() ? Component.translatableWithFallback("tag.entity_type." + entity.id().toLanguageKey(), entity.toString())
+            Component name = entity.tag() ? Component.translatableWithFallback("tag.entity_type." + entity.id().toLanguageKey().replace('/', '.'), entity.toString())
                     : BuiltInRegistries.ENTITY_TYPE.get(entity.id()).getDescription();
             return Component.translatable("apoc_trade.commission.task.kill", count, name);
         }

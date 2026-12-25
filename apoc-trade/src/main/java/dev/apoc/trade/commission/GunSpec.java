@@ -70,7 +70,12 @@ public record GunSpec(List<ResourceLocation> ids, Optional<String> kind, Map<Str
             ? DataResult.error(() -> "a gun of no kind at all: say its id, kind, attachments or magazine") : DataResult.success(s));
 
     static <T> Codec<List<T>> oneOrMore(Codec<T> one) {
-        return Codec.withAlternative(one.listOf(1, Integer.MAX_VALUE), one, List::of);
+        return Codec.withAlternative(someOf(one), one, List::of);
+    }
+
+    /** A list that is not empty. Not {@code listOf(1, …)}: of a mistake in the only thing in it that says the list is too short. */
+    static <T> Codec<List<T>> someOf(Codec<T> one) {
+        return one.listOf().validate(l -> l.isEmpty() ? DataResult.error(() -> "a list of nothing") : DataResult.success(l));
     }
 
     /**

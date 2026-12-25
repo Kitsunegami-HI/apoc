@@ -1,8 +1,8 @@
 package dev.apoc.trade.commission;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -37,6 +37,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -209,13 +211,23 @@ public final class CommissionCheck {
                 if (!there) out.add("no entity " + kill.entity());
             }
             if (g instanceof Goal.Advance a && server.getAdvancements().get(a.advancement()) == null) out.add("no advancement " + a.advancement());
+            if (g instanceof Goal.Fetch fetch && !BuiltInRegistries.ITEM.containsKey(fetch.look())) out.add("no item " + fetch.look());
+            if (g instanceof Goal.Deliver deliver) nothing(deliver.ingredient(), out);
+            if (g instanceof Goal.Work work) work.uses().ifPresent(uses -> nothing(uses, out));
         }
-        c.reward().ifPresent(r -> unknown(r, out));
+        c.reward().ifPresent(r -> unknown(server, r, out));
         return out;
+    }
+
+    /** An item tag nobody has is empty, and nothing is ever of it. */
+    private static void nothing(Ingredient ingredient, List<String> out) {
+        if (ingredient.hasNoItems()) out.add("no item is of the tag it takes");
     }
 
     private static void unknown(MinecraftServer server, Condition condition, List<String> out) {
         switch (condition) {
+            case When.Wearing wearing -> wearing.items().forEach(i -> nothing(i, out));
+            case When.Holding holding -> holding.item().ifPresent(i -> nothing(i, out));
             case Conditions.AllOf all -> all.conditions().forEach(c -> unknown(server, c, out));
             case Conditions.AnyOf any -> any.conditions().forEach(c -> unknown(server, c, out));
             case Conditions.Not not -> unknown(server, not.condition(), out);
@@ -228,10 +240,11 @@ public final class CommissionCheck {
         }
     }
 
-    private static void unknown(Reward reward, List<String> out) {
+    private static void unknown(MinecraftServer server, Reward reward, List<String> out) {
         switch (reward) {
-            case Rewards.All all -> all.rewards().forEach(r -> unknown(r, out));
-            case TradeRewards.Chance chance -> unknown(chance.reward(), out);
+            case Rewards.All all -> all.rewards().forEach(r -> unknown(server, r, out));
+            case TradeRewards.Chance chance -> unknown(server, chance.reward(), out);
+            case Rewards.RunFunction run when server.getFunctions().get(run.function()).isEmpty() -> out.add("no function " + run.function());
             case UnlockTypes.Give give -> give.unlock().stream().filter(u -> Unlock.LOADER.get(u).isEmpty()).forEach(u -> out.add("no unlock " + u));
             default -> {}
         }
@@ -244,7 +257,7 @@ public final class CommissionCheck {
             HeededOps heeded = new HeededOps();
             ConditionalOps<JsonElement> ops = new ConditionalOps<>(server.registryAccess().createSerializationContext(heeded), server.getServerResources().managers().getConditionContext());
             try (Reader reader = resource.openAsReader()) {
-                DataResult<Optional<T>> read = conditional.parse(ops, JsonParser.parseReader(reader));
+                DataResult<Optional<T>> read = conditional.parse(ops, GsonHelper.fromJson(new Gson(), reader, JsonElement.class));
                 read.error().ifPresent(e -> out.add(file + ": " + e.message()));
                 // Of one its conditions leave out nobody read the rest.
                 if (read.result().flatMap(r -> r).isPresent()) heeded.unheeded().forEach(field -> out.add(file + ": no such field " + field));

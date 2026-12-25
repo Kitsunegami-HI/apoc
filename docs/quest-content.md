@@ -26,7 +26,7 @@
 
 规矩：
 
-- **一个文件一条委托**，文件名就是它的 ID，如 `apoc_trade:military_powder`。发布以后不改名：玩家做没做过是按 ID 记的。
+- **一个文件一条委托**，文件名就是它的 ID（只用小写英文、数字和下划线，别的字游戏不认），如 `apoc_trade:military_powder`。发布以后不改名：玩家做没做过是按 ID 记的。
 - **用到别的模块的东西，要写加载条件**（枪、`apoc_mobs` 的怪、`apoc_facility` 的建筑）：文件最前面加 `"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]`，几个模块就写几条。不写，单独装 apoc-trade 时会报错。
 - **枪包（`eft`、`ww2` 等）不是模块**：用它们的枪和配件，加载条件只写 `tacz`。写成 `eft` 永远不成立，这条委托就悄悄没了。
 - **不护着玩家**：不写“失败了补发”“别忘了带某某”。东西丢了就再去拿，枪交了就没了。
@@ -140,7 +140,7 @@
 | `{"type": "apoc_trade:time", "is": "night"}` | 夜里（或 `"day"` 白天） |
 | `{"type": "apoc:region", "types": ["apoc_raid:city"]}` | 在这种地区：`apoc_raid:city` 城区、`apoc_raid:frozen` 严寒区、`apoc_raid:wilds` 荒野等；还能写 `min_tier`、`max_tier`、`surge` |
 
-**能自动写成字的只有**：穿戴、手里拿着、白天黑夜、地区的 `types`，和用 `any_of`、`all_of`、`not` 套起来的这几种。用了 `min_tier`、`max_tier`、`surge`、`safe_zone`、信任、进度、做完过、解锁，就要自己写 `text`，不然玩家看不到这个要求。
+**能自动写成字的只有**：穿戴、手里拿着、白天黑夜、地区的 `types`，和用 `any_of`、`all_of`、`not` 套起来的这几种。用了 `min_tier`、`max_tier`、`surge`、`safe_zone`、信任、进度、做完过、解锁，就要自己写 `text`，不然玩家看不到这个要求。 `not` 或 `any_of` 里面套了 `all_of`，或者套了写好几样的 `wearing`，拼出来的话会有歧义，也要自己写 `text`。
 
 `requires` 里的那些也能用，`any_of`、`all_of`、`not` 一样能套。小队里别人打死的，**穿什么、拿什么、白天黑夜看打死它的那个人**，别的条件看接委托的人。
 
@@ -211,7 +211,7 @@
 "mirrored": {"apoc_land:onsen_inn/1": 47}
 ```
 
-山神社（`mountain_shrine`）只有几样东西翻过来，没有 `ABOUT`，两边的轴还差半格：点挑在离墙远的空地上，照下面查房间的命令看三种摆法都对不对。铁路这种没有模板的只能用 `inside`。
+另外两处没有 `ABOUT`，也要写。瞭望塔（`fire_tower`）的 `/1` 棚子在另一边：`"apoc_land:fire_tower/1": 16`，塔上的东西不翻。山神社（`mountain_shrine`）的 `/1`：仓库写 27；殿不动，只有里面的东西翻过来，写 26。一处只能写一个数，点挑在离墙远的空地上。铁路这种没有模板的只能用 `inside`。
 
 ## 奖励
 
@@ -231,7 +231,7 @@
 | `type` | 给什么 | 样例 |
 | --- | --- | --- |
 | `apoc_trade:money` | 钱 | `{"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"}` |
-| `apoc:item` | 物品 | `{"type": "apoc:item", "item": {"id": "minecraft:golden_apple", "count": 2}}` |
+| `apoc:item` | 物品。一份最多 99 个，写多了不报错、只给 1 个；要更多就在 `apoc:all` 里写几份 | `{"type": "apoc:item", "item": {"id": "minecraft:golden_apple", "count": 2}}` |
 | `apoc:experience` | 经验点 | `{"type": "apoc:experience", "points": 100}` |
 | `apoc_trade:notes` | 研究笔记 | `{"type": "apoc_trade:notes", "count": 2}` |
 | `apoc_trade:unlock` | 蓝图。`unlock` 写哪一张，写列表就从还没有的里面随机一张，不写就是任意一张；`pieces` 是只给几片，不写就给整张 | `{"type": "apoc_trade:unlock", "unlock": "apoc_trade:chainmail", "pieces": 1}` |
@@ -272,9 +272,9 @@
 - 用到别的模块的东西却没写加载条件，两种语言缺字，该写 `text` 的没写；
 - `docs/quest-places.md` 没更新。
 
-**怪、进度、解锁、地区的 ID 拼错**，单元测试查不出，要在游戏里跑 `/apoc_trade commission check`。**别的模块的物品、枪和配件的 ID 拼错**，两边都查不出，只能进游戏看。
+**怪、进度、解锁、地区、物品标签、函数和别的模块的物品的 ID 拼错**，单元测试查不出，要装着那个模块在游戏里跑 `/apoc_trade commission check`。**枪和配件的 ID 拼错**，两边都查不出，只能进游戏看。
 
-**新加了房间**，再跑一次 `./gradlew :apoc-trade:runGameTestServer -PcompatTests -PtradeWith=apoc-facility,apoc-land`（约一分钟，要 8 GB 空闲内存）：把每个房间的 `point` 放进真的建筑里看站不站得下，林地、沙漠、废墟、野外地点的每种摆法、四个朝向都看，说得出是被什么挡住了。别的模块的建筑，把那个模块也写进 `-PtradeWith`。
+**新加了房间**，再跑一次 `./gradlew :apoc-trade:runGameTestServer -PcompatTests -PtradeWith=apoc-facility,apoc-land`（约一分钟，要 8 GB 空闲内存）：把每个房间的 `point` 放进真的建筑里看站不站得下，林地、沙漠、废墟、野外地点的每种摆法、四个朝向都看，说得出是被什么挡住了。别的模块的建筑，把那个模块也写进 `-PtradeWith`。它只看站不站得下，看不出是不是同一间：漏写 `mirrored` 多半也能过，`/1` 要自己放出来看一眼（`/place template apoc_land:<名字>/1`）。
 
 **在游戏里**（权限 2），改了数据 `/reload` 就生效：
 

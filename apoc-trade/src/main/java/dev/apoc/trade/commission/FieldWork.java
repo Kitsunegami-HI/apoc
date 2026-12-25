@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -185,7 +186,9 @@ public final class FieldWork {
     /** The same; and they are told. */
     private static boolean lacks(ServerPlayer player, Goal.Work work) {
         if (!tooFew(player, work)) return false;
-        player.displayClientMessage(Component.translatable("apoc_trade.commission.lacks", work.items(), When.name(work.uses().get())), true);
+        Ingredient uses = work.uses().get();
+        // Of a tag or several things only the first has a name; the goal's own words say it then.
+        player.displayClientMessage(work.common().text().filter(text -> !When.named(uses)).orElseGet(() -> Component.translatable("apoc_trade.commission.lacks", work.items(), When.name(uses))), true);
         return true;
     }
 

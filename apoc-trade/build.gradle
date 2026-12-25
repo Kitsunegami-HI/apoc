@@ -70,6 +70,7 @@ tasks.named('test', Test) {
         include 'apoc-*/src/main/resources/data/*/apoc_trade/**', 'apoc-*/src/main/resources/data/*/apoc_ark/moving_structure/**',
                 'apoc-*/src/main/resources/data/*/worldgen/structure/**', 'apoc-*/src/main/resources/data/*/tags/worldgen/structure/**', 'docs/quest-places.md',
                 'apoc-*/src/main/resources/data/*/lostcities/buildings/**', 'apoc-*/src/main/resources/data/*/lostcities/multibuildings/**',
+                'apoc-land/src/main/resources/data/apoc_land/structure/**',
                 'apoc-*/src/main/resources/assets/*/lang/*.json'
     }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('commissions')
     systemProperty 'apoc.trade.quest_table', project.hasProperty('questTable').toString()

@@ -2,9 +2,11 @@ package dev.apoc.trade.commission;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
@@ -26,8 +28,10 @@ import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.GsonHelper;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,9 +49,12 @@ class CommissionDataTest {
         Map<String, JsonObject> out = new TreeMap<>();
         each(folder, (id, file) -> {
             try {
-                out.put(id, JsonParser.parseString(Files.readString(file)).getAsJsonObject());
+                // As strictly as the game does.
+                out.put(id, GsonHelper.fromJson(new Gson(), Files.readString(file), JsonObject.class));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
+            } catch (JsonParseException e) {
+                throw new AssertionError(ROOT.relativize(file) + ": " + e.getMessage(), e);
             }
         });
         return out;
@@ -151,6 +158,8 @@ class CommissionDataTest {
             strings(p, "moving").stream().filter(m -> !moving.contains(m)).forEach(m -> problems.add("place " + id + ": nothing that changes place is " + m));
             strings(p, "buildings").stream().filter(b -> buildings.stream().noneMatch(is -> Place.alike(b, is))).forEach(b -> problems.add("place " + id + ": no building " + b));
         });
+        Stream.concat(commissions.keySet().stream(), places.keySet().stream()).filter(id -> ResourceLocation.tryParse(id) == null)
+                .forEach(id -> problems.add(id + ": the game takes no file of that name; small letters, digits and _ only"));
         commissions.forEach((id, c) -> {
             Set<String> needed = speaksOf(c);
             string(c, "place").map(places::get).ifPresent(p -> needed.addAll(mods(p)));
@@ -176,6 +185,10 @@ class CommissionDataTest {
         Set<String> missing = new TreeSet<>(needed);
         missing.removeAll(mods(file));
         if (!missing.isEmpty()) problems.add(id + ": it takes " + missing + " to be there; say so in its neoforge:conditions");
+        // One that waits for what is no mod never comes, and nobody says so.
+        Set<String> strange = new TreeSet<>(mods(file));
+        strange.removeIf(m -> m.equals("tacz") || Files.isDirectory(ROOT.resolve(m.replace('_', '-'))));
+        if (!strange.isEmpty()) problems.add(id + ": it waits for " + strange + ", no mod of ours; for the guns of a gun pack it is tacz");
     }
 
     /** The mods whose things {@code file} names, but for those that are always there. */
@@ -234,14 +247,15 @@ class CommissionDataTest {
     @Test
     void theGameCanReadThem() throws IOException {
         List<String> problems = new ArrayList<>();
-        read("apoc_trade/commission", Commission.CODEC, problems);
-        read("apoc_trade/commission_pool", Pool.CODEC, problems);
-        read("apoc_trade/place", Place.CODEC, problems);
+        // With the enchantments and whatever else the game itself keeps as data.
+        HolderLookup.Provider registries = VanillaRegistries.createLookup();
+        read(registries, "apoc_trade/commission", Commission.CODEC, problems);
+        read(registries, "apoc_trade/commission_pool", Pool.CODEC, problems);
+        read(registries, "apoc_trade/place", Place.CODEC, problems);
         assertTrue(problems.isEmpty(), () -> problems.size() + " wrong:\n  " + String.join("\n  ", problems));
     }
 
-    private static void read(String folder, Codec<?> codec, List<String> problems) throws IOException {
-        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    private static void read(HolderLookup.Provider registries, String folder, Codec<?> codec, List<String> problems) throws IOException {
         all(folder).forEach((id, file) -> {
             HeededOps heeded = new HeededOps();
             DataResult<?> read = codec.parse(registries.createSerializationContext(heeded), ours(file, false));
