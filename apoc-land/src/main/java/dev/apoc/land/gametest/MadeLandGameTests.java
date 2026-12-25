@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -144,7 +145,8 @@ public final class MadeLandGameTests {
                 BlockState under = level.getBlockState(at.below());
                 if (!under.isFaceSturdy(level, at.below(), Direction.UP) && !(TALL.contains(state.getBlock()) && under.is(state.getBlock()))) all.floating.add(at.immutable());
             }
-            if (!state.getFluidState().isEmpty()) continue;
+            BlockState its = state;
+            if (!state.getFluidState().isEmpty() || look.shelf().filter(s -> its.is(s.block().getBlock())).isPresent()) continue;
             all.columns++;
             all.tops.merge(state.getBlock(), 1, Integer::sum);
             if (planted) all.planted++;
@@ -322,7 +324,15 @@ public final class MadeLandGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theRiversOfTheSnowCountryStayOpen(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
-        ChunkPos middle = TestLand.nearest(level, b -> b.is(Biomes.FROZEN_RIVER), 0).orElseThrow();
+        // One that runs through the snow, no mouth by the sea.
+        Look field = TestLand.look(level, "snow_field"), wood = TestLand.look(level, "snow_wood");
+        BiPredicate<Integer, Integer> snowy = (x, z) -> field.biomes().contains(TestLand.biome(level, x, z)) || wood.biomes().contains(TestLand.biome(level, x, z));
+        ChunkPos middle = null;
+        for (int ring = 0; ring < 250 && middle == null; ring++) for (int i = -ring; i <= ring && middle == null; i++) for (int k = -ring; k <= ring && middle == null; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+            int x = 48 * i + 8, z = 48 * k + 8;
+            if (TestLand.biome(level, x, z).is(Biomes.FROZEN_RIVER) && (snowy.test(x - 32, z) && snowy.test(x + 32, z) || snowy.test(x, z - 32) && snowy.test(x, z + 32))) middle = new ChunkPos(new BlockPos(x, 0, z));
+        }
+        h.assertTrue(middle != null, "no river runs through the snow");
         make(level, middle, 5);
         Block shelf = ours("shore_ice"), snow = ours("snow_ground");
         int ice = 0, open = 0;
@@ -331,7 +341,8 @@ public final class MadeLandGameTests {
             BlockPos at = new BlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
             BlockState top = level.getBlockState(at);
             if (top.is(Blocks.SNOW) && (level.getBlockState(at.below()).is(snow) || level.getBlockState(at.below()).is(ours("town_soil")))) covered.add(at);
-            if (!level.getBiome(at).is(Biomes.FROZEN_RIVER)) continue;
+            // By the sea ice of its drifts in, which the game puts there with the land.
+            if (!level.getBiome(at).is(Biomes.FROZEN_RIVER) || Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBiome(at.relative(d, 8)).is(BiomeTags.IS_OCEAN))) continue;
             if (top.is(Blocks.ICE)) frozen.add(at);
             else if (top.is(shelf)) {
                 ice++;
