@@ -237,7 +237,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<JsonObject> files = searchables(level);
-        h.assertTrue(bigContainers().size() == 9, bigContainers().size() + " big containers");
+        h.assertTrue(bigContainers().size() == 10, bigContainers().size() + " big containers");
         for (BigContainerBlock block : bigContainers()) {
             String name = "apoc_facility:" + id(block), main = name + "[part=" + block.main() + "]";
             List<JsonObject> of = files.stream().filter(file -> file.getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().split("\\[")[0].equals(name))).toList();

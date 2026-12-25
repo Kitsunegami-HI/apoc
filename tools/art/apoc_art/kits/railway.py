@@ -295,7 +295,7 @@ def halt_house(k):
     s.box((21.6, TOP - 2.4, 30), (26.4, TOP - 1.4, 50), 'enamel:white')
     heap(s, 40, 61, 6.2, F, 3.6); heap(s, 33, 58, 5.4, F, 1.5)
     walls = [(1, 0, 0, 4, 38, L), (44, 0, 0, 47, 38, D0), (44, 32, D0, 47, 38, D1), (44, 0, D1, 47, 38, L), (4, 0, 0, 44, 38, 2), (4, 0, L - 2, 44, 38, L), (4, 0, 2, 44, 2, L - 2), (1, 38, 0, 47, 46, L), (4, 2, 4, 12, 11, 74), (36, 2, 4, 44, 11, 47), (20, 2, 4, 28, 14, 12)]
-    k.big('halt_house', (3, 3, 5), s, shape=walls, hollow=True)
+    k.big('halt_house', (3, 3, 5), s, shape=walls)
     k.show('halt_house', *[(f'halt_house[facing=north,part={n}]', n % 3, n // 3 % 3, n // 9) for n in range(45)])
 
 

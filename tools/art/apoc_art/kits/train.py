@@ -194,7 +194,7 @@ def saloon(variant: int):
 def railcar_saloon(k):
     """Four boxes of seats, their windows blind with frost. 0 as it was left, bags still on the racks; 1 two windows out and the snow in on the seats."""
     one, other = saloon(0), saloon(1)
-    k.big('railcar_saloon', (3, 3, 4), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]}, hollow=True)
+    k.big('railcar_saloon', (3, 3, 4), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]})
     k.show('railcar_saloon', *[(f'railcar_saloon[facing=north,variant=1,part={n}]', n % 3, n // 3 % 3, n // 9) for n in range(36)])
 
 
@@ -270,7 +270,7 @@ def leaf_(face: str, z0: float, z1: float, key: str, outside: bool):
 def railcar_door(k):
     """Where one gets on: a step, a sliding door on each side, straps, the machine with the numbered slips. 0 one door stands open and the snow has come in; 1 both are shut."""
     one, other = vestibule(0), vestibule(1)
-    k.big('railcar_door', (3, 3, 2), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]}, hollow=True)
+    k.big('railcar_door', (3, 3, 2), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]})
     k.show('railcar_door', *[(f'railcar_door[facing=north,variant=0,part={n}]', n % 3, n // 3 % 3, n // 9) for n in range(18)])
 
 
@@ -354,7 +354,7 @@ def desk(p: Paint) -> None:
 def railcar_end(k):
     """One of its two ends, both alike: the driver's cab behind two windows and a door, long seats, the bogie. 0 whole; 1 a window out."""
     one, other = cab_end(0), cab_end(1)
-    k.big('railcar_end', (3, 3, 4), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]}, hollow=True)
+    k.big('railcar_end', (3, 3, 4), None, states={'variant=0': one[0], 'variant=1': other[0]}, shape={'': one[1], 'variant=1': other[1]})
     k.show('railcar_end', *[(f'railcar_end[facing=north,variant=0,part={n}]', n % 3, n // 3 % 3, n // 9) for n in range(36)])
     show_all(k)
 
