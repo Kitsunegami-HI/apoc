@@ -1,6 +1,10 @@
 {
   "values": [
     "minecraft:forest",
-    "minecraft:cherry_grove"
+    "minecraft:cherry_grove",
+    "minecraft:flower_forest",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle"
   ]
 }

@@ -133,7 +133,7 @@ LOOKS = {
         pieces=[strewn("phone_in_the_field", 224, .35, 2)]),
     "mist_wood": dict(
         name=("Misty wood", "雾林"),
-        biomes="forest cherry_grove",
+        biomes="forest cherry_grove flower_forest jungle sparse_jungle bamboo_jungle",
         climate=(True, .7, .8), colours=GREY | {"sky": "#bcc6c5", "fog": "#aeb8b4"},
         ground=dict(top="town_turf", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 8, .7, "steep"), patch("town_soil", 9, .5)], under="town_soil", depth=2),
         cover=[cover([FERN, WEEDS], 8, .7, .6, .08, at="foot"), cover(LITTER, 6, .5, .6, .12, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .5, .55, .08, at="edge"),
@@ -143,7 +143,7 @@ LOOKS = {
         pieces=[strewn("stones_mossy_0 stones_mossy_1 stones_mossy_2", 104, .75), strewn("lying_mossy_0 lying_mossy_1 lying_mossy_2", 126, .75), strewn("wayside_jizo", 176, .6, 1)]),
     "cedar_hills": dict(
         name=("Cedar hills", "雾杉岭"),
-        biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest",
+        biomes="birch_forest taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_forest windswept_hills windswept_gravelly_hills",
         climate=(True, .7, .8), colours=GREY | {"sky": "#b8c3c4", "fog": "#a9b4b1"},
         ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .32, "steep"), patch("moss_ground", 9, .95, "steep"), patch("moss_ground", 4, .3, "steep"), patch("town_turf", 12, .4)], under="town_soil", depth=2),
         cover=[cover(FERN, 9, .8, .6, .13, at="foot"), cover([LITTER, LITTER, TWIGS], 6, .5, .5, .1, at="foot"), cover([MOSS, MOSS, WEEDS], 7, .7, .65, .18, at="edge"),
@@ -163,7 +163,7 @@ LOOKS = {
         pieces=[strewn("lying_mossy_0 lying_mossy_2", 104, .5)]),
     "dead_wood": dict(
         name=("Dead wood", "枯林"),
-        biomes="dark_forest old_growth_birch_forest flower_forest jungle sparse_jungle bamboo_jungle",
+        biomes="dark_forest old_growth_birch_forest",
         climate=(True, .65, .4), colours=GREY | {"sky": "#a19fa8", "fog": "#a9a6ae", "grass": "#827f6c", "foliage": "#7d7462"},
         ground=dict(top="town_soil", patches=[patch("rough_rock", 5, .3, "steep"), patch("moss_ground", 9, .45, "steep"), patch("town_turf", 14, .3)], under="town_soil", depth=2),
         cover=[cover([LITTER, LITTER, TWIGS], 6, .6, .6, .15, at="foot"), cover(DRY, 8, .6, .6, .14, at="foot"), cover([DRY, MOSS], 7, .6, .6, .12, at="edge"),
@@ -201,7 +201,7 @@ patch_grass_forest trees_birch flower_cherry trees_cherry patch_large_fern trees
 patch_dead_bush trees_old_growth_pine_taiga trees_old_growth_spruce_taiga trees_windswept_forest patch_grass_badlands dark_forest_vegetation birch_tall
 flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light trees_jungle patch_grass_jungle vines patch_melon trees_sparse_jungle
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
-patch_cactus_decorated trees_badlands patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
+patch_cactus_decorated trees_badlands trees_windswept_hills patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
 
 EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
 GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "flagstone_path", "moss_ground", "slip_earth", "rough_rock"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
@@ -273,6 +273,8 @@ def main():
     # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
     n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id, l in LOOKS.items() if "biomes" in l]})
     n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
+    # No pool of lava lies open in fog and high grass; nor in the land that is the game's own. Those deep in the rock stay.
+    n += write(f"{D}neoforge/biome_modifier/lava.json", {"type": "apoc_land:land", "biomes": "#minecraft:is_overworld", "strip": "minecraft:lake_lava_surface"})
     loud = lambda name, volume, **more: {"name": f"apoc_land:{name}", "volume": volume, **more}
     n += write("assets/apoc_land/sounds.json", {
         **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id, l in LOOKS.items() if "biomes" in l},
