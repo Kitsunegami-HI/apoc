@@ -38,6 +38,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -110,7 +111,7 @@ import org.slf4j.Logger;
 public final class TradeScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.trade.scenes") != null
-            && !SenryouScenes.MODE.equals(System.getProperty("apoc.trade.scenes")) && !CommissionScenes.MODE.equals(System.getProperty("apoc.trade.scenes"));
+            && !Set.of(SenryouScenes.MODE, CommissionScenes.MODE, PlaceSurvey.MODE).contains(System.getProperty("apoc.trade.scenes"));
     private static final int WARM_UP_TICKS = 60;
     /** Ticks for a window resize to land. */
     private static final int RESIZE_TICKS = 40;

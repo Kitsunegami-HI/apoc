@@ -84,7 +84,7 @@ public final class FieldWork {
     private static void show(ServerPlayer player, Commissions.Open o, BlockPos at) {
         Spot spot = new Spot(player.level().dimension(), at, o.id(), o.index());
         CommissionPoint point = POINTS.get(spot);
-        if (o.goal() instanceof Goal.Fetch && Carried.count(player, s -> CommissionItem.is(s, o.id(), o.index())) > 0) {
+        if (o.goal() instanceof Goal.Fetch && Carried.count(player, s -> CommissionItem.is(s, o.errand(), o.index())) > 0) {
             if (point != null) point.notFor(player);
             return;
         }
@@ -100,7 +100,7 @@ public final class FieldWork {
     }
 
     private static ItemStack look(Commissions.Open o) {
-        if (o.goal() instanceof Goal.Fetch) return CommissionItem.of(o.id(), o.commission(), o.index());
+        if (o.goal() instanceof Goal.Fetch) return CommissionItem.of(o.errand(), o.commission(), o.index());
         return new ItemStack(o.goal().type().equals("mark") ? TradeIcon.MARK : TradeIcon.INSPECT);
     }
 
@@ -137,7 +137,7 @@ public final class FieldWork {
     }
 
     private static void fetch(ServerPlayer player, Commissions.Open o, CommissionPoint point) {
-        ItemStack thing = CommissionItem.of(o.id(), o.commission(), o.index());
+        ItemStack thing = CommissionItem.of(o.errand(), o.commission(), o.index());
         Component name = thing.getHoverName();
         if (!player.getInventory().add(thing)) {
             player.displayClientMessage(Component.translatable("apoc_trade.commission.full"), true);

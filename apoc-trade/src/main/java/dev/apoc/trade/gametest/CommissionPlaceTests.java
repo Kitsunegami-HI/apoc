@@ -325,6 +325,91 @@ public final class CommissionPlaceTests {
         h.succeed();
     }
 
+    /** What was fetched is good for the errand it was fetched on: not for the next, and not for somebody else's. */
+    @GameTest(template = EMPTY, batch = "commission_spare")
+    public static void aSpareIsOfNoUse(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ServerPlayer player = TestPlayers.join(h), mate = TestPlayers.join(h);
+        try {
+            moor(h, at, 64);
+            note(level, at, truck(level, at, 1));
+            act(player, "truck_fetch");
+            act(mate, "truck_fetch");
+            moveTo(player, Commissions.site(player, id("truck_fetch")).orElseThrow().at(place(), place().spots().get("floor").middle()));
+            FieldWork.look(player);
+            FieldWork.points(player).getFirst().interact(player, InteractionHand.MAIN_HAND);
+            ItemStack spare = player.getInventory().getItem(0).copy();
+            mate.getInventory().add(spare.copy());
+            h.assertFalse(act(mate, "truck_fetch"), "a mate handed in what another had fetched");
+            Commissions.giveUp(player, id("truck_fetch"));
+            act(player, "truck_fetch");
+            h.assertFalse(act(player, "truck_fetch"), "handed in what was fetched the time before");
+            FieldWork.look(player);
+            h.assertTrue(FieldWork.points(player).size() == 1, "nothing lies there for one with an old one in the pocket");
+        } finally {
+            note(level, at, null);
+            moor(h, null, 0);
+            TestPlayers.leave(player);
+            TestPlayers.leave(mate);
+        }
+        h.succeed();
+    }
+
+    /** What a thing is to be fetched under is asked as it is taken, not again at the merchant's. The time is put back within the tick. */
+    @GameTest(template = EMPTY, batch = "commission_fetch_night")
+    public static void fetchedByNightHandedInByDay(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ServerPlayer player = TestPlayers.join(h);
+        long before = level.getDayTime();
+        try {
+            moor(h, at, 64);
+            note(level, at, truck(level, at, 1));
+            act(player, "truck_fetch_at_night");
+            moveTo(player, Commissions.site(player, id("truck_fetch_at_night")).orElseThrow().at(place(), place().spots().get("floor").middle()));
+            level.setDayTime(6000);
+            FieldWork.look(player);
+            FieldWork.points(player).getFirst().interact(player, InteractionHand.MAIN_HAND);
+            h.assertTrue(player.getInventory().isEmpty(), "taken at noon");
+            level.setDayTime(18000);
+            FieldWork.points(player).getFirst().interact(player, InteractionHand.MAIN_HAND);
+            level.setDayTime(6000);
+            h.assertTrue(act(player, "truck_fetch_at_night"), "taken at midnight, not to be handed in at noon");
+        } finally {
+            level.setDayTime(before);
+            note(level, at, null);
+            moor(h, null, 0);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A building that begins in a chunk that has not loaded is found by a chunk it reaches into. */
+    @GameTest(template = EMPTY, batch = "commission_edge", timeoutTicks = 100)
+    public static void whatReachesInIsNotedToo(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO), beside = at.offset(16, 0, 0);
+        StructureStart start = truck(level, at, 1);
+        LevelChunk its = level.getChunkAt(at), other = level.getChunkAt(beside);
+        moor(h, at, 64);
+        // Its own chunk is not looked at as if it had loaded: only the one beside it.
+        its.setAllStarts(Map.of(start.getStructure(), start));
+        other.addReferenceForStructure(start.getStructure(), its.getPos().toLong());
+        Places.loaded(level, other);
+        h.runAfterDelay(20, () -> {
+            try {
+                Places.forget();
+                h.assertTrue(Places.all(level.getServer(), place()).equals(List.of(Places.site(level.dimension(), TRUCK, start))), "found " + Places.all(level.getServer(), place()));
+            } finally {
+                other.setAllReferences(Map.of());
+                note(level, at, null);
+                moor(h, null, 0);
+            }
+            h.succeed();
+        });
+    }
+
     /** A town's buildings, whichever way they face, and those that change place, which may be gone by the time one gets there. */
     @GameTest(template = EMPTY, batch = "commission_towns", timeoutTicks = 100)
     public static void townsAndWhatMovesToo(GameTestHelper h) {
@@ -332,14 +417,14 @@ public final class CommissionPlaceTests {
         BlockPos at = h.absolutePos(BlockPos.ZERO);
         ChunkPos chunk = new ChunkPos(at);
         ServerPlayer player = TestPlayers.join(h);
-        if (TownQuery.get() instanceof TestGround) TestGround.LOTS.put(chunk, new TownQuery.Building(ResourceLocation.parse("gametest:house_east"), chunk, 1, 1));
+        if (TownQuery.get() instanceof TestGround) TestGround.LOTS.put(chunk, new TownQuery.Building(ResourceLocation.parse("gametest:house_east"), chunk, 2, 1));
         BoundingBox box = BoundingBox.fromCorners(at.above(5), at.offset(3, 8, 3));
         ResourceLocation shop = ResourceLocation.parse("gametest:shop");
         TestGround.MOVING = List.of(new MovingStructures.Standing(shop, box, "one"));
         moor(h, at, 64);
         h.assertFalse(offers(player, "house_visit"), "a house nobody has noted");
-        // As if the chunk loaded now: it may have, before the house was there.
-        Places.of(level).lookAgain(chunk);
+        // As if a chunk loaded now, the eastern one of the two the house is on: its north-western one may be out of what is made.
+        Places.of(level).lookAgain(new ChunkPos(chunk.x + 1, chunk.z));
         h.assertTrue(offers(player, "shop_visit") && act(player, "shop_visit"), "the shop is not offered");
         h.runAfterDelay(20, () -> {
             try {

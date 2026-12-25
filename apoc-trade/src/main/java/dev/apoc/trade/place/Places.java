@@ -31,7 +31,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -49,9 +51,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Which buildings there are, noted as the chunks they start in load (so when the ground is made, or loads again), kept
  * with each dimension ({@code data/apoc_trade_places.dat}). Never looked for: asking where the nearest one is loads no
  * chunk and makes none, and what nobody has generated is not there. The ark's landing area is generated whole before the
- * ark moors, so of that the notes are complete.
+ * ark moors, so of that the notes are complete: a building that begins in a chunk outside it and reaches in is noted by the
+ * chunks it reaches.
  *
- * <p>The structures are noted at once. A town's buildings ({@link TownQuery}) take a while to work out, so the chunks wait
+ * <p>The structures that start in a chunk are noted at once, those that only reach it in the ticks after. A town's buildings ({@link TownQuery}) take a while to work out, so the chunks wait
  * in a queue, a few a tick, each once while the server runs. Those that change place ({@link MovingStructures}) are not
  * noted but asked for: they come and go.
  */
@@ -69,6 +72,9 @@ public final class Places extends SavedData {
     /** The chunks to look at for a town's building, and those looked at since the server started. */
     private final LongArrayFIFOQueue waiting = new LongArrayFIFOQueue();
     private final LongOpenHashSet looked = new LongOpenHashSet();
+    /** The chunks where something starts that reaches into one that has loaded, to look at; and those looked at so. */
+    private final LongArrayFIFOQueue reaching = new LongArrayFIFOQueue();
+    private final LongOpenHashSet reached = new LongOpenHashSet();
 
     private record Answer(int tick, Optional<Site> site) {}
 
@@ -95,6 +101,10 @@ public final class Places extends SavedData {
         Places places = of(level);
         long pos = chunk.getPos().toLong();
         if (!chunk.getAllStarts().isEmpty() || places.starts.containsKey(pos)) places.put(places.starts, pos, starting(level, chunk));
+        // Not looked at from here: another chunk asked for while this one loads may never come.
+        chunk.getAllReferences().values().forEach(from -> from.forEach((long start) -> {
+            if (start != pos && !places.starts.containsKey(start) && places.reached.add(start)) places.reaching.enqueue(start);
+        }));
         if (TownQuery.get() != TownQuery.ABSENT && places.looked.add(pos)) places.waiting.enqueue(pos);
     }
 
@@ -108,15 +118,24 @@ public final class Places extends SavedData {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Places places = of(level);
         for (int i = 0; i < LOTS_PER_TICK && !places.waiting.isEmpty(); i++) places.look(level, new ChunkPos(places.waiting.dequeueLong()));
+        // One a tick: its start may have to be read from the disk. It is there, for what reaches out of it is.
+        if (!places.reaching.isEmpty()) {
+            long pos = places.reaching.dequeueLong();
+            if (!places.starts.containsKey(pos)) places.put(places.starts, pos, starting(level, level.getChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos), ChunkStatus.STRUCTURE_STARTS)));
+        }
     }
 
+    /** Notes the town's building {@code chunk} is a part of by its north-western chunk, which may be outside what is made. */
     private void look(ServerLevel level, ChunkPos chunk) {
-        List<Site> found = TownQuery.get().building(level, chunk).filter(b -> b.corner().equals(chunk)).map(b -> {
-            BoundingBox box = new BoundingBox(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
-                    chunk.getMinBlockX() + 16 * b.width() - 1, level.getMaxBuildHeight() - 1, chunk.getMinBlockZ() + 16 * b.depth() - 1);
-            return List.of(new Site(level.dimension(), Site.Kind.BUILDING, b.id(), box, new BlockPos(box.minX(), box.minY(), box.minZ()), Rotation.NONE));
-        }).orElse(List.of());
-        put(lots, chunk.toLong(), found);
+        TownQuery.Building b = TownQuery.get().building(level, chunk).orElse(null);
+        if (b == null) {
+            put(lots, chunk.toLong(), List.of());
+            return;
+        }
+        ChunkPos corner = b.corner();
+        BoundingBox box = new BoundingBox(corner.getMinBlockX(), level.getMinBuildHeight(), corner.getMinBlockZ(),
+                corner.getMinBlockX() + 16 * b.width() - 1, level.getMaxBuildHeight() - 1, corner.getMinBlockZ() + 16 * b.depth() - 1);
+        put(lots, corner.toLong(), List.of(new Site(level.dimension(), Site.Kind.BUILDING, b.id(), box, new BlockPos(box.minX(), box.minY(), box.minZ()), Rotation.NONE)));
     }
 
     private void put(Map<Long, List<Site>> where, long chunk, List<Site> sites) {
@@ -125,7 +144,7 @@ public final class Places extends SavedData {
     }
 
     /** The structures starting in {@code chunk}, as they stand. */
-    private static List<Site> starting(ServerLevel level, LevelChunk chunk) {
+    private static List<Site> starting(ServerLevel level, ChunkAccess chunk) {
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         List<Site> out = new ArrayList<>();
         for (Map.Entry<Structure, StructureStart> e : chunk.getAllStarts().entrySet()) {

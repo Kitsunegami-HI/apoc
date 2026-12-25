@@ -6,6 +6,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.trade.place.Place;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -23,6 +26,9 @@ import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.RegistryOps;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -141,12 +147,95 @@ class CommissionDataTest {
             strings(p, "moving").stream().filter(m -> !moving.contains(m)).forEach(m -> problems.add("place " + id + ": nothing that changes place is " + m));
             strings(p, "buildings").stream().filter(b -> buildings.stream().noneMatch(is -> Place.alike(b, is))).forEach(b -> problems.add("place " + id + ": no building " + b));
         });
-        commissions.forEach((id, c) -> string(c, "place").map(places::get).ifPresent(p -> {
-            Set<String> missing = new TreeSet<>(mods(p));
-            missing.removeAll(mods(c));
-            if (!missing.isEmpty()) problems.add(id + ": its place is there only with " + missing + "; say so in its neoforge:conditions too");
-        }));
+        commissions.forEach((id, c) -> {
+            Set<String> needed = speaksOf(c);
+            string(c, "place").map(places::get).ifPresent(p -> needed.addAll(mods(p)));
+            missing(id, needed, c, problems);
+        });
+        places.forEach((id, p) -> missing("place " + id, speaksOf(p), p, problems));
         assertTrue(problems.isEmpty(), () -> problems.size() + " wrong:\n  " + String.join("\n  ", problems));
+    }
+
+    /** Says what of the mods {@code needed} the file {@code id} does not wait for. */
+    private static void missing(String id, Set<String> needed, JsonObject file, List<String> problems) {
+        Set<String> missing = new TreeSet<>(needed);
+        missing.removeAll(mods(file));
+        if (!missing.isEmpty()) problems.add(id + ": it takes " + missing + " to be there; say so in its neoforge:conditions");
+    }
+
+    /** The mods whose things {@code file} names, but for those that are always there. */
+    private static Set<String> speaksOf(JsonElement file) {
+        Set<String> out = new TreeSet<>();
+        if (file.isJsonObject()) {
+            file.getAsJsonObject().entrySet().stream().filter(e -> !e.getKey().equals("neoforge:conditions")).forEach(e -> {
+                out.addAll(speaksOf(e.getValue()));
+                // The components of an item.
+                if (e.getKey().contains(":")) out.addAll(speaksOf(new JsonPrimitive(e.getKey())));
+            });
+        } else if (file.isJsonArray()) {
+            file.getAsJsonArray().forEach(e -> out.addAll(speaksOf(e)));
+        } else if (file.isJsonPrimitive() && file.getAsJsonPrimitive().isString() && file.getAsString().matches("#?[a-z0-9_.-]+:[a-z0-9_./*-]+")) {
+            out.add(file.getAsString().replace("#", "").split(":")[0]);
+        }
+        out.removeAll(Set.of("minecraft", "neoforge", "c", "apoc", "apoc_trade"));
+        return out;
+    }
+
+    /** Every name and text the files translate is in both languages, in whichever mod's. */
+    @Test
+    void whatTheySayIsInBothLanguages() throws IOException {
+        List<String> problems = new ArrayList<>();
+        for (String language : List.of("zh_cn", "en_us")) {
+            Set<String> words = words(language).keySet();
+            for (String folder : List.of("apoc_trade/commission", "apoc_trade/commission_pool", "apoc_trade/place")) {
+                all(folder).forEach((id, file) -> keys(file).stream().filter(key -> !words.contains(key)).forEach(key -> problems.add(folder + " " + id + ": " + language + " has no " + key)));
+            }
+        }
+        assertTrue(problems.isEmpty(), () -> String.join("\n  ", problems));
+    }
+
+    private static Set<String> keys(JsonElement in) {
+        Set<String> out = new TreeSet<>();
+        if (in.isJsonObject()) {
+            string(in.getAsJsonObject(), "translate").ifPresent(out::add);
+            in.getAsJsonObject().entrySet().forEach(e -> out.addAll(keys(e.getValue())));
+        }
+        if (in.isJsonArray()) in.getAsJsonArray().forEach(e -> out.addAll(keys(e)));
+        return out;
+    }
+
+    /** Every file is read as the game reads it; what other mods add to the game's registries is taken on trust. */
+    @Test
+    void theGameCanReadThem() throws IOException {
+        List<String> problems = new ArrayList<>();
+        read("apoc_trade/commission", Commission.CODEC, problems);
+        read("apoc_trade/commission_pool", Pool.CODEC, problems);
+        read("apoc_trade/place", Place.CODEC, problems);
+        assertTrue(problems.isEmpty(), () -> problems.size() + " wrong:\n  " + String.join("\n  ", problems));
+    }
+
+    private static void read(String folder, Codec<?> codec, List<String> problems) throws IOException {
+        RegistryOps<JsonElement> ops = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY).createSerializationContext(JsonOps.INSTANCE);
+        all(folder).forEach((id, file) -> codec.parse(ops, ours(file, false)).error().ifPresent(e -> problems.add(folder + " " + id + ": " + e.message())));
+    }
+
+    /** {@code file} with a stick for every item of another mod, and without the components other mods know. */
+    private static JsonElement ours(JsonElement file, boolean stack) {
+        if (file.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            file.getAsJsonArray().forEach(e -> out.add(ours(e, false)));
+            return out;
+        }
+        if (!file.isJsonObject()) return file;
+        JsonObject out = new JsonObject();
+        file.getAsJsonObject().entrySet().forEach(e -> {
+            String key = e.getKey();
+            JsonElement value = e.getValue();
+            boolean foreign = !speaksOf(value).isEmpty() && value.isJsonPrimitive();
+            if (key.equals("neoforge:conditions") || !speaksOf(new JsonPrimitive(key)).isEmpty()) return;
+            out.add(key, foreign && (key.equals("item") || stack && key.equals("id")) ? new JsonPrimitive("minecraft:stick") : ours(value, key.equals("item")));
+        });
+        return out;
     }
 
     // --- the table
@@ -158,11 +247,11 @@ class CommissionDataTest {
         return words.getOrDefault(key, key);
     }
 
-    private static Map<String, String> words() throws IOException {
+    private static Map<String, String> words(String language) throws IOException {
         Map<String, String> words = new HashMap<>();
         for (Path mod : list(ROOT)) {
             for (Path namespace : list(mod.resolve("src/main/resources/assets"))) {
-                Path file = namespace.resolve("lang/zh_cn.json");
+                Path file = namespace.resolve("lang/" + language + ".json");
                 if (!Files.isRegularFile(file)) continue;
                 JsonParser.parseString(Files.readString(file)).getAsJsonObject().entrySet().forEach(e -> {
                     if (e.getValue().isJsonPrimitive()) words.put(e.getKey(), e.getValue().getAsString());
@@ -173,7 +262,7 @@ class CommissionDataTest {
     }
 
     private static String table() throws IOException {
-        Map<String, String> words = words();
+        Map<String, String> words = words("zh_cn");
         Map<String, JsonObject> commissions = all("apoc_trade/commission");
         StringBuilder out = new StringBuilder("""
                 # 哪座建筑绑了哪些委托

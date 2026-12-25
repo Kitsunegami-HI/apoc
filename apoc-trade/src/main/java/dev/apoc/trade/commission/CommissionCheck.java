@@ -1,11 +1,18 @@
 package dev.apoc.trade.commission;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Conditions;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.place.Place;
 import dev.apoc.trade.trust.Faction;
+import java.io.IOException;
+import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,6 +32,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
@@ -132,7 +140,11 @@ public final class CommissionCheck {
         Map<String, Node> commissions = new HashMap<>();
         Commission.LOADER.entries().forEach((id, c) -> commissions.put(id.toString(), node(c)));
         Map<String, Ground> places = new HashMap<>();
+        // The files that did not load for a mistake in them, which nothing else here would miss.
         List<String> out = new ArrayList<>();
+        unread(server, "apoc_trade/commission", Commission.CODEC, out);
+        unread(server, "apoc_trade/commission_pool", Pool.CODEC, out);
+        unread(server, "apoc_trade/place", Place.CODEC, out);
         HolderLookup.RegistryLookup<Structure> structures = server.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         new TreeMap<>(Place.LOADER.entries()).forEach((id, p) -> {
             places.put(id.toString(), new Ground(p.spots().keySet(), p.moving().isEmpty() && p.buildings().isEmpty()));
@@ -145,6 +157,18 @@ public final class CommissionCheck {
         out.addAll(problems(commissions, places, Pool.LOADER.entries().keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet()),
                 Faction.LOADER.entries().keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet())));
         return out;
+    }
+
+    private static <T> void unread(MinecraftServer server, String folder, Codec<T> codec, List<String> out) {
+        ConditionalOps<JsonElement> ops = new ConditionalOps<>(server.registryAccess().createSerializationContext(JsonOps.INSTANCE), server.getServerResources().managers().getConditionContext());
+        Codec<Optional<T>> conditional = ConditionalOps.createConditionalCodec(codec);
+        new TreeMap<>(server.getResourceManager().listResources(folder, file -> file.getPath().endsWith(".json"))).forEach((file, resource) -> {
+            try (Reader reader = resource.openAsReader()) {
+                conditional.parse(ops, JsonParser.parseReader(reader)).error().ifPresent(e -> out.add(file + ": " + e.message()));
+            } catch (IOException | JsonParseException e) {
+                out.add(file + ": " + e.getMessage());
+            }
+        });
     }
 
     @SubscribeEvent

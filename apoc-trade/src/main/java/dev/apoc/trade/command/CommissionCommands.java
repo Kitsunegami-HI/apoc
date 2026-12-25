@@ -152,15 +152,15 @@ final class CommissionCommands {
 
     private static Component at(Site site, BlockPos pos) {
         String where = pos.getX() + " " + pos.getY() + " " + pos.getZ();
-        return click(Component.literal("[" + where + "]"), "/execute in " + site.dimension().location() + " run tp @s " + where);
+        return click(ClickEvent.Action.RUN_COMMAND, Component.literal("[" + where + "]"), "/execute in " + site.dimension().location() + " run tp @s " + where);
     }
 
     private static Component link(ResourceLocation id, String command) {
-        return click(Component.literal(id.toString()), command);
+        return click(ClickEvent.Action.SUGGEST_COMMAND, Component.literal(id.toString()), command);
     }
 
-    private static Component click(MutableComponent text, String command) {
-        return text.withStyle(s -> s.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))
+    private static Component click(ClickEvent.Action does, MutableComponent text, String command) {
+        return text.withStyle(s -> s.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(does, command))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(command))));
     }
 

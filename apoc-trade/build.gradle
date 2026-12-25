@@ -10,10 +10,13 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PtradeScenes=senryou: 千両屋, the shopkeeper's truck, by day and by night (SenryouScenes).
 // -PtradeScenes=commissions -PtradeWith=apoc-facility,apoc-gear,apoc-guns,apoc-mobs: commissions at the desk and in their
 // buildings (CommissionScenes).
+// -PtradeScenes=survey -PtradeSeed=<seed> -PtradeWith=apoc-ark,apoc-facility,apoc-raid,apoc-city: no pictures, but what of
+// the commissions' places there is under the ark in an ordinary world of that seed (PlaceSurvey).
 neoForge {
     runs {
         client {
             if (project.hasProperty('tradeScenes')) systemProperty 'apoc.trade.scenes', (project.property('tradeScenes') ?: 'all').toString()
+            if (project.hasProperty('tradeSeed')) systemProperty 'apoc.trade.seed', project.property('tradeSeed').toString()
         }
     }
 }
@@ -32,7 +35,7 @@ dependencies {
 }
 
 // -PtradeWith=apoc-facility,apoc-guns: those mods in the client and the GameTest server too (apoc-guns brings Timeless and
-// Classics Zero), to see the commissions bound to their buildings and guns. Their jars, as players have them, for what the
+// Classics Zero, apoc-city The Lost Cities), to see the commissions bound to their buildings and guns. Their jars, as players have them, for what the
 // mods' own GameTests stand in for each other with would clash; so in a run directory of its own, run/with.
 // -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_trade_compat;
 // dev.apoc.trade.gametest.CompatTests). With -PtradeWith=apoc-facility: whether every spot of the places can be stood at;
@@ -42,6 +45,7 @@ if (with) {
     with.each { evaluationDependsOn(":${it}") }
     configurations { theirs { transitive = false } }
     if (with.contains('apoc-guns')) dependencies { theirs 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
+    if (with.contains('apoc-city')) dependencies { theirs 'maven.modrinth:the-lost-cities:rUEZYuNv' }
     def seedWith = tasks.register('seedWith', Sync) {
         from(with.collect { project(":${it}").tasks.named('jar') })
         from(configurations.theirs)

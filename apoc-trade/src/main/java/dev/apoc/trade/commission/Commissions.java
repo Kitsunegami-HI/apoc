@@ -69,10 +69,13 @@ public final class Commissions extends SavedData {
         /** The building it is for, if it is for one. */
         @Nullable
         final Site site;
+        /** This one time of taking it on, which what is fetched for it bears. */
+        final UUID errand;
 
-        Taken(int[] done, @Nullable Site site) {
+        Taken(int[] done, @Nullable Site site, UUID errand) {
             this.done = done;
             this.site = site;
+            this.errand = errand;
         }
     }
 
@@ -250,17 +253,26 @@ public final class Commissions extends SavedData {
         Goal g = c.goals().get(goal);
         int done = taken == null ? 0 : counted(taken, goal);
         if (taken == null && !(g instanceof Goal.Deliver) && !(g instanceof Goal.Gun)) return 0;
-        if (g instanceof Goal.Advance a) return done > 0 || a.done(player) ? 1 : 0;
-        if (done < g.count() && g.common().holds(player, player)) done += handed(id, g, goal).map(which -> Carried.count(player, which)).orElse(0);
+        if (g instanceof Goal.Advance a) return done > 0 || has(player, a) ? 1 : 0;
+        if (done < g.count()) done += handed(player, taken, g, goal).map(which -> Carried.count(player, which)).orElse(0);
         return Math.min(done, g.count());
     }
 
-    /** What is handed in for goal {@code goal}, if it is one of handing in to a merchant. */
-    private static Optional<Predicate<ItemStack>> handed(ResourceLocation id, Goal g, int goal) {
+    /** Whether {@code player} has the advancement, and all else that is asked with it. */
+    private static boolean has(ServerPlayer player, Goal.Advance goal) {
+        return goal.done(player) && goal.common().holds(player, player);
+    }
+
+    /**
+     * What {@code player} can hand in to a merchant now for goal {@code goal}, if it is one of handing in. The conditions of
+     * a thing fetched were asked as it was taken.
+     */
+    private static Optional<Predicate<ItemStack>> handed(ServerPlayer player, @Nullable Taken taken, Goal g, int goal) {
+        if (!(g instanceof Goal.Fetch) && !g.common().holds(player, player)) return Optional.empty();
         return switch (g) {
             case Goal.Deliver d when d.byHand() -> Optional.of(d.ingredient());
             case Goal.Gun gun -> Optional.of(gun.gun()::test);
-            case Goal.Fetch fetch -> Optional.of(stack -> CommissionItem.is(stack, id, goal));
+            case Goal.Fetch fetch when taken != null -> Optional.of(stack -> CommissionItem.is(stack, taken.errand, goal));
             default -> Optional.empty();
         };
     }
@@ -271,7 +283,7 @@ public final class Commissions extends SavedData {
         Taken taken = log(player).taken.get(id);
         // Things on them are not handed in yet.
         return IntStream.range(0, goal).allMatch(i -> taken != null && counted(taken, i) >= c.goals().get(i).count()
-                || c.goals().get(i) instanceof Goal.Advance a && a.done(player));
+                || c.goals().get(i) instanceof Goal.Advance a && has(player, a));
     }
 
     /** Why it cannot be finished yet, if it cannot. */
@@ -295,7 +307,7 @@ public final class Commissions extends SavedData {
         Taken taken = log(player).taken.get(id);
         if (taken == null) return false;
         return IntStream.range(0, c.goals().size()).anyMatch(i -> reached(player, id, c, i) && progress(player, id, c, i) > counted(taken, i)
-                && handed(id, c.goals().get(i), i).isPresent());
+                && handed(player, taken, c.goals().get(i), i).isPresent());
     }
 
     /** Whether {@code player} may rise to trust level {@code level}: no commission promotes to it, or they did one that does. */
@@ -336,8 +348,8 @@ public final class Commissions extends SavedData {
         for (int i = 0; i < c.goals().size(); i++) {
             Goal g = c.goals().get(i);
             int left = g.count() - counted(taken, i);
-            Predicate<ItemStack> which = handed(id, g, i).orElse(null);
-            if (which == null || left <= 0 || !reached(player, id, c, i) || !g.common().holds(player, player)) continue;
+            Predicate<ItemStack> which = handed(player, taken, g, i).orElse(null);
+            if (which == null || left <= 0 || !reached(player, id, c, i)) continue;
             int some = Carried.take(player, which, left);
             add(taken, c, i, some);
             handed += some;
@@ -354,7 +366,7 @@ public final class Commissions extends SavedData {
     public static Result take(ServerPlayer player, ResourceLocation id, Commission c) {
         Optional<Site> site = site(player.server, c);
         if (c.place().isPresent() && site.isEmpty()) return new Result(false, Component.translatable("apoc_trade.commission.nowhere"));
-        log(player).taken.put(id, new Taken(new int[c.goals().size()], site.orElse(null)));
+        log(player).taken.put(id, new Taken(new int[c.goals().size()], site.orElse(null), UUID.randomUUID()));
         get(player.server).setDirty();
         return new Result(true, Component.translatable("apoc_trade.commission.accepted", c.title()));
     }
@@ -416,7 +428,7 @@ public final class Commissions extends SavedData {
     }
 
     /** A goal {@code player} is to do now. */
-    record Open(ResourceLocation id, Commission commission, int index, Goal goal, @Nullable Site site) {
+    record Open(ResourceLocation id, Commission commission, int index, Goal goal, @Nullable Site site, UUID errand) {
         /** Whether {@code pos} is where its {@code at} says; anywhere, if it says nothing. */
         boolean at(Level level, BlockPos pos) {
             String at = goal.common().at().orElse(null);
@@ -438,7 +450,7 @@ public final class Commissions extends SavedData {
         log(player).taken.forEach((id, taken) -> Commission.LOADER.get(id).ifPresent(c -> {
             for (int i = 0; i < c.goals().size(); i++) {
                 Goal g = c.goals().get(i);
-                if (counted(taken, i) < g.count() && reached(player, id, c, i)) out.add(new Open(id, c, i, g, taken.site));
+                if (counted(taken, i) < g.count() && reached(player, id, c, i)) out.add(new Open(id, c, i, g, taken.site, taken.errand));
             }
         }));
         return out;
@@ -481,6 +493,7 @@ public final class Commissions extends SavedData {
             log.taken.forEach((id, one) -> {
                 CompoundTag o = new CompoundTag();
                 o.putIntArray("done", one.done);
+                o.putUUID("errand", one.errand);
                 if (one.site != null) Site.CODEC.encodeStart(NbtOps.INSTANCE, one.site).result().ifPresent(site -> o.put("site", site));
                 taken.put(id.toString(), o);
             });
@@ -522,7 +535,7 @@ public final class Commissions extends SavedData {
                 for (String id : taken.getAllKeys()) {
                     CompoundTag one = taken.getCompound(id);
                     Site site = one.contains("site") ? Site.CODEC.parse(NbtOps.INSTANCE, one.get("site")).result().orElse(null) : null;
-                    log.taken.put(ResourceLocation.parse(id), new Taken(one.getIntArray("done"), site));
+                    log.taken.put(ResourceLocation.parse(id), new Taken(one.getIntArray("done"), site, one.getUUID("errand")));
                 }
                 log.done.addAll(ids(t, "done"));
                 CompoundTag draws = t.getCompound("draws");

@@ -285,6 +285,25 @@ public final class CommissionRuleTests {
         }
     }
 
+    /** Conditions go with an advancement too: they are asked at the merchant's. The time is put back within the tick. */
+    @GameTest(template = EMPTY)
+    public static void anAdvancementMayWaitForNight(GameTestHelper h) {
+        long before = h.getLevel().getDayTime();
+        ResourceLocation diggers = id("diggers"), one = id("advance_at_night");
+        try {
+            with(h, player -> {
+                Commissions.act(player, diggers, one);
+                TestPlayers.run(h, "advancement grant " + TestPlayers.select(player) + " only minecraft:story/mine_diamond");
+                h.getLevel().setDayTime(6000);
+                h.assertFalse(Commissions.act(player, diggers, one).success(), "counted at noon");
+                h.getLevel().setDayTime(18000);
+                h.assertTrue(Commissions.act(player, diggers, one).success(), "did not count at midnight");
+            });
+        } finally {
+            h.getLevel().setDayTime(before);
+        }
+    }
+
     /** A gun of the test's: what it is is in the stack's own data. */
     private static ItemStack gun(String scope, String muzzle, String grip, int magazine) {
         ItemStack stack = new ItemStack(Items.STRUCTURE_VOID);
