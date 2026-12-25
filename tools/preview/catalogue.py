@@ -540,6 +540,10 @@ def draw(name, page, known, names, tmp):
         rest = []
         for id, words, seen in g:
             for k in seen: k["cell"] = max(k["size"][0], *(round(d.textlength(s, font=small)) + 6 for s in k["says"] or [""]))
+            while sum(k["cell"] + 6 for k in seen) - 6 > WIDE - 2 * GAP:         # too many for one row: some above, the rest with the name
+                n = next(n for n in range(len(seen), 0, -1) if sum(k["cell"] + 6 for k in seen[:n]) - 6 <= WIDE - 2 * GAP)
+                rest.append((WIDE - 2 * GAP, [], [], seen[:n]))
+                seen = seen[n:]
             wide = sum(k["cell"] + 6 for k in seen) - 6
             room = max(wide, 176)
             lines, under = broken(id, room), [names.get(id, '')]
@@ -567,7 +571,7 @@ def draw(name, page, known, names, tmp):
                 under = tall + 6 + 22 * max((len(k["says"]) for k in seen), default=0)
                 for i, s in enumerate(lines): d.text((left, y + under + 25 * i), s, font=big, fill=INK)
                 for i, s in enumerate(words): d.text((left, y + under + 25 * len(lines) + 4 + 23 * i), s, font=name_, fill=NAME)
-                foot = max(foot, under + 25 * len(lines) + 4 + 23 * len(words))
+                foot = max(foot, under + 25 * len(lines) + 4 + 23 * len(words) if lines else under - 12)
             y += foot + 22
     OUT.mkdir(parents=True, exist_ok=True)
     im.crop((0, 0, WIDE, y)).save(OUT / f"{name}.jpg", quality=72, optimize=True)
