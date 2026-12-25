@@ -172,14 +172,14 @@ public final class LandScenes {
         }
     }
 
-    /** The place of that name nearest to the spawn; with an @ behind it and a number, of those that have that template. */
+    /** The place of that name nearest to the spawn; with an @ behind it and a number, of those round it that have that template. */
     private static Optional<Plan.Placed> nearest(ServerLevel level, String name) {
         String[] id = name.split("@");
         Plan plan = Plan.of(level);
         BlockPos spawn = level.getSharedSpawnPos();
-        Optional<Plan.Placed> any = plan.nearest(ApocLand.id(id[0]), spawn, COUNTED);
+        Optional<Plan.Placed> any = plan.nearest(ApocLand.id(id[0]), spawn, 3 * COUNTED);
         if (id.length == 1 || any.isEmpty()) return any;
-        int cell = any.get().place().size().cell, far = COUNTED / cell, cx = Math.floorDiv(spawn.getX(), cell), cz = Math.floorDiv(spawn.getZ(), cell);
+        int cell = any.get().place().size().cell, far = COUNTED / cell, cx = Math.floorDiv(any.get().box().getCenter().getX(), cell), cz = Math.floorDiv(any.get().box().getCenter().getZ(), cell);
         Plan.Placed best = null;
         for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
             Plan.Placed its = plan.in(any.get().place().size(), cx + x, cz + z).filter(p -> p.id().equals(any.get().id()) && p.drawn()[0] == Integer.parseInt(id[1])).orElse(null);
@@ -388,11 +388,11 @@ public final class LandScenes {
     private static void wild(ServerLevel level, Plan.Placed placed, List<Shot> list) {
         for (int i = 0; i < placed.views().size(); i++) {
             Vec3 eye = placed.views().get(i).from();
-            list.add(new Shot("view" + (i + 1), new Vec3(eye.x, Math.max(eye.y, ground(level, (int) Math.floor(eye.x), (int) Math.floor(eye.z)) + 1.62), eye.z), placed.views().get(i).to()));
+            list.add(new Shot("view" + (i + 1), out(level, eye), placed.views().get(i).to()));
         }
         if (SHOTS != null) for (Shot one : asked(Path.of(SHOTS), placed.id().getPath())) {
             Vec3 eye = placed.site().frame().at(one.eye(), placed.site().y());
-            list.add(new Shot(one.name(), new Vec3(eye.x, Math.max(eye.y, ground(level, Mth.floor(eye.x), Mth.floor(eye.z)) + 1.62), eye.z), placed.site().frame().at(one.look(), placed.site().y())));
+            list.add(new Shot(one.name(), out(level, eye), placed.site().frame().at(one.look(), placed.site().y())));
         }
         for (int i = 0; i < placed.ways().size(); i++) {
             List<Vec3> line = placed.ways().get(i).points();
@@ -410,6 +410,11 @@ public final class LandScenes {
         }
         Vec3 middle = Vec3.atCenterOf(placed.box().getCenter().atY(placed.site().y()));
         list.add(new Shot("air", placed.site().frame().at(new Vec3(placed.site().frame().wide() / 2.0 + 24, 26, placed.site().frame().deep() + 24), placed.site().y()), middle));
+    }
+
+    /** That eye, or if the ground is higher there than the place has it, so high over it; within a house it stays where it is. */
+    private static Vec3 out(ServerLevel level, Vec3 eye) {
+        return level.getBlockState(BlockPos.containing(eye)).blocksMotion() ? new Vec3(eye.x, Math.max(eye.y, ground(level, Mth.floor(eye.x), Mth.floor(eye.z)) + 1.62), eye.z) : eye;
     }
 
     /** A mast from its foot, along its row, and from far off beside it. */

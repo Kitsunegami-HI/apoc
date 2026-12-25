@@ -141,9 +141,10 @@ class Roof:
 
     def gable(self) -> list[Face]:
         """What a piece on a gable's wall has instead of its boards and rafters: it is closed all round, from the wall up to the roof's own, with boards on both sides. On a wall
-        its floor is not drawn, nor what the next step of that hides."""
+        its floor is not drawn, nor what the next step of that hides. The boards at its sides have no cullface: the game would take them for hidden by the piece that stands out
+        beside it, which has the same outline and is thin."""
         a, b = self.line(0, self.hair), self.line(16, self.hair)
-        faces = [Face([(x, 0, 0), (x, 0, 16), (x, b, 16), (x, a, 0)], 'gable', (s, 0, 0), side) for x, s, side in ((OFF, -1, 'west'), (16 - OFF, 1, 'east'))]
+        faces = [Face([(x, 0, 0), (x, 0, 16), (x, b, 16), (x, a, 0)], 'gable', (s, 0, 0)) for x, s in ((OFF, -1), (16 - OFF, 1))]
         ends = [Face([(0, 0, z), (16, 0, z), (16, y, z), (0, y, z)], 'gable', (0, 0, s), side) for z, y, s, side in ((0, a, -1, 'north'), (16, b, 1, 'south')) if y > 1]
         return faces + ends + [Face([(0, 0, 16), (0, 0, 0), (16, 0, 0), (16, 0, 16)], '%', (0, -1, 0), 'down')]
 

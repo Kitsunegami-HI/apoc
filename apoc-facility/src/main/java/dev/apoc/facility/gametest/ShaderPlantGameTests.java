@@ -5,6 +5,7 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.town.TownBlocks;
+import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.shader.ShaderBlocks;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -28,8 +29,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class ShaderPlantGameTests {
-    /** What lies flat on the ground no wind moves. */
-    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get());
+    /** What lies flat on the ground no wind moves, nor ice. */
+    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get());
 
     @GameTest(template = "gametest/empty")
     public static void everyPlantSwaysAsOneOfVanillas(GameTestHelper h) throws IOException {

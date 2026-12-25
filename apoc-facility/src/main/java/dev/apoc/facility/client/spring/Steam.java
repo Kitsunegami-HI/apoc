@@ -1,5 +1,6 @@
 package dev.apoc.facility.client.spring;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.client.SoftSheet;
 import dev.apoc.facility.spring.Springs;
@@ -12,11 +13,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** A puff of steam off hot water: it comes up out of nothing, swells as it rises, leans with the air and is gone. */
 final class Steam extends TextureSheetParticle {
-    /** How thick it is at most, and over which part of its life it gets there. Not less: what is thinner than a tenth the game's shader leaves out, and there it would have an edge. */
+    /** How thick it is at most, and over which part of its life it gets there. */
     private static final float THICK = 0.36f, COMES = 0.25f;
+    /** So much of its size it lies over where it came from: only the thin rim of it dips into the water, which would cut off more of it in a straight line. */
+    private static final float OVER = 0.7f;
     private final float small, large, turns;
 
     private Steam(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
@@ -30,9 +35,11 @@ final class Steam extends TextureSheetParticle {
         hasPhysics = false;
         xd = (random.nextDouble() - 0.5) * 0.008;
         zd = (random.nextDouble() - 0.5) * 0.008;
-        yd = 0.006 + 0.016 * random.nextDouble();
+        yd = 0.004 + 0.012 * random.nextDouble();
         alpha = 0;
         quadSize = small;
+        this.y += OVER * small;
+        yo = this.y;
     }
 
     @Override
@@ -45,8 +52,22 @@ final class Steam extends TextureSheetParticle {
         zd += Math.sin(air) * 0.00012;
         oRoll = roll;
         roll += turns;
+        float was = quadSize;
         quadSize = Mth.lerp(Mth.sqrt(t), small, large);
+        y += OVER * (quadSize - was);
         alpha = THICK * (t < COMES ? t / COMES : 1 - (t - COMES) / (1 - COMES));
+    }
+
+    @Override
+    protected void renderRotatedQuad(VertexConsumer buffer, Quaternionf turned, float x, float y, float z, float partial) {
+        Vector3f corner = new Vector3f();
+        float size = getQuadSize(partial);
+        int light = getLightColor(partial);
+        for (int i = 0; i < 4; i++) {
+            float right = i < 2 ? 1 : -1, up = i == 1 || i == 2 ? 1 : -1;
+            corner.set(right, up, 0).rotate(turned).mul(size);
+            buffer.addVertex(x + corner.x, y + corner.y, z + corner.z).setUv(right > 0 ? getU1() : getU0(), up > 0 ? getV0() : getV1()).setColor(rCol, gCol, bCol, alpha).setLight(light).setNormal(0, 1, 0);
+        }
     }
 
     @Override

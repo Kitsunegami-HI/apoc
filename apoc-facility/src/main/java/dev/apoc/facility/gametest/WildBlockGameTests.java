@@ -12,6 +12,7 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.town.TownGroundBlock;
+import dev.apoc.facility.wild.SnowSlopeBlock;
 import dev.apoc.facility.wild.WildBlocks;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,6 +20,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -79,7 +81,7 @@ public final class WildBlockGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String EMPTY = "gametest/empty", ROOM = "gametest/empty_48", BATCH = "wild_blocks";
     /** How many there are of all, of the big ones and of those that are searched, batch by batch. */
-    private static final int ALL = 49, BIG = 21, SEARCHED = 2;
+    private static final int ALL = 63, BIG = 23, SEARCHED = 2;
     /**
      * Whether every one has its pictures. Until then {@link #eachIsDrawn} only says in the log which have not; set it once
      * they are in, and one without fails.
@@ -152,6 +154,33 @@ public final class WildBlockGameTests {
         Set<Item> wood = Set.of(Items.SPRUCE_LOG, Items.OAK_LOG, Items.CHARCOAL);
         h.assertTrue(dropped(h).stream().allMatch(stack -> wood.contains(stack.getItem())), "something dropped");
         h.succeed();
+    }
+
+    /**
+     * A roof under snow climbs a quarter of a block every half: over each half of a piece one stands so high, and where the low one ends the high one goes on. It keeps the light
+     * out, thin as it looks; and its corners, turned about in a mirror, are those of the other side.
+     */
+    @GameTest(template = EMPTY)
+    public static void aRoofUnderSnowClimbsAndKeepsLightOut(GameTestHelper h) {
+        Block roof = WildBlocks.ROOF_SNOW_SLOPE.get();
+        Property<SnowSlopeBlock.Slope> slope = SnowSlopeBlock.SLOPE.property();
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            BlockState low = roof.defaultBlockState().setValue(BigBlock.FACING, way).setValue(slope, SnowSlopeBlock.Slope.LOW), high = low.setValue(slope, SnowSlopeBlock.Slope.HIGH);
+            double[] heights = {top(h, low, way.getOpposite()), top(h, low, way), top(h, high, way.getOpposite()), top(h, high, way)};
+            for (int i = 1; i < 4; i++) h.assertTrue(Math.abs(heights[i] - heights[i - 1] - 0.25) < 1e-6, "toward " + way + " it climbs " + Arrays.toString(heights));
+        }
+        for (BlockState state : roof.getStateDefinition().getPossibleStates()) {
+            h.assertTrue(state.canOcclude() && state.useShapeForLightOcclusion() && Block.isFaceFull(state.getOcclusionShape(h.getLevel(), BlockPos.ZERO), Direction.DOWN), "light falls through " + state);
+            String its = state.getValue(slope).getSerializedName(), other = state.mirror(Mirror.FRONT_BACK).getValue(slope).getSerializedName();
+            h.assertTrue(other.equals(its.endsWith("_left") ? its.replace("_left", "_right") : its.replace("_right", "_left")), its + " is " + other + " in a mirror");
+        }
+        h.succeed();
+    }
+
+    /** How high one stands on the half of {@code state} that lies to {@code side}. */
+    private static double top(GameTestHelper h, BlockState state, Direction side) {
+        VoxelShape shape = state.getCollisionShape(h.getLevel(), BlockPos.ZERO);
+        return shape.max(Direction.Axis.Y, 0.5 + 0.25 * side.getStepZ(), 0.5 + 0.25 * side.getStepX());
     }
 
     /** What lies about there; it is taken up. */

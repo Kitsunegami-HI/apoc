@@ -15,8 +15,8 @@
   "quads": [
     {"texture": "#c_north", "points": [[0, 23.5, 0, 0, 0], [0, 15.5, 16, 0, 0], [16, 15.5, 16, 0, 0], [16, 23.5, 0, 0, 0]]},
     {"texture": "#front_high", "points": [[0, 15.5, 16, 0, 0], [0, 8.08, 16, 0, 0], [16, 8.08, 16, 0, 0], [16, 15.5, 16, 0, 0]]},
-    {"texture": "#gable", "points": [[15.9, 0, 16, 0, 0], [15.9, 0, 0, 0, 0], [15.9, 16.08, 0, 0, 0], [15.9, 8.08, 16, 0, 0]], "cullface": "east", "ambientocclusion": false},
-    {"texture": "#gable", "points": [[0.1, 8.08, 16, 0, 0], [0.1, 16.08, 0, 0, 0], [0.1, 0, 0, 0, 0], [0.1, 0, 16, 0, 0]], "cullface": "west", "ambientocclusion": false},
+    {"texture": "#gable", "points": [[15.9, 0, 16, 0, 0], [15.9, 0, 0, 0, 0], [15.9, 16.08, 0, 0, 0], [15.9, 8.08, 16, 0, 0]], "ambientocclusion": false},
+    {"texture": "#gable", "points": [[0.1, 8.08, 16, 0, 0], [0.1, 16.08, 0, 0, 0], [0.1, 0, 0, 0, 0], [0.1, 0, 16, 0, 0]], "ambientocclusion": false},
     {"texture": "#gable", "points": [[16, 8.08, 16, 0, 0], [0, 8.08, 16, 0, 0], [0, 0, 16, 0, 0], [16, 0, 16, 0, 0]], "cullface": "south"},
     {"texture": "#gable", "points": [[16, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 16.08, 0, 0, 0], [16, 16.08, 0, 0, 0]], "cullface": "north", "ambientocclusion": false},
     {"texture": "#ns", "points": [[16, 0, 0, 0, 0], [16, 0, 16, 0, 0], [0, 0, 16, 0, 0], [0, 0, 0, 0, 0]], "cullface": "down"},

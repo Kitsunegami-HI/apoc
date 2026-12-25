@@ -222,7 +222,7 @@ final class VapourTrail extends Particle {
     }
 
     private void corner(VertexConsumer buffer, double x, double y, double z, float u, float alpha, int light) {
-        buffer.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(R, G, B, alpha).setLight(light);
+        buffer.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(R, G, B, alpha).setLight(light).setNormal(0, 1, 0);
     }
 
     @Override
