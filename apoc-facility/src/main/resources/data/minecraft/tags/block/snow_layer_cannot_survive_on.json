@@ -13,6 +13,12 @@
     "apoc_facility:rail_track_snow",
     "apoc_facility:rail_bridge",
     "apoc_facility:halt_deck",
+    "apoc_facility:roof_snow",
+    "apoc_facility:roof_snow_stairs",
+    "apoc_facility:roof_snow_slope",
+    "apoc_facility:valley_stone",
+    "apoc_facility:valley_stone_stairs",
+    "apoc_facility:valley_stone_slab",
     "apoc_facility:halt_house"
   ]
 }

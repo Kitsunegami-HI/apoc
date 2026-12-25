@@ -32,13 +32,15 @@ def structure_file(place: str, variant: str | int, module: str = "facility", nam
 
 
 def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
-    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks), so that nobody types them
+    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks and land.LandBlocks), so that nobody types them
     twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
     how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
     out: dict[str, dict[str, tuple[int, ...]]] = {}
-    path = ROOT / "apoc-facility/src/main/java/dev/apoc/facility/wild/WildBlocks.java"
-    if path.exists():
-        for made, name, rest in re.findall(r'WILD\s*\.(\w+)\(\s*"([a-z0-9_]+)"([^;]*);', path.read_text(encoding="utf-8")):
+    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks")):
+        path = ROOT / f"apoc-facility/src/main/java/dev/apoc/facility/{file}.java"
+        if not path.exists():
+            continue
+        for made, name, rest in re.findall(of + r'\s*\.(\w+)\(\s*"([a-z0-9_]+)"([^;]*);', path.read_text(encoding="utf-8")):
             if made == "add":
                 made = re.search(r"new (\w+)\(", rest)[1]
             numbers = re.match(r"\s*((?:,\s*\d+\s*)+)", rest)
@@ -304,7 +306,7 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
-    *(name for made in ("cube", "face", "TownGroundBlock") for name in WILD.get(made, {})),
+    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice",
 }
 
 WALL_MOUNTED_BLOCKS = {
@@ -372,6 +374,7 @@ HANGING_BLOCKS = {
     "apoc_facility:lantern_red",
     "apoc_facility:high_bay_lamp",
     "apoc_facility:ivy_hanging",
+    "apoc_facility:icicles",
 }
 # Two in line, facing the same way, are one bed; its pillow is on the side they face.
 LONG_BEDS = {"apoc_facility:bunk_bed_frame", "apoc_facility:field_stretcher"}
@@ -455,8 +458,10 @@ BIG_SPECS = {
     **{f"apoc_facility:{name}": size for name, size in {
         "rooftop_water_tank": (2, 2, 2), "rooftop_ac_unit": (2, 2, 2), "tetrapod": (2, 2, 2),
         **{f"shop_sign_{kind}": (3, 1, 1) for kind in (
-            "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas")},
-        **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "trade")}, "name_board": (3, 1, 1),
+            "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas", "barber", "greengrocer", "ironmonger", "clothes",
+            "butcher", "bath")},
+        **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "cleaning", "izakaya", "pharmacy", "books", "trade")}, "name_board": (3, 1, 1),
+        "nobori": (1, 2, 1),
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
         "fuel_pump": (1, 2, 1), "phone_booth": (1, 3, 1), "village_speaker": (1, 2, 1), "price_sign": (1, 3, 1), "guard_booth": (2, 3, 2),

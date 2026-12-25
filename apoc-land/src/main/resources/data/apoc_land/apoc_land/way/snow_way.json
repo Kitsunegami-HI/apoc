@@ -1,0 +1,39 @@
+{
+  "across": [
+    {
+      "block": {
+        "Name": "apoc_facility:snow_ground"
+      },
+      "half": 1.5
+    }
+  ],
+  "beside": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "3"
+          }
+        },
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "4"
+          }
+        },
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "5"
+          }
+        }
+      ],
+      "off": 2,
+      "side": "both",
+      "first": 1,
+      "every": 1,
+      "chance": 0.8
+    }
+  ]
+}

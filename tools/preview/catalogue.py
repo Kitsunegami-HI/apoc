@@ -82,6 +82,12 @@ PAGES = [
         ("池子", "4x1x4", "spring_stone spring_rock"),
         ("池边放着的", "", "bath_bucket clothes_basket"),
     ]),
+    ("inn", "温泉旅馆", [
+        ("雪压着的瓦顶", "3x1x3", "roof_snow roof_snow_stairs*3x1x1 roof_snow_slope*3x1x1 icicles*3x1x1"),
+        ("墙和石头", "3x3x1", "inn_wall inn_wall_worn valley_stone valley_stone_stairs*3x1x1 valley_stone_slab*3x1x2"),
+        ("木作", "", "timber_rail*3x1x1 shoji_door bamboo_fence*3x1x1"),
+        ("门口", "", "karahafu_porch inn_sign"),
+    ]),
     ("vehicles", "车和船", [
         ("小车", "", "kei_car kei_van kei_truck sedan_wreck"),
         ("大车和船", "", "box_truck_wreck ambulance army_truck bus_wreck forklift_wreck fishing_skiff_wreck"),

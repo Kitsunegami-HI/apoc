@@ -171,7 +171,12 @@ def _bumps(name: str, props: tuple) -> tuple:
     facing = p.get("facing", "north")
     turn = {"north": tuple, "east": lambda b: (16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]), "south": lambda b: (16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]),
             "west": lambda b: (b[2], b[1], 16 - b[3], b[5], b[4], 16 - b[0])}[facing if facing in HORIZONTAL else "north"]
-    if name in AIR_LIKE or name == WATER or name in NON_COLLIDING_PASSABLE or name.endswith("_door"):
+    if name in AIR_LIKE or name == WATER or name in NON_COLLIDING_PASSABLE or name.endswith("_door") or name == F + "sliding_door_wood":
+        return ()
+    if name == F + "snow_drift":                                        # as the game's own snow: one stands a layer lower than one sees
+        high = 2 * (int(p.get("layers", 1)) - 1)
+        return ((0, 0, 0, 16, high, 16),) if high else ()
+    if name.startswith(F + "window_") and p.get("condition") == "broken":
         return ()
     if name == "apoc_raid:loot_container":
         return (turn(LOOKS.get(p.get("look"), WHOLE[0])),)
@@ -205,7 +210,7 @@ def bumps(name: str, props: dict[str, str]) -> tuple:
     return _bumps(name, tuple(sorted(props.items())))
 
 
-EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "cracked_mud")} | {TOP, UNDER, DEEP, M + "andesite", M + "gravel", M + "tuff"}
+EARTH = {F + b for b in ("town_soil", "town_turf", "burnt_soil", "ash_ground", "cracked_mud", "snow_ground", "snow_rock", "shore_ice")} | {TOP, UNDER, DEEP, M + "andesite", M + "gravel", M + "tuff"}
 
 
 def is_ground(name: str, props: dict[str, str]) -> bool:
@@ -220,6 +225,8 @@ STANDS = {F + b for b in (
     "fern", "leaf_litter", "twigs", "weeds", "shrub", "dry_bush", "dry_grass", "tall_dry_grass", "moss_carpet_patch", "scattered_papers", "left_behind", "offering_set", "choishi", "stone_lantern",
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
     "gravestone", "grave_post", "spider_lily", "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
+# These too, for the check alone: STANDS also says what keeps a tree's crown off.
+RESTS = STANDS | {F + b for b in ("snow_drift", "timber_rail", "bamboo_fence", "shoe_rack", "tv_old", "bath_bucket", "karahafu_porch")}
 
 
 FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
@@ -539,8 +546,10 @@ class Wild(StructureBuilder):
             audit_blockstates(self.cells, within)
         except AssertionError as e:
             errors += [one for one in str(e).split("\n  ")[1:] if not any(one.startswith(f"Stair@{at} ") for at in self.trim)]
-        for (x, y, z), (block, props, _) in self.cells.items():
+        for (x, y, z), (block, props, nbt) in self.cells.items():
             at = (x, y + self.low, z)
+            if nbt is None and is_searchable_container(block, props):
+                errors.append(f"{block} at {at} is searched, but nothing says what is in it")
             if not block.startswith(F) and block not in VANILLA:
                 errors.append(f"{block} at {at}: neither ours nor one of the game's that may show")
             if block == F + "white_strip":
@@ -548,7 +557,7 @@ class Wild(StructureBuilder):
                 behind = self.cells.get((x + dx, y, z + dz), (AIR, {}, None))
                 if not bumps(*behind[:2]):
                     errors.append(f"white_strip at {at} is knotted round nothing: {behind[0]} behind it")
-            if block in STANDS and props.get("half") != "upper" and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
+            if block in RESTS and props.get("half") != "upper" and (block not in BIG_SPECS or int(props.get("part", 0)) // BIG_SPECS[block][0] % BIG_SPECS[block][1] == 0):
                 under = self.cells.get((x, y - 1, z), (VOID, {}, None))
                 if piece and y == 1 and under[0] == VOID:
                     continue
@@ -629,8 +638,9 @@ def _mirrored(name: str, props: dict[str, str]) -> dict[str, str]:
         out["east"], out["west"] = props.get("west", "false"), props.get("east", "false")
     if "hinge" in out:
         out["hinge"] = "left" if out["hinge"] == "right" else "right"
-    if name.endswith("_stairs") and "shape" in out:
-        out["shape"] = out["shape"].replace("left", "#").replace("right", "left").replace("#", "right")
+    for corner in ("shape", "slope"):                                   # of stairs and of a roof under snow
+        if corner in out:
+            out[corner] = out[corner].replace("left", "#").replace("right", "left").replace("#", "right")
     # What joins two sides that are not opposite is its own mirror image turned by a quarter.
     if name == F + "tree_root" and out.get("run") == "bend":
         out["facing"] = CCW[out.get("facing", "north")]

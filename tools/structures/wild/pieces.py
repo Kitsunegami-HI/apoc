@@ -34,4 +34,12 @@ def strip() -> Wild:
     return b
 
 
-PIECES = {"lantern_fallen": lantern_fallen, "strip": strip}
+def umbrella_in_snow() -> Wild:
+    """An open umbrella the wind took and dropped. 1 x 1: a wider one would be let into the ground on a slope."""
+    b = Wild(1, 1, 2, 0, dice=5)
+    b.set(0, 0, 0, UNDER)
+    b.set(0, 1, 0, "left_behind[facing=west,thing=umbrella]")
+    return b
+
+
+PIECES = {"lantern_fallen": lantern_fallen, "strip": strip, "umbrella_in_snow": umbrella_in_snow}

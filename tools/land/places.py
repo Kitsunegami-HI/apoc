@@ -44,6 +44,7 @@ PLACES = {
     "crack_stakes": ("Survey Stakes", "裂地测桩", 1.3),
     "lost_crossing": ("Lost Crossing", "无人的铁道口", 0.7),
     "hot_spring": ("Wild Hot Spring", "野温泉", 0.9),
+    "onsen_inn": ("Old Hot Spring Inn", "废弃的温泉旅馆", 1),
 }
 
 

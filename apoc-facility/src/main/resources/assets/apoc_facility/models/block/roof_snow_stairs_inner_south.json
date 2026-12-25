@@ -1,0 +1,27 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "apoc_facility:block/roof_snow_south",
+    "c_south": "apoc_facility:block/roof_snow_south",
+    "c_east": "apoc_facility:block/roof_snow_east",
+    "trim": "apoc_facility:block/roof_snow_trim",
+    "gable": "apoc_facility:block/town_wood_siding",
+    "ns": "apoc_facility:block/roof_snow_boards_ns"
+  },
+  "sheets": {"c_south": [8, 8], "c_east": [8, 8], "gable": [8, 8], "ns": [4, 4]},
+  "quads": [
+    {"texture": "#c_south", "points": [[16, 25, 16, 0, 0], [0, 9, 0, 0, 0], [0, 25, 16, 0, 0], [0, 25, 16, 0, 0]]},
+    {"texture": "#c_east", "points": [[16, 25, 0, 0, 0], [0, 9, 0, 0, 0], [16, 25, 16, 0, 0], [16, 25, 16, 0, 0]], "ambientocclusion": false},
+    {"texture": "#trim", "points": [[0, 25, 16, 0, 0], [0, 16, 16, 0, 4.0263], [16, 16, 16, 8, 4.0263], [16, 25, 16, 8, 0]], "ambientocclusion": false},
+    {"texture": "#gable", "points": [[0, 16, 16, 0, 0], [0, 0, 16, 0, 0], [16, 0, 16, 0, 0], [16, 16, 16, 0, 0]], "cullface": "south"},
+    {"texture": "#trim", "points": [[16, 25, 16, 0, 0], [16, 16, 16, 0, 4.0263], [16, 16, 0, 8, 4.0263], [16, 25, 0, 8, 0]], "ambientocclusion": false},
+    {"texture": "#gable", "points": [[16, 16, 16, 0, 0], [16, 0, 16, 0, 0], [16, 0, 0, 0, 0], [16, 16, 0, 0, 0]], "cullface": "east"},
+    {"texture": "#trim", "points": [[0, 9, 0, 0, 0], [0, 0, 0, 0, 4.0263], [0, 16, 16, 8, 4.0263], [0, 25, 16, 8, 0]], "ambientocclusion": false},
+    {"texture": "#gable", "points": [[0, 0, 0, 0, 16], [0, 0, 16, 16, 16], [0, 16, 16, 16, 0], [0, 16, 16, 16, 0]]},
+    {"texture": "#trim", "points": [[16, 25, 0, 8, 0], [16, 16, 0, 8, 4.0263], [0, 0, 0, 0, 4.0263], [0, 9, 0, 0, 0]], "ambientocclusion": false},
+    {"texture": "#gable", "points": [[16, 16, 0, 0, 0], [16, 0, 0, 0, 16], [0, 0, 0, 16, 16], [0, 0, 0, 16, 16]]},
+    {"texture": "#ns", "points": [[0, 0, 16, 0, 0], [0, 0, 0, 0, 0], [16, 0, 0, 0, 0], [16, 0, 16, 0, 0]], "cullface": "down"}
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,size=small": [
+      {"model": "apoc_facility:block/icicles_small_0"},
+      {"model": "apoc_facility:block/icicles_small_1"}
+    ],
+    "facing=east,size=small": [
+      {"model": "apoc_facility:block/icicles_small_0", "y": 90},
+      {"model": "apoc_facility:block/icicles_small_1", "y": 90}
+    ],
+    "facing=south,size=small": [
+      {"model": "apoc_facility:block/icicles_small_0", "y": 180},
+      {"model": "apoc_facility:block/icicles_small_1", "y": 180}
+    ],
+    "facing=west,size=small": [
+      {"model": "apoc_facility:block/icicles_small_0", "y": 270},
+      {"model": "apoc_facility:block/icicles_small_1", "y": 270}
+    ],
+    "facing=north,size=medium": [
+      {"model": "apoc_facility:block/icicles_medium_0"},
+      {"model": "apoc_facility:block/icicles_medium_1"}
+    ],
+    "facing=east,size=medium": [
+      {"model": "apoc_facility:block/icicles_medium_0", "y": 90},
+      {"model": "apoc_facility:block/icicles_medium_1", "y": 90}
+    ],
+    "facing=south,size=medium": [
+      {"model": "apoc_facility:block/icicles_medium_0", "y": 180},
+      {"model": "apoc_facility:block/icicles_medium_1", "y": 180}
+    ],
+    "facing=west,size=medium": [
+      {"model": "apoc_facility:block/icicles_medium_0", "y": 270},
+      {"model": "apoc_facility:block/icicles_medium_1", "y": 270}
+    ],
+    "facing=north,size=large": [
+      {"model": "apoc_facility:block/icicles_large_0"},
+      {"model": "apoc_facility:block/icicles_large_1"}
+    ],
+    "facing=east,size=large": [
+      {"model": "apoc_facility:block/icicles_large_0", "y": 90},
+      {"model": "apoc_facility:block/icicles_large_1", "y": 90}
+    ],
+    "facing=south,size=large": [
+      {"model": "apoc_facility:block/icicles_large_0", "y": 180},
+      {"model": "apoc_facility:block/icicles_large_1", "y": 180}
+    ],
+    "facing=west,size=large": [
+      {"model": "apoc_facility:block/icicles_large_0", "y": 270},
+      {"model": "apoc_facility:block/icicles_large_1", "y": 270}
+    ]
+  }
+}
