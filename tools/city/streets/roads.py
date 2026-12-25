@@ -79,7 +79,7 @@ def squares(s):
         near = cx + (1 if x0 == 0 else -1), cz + (1 if z0 == 0 else -1)
         if k == 0: s.big(cx, 1, cz, f"drink_machine_{r.choice(('red', 'white', 'blue'))}", to); s.put(cx, 1, near[1], "mall_trash_bin" if r.random() < .5 else "crate_stack")
         elif k == 1: s.put(cx, 1, cz, "shrub"); s.put(near[0], 1, cz, "planter"); s.put(cx, 1, near[1], "shrub")
-        elif k == 2: s.put(cx, 1, cz, "crate_stack"); s.put(cx, 1, near[1], f"standing_board[facing={to}]")
+        elif k == 2: s.put(cx, 1, cz, "crate_stack"); s.put(cx, 1, near[1], f"standing_board[facing={to},text=1]")
         elif k == 3: s.put(near[0], 1, near[1], f"post_box[facing={to}]"); s.put(cx, 1, cz, "shrub")
         else: s.put(cx, 1, near[1], f"trash_cage[facing={to}]"); s.put(cx, 1, cz, "wood_debris")
         for x in range(4):
@@ -522,7 +522,7 @@ def back_lane(s, i):
 @road(ALLEY, "straight", 1, 2)
 def lane_of_things(s, i):
     r = alley(s, holes=2)
-    for x, z, what in (((3, 11, "washing_machine[facing=north]"), (4, 11, "crate_stack"), (9, 4, "standing_board[facing=south]"), (12, 5, "wood_debris[facing=east]"), (7, 10, "oil_drum")),
+    for x, z, what in (((3, 11, "washing_machine[facing=north]"), (4, 11, "crate_stack"), (9, 4, "standing_board[facing=south,text=1]"), (12, 5, "wood_debris[facing=east]"), (7, 10, "oil_drum")),
                        ((11, 11, "crate_stack"), (12, 11, "oil_drum"), (5, 4, "planter[facing=south]"), (6, 5, "paper_box_stack[facing=south]"), (3, 10, "wood_debris[facing=west]")))[i]: s.put(x, 1, z, what)
     s.big((13, 8)[i], 1, (10, 5)[i], "bicycle", E); s.heap((14, 2)[i], 7, 1)
     s.lamp(high=5); s.green(4)
@@ -542,10 +542,10 @@ def lanterns(s, i):
     r = alley(s)
     for x in ((9, 3), (6,), (12, 5))[i]:
         s.wires(x, 3, x, 12, 6); s.note("float", x, 5, 3, x, 6, 12)
-        for z in r.sample(range(4, 12), 3): s.put(x, 5, z, "lantern_red[facing=east]")
-    for x, z, what in (((4, 11, "bar_stool"), (11, 4, "crate_stack"), (6, 11, "standing_board[facing=north]"), (12, 10, "oil_drum")),
+        for z in r.sample(range(4, 12), 3): s.put(x, 5, z, "lantern_red[facing=east,text=1]")
+    for x, z, what in (((4, 11, "bar_stool"), (11, 4, "crate_stack"), (6, 11, "standing_board[facing=north,text=1]"), (12, 10, "oil_drum")),
                        ((10, 11, "crate_stack"), (3, 5, "bar_stool"), (12, 11, "trash_bags[facing=north]"), (9, 4, "bar_stool")),
-                       ((2, 11, "standing_board[facing=north]"), (9, 11, "crate_stack"), (8, 4, "oil_drum"), (13, 4, "planter[facing=south]")))[i]: s.put(x, 1, z, what)
+                       ((2, 11, "standing_board[facing=north,text=1]"), (9, 11, "crate_stack"), (8, 4, "oil_drum"), (13, 4, "planter[facing=south]")))[i]: s.put(x, 1, z, what)
     s.big((8, 5, 10)[i], 1, 10, "bicycle", E); s.heap((1, 14, 4)[i], 7, 1)
     s.lamp(high=5); s.green(3)
 

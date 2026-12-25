@@ -383,6 +383,8 @@
   "block.apoc_facility.blade_sign_pharmacy": "竖招牌：药局",
   "block.apoc_facility.blade_sign_books": "竖招牌：书店",
   "block.apoc_facility.koban_sign": "派出所招牌",
+  "block.apoc_facility.blade_sign_trade": "行业竖招牌",
+  "block.apoc_facility.name_board": "门头名牌",
   "block.apoc_facility.wall_advert_soy": "墙面旧广告：酱油",
   "block.apoc_facility.wall_advert_ramune": "墙面旧广告：弹珠汽水",
   "block.apoc_facility.nobori": "店头旗幡",

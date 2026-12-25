@@ -73,7 +73,7 @@ def two_houses(c, i):
     c.put(8, 1, 2, "crate_stack"); c.put(7, 1, 2, "industrial_shelf[condition=stocked,facing=south]"); c.put(8, 2, 2, "cardboard_boxes[facing=south]")
     c.big(12, 1, 10, "kei_truck", W); c.put(10, 1, 6, "oil_drum"); c.put(10, 1, 7, "crate_stack"); c.put(5, 1, 5, "wood_debris[facing=east]")
     c.put(2, 1, 5, "cardboard_boxes[facing=south]"); c.put(13, 1, 3, "crate_stack"); c.put(5, 1, 12, "crate_stack"); c.put(5, 2, 12, "crate_stack"); c.put(6, 1, 12, "wood_debris[facing=south]")
-    fence(c, 10, 14, 15, 14, 1, "guard_pipe[facing=south]"); c.put(3, 1, 14, "standing_board[facing=south]")
+    fence(c, 10, 14, 15, 14, 1, "guard_pipe[facing=south]")
     c.put(10, 1, 1, "washing_machine[facing=south]")
 
 

@@ -147,12 +147,20 @@ def _glyph(ch: str, face: str) -> Image.Image:
     return Image.open(f).convert('L')                                   # as it is kept, or the first drawing would differ from the next
 
 
+def _upright(ch: str, face: str) -> Image.Image:
+    """The stroke for a long vowel, which stands up where words go down."""
+    g = _glyph(ch, face)
+    im = Image.new('L', (84, 84), 0)
+    im.paste(g, ((84 - g.width) // 2, 0))
+    return im.transpose(Image.TRANSPOSE)
+
+
 def letters(p, words: str, x: float, y: float, size: float, face: str = 'k', down: bool = False, gap: float = 0, squeeze: float = 1, fit: float = 0, anchor: str = 'middle',
-            lean: float = 0, soft: float = 0, fat: float = 0) -> np.ndarray:
+            lean: float = 0, soft: float = 0, fat: float = 0, stand: bool = False) -> np.ndarray:
     """Where the letters lie, as a mask: {@code size} texels high (the em square), their top at y, x their middle, left or
     right. {@code fit}: squeezed or spread to be this long. {@code soft}: corners rounded by so much; {@code fat}: strokes
-    thicker; {@code lean}: slanting forward."""
-    k, gl = size * SS / 84, [_glyph(c, face) for c in words]
+    thicker; {@code lean}: slanting forward; {@code stand}: in words that go down the stroke for a long vowel stands up, as it ought to."""
+    k, gl = size * SS / 84, [_upright(c, face) if stand and down and c == 'ー' else _glyph(c, face) for c in words]
     if fit and not down:
         long = sum(g.width for g in gl) * k / SS
         if long * squeeze > fit: squeeze = fit / long
@@ -1439,11 +1447,20 @@ def blade_sign_pachinko(k):
 # --- By the road --------------------------------------------------------------------------------------------------
 
 
+def case(s: Sign, colour: str, face, y0: float = 3.2, y1: float = 46, z0: float = 1.2, z1: float = 13.2, rim: float = .7, frame_: str = 'zinc') -> None:
+    """A lamp box that stands out from a wall: four rails, a sheet of plastic to either side ({@code face(side)} is its painter), a dead tube on
+    the tray between them."""
+    for lo, hi, skip in (((5.5, y1 - rim, z0), (10.5, y1, z1), ()), ((5.5, y0, z0), (10.5, y0 + rim, z1), ()), ((5.5, y0 + rim, z0), (10.5, y1 - rim, z0 + rim), ('up', 'down')), ((5.5, y0 + rim, z1 - rim), (10.5, y1 - rim, z1), ('up', 'down'))): s.box(lo, hi, frame_, skip=skip)
+    for side, x in (('west', 5.8), ('east', 9.9)):
+        s.box((x, y0 + rim, z0 + rim), (x + .3, y1 - rim, z1 - rim), f'acrylic:{colour}', only=(side,), on={side: face(side)}, detail=2, hollow=True, name=side)
+    s.box((7.6, y0 + rim, z0 + rim), (8.4, y1 - rim, z1 - rim), 'inside', only=('west', 'east')); lamp(s, (6.8, y0 + 3, 4), (6.8, y0 + 20, 4), 'y', .5, .7)
+
+
 def _blade(k, id: str, colour: str, says: str, small: str, ink: str = '#d2cebf', frame_: str = 'zinc', band: str | None = None, hurt: str = '', face_: str = 'k', size: float = 34, gap: float = 2) -> None:
     """A plain lamp box off a wall, its trade down both sides, a smaller word under it. {@code hurt}: what became of it: 'low' has
     lost the foot of its plastic, 'split' is cracked across, '' only bleached."""
     s = Sign(id)
-    z0, z1, y0, y1, rim = 1.2, 13.2, 3.2, 46, .7
+    z0, z1, y0, y1 = 1.2, 13.2, 3.2, 46
 
     def face(side):
         def on(p):
@@ -1461,10 +1478,7 @@ def _blade(k, id: str, colour: str, says: str, small: str, ink: str = '#d2cebf',
             elif hurt == 'split': split(p, f(12), h * .42, (10, 60, 130, 200, 320), 46, side)
             elif hurt == 'low': split(p, 30, h - 30, (200, 260, 320), 30, side)
         return on
-    for lo, hi, skip in (((5.5, y1 - rim, z0), (10.5, y1, z1), ()), ((5.5, y0, z0), (10.5, y0 + rim, z1), ()), ((5.5, y0 + rim, z0), (10.5, y1 - rim, z0 + rim), ('up', 'down')), ((5.5, y0 + rim, z1 - rim), (10.5, y1 - rim, z1), ('up', 'down'))): s.box(lo, hi, frame_, skip=skip)
-    for side, x in (('west', 5.8), ('east', 9.9)):
-        s.box((x, y0 + rim, z0 + rim), (x + .3, y1 - rim, z1 - rim), f'acrylic:{colour}', only=(side,), on={side: face(side)}, detail=2, hollow=True, name=side)
-    s.box((7.6, y0 + rim, z0 + rim), (8.4, y1 - rim, z1 - rim), 'inside', only=('west', 'east')); lamp(s, (6.8, y0 + 3, 4), (6.8, y0 + 20, 4), 'y', .5, .7)
+    case(s, colour, face, frame_=frame_)
 
     def brow(p):
         p.lay(tone(ink), worn(p, letters(p, says, p.w / 2, 8, 12.4, face_, down=True, gap=max(2, gap)), .05, 'brow'), .62)
@@ -1729,32 +1743,64 @@ def bus_stop_sign(k):
 
 @makes('standing_board')
 def standing_board(k):
-    """The board a shop puts out: two blackboards hinged at the top, yesterday's lunch still on them in chalk."""
+    """The board a shop puts out: two blackboards hinged at the top, yesterday's lunch still on them in chalk (0); the rain has had the chalk (1);
+    painted, for the day the shop stayed shut (2)."""
+    k.states('standing_board', {'text=0': _easel(_menu, _open), 'text=1': _easel(_washed('c'), _washed('d')), 'text=2': _easel(_shut, _washed('d'))},
+             models={'text=0': 'standing_board'}, shape=[(2, 0, 3, 14, 15, 13)])
+
+
+def _slate(p, seed):
+    p.lift((p.cloud(20, 'wiped' + seed, octaves=3, stretch=.5) - .3) * .08)
+    p.lay('#8b8c84', p.runs('rain' + seed, count=9, top=[4, 20, 40], length=(16, 44), width=(2, 6)) * .28)
+
+
+def _menu(p):                                                        # painted three times as fine
+    w, h, c, chalk = p.w, p.h, p.w / 2, tone('#cbc9bd')
+    _slate(p, 'a')
+    put = lambda m, key, tone_=chalk, t=.58: p.lay(tone_, worn(p, m, .07, key, 5) * (.96 - .3 * p.cloud(2, 'dust' + key, octaves=1)), t)
+    put(letters(p, '本日の定食', c, 4, 12, 'g', fit=50), 'a', tone('#cbae6e'))
+    put(line(p, ((5, 18.6), (w - 5, 18)), 1), 'line')
+    put(letters(p, 'さば味噌煮', c, 21, 11.4, 'g', fit=48), 'b')
+    put(letters(p, '650円', w - 6, 34, 11, 'g', anchor='right'), 'c')
+    x, y = 15, 54                                                   # a bowl of rice, by a hand that was no artist's
+    put(np.clip(line(p, [(x - 10 + 20 * t, y - 1.4 * math.sin(t * 3.14)) for t in np.linspace(0, 1, 8)], 1.1) + line(p, [(x - 10 * math.cos(t), y + 9 * math.sin(t)) for t in np.linspace(0, 3.14, 14)], 1.1)
+                + line(p, [(x - 8 * math.cos(t), y - 1 - 7 * math.sin(t)) for t in np.linspace(.1, 3.04, 14)], 1.1) + line(p, ((x + 2, y - 5), (x + 9, y - 14)), 1.1) + line(p, ((x + 5, y - 4), (x + 13, y - 11)), 1.1), 0, 1), 'bowl', t=.5)
+    put(letters(p, '有', w - 14, 47, 11, 'g'), 'd', tone('#b9776a')); put(np.clip(p.disc(w - 14, 52.6, 8.4, .4) - p.disc(w - 14, 52.6, 7.2, .4), 0, 1), 'e', tone('#b9776a'))
+    p.lay('#38413d', p.runs('wash', count=5, top=2, length=(30, 70), width=(3, 7)) * .5)
+
+
+def _open(p):
+    _slate(p, 'b')
+    p.lay(tone('#cbc9bd'), worn(p, letters(p, '営業中', p.w / 2, 8, 16, 'g', down=True, gap=1.5), .14, 'open', 6) * .8, .5)
+    p.lay('#38413d', p.runs('wash', count=6, top=2, length=(30, 70), width=(4, 9)) * .6)
+
+
+def _washed(seed: str):
+    """Chalk after so many rains: a grey film that has run down and dried along the foot."""
+    def on(p):
+        _slate(p, seed)
+        w, h = p.w, p.h
+        p.lay('#7f8179', step(p.y + (p.cloud(12, 'tide' + seed, octaves=3) - .5) * 26, h * .5, h * .92) * .62)
+        p.lay('#94958b', p.runs('chalk' + seed, count=12, top=[8, 16, 26], length=(14, 44), width=(3, 8)) * .42)
+        p.lay('#54503f', step(p.y + (p.cloud(7, 'foot' + seed, octaves=3) - .5) * 9, h - 5, h) * .6)
+    return on
+
+
+def _shut(p) -> None:
+    """No chalk: paint, that comes off in flakes."""
+    w, h, c = p.w, p.h, p.w / 2
+    p.lay(tone('#41574c'), 1, np.clip(.5 + (p.cloud(20, 'b', octaves=2) - .5) * .3, 0, 1))
+    white = tone('#cdc8b6')
+    p.lay(white, worn(p, p.box(3, 3, w - 3, h - 3, .3) - p.box(4.6, 4.6, w - 4.6, h - 4.6, .3), .14, 'line', 6), .55)
+    for n, two in enumerate(('本日', '休業')): p.lay(white, worn(p, letters(p, two, c, 9 + n * 25, 23.4, 'k', fit=w - 14), .06, two, 6), .62)
+    bare = p.patches(.10, 8, 'bare', edge=.04)
+    p.lay(Tone('#4c463c', '#6e6657', '#8b8270', of='wood'), bare * .9, .5)
+    bleach(p, .22, 'left'); weep(p, (9, c + 3, w - 8), 0, (20, 50), (2, 5), '#33403a', .4)
+
+
+def _easel(menu, other) -> Sign:
     s = Sign('standing_board', ground=True)
     wood = 'plank:#7d6448'
-
-    def slate(p, seed):
-        p.lift((p.cloud(20, 'wiped' + seed, octaves=3, stretch=.5) - .3) * .08)
-        p.lay('#8b8c84', p.runs('rain' + seed, count=9, top=[4, 20, 40], length=(16, 44), width=(2, 6)) * .28)
-
-    def menu(p):                                                        # painted three times as fine
-        w, h, c, chalk = p.w, p.h, p.w / 2, tone('#cbc9bd')
-        slate(p, 'a')
-        put = lambda m, key, tone_=chalk, t=.58: p.lay(tone_, worn(p, m, .07, key, 5) * (.96 - .3 * p.cloud(2, 'dust' + key, octaves=1)), t)
-        put(letters(p, '本日の定食', c, 4, 12, 'g', fit=50), 'a', tone('#cbae6e'))
-        put(line(p, ((5, 18.6), (w - 5, 18)), 1), 'line')
-        put(letters(p, 'さば味噌煮', c, 21, 11.4, 'g', fit=48), 'b')
-        put(letters(p, '650円', w - 6, 34, 11, 'g', anchor='right'), 'c')
-        x, y = 15, 54                                                   # a bowl of rice, by a hand that was no artist's
-        put(np.clip(line(p, [(x - 10 + 20 * t, y - 1.4 * math.sin(t * 3.14)) for t in np.linspace(0, 1, 8)], 1.1) + line(p, [(x - 10 * math.cos(t), y + 9 * math.sin(t)) for t in np.linspace(0, 3.14, 14)], 1.1)
-                    + line(p, [(x - 8 * math.cos(t), y - 1 - 7 * math.sin(t)) for t in np.linspace(.1, 3.04, 14)], 1.1) + line(p, ((x + 2, y - 5), (x + 9, y - 14)), 1.1) + line(p, ((x + 5, y - 4), (x + 13, y - 11)), 1.1), 0, 1), 'bowl', t=.5)
-        put(letters(p, '有', w - 14, 47, 11, 'g'), 'd', tone('#b9776a')); put(np.clip(p.disc(w - 14, 52.6, 8.4, .4) - p.disc(w - 14, 52.6, 7.2, .4), 0, 1), 'e', tone('#b9776a'))
-        p.lay('#38413d', p.runs('wash', count=5, top=2, length=(30, 70), width=(3, 7)) * .5)
-
-    def other(p):
-        slate(p, 'b')
-        p.lay(tone('#cbc9bd'), worn(p, letters(p, '営業中', p.w / 2, 8, 16, 'g', down=True, gap=1.5), .14, 'open', 6) * .8, .5)
-        p.lay('#38413d', p.runs('wash', count=6, top=2, length=(30, 70), width=(4, 9)) * .6)
     lean, H = 15, 15.6
     for way, face, seed in ((1, menu, 'a'), (-1, other, 'b')):
         z = 7.2 if way > 0 else 8.8
@@ -1766,12 +1812,17 @@ def standing_board(k):
     for x in (3.6, 11.2): s.box((x, H - .5, 7.3), (x + 1.2, H + .2, 8.7), 'browned')
     s.tube([(13.4, 5, 5.4), (13.4, 3.8, 7), (13.4, 3.7, 9), (13.4, 5, 10.6)], .14, 'rust', sides=3, ends=False)
     tufts(s, 3.6, 11.4, 7, 5.4, 10, 'board')
-    k.prop('standing_board', s, shape=[(2, 0, 3, 14, 15, 13)])
+    return s
 
 
 @makes('lantern_red')
 def lantern_red(k):
-    """A paper lantern under the eaves: red once, faded on the side the sun had, a rib or two bare."""
+    """A paper lantern under the eaves: red once, faded on the side the sun had, a rib or two bare. It says where one drinks (0), nothing, only two bands
+    of ink (1), or noodles (2)."""
+    k.states('lantern_red', {'text=0': _lantern('酒'), 'text=1': _lantern(''), 'text=2': _lantern('ラーメン')}, models={'text=0': 'lantern_red'}, shape=[(3, 2, 3, 13, 14, 13)])
+
+
+def _lantern(says: str) -> Sign:
     s = Sign('lantern_red')
     N, around = 10, 34.0
     prof = [(2.6, 2.7), (4, 4.2), (6.2, 5), (10, 5), (12.2, 4.2), (13.4, 2.7)]
@@ -1780,8 +1831,13 @@ def lantern_red(k):
 
     def paint_(p):
         w, h, c = p.w, p.h, p.w / 2
-        p.lay(INK, worn(p, brush(p, letters(p, '酒', c, h / 2 - 15, 30, 'm', fat=.1), 'a', .3), .02, 'a', 6) * .96, .28)
-        for d in (-1, 1): p.lay(INK, worn(p, brush(p, letters(p, '酒', c + d * w / 2, h / 2 - 15, 30, 'm', fat=.1), 'b', .4), .06, 'b', 6) * .9, .33)
+        if len(says) == 1:
+            p.lay(INK, worn(p, brush(p, letters(p, says, c, h / 2 - 15, 30, 'm', fat=.1), 'a', .3), .02, 'a', 6) * .96, .28)
+            for d in (-1, 1): p.lay(INK, worn(p, brush(p, letters(p, says, c + d * w / 2, h / 2 - 15, 30, 'm', fat=.1), 'b', .4), .06, 'b', 6) * .9, .33)
+        elif says:
+            for x, key in ((c, 'a'), (0, 'b'), (w, 'b')): p.lay(INK, worn(p, letters(p, says, x, h / 2 - 24, 12, 'k', down=True, squeeze=1.6, fat=.2, stand=True), .03, key, 6) * .93, .3)
+        else:
+            for y in (8.6, h - 8.6): p.lay(INK, worn(p, brush(p, p.box(-9, y - 1.7, w + 9, y + 1.7, .3), ('band', y), .25), .08, ('band', y), 6) * .92, .3)
         sun = .5 + .5 * np.cos((p.x / w - .82) * 2 * math.pi)
         p.lay('#b98d78', np.clip(sun - .35 + (p.cloud(20, 'sun', octaves=3) - .5) * .4, 0, 1) * .5)
         pitch = 3.4
@@ -1808,24 +1864,32 @@ def lantern_red(k):
     s.box((7.8, 15.3, 7.8), (8.2, 16, 8.2), 'browned', skip=('up',))
     s.tube([(8, 14.4, 8.2), (8.4, 15.2, 8.6), (8.3, 16, 8.4)], .14, 'rubber', sides=3, ends=False)
     s.quad([(8.5, 1.8, 8), (8.5, -.8, 8.1), (7.4, -.6, 8), (7.5, 1.8, 8)], 'cloth:#84433a', both=True)
-    k.prop('lantern_red', s, shape=[(3, 2, 3, 13, 14, 13)])
+    return s
 
 
 @makes('noren')
 def noren(k):
     """The curtain over a shop's door, indigo gone grey: a pair of cloths to a block on a bamboo rod, no two of
-    four alike."""
-    s = Sign('noren', along='x')
-    dye = 'cloth:#4c5b6a'
-    H, W = 11.6, 7.7
+    four alike (0, where one eats); the same without a word, a pale line at the hem (1); a bath house's, a wide cloth to a block, hot water on one
+    and whose door it is on the next (2 men, 3 women)."""
+    k.states('noren', {'text=0': _noren('#4c5b6a', 'めし'), 'text=1': _noren('#4c5b6a', ''), 'text=2': _noren('#46617a', '男'), 'text=3': _noren('#8d5148', '女')},
+             models={'text=0': 'noren'}, shape=[(0, 3, 13, 16, 15, 15)])
 
-    def cloth(kind, seed, torn):
+
+def _noren(colour: str, says: str) -> Sign:
+    s = Sign('noren', along='x')
+    dye = f'cloth:{colour}'
+    H = 11.6
+
+    def cloth(kind, seed, torn, W=7.7):
         p = board(dye, W, H, kind, seed)
         w, h, c, white = p.w, p.h, p.w / 2, tone('#c3c0b2')
         if kind == 'crest':
             y = h * .5
             m = np.clip(p.disc(c, y, 12, .4) - p.disc(c, y, 9.8, .4), 0, 1) + sum(p.disc(c + 5 * math.sin(a), y - 5 * math.cos(a), 3.4, .4) for a in np.arange(5) * 2 * math.pi / 5)
             m = np.clip(m - p.disc(c, y, 1.8, .4), 0, 1)
+        elif kind == 'hem': m = p.box(-9, h - 9.6, w + 9, h - 6.4, .3)
+        elif len(kind) == 1: m = letters(p, kind, c, h * .5 - (19.4 if W > 9 else 15), min(36 if kind == 'ゆ' else 33, w - 3), 'm', fat=.7)
         else: m = letters(p, kind, c, h * .5 - 20, 19, 'm', down=True, gap=2, fat=.45)
         p.lay(white, worn(p, m, .04, seed), .58)
         bleach(p, .34); p.lift(-step(np.abs(p.x - 1.4), .6, .2) * .06 - step(np.abs(p.x - w + 1.4), .6, .2) * .06)
@@ -1839,23 +1903,28 @@ def noren(k):
         p.cut(hole)
         return p
 
-    def hang(x0, full, seed, swing):
+    def hang(x0, full, seed, swing, W=7.7):
         r = np.random.default_rng(seed_of('noren', seed))
-        n, z = 3, [13.9 + 1.1 * (r.random() - .5) for _ in range(4)]
+        n = 3 if W < 9 else 5
+        z = [13.9 + 1.1 * (r.random() - .5) for _ in range(n + 1)]
         for i in range(n):                                              # three falls of cloth, each a little turned
             a, b = x0 + W - W * i / n, x0 + W - W * (i + 1) / n
             s.quad([(a, 14.4, z[i]), (a, 14.4 - H, z[i] - swing), (b, 14.4 - H, z[i + 1] - swing), (b, 14.4, z[i + 1])], dye, on=part(full, W * i / n), both=True, detail=2, name=f'fall {seed} {i}')
-        for x in (x0 + 1.2, x0 + W - 2.2): s.box((x, 14.2, 13.5), (x + 1, 15.3, 14.9), dye, skip=('down',))
-    for n, (words, a, b) in enumerate((('めし', 0, 0), ('そば', 2, 0), ('めし', 0, 1), ('そば', 0, 2))):
+        for x in (x0 + 1.2, x0 + W - 2.2) if n == 3 else (x0 + 1.2, x0 + W / 2 - .5, x0 + W - 2.2): s.box((x, 14.2, 13.5), (x + 1, 15.3, 14.9), dye, skip=('down',))
+    if len(says) == 1:                                                  # read from the left: hot water, then whose; both on a curtain of one block
+        with s.only(east=False, west=True): hang(.15, cloth('ゆ', says, 0, 15.7), ('ゆ', says), .5, 15.7)
+        with s.only(east=True): hang(.15, cloth(says, 1, 2 if says == '男' else 0, 15.7), says, .3, 15.7)
+        with s.only(east=False, west=False): hang(8.15, cloth('ゆ', 2, 0), ('ゆ', 2), .5); hang(.15, cloth(says, 3, 0), (says, 3), .3)
+    for n, (words, a, b) in enumerate(() if len(says) == 1 else (('めし', 0, 0), ('そば', 2, 0), ('めし', 0, 1), ('そば', 0, 2))):
         with s.only(every=('x', 4, n)):
-            hang(8.15, cloth(words, n, a), (words, n), .6); hang(.15, cloth('crest', n, b), ('crest', n), .2)
+            hang(8.15, cloth(words if says else 'hem', n, a), (words, n), .6); hang(.15, cloth('crest' if says else 'hem', n if says else n + 4, b), ('crest', n), .2)
     s.cyl('x', (14.7, 14.2), .42, 0, 16, 'timber:#8f8059', sides=6, caps=(False, False), name='rod')
     for x, way in ((-.9, 'west'), (16, 'east')):
         with s.only(**{way: False}):
             s.cyl('x', (14.7, 14.2), .42, x, x + .9, 'timber:#8f8059', sides=6, name='end')
     for x, way in ((.2, 'west'), (15, 'east')):
         with s.only(**{way: False}): s.box((x + .1, 14, 14.8), (x + .7, 14.6, 15.5), 'browned'); s.box((x, 13.6, 15.5), (x + .8, 15.8, 16), 'browned')
-    k.prop('noren', s, shape=[(0, 3, 13, 16, 15, 15)])
+    return s
 
 
 # --- Over the road ------------------------------------------------------------------------------------------------

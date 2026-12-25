@@ -3,14 +3,15 @@
 One can walk the balconies from end to end where the boards between them are broken: a second way along every storey. The stairs are at
 the back in the middle, with a passage to both sides."""
 from kits import offices as O
+from lib import blocks as B, signs
 from lib.canvas import E, N, S, W, Place
 
 TOWNS = {"centre": 4, "shops": 2, "homes": 1}
 
 LOOKS = [
     dict(n=5, wall="weathered_concrete", rail="balcony_panel", paint="town_plaster_ochre", floors=(("flat", "islands"), ("store", "flat"), ("seminar", "stripped"), ("squat", "flat")), sign="ramen"),
-    dict(n=4, wall="quay_concrete", paint="town_plaster_white", rail="balcony_railing", floors=(("islands", "head"), ("flat", "flat"), ("stripped", "store")), sign="cleaning", ruin=True),
-    dict(n=6, wall="weathered_concrete", paint="town_tile_white", rail="balcony_railing", floors=(("dentist", "flat"), ("flat", "archive"), ("flat", "stripped"), ("islands", "flat"), ("flat", "squat")), sign="liquor"),
+    dict(n=4, wall="quay_concrete", paint="town_plaster_white", rail="balcony_railing", floors=(("islands", "head"), ("flat", "flat"), ("stripped", "store")), sign="izakaya", ruin=True),
+    dict(n=6, wall="weathered_concrete", paint="town_tile_white", rail="balcony_railing", floors=(("dentist", "flat"), ("flat", "archive"), ("flat", "stripped"), ("islands", "flat"), ("flat", "squat")), sign="ramen"),
 ]
 
 
@@ -54,6 +55,8 @@ def places():
             p.put(8, y, 7, f"scattered_papers[facing={r.choice((N, E))}]"); p.put(7, y + 3, 7, f"{O.LAMP}[state={'broken' if k == 1 else 'off'}]")
         O.mend(p)
         ground(p, look, i)
+        west, east = zip(*look["floors"])           # of the shops below the eastern one stands empty in the first of them
+        p.trades = [signs.Tenant(look["sign"], 0, 7, 1, 6), signs.Tenant("liquor" if i else "to_let", 8, 15, 1, 6), *signs.upstairs(west, 0, 7), *signs.upstairs(east, 8, 15)]
         # roof: everyone's washing, tanks, aerials
         y = 6 * n
         O.parapet(p, 0, 2, 15, 14, y + 1, wall, rail="catwalk_railing" if i % 2 == 0 else None)
@@ -80,11 +83,12 @@ def ground(p, look, i):
     p.clear(1, 1, 12, 5, 3, 12); p.shutter(1, 1, 12, S, 3, 3, down=(3, 2, 3)[i], state=("bent", "half", "closed")[i]); p.window(4, 1, 12, S, 2, 3, "shopfront_glass", ["broken", "whole"]); p.clear(5, 1, 12, 5, 2, 12); p.door(5, 1, 12, S, "shop_door_glass", open=True)
     p.clear(10, 1, 12, 14, 3, 12); p.window(10, 1, 12, S, 5, 3, "shopfront_glass", O.fates(r, 5, (("broken", 4), ("boarded", 3), ("whole", 2)), 2)); p.clear(11, 1, 12, 12, 2, 12); p.doors(11, 1, 12, S, "shop_door_glass", open=True)
     for x in range(1, 7): p.back(x, 4, 13, N, "awning_blue" if i % 2 else "awning_red")
-    p.big(2, 5, 13, "shop_sign_" + look["sign"], S)
+    p.big(2, 5, 13, signs.front(look["sign"]), S)
+    if i: p.big(10, 5, 13, signs.front("liquor"), S)
     # a noodle bar west, a cleared shop east, stores behind them with doors to the lane
     for x in range(1, 5): p.put(x, 1, 8, "izakaya_counter[facing=south]"); p.put(x, 1, 9, "bar_stool") if x != 3 else None
-    p.back(1, 1, 5, W, "kitchen_sink"); p.back(1, 1, 6, W, "kitchen_stove"); p.big(1, 1, 3, "home_fridge", S); p.put(4, 1, 4, "crate_stack"); p.put(3, 4, 9, "lantern_red[facing=south]")
+    p.back(1, 1, 5, W, "kitchen_sink"); p.back(1, 1, 6, W, "kitchen_stove"); p.big(1, 1, 3, "home_fridge", S); p.put(4, 1, 4, "crate_stack"); p.put(3, 4, 9, B.facing(signs.lantern(look["sign"]), S))
     p.door(3, 1, 2, N, "apartment_door", open=True)
     O.lay(p, O.stripped if i == 0 else O.shelves, 10, 7, 14, 11, 1, S, **({} if i == 0 else {"find": 1})); O.free(p, 11, 10, 12, 11, 1); p.back(14, 1, 11, E, "cash_register_counter"); O.lay(p, O.lockers, 10, 3, 14, 6, 1, S, find=1)
     p.back(12, 1, 1, S, "ac_outdoor_unit"); p.back(5, 1, 1, S, "gas_meter"); p.put(6, 1, 1, "trash_cage[facing=north]"); p.back(1, 1, 1, S, "ac_outdoor_unit")
-    p.big(8, 1, 14, "bicycle", S); p.put(10, 1, 14, "standing_board[facing=south]") if i != 1 else None
+    p.big(8, 1, 14, "bicycle", S); p.put(10, 1, 14, "standing_board[facing=south,text=2]") if i == 2 else None

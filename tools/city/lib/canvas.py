@@ -471,6 +471,7 @@ class Place(Canvas):
     `corner`: the side its second front is on, if it is a house for a street corner: it comes nowhere else."""
 
     corner = None
+    trades = ()         # who is in it, where the beginning of its name does not say so (lib/signs.py)
 
     def __init__(self, name, lots=(1, 1), towns=None, seed=0, ground="sidewalk_paver", about="", fronts=True):
         super().__init__(16 * lots[0], 16 * lots[1], f"{name}/{seed}")

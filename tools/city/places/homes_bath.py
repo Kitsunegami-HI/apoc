@@ -107,7 +107,6 @@ PPPPPPPPPPPPPPPP"""
     # where the money was taken, seen from both sides, and the racks for shoes
     c.put(8, 1, 22, "cash_register_counter[facing=south]"); c.put(8, 3, 22, "town_wood_siding"); c.put(8, 1, 21, "swivel_chair[facing=south]")
     for x, side in ((2, E), (13, W)): c.put(x, 1, 23, f"shoe_rack[facing={side}]"); c.put(x, 1, 24, f"planter[facing={side}]")
-    c.put(7, 1, 24, "standing_board[facing=south]")
     # the boiler room, wood stacked for a winter that was not needed
     c.fill(1, 4, 1, 14, 4, 4, "town_roof_felt"); c.fill(1, 4, 1, 14, 4, 1, STONE)
     for x in range(1, 15): c.put(x, 5, 1, "parapet_cap[facing=north]")
@@ -121,11 +120,11 @@ PPPPPPPPPPPPPPPP"""
     if not broken: c.fill(12, top, 2, 13, top, 3, "reinforced_bunker_concrete")
     # the porch: a gable of its own over the doors, on two posts
     c.roof(5, 25, 10, 28, 5, "low", tile, "z", over=1, courses=2, ends=0, end="town_wood_siding")
-    for x in (7, 8): c.put(x, 3, 27, "lantern_red")
+    for x in (7, 8): c.put(x, 3, 27, "lantern_red[text=1]")
     c.fill(5, 4, 26, 10, 4, 28, BOARDS)
     for x in (5, 10): c.fill(x, 1, 28, x, 4, 28, "timber_post")
     c.big(6, 5, 29, "shop_sign_bath", S)
-    for x in (5, 6, 9, 10): c.back(x, 3, 26, N, "noren")
+    for x in (5, 6, 9, 10): c.back(x, 3, 26, N, f"noren[text={2 if x < 8 else 3}]")           # men left, women right
     c.big(1, 1, 29, "bicycle", E); c.put(12, 1, 29, "street_bench[facing=south]"); c.put(13, 1, 27, "trash_bags[facing=south]"); c.put(2, 1, 27, "shrub"); c.put(14, 1, 26, "ac_outdoor_unit[facing=south]") if (14, 1, 26) not in c.cells else None
     c.put(1, 1, 27, "shrub")
     c.pipe(1, 26, 1, 4); c.pipe(14, 26, 1, 4)

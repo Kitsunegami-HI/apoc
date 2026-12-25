@@ -2,15 +2,16 @@
 
 Inside, the ladder of the fire escape goes from floor to floor through hatches in a corner, for who does not want to be seen from the street."""
 from kits import offices as O
+from lib import signs
 from lib.canvas import E, N, S, W, Place
 
 TOWNS = {"centre": 3, "shops": 4, "homes": 1}
 
 LOOKS = [
-    dict(n=4, wall="town_tile_white", awning="green", sign="electric", floors=("islands", "seminar", "stripped"), glass="window_sliding"),
+    dict(n=4, wall="town_tile_white", awning="green", sign="liquor", floors=("islands", "seminar", "stripped"), glass="window_sliding"),
     dict(n=5, wall="town_plaster_grey", awning="red", sign="liquor", floors=("booths", "store", "archive", "squat"), glass="window_ribbon", ruin=True),
     dict(n=4, wall="town_plaster_ochre", awning="blue", sign="books", floors=("dentist", "islands", "flat"), glass="window_sliding"),
-    dict(n=3, wall="town_corrugated_blue", awning="green", sign="electric", floors=("islands", "store"), glass="window_sliding"),
+    dict(n=3, wall="town_corrugated_blue", awning="green", sign="liquor", floors=("islands", "store"), glass="window_sliding"),
 ]
 BACK = {"islands": "pantry", "seminar": "toilets", "stripped": "toilets", "booths": "head", "store": "lockers", "archive": "archive", "squat": "store", "dentist": "lockers", "flat": "pantry"}
 
@@ -34,6 +35,7 @@ def places():
             what = look["floors"][k - 1]
             if what == "flat": p.fill(1, y - 1, 9, 6, y - 1, 13, "tatami[facing=south]")
             O.lay(p, getattr(O, what), 1, 8, 9, 13, y, E, on=1 if k == 1 else 0); O.lay(p, getattr(O, BACK[what]), 2, 3, 9, 6, y, S)
+        p.trades = [signs.Tenant(look["sign"], 0, 10, 1, 6), *signs.upstairs(look["floors"], 0, 10)]
         O.mend(p); O.unblock(p)
         tower(p, n)
         ground(p, look, i)
@@ -78,7 +80,7 @@ def ground(p, look, i):
     p.shutter(1, 1, 14, S, 4, 3, down=(2, 3, 3, 1)[i], state=("half", "bent", "closed", "half")[i]); p.window(5, 1, 14, S, 5, 3, "shopfront_glass", O.fates(r, 5, (("broken", 4), ("boarded", 2), ("whole", 2)), 2))
     p.clear(6, 1, 14, 7, 2, 14); p.doors(6, 1, 14, S, "shop_door_glass", open=True)
     for x in range(0, 11): p.back(x, 4, 15, N, f"awning_{look['awning']}")
-    p.big(4, 5, 15, "shop_sign_" + look["sign"], S); p.put(10, 1, 15, "standing_board[facing=south]")
+    p.big(4, 5, 15, signs.front(look["sign"]), S); p.put(10, 1, 15, "standing_board[facing=south,text=2]")
     O.inner(p, 1, 7, 9, 7, 1, wall, gaps=((4, "open"),))
     O.lay(p, (O.store, O.shelves, O.books, O.store)[i], 1, 8, 9, 13, 1, S, find=2); O.free(p, 6, 12, 7, 13, 1); p.back(9, 1, 11, E, "cash_register_counter"); p.put(8, 1, 11, "reception_counter[facing=west]")
     O.lay(p, (O.lockers, O.store, O.toilets, O.lockers)[i], 2, 3, 9, 6, 1, S, **({} if i == 2 else {"find": 1})); p.door(6, 1, 2, N, "apartment_door", open=True); O.free(p, 6, 3, 6, 4, 1)

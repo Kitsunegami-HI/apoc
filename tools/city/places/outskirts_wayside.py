@@ -2,6 +2,7 @@
 Out in the country they stand by a road that is no longer there (SCATTERED); at the edge of a town, by one that is."""
 from kits.outskirts import SOIL, TURF, flip, green, holes, lean, litter, patch, tree, yard
 from lib.canvas import E, N, S, W, Canvas, Place
+from lib.signs import Tenant
 
 TOWNS = {"edge": 3}
 SCATTERED = {"outskirts_wayside_1": 3, "outskirts_wayside_2": 3, "outskirts_wayside_3": 3}
@@ -23,7 +24,7 @@ def diner(c, i):
     for x in range(2, 10):
         for y in (2, 3): c.put(x, y, 8, f"shopfront_glass[facing=south,condition={c.rng.choice(('whole', 'broken', 'whole', 'boarded'))}]") if x not in (5, 6) else None
     c.doors(5, 1, 8, S, "shop_door_glass", True); c.fill(5, 3, 8, 6, 3, 8, wall)
-    c.big(2, 4, 9, ("shop_sign_ramen", "shop_sign_cafe")[i], S); c.put(4, 1, 9, "standing_board[facing=south]"); c.big(11, 1, 9, "drink_machine_red", S); c.big(12, 1, 9, "drink_machine_white", S); c.put(10, 1, 9, "mall_trash_bin[facing=south]")
+    c.big(2, 4, 9, ("shop_sign_ramen", "shop_sign_cafe")[i], S); c.put(4, 1, 9, "standing_board[facing=south,text=0]"); c.big(11, 1, 9, "drink_machine_red", S); c.big(12, 1, 9, "drink_machine_white", S); c.put(10, 1, 9, "mall_trash_bin[facing=south]")
     # counter, stools, tables; the kitchen
     for x in range(2, 9): c.put(x, 1, 4, "izakaya_counter[facing=south]"); c.put(x, 1, 5, "bar_stool") if x not in (4, 7) else None
     c.back(2, 1, 2, N, "kitchen_stove"); c.back(3, 1, 2, N, "kitchen_counter"); c.back(4, 1, 2, N, "kitchen_sink"); c.back(5, 1, 2, N, "kitchen_counter"); c.big(6, 1, 2, "home_fridge", S); c.back(7, 1, 2, N, "crate_stack")
@@ -60,7 +61,7 @@ def places():
         if turn: c = flip(c)
         p = Place(f"outskirts_wayside_{n + 1}", seed=n, about=("a drivers' diner", "a bus stop, a kiosk and the last bus")[make is bus_stop], fronts=False)
         p.paste(c, 0, 0, 0); p.fill(0, 0, 15, 15, 0, 15, "sidewalk_paver")
-        if make is diner: holes(p, 0, 0, 15, 15, 5, 12, n=2, size=4)
+        if make is diner: holes(p, 0, 0, 15, 15, 5, 12, n=2, size=4); p.trades = [Tenant(("ramen", "cafe")[i], 0, 15)]
         if mark: p.marker(15 - mark[0] if turn else mark[0], *mark[1:], chance=.15)
         litter(p, 0, 0, 15, 14, much=.05); green(p, 0, 0, 15, 14, much=.55)
         yield p

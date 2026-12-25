@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/blade_sign_trade_ironmonger",
+    "all": "apoc_facility:block/blade_sign_trade_ironmonger"
+  },
+  "elements": [
+    {"from": [7, 2, 6], "to": [9, 12.6, 9.4], "faces": {"north": {"uv": [10.0625, 0.0625, 10.5625, 2.7125], "texture": "#all"}, "south": {"uv": [10.6875, 0.0625, 11.1875, 2.7125], "texture": "#all"}, "west": {"uv": [8.0625, 0.0625, 8.9125, 2.7125], "texture": "#all"}, "east": {"uv": [9.0625, 0.0625, 9.9125, 2.7125], "texture": "#all"}}},
+    {"from": [6.8, 12, 5.8], "to": [9.2, 13, 9.6], "faces": {"north": {"uv": [5.0625, 9.3125, 5.3625, 9.4375], "texture": "#all"}, "south": {"uv": [5.5, 9.3125, 5.8, 9.4375], "texture": "#all"}, "west": {"uv": [0.0625, 9.3125, 0.5375, 9.4375], "texture": "#all"}, "east": {"uv": [0.6875, 9.3125, 1.1625, 9.4375], "texture": "#all"}, "up": {"uv": [13.8125, 0.0625, 14.1125, 0.5375], "texture": "#all"}, "down": {"uv": [14.25, 0.0625, 14.55, 0.5375], "texture": "#all"}}},
+    {"from": [6.8, 1.8, 5.8], "to": [9.2, 2.8, 9.6], "faces": {"north": {"uv": [5.9375, 9.3125, 6.2375, 9.4375], "texture": "#all"}, "south": {"uv": [6.375, 9.3125, 6.675, 9.4375], "texture": "#all"}, "west": {"uv": [1.3125, 9.3125, 1.7875, 9.4375], "texture": "#all"}, "east": {"uv": [1.9375, 9.3125, 2.4125, 9.4375], "texture": "#all"}, "up": {"uv": [14.6875, 0.0625, 14.9875, 0.5375], "texture": "#all"}, "down": {"uv": [15.125, 0.0625, 15.425, 0.5375], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[7.4, 12.4, 9.4, 14.4375, 8.6875], [8.6, 12.4, 9.4, 14.4375, 8.8375], [8.6, 16, 11.6, 14.9649, 8.8375], [7.4, 16, 11.6, 14.9649, 8.6875]]},
+    {"texture": "#all", "points": [[7.4, 16, 3.8, 15.125, 8.6875], [8.6, 16, 3.8, 15.125, 8.8375], [8.6, 12.4, 6, 15.6524, 8.8375], [7.4, 12.4, 6, 15.6524, 8.6875]]}
+  ]
+}

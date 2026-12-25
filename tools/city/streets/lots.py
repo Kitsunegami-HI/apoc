@@ -108,7 +108,7 @@ def playground(s, r):
     for x in (4, 6): s.fill(x, 2, 4, x, 3, 4, "chain[axis=y]"); s.put(x, 1, 4, "pier_timber_slab[type=top]") if x == 4 else None
     # sand, a bench, the lamp, a tricycle's worth of things
     s.fill(2, 0, 8, 5, 0, 12, SOIL); s.ring(1, 7, 6, 13, 1, 1, "pier_timber_slab[type=bottom]"); s.put(1, 1, 10, None); s.put(6, 1, 9, None); s.put(4, 1, 10, "wood_debris[facing=south]")
-    tree(s, 13, 3, 5, 2, LEAF, .1); s.put(11, 1, 2, "street_bench[facing=south]"); s.put(10, 1, 2, "mall_trash_bin[facing=south]"); s.big(9, 1, 6, "bicycle", S); s.put(14, 1, 7, "trash_bags[facing=west]"); s.put(1, 1, 1, "standing_board[facing=south]")
+    tree(s, 13, 3, 5, 2, LEAF, .1); s.put(11, 1, 2, "street_bench[facing=south]"); s.put(10, 1, 2, "mall_trash_bin[facing=south]"); s.big(9, 1, 6, "bicycle", S); s.put(14, 1, 7, "trash_bags[facing=west]"); s.put(1, 1, 1, "standing_board[facing=south,text=1]")
     grass(s, 7)
 
 

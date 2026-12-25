@@ -6,7 +6,7 @@ are. After a change on a large scale run those again and put the new numbers her
 import collections, random
 import numpy as np
 from PIL import Image
-from . import blocks as B, picture
+from . import blocks as B, picture, signs
 from .canvas import turned_xz
 from .looks import lab, shape, strong
 from streets.kit import CARS
@@ -42,7 +42,7 @@ OPENINGS = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glas
 BUILT = (*WALLS, "reinforced_", "bunker_dado", "hospital_dado", "cleanroom_wall", "tank_shell", "gantry_steel", "utility_pole", "steel_scaffolding", "desert_tent_wall")
 PARTS = OPENINGS | set("""timber_post steel_post burnt_beam pier_piling town_trunk town_soil wire_mesh_fence weathered_concrete_wall caged_ladder cubicle_partition medical_screen guardrail
  balcony_railing balcony_panel catwalk_railing mall_glass_railing highway_parapet downpipe gas_meter electric_meter barrier_gate""".split())
-ON_A_WALL = ("shop_sign_", "blade_sign_", "wall_advert_", "nobori", "koban_sign", "price_sign")
+ON_A_WALL = ("shop_sign_", "blade_sign_", "wall_advert_", "nobori", "koban_sign", "name_board", "price_sign")
 PLANTS = {"weeds", "moss_carpet_patch", "leaf_litter", "shrub", "silver_grass", "garden_hedge", "ivy", "ivy_hanging", "town_leaves", "town_leaves_pine", "town_leaves_withered", "town_turf"}
 HEAPED = {"crate_stack", "cardboard_boxes", "paper_box_stack", "oil_drum", "pier_timber_planks"}
 THINGS = HEAPED | set("""utility_pole_base traffic_cone traffic_barrier caution_a_frame jersey_barrier sandbag czech_hedgehog guard_pipe bicycle trash_cage trash_bags mall_trash_bin drink_machine_red
@@ -202,7 +202,7 @@ class District:
         self.homes = np.array([[who.get((x, z)) is not None for z in range(len(self.plan) + 1)] for x in range(len(self.plan[0]) + 1)])
         self.shapes = np.array([shape(s) if i else np.zeros((16, 16, 16), bool) for i, s in enumerate(self.states)])
         of = lambda what: np.array([what(B.short(s), s) for s in self.states], bool)
-        self.green, self.sign = of(lambda n, s: n in PLANTS), of(lambda n, s: n.startswith(ON_A_WALL) or n == "standing_board")
+        self.green, self.sign = of(lambda n, s: n in PLANTS), of(lambda n, s: n.startswith(ON_A_WALL) or n in ("standing_board", "lantern_red", "noren") and signs.says(s) is not None)
         self.thin = of(lambda n, s: n in CARS or n.startswith(("utility_pole", "overhead_wires", "street_lamp", "traffic_light", "gantry")))
         self.wall = of(lambda n, s: is_wall(n) or n.startswith(("highway", "roof_t")) or n.endswith(("_slab", "_stairs")) or n in OPENINGS | {"timber_post", "steel_post", "wire_mesh_fence", "weathered_concrete_wall"})
         chest = of(lambda n, s: s != B.AIR and (n not in PLANTS or n == "garden_hedge") and max((b[4] for b in B.boxes(s)), default=0) >= 12)

@@ -1,8 +1,20 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/noren"},
-    "facing=east": {"model": "apoc_facility:block/noren", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/noren", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/noren", "y": 270}
+    "facing=north,text=0": {"model": "apoc_facility:block/noren"},
+    "facing=east,text=0": {"model": "apoc_facility:block/noren", "y": 90},
+    "facing=south,text=0": {"model": "apoc_facility:block/noren", "y": 180},
+    "facing=west,text=0": {"model": "apoc_facility:block/noren", "y": 270},
+    "facing=north,text=1": {"model": "apoc_facility:block/noren_1"},
+    "facing=east,text=1": {"model": "apoc_facility:block/noren_1", "y": 90},
+    "facing=south,text=1": {"model": "apoc_facility:block/noren_1", "y": 180},
+    "facing=west,text=1": {"model": "apoc_facility:block/noren_1", "y": 270},
+    "facing=north,text=2": {"model": "apoc_facility:block/noren_2"},
+    "facing=east,text=2": {"model": "apoc_facility:block/noren_2", "y": 90},
+    "facing=south,text=2": {"model": "apoc_facility:block/noren_2", "y": 180},
+    "facing=west,text=2": {"model": "apoc_facility:block/noren_2", "y": 270},
+    "facing=north,text=3": {"model": "apoc_facility:block/noren_3"},
+    "facing=east,text=3": {"model": "apoc_facility:block/noren_3", "y": 90},
+    "facing=south,text=3": {"model": "apoc_facility:block/noren_3", "y": 180},
+    "facing=west,text=3": {"model": "apoc_facility:block/noren_3", "y": 270}
   }
 }

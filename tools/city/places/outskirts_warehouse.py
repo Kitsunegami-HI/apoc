@@ -50,6 +50,7 @@ def warehouse(look, i):
     for z in range(3, 10): c.put(30, 13, z, "parapet_cap[facing=east]")
     c.door(25, 1, 10, S, "shop_door_glass", "left", True); c.window(27, 2, 10, S, 3, 2, "window_sliding", ["whole", "broken", "broken"]); c.window(24, 8, 10, S, 5, 2, "window_ribbon", ["whole", "broken", "whole", "whole", "broken"])
     c.put(25, 3, 11, "concrete_canopy[facing=south]"); c.window(26, 8, 2, N, 2, 1, "window_frosted", ["whole", "broken"]); c.window(30, 8, 5, E, 2, 2, "window_sliding", ["broken", "whole"])
+    c.big(24, 6, 11, "name_board[of=freight]", S)
     c.back(31, 1, 7, W, "ac_outdoor_unit"); c.back(31, 1, 9, W, "ac_outdoor_unit"); c.back(29, 5, 11, N, "electric_meter")
     c.door(22, 2, 5, E, "apartment_door", "right", True); c.put(23, 1, 5, "weathered_concrete_stairs[facing=west]"); c.clear(21, 2, 5, 21, 4, 5)
     c.stairs(29, 1, 9, N, 6, block="steel_stairs")

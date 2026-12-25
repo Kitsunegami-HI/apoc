@@ -78,7 +78,7 @@ def sweets(seed, wall="town_wood_siding", tile="roof_tin_red"):
     h.face(S, "\n||||||||\n|gDDDDg|\n|#DDDD#|".replace("||||||||", " ||||||"), open=True)
     h.face(S, "  ssss\n  ssss", y=5)
     h.hang(S, "tttttttt" if "tin" in tile else "^^^^^^^^", y=4); h.hang(S, "  !!!!", y=5)
-    h.put(1, 1, 14, "street_bench[facing=south]"); h.put(6, 1, 14, "standing_board[facing=south]"); h.put(0, 3, 14, "lantern_red[facing=south]")
+    h.put(1, 1, 14, "street_bench[facing=south]"); h.sign(2, 7, "sweets")
     h.big(7, 1, 14, "drink_machine_red", S)
     h.face(N, "  s D\n    D", door="apartment_door"); h.face(N, "  s", y=5); h.hang(N, "tttttttt", y=4)
     h.room(0, """

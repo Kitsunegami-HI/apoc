@@ -3,7 +3,7 @@
 Fronts, backs and rooms are drawn as pictures in letters, a letter a cell: a front as one sees it from the street, the lowest line
 the ground floor; a room as one sees it from above, the street at the bottom. What a letter means stands in PANES, HUNG and in the list each
 room brings along. `row` sets houses side by side on a lot; neighbours share the wall between them."""
-from lib import blocks as B
+from lib import blocks as B, signs
 from lib.canvas import E, N, S, W, Canvas, Place
 
 # what a letter of a front stands for in the wall itself; the small ones are left to the dice of `fate`, the big ones are fixed
@@ -16,7 +16,7 @@ PANES = {
 }
 # … and one cell out before it
 HUNG = {
-    "n": "noren", "x": "window_box_ac", "v": "wall_vent", "d": "downpipe", "e": "electric_meter", "g": "gas_meter", "m": "mailbox_bank",
+    "x": "window_box_ac", "v": "wall_vent", "d": "downpipe", "e": "electric_meter", "g": "gas_meter", "m": "mailbox_bank",
     "c": "cornice", "i": "concrete_pilaster", "!": "balcony_railing", "L": "caged_ladder", "u": "exhaust_fan[state=off]", "k": "security_camera[state=broken]",
     "p": "barber_pole[state=off]",
 }
@@ -39,6 +39,7 @@ class House(Canvas):
         super().__init__(w, 16, f"{name}/{seed}")
         self.name_, self.seed, self.wall, self.floors, self.back_, self.front, self.slab = name, seed, wall, floors, back, front, slab
         self.awning, self.fate, self.door_kind, self.ground = awning, fate, doors, ground
+        self.trades = signs.OF_HOUSE.get(name, {})
         self.fill(0, 0, 0, w - 1, 0, back, yard); self.fill(0, 0, back, w - 1, 0, front, ground); self.fill(0, 0, front + 1, w - 1, 0, 15, "sidewalk_paver")
         self.sides = sides or {"town_tile_white": "town_plaster_white", "town_tile_brown": "town_plaster_grey"}.get(wall, wall)     # tiles are for the street alone
         self.ring(0, back, w - 1, front, 1, floors[-1], self.sides); self.fill(0, 1, front, w - 1, floors[-1], front, wall)
@@ -92,7 +93,7 @@ class House(Canvas):
 
     def hang(self, side, art, level=0, y=None, out=1, more=None):
         """Draws what is fixed to a wall, one cell out: `a` awning, `_` the slab of a balcony, `[` its railing, `(` its panels, `^` a low roof
-        of tiles, `t` one of tin, `l` a lantern, `p` a barber's pole, and see HUNG."""
+        of tiles, `t` one of tin, `l` a lantern, `n` a curtain, both with the words of the house, `p` a barber's pole, and see HUNG."""
         at, rows, y = self._side(side, out), lines(art), y or self.floors[level] + 1
         for i, row in enumerate(rows):
             h = y + len(rows) - 1 - i
@@ -104,14 +105,15 @@ class House(Canvas):
                 elif ch == "[": self.back(x, h, z, side, "balcony_railing")
                 elif ch == "(": self.back(x, h, z, side, "balcony_panel")
                 elif ch in "^t": self.put(x, h, z, f"{'roof_tile_grey' if ch == '^' else 'roof_tin_red'}_stairs[facing={B.opposite(side)}]")
-                elif ch == "l": self.put(x, h, z, f"lantern_red[facing={side}]")
+                elif ch == "l": self.put(x, h, z, B.facing(signs.lantern(self.trades.get(0)), side))
+                elif ch == "n": self.put(x, h, z, B.facing(signs.curtain(self.trades.get(0)), side))
                 elif ch in HUNG: self.back(x, h, z, B.opposite(side), HUNG[ch])
                 else: self.put(x, h, z, B.facing((more or {})[ch], side))
 
     def sign(self, x, y, name, side=S, out=1):
-        """A shop sign, three wide, or a blade sign, three high; x is its west or north end."""
+        """The name of a trade (lib/signs.py): the board three wide that goes over its door, or, if it has none, its blade, three high; x is its west or north end."""
         px, pz = self._side(side, out)(x)
-        self.big(px, y, pz, ("blade_sign_" if name in ("snack", "clinic", "hotel", "pachinko") else "shop_sign_") + name, side)
+        self.big(px, y, pz, signs.front(name) or signs.blade(name), side)
 
     def flat(self, deck="town_roof_felt", high=1, cap="parapet_cap", rim=None):
         y = self.floors[-1]
@@ -294,4 +296,5 @@ def row(name, houses, seed=0, about="", at=None, lots=(1, 1), fronts=True):
         if x == 0 and W not in h.lanes: h.flank(W)
         if x + h.w == p.w and E not in h.lanes: h.flank(E)
     for h, x in sorted(zip(houses, at), key=lambda q: q[0].height): p.paste(h, x, 0, 0)
+    p.trades = [t for h, x in zip(houses, at) for t in signs.tenants(h, x, x + h.w - 1)]
     return p
