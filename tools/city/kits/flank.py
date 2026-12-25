@@ -6,7 +6,7 @@ the wall: where the wall stands back from the edge of the lot that is in the pla
 of a side. The engine lays that in the street beside the house, as it does what stands before it (`streets/frontage.py`)."""
 import random
 
-from lib import blocks as B
+from lib import blocks as B, signs as trades
 from lib.canvas import E, N, S, W, Canvas
 
 WALLS = ("town_plaster", "town_tile", "town_wood_siding", "town_block_wall", "town_corrugated", "weathered_concrete", "quay_concrete", "clinical_tile", "mall_cladding", "burnt_siding")
@@ -246,25 +246,28 @@ def dress(p, sides=(W, E, N)):
 
 
 # ---- signs on the front --------------------------------------------------------------------------------------------------------------------------------
-BLADES = ("snack", "izakaya", "clinic", "cleaning", "pharmacy", "books")
-SHOPS = ("shop", "yokocho", "offices_balcony", "offices_pencil", "offices_strip")         # places with shops in them, by the beginning of their names
+SHOPS = ("shop", "yokocho", "offices", "outskirts")         # places with more than homes in them, by the beginning of their names
+LOW, HIGH = 7, 11           # a blade begins between these: under them the sheds and roofs before the houses hide it, over them nobody looks
 
 
-def signs(p, a_lot=3):
-    """Signs that stand out from the front, for one who comes along the street: those of the shops below, and of who had the rooms above. With the boards over
-    the doors a lot has `a_lot` of them at least, where its front has room."""
-    f = Face(p, S)
-    ours = [(q, B.short(l.state)) for q, l in p.cells.items() if B.short(l.state).startswith(("shop_sign_", "blade_sign_")) and B.split(l.state)[1].get("part") == "0"]
-    names = [n for n in dict.fromkeys(n.split("_sign_")[1] for _, n in ours) if n in BLADES] + [n for n in f.r.sample(BLADES, len(BLADES))]
-    taken = [(q[0], q[1]) for q, n in ours if n.startswith("blade")]
-    for lot in range(p.lots[0]):
-        have = sum(q[0] // 16 == lot for q, _ in ours)
-        for _ in range(max(0, a_lot - have)):
-            spots = [(i, y) for i, y in f.deep if i // 16 == lot and 5 <= y <= 11 and f.deep[i, y] > 0 and all(f.deep.get((i, y + h)) == f.deep[i, y] and f.free(i, y + h) for h in range(3))
-                     and all(abs(i - a) > 3 or abs(y - b) > 4 for a, b in taken)]
-            if not spots: break
-            i, y = f.r.choices(sorted(spots), [1 / (q[1] - 4) for q in sorted(spots)])[0]
-            f.sheet(i, y, "blade_sign_" + names[0]); names.append(names.pop(0)); taken.append((i, y))
+def signs(p, a_lot=4):
+    """The blades of who is in the house (lib/signs.py), for one who comes along the street, each on the wall of its own house and near its own storey: first of those that
+    have no board over a door, then, by dice, of one of the others on a lot; the rest have theirs at the road (`streets/frontage.py`). With the boards a lot has `a_lot`
+    signs at most: more is a hedge of them."""
+    f, who = Face(p, S), [t for t in trades.of(p) if trades.blade(t.trade)]
+    ours = [(*q, name, B.short(l.state).startswith("blade")) for q, l in sorted(p.cells.items()) if B.split(l.state)[1].get("part") == "0" and (name := trades.named(l.state))]
+    shows = lambda t, blade: any(name == t.trade and t.has(x, z) and is_blade >= blade for x, _, z, name, is_blade in ours)
+    full, twice = lambda lot: sum(x // 16 == lot for x, *_ in ours) >= a_lot, set()           # the lots where one has both, a board and a blade
+    for t in sorted(who, key=lambda t: (shows(t, False), f.r.random())):
+        if shows(t, True): continue
+        both, near = shows(t, False), min(max(t.y0, LOW), HIGH)
+        spots = [(i, y) for i, y in sorted(f.deep) if t.has(i, p.d - 1 - f.deep[i, y]) and LOW <= y <= HIGH and f.deep[i, y] and not full(i // 16) and not (both and i // 16 in twice)
+                 and all(f.deep.get((i, y + h)) == f.deep[i, y] and f.free(i, y + h) for h in range(3)) and all(abs(i - x) > 2 or abs(y - h) > 3 for x, h, *_, is_blade in ours if is_blade)]
+        if not spots: continue
+        i, y = f.r.choices(spots, [1 / (abs(y - near) + 1) ** 2 for _, y in spots])[0]
+        x, _, z = f.at(i, y, f.deep[i, y] - 1)
+        p.big(x, y, z, trades.blade(t.trade), S); f.used |= {(i, y + h) for h in range(3)}; ours.append((x, y, z, t.trade, True))
+        if both: twice.add(i // 16)
 
 
 def outside(p):

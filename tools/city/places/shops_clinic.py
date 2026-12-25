@@ -23,7 +23,7 @@ def clinic(seed, wall="town_tile_white", band="mall_cladding_green"):
      GDDX""", open=True)
     h.face(S, " rrr rrrr rrr\n rrr rrrr rrr", y=7)
     h.hang(S, "x        x", y=7)
-    h.sign(13, 5, "clinic"); h.back(4, 2, 12, N, "hospital_wayfinding_sign[symbol=clinic]")
+    h.sign(13, 5, "doctor"); h.back(4, 2, 12, N, "hospital_wayfinding_sign[symbol=clinic]")
     h.face(N, "  s  DD   s\n     DD", door="apartment_door"); h.face(N, "  s  s  s", y=7)
     h.room(0, """
 FpM#    #  G

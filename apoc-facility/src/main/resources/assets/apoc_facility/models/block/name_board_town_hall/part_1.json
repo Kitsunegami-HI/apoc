@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/name_board_town_hall", "all": "apoc_facility:block/name_board_town_hall"},
+  "elements": [
+    {"from": [0, 1, 13.6], "to": [16, 15, 16], "faces": {"north": {"uv": [3.9625, 0.0625, 7.9625, 3.5625], "texture": "#all"}, "up": {"uv": [3.9625, 9.5625, 7.9625, 10.1625], "texture": "#all"}, "down": {"uv": [3.9625, 10.3125, 7.9625, 10.9125], "texture": "#all"}}}
+  ]
+}

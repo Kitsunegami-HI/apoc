@@ -21,7 +21,7 @@ def chemist(seed, wall="town_tile_white", awning="green"):
     h.hang(S, "_______", y=10); h.hang(S, "     x", y=8); h.hang(S, "x   v", y=14)
     for y in range(1, 14):
         if y not in (4, 10): h.back(0, y, 15, N, "downpipe")
-    h.sign(2, 5, "pharmacy"); h.sign(8, 6, "clinic")
+    h.sign(2, 5, "pharmacy"); h.sign(8, 6, "dentist")
     h.face(N, " f DD  s\n   DD", door="apartment_door"); h.face(N, " s     s", y=7); h.face(N, " f f   s", y=12)
     # the shop: what was worth anything went first; the back room was forced
     h.room(0, """
@@ -35,7 +35,7 @@ e   e
 e   w
 e
 """, {"m": "medicine_cabinet@S", "c": "reception_counter@S", "K": "cash_register_counter@S", "p": "paper_box_stack@S", "e": f"pharmacy_glass_cabinet[condition={'collapsed' if seed % 2 else 'empty'}]", "w": "pharmacy_glass_cabinet[condition=stocked]"})
-    h.floor(0, "mall_terrazzo_tile", 1, 5, 5); h.put(4, 1, 13, "standing_board[facing=north]"); h.litter(0, 7); h.pin(0, {(5, 9): "quarantine_notice_board@W", (1, 9): "bunker_wall_clock[state=broken]@E"})
+    h.floor(0, "mall_terrazzo_tile", 1, 5, 5); h.put(4, 1, 13, "standing_board[facing=north,text=1]"); h.litter(0, 7); h.pin(0, {(5, 9): "quarantine_notice_board@W", (1, 9): "bunker_wall_clock[state=broken]@E"})
     # the dentist: two chairs behind the desk where the bills were paid
     h.fill(6, 6, 13, 6, 7, 13, None)
     h.room(1, """

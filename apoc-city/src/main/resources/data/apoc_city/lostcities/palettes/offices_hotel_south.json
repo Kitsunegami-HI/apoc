@@ -146,7 +146,7 @@
   },
   {
    "char": "L",
-   "block": "apoc_facility:standing_board[facing=south]"
+   "block": "apoc_facility:standing_board[facing=south,text=1]"
   },
   {
    "char": "M",
@@ -366,15 +366,15 @@
   },
   {
    "char": "©",
-   "block": "apoc_facility:blade_sign_hotel[facing=south,part=0]"
+   "block": "apoc_facility:blade_sign_trade[facing=south,of=business_hotel,part=0]"
   },
   {
    "char": "ª",
-   "block": "apoc_facility:blade_sign_hotel[facing=south,part=1]"
+   "block": "apoc_facility:blade_sign_trade[facing=south,of=business_hotel,part=1]"
   },
   {
    "char": "«",
-   "block": "apoc_facility:blade_sign_hotel[facing=south,part=2]"
+   "block": "apoc_facility:blade_sign_trade[facing=south,of=business_hotel,part=2]"
   },
   {
    "char": "¬",

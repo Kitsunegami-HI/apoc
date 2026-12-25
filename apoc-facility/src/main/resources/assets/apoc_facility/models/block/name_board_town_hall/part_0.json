@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/name_board_town_hall", "all": "apoc_facility:block/name_board_town_hall"},
+  "elements": [
+    {"from": [0.4, 1, 13.6], "to": [16, 15, 16], "faces": {"north": {"uv": [7.9625, 0.0625, 11.8625, 3.5625], "texture": "#all"}, "west": {"uv": [12, 0.0625, 12.6, 3.5625], "texture": "#all"}, "up": {"uv": [0.0625, 9.5625, 3.9625, 10.1625], "texture": "#all"}, "down": {"uv": [0.0625, 10.3125, 3.9625, 10.9125], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[19, 13.6, 12.6, 11.8125, 3.6875], [19, 2.4, 12.6, 11.8125, 6.4875], [7.8, 2.4, 12.6, 14.6125, 6.4875], [7.8, 13.6, 12.6, 14.6125, 3.6875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[7.8, 13.6, 12.6, 0.0625, 6.625], [7.8, 2.4, 12.6, 0.0625, 9.425], [19, 2.4, 12.6, 2.8625, 9.425], [19, 13.6, 12.6, 2.8625, 6.625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[19, 13.6, 13.075, 3, 6.625], [19, 2.4, 13.075, 3, 9.425], [7.8, 2.4, 13.075, 5.8, 9.425], [7.8, 13.6, 13.075, 5.8, 6.625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[7.8, 13.6, 13.075, 5.9375, 6.625], [7.8, 2.4, 13.075, 5.9375, 9.425], [19, 2.4, 13.075, 8.7375, 9.425], [19, 13.6, 13.075, 8.7375, 6.625]], "ambientocclusion": false}
+  ]
+}

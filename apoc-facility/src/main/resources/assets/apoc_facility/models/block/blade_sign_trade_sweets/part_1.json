@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blade_sign_trade_sweets",
+    "all": "apoc_facility:block/blade_sign_trade_sweets"
+  },
+  "elements": [
+    {"from": [7, 0, 2], "to": [9, 16, 12.8], "faces": {"north": {"uv": [5.8125, 2.8125, 6.3125, 6.8125], "texture": "#all"}, "south": {"uv": [6.4375, 2.8125, 6.9375, 6.8125], "texture": "#all"}, "west": {"uv": [0.0625, 2.8125, 2.7625, 6.8125], "texture": "#all"}, "east": {"uv": [2.9375, 2.8125, 5.6375, 6.8125], "texture": "#all"}}}
+  ]
+}

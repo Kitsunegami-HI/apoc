@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blade_sign_trade_sweets",
+    "all": "apoc_facility:block/blade_sign_trade_sweets"
+  },
+  "elements": [
+    {"from": [7, 3.4, 2], "to": [9, 16, 12.8], "faces": {"north": {"uv": [5.8125, 6.8125, 6.3125, 9.9625], "texture": "#all"}, "south": {"uv": [6.4375, 6.8125, 6.9375, 9.9625], "texture": "#all"}, "west": {"uv": [0.0625, 6.8125, 2.7625, 9.9625], "texture": "#all"}, "east": {"uv": [2.9375, 6.8125, 5.6375, 9.9625], "texture": "#all"}, "down": {"uv": [7.0625, 0.0625, 7.5625, 2.7625], "texture": "#all"}}},
+    {"from": [7.3, 11.3, 12.6], "to": [8.7, 12.7, 15.4], "faces": {"west": {"uv": [4.9375, 10.125, 5.2875, 10.3], "texture": "#all"}, "east": {"uv": [5.4375, 10.125, 5.7875, 10.3], "texture": "#all"}, "up": {"uv": [14.3125, 0.0625, 14.4875, 0.4125], "texture": "#all"}, "down": {"uv": [14.625, 0.0625, 14.8, 0.4125], "texture": "#all"}}},
+    {"from": [6, 10, 15.4], "to": [10, 14, 16], "faces": {"north": {"uv": [10.8125, 0.0625, 11.3125, 0.5625], "texture": "#all"}, "south": {"uv": [11.4375, 0.0625, 11.9375, 0.5625], "texture": "#all", "cullface": "south"}, "west": {"uv": [13.3125, 0.0625, 13.3875, 0.5625], "texture": "#all"}, "east": {"uv": [13.5625, 0.0625, 13.6375, 0.5625], "texture": "#all"}, "up": {"uv": [12.9375, 10.125, 13.4375, 10.2], "texture": "#all"}, "down": {"uv": [13.5625, 10.125, 14.0625, 10.2], "texture": "#all"}}}
+  ]
+}

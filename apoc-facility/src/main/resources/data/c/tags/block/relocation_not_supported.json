@@ -46,6 +46,8 @@
     "apoc_facility:blade_sign_izakaya",
     "apoc_facility:blade_sign_pharmacy",
     "apoc_facility:blade_sign_books",
+    "apoc_facility:blade_sign_trade",
+    "apoc_facility:name_board",
     "apoc_facility:koban_sign",
     "apoc_facility:wall_advert_soy",
     "apoc_facility:wall_advert_ramune",

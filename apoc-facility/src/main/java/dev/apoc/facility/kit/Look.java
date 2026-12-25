@@ -160,6 +160,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Integer> SHEET = new Look<>(IntegerProperty.create("sheet", 0, 5), 0, false);
     /** Whether the foot of a pole is marked for cars. */
     public static final Look<Boolean> BAND = new Look<>(BooleanProperty.create("band"), false, false);
+    /** One of four things a sign of a kind says. */
+    public static final Look<Integer> TEXT4 = new Look<>(IntegerProperty.create("text", 0, 3), 0, false);
     /** One of three things a sign of a kind says. */
     public static final Look<Integer> TEXT = new Look<>(IntegerProperty.create("text", 0, 2), 0, false);
 

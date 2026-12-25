@@ -20,10 +20,10 @@ def inn(seed, wall="town_wood_siding", tile="roof_tile_grey"):
         h.fill(0, y - 1, 14, 8, y - 1, 14, "pier_timber_slab[type=top]")
         for x in range(9): h.back(x, y, 14, S, "balcony_railing")
     h.put(8, 10, 14, None); h.put(8, 9, 14, None); h.back(7, 10, 14, S, "balcony_railing")
-    h.put(3, 4, 14, "lantern_red[facing=south]"); h.put(6, 4, 14, "lantern_red[facing=south]")
+    h.put(3, 4, 14, "lantern_red[facing=south,text=1]"); h.put(6, 4, 14, "lantern_red[facing=south,text=1]")
     for y in range(1, 13): h.put(9, y, 14, "downpipe[facing=south]") if y not in (6, 7, 8) else None
     h.big(9, 6, 14, "blade_sign_hotel", S)
-    h.put(1, 1, 14, "planter[facing=south]"); h.put(7, 1, 14, "planter[facing=south]"); h.put(2, 1, 14, "standing_board[facing=south]")
+    h.put(1, 1, 14, "planter[facing=south]"); h.put(7, 1, 14, "planter[facing=south]"); h.put(2, 1, 14, "standing_board[facing=south,text=1]")
     h.face(N, "  s  DD\n     DD", door="apartment_door")
     for y in (7, 11): h.face(N, "  s   s", y=y)
     h.room(0, """

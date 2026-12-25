@@ -114,7 +114,7 @@
   },
   {
    "char": "D",
-   "block": "apoc_facility:standing_board[facing=east]"
+   "block": "apoc_facility:standing_board[facing=east,text=0]"
   },
   {
    "char": "E",
@@ -246,11 +246,11 @@
   },
   {
    "char": "f",
-   "block": "apoc_facility:lantern_red[facing=east]"
+   "block": "apoc_facility:lantern_red[facing=east,text=0]"
   },
   {
    "char": "g",
-   "block": "apoc_facility:noren[facing=east]"
+   "block": "apoc_facility:noren[facing=east,text=0]"
   },
   {
    "char": "h",
@@ -266,7 +266,7 @@
   },
   {
    "char": "k",
-   "block": "apoc_facility:lantern_red[facing=north]"
+   "block": "apoc_facility:lantern_red[facing=north,text=0]"
   },
   {
    "char": "l",
@@ -274,15 +274,15 @@
   },
   {
    "char": "m",
-   "block": "apoc_facility:shop_sign_books[facing=north,part=0]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=north,part=0]"
   },
   {
    "char": "n",
-   "block": "apoc_facility:shop_sign_books[facing=north,part=1]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=north,part=1]"
   },
   {
    "char": "o",
-   "block": "apoc_facility:shop_sign_books[facing=north,part=2]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=north,part=2]"
   },
   {
    "char": "p",
@@ -754,7 +754,7 @@
   },
   {
    "char": "ḋ",
-   "block": "apoc_facility:standing_board[facing=west]"
+   "block": "apoc_facility:standing_board[facing=west,text=0]"
   },
   {
    "char": "Ḍ",
@@ -859,11 +859,11 @@
   },
   {
    "char": "Ḥ",
-   "block": "apoc_facility:noren[facing=west]"
+   "block": "apoc_facility:noren[facing=west,text=0]"
   },
   {
    "char": "ḥ",
-   "block": "apoc_facility:lantern_red[facing=west]"
+   "block": "apoc_facility:lantern_red[facing=west,text=0]"
   },
   {
    "char": "Ḧ",
@@ -879,15 +879,15 @@
   },
   {
    "char": "ḩ",
-   "block": "apoc_facility:shop_sign_liquor[facing=north,part=0]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=north,part=0]"
   },
   {
    "char": "Ḫ",
-   "block": "apoc_facility:shop_sign_liquor[facing=north,part=1]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=north,part=1]"
   },
   {
    "char": "ḫ",
-   "block": "apoc_facility:shop_sign_liquor[facing=north,part=2]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=north,part=2]"
   },
   {
    "char": "Ḭ",
@@ -1131,118 +1131,94 @@
   },
   {
    "char": "Ṩ",
-   "block": "apoc_facility:shop_sign_electric[facing=north,part=0]"
-  },
-  {
-   "char": "ṩ",
-   "block": "apoc_facility:shop_sign_electric[facing=north,part=1]"
-  },
-  {
-   "char": "Ṫ",
-   "block": "apoc_facility:shop_sign_electric[facing=north,part=2]"
-  },
-  {
-   "char": "ṫ",
    "block": "apoc_facility:wood_debris[facing=west]"
   },
   {
-   "char": "Ṭ",
+   "char": "ṩ",
    "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
   },
   {
-   "char": "ṭ",
+   "char": "Ṫ",
    "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
   },
   {
-   "char": "Ṯ",
+   "char": "ṫ",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=lower,hinge=left,open=true]"
   },
   {
-   "char": "ṯ",
+   "char": "Ṭ",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=lower,hinge=right,open=true]"
   },
   {
-   "char": "Ṱ",
+   "char": "ṭ",
    "block": "apoc_facility:town_plaster_white"
   },
   {
-   "char": "ṱ",
+   "char": "Ṯ",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=upper,hinge=left,open=true]"
   },
   {
-   "char": "Ṳ",
+   "char": "ṯ",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=upper,hinge=right,open=true]"
   },
   {
-   "char": "ṳ",
+   "char": "Ṱ",
    "block": "apoc_facility:town_plaster_white_worn"
   },
   {
-   "char": "Ṵ",
+   "char": "ṱ",
    "block": "apoc_facility:balcony_panel[facing=west]"
   },
   {
-   "char": "ṵ",
+   "char": "Ṳ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=4]"
   },
   {
-   "char": "Ṷ",
+   "char": "ṳ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=0]"
   },
   {
-   "char": "ṷ",
+   "char": "Ṵ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=5]"
   },
   {
-   "char": "Ṹ",
+   "char": "ṵ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=1]"
   },
   {
-   "char": "ṹ",
+   "char": "Ṷ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=6]"
   },
   {
-   "char": "Ṻ",
+   "char": "ṷ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=2]"
   },
   {
-   "char": "ṻ",
+   "char": "Ṹ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=7]"
   },
   {
-   "char": "Ṽ",
+   "char": "ṹ",
    "block": "apoc_facility:rooftop_water_tank[facing=east,part=3]"
   },
   {
-   "char": "ṽ",
-   "block": "apoc_facility:shop_sign_cafe[facing=north,part=0]"
-  },
-  {
-   "char": "Ṿ",
-   "block": "apoc_facility:shop_sign_cafe[facing=north,part=1]"
-  },
-  {
-   "char": "ṿ",
-   "block": "apoc_facility:shop_sign_cafe[facing=north,part=2]"
-  },
-  {
-   "char": "Ẁ",
+   "char": "Ṻ",
    "block": "apoc_facility:exhaust_fan[facing=east,state=broken]"
   },
   {
-   "char": "ẁ",
+   "char": "ṻ",
    "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
   },
   {
-   "char": "Ẃ",
+   "char": "Ṽ",
    "block": "apoc_facility:rebar_burst[facing=south]"
   },
   {
-   "char": "ẃ",
+   "char": "ṽ",
    "block": "apoc_facility:weeds[facing=west,variant=0]"
   },
   {
-   "char": "Ẅ",
+   "char": "Ṿ",
    "block": "apoc_facility:awning_blue[facing=west]"
   }
  ]

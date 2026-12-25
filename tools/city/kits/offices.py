@@ -112,7 +112,7 @@ def roof_house(c, x0, z0, x1, z1, y, wall, door, high=4):
 RAILS = ("balcony_railing", "balcony_panel", "catwalk_railing", "mall_glass_railing", "parapet_cap")
 
 
-HUNG = RAILS + ("concrete_pilaster", "window_box_ac", "awning_red", "awning_green", "awning_blue", "blade_sign_snack", "blade_sign_clinic", "blade_sign_hotel", "blade_sign_pachinko")
+HUNG = RAILS + ("concrete_pilaster", "window_box_ac", "awning_red", "awning_green", "awning_blue", "blade_sign_snack", "blade_sign_clinic", "blade_sign_hotel", "blade_sign_pachinko", "blade_sign_trade")
 
 
 def ruin(c, x, y, z, r, rag=.5, bars=.4):

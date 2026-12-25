@@ -1,6 +1,7 @@
 """The covered street of the quarter: two by two lots with a lane six wide through them from street to street, shops on both sides, their awnings joined, a roof of
 tin on steel ribs over it all, half fallen in. One may walk along the lane, through the houses, over the yards behind them, and along the roof, up the ladder at the gate."""
 from kits.offices import ivy
+from lib import signs
 from lib.canvas import E, N, S, W, Place
 from places import shops_broken, shops_cafe, shops_chemist, shops_inn, shops_iron, shops_mansion, shops_noodles
 
@@ -11,17 +12,19 @@ TOP = 10                       # its ribs
 
 def lane(p, west, east, corner_w, corner_e, band, seed):
     """`west` and `east` are the houses of the lane's northern half, from the north; the corner pairs look at the street, from west to east."""
-    r = p.rng
+    r, p.trades = p.rng, []
     for houses, turn, x in ((west, 3, 0), (east, 1, Z)):
         z, list_ = 0, []
         for h in houses: list_.append((h, z)); z += h.w - 1
         if z != 15: raise SystemExit(f"arcade: the houses of a side come to {z + 1}, not 16")
         list_[0][0].flank(E if turn == 3 else W)
+        p.trades += [t for h, z in list_ for t in signs.tenants(h, x, x + 13, z, z + h.w - 1)]
         for h, z in sorted(list_, key=lambda q: q[0].height): p.paste(h.cut(0, 2, h.w - 1, 15), x, 0, z, turn)
     for houses, x in ((corner_w, 0), (corner_e, Z + 1)):
         list_ = []
         for h in houses: list_.append((h, x)); x += h.w - 1
         if x not in (A - 1, 31): raise SystemExit(f"arcade: a corner pair ends at {x}")
+        p.trades += [t for h, x in list_ for t in signs.tenants(h, x, x + h.w - 1, 16, 31)]
         for h, x in sorted(list_, key=lambda q: q[0].height): p.paste(h, x, 0, 16)
         p.clear(list_[0][1], 1, 16, x, 1, 16)
         near, x, wall = (houses[1], A, W) if x < A else (houses[0], Z, E)
@@ -47,11 +50,11 @@ def lane(p, west, east, corner_w, corner_e, band, seed):
     for x in (A, Z): p.fill(x, 1, 30, x, TOP, 30, "weathered_concrete")
     p.fill(A, 7, 31, Z, 9, 31, band); p.fill(A + 1, 8, 31, Z - 1, 8, 31, "mall_cladding_ivory"); p.fill(A, 6, 31, Z, 6, 31, "gantry_steel_truss")
     for x in (A, Z): p.fill(x, 1, 31, x, 6, 31, "weathered_concrete")
-    for x in (15, 16): p.put(x, 5, 31, "lantern_red[facing=south]")
+    for x in (15, 16): p.put(x, 5, 31, "lantern_red[facing=south,text=1]")
     p.clear(Z, 1, 28, Z, TOP + 1, 29)
     p.ladder(Z, 1, 29, TOP + 1, S)
     # along the lane: cover, and what is left of a market day
-    things = ("crate_stack", "planter[facing=west]", "street_bench[facing=east]", "standing_board[facing=south]", "shopping_cart[facing=east]", "clothing_rack[facing=south]", "display_showcase[facing=south]", "crate_stack")
+    things = ("crate_stack", "planter[facing=west]", "street_bench[facing=east]", "standing_board[facing=south,text=1]", "shopping_cart[facing=east]", "clothing_rack[facing=south]", "display_showcase[facing=south]", "crate_stack")
     order = r.sample(range(len(things)), len(things))
     for i, z in enumerate((3, 6, 10, 13, 17, 20, 23, 26)):
         x = 14 + (i % 2) * 3 if i % 3 else 15

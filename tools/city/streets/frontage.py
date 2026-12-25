@@ -4,13 +4,14 @@ an empty lot. It is what makes a street of sixteen a street of eight.
 A frontage is drawn with the wall it belongs to in the west: x 0 is at that wall, x 3 at the asphalt, z runs along the street. On a wide road it has the row
 along the wall alone, and what hangs over the pavement. The engine turns it to every side (`Frontage` in apoc-city).
 
-A house has frontages made for it: `sides_of` finds where one comes out of it (`must`: these columns stay free from the wall to the road) and where its shop
-windows are (`seen`: nothing higher than a crate before them). Houses of one kind with the same doors share theirs. For all else there are families, found by
+A house has frontages made for it: `sides_of` finds where one comes out of it (`must`: these columns stay free from the wall to the road), where its shop
+windows are (`seen`: nothing higher than a crate before them) and who has the shops behind it (`trades`: what is written before them is theirs). Houses of one
+kind with the same doors and the same trades share theirs. For all else there are families, found by
 the beginning of their names: `side` a wall without a door, `lot` an empty lot, `bank` a street or lot one level up, `ledge` one lower or no town at all, and
 `corner`, laid over the square where two of them meet."""
-import random
+import random, zlib
 
-from lib import blocks as B
+from lib import blocks as B, signs
 from lib.canvas import AIR, E, N, S, W, Canvas
 from kits.outskirts import DYING, LEAF, PINE, SOIL, TURF, tree
 from .kit import stone, weed
@@ -31,7 +32,7 @@ def kind_of(place): return KINDS[place.group.split("_")[0]]
 def side_of(cells, w, d, x0):
     """`must` and `seen` of the south side of what stands in the cells, over the 16 columns from x0. Their count runs from the east, as z does in the
     frontage when it is laid there. None if nobody comes out on that side."""
-    hit = lambda x, y, z: (s := cells.get((x, y, z))) is not None and any(b[4] > 3 for b in B.boxes(s))
+    hit = lambda x, y, z: (s := cells.get((x, y, z))) is not None and B.short(s) != "name_board" and any(b[4] > 3 for b in B.boxes(s))        # a name on the wall is in nobody's way
     open_ = lambda x, z: not hit(x, 1, z) and not hit(x, 2, z)
     edge = [i for i in range(16) if open_(x0 + i, d - 1) and (x0 + i, 0, d - 1) in cells]
     door, seen = set(), set()
@@ -72,9 +73,17 @@ def runs(cells):
 class Strip(Canvas):
     walked = False
 
-    def __init__(self, name, must=(), seen=(), wide=False):
+    def __init__(self, name, must=(), seen=(), wide=False, trades=()):
         super().__init__(DEEP, 16, name)
         self.id, self.must, self.seen, self.wide, self.finds, self.meta = name, set(must), set(seen), wide, 0, {}
+        self.trades = list(trades)
+
+    def here(self, z): return {t for a, b, t, _ in self.trades if a <= z <= b}
+    def trade(self, z): return next((t for a, b, t, _ in self.trades if a <= z <= b), None)
+
+    def plate(self, z):
+        """The name to hang out at a column: of the shop behind it that has none on its wall already, else of the street's shopkeepers."""
+        return next((signs.blade(t) for a, b, t, shown in self.trades if a <= z <= b and not shown and signs.blade(t)), signs.STREET)
 
     def put(self, x, y, z, what, over=True):
         if 1 <= y <= (2 if self.wide else 3) and z in self.must and what is not None: return
@@ -200,6 +209,7 @@ def annex(s, z0, z1):
 def stall(s, z0, z1):
     """Where one ate after work: a counter to the road under a low roof, in from its end."""
     r, wall = s.rng, s.rng.choice((RUST, BLUE, WOOD))
+    s.trades.append((z0, z1, "izakaya", True))            # behind whatever shop
     s.fill(0, 0, z0, 3, 0, z1, "weathered_concrete")
     for x in (0, 1): s.fill(x, 1, z1, x, 2, z1, wall)
     for z in (z0, z1): s.fill(3, 1, z, 3, 2, z, "timber_post")
@@ -208,7 +218,7 @@ def stall(s, z0, z1):
         s.put(2, 1, z, "izakaya_counter[facing=east]")
         if i % 2 == 0: s.put(3, 1, z, "bar_stool")
         s.put(0, 1, z, "kitchen_counter[facing=east]" if i == 0 else r.choice(("crate_stack", "oil_drum")))
-    s.put(3, 2, z0 + 2, "lantern_red[facing=east]")
+    s.put(3, 2, z0 + 2, "lantern_red[facing=east,text=0]")
 
 
 def bikes(s, z0, z1):
@@ -226,7 +236,7 @@ def bins(s, z0, z1):
     s.fill(0, 1, z0, 1, 2, z1, "town_block_wall")
     r.shuffle(zs)
     s.find(2, 1, zs[0], "trash_cage")
-    for z in zs[1:]: s.put(2, 1, z, r.choice(("wood_debris[facing=east]", "standing_board[facing=east]", "oil_drum", "crate_stack", "shrub")))
+    for z in zs[1:]: s.put(2, 1, z, r.choice(("wood_debris[facing=east]", "standing_board[facing=east,text=1]", "oil_drum", "crate_stack", "shrub")))
 
 
 def stacks(s, z0, z1):
@@ -262,16 +272,39 @@ def show(s, z0, z1):
     r = s.rng
     if z1 - z0 >= 1 and r.random() < .4: s.big(0, 1, z0, "bicycle", E); z0 += 2
     for z in range(z0, z1 + 1):
-        if r.random() < .55: s.put(r.choice((0, 0, 1)), 1, z, r.choice(("crate_stack", "planter[facing=east]", "standing_board[facing=east]", "planter[facing=east]", "street_bench[facing=east]", "paper_box_stack[facing=east]")))
+        if r.random() < .55: s.put(r.choice((0, 0, 1)), 1, z, r.choice(("crate_stack", "planter[facing=east]", board(s, z), "planter[facing=east]", "street_bench[facing=east]", "paper_box_stack[facing=east]")))
+
+
+# ---- what is written before a shop: its own words, or none -----------------------------------------------------------------------------------------
+# The words are no matter of `s.rng`: whatever they are, it goes on as before, so that the same things stand before two houses with different shops.
+# Hence its throws below that nobody looks at: words were once drawn there.
+def board(s, z):
+    """A board on the pavement: the lunch where one eats, now and then "closed today" before another shop; else one the rain has washed."""
+    t = s.trade(z)
+    return "standing_board[facing=east,text=0]" if t in signs.EATS else "standing_board[facing=east,text=2]" if t in signs.SHOPS and random.Random(f"{s.id}/{z}").random() < .3 else "standing_board[facing=east,text=1]"
+
+
+def flag(s, z):
+    """A flag on a pole: noodles, a sale, "open". Where there is no shop its place stays empty."""
+    t, x = s.trade(z), 0 if s.wide else 3
+    s.rng.randrange(3)
+    if t in signs.SHOPS: s.big(x, 1, z, f"nobori[text={2 if t == 'ramen' else 1 if t in signs.SELLS else 0}]", E)
+    else: s.keep(x, 1, z)
 
 
 def mast(s, z):
     """A shop's name on a post at the road, to be read as one comes along it."""
     if z in s.must or any((2, y, z) in s.cells or (3, y, z) in s.cells for y in range(1, 8)): return
-    s.fill(2, 1, z, 2, 6, z, "steel_post"); s.big(3, 4, z, f"blade_sign_{s.rng.choice(BLADES)}", E)
+    s.fill(2, 1, z, 2, 6, z, "steel_post"); s.big(3, 4, z, s.plate(z), E); s.rng.randrange(10)
 
 
-BLADES = ("snack", "clinic", "hotel", "pachinko", "cleaning", "izakaya", "pharmacy", "books", "cleaning", "izakaya")
+def hung(s, many=2):
+    """The same on a wide road, under the roof over the pavement, before shops alone. No two say the same."""
+    said, at = {signs.STREET}, []
+    for z in random.Random(f"{s.id}/names").sample(range(16), 16):
+        sign = s.plate(z)
+        if len(at) == many or sign in said or any(abs(z - a) < 5 for a in at) or (1, 6, z) not in s.cells or any((1, y, z) in s.cells for y in (3, 4, 5)): continue
+        s.big(1, 3, z, sign, E); said.add(sign); at.append(z)
 
 
 # ---- whole strips ------------------------------------------------------------------------------------------------------------------------------------
@@ -299,8 +332,8 @@ def home(s, _):
     s.grow(.5)
 
 
-def shop(s, _):
-    r = s.rng
+def shop(s, i):
+    r, back = s.rng, not s.trades
     s.soil(0, 0, 3, 15, "sidewalk_paver", "sidewalk_paver", "weathered_concrete", "road_gravel_shoulder")
     fill(s, ((5, 5, annex), (4, 5, stall), (3, 2, machines), (2, 3, bikes), (1.5, 3, bins), (1, 5, shed)), None, most=2)
     for a, b in s.parts(False):
@@ -315,11 +348,13 @@ def shop(s, _):
         for z in posts: s.fill(3, 1, z, 3, 3, z, "steel_post")
         roof(s, a, b, 4, gone=.25)
         under = [z for z in range(a, b + 1) if z not in posts and z not in s.must and (3, 4, z) in s.cells and (3, 3, z) not in s.cells]
-        if under: s.put(3, 3, r.choice(under), "lantern_red[facing=east]")
+        if under: z = r.choice(under); s.put(3, 3, z, B.facing(signs.lantern(s.trade(z)), E))
     if r.random() < .6:
         free = [z for z in range(16) if z not in s.must and all((3, y, z) not in s.cells for y in (1, 2, 3))]
-        if free: s.big(3, 1, r.choice(free), f"nobori[text={r.randrange(3)}]", E)
+        if free: flag(s, r.choice(free))
     s.grow(.22)
+    for z in range(16):         # of the back lanes one in three has a name in it
+        if back and i and "blade" in (s.name(3, 4, z) or ""): s.clear(2, 1, z, 2, 6, z); s.clear(3, 4, z, 3, 6, z)
 
 
 def office(s, _):
@@ -371,7 +406,7 @@ def billboard(s, z0, z1):
     """A board on a frame, above the fence: an advert nobody paid for since."""
     for z in (z0, z1): s.fill(2, 1, z, 2, 7, z, "gantry_steel_truss")
     s.fill(2, 4, z0 + 1, 2, 7, z1 - 1, "town_corrugated_rust"); s.fill(2, 3, z0 + 1, 2, 3, z1 - 1, "highway_girder")
-    if s.rng.random() < .6: s.big(3, 4, z0 + 1, "wall_advert_soy" if z1 - z0 == 5 and s.rng.random() < .0 else "shop_sign_" + s.rng.choice(("liquor", "electric", "pharmacy", "clothes")), E)
+    if s.rng.random() < .6: s.big(3, 4, z0, "wall_advert_ramune", E); s.rng.random() if z1 - z0 == 5 else None; s.rng.randrange(4)
 
 
 def stub(s, z0, z1):
@@ -447,7 +482,7 @@ def corner(s, i):
     if i == 0: s.put(1, 1, 1, None); bough_at(s, 1, 1)
     elif i == 1:
         s.fill(0, 1, 0, 1, 3, 1, "town_plaster_grey_worn"); s.fill(0, 4, 0, 2, 4, 1, f"{SLAB}[type=bottom]"); s.big(2, 1, 0, "drink_machine_red", E); s.big(2, 1, 1, "drink_machine_white", E)
-    elif i == 2: s.put(0, 1, 0, "crate_stack"); s.put(1, 1, 0, "trash_cage[facing=south]"); s.put(0, 1, 1, "standing_board[facing=east]"); s.put(2, 1, 1, "shrub"); s.put(1, 1, 2, "shrub")
+    elif i == 2: s.put(0, 1, 0, "crate_stack"); s.put(1, 1, 0, "trash_cage[facing=south]"); s.put(0, 1, 1, "standing_board[facing=east,text=1]"); s.put(2, 1, 1, "shrub"); s.put(1, 1, 2, "shrub")
     else: bough_at(s, 2, 1); s.put(0, 1, 0, "shrub"); s.put(0, 1, 2, "town_block_wall"); s.put(0, 1, 1, "town_block_wall")
     for x in range(6):
         for z in range(6):
@@ -475,14 +510,14 @@ def row(s, things, much):
             if s.finds < MOST_FINDS and z not in s.seen: s.finds += 1; s.big(0, 1, z, f"drink_machine_{r.choice(('red', 'white', 'blue'))}", E)
         elif what == "trash_cage":
             if s.finds < MOST_FINDS: s.finds += 1; s.put(0, 1, z, "trash_cage[facing=east]")
-        elif what == "nobori": s.big(0, 1, z, f"nobori[text={r.randrange(3)}]", E)
-        else: s.put(0, 1, z, B.facing(what, E))
+        elif what == "nobori": flag(s, z)
+        else: s.put(0, 1, z, B.facing(board(s, z) if what == "standing_board" else what, E))
         z += r.choice((1, 1, 2, 3))
 
 
 def wide_shop(s, i):
     row(s, ("machine", "standing_board", "planter", "bicycle", "crate_stack", "nobori", "street_bench", "planter"), .75)
-    if getattr(s, "over", True): (arcade, awnings, None)[i % 3] and (arcade, awnings, None)[i % 3](s)
+    if getattr(s, "over", True) and (roof := (arcade, awnings, None)[i % 3]): roof(s); hung(s)
 
 
 def wide_office(s, i): row(s, ("planter", "bicycle", "standing_board", "street_bench", "machine", "planter"), .5)
@@ -523,7 +558,7 @@ def wide_ledge(s, i):
 
 
 def arcade(s):
-    """The roof of a shopping street, six up; lanterns and names under it."""
+    """The roof of a shopping street, six up; lanterns under it."""
     r = s.rng
     s.note("float", 0, 3, 0, 2, 6, 15)
     gone = r.randint(2, 9)
@@ -531,14 +566,13 @@ def arcade(s):
         for x in range(3):
             if z in (gone, gone + 1) or (z in (gone - 1, gone + 2) and x == 2): continue
             s.put(x, 6, z, f"{SLAB}[type={'top' if x < 2 else 'bottom'}]")
-    for z in [z for z in (2, 5, 8, 11) if s.name(1, 6, z)][:3]:
-        if z % 2: s.big(1, 3, z, f"blade_sign_{r.choice(BLADES)}", E)
-        else: s.put(1, 5, z, "lantern_red[facing=east]")
+    for z in (2, 8):
+        if s.name(1, 6, z): s.put(1, 5, z, "lantern_red[facing=east,text=1]")
 
 
 def awnings(s):
     r = s.rng
-    s.note("float", 0, 6, 0, 1, 6, 15)
+    s.note("float", 0, 3, 0, 1, 6, 15)
     tile = r.choice((SLAB, "roof_tile_grey_slab"))
     gone = {r.randrange(1, 12)}
     for z in range(1, 13):
@@ -564,30 +598,42 @@ def families():
                 gap = GAPS[i % 4] if what == "lot" else range(6, 10) if what == "ledge" else ()
                 if what == "lot" and i % 8 in (0, 1, 3, 5, 6): gap = GAPS[i % 2 * 1] if width == "lane" else gap
                 s = Strip(f"front/{what}_{width}_{i + 1}", gap, wide=width == "main")
-                f(s, i); s.must = set(); out.append((width, what, s))
+                f(s, i); s.done(); s.must = set(); out.append((width, what, s))
     return out
 
 
+def trades_on(place, q, lot):
+    """Who has the shops behind a frontage, by its columns: ((first z, last z, trade, whether its blade hangs on the wall there), …). On the back and the flanks nobody, but
+    round a corner the shop that stands at it."""
+    who = [t for t in signs.of(place) if t.y0 == 1 and t.z1 >= place.d - 2] if kind_of(place) == "shop" else []
+    if who and q == {E: 1, W: 3}.get(place.corner): return ((0, 15, (max if q == 1 else min)(who, key=lambda t: t.x0).trade, False),)
+    if q: return ()
+    blades = {(signs.named(l.state), x) for (x, *_), l in place.cells.items() if B.short(l.state).startswith("blade")}
+    shown = lambda t: any(n == t.trade and t.x0 <= x <= t.x1 for n, x in blades)
+    return tuple(sorted((max(0, 15 - t.x1 + 16 * lot), min(15, 15 - t.x0 + 16 * lot), t.trade, shown(t)) for t in who if t.x0 < 16 * lot + 16 and t.x1 >= 16 * lot))
+
+
 def sides(place):
-    """`side_of` for each of the four sides of a place and each lot along it: [[(must, seen) or None]], by the quarter turns that bring the side south."""
+    """`side_of` for each of the four sides of a place and each lot along it, with `trades_on`: [[(must, seen, trades) or None]], by the quarter turns that bring the side south."""
     from lib.export import turned
     out = []
     for q in range(4):
         cells, (w, d) = turned(place, q)
         flat = {c: l.one(c) for c, l in cells.items()}
-        out.append([side_of(flat, w, d, 16 * i) for i in range(w // 16)])
+        out.append([got and (*got, trades_on(place, q, i)) for i in range(w // 16) for got in [side_of(flat, w, d, 16 * i)]])
     return out
 
 
-def of_house(kind, must, seen, width, over=True, many=1):
-    """Those for a house of one kind with these ways out: [Strip]; one more where `many` houses ask for them."""
+def of_house(kind, must, seen, trades, width, over=True, many=1):
+    """Those for a house of one kind with these ways out and these trades: [Strip]; one more where `many` houses ask for them."""
+    of = f"_{zlib.crc32(repr(trades).encode()) & 0xffff:04x}" if trades else ""
     code = "".join("dw"[z in seen] if z in must or z in seen else "-" for z in range(16))
     out = []
     for i in range(VERSIONS[width] - (many < 3)):
-        name = f"front/of/{kind}_{width}{'' if over or width == 'lane' else '_bare'}_{sum(1 << z for z in must):04x}{sum(1 << z for z in seen):04x}_{i + 1}"
-        s = Strip(name, must, seen, wide=width == "main"); s.over = over
+        name = f"front/of/{kind}_{width}{'' if over or width == 'lane' else '_bare'}_{sum(1 << z for z in must):04x}{sum(1 << z for z in seen):04x}{of}_{i + 1}"
+        s = Strip(name, must, seen, wide=width == "main", trades=trades); s.over = over
         s.rng = random.Random(f"{kind}/{width}/{code}/{i}")
-        (LANE if width == "lane" else WIDE)[kind](s, i)
+        (LANE if width == "lane" else WIDE)[kind](s, i); s.done()
         out.append(s)
     return out
 
@@ -605,5 +651,6 @@ def check(s, r):
                 got = s.get(x, y, z)
                 if got and B.boxes(got): r.error(f"{s.id}: {B.short(got)} in the way out at {x},{y},{z}")
     if any(y > 8 for _, y, _ in s.cells): r.error(f"{s.id} is higher than eight")
+    C.words(s, r, lambda x, z: s.here(z))
     got = [B.short(l.state) for l in s.cells.values() if B.searchable(l.state)]
     if len(got) > MOST_FINDS and not (len(got) == 2 and all(n.startswith("drink_machine") for n in got)): r.error(f"{s.id} has {len(got)} things to search: {', '.join(got)}")

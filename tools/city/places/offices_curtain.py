@@ -83,7 +83,7 @@ def lobby(p, i):
     for x in (3, 8, 12): p.put(x, 4, 10, f"{O.LAMP}[state=off]")
     for x, z in ((5, 10), (12, 11), (8, 10), (9, 6)): p.put(x, 1, z, f"{r.choice(('scattered_papers', 'broken_glass_debris'))}[facing=east]")
     # under the arcade: machines, a stand of bicycles, glass from above
-    p.back(0, 1, 13, N, "drink_machine_red" if i % 2 else "drink_machine_blue"); p.big(12, 1, 13, "bicycle", S); p.put(9, 1, 14, "standing_board[facing=south]") if i == 1 else None
+    p.back(0, 1, 13, N, "drink_machine_red" if i % 2 else "drink_machine_blue"); p.big(12, 1, 13, "bicycle", S); p.put(9, 1, 14, "standing_board[facing=south,text=1]") if i == 1 else None
     for x in (2, 4, 6, 9, 11, 13): p.put(x, 1, 15, f"broken_glass_debris[facing={r.choice((N, E, S, W))}]")
     p.back(1, 1, 1, S, "ac_outdoor_unit"); p.back(2, 1, 1, S, "ac_outdoor_unit"); p.put(8, 1, 1, "trash_cage[facing=north]"); p.back(13, 1, 1, S, "electric_meter")
     p.marker(8, 7, 11, chance=.25)

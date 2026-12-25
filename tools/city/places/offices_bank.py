@@ -39,6 +39,7 @@ def places():
         O.flanks(p, 0, 2, 15, 14, 3, wall)
         if look.get("ruin"):
             O.ruin(p, 15, 17, 14, 6); p.rubble(9, 9, 14, 13, y=1, much=.3, big=.12); p.rubble(9, 15, 15, 15, much=.7, big=.4)
+        p.big(6 if look["old"] else 8, 12 if look["old"] else 5, 15, "name_board[of=bank]", S)
         p.marker(8, 1, 7, chance=.25)
         O.trim(p, 7)
         yield p

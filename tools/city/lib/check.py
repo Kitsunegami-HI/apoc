@@ -1,6 +1,6 @@
 """Looks a canvas over before it goes into the game. `errors` stop the generator, `notes` are for the builder to weigh."""
 import math, re
-from . import blocks as B
+from . import blocks as B, signs
 from .canvas import STOREY, Look, look, turned_xz
 from .walk import DROP, ENEMY, JUMP, PLAYER, SUB, UP, Ground, Walk, groups
 
@@ -204,6 +204,17 @@ def _sees(c, a, b):
     return True
 
 
+def words(c, r, here=None):
+    """What is written is true: a sign, a lantern, a curtain, a board speaks of somebody who is there (lib/signs.py). And who lives by being found has his name out."""
+    who = [] if here else signs.of(c)
+    here = here or (lambda x, z: {t.trade for t in who if t.has(x, z)})
+    for (x, y, z), name, of in signs.untrue(c.cells, here):
+        r.error(f"{name} at {x},{y},{z} speaks of {' or '.join(sorted(of)) or 'nobody in a town'}; there: {', '.join(sorted(here(x, z))) or 'nobody'}")
+    names = [(x, z, t) for (x, _, z), l in c.cells.items() if (t := signs.named(l.state))]
+    for t in who:
+        if t.y0 == 1 and t.trade in signs.SHOPS | signs.PUBLIC and not any(n == t.trade and t.has(x, z) for x, z, n in names): r.note(f"{t.trade} at x {t.x0} to {t.x1} has no name out")
+
+
 def place(c, r=None):
     r = r or Report(c.id)
     lots = c.lots[0] * c.lots[1]
@@ -222,6 +233,7 @@ def place(c, r=None):
     slips(c, r)
     mine, _ = ways(c, r)
     finds(c, r, mine, lots)
+    words(c, r)
     return r
 
 
@@ -240,6 +252,7 @@ def street(s):
     r = Report(s.id)
     things(s, r)
     holds(s, r)
+    words(s, r, lambda x, z: set())
     cells = s.joined()
     n = solids(cells)
     r.facts["solid"] = n

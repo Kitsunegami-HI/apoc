@@ -17,7 +17,7 @@ def cafe(seed, wall="town_tile_brown", awning="green"):
     h.face(S, " rr r\n rr r", y=7)
     h.hang(S, "aaaaaa", y=4); h.sign(1, 5, "cafe"); h.hang(S, "   x", y=8)
     h.fill(0, 10, 14, 5, 10, 14, "weathered_concrete")
-    h.put(3, 1, 15, "planter[facing=south]"); h.put(4, 1, 15, "planter[facing=south]"); h.put(0, 1, 15, "standing_board[facing=south]")
+    h.put(3, 1, 15, "planter[facing=south]"); h.put(4, 1, 15, "planter[facing=south]"); h.put(0, 1, 15, "standing_board[facing=south,text=0]")
     h.face(N, "  sD\n   D", door="apartment_door"); h.face(N, "   s", y=7)
     h.room(0, """
  QS
@@ -54,6 +54,7 @@ def tobacco(seed, wall="town_plaster_white", tile="roof_tile_grey"):
     h.face(S, "   g\n D..\n D##", door="sliding_door_wood", open=True)
     h.face(S, " ss\n ss", y=6)
     h.hang(S, "ttttt" if "tin" in tile else "^^^^^", y=4); h.hang(S, " !!", y=6)
+    h.sign(1, 5, "tobacco")
     h.big(4, 1, 15, "drink_machine_white", S)
     h.face(N, " D\n D", door="apartment_door"); h.face(N, " s", y=6)
     h.room(0, """
