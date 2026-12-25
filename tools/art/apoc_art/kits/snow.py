@@ -40,26 +40,33 @@ def swept(p: Paint, key: str, t: float = .74) -> None:
     p.lift(p.spots('glint', key, count=round(p.w * p.h / 330), size=(.3, .55)) * .05, flat=True)
 
 
+def heap(k, name: str, high: int) -> None:
+    """The model of so much snow. Its sides do not go dark by the way they face, as a stone's do: the light goes through it. They are painted a little bluer instead, all alike,
+    or a hillside of it is a staircase of grey blocks; and a thin layer has no dark at its foot."""
+    faces = {f: {'texture': '#side', 'cullface': f} for f in ('north', 'south', 'east', 'west', 'down')}
+    k.json(f'models/block/{name}.json', {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', **({} if high == 16 else {'ambientocclusion': False}),
+                                         'textures': {'up': f'{k.ns}:block/snow_ground_up', 'side': f'{k.ns}:block/snow_ground', 'particle': f'{k.ns}:block/snow_ground_up'}, 'sheets': {'up': [8, 8], 'side': [8, 4]},
+                                         'elements': [{'from': [0, 0, 0], 'to': [16, high, 16], 'shade': False, 'faces': {**faces, 'up': {'texture': '#up', **({'cullface': 'up'} if high == 16 else {})}}}]})
+
+
 @makes('snow_ground')
 def snow_ground(k):
     """Knee-deep snow over the fields. Its side: the falls of one winter, one over another."""
     p = Paint(8, 8, 'snow_ground')
     swept(p, 'top')
     side = Paint(8, 4, 'snow_ground', 'side')
-    side.fill(SNOW, np.clip(.93 + (side.cloud(4, 'soft', octaves=3) - .5) * .06, 0, 1))
+    side.fill(SNOW, np.clip(.46 + (side.cloud(4, 'soft', octaves=3) - .5) * .1, 0, 1))
     beds = side.cloud(9, 'beds', octaves=3, stretch=.12)
     for at_ in (.36, .5, .64): side.lift(-step(np.abs(beds - at_), .02, .005) * .04, flat=True)
     k.cube('snow_ground', {'up': p, 'side': side}, {'up': (8, 8), 'side': (8, 4)})
+    heap(k, 'snow_ground', 16)
     k.show('snow_ground', *[('snow_ground', x, y, z) for x in range(4) for z in range(4) for y in range(2) if x + z < 6 - 3 * y])
 
 
 @makes('snow_drift')
 def snow_drift(k):
     """The same snow in layers, an eighth of a block each: what the wind heaps up. Painted with the ground's own sheets, so that it runs on into that."""
-    for n in range(1, 9):
-        box = {'from': [0, 0, 0], 'to': [16, 2 * n, 16], 'faces': {**{f: {'texture': '#side', 'cullface': f} for f in ('north', 'south', 'east', 'west', 'down')}, 'up': {'texture': '#up', **({'cullface': 'up'} if n == 8 else {})}}}
-        k.json(f'models/block/snow_drift_{n}.json', {'loader': 'apoc_fx:kit', 'parent': 'minecraft:block/block', 'textures': {'up': f'{k.ns}:block/snow_ground_up', 'side': f'{k.ns}:block/snow_ground', 'particle': f'{k.ns}:block/snow_ground'},
-                                                     'sheets': {'up': [8, 8], 'side': [8, 4]}, 'elements': [box]})
+    for n in range(1, 9): heap(k, f'snow_drift_{n}', 2 * n)
     k.raw_state('snow_drift', {'variants': {f'layers={n}': k._variant(f'snow_drift_{n}') for n in range(1, 9)}})
     k.json('models/item/snow_drift.json', {'parent': f'{k.ns}:block/snow_drift_3'})
     k.show('snow_drift', *[('snow_ground', x, 0, z) for x in range(4) for z in range(3)], *[('snow_ground', 3, 1, z) for z in range(3)], *[(f'snow_drift[layers={n}]', x, 1, z) for z in range(3) for x, n in ((2, 5), (1, 2))])

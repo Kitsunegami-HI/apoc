@@ -404,7 +404,8 @@ public final class Trees {
 
     /** A young one that stands by itself: a cone, live nearly down to the snow, tier over tier, each a little narrower and its edge ragged. */
     private static void fir(Tree tree, BlockPos foot, BlockState leaf, int high, long dice) {
-        int bare = high > 6 ? 2 : 1;
+        // One walks under a high one, bent.
+        int bare = high > 11 ? 3 : high > 6 ? 2 : 1;
         float widest = Math.min(3.4f, 0.8f + high * 0.2f);
         for (int y = bare; y <= high + 1; y++) {
             float up = (y - bare) / (float) (high + 1 - bare), r = widest * (1 - up) * Math.min(1, 0.7f + up) + 0.5f - ((y - bare) % 2 == 1 ? 1f : 0);

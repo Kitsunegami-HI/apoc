@@ -449,6 +449,7 @@ def burnt_wood(p: Paint) -> None:
 
 
 PAPERBARK = Tone('#5d574f', '#8b857b', '#b3aea4', '#cbc7bd', '#dbd8cf', '#e8e5dc')
+SNOWED = Tone('#aebac4', '#d6dee1', '#eef2f1', of='snow')
 BIRCHTWIG = Tone('#2b2320', '#413530', '#5c4c44', '#7a675b', '#96836f')
 
 
@@ -637,11 +638,12 @@ def branches(k):
 
 @makes('bare_trunk', 'charred_trunk', 'birch_trunk')
 def trunks(k):
-    """A dead tree's trunk, nine sixteenths thick: upright with roots at its foot; over it more trunk, a branch into which it thins, or nothing, and then it is
+    """A dead tree's trunk, nine sixteenths thick, a birch's six and a half: upright with roots at its foot; over it more trunk, a branch into which it thins, or nothing, and then it is
     broken off. Laid along x or z it is one that fell and lies on the ground, broken at both ends."""
-    thick = 4.5
-    eight = ring(8, 8, thick, thick)
     for id, wood, inner_, burnt in (('bare_trunk', grey_wood, DEADWOOD, False), ('charred_trunk', burnt_wood, CHARRED, True), ('birch_trunk', birch_wood, DEADWOOD, False)):
+        birch = wood is birch_wood
+        thick = 3.25 if birch else 4.5
+        eight = ring(8, 8, thick, thick)
         p = Paint(2, 4, id, res=64)
         wood(p)
         k.picture(f'textures/block/{id}.png', p)
@@ -652,7 +654,7 @@ def trunks(k):
         w = Paint(2, 1, f'{id}_root', res=64)                           # the roots look up to the sky, which makes them lighter: so they are painted darker, and earth lies on them
         wood(w)
         w.lift(0 if burnt else -.08, flat=True)
-        w.lay(BURNT if burnt else EARTH, np.clip(step(w.cloud(16, 'earth', octaves=4), .3, .75) * .6 + step(w.y / 2, 15, 29) * .7, 0, .85), .56)
+        w.lay(SNOWED if birch else BURNT if burnt else EARTH, np.clip(step(w.cloud(16, 'earth', octaves=4), .3, .75) * .6 + step(w.y / 2, 15, 29) * .7, 0, .85), .75 if birch else .56)
         k.picture(f'textures/block/{id}_root.png', w)
         r = np.random.default_rng(seed_of('trunks'))
 
@@ -686,7 +688,7 @@ def trunks(k):
             t = 6.283 * (i + r.uniform(-.24, .24)) / 5
             high, far, wide, bent = r.uniform(3.5, 7.5), r.uniform(7, 9.6), r.uniform(.46, .6), t + r.uniform(-.3, .3)
             at_ = lambda rr, a, y: np.array((8 + rr * math.cos(a), y, 8 + rr * math.sin(a)))
-            top, tip, left, right, m = at_(4.0, t, high), at_(far, bent, -.2), at_(4.1, t - wide, -.2), at_(4.1, t + wide, -.2), at_(5.9, (t + bent) / 2, high * .36)
+            top, tip, left, right, m = at_(thick - .5, t, high), at_(far - 4.5 + thick, bent, -.2), at_(thick - .4, t - wide, -.2), at_(thick - .4, t + wide, -.2), at_(thick + 1.4, (t + bent) / 2, high * .36)
             for tri in ((top, m, left), (left, m, tip), (top, right, m), (m, right, tip)): roots += face([*tri, tri[2]], '#root', (8, -4, 8), ambientocclusion=False)
             for sole in ((left, tip, right), (right, at_(3, t, .1), left)): roots += face([*sole, sole[2]], '#root', (8, 9, 8), ambientocclusion=False, cullface='down')
         foot = [{'when': {'down': False}, 'quads': roots + lid(lambda a, u, v: (u, a, v), 0, 1, 16, cullface='down')}]     # its lower end: where it hangs in the air; a whole block below hides it
@@ -701,11 +703,12 @@ def trunks(k):
                  'axis=y,top=branch': write('thin', body(stand, 0, 9, '#wood', (1, .74)) + body(stand, 9, 16, '#wood', (.74, STOUT / thick * .98)) + lid(stand, 16, STOUT / thick * .98, 0), foot),
                  'axis=y,top=broken': [write(f'broken_{n}', body(stand, 0, b, '#wood') + snag(stand, b, 1, '#wood', r.uniform(6.5, 9)), foot) for n, b in enumerate((6, 3, 7.5))]}
         for axis, lo, hi in (('x', 'west', 'east'), ('z', 'north', 'south')):
-            put = (lambda a, u, v: (a, v - 3.7, u)) if axis == 'x' else (lambda a, u, v: (u, v - 3.7, a))
+            put = (lambda a, u, v: (a, v - 8.2 + thick, u)) if axis == 'x' else (lambda a, u, v: (u, v - 8.2 + thick, a))
             use = '#along' if axis == 'x' else '#wood'
             looks[f'axis={axis}'] = write(axis, body(put, 4, 12, use), [{'when': {lo: True}, 'quads': body(put, 0, 4, use)}, {'when': {lo: False}, 'quads': snag(put, 4, -1, use, 3.6)},
                                                                         {'when': {hi: True}, 'quads': body(put, 12, 16, use)}, {'when': {hi: False}, 'quads': snag(put, 12, 1, use, 3.6)}])
         k.state(id, looks, False)
         k.json(f'models/item/{id}.json', {'parent': f'{k.ns}:block/{id}_broken_0'})
-        k.shape(id, {'axis=y': [[3.5, 0, 3.5, 12.5, 16, 12.5]], 'axis=y,top=broken': [[3.5, 0, 3.5, 12.5, 11, 12.5]], 'axis=x': [[0, 0, 3.5, 16, 9, 12.5]], 'axis=z': [[3.5, 0, 0, 12.5, 9, 16]]})
+        a, b = (5, 11) if birch else (3.5, 12.5)                        # what one bumps into
+        k.shape(id, {'axis=y': [[a, 0, a, b, 16, b]], 'axis=y,top=broken': [[a, 0, a, b, 11, b]], 'axis=x': [[0, 0, a, 16, b - a, b]], 'axis=z': [[a, 0, 0, b, b - a, 16]]})
         k.show(id, *[(f'{id}[axis=y,top=trunk]', 0, y, 0) for y in range(2)], (f'{id}[axis=y,top=broken]', 0, 2, 0), *[(f'{id}[axis=x,top=broken]', x, 0, 1) for x in (1, 2, 3)], (f'{id}[axis=y,top=broken]', 3, 0, -1), *[('ash_ground' if burnt else 'town_soil', x, -1, z) for x in range(4) for z in (-1, 0, 1)])

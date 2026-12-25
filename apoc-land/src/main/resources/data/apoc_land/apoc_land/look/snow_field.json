@@ -190,10 +190,10 @@
         "Name": "apoc_facility:birch_branch"
       },
       "leaves": [],
-      "every": 7,
-      "chance": 0.6,
+      "every": 8,
+      "chance": 0.44,
       "rest": 0.0,
-      "wide": 104,
+      "wide": 120,
       "lowest": 8,
       "highest": 14
     },
@@ -210,10 +210,10 @@
           "Name": "apoc_facility:snowy_leaves"
         }
       ],
-      "every": 9,
-      "chance": 0.24,
+      "every": 10,
+      "chance": 0.2,
       "rest": 0,
-      "wide": 80,
+      "wide": 88,
       "lowest": 7,
       "highest": 14
     },

@@ -186,10 +186,10 @@
           "Name": "apoc_facility:snowy_leaves"
         }
       ],
-      "every": 5,
-      "chance": 0.84,
-      "rest": 0.3,
-      "wide": 40,
+      "every": 6,
+      "chance": 0.8,
+      "rest": 0.26,
+      "wide": 44,
       "lowest": 8,
       "highest": 18
     },

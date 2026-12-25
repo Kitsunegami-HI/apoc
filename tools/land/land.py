@@ -210,7 +210,7 @@ LOOKS = {
         ground=dict(top="snow_ground", patches=[patch("town_soil", 4, .3, "steep"), patch("snow_rock", 5, .2, "steep")], under="snow_ground", depth=2, rock="snow_rock"),
         cover=[cover(REEDS, 13, .8, .8, 0, near=("minecraft:water", 5)), cover(SASA, 10, .24, .4, .01, at="foot"), cover(DRY, 8, .34, .4, .03, at="edge"),
                cover(TALL, 34, .3, .4, 0), cover(SASA, 17, .16, .65), cover(SILVER, 19, .09, .4), cover(DRY, 11, .34, .36, .01), cover([BUSH, BUSH, TWIGS], 15, .2, .12, .002)],
-        trees=[stand("birch", 7, .6, 8, 14, wide=104, trunk=BIRCH), stand("fir", 9, .24, 7, 14, [SNOWY], 0, 80), stand("birch", 40, .28, 9, 13, rest=.28, trunk=BIRCH), stand("dead", 26, .1, 4, 8, rest=.06, trunk=BARE)],
+        trees=[stand("birch", 8, .44, 8, 14, wide=120, trunk=BIRCH), stand("fir", 10, .2, 7, 14, [SNOWY], 0, 88), stand("birch", 40, .28, 9, 13, rest=.28, trunk=BIRCH), stand("dead", 26, .1, 4, 8, rest=.06, trunk=BARE)],
         pieces=[strewn("stones_grey_0 stones_grey_1 stones_grey_2", 160, .6)],
         shelf={"block": state("shore_ice"), "wide": 1.7}, drift=DRIFT),
     "snow_wood": dict(
@@ -220,7 +220,7 @@ LOOKS = {
         ground=dict(top="snow_ground", patches=[patch("snow_rock", 5, .3, "steep"), patch("town_soil", 5, .3, "steep"), patch("town_soil", 6, .16)], under="snow_ground", depth=2, rock="snow_rock"),
         cover=[cover(REEDS, 13, .6, .7, 0, near=("minecraft:water", 4)), cover([SASA, SASA, DRY], 9, .34, .45, .03, at="foot"), cover([DRY, SASA], 7, .36, .4, .04, at="edge"),
                cover(SASA, 11, .42, .65, .01), cover([LITTER, TWIGS], 6, .5, .5, .05, ["town_soil"]), cover(TWIGS, 9, .4, .12, .01), cover(BUSH, 10, .35, .16, .01)],
-        trees=[stand("fir", 5, .84, 8, 18, [SNOWY], .3, 40), stand("birch", 8, .5, 9, 15, rest=.16, wide=56, trunk=BIRCH), stand("stump", 13, .25, 1, 2, trunk=BARE), *fallen(15, .3, 4, 7, BARE)],
+        trees=[stand("fir", 6, .8, 8, 18, [SNOWY], .26, 44), stand("birch", 8, .5, 9, 15, rest=.16, wide=56, trunk=BIRCH), stand("stump", 13, .25, 1, 2, trunk=BARE), *fallen(15, .3, 4, 7, BARE)],
         pieces=[strewn("lying_grey_0 lying_grey_1", 140, .6), strewn("stones_grey_0 stones_grey_1 stones_grey_2", 128, .6)],
         shelf={"block": state("shore_ice"), "wide": 2.0}, drift=DRIFT),
     "high_snow": dict(

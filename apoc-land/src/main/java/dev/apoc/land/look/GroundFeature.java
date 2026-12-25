@@ -107,7 +107,11 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         }
         level.setBlock(at.set(x, top, z), on, Block.UPDATE_CLIENTS);
         int y = top - 1;
-        for (; y >= Math.max(lowest, top - MOST); y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH)) level.setBlock(at, under, Block.UPDATE_CLIENTS);
+        for (; y >= Math.max(lowest, top - MOST); y--) {
+            BlockState there = level.getBlockState(at.set(x, y, z));
+            if (there.is(EARTH)) level.setBlock(at, under, Block.UPDATE_CLIENTS);
+            else if (ground.rock().isPresent() && there.is(BlockTags.BASE_STONE_OVERWORLD)) level.setBlock(at, ground.rock().get(), Block.UPDATE_CLIENTS);
+        }
         // And of the game's soil below that what shows in a hollow; the rest nobody sees, and lumps of the next chunk's lie there too.
         for (; open && y >= top - SOIL; y--) if (level.getBlockState(at.set(x, y, z)).is(EARTH) && bare(level, at)) level.setBlock(at.set(x, y, z), under, Block.UPDATE_CLIENTS);
     }
