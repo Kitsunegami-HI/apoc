@@ -534,9 +534,6 @@ def steps(b: Wild) -> None:
             for y in range(LOW, 5):
                 b.set(x, y, z, "valley_stone" if y >= 0 else DEEP)
     _trim(b, (24, 4, 62), *((x, 66 - z, z) for x in (29, 36) for z in (62, 65)))
-    # Under the walls a heap has run up over the lowest steps; never lower than the step under it, or that looks broken out.
-    for x, z in ((24, 65), (25, 65), (24, 64), (40, 65), (39, 65), (40, 64)):
-        b.set(x, 66 - z, z, "snow_drift[layers=8]")
 
 
 def bridges(b: Wild) -> None:
