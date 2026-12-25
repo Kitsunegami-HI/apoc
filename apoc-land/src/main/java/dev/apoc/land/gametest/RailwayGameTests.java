@@ -19,6 +19,7 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -165,6 +166,11 @@ public final class RailwayGameTests {
         h.succeed();
     }
 
+    /** Whether a block lies open: below the ground each chunk strews its lumps of dirt and ore into those beside it, when it is made. */
+    private static boolean seen(ServerLevel level, BlockPos p) {
+        return Direction.stream().anyMatch(d -> !level.getBlockState(p.relative(d)).blocksMotion());
+    }
+
     /** Two sections made from one end and from the other are the same. */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aRailwayIsTheSameWhicheverChunkIsFirst(GameTestHelper h) {
@@ -179,7 +185,7 @@ public final class RailwayGameTests {
         for (BlockPos p : BlockPos.betweenClosed(wide.minX(), wide.minY(), wide.minZ(), wide.maxX(), wide.maxY(), wide.maxZ())) {
             BlockState a = one.getBlockState(p), b = other.getBlockState(p);
             if (a == b) same++;
-            else if (name(a).matches("rail.*|halt.*|station.*|telegraph.*") || name(b).matches("rail.*|halt.*|station.*|telegraph.*") || a.is(GroundFeature.EARTH) != b.is(GroundFeature.EARTH)) wrong.add(a + " and " + b + " at " + p.toShortString());
+            else if (name(a).matches("rail.*|halt.*|station.*|telegraph.*") || name(b).matches("rail.*|halt.*|station.*|telegraph.*") || a.is(GroundFeature.EARTH) != b.is(GroundFeature.EARTH) && (seen(one, p) || seen(other, p))) wrong.add(a + " and " + b + " at " + p.toShortString());
         }
         LOG.info("a halt at {} made both ways round: {} blocks alike, {} not", s.box(), same, wrong.size());
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));

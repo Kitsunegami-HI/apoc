@@ -13,6 +13,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -46,6 +49,8 @@ public final class RailPiece extends StructurePiece {
     private static final int LOST = 9;
     /** How wide the road is to each side of its middle, and where the poles are that show its edge. */
     private static final int LANE = 2, EDGE = 4;
+    /** How often there is somebody at a halt, and by a train that stands in the open. */
+    private static final float AT_HALT = 0.35f, BY_TRAIN = 0.5f;
 
     private final Railway.Slot slot;
 
@@ -216,6 +221,24 @@ public final class RailPiece extends StructurePiece {
             return Patches.waves(level.getSeed() + 811 + of, x, z, wide);
         }
 
+        /** Where raid brings somebody in once a player comes near, by a chance; his feet are there. Without raid nobody comes. */
+        private void somebody(BlockPos pos, int most, float chance) {
+            Block marker = here.isInside(pos) ? BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_raid", "spawn_marker")).orElse(null) : null;
+            if (marker == null || !level.getBlockState(pos).isAir()) return;
+            level.setBlock(pos, marker.defaultBlockState(), Block.UPDATE_CLIENTS);
+            BlockEntity its = level.getBlockEntity(pos);
+            if (its == null) return;
+            CompoundTag tag = new CompoundTag();
+            ListTag count = new ListTag();
+            count.add(IntTag.valueOf(1));
+            count.add(IntTag.valueOf(most));
+            tag.put("count", count);
+            tag.putInt("radius", 3);
+            tag.putInt("reach", 96);
+            tag.putFloat("chance", chance);
+            its.loadWithComponents(tag, level.registryAccess());
+        }
+
         // --- The track ---
 
         /** How deep the snow lies on the track, in eighths: over each step, where it ends, before and behind the train, and here and there. */
@@ -231,7 +254,7 @@ public final class RailPiece extends StructurePiece {
             for (int i = 1; i <= LOST; i++) if (there(x + i).isEmpty() || there(x - i).isEmpty()) deep = Math.max(deep, LOST + 1 - i);
             if (its.hasTrain()) {
                 int off = x < its.train() - Railway.TRAIN / 2 ? its.train() - Railway.TRAIN / 2 - x : x - its.train() - Railway.TRAIN / 2 + 1;
-                deep = off <= 0 ? 0 : Math.max(deep, 7 - off);
+                deep = off <= 0 ? 0 : Math.max(deep, 6 - off);
             }
             return its.kind() == Railway.Kind.CROSSING && Math.abs(x - its.middle()) <= LANE + 1 ? 0 : Math.clamp(deep, 0, 8);
         }
@@ -301,6 +324,7 @@ public final class RailPiece extends StructurePiece {
             big("halt_house", new BlockPos(along == Direction.WEST ? m - 5 : m - 1, y + 1, line + side * 7), along, 0);
             big("station_board", new BlockPos(out == Direction.NORTH ? m + 2 : m + 4, y + 1, line + side * 4), out, Math.floorMod(its.slot().stretch(), 3));
             put(new BlockPos(m - 6, y + 1, line + side * 3), "left_suitcase", out);
+            somebody(new BlockPos(m + 5, y + 1, line + side * 3), 1, AT_HALT);
             for (int x = first - 1; x <= first + Railway.PLATFORM; x++) for (int off = 5; off <= 9; off++) {
                 float deep = waves(2, x, off, 5) * 4 + (off - 7);
                 if (off != 5 || x < m - 5 || x > m) drift(x, y + 1, line + side * off, (int) deep);
@@ -317,8 +341,8 @@ public final class RailPiece extends StructurePiece {
                 if (high == Contour.NONE || Math.abs(off) <= 1) continue;
                 for (int x = m - LANE; x <= m + LANE; x++) {
                     if (road != null && here.isInside(at.set(x, high, z))) level.setBlock(at, road.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    // Two ruts, where somebody drove once more; toward its ends it is gone under the snow.
-                    int deep = (Math.abs(x - m) == 1 ? 0 : 1) + Mth.floor(waves(3, x, z, 6) * 2.4f) - 1 + Math.max(0, Math.abs(off) - 14) / 2;
+                    // Two ruts, where somebody drove once more; toward its ends it is gone under the snow, and so is each step.
+                    int deep = Math.max((Math.abs(x - m) == 1 ? 0 : 1) + Mth.floor(waves(3, x, z, 6) * 2) - 1 + Math.max(0, Math.abs(off) - 16) / 2, step(off));
                     drift(x, high + 1, z, deep);
                 }
                 // What a plough threw up.
@@ -331,6 +355,14 @@ public final class RailPiece extends StructurePiece {
                 // Its arrow hangs out over the road.
                 if (high != Contour.NONE) stake(m + edge * EDGE, high + 1, line + way * off, edge > 0 ? Direction.WEST : Direction.EAST);
             }
+        }
+
+        /** How deep the snow lies on the road there for it goes up a block beside it. */
+        private int step(int off) {
+            int high = its.road()[Railway.ROAD + off];
+            for (int by = 1; by <= 2; by++) for (int way = -1; way <= 1; way += 2)
+                if (Math.abs(off + way * by) <= Railway.ROAD && its.road()[Railway.ROAD + off + way * by] > high && its.road()[Railway.ROAD + off + way * by] != Contour.NONE) return by == 1 ? 8 : 4;
+            return 0;
         }
 
         private void stake(int x, int y, int z, Direction over) {
@@ -360,6 +392,8 @@ public final class RailPiece extends StructurePiece {
                 int deep = door ? 5 : 3 + (int) (waves(5, at, way, 6) * 5);
                 for (int off = 2; off <= 4; off++) drift(at, y - 1, line + way * off, deep - (off - 2) * 2);
             }
+            // Out in the open; at the halt there is somebody already, or nobody.
+            if (!halt) somebody(new BlockPos(x + 7 * back.getStepX(), y, line + side * 3), 2, BY_TRAIN);
         }
     }
 }

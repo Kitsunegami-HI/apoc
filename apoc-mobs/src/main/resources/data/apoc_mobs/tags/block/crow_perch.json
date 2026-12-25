@@ -143,6 +143,42 @@
       "required": false
     },
     {
+      "id": "apoc_facility:telegraph_pole",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:telegraph_pole_arms",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:snow_pole",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:station_board",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:level_crossing_signal_snow",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:halt_house",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:railcar_end",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:railcar_door",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:railcar_saloon",
+      "required": false
+    },
+    {
       "id": "apoc_facility:utility_pole_transformer",
       "required": false
     },

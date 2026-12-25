@@ -46,7 +46,8 @@ def _track(variant: int):
         for side, z in (('north', 0), ('south', 16)):
             with s.only(**{side: False}):
                 q = [(b, yb, z), (b, 0, z), (a, 0, z), (a, ya, z)]
-                s.quad(q if z == 0 else [q[3], q[2], q[1], q[0]], 'snow')
+                s.quad(q if z == 0 else [q[3], q[2], q[1], q[0]], 'snow', shade=False)
+    s.quad([(0, edge, 0), (0, 0, 0), (0, 0, 16), (0, edge, 16)], 'snow', shade=False); s.quad([(48, edge, 16), (48, 0, 16), (48, 0, 0), (48, edge, 0)], 'snow', shade=False)
     if variant == 0:
         for z, off in ((4, .5), (12, -.6)):
             s.box((7 + off, 1.0, z - 1.65), (41 + off, 2.75, z + 1.65), 'timber:#62564a', on={'up': lying(.42, z)}, skip=('down',), loose=True)
@@ -274,7 +275,7 @@ def halt_house(k):
     s.box((X1, 1, D0 - 17.4), (X1 + .9, 32.4, D0 - .6), 'timber_up:#75685a', on={'east': lambda p: (frame(p, 1, 1, p.w - 1, p.h - 1, .8, .2), rime(p, .5))}, loose=True)
     s.box((X1, 32.4, D0 - 19), (X1 + 1.3, 33.6, D1 + 1), 'browned')
     for z0, z1, side in ((0, T, 'north'), (L - T, L, 'south')):
-        s.box((X0 + T, 0, z0), (X1 - T, TOP, z1), {side: body, 'all': INSIDE}, on={side: lambda p: (outside(TOP, 0, side)(p), words(p, '音無駅', p.w / 2, p.h * .24, 10, '#c9c2ae', False, worn=.3, strength=.9, gap=2) if side == 'south' else None)}, skip=('west', 'east'))
+        s.box((X0 + T, 0, z0), (X1 - T, TOP, z1), {side: body, 'all': INSIDE}, on={side: lambda p: (outside(TOP, 0, side)(p), words(p, '待合室', p.w / 2, p.h * .24, 11, '#c9c2ae', False, worn=.3, strength=.9, gap=2) if side == 'south' else None)}, skip=('west', 'east'))
     s.box((X0 + T, 0, T), (X1 - T, F, L - T), {'up': GREY_WOOD, 'all': 'flat:#2c2d2b'}, on={'up': lambda p: ([p.lift(-p.box(x - .3, 0, x + .3, p.h, .1) * .2) for x in np.arange(5, p.w, 5)], lying(.12, 'in')(p))}, skip=('north', 'south', 'west', 'east'))
     s.box((X0 + T, TOP - 1.4, T), (X1 - T, TOP, L - T), INSIDE, only=('down',))
     prism(s, 'z', [(X1 + .6, TOP), (X0 - .6, TOP), (X0 + .6, 40), (8, 42.2), (24, 43.2), (40, 42.2), (X1 - .6, 40)], 0, L, ROOF, detail=.5)

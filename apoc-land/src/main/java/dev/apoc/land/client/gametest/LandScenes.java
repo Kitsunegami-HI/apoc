@@ -221,7 +221,7 @@ public final class LandScenes {
     /** The nearest section of a railway that has a train, a halt, a road or a bridge: from beside it, along it, and what is in it. */
     private static void rails(ServerLevel level, String what) {
         BlockPos spawn = level.getSharedSpawnPos();
-        Railway.of(level).nearest(spawn, COUNTED, s -> switch (what) {
+        Railway.of(level).nearest(spawn, 3 * COUNTED, s -> switch (what) {
             case "rail_train" -> s.hasTrain() && s.kind() == Railway.Kind.PLAIN;
             case "rail_halt" -> s.kind() == Railway.Kind.HALT;
             case "rail_crossing" -> s.kind() == Railway.Kind.CROSSING;
@@ -230,13 +230,13 @@ public final class LandScenes {
             int m = s.hasTrain() ? s.train() : s.kind() == Railway.Kind.PLAIN ? s.box().minX() + Railway.SECTION / 2 : s.middle(), y = s.height(m) + 1, side = Railway.of(level).side(s.slot().row()).getStepZ();
             LOG.info("Land scenes {}: {} at {} {} {}, platforms to {}", seed, what, m, y, s.line(), side);
             Vec3 at = new Vec3(m, y, s.line() + 0.5);
-            List<Shot> list = new ArrayList<>(List.of(new Shot("beside", at.add(-14, 4, 13 * side), at.add(0, 1.6, 0)), new Shot("other", at.add(17, 2.2, -8 * side), at.add(-4, 1.8, 0)),
+            List<Shot> list = new ArrayList<>(List.of(new Shot("beside", at.add(-16, 7, 15 * side), at.add(0, 1.6, 0)), new Shot("other", at.add(17, 4.2, -9 * side), at.add(-4, 1.8, 0)),
                     new Shot("along", at.add(-26, 2.6, 0.4), at.add(0, 1.4, 0)), new Shot("above", at.add(-34, 26, 30 * side), at)));
             // In at the open door, and through it from one end.
             int front = side > 0 ? 1 : -1;
             if (s.hasTrain()) list.addAll(List.of(new Shot("door", at.add(5 * front, 2.4, 6 * side), at.add(5 * front, 2.2, 0)), new Shot("inside", at.add(5.5 * front, 2.95, 0), at.add(-4 * front, 2.5, 0)), new Shot("seats", at.add(0.5 * front, 2.95, 0.3), at.add(-3 * front, 2.2, -0.9 * side))));
             if (s.kind() == Railway.Kind.HALT) list.addAll(List.of(new Shot("platform", at.add(-9, 2.6, 3 * side), at.add(2, 2, 4 * side)), new Shot("board", at.add(3, 2.7, -1.6 * side), at.add(3.4, 2.2, 4 * side))));
-            if (s.kind() == Railway.Kind.CROSSING) list.add(new Shot("road", at.add(1, 3, 20 * side), at.add(0, 1.5, 0)));
+            if (s.kind() == Railway.Kind.CROSSING) list.add(new Shot("road", at.add(0.5, 2.8, 17 * side), at.add(0, 1.8, 0)));
             for (Shot one : list) places.add(new Place(what, Mth.floor(one.eye().x), Mth.floor(one.eye().z), null, null, one));
         }, () -> LOG.warn("Land scenes {}: no {}", seed, what));
     }

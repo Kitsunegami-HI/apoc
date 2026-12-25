@@ -1,0 +1,13 @@
+{
+  "block": "apoc_facility:level_crossing_signal_snow",
+  "spots": [
+    {"when": {"part": "0"}, "along": "x", "feet": [[[12.5, 16, 12]]]},
+    {"when": {"part": "1"}, "along": "z", "feet": [[[4, 3, 9.5]]]},
+    {"when": {"part": "2"}, "along": "x", "feet": [[[6.5, 20.06, 12.5]]]},
+    {"when": {"part": "3"}, "feet": [[[12.5, 31, 8.5]]]},
+    {"when": {"part": "4"}, "feet": [[[2, 12.9, 9]]]},
+    {"when": {"part": "5"}, "along": "z", "feet": [[[6.5, 6.44, 14]]]},
+    {"when": {"part": "6"}, "along": "x", "feet": [[[13, 17.26, 4.5]]]},
+    {"when": {"part": "8"}, "along": "z", "feet": [[[7.5, 9.62, 13]]]}
+  ]
+}

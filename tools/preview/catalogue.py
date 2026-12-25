@@ -72,6 +72,12 @@ PAGES = [
         ("门口和路边", "", "mailbox_bank trash_bags trash_cage planter street_bench bus_shelter_seat bicycle greenhouse_hoop*1x1x3"),
         ("铁路", "", "rail_track*1x1x4 buffer_stop level_crossing_signal"),
     ]),
+    ("snowrail", "雪国铁路", [
+        ("老柴油车", "", "railcar_end railcar_door railcar_saloon"),
+        ("铁轨、桥、电线杆", "", "rail_track_snow*1x1x4 rail_bridge*1x1x4 telegraph_pole telegraph_pole_arms telegraph_wires"),
+        ("无人站", "", "halt_house halt_deck*4x1x2 station_board left_suitcase"),
+        ("道口和雪路", "", "level_crossing_signal_snow snow_pole"),
+    ]),
     ("vehicles", "车和船", [
         ("小车", "", "kei_car kei_van kei_truck sedan_wreck"),
         ("大车和船", "", "box_truck_wreck ambulance army_truck bus_wreck forklift_wreck fishing_skiff_wreck"),
