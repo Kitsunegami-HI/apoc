@@ -36,9 +36,9 @@ def timber(i):
     for x, z in ((0, 12), (6, 12), (0, 10), (3, 10)): c.put(x, 3, z, None)
     c.put(7, 1, 12, "pier_piling[axis=x]"); c.put(7, 1, 10, "wood_debris[facing=west]"); c.clear(2, 3, 12, 6, 3, 12)
     c.big(10, 1, 11, "kei_truck", W); c.put(14, 1, 12, "crate_stack"); c.put(8, 1, 13, "mechanical_parts_crate[facing=south]")
-    c.back(9, 1, 8, W, "oil_drum"); c.put(14, 1, 10, "ac_outdoor_unit[facing=south]"); c.put(15, 1, 10, "trash_bags[facing=south]")
+    c.back(9, 1, 8, W, "oil_drum"); c.put(14, 1, 10, "ac_outdoor_unit[facing=south]"); c.put(15, 1, 10, "trash_bags[facing=south]"); c.put(13, 1, 13, "standing_board[facing=south,text=1]")
     for x, h in ((2, 1), (3, 2), (4, 1)): c.fill(x, 1, 0, x, h, 0, "pier_timber_planks")
-    c.big(11, 5, 10, "name_board[of=timber]", S)
+    c.later(11, 5, 10, "name_board[of=timber]")
     return c
 
 

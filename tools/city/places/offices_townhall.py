@@ -82,7 +82,7 @@ def skin(p, look):
 def hall(p, y, k):
     """The middle of each floor: a landing with benches before the great window."""
     for x in (13, 14, 17, 18): p.put(x, y, 16, "waiting_bench[facing=south]")
-    p.put(12, y, 17, "planter[facing=south]"); p.put(19, y, 17, "planter[facing=south]"); p.back(12, y + 1, 13, W, "military_bulletin_board"); p.back(12, y + 1, 14, W, "military_bulletin_board")
+    p.put(12, y, 17, "planter[facing=south]"); p.put(19, y, 17, "planter[facing=south]"); p.back(12, y + 1, 13, W, "military_bulletin_board"); p.back(12, y + 1, 14, W, "military_bulletin_board"); p.keep(19, y + 1, 13)
     p.put(15, y, 14, "scattered_papers[facing=east]"); p.put(17, y, 13, "scattered_papers[facing=south]"); p.put(15, y + 3, 14, f"{O.LAMP}[state={'broken' if k == 2 else 'off'}]")
     if k == 1: p.back(12, y, 15, W, "vending_machine[state=broken]"); p.big(12, y, 16, "drink_machine_white", E)
     if k == 2: p.put(14, y, 13, "display_showcase[facing=north]"); p.put(16, y, 13, "display_showcase[facing=north]")
@@ -96,7 +96,7 @@ def ground(p, look, i):
     O.inner(p, 12, 9, 12, 17, 1, "town_plaster_white", gaps=((10, "wide"), (15, "open"))); O.inner(p, 19, 9, 19, 17, 1, "town_plaster_white", gaps=((12, "wide"),))
     # the hall: a desk in the middle, boards, a bust nobody took
     for x in (15, 16): p.put(x, 1, 12, "reception_counter[facing=south]")
-    p.put(16, 2, 12, "crt_monitor[facing=north]"); p.put(15, 1, 11, "swivel_chair[facing=east]"); p.back(13, 2, 12, W, "military_bulletin_board"); p.back(13, 2, 13, W, "military_bulletin_board"); p.put(13, 1, 17, "planter[facing=south]"); p.put(18, 1, 17, "planter[facing=south]"); p.back(18, 1, 16, E, "vending_machine[state=broken]"); p.back(13, 1, 14, W, "waiting_bench")
+    p.put(16, 2, 12, "crt_monitor[facing=north]"); p.put(15, 1, 11, "swivel_chair[facing=east]"); p.back(13, 2, 12, W, "military_bulletin_board"); p.back(13, 2, 13, W, "military_bulletin_board"); p.keep(18, 2, 15); p.put(13, 1, 17, "planter[facing=south]"); p.put(18, 1, 17, "planter[facing=south]"); p.back(18, 1, 16, E, "vending_machine[state=broken]"); p.back(13, 1, 14, W, "waiting_bench")
     for x, z in ((14, 14), (17, 15), (16, 10)): p.put(x, 1, z, "scattered_papers[facing=west]")
     p.put(15, 4, 14, f"{O.LAMP}[state=broken]"); p.put(16, 4, 10, f"{O.LAMP}[state=off]")
     O.lay(p, O.counters, 2, 9, 11, 17, 1, N)
@@ -117,7 +117,7 @@ def ground(p, look, i):
         for z in (22,): p.fill(x, 1, z, x, 5, z, look["fin"])
     p.fill(10, 6, Z1 + 1, 21, 6, 23, wall)
     for x in range(10, 22): p.put(x, 7, 23, "parapet_cap[facing=south]")
-    p.big(14, 6, 24, "name_board[of=town_hall]", S)
+    p.later(14, 6, 24, "name_board[of=town_hall]")
     for z in range(Z1 + 2, 23): p.put(10, 7, z, "parapet_cap[facing=west]"); p.put(21, 7, z, "parapet_cap[facing=east]")
     p.clear(15, 7, Z1, 16, 8, Z1); p.doors(15, 7, Z1, S, "shop_door_glass", open=True)
     p.put(12, 7, 21, "sandbag[facing=south,layers=3]"); p.put(13, 7, 21, "sandbag[facing=south,layers=3]"); p.put(18, 7, 21, "sandbag[facing=south,layers=3]"); p.put(19, 7, 21, "searchlight[facing=south,state=off]"); p.put(12, 7, 20, "folding_chair[facing=south]")

@@ -1159,51 +1159,51 @@
   },
   {
    "char": "ṯ",
-   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
+   "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
   },
   {
    "char": "Ṱ",
-   "block": "apoc_facility:wall_advert_ramune[facing=east,part=10]"
+   "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
   },
   {
    "char": "ṱ",
-   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=10]"
   },
   {
    "char": "Ṳ",
-   "block": "apoc_facility:wall_advert_ramune[facing=east,part=11]"
+   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
   },
   {
    "char": "ṳ",
-   "block": "apoc_facility:paper_box_stack[facing=west]"
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=11]"
   },
   {
    "char": "Ṵ",
-   "block": "apoc_facility:wall_advert_ramune[facing=east,part=12]"
+   "block": "apoc_facility:paper_box_stack[facing=west]"
   },
   {
    "char": "ṵ",
-   "block": "apoc_facility:steel_bookshelf[condition=stocked,facing=west]"
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=12]"
   },
   {
    "char": "Ṷ",
-   "block": "apoc_facility:wall_advert_ramune[facing=east,part=13]"
+   "block": "apoc_facility:steel_bookshelf[condition=stocked,facing=west]"
   },
   {
    "char": "ṷ",
-   "block": "apoc_facility:wall_advert_ramune[facing=east,part=14]"
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=13]"
   },
   {
    "char": "Ṹ",
-   "block": "apoc_facility:lab_microscope_set[facing=west]"
+   "block": "apoc_facility:wall_advert_ramune[facing=east,part=14]"
   },
   {
    "char": "ṹ",
-   "block": "apoc_facility:quay_concrete"
+   "block": "apoc_facility:lab_microscope_set[facing=west]"
   },
   {
    "char": "Ṻ",
-   "block": "apoc_facility:rebar_burst[facing=north]"
+   "block": "apoc_facility:quay_concrete"
   },
   {
    "char": "ṻ",
@@ -1211,14 +1211,18 @@
   },
   {
    "char": "Ṽ",
-   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=false,west=false]"
+   "block": "apoc_facility:rebar_burst[facing=north]"
   },
   {
    "char": "ṽ",
-   "block": "apoc_facility:window_sliding[condition=whole,facing=east]"
+   "block": "apoc_facility:wire_mesh_fence[east=false,north=true,south=false,west=false]"
   },
   {
    "char": "Ṿ",
+   "block": "apoc_facility:window_sliding[condition=whole,facing=east]"
+  },
+  {
+   "char": "ṿ",
    "block": "apoc_facility:window_sliding[condition=boarded,facing=east]"
   }
  ]

@@ -84,11 +84,11 @@ def ground(p, look, i):
     p.clear(10, 1, 12, 14, 3, 12); p.window(10, 1, 12, S, 5, 3, "shopfront_glass", O.fates(r, 5, (("broken", 4), ("boarded", 3), ("whole", 2)), 2)); p.clear(11, 1, 12, 12, 2, 12); p.doors(11, 1, 12, S, "shop_door_glass", open=True)
     for x in range(1, 7): p.back(x, 4, 13, N, "awning_blue" if i % 2 else "awning_red")
     p.big(2, 5, 13, signs.front(look["sign"]), S)
-    if i: p.big(10, 5, 13, signs.front("liquor"), S)
+    if i: p.later(10, 5, 13, signs.front("liquor"))
     # a noodle bar west, a cleared shop east, stores behind them with doors to the lane
     for x in range(1, 5): p.put(x, 1, 8, "izakaya_counter[facing=south]"); p.put(x, 1, 9, "bar_stool") if x != 3 else None
     p.back(1, 1, 5, W, "kitchen_sink"); p.back(1, 1, 6, W, "kitchen_stove"); p.big(1, 1, 3, "home_fridge", S); p.put(4, 1, 4, "crate_stack"); p.put(3, 4, 9, B.facing(signs.lantern(look["sign"]), S))
     p.door(3, 1, 2, N, "apartment_door", open=True)
     O.lay(p, O.stripped if i == 0 else O.shelves, 10, 7, 14, 11, 1, S, **({} if i == 0 else {"find": 1})); O.free(p, 11, 10, 12, 11, 1); p.back(14, 1, 11, E, "cash_register_counter"); O.lay(p, O.lockers, 10, 3, 14, 6, 1, S, find=1)
     p.back(12, 1, 1, S, "ac_outdoor_unit"); p.back(5, 1, 1, S, "gas_meter"); p.put(6, 1, 1, "trash_cage[facing=north]"); p.back(1, 1, 1, S, "ac_outdoor_unit")
-    p.big(8, 1, 14, "bicycle", S); p.put(10, 1, 14, "standing_board[facing=south,text=2]") if i == 2 else None
+    p.big(8, 1, 14, "bicycle", S); p.put(10, 1, 14, f"standing_board[facing=south,text={2 if i else 1}]") if i != 1 else None

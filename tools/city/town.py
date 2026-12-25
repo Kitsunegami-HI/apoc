@@ -121,7 +121,7 @@ class Town:
         for c, l in GROUND.items(): self.street.fixed[c] = self.street.entry(c, l)
         self.places = places
         self.sides = {p.id: frontage.sides(p) for p in places}
-        self.asked = Counter((frontage.kind_of(p), *k) for p in places for side in self.sides[p.id] for k in side if k)
+        self.asked = Counter((frontage.kind_of(p), *k[:2]) for p in places for side in self.sides[p.id] for k in side if k)
         self.fronts_ = {}
 
     def front(self, p):
@@ -138,7 +138,7 @@ class Town:
         return of
 
     def frontages(self, kind, must, seen, trades, width, over):
-        many = self.asked[kind, must, seen, trades]
+        many = self.asked[kind, must, seen]
         if width == "main": seen = frozenset()
         else: over = True
         key = kind, must, seen, trades, width, over

@@ -136,6 +136,6 @@ def front(p, look, i):
     for x, name in ((18, "sedan_wreck"), (22, "kei_truck")): p.big(x, 1, 9, name, N if x == 18 else S)
     p.big(2, 1, 5, "sedan_wreck", S); p.put(9, 1, 2, "traffic_barrier[facing=west]"); p.put(20, 1, 6, "oil_drum"); p.put(21, 1, 6, "traffic_cone")
     p.back(1, 2, 8, W, "fire_extinguisher"); p.put(25, 1, 13, "trash_cage[facing=north]"); p.put(24, 1, 5, "crate_stack")
-    p.put(19, 1, 15, "planter[facing=south]"); p.put(23, 1, 15, "planter[facing=south]")
+    p.put(26, 1, 15, "standing_board[facing=south,text=1]"); p.put(19, 1, 15, "planter[facing=south]"); p.put(23, 1, 15, "planter[facing=south]")
     for x in range(1, 26):
         if x not in (8, 17) and r.random() < .3: O.ivy(p, x, x, HIGH - 1, 14, 2, 1)

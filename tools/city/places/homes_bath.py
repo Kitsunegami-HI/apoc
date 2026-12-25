@@ -107,6 +107,7 @@ PPPPPPPPPPPPPPPP"""
     # where the money was taken, seen from both sides, and the racks for shoes
     c.put(8, 1, 22, "cash_register_counter[facing=south]"); c.put(8, 3, 22, "town_wood_siding"); c.put(8, 1, 21, "swivel_chair[facing=south]")
     for x, side in ((2, E), (13, W)): c.put(x, 1, 23, f"shoe_rack[facing={side}]"); c.put(x, 1, 24, f"planter[facing={side}]")
+    c.put(7, 1, 24, "standing_board[facing=south,text=1]")
     # the boiler room, wood stacked for a winter that was not needed
     c.fill(1, 4, 1, 14, 4, 4, "town_roof_felt"); c.fill(1, 4, 1, 14, 4, 1, STONE)
     for x in range(1, 15): c.put(x, 5, 1, "parapet_cap[facing=north]")

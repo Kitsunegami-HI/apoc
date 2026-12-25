@@ -135,4 +135,4 @@ def ground(p, look, i):
     p.big(14, 1, 7, "drink_machine_white", W); p.fill(9, 1, 3, 9, 4, 5, "weathered_concrete"); p.clear(11, 1, 5, 11, 2, 5)
     p.back(14, 1, 3, N, "kitchen_stove"); p.back(13, 1, 3, N, "kitchen_sink"); p.big(10, 1, 3, "home_fridge", S); p.door(12, 1, 2, N, "apartment_door", open=True)
     p.back(6, 1, 1, S, "ac_outdoor_unit"); p.back(7, 1, 1, S, "ac_outdoor_unit"); p.put(10, 1, 1, "trash_cage[facing=north]"); p.back(1, 1, 1, S, "electric_meter"); p.put(14, 1, 1, "laundry_rack[facing=west]")
-    p.put(8, 1, 15, "planter[facing=south]"); p.big(13, 1, 15, "bicycle", S)
+    p.put(8, 1, 15, "planter[facing=south]"); p.big(13, 1, 15, "bicycle", S); p.put(6, 1, 15, "standing_board[facing=south,text=1]")

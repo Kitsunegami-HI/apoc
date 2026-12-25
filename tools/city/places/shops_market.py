@@ -23,7 +23,7 @@ def market(seed, band="mall_cladding_green", wall="town_plaster_white"):
  XX    XXDDGGDDXXX  GG.====  D""")[seed], open=True)
     h.fill(6, 4, 12, 18, 4, 13, "concrete_canopy[facing=south]")
     for x in (7, 17): h.fill(x, 1, 13, x, 3, 13, "weathered_concrete_wall")
-    h.sign(11, 5, "market")
+    h.later(11, 5, 12, "name_board[of=market]")
     # the store behind, in the west, two storeys; a wall between it and the shop
     h.fill(1, 1, 5, 24, 6, 5, h.sides)
     h.clear(4, 1, 5, 5, 2, 5); h.clear(20, 1, 5, 20, 2, 5)

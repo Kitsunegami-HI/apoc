@@ -24,8 +24,8 @@ def places():
         for z in (6, 11): p.window(0, 9, z, W, 2, 1, "window_frosted", ["whole", "broken"]); p.window(0, 3, z, W, 1, 1, "window_frosted", "whole")
         O.panes(p, 6, 8, 3, N, 3, 2, O.fates(r, 3, O.GOOD), "window_sliding")
         for y, x in ((1, 0), (1, 10)): O.pipe(p, x, 15, 1, 12, N) if x else None
-        p.put(1, 1, 15, "post_box[facing=south]"); p.put(4, 1, 15, "traffic_barrier[facing=south]") if i == 1 else None
-        p.big(4, 5, 15, "name_board[of=post]", S)
+        p.put(1, 1, 15, "post_box[facing=south]"); p.put(4, 1, 15, "standing_board[facing=south,text=1]") if i != 1 else p.put(4, 1, 15, "traffic_barrier[facing=south]")
+        p.later(4, 5, 15, "name_board[of=post]")
         # the hall and its counter
         for x in range(3, 10):
             if x != 8: p.put(x, 1, 10, "reception_counter[facing=south]"); p.put(x, 2, 10, "mall_storefront_glass") if x in (3, 4, 6) else None

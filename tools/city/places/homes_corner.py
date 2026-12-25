@@ -73,7 +73,7 @@ PPPPPPPPPPPPPPPP"""
     # the basin under its little roof, and the rack for wooden wishes
     c.fill(12, 1, 10, 13, 1, 10, "quay_concrete"); c.put(12, 2, 10, "moss_carpet_patch[facing=south]"); c.fill(12, 1, 9, 12, 2, 9, "timber_post");
     c.fill(14, 1, 9, 14, 2, 9, "timber_post"); c.fill(12, 3, 9, 14, 3, 10, f"{tile}_slab"); c.put(14, 1, 10, "trash_bags[facing=west]")
-    c.fill(1, 1, 7, 1, 1, 7, "wood_debris[facing=south]")
+    c.put(2, 1, 10, "standing_board[facing=east,text=1]"); c.fill(1, 1, 7, 1, 1, 7, "wood_debris[facing=south]")
     # stone lanterns either side of the path, one of them down
     lantern(c, 5, 10); lantern(c, 10, 10); lantern(c, 5, 12)
     c.put(10, 1, 12, STONE + "_wall"); c.put(11, 1, 12, "concrete_rubble[size=medium,facing=east]")

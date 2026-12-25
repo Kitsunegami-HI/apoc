@@ -183,6 +183,6 @@ def lobby(p, look, i):
     O.panes(p, 14, 2, 8, E, 3, 2, O.fates(r, 3, O.BAD), "window_ribbon"); p.fill(8, 1, 2, 8, 4, 5, RAW); O.lay(p, O.archive, 9, 2, 13, 5, 1, S, find=1); p.door(13, 1, 1, N, "apartment_door", open=True); O.free(p, 13, 2, 13, 3, 1)
     for x in (10, 11, 12): p.put(x, 1, 8, "reception_counter[facing=south]")
     p.put(11, 1, 7, "swivel_chair[facing=east]"); p.put(10, 2, 8, "crt_monitor[facing=north]"); p.put(2, 1, 8, "waiting_bench[facing=east]"); p.put(2, 1, 9, "waiting_bench[facing=east]"); p.put(2, 1, 11, "planter[facing=south]"); p.put(13, 1, 11, "planter[facing=west]"); p.big(13, 1, 10, "drink_machine_red", W)
-    p.put(5, 1, 9, "security_eas_gate[facing=south]"); p.put(7, 1, 9, "security_eas_gate[facing=south]"); p.back(2, 2, 7, N, "mailbox_bank") if (2, 1, 6) in p.cells else None
+    p.put(5, 1, 9, "security_eas_gate[facing=south]"); p.put(7, 1, 9, "security_eas_gate[facing=south]"); p.keep(12, 2, 7); p.back(2, 2, 7, N, "mailbox_bank") if (2, 1, 6) in p.cells else None
     p.put(6, 1, 11, "broken_glass_debris[facing=east]"); p.put(9, 1, 10, "roof_debris[facing=east]"); p.put(4, 4, 9, f"{O.LAMP}[state=broken]"); p.put(9, 4, 9, f"{O.LAMP}[state=off]")
     p.put(0, 1, 5, "trash_cage[facing=west]"); p.put(0, 1, 9, "ac_outdoor_unit[facing=west]"); p.put(3, 1, 15, "planter[facing=south]"); p.put(3, 1, 0, "ac_outdoor_unit[facing=north]")

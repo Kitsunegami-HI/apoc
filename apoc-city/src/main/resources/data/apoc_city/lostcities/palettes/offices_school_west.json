@@ -1171,54 +1171,58 @@
   },
   {
    "char": "Ṳ",
-   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
+   "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
   },
   {
    "char": "ṳ",
-   "block": "apoc_facility:steel_bookshelf[condition=stocked,facing=north]"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
   },
   {
    "char": "Ṵ",
-   "block": "apoc_facility:paper_box_stack[facing=north]"
+   "block": "apoc_facility:steel_bookshelf[condition=stocked,facing=north]"
   },
   {
    "char": "ṵ",
-   "block": "apoc_facility:wall_advert_ramune[facing=south,part=14]"
+   "block": "apoc_facility:paper_box_stack[facing=north]"
   },
   {
    "char": "Ṷ",
-   "block": "apoc_facility:wall_advert_ramune[facing=south,part=13]"
+   "block": "apoc_facility:wall_advert_ramune[facing=south,part=14]"
   },
   {
    "char": "ṷ",
-   "block": "apoc_facility:wall_advert_ramune[facing=south,part=12]"
+   "block": "apoc_facility:wall_advert_ramune[facing=south,part=13]"
   },
   {
    "char": "Ṹ",
-   "block": "apoc_facility:wall_advert_ramune[facing=south,part=11]"
+   "block": "apoc_facility:wall_advert_ramune[facing=south,part=12]"
   },
   {
    "char": "ṹ",
-   "block": "apoc_facility:wall_advert_ramune[facing=south,part=10]"
+   "block": "apoc_facility:wall_advert_ramune[facing=south,part=11]"
   },
   {
    "char": "Ṻ",
-   "block": "apoc_facility:lab_microscope_set[facing=north]"
+   "block": "apoc_facility:wall_advert_ramune[facing=south,part=10]"
   },
   {
    "char": "ṻ",
-   "block": "apoc_facility:quay_concrete"
+   "block": "apoc_facility:lab_microscope_set[facing=north]"
   },
   {
    "char": "Ṽ",
-   "block": "apoc_facility:rebar_burst[facing=south]"
+   "block": "apoc_facility:quay_concrete"
   },
   {
    "char": "ṽ",
-   "block": "apoc_facility:rebar_burst[facing=east]"
+   "block": "apoc_facility:rebar_burst[facing=south]"
   },
   {
    "char": "Ṿ",
+   "block": "apoc_facility:rebar_burst[facing=east]"
+  },
+  {
+   "char": "ṿ",
    "block": "apoc_facility:wire_mesh_fence[east=true,north=false,south=false,west=false]"
   }
  ]

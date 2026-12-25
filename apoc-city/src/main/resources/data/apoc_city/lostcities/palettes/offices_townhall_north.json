@@ -1055,47 +1055,47 @@
   },
   {
    "char": "ṕ",
-   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
-  },
-  {
-   "char": "Ṗ",
-   "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
-  },
-  {
-   "char": "ṗ",
-   "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
-  },
-  {
-   "char": "Ṙ",
-   "block": "apoc_facility:concrete_rubble[facing=south,size=large]"
-  },
-  {
-   "char": "ṙ",
    "block": "apoc_facility:concrete_rubble[facing=west,size=medium]"
   },
   {
-   "char": "Ṛ",
-   "block": "apoc_facility:broken_slab[facing=west,part=0]"
-  },
-  {
-   "char": "ṛ",
-   "block": "apoc_facility:broken_slab[facing=west,part=6]"
-  },
-  {
-   "char": "Ṝ",
-   "block": "apoc_facility:broken_slab[facing=west,part=12]"
-  },
-  {
-   "char": "ṝ",
+   "char": "Ṗ",
    "block": "apoc_facility:rebar_burst[facing=south]"
   },
   {
-   "char": "Ṟ",
+   "char": "ṗ",
    "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
   },
   {
-   "char": "ṟ",
+   "char": "Ṙ",
+   "block": "apoc_facility:broken_slab[facing=west,part=0]"
+  },
+  {
+   "char": "ṙ",
+   "block": "apoc_facility:broken_slab[facing=west,part=6]"
+  },
+  {
+   "char": "Ṛ",
+   "block": "apoc_facility:broken_slab[facing=west,part=12]"
+  },
+  {
+   "char": "ṛ",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=large]"
+  },
+  {
+   "char": "Ṝ",
+   "block": "apoc_facility:concrete_rubble[facing=south,size=large]"
+  },
+  {
+   "char": "ṝ",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
+  },
+  {
+   "char": "Ṟ",
    "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
+  },
+  {
+   "char": "ṟ",
+   "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
   },
   {
    "char": "Ṡ",
@@ -1111,47 +1111,47 @@
   },
   {
    "char": "ṣ",
-   "block": "apoc_facility:town_tile_brown"
+   "block": "apoc_facility:concrete_rubble[facing=west,size=large]"
   },
   {
    "char": "Ṥ",
-   "block": "apoc_facility:broken_slab[facing=north,part=6]"
+   "block": "apoc_facility:town_tile_brown"
   },
   {
    "char": "ṥ",
-   "block": "apoc_facility:broken_slab[facing=north,part=7]"
-  },
-  {
-   "char": "Ṧ",
-   "block": "apoc_facility:broken_slab[facing=north,part=8]"
-  },
-  {
-   "char": "ṧ",
-   "block": "apoc_facility:concrete_rubble[facing=north,size=large]"
-  },
-  {
-   "char": "Ṩ",
    "block": "apoc_facility:rebar_burst[facing=north]"
   },
   {
+   "char": "Ṧ",
+   "block": "apoc_facility:broken_slab[facing=north,part=6]"
+  },
+  {
+   "char": "ṧ",
+   "block": "apoc_facility:broken_slab[facing=north,part=7]"
+  },
+  {
+   "char": "Ṩ",
+   "block": "apoc_facility:broken_slab[facing=north,part=8]"
+  },
+  {
    "char": "ṩ",
-   "block": "apoc_facility:broken_slab[facing=north,part=12]"
-  },
-  {
-   "char": "Ṫ",
-   "block": "apoc_facility:broken_slab[facing=north,part=13]"
-  },
-  {
-   "char": "ṫ",
-   "block": "apoc_facility:broken_slab[facing=north,part=14]"
-  },
-  {
-   "char": "Ṭ",
    "block": "apoc_facility:concrete_rubble[facing=south,size=small]"
   },
   {
-   "char": "ṭ",
+   "char": "Ṫ",
    "block": "apoc_facility:rebar_burst[facing=east]"
+  },
+  {
+   "char": "ṫ",
+   "block": "apoc_facility:broken_slab[facing=north,part=12]"
+  },
+  {
+   "char": "Ṭ",
+   "block": "apoc_facility:broken_slab[facing=north,part=13]"
+  },
+  {
+   "char": "ṭ",
+   "block": "apoc_facility:broken_slab[facing=north,part=14]"
   },
   {
    "char": "Ṯ",
