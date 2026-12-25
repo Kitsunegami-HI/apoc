@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/bath_bucket",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [1.23, 2.35, 0], "scale": [0.63, 0.63, 0.63]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.2, 4.3, -0.54], "scale": [0.27, 0.27, 0.27]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.41, 2.6, -1.08], "scale": [0.54, 0.54, 0.54]}
+  }
+}

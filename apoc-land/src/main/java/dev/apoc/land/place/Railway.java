@@ -35,10 +35,10 @@ public final class Railway {
     public static final TagKey<Biome> THROUGH = TagKey.create(Registries.BIOME, ApocLand.id("railway"));
     /** How long a section is and how wide the strip of land that has one track, in blocks; and how many sections run in one line and share a halt, a crossing and a train. */
     public static final int SECTION = 64, ROWS = 640, STRETCH = 16;
-    /** So far apart are the ways through a strip that are looked at. */
-    private static final int TRIED = 32;
-    /** How far the land beside it is made to meet it; how wide all is to each side of the middle of the track; and how long a road that crosses is to each side. */
-    static final int BANK = 7, WIDE = 10, ROAD = 24;
+    /** So far apart are the ways through a strip that are looked at, and so far off its borders: two lines are never side by side. */
+    private static final int TRIED = 32, MARGIN = 64;
+    /** How far the land beside it is made to meet it; how wide all is to each side of the middle of the track, and how far from there the level ground of a halt goes; and how long a road that crosses is to each side. */
+    static final int BANK = 7, WIDE = 10, HALT = 9, ROAD = 24;
     /** How deep it is cut into the land and how high it goes over that, or over water, at most; what is lower than that much under it is bridged. */
     private static final int CUT = 7, OVER = 14, FILLED = 3;
     /** By how much it climbs or falls in a section, at most: a block at a time, and under a drift each time. */
@@ -81,12 +81,13 @@ public final class Railway {
     /**
      * What the land alone makes of a section.
      *
-     * @param line   where across the land the middle of the track runs
+     * @param line   where across the land the middle of the track runs, and {@code side} on which side of it a platform would be
      * @param high   how high the ground under it is at each of its blocks: it climbs and falls a block at a time, and never on a bridge
      * @param bridge at which of its blocks there is a bridge
+     * @param low    how low the land is under its bridges, or its own ground if it has none
      * @param level  the longest stretch of it that is level and on the ground: its first block, counted from its start, and the one after its last
      */
-    record Bed(Slot slot, int line, int[] high, boolean[] bridge, int[] level) {
+    record Bed(Slot slot, int line, Direction side, int[] high, boolean[] bridge, int low, int[] level) {
         /** How high the ground under the track is there. */
         int height(int x) {
             return high[x - slot.start()];
@@ -100,11 +101,12 @@ public final class Railway {
     /**
      * One as it is built.
      *
+     * @param first  the first of its blocks where there is track, and {@code last} the last: no line ends on a bridge
      * @param middle where the platform or the road is, if it has one
      * @param train  the middle of the train; {@link Integer#MIN_VALUE} if none stands there
      * @param road   how high the road is, from {@link #ROAD} blocks north of the track to as many south of it; {@link Contour#NONE} where it is not
      */
-    public record Section(Bed bed, Kind kind, int middle, int train, int[] road) {
+    public record Section(Bed bed, int first, int last, Kind kind, int middle, int train, int[] road) {
         static final int NONE = Integer.MIN_VALUE;
 
         public Slot slot() {
@@ -113,6 +115,11 @@ public final class Railway {
 
         public int line() {
             return bed.line;
+        }
+
+        /** Whether the track goes through there. */
+        public boolean laid(int x) {
+            return x >= first && x <= last;
         }
 
         public boolean hasTrain() {
@@ -127,10 +134,22 @@ public final class Railway {
             return bed.bridged(x);
         }
 
-        /** All that it takes of the land, up to the wires; without what the road that crosses it takes. */
-        public BoundingBox box() {
-            return new BoundingBox(slot().start(), Math.min(bed.high[0], bed.high[SECTION - 1]) - 1, bed.line - WIDE, slot().start() + SECTION - 1, Math.max(bed.high[0], bed.high[SECTION - 1]) + POLE + 1, bed.line + WIDE);
+        /** How high its wires hang. */
+        int wires() {
+            return Math.max(bed.high[0], bed.high[SECTION - 1]) + POLE;
         }
+
+        /** All that it takes of the land, from the foot of its bridges to the wires; without what the road that crosses it takes. */
+        public BoundingBox box() {
+            BoundingBox box = new BoundingBox(slot().start(), bed.low - 1, bed.line - WIDE, slot().start() + SECTION - 1, wires() + 1, bed.line + WIDE);
+            return kind == Kind.HALT ? wider(box, bed.side) : box;
+        }
+    }
+
+    /** With the land behind a halt that is made to meet it. */
+    private static BoundingBox wider(BoundingBox box, Direction side) {
+        int more = HALT + BANK - WIDE;
+        return new BoundingBox(box.minX(), box.minY(), box.minZ() - (side == Direction.NORTH ? more : 0), box.maxX(), box.maxY(), box.maxZ() + (side == Direction.SOUTH ? more : 0));
     }
 
     /** How high over the ground of the track the wires hang from their poles. */
@@ -190,7 +209,7 @@ public final class Railway {
         int region = RegionPos.sizeBlocks(), off = Math.min(CAMP, region / 2 - 16), best = 0, most = -1;
         long dice = dice(row, 89, stretch);
         try (Ground ground = Ground.of(source)) {
-            for (int n = 0; n < ROWS / TRIED; n++) {
+            for (int n = MARGIN / TRIED; n < (ROWS - MARGIN) / TRIED; n++) {
                 int line = ROWS * row + TRIED * n + 16 * (int) (Patches.roll(dice, n % 4) * (TRIED / 16)) + 8;
                 if (Math.abs(Math.floorMod(line, region) - region / 2) < off) continue;
                 int all = 0, together = 0, before = ground.about(SECTION * STRETCH * stretch, line);
@@ -278,7 +297,8 @@ public final class Railway {
         try (Ground ground = Ground.of(source)) {
             int from = height(start, line, ground), climbs = height(start + SECTION, line, ground) - from;
             if (Math.abs(climbs) > CLIMB) return Optional.empty();
-            Bed bed = new Bed(slot, line, new int[SECTION], new boolean[SECTION], new int[2]);
+            int low = Math.min(from, from + climbs);
+            Bed bed = new Bed(slot, line, side(slot.row), new int[SECTION], new boolean[SECTION], low, new int[2]);
             for (int i = 0; i < SECTION; i++) bed.high[i] = from + (int) Math.floor(climbs * (i + 0.5) / SECTION + 0.5);
             for (int i = 0; i < SECTION; i += 2) {
                 int lowest = Integer.MAX_VALUE, y = bed.height(start + i);
@@ -289,6 +309,7 @@ public final class Railway {
                     lowest = Math.min(lowest, floor);
                     wet |= side == 0 && ground.surface(start + i, line) > floor;
                 }
+                if (wet || lowest < y - FILLED) low = Math.min(low, lowest);
                 if (wet || lowest < y - FILLED) for (int k = Math.max(0, i - 1); k <= Math.min(SECTION - 1, i + 2); k++) bed.bridge[k] = true;
             }
             if (!steps(bed, from, climbs) || !free(box)) return Optional.empty();
@@ -301,7 +322,7 @@ public final class Railway {
                 // The next one begins after a bridge, or at the step.
                 first = i < SECTION && bed.bridge[i] ? Math.min(SECTION - 1, i + 1) : i;
             }
-            return Optional.of(bed);
+            return Optional.of(new Bed(slot, line, bed.side, bed.high, bed.bridge, low, bed.level));
         }
     }
 
@@ -365,7 +386,7 @@ public final class Railway {
         List<Slot> slots = new ArrayList<>();
         for (int n = 0; n < STRETCH; n++) slots.add(new Slot(bed.slot.row, STRETCH * bed.slot.stretch() + (first + 5 * n) % STRETCH));
         slots.removeIf(s -> beside(s, -1).or(() -> beside(s, 1)).isEmpty());
-        for (Slot s : slots) if (halt == null && bed(s).filter(b -> room(b, FOR_HALT) != Section.NONE).isPresent()) halt = s;
+        for (Slot s : slots) if (halt == null && bed(s).filter(b -> room(b, FOR_HALT) != Section.NONE && dry(b, room(b, FOR_HALT)) && free(wider(new BoundingBox(s.start(), 0, b.line - WIDE, s.start() + SECTION - 1, 0, b.line + WIDE), b.side))).isPresent()) halt = s;
         if (halt != null && Patches.roll(dice, 1) < AT_HALT) train = halt;
         for (Slot s : slots) if (train == null && !s.equals(halt) && bed(s).filter(b -> room(b, FOR_TRAIN) != Section.NONE).isPresent()) train = s;
         // Where there is but one place for both.
@@ -373,9 +394,34 @@ public final class Railway {
         for (Slot s : slots) if (crossing == null && !s.equals(halt) && !s.equals(train) && bed(s).filter(b -> crossing(b) != Section.NONE).isPresent()) crossing = s;
         Slot its = bed.slot;
         int stands = its.equals(train) ? room(bed, FOR_TRAIN) : Section.NONE;
-        if (its.equals(halt)) return new Section(bed, Kind.HALT, room(bed, FOR_HALT), stands, new int[0]);
-        if (its.equals(crossing)) return new Section(bed, Kind.CROSSING, crossing(bed), Section.NONE, road(bed, crossing(bed)));
-        return new Section(bed, Kind.PLAIN, Section.NONE, stands, new int[0]);
+        int from = end(bed, -1), to = end(bed, 1);
+        if (its.equals(halt)) return new Section(bed, from, to, Kind.HALT, room(bed, FOR_HALT), stands, new int[0]);
+        if (its.equals(crossing)) return new Section(bed, from, to, Kind.CROSSING, crossing(bed), Section.NONE, road(bed, crossing(bed)));
+        return new Section(bed, from, to, Kind.PLAIN, Section.NONE, stands, new int[0]);
+    }
+
+    /** The last block of a section with track on it, to the east (1) or west (-1): all of it if the line goes on to ground again, else the last on the ground. */
+    private int end(Bed bed, int way) {
+        int edge = way > 0 ? bed.slot.start() + SECTION - 1 : bed.slot.start();
+        for (int on = way; ; on += way) {
+            Optional<Bed> further = beside(bed.slot, on);
+            if (further.isEmpty()) break;
+            for (boolean b : further.get().bridge) if (!b) return edge;
+        }
+        while (edge >= bed.slot.start() && edge < bed.slot.start() + SECTION && bed.bridged(edge)) edge -= way;
+        return edge;
+    }
+
+    /** Whether the land on the side of the platform is dry there, and not so low that all of the halt would stand on a mound. */
+    private boolean dry(Bed bed, int middle) {
+        int y = bed.height(middle), side = bed.side.getStepZ();
+        try (Ground ground = Ground.of(source)) {
+            for (int off = 2; off <= WIDE; off += 2) for (int x = middle - PLATFORM / 2 - 1; x <= middle + PLATFORM / 2; x += 3) {
+                int floor = ground.floor(x, bed.line + side * off);
+                if (floor < y - 5 || ground.surface(x, bed.line + side * off) > floor) return false;
+            }
+        }
+        return true;
     }
 
     private static BoundingBox road(int line, int middle) {

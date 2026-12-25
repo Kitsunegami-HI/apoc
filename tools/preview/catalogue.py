@@ -78,6 +78,10 @@ PAGES = [
         ("无人站", "", "halt_house halt_deck*4x1x2 station_board left_suitcase"),
         ("道口和雪路", "", "level_crossing_signal_snow snow_pole"),
     ]),
+    ("spring", "温泉", [
+        ("池子", "4x1x4", "spring_stone spring_rock"),
+        ("池边放着的", "", "bath_bucket clothes_basket"),
+    ]),
     ("vehicles", "车和船", [
         ("小车", "", "kei_car kei_van kei_truck sedan_wreck"),
         ("大车和船", "", "box_truck_wreck ambulance army_truck bus_wreck forklift_wreck fishing_skiff_wreck"),

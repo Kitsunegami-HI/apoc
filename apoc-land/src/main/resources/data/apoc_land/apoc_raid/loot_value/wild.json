@@ -17,6 +17,10 @@
       "value": 0.9,
       "theme": "apoc_raid:civil"
     },
+    "apoc_land:hot_spring": {
+      "value": 0.9,
+      "theme": "apoc_raid:civil"
+    },
     "apoc_land:jizo_bridge": {
       "value": 0.8,
       "theme": "apoc_raid:civil"

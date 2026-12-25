@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "apoc_facility:bath_bucket",
+    "apoc_facility:clothes_basket",
     "apoc_facility:telegraph_pole",
     "apoc_facility:telegraph_pole_arms",
     "apoc_facility:boarded_window",

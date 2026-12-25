@@ -1,6 +1,7 @@
 package dev.apoc.land.place;
 
 import dev.apoc.land.ApocLand;
+import dev.apoc.land.look.CoverFeature;
 import dev.apoc.land.look.GroundFeature;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Patches;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -72,16 +74,18 @@ public final class RailPiece extends StructurePiece {
 
     static List<StructurePiece> of(Railway rails, Railway.Section section) {
         BoundingBox box = section.box();
+        // The first pole carries the wires of the section before too, be they higher.
+        int high = Math.max(box.maxY(), rails.next(section.slot(), -1).map(s -> s.wires() + 1).orElse(box.maxY()));
         int west = rails.next(section.slot(), -1).isPresent() ? 0 : Railway.BANK + 1, east = rails.next(section.slot(), 1).isPresent() ? 0 : Railway.BANK + 1;
-        List<StructurePiece> all = new ArrayList<>(List.of(new RailPiece(section.slot(), new BoundingBox(box.minX() - west, box.minY(), box.minZ(), box.maxX() + east, box.maxY(), box.maxZ()))));
+        List<StructurePiece> all = new ArrayList<>(List.of(new RailPiece(section.slot(), new BoundingBox(box.minX() - west, box.minY(), box.minZ(), box.maxX() + east, high, box.maxZ()))));
         if (section.kind() == Railway.Kind.CROSSING) for (int way = -1; way <= 1; way += 2) {
-            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            int low = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
             for (int y : section.road()) if (y != Contour.NONE) {
                 low = Math.min(low, y);
-                high = Math.max(high, y);
+                top = Math.max(top, y);
             }
             int near = section.line() + way * (Railway.WIDE + 1), far = section.line() + way * Railway.ROAD;
-            all.add(new RailPiece(section.slot(), new BoundingBox(section.middle() - EDGE - 2, low, Math.min(near, far), section.middle() + EDGE + 2, high + 5, Math.max(near, far))));
+            all.add(new RailPiece(section.slot(), new BoundingBox(section.middle() - EDGE - 2, low, Math.min(near, far), section.middle() + EDGE + 2, top + 5, Math.max(near, far))));
         }
         return all;
     }
@@ -120,13 +124,16 @@ public final class RailPiece extends StructurePiece {
             if (here.minX() > here.maxX() || here.minZ() > here.maxZ()) return;
             Look.Here looks = new Look.Here(level);
             for (int x = here.minX(); x <= here.maxX(); x++) for (int z = here.minZ(); z <= here.maxZ(); z++) {
-                int top = GroundFeature.top(level, x, z), to = shaped(x, z, top);
+                int top = GroundFeature.top(level, x, z);
+                // Where the game had powder snow the land has ground now, higher than the height it kept.
+                while (level.getBlockState(at.set(x, top + 1, z)).is(CoverFeature.GROUND)) top++;
+                int to = shaped(x, z, top);
                 if (to == Contour.NONE || to == top) continue;
                 // Water beside it stays; what the plan did not know of under the track itself is filled.
                 if (!level.getFluidState(at.set(x, top + 1, z)).isEmpty() && !(lies(x, z) && to > top)) continue;
                 Shaping.meet(level, looks, at, x, z, top, to, false);
             }
-            for (int x = Math.max(start, here.minX()); x <= Math.min(start + Railway.SECTION - 1, here.maxX()); x++) track(x);
+            for (int x = Math.max(its.first(), here.minX()); x <= Math.min(its.last(), here.maxX()); x++) track(x);
             poles();
             if (its.kind() == Railway.Kind.HALT) halt();
             if (its.kind() == Railway.Kind.CROSSING) crossing();
@@ -139,18 +146,19 @@ public final class RailPiece extends StructurePiece {
             return there(x).filter(s -> !s.bridged(x)).isPresent();
         }
 
-        /** The section of this line that is there; none beyond its end. */
+        /** The section of this line whose track goes through there; none beyond its end. */
         private Optional<Railway.Section> there(int x) {
-            return x >= start && x < start + Railway.SECTION ? Optional.of(its) : rails.next(its.slot(), Math.floorDiv(x, Railway.SECTION) - its.slot().i());
+            return (x >= start && x < start + Railway.SECTION ? Optional.of(its) : rails.next(its.slot(), Math.floorDiv(x, Railway.SECTION) - its.slot().i())).filter(s -> s.laid(x));
         }
 
         private int height(int x) {
             return there(x).orElse(its).height(x);
         }
 
-        /** Whether the ground of the track itself is there. */
+        /** Whether the ground of the track itself is there, or that of the halt. */
         private boolean lies(int x, int z) {
-            return Math.abs(z - line) <= 2 && ground(x);
+            int to = side * (z - line);
+            return Math.abs(to) <= 2 && ground(x) || its.kind() == Railway.Kind.HALT && to >= 2 && to <= Railway.HALT && x >= its.middle() - Railway.PLATFORM / 2 && x < its.middle() + Railway.PLATFORM / 2;
         }
 
         /** How high the land is to be there, {@code top} high before; {@link Contour#NONE} where it stays. */
@@ -167,22 +175,24 @@ public final class RailPiece extends StructurePiece {
                 int m = its.middle(), dx = Math.max(0, Math.max(m - Railway.PLATFORM / 2 - x, x - m - Railway.PLATFORM / 2 + 1)), to = side * off;
                 // Under the boards it is as low as the track, behind them as high as they are.
                 if (dx == 0 && to >= 2 && to <= 4) return its.height(m);
-                double away = Math.hypot(dx, to < 5 ? 5 - to : Math.max(0, to - 9));
+                double away = Math.hypot(dx, to < 5 ? 5 - to : Math.max(0, to - Railway.HALT));
                 if (away < least && to >= 3) {
                     least = away;
                     y = its.height(m) + 1;
                 }
             }
             if (its.kind() == Railway.Kind.CROSSING && Math.abs(off) <= Railway.ROAD && its.road()[Railway.ROAD + off] != Contour.NONE) {
-                double away = Math.max(0, Math.abs(x - its.middle()) - EDGE);
+                // Beside the track it is level as far as the signals stand.
+                double away = Math.max(0, Math.abs(x - its.middle()) - (Math.abs(off) <= 4 ? EDGE + 1 : EDGE));
                 if (away <= least) {
                     least = away;
                     y = its.road()[Railway.ROAD + off];
                 }
             }
-            if (y == Contour.NONE) return y;
-            int far = (int) least;
-            return far == 0 ? y : Rims.met(top, y - far, y + far, far, Railway.BANK);
+            int far = (int) least, to = y == Contour.NONE ? top : far == 0 ? y : Rims.met(top, y - far, y + far, far, Railway.BANK);
+            // Under a bridge the land is what it was; but a hill that comes up beside it does not lie on the rails.
+            if (there(x).filter(s -> s.bridged(x)).isPresent()) return Math.min(to, height(x) - 1 + aside);
+            return y == Contour.NONE ? y : to;
         }
 
         // --- What is put there ---
@@ -287,7 +297,7 @@ public final class RailPiece extends StructurePiece {
         // --- Poles and wires ---
 
         private int wires(int by) {
-            return rails.next(its.slot(), by).map(s -> Math.max(s.height(s.slot().start()), s.height(s.slot().start() + Railway.SECTION - 1)) + Railway.POLE).orElse(Contour.NONE);
+            return rails.next(its.slot(), by).map(Railway.Section::wires).orElse(Contour.NONE);
         }
 
         private boolean broken(int x) {
@@ -366,7 +376,7 @@ public final class RailPiece extends StructurePiece {
         }
 
         private void stake(int x, int y, int z, Direction over) {
-            if (here.isInside(at.set(x, y, z))) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (here.isInside(at.set(x, y, z))) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             big("snow_pole", new BlockPos(x, y, z), over, 0);
         }
 

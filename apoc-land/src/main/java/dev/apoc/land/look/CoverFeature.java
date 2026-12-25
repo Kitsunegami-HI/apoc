@@ -8,8 +8,10 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +30,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+    /** What heats the water that stands on it. */
+    private static final TagKey<Block> HOT = TagKey.create(Registries.BLOCK, ApocLand.id("hot"));
     /** What stands so close that one sees nothing behind it, though it is one block high. */
     private static final TagKey<Block> BUSHES = TagKey.create(Registries.BLOCK, ApocLand.id("bushes"));
     /** The game's own ground as it is on top, which a building may have brought. */
@@ -120,6 +124,8 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
+        // A hot spring has none.
+        if (hot(level, at)) return;
         Look look = looks.at(x, y, z);
         if (look == null || look.shelf().isEmpty()) return;
         Look.Shelf shelf = look.shelf().get();
@@ -131,6 +137,13 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(at, shelf.block(), Block.UPDATE_CLIENTS);
             return;
         }
+    }
+
+    /** Whether the water at {@code water} stands on what heats it, up to eight blocks down, as apoc-facility has it. */
+    public static boolean hot(LevelReader level, BlockPos water) {
+        BlockPos.MutableBlockPos down = water.mutable();
+        for (int i = 0; i < 8 && level.getFluidState(down).is(FluidTags.WATER); i++) if (level.getBlockState(down.move(0, -1, 0)).is(HOT)) return true;
+        return false;
     }
 
     /** Puts {@code at} on the open ground of a column and says what the land is there; null if there is none of ours. */

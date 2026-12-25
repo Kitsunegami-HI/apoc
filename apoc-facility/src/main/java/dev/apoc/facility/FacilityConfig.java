@@ -371,6 +371,18 @@ public final class FacilityConfig {
     }
 
     static {
+        BUILDER.comment("Hot springs: the water over a spring stone.").push("spring");
+    }
+
+    public static final ModConfigSpec.DoubleValue SPRING_WARMTH = BUILDER
+            .comment("How many degrees Celsius warmer it feels to whoever is in it. Water makes one 10 colder, and clothes that are wet keep half as warm.")
+            .defineInRange("warmth", 50.0, 0.0, 200.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Level crossings that ring by themselves, as if a train came: wherever a level crossing signal stands.").push("crossing");
     }
 
@@ -698,6 +710,10 @@ public final class FacilityConfig {
 
     public static float recoillessNoise() {
         return (float) (SPEC.isLoaded() ? RECOILLESS_NOISE.get() : 110.0);
+    }
+
+    public static float springWarmth() {
+        return (float) (SPEC.isLoaded() ? SPRING_WARMTH.get() : 50.0);
     }
 
     public static boolean crossingRings() {

@@ -105,6 +105,7 @@
     "apoc_facility:marine_engine",
     "apoc_facility:ct_scanner",
     "apoc_facility:mailbox_bank",
+    "apoc_facility:clothes_basket",
     "apoc_facility:left_suitcase",
     "apoc_facility:trash_bags",
     "apoc_facility:trash_cage",

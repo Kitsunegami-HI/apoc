@@ -1,0 +1,66 @@
+package dev.apoc.facility.client.spring;
+
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.client.SoftSheet;
+import dev.apoc.facility.spring.Springs;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+
+/** A puff of steam off hot water: it comes up out of nothing, swells as it rises, leans with the air and is gone. */
+final class Steam extends TextureSheetParticle {
+    /** How thick it is at most, and over which part of its life it gets there. Not less: what is thinner than a tenth the game's shader leaves out, and there it would have an edge. */
+    private static final float THICK = 0.36f, COMES = 0.25f;
+    private final float small, large, turns;
+
+    private Steam(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+        super(level, x, y, z);
+        pickSprite(sprites);
+        lifetime = 70 + random.nextInt(70);
+        small = 0.35f + 0.2f * random.nextFloat();
+        large = 1.2f + 0.9f * random.nextFloat();
+        turns = (random.nextFloat() - 0.5f) * 0.02f;
+        oRoll = roll = random.nextFloat() * Mth.TWO_PI;
+        hasPhysics = false;
+        xd = (random.nextDouble() - 0.5) * 0.008;
+        zd = (random.nextDouble() - 0.5) * 0.008;
+        yd = 0.006 + 0.016 * random.nextDouble();
+        alpha = 0;
+        quadSize = small;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        float t = (float) age / lifetime;
+        // All of it over a pool leans one way, and that goes round slowly.
+        double air = level.getGameTime() * 0.004;
+        xd += Math.cos(air) * 0.00012;
+        zd += Math.sin(air) * 0.00012;
+        oRoll = roll;
+        roll += turns;
+        quadSize = Mth.lerp(Mth.sqrt(t), small, large);
+        alpha = THICK * (t < COMES ? t / COMES : 1 - (t - COMES) / (1 - COMES));
+    }
+
+    @Override
+    public ParticleRenderType getRenderType() {
+        return SoftSheet.SOFT;
+    }
+
+    @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
+    static final class Register {
+        private Register() {}
+
+        @SubscribeEvent
+        static void particles(RegisterParticleProvidersEvent event) {
+            event.registerSpriteSet(Springs.STEAM.get(), sprites -> (type, level, x, y, z, dx, dy, dz) -> new Steam(level, x, y, z, sprites));
+        }
+    }
+}
