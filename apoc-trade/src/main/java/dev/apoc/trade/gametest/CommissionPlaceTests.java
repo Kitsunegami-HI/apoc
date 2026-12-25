@@ -95,6 +95,8 @@ public final class CommissionPlaceTests {
     /** Notes {@code start} in its chunk, or with null that nothing starts there any more, and has the chunk looked at as on loading. */
     private static void note(ServerLevel level, BlockPos at, StructureStart start) {
         LevelChunk chunk = level.getChunkAt(at);
+        // It stands from the chunk's corner on, where an earlier test may have left something.
+        if (start != null) BlockPos.betweenClosedStream(start.getBoundingBox()).forEach(p -> level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
         chunk.setAllStarts(start == null ? Map.of() : Map.of(start.getStructure(), start));
         Places.loaded(level, chunk);
         Places.forget();
