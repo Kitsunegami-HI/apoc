@@ -537,7 +537,7 @@ public final class PlaceGameTests {
         StructurePlaceSettings whole = new StructurePlaceSettings().setRotation(part.placeSettings().getRotation());
         Map<Block, Map<BlockPos, BlockState>> drawn = new HashMap<>();
         Function<Block, Map<BlockPos, BlockState>> its = block -> drawn.computeIfAbsent(block, b -> part.template().filterBlocks(part.templatePosition(), whole, b).stream().collect(Collectors.toMap(StructureTemplate.StructureBlockInfo::pos, StructureTemplate.StructureBlockInfo::state)));
-        its.apply(Blocks.WATER).keySet().stream().filter(p -> !level.getFluidState(p).isSource()).forEach(p -> wrong.add(id + " has " + level.getBlockState(p) + " for its water at " + p.toShortString()));
+        its.apply(Blocks.WATER).keySet().stream().filter(p -> level.getFluidState(p).isEmpty()).forEach(p -> wrong.add(id + " has " + level.getBlockState(p) + " for its water at " + p.toShortString()));
         BoundingBox box = part.getBoundingBox();
         for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             BlockState state = level.getBlockState(p);

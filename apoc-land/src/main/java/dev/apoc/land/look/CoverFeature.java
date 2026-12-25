@@ -81,7 +81,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
                 break;
             }
         }
-        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) shelf(level, looks, at, built, x, z);
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) shelf(level, looks, at, x, z);
         Relief relief = new Relief(level, chunk, built, strewn);
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             Look look = strewn.takes(x, z) ? null : ground(level, looks, at, x, z);
@@ -121,11 +121,11 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Ice on the top of a column of water, if a bank is near enough: by the heights from before anything was built, so the same whichever chunk is first. */
-    private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, Built built, int x, int z) {
+    private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
-        // A hot spring has none, and whoever dug a bed for the water has drawn its ice himself.
-        if (hot(level, at) || built.holds(at)) return;
+        // Only of the land's own water: whoever dug or walled a bed for some has drawn its ice himself. And a hot spring has none.
+        if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1 != y || hot(level, at)) return;
         Look look = looks.at(x, y, z);
         if (look == null || look.shelf().isEmpty()) return;
         Look.Shelf shelf = look.shelf().get();
