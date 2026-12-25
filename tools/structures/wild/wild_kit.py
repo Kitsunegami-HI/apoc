@@ -226,7 +226,8 @@ STANDS = {F + b for b in (
     "stone_lantern_fallen", "jizo", "ema_rack", "offering_box", "boulder", "stone_rubble", "tree_root", "great_log", "great_stump", "great_roots", "hokora", "torii", "futon", "tansu",
     "gravestone", "grave_post", "spider_lily", "cardboard_boxes", "oil_drum", "burnt_drum", "shipping_crate", "low_table", "floor_cushion", "crate_stack", "paper_box_stack")}
 # These too, for the check alone: STANDS also says what keeps a tree's crown off.
-RESTS = STANDS | {F + b for b in ("snow_drift", "timber_rail", "bamboo_fence", "shoe_rack", "tv_old", "bath_bucket", "karahafu_porch")}
+RESTS = STANDS | {F + b for b in ("snow_drift", "timber_rail", "bamboo_fence", "shoe_rack", "tv_old", "bath_bucket", "karahafu_porch",
+    "chain_post", "gas_lamp_post")}
 
 
 FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
@@ -236,6 +237,7 @@ FLAT = {F + b for b in ("leaf_litter", "ash_scorch_decal", "moss_carpet_patch")}
 
 class Wild(StructureBuilder):
     """A template in the plan's coordinates. ``dice``: what chance goes by in it, so that each dressing is another."""
+    LARGEST = 128   # only the game's structure blocks stop at 48
 
     def __init__(self, w: int, d: int, top: int, low: int = -1, dice: int = 0):
         self.low, self.about = low, None
@@ -250,6 +252,7 @@ class Wild(StructureBuilder):
         self.hung: set[tuple[int, int, int]] = set()                    # cells of big things that hang free (of the template)
         self.hollows: set[tuple[int, int]] = set()                      # columns with an empty space of their own below ground (written)
         self.ways: list[tuple] = []                                     # ways one walks up without a jump: from and to, columns and height
+        self.cut = False                                                # one band of a larger one: what joins its neighbours is as it was in that
 
     # The nbt_writer fills itself with nothing before it knows anything of ours.
     def fill(self, x0, y0, z0, x1, y1, z1, name, props=None, nbt=None):
@@ -509,6 +512,31 @@ class Wild(StructureBuilder):
         grown.crown(feet, y + round(bare * high), y + high, wide)
         grown.stand()
 
+    # ------------------------------------------------ in bands, where it is too large for one template
+
+    def auto_connect_blocks(self) -> None:
+        if not self.cut:
+            super().auto_connect_blocks()
+
+    def band(self, north: int, south: int) -> Wild:
+        """The rows from ``north`` to ``south`` as a template of their own, whose z 0 is ``north``: for a part ``"at": [0, 0, north]`` with ``walls`` on the sides it was cut.
+        Stairs, panes and corners stay as they are in the whole; check that too, for no band knows where one gets by the next."""
+        self.auto_connect_blocks()
+        c = Wild(self.w, south - north + 1, self.top, self.low, self.dice)
+        c.cut = True
+        here, moved = lambda at: north <= at[2] <= south, lambda at: (at[0], at[1], at[2] - north)
+        c.cells = {moved(at): cell for at, cell in self.cells.items() if here(at)}
+        c.swaps = [(moved(at), *more) for at, *more in self.swaps if here(at)]
+        c.finds, c.markers = ([{**f, "at": moved(f["at"]), "plan": moved(f["plan"])} for f in them if here(f["at"])] for them in (self.finds, self.markers))
+        c.hung = {moved(at) for at in self.hung if here(at)}
+        # A flight that goes on in the next band has its foot or its head there.
+        c.trim = {moved(at) for at in self.trim if here(at)} | {moved(at) for at, cell in self.cells.items() if at[2] in (north, south) and cell[0].endswith("_stairs")}
+        c.rules = list(self.rules)
+        c.kept, c.hollows = ({(x, z - north) for x, z in them if north <= z <= south} for them in (self.kept, self.hollows))
+        c.ways = [((one[0], one[1] - north, one[2]), (other[0], other[1] - north, other[2]), None if within is None else {(x, z - north) for x, z in within if north <= z <= south})
+                  for one, other, within in self.ways if north <= one[1] <= south and north <= other[1] <= south]
+        return c
+
     # ------------------------------------------------ what is told of it
 
     def rim(self) -> dict[str, list[int | None]]:
@@ -606,7 +634,7 @@ class Wild(StructureBuilder):
             feet = Feet(self)
             start = [(self.x(x), z, y) for x, y, z in way_in]
             walked, _ = feet.walk(start)
-            _, stuck = feet.walk(start, up=1.2, down=64)   # a player falls further, and jumps a little higher
+            _, stuck = feet.walk(start, up=1.2, down=64) if not self.cut else ({}, ())      # a player falls further, and jumps a little higher; out of a band one gets by the next: that is asked of the whole
             if not walked:
                 errors.append(f"one cannot stand at the way in: {way_in}")
             for f in self.finds + self.markers:
@@ -671,6 +699,7 @@ class Feet:
         self.more = {at: (name, props) for at, name, props, _ in b.swaps if name == "apoc_raid:loot_container"}
         self.columns: dict[tuple[int, int], list] = {}
         self.stands: dict[tuple[int, int], tuple] = {}
+        self.halves: dict[tuple[int, int], set] = {}                    # the same by half blocks, for strolls
 
     def column(self, x: int, z: int) -> list:
         """All boxes of a column of cells, in blocks."""
@@ -708,14 +737,16 @@ class Feet:
             for q in self.under(a[0] + .5 + t * (b[0] - a[0]), a[1] + .5 + t * (b[1] - a[1])):
                 if q[1] < high + self.HIGH - 1e-6 and q[4] > high + 1e-6:
                     return False
-        return True
+        # Down to it nothing lies between: one does not fall through a floor.
+        return b[2] >= a[2] or not any(q[4] > b[2] + 1e-6 and q[1] < high + self.HIGH - 1e-6 for q in self.under(b[0] + .5, b[1] + .5))
 
     def strolls(self, one: tuple, other: tuple, within=None, up: float = .6) -> bool:
         """Whether one gets from one column (x, z, y) to the other without ever going up by more than a step: by half blocks, for so far a stair is from its foot to its back."""
-        @lru_cache(maxsize=None)
         def stands(i, k):
-            near = self.under(i / 2, k / 2)
-            return {q[4] for q in near if not any(o[1] < q[4] + self.HIGH - 1e-6 and o[4] > q[4] + 1e-6 for o in near)}
+            if (i, k) not in self.halves:
+                near = self.under(i / 2, k / 2)
+                self.halves[(i, k)] = {q[4] for q in near if not any(o[1] < q[4] + self.HIGH - 1e-6 and o[4] > q[4] + 1e-6 for o in near)}
+            return self.halves[(i, k)]
         end = (2 * other[0] + 1, 2 * other[1] + 1)
         seen = {(2 * one[0] + 1, 2 * one[1] + 1, h) for h in stands(2 * one[0] + 1, 2 * one[1] + 1) if abs(h - (one[2] - self.b.low)) <= .6}
         todo = deque(seen)
@@ -1305,10 +1336,11 @@ def pictures(id: str, scene, out: Path, n: int = 0, look: str | None = None, see
             continue
         s = dict(s)
         s.pop("wide", None), s.pop("fans", None)
+        high = s.pop("high", False)
         if "eye" in s:
-            # One stands on the ground there is, not where the plan thought it.
+            # One stands on the ground there is, not where the plan thought it; ``high``: from the air.
             foot = (math.floor(s["eye"][0]), math.floor(s["eye"][2]))
-            if foot in country.h:
+            if foot in country.h and not high:
                 s["eye"] = (s["eye"][0], country.h[foot] + 2.62, s["eye"][2])
             s.setdefault("fog", list(air["fog"]))
         shots.append({"out": str(out / f"{id}_{n}_{key}.png").replace("\\", "/"), "width": size[0], "height": size[1], **lit, **({"fov": 70} if "eye" in s else {}), **{k: list(v) if isinstance(v, tuple) else v for k, v in s.items()}})

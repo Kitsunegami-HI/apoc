@@ -45,6 +45,7 @@ PLACES = {
     "lost_crossing": ("Lost Crossing", "无人的铁道口", 0.7),
     "hot_spring": ("Wild Hot Spring", "野温泉", 0.9),
     "onsen_inn": ("Old Hot Spring Inn", "废弃的温泉旅馆", 1),
+    "onsen_street": ("Hot Spring Street", "温泉街", 1.2),
 }
 
 

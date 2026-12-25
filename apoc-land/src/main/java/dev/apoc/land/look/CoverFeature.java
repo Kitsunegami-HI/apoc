@@ -124,8 +124,8 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
-        // A hot spring has none.
-        if (hot(level, at)) return;
+        // Only of the land's own water: whoever dug or walled a bed for some has drawn its ice himself. And a hot spring has none.
+        if (level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1 != y || hot(level, at)) return;
         Look look = looks.at(x, y, z);
         if (look == null || look.shelf().isEmpty()) return;
         Look.Shelf shelf = look.shelf().get();

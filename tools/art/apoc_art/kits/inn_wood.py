@@ -106,23 +106,27 @@ def _strut(kind: str, key):
 def _rail(kind: str) -> Front:
     s = Front(f'timber_rail_{kind}', along='x')
     m, up = ('innred', 'innred') if kind == 'red' else ('innwood', 'innwood_up')
+    bare = kind == 'bare'
+    snowed = lambda much, key: {} if bare else {'up': dusted(much, key)}
 
     def post(x: float) -> None:
         def side(p: Paint) -> None:
             if kind == 'red':                                           # shod with bronze, as those of a bridge are
                 for a, b in ((7.5, 12.5), (p.h - 7, p.h - 1)): p.lay(IRON_, p.box(-1, a, p.w + 1, b, .2), np.clip(.55 + (p.cloud(4, 'b', octaves=2) - .5) * .5, 0, 1), up=.3)
             capped(3.4, (kind, x))(p)
-        s.box((x, 0, 13), (x + 2.7, 16, 16), {'up': 'innsnow', 'all': up}, on={'side': side}, skip=('down',), name='post')
+        s.box((x, 0, 13), (x + 2.7, 16, 16), {'up': up if bare else 'innsnow', 'all': up}, on={'side': side}, skip=('down',), name='post')
     with s.only(west=False): post(0)
     with s.only(east=False): post(13.3)
     if kind == 'broken':
         s.box((0, 0, 13.6), (13.3, 2, 15.4), m, skip=('down', 'west', 'east'), on={'up': dusted(.7, 'b')})
         return _torn(s, m, up, post)
-    s.box((0, 0, 13.6), (16, 2, 15.4), m, skip=('down', 'west', 'east'), on={'up': dusted(.6, 'b')})
-    s.box((0, 6.7, 14), (16, 8.1, 15), m, skip=('west', 'east'), on={'up': dusted(.5, 'm')})
-    s.box((0, 11.9, 13.3), (16, 13.6, 15.7), m, skip=('west', 'east', 'up'))
+    s.box((0, 0, 13.6), (16, 2, 15.4), m, skip=('down', 'west', 'east'), on=snowed(.6, 'b'))
+    s.box((0, 6.7, 14), (16, 8.1, 15), m, skip=('west', 'east'), on=snowed(.5, 'm'))
+    s.box((0, 11.9, 13.3), (16, 13.6, 15.7), m, skip=('west', 'east') if bare else ('west', 'east', 'up'))
     for i, x in enumerate((3.3, 11.3)):
         with s.only(**{('west', 'east')[i]: True}): s.box((x, 2, 13.8), (x + 1.4, 11.9, 15.2), up, skip=('up', 'down'), on={'side': _strut(kind, i)})
+    if bare:
+        return s
     for n, top in enumerate(LIES):
         with s.only(west=True, east=True, every=('x', 4, n)): lying(s, top, 13.6, 13.1, 15.9)
     for sides in (dict(west=False), dict(west=True, east=False)):       # even beside a post
@@ -147,9 +151,9 @@ def _torn(s: Front, m: str, up: str, post) -> Front:
 @makes('timber_rail')
 def timber_rail(k):
     """The rail of a gallery: three bars and short posts between them, snow along the top; it goes on from block to block, and where it ends there is a post. {@code broken}: the half of it
-    gone. {@code red}: that of a bridge."""
+    gone. {@code red}: that of a bridge. {@code bare}: one indoors, without snow."""
     half = [(0, 0, 13, 6, 15, 16), (6, 0, 13, 13, 2, 16), (13, 0, 13, 16, 16, 16)]
-    k.states('timber_rail', {f'make={m}': _rail(m) for m in ('wood', 'broken', 'red')}, shape={'': [(0, 0, 13, 16, 16, 16)], 'make=broken': half})
+    k.states('timber_rail', {f'make={m}': _rail(m) for m in ('wood', 'broken', 'red', 'bare')}, shape={'': [(0, 0, 13, 16, 16, 16)], 'make=broken': half})
     k.show('timber_rail gallery', *[(f'timber_rail[facing=north,make={"broken" if x in (3, 6, 7) else "wood"}]', x, 0, 0) for x in range(9)])
 
 

@@ -11,6 +11,10 @@
     "facing=north,make=red": {"model": "apoc_facility:block/timber_rail_red"},
     "facing=east,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 90},
     "facing=south,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 180},
-    "facing=west,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 270}
+    "facing=west,make=red": {"model": "apoc_facility:block/timber_rail_red", "y": 270},
+    "facing=north,make=bare": {"model": "apoc_facility:block/timber_rail_bare"},
+    "facing=east,make=bare": {"model": "apoc_facility:block/timber_rail_bare", "y": 90},
+    "facing=south,make=bare": {"model": "apoc_facility:block/timber_rail_bare", "y": 180},
+    "facing=west,make=bare": {"model": "apoc_facility:block/timber_rail_bare", "y": 270}
   }
 }

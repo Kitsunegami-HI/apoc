@@ -31,6 +31,7 @@
     "apoc_facility:display_cooler",
     "apoc_facility:vending_machine",
     "apoc_facility:pachinko_machine",
+    "apoc_facility:gas_lamp",
     "apoc_facility:ammo_shelf",
     "apoc_facility:rooftop_water_tank",
     "apoc_facility:rooftop_ac_unit",

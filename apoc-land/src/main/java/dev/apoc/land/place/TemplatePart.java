@@ -83,9 +83,12 @@ public final class TemplatePart extends TemplateStructurePiece {
         return !tag.contains("Processors") ? Optional.empty() : context.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getHolder(ResourceLocation.parse(tag.getString("Processors"))).map(h -> h);
     }
 
-    /** Its shapes are known: else the game would look round for each block once more, and set our water running. */
+    /**
+     * Its shapes are known: else the game would look round for each block once more, and set our water running. And what stood in the ground, a flooded cave, is not handed on to
+     * whatever of ours can hold water: it would run through the houses. What is to stand in water says so in its template.
+     */
     private static StructurePlaceSettings settings(Optional<Holder<StructureProcessorList>> processors, Rotation turn) {
-        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn).setKnownShape(true).setLiquidSettings(LiquidSettings.APPLY_WATERLOGGING);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn).setKnownShape(true).setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         processors.ifPresent(list -> list.value().list().forEach(settings::addProcessor));
         return settings;
     }

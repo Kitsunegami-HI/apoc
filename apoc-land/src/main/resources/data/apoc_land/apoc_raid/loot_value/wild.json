@@ -36,6 +36,10 @@
     "apoc_land:onsen_inn": {
       "value": 1,
       "theme": "apoc_raid:civil"
+    },
+    "apoc_land:onsen_street": {
+      "value": 1.2,
+      "theme": "apoc_raid:civil"
     }
   }
 }

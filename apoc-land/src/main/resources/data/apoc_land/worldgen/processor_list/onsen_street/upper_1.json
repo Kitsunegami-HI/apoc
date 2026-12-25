@@ -1,0 +1,125 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            20,
+            20,
+            15
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 4,
+            "chance": 0.3
+          }
+        },
+        {
+          "at": [
+            20,
+            20,
+            33
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 4,
+            "chance": 0.3
+          }
+        },
+        {
+          "at": [
+            45,
+            20,
+            6
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "north",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 25
+              }
+            }
+          }
+        },
+        {
+          "at": [
+            46,
+            12,
+            16
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 4,
+            "chance": 0.4
+          }
+        },
+        {
+          "at": [
+            48,
+            32,
+            18
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "north",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 35
+              }
+            }
+          }
+        },
+        {
+          "at": [
+            49,
+            16,
+            20
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 4,
+            "chance": 0.4
+          }
+        }
+      ]
+    }
+  ]
+}

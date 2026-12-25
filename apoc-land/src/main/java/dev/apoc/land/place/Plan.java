@@ -344,7 +344,7 @@ public final class Plan {
             all.sort(Comparator.comparing(good -> !roomy(kind.place, good.frame(), size, cx, cz)));
             for (Sites.Found good : all) {
                 BoundingBox about = good.frame().box();
-                if (kind.place.weight(source.biome(Math.floorDiv(about.minX() + about.maxX(), 2), Math.floorDiv(about.minZ() + about.maxZ(), 2))) == 0 || !clear(about, size, cx, cz)) continue;
+                if (!home(kind.place, about) || !clear(about, size, cx, cz)) continue;
                 Placed found = here(kind, good.frame(), size, cx, cz, ground, draw.dice);
                 if (found == null) continue;
                 if (found.led()) return Optional.of(found);
@@ -355,6 +355,13 @@ public final class Plan {
             if (best != null && best.longest() > 0) return Optional.of(best);
         }
         return Optional.empty();
+    }
+
+    /** Whether the land in its middle is its own; of a large one at all four corners too, or a street deep in snow would end in green yards. */
+    private boolean home(Place place, BoundingBox box) {
+        if (place.weight(source.biome(Math.floorDiv(box.minX() + box.maxX(), 2), Math.floorDiv(box.minZ() + box.maxZ(), 2))) == 0) return false;
+        return place.size() != Place.Size.LARGE || place.weight(source.biome(box.minX(), box.minZ())) > 0 && place.weight(source.biome(box.maxX(), box.minZ())) > 0
+                && place.weight(source.biome(box.minX(), box.maxZ())) > 0 && place.weight(source.biome(box.maxX(), box.maxZ())) > 0;
     }
 
     /** Whether its leads have room, each on the side it leaves by, before they come to the border of the cell. */

@@ -420,7 +420,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 63 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 67 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -453,10 +453,13 @@ def crash_barrier(k):
 | `shrine_stone` | 台阶底下、台沿，一两层高。叠成墙，每层缝里都伸出一条落叶；挡土的墙用 `dry_stone_wall` |
 | `bark_roof_stairs`、`bark_roof_slab` | 斜坡和下面的瓦一样；檐另摆一排 `half=top`，比最下面的斜坡低一格、往外一格，朝向相同。脊用半砖，`type=top` 的是平的 |
 | `roof_tile_grey_slab`、`roof_tin_red_slab` | 排成一行是屋脊：两边斜，灰瓦的脊顶到 12、两头到 13，红铁皮的到 10；前后有、左右也有的那几块是平的，高 8 |
-
 | `roof_snow_slope` | 一格升半格：`facing` 是往上爬的方向，`low`、`high` 一圈一圈轮着，两圈一格高；转角用 `*_outer_*`，脊用 `*_ridge`，两坡背靠背收顶用 `*_edge`；`*_gable` 只用在压着山墙的那一格。屋顶要伸出山墙至少一格。它挡得住上面的光，高段背后漏进阁楼的光挡不住，下面的屋子要有天花板。写场景用 `tools/structures/wild/house_kit.py` 的 `roof` |
 | `roof_snow_stairs` | 45 度的陡坡；檐另摆一排 `half=top`，比最下面的低一格、往外一格，朝向相同，下面不挂冰柱 |
 | `karahafu_porch`、`inn_sign` | 门廊两边各空一格；匾挂在它的屋脊上面一格，同高会被脊挡住 |
+| `timber_rail` | 屋里的用 `make=bare`，别的上面都压着雪。`make=broken` 只放一两格，一长排都断的只留两头 |
+| `chain_post` | 木桩、铁链一格隔一格摆，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的那段链子垂到地上，下面要有实地 |
+| `gas_lamp`、`gas_lamp_post` | 灯柱一到两节，朝向一样（不一样会各长一个底座）；灯两格高，摆在柱顶，没有灯柱就没有底座。坏的那块玻璃在 `facing` 那面 |
+| `ice_fall` | 整块，图按世界坐标 16 格一轮，前后错开的几层接得上。顶上自带雪檐；悬空的底下挂 `icicles`，朝向和冰面一样 |
 
 ### 上面写着什么
 
@@ -464,7 +467,7 @@ def crash_barrier(k):
 
 | 方块 | 写着 |
 | --- | --- |
-| 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
+| 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**（镇上的澡堂和狐沢温泉街的公共浴场共用）；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
 | 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
 | 行业竖招牌 `blade_sign_trade[of=…]` | `ramen` 中華そば **浜や**；`cafe` 珈琲 **かもめ**；`liquor` 地酒 **升屋**；`electric` 電器 **ヒカリ**；`barber` 理容 **ハマナス**；`greengrocer` 青果 **八百清**；`ironmonger` 金物 かじや；`clothes` 洋品 **スミレ**；`butcher` 精肉 **福**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`school` 学習塾 そろばん；`office` 会計事務所；`to_let` 貸室 空あり；`bar` バー **夜船**；`business_hotel` ホテル **汐風**；`parking` P 駐車場；`doctor` 只有图形；`street` **中央商店会** |
 | 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫 |

@@ -17,6 +17,7 @@
     "apoc_facility:roof_snow_stairs",
     "apoc_facility:roof_snow_slope",
     "apoc_facility:valley_stone",
+    "apoc_facility:ice_fall",
     "apoc_facility:valley_stone_stairs",
     "apoc_facility:valley_stone_slab",
     "apoc_facility:halt_house"
