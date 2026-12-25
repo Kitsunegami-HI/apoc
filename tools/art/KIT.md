@@ -420,7 +420,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 247 种、占多格的 61 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 49 种、占多格的 21 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 63 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -441,7 +441,7 @@ def crash_barrier(k):
 | `rail_track` | 三格宽，`facing` 是铁轨走的方向，下面要有实地 |
 | `timber_post`、`steel_post`、`burnt_beam`、`town_trunk` | 和**每个**挨着的同类都会连上：两组不相干的隔一格。`town_trunk` 四根 2×2 是一棵老树 |
 | `wall_number` | 写 `face=wall`，画出来 2 格宽 3 格高：从它那格往上下各伸一格、往左右各伸半格，所以身后 3×3 格都要是净墙。两位数放两个，坐标差 2（中间空一格） |
-| `lantern_red`、`ivy_hanging` | 上面要有东西吊着 |
+| `lantern_red`、`ivy_hanging`、`icicles` | 上面要有东西吊着。`icicles` 的 `facing` 是檐朝外的那边，挂在 `roof_snow_slope` 的低段下面 |
 | `ivy` | 后面要有墙 |
 | `*_worn` | 二到六格一簇，嵌在同色的好墙里 |
 | `roof_tile_grey_stairs`、`roof_tin_red_stairs` | 画成 45 度的斜坡，不是两级台阶：矮的一边高 5 上下，高的一边到 22，高出自己那格 6；山墙边的压条到 23（十六分之一格）。要盖在上面的东西（雪、落叶）放在上一格，往下画出格。倒着放的是平常的楼梯 |
@@ -453,6 +453,10 @@ def crash_barrier(k):
 | `shrine_stone` | 台阶底下、台沿，一两层高。叠成墙，每层缝里都伸出一条落叶；挡土的墙用 `dry_stone_wall` |
 | `bark_roof_stairs`、`bark_roof_slab` | 斜坡和下面的瓦一样；檐另摆一排 `half=top`，比最下面的斜坡低一格、往外一格，朝向相同。脊用半砖，`type=top` 的是平的 |
 | `roof_tile_grey_slab`、`roof_tin_red_slab` | 排成一行是屋脊：两边斜，灰瓦的脊顶到 12、两头到 13，红铁皮的到 10；前后有、左右也有的那几块是平的，高 8 |
+
+| `roof_snow_slope` | 一格升半格：`facing` 是往上爬的方向，`low`、`high` 一圈一圈轮着，两圈一格高；转角用 `*_outer_*`，脊用 `*_ridge`，两坡背靠背收顶用 `*_edge`；`*_gable` 只用在压着山墙的那一格。屋顶要伸出山墙至少一格。它挡得住上面的光，高段背后漏进阁楼的光挡不住，下面的屋子要有天花板。写场景用 `tools/structures/wild/house_kit.py` 的 `roof` |
+| `roof_snow_stairs` | 45 度的陡坡；檐另摆一排 `half=top`，比最下面的低一格、往外一格，朝向相同，下面不挂冰柱 |
+| `karahafu_porch`、`inn_sign` | 门廊两边各空一格；匾挂在它的屋脊上面一格，同高会被脊挡住 |
 
 ### 上面写着什么
 
@@ -468,6 +472,7 @@ def crash_barrier(k):
 | `standing_board[text=…]` | 0 饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店。1 粉笔字冲没了，哪儿都能放。2 本日休業：只放店门口 |
 | `lantern_red[text=…]` | 0 酒：只放喝酒的店，不当祭典的灯笼。1 没有字。2 ラーメン |
 | `noren[text=…]` | 0 めし、そば，夹着花纹：只放饮食店。1 没有字。2 ゆ 男，3 ゆ 女：澡堂 |
+| `inn_sign[of=…]` | 旅馆的匾，都是地名店名：`kitsunezawa` **狐沢温泉**（地名），`otonashi` **音無館**（雪里那座旅馆），`kitsunebi` **狐火楼**，`yukimachi` **雪待館**，`sekirei` **鶺鴒館**，`shimotsuki` **霜月楼**，`tsurara` **垂氷亭**，`okibi` **燠火屋** |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |

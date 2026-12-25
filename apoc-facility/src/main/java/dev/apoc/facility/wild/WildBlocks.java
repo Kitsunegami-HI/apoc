@@ -117,9 +117,9 @@ public final class WildBlocks {
     public static final DeferredBlock<BigBlock> WOODEN_FOOTBRIDGE = WILD.big("wooden_footbridge", 3, 3, 7, Stuff.TIMBER, MapColor.WOOD, Look.VARIANT2);
 
     // --- inn: the timber houses of the hot springs, under snow (14): painters inn_roof, inn_walls, inn_wood, inn_front ---
-    public static final DeferredBlock<Block> ROOF_SNOW = WILD.cube("roof_snow", Stuff.CERAMIC, MapColor.SNOW);
-    public static final DeferredBlock<StairBlock> ROOF_SNOW_STAIRS = WILD.stairs("roof_snow_stairs", ROOF_SNOW, Stuff.CERAMIC, MapColor.SNOW);
-    public static final DeferredBlock<SnowSlopeBlock> ROOF_SNOW_SLOPE = WILD.add("roof_snow_slope", () -> new SnowSlopeBlock("roof_snow_slope", BlockSet.material(Stuff.CERAMIC, MapColor.SNOW).isValidSpawn((state, level, pos, type) -> false)));
+    public static final DeferredBlock<Block> ROOF_SNOW = WILD.cube("roof_snow", Stuff.SNOWY_TILE, MapColor.SNOW);
+    public static final DeferredBlock<StairBlock> ROOF_SNOW_STAIRS = WILD.stairs("roof_snow_stairs", ROOF_SNOW, Stuff.SNOWY_TILE, MapColor.SNOW);
+    public static final DeferredBlock<SnowSlopeBlock> ROOF_SNOW_SLOPE = WILD.add("roof_snow_slope", () -> new SnowSlopeBlock("roof_snow_slope", BlockSet.material(Stuff.SNOWY_TILE, MapColor.SNOW).isValidSpawn((state, level, pos, type) -> false)));
     public static final DeferredBlock<Block> INN_WALL = WILD.cube("inn_wall", Stuff.WALL, MapColor.TERRACOTTA_WHITE);
     public static final DeferredBlock<Block> INN_WALL_WORN = WILD.cube("inn_wall_worn", Stuff.WALL, MapColor.TERRACOTTA_WHITE);
     public static final DeferredBlock<Block> VALLEY_STONE = WILD.cube("valley_stone", Stuff.WALL, MapColor.STONE);

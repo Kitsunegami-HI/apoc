@@ -1,7 +1,7 @@
 """The walls of the timber houses by the hot springs, and the stone of the valley they stand on.
 
 The wall is white plaster gone grey and yellow between dark timbers. It frames itself: a beam where it ends above and below, a
-post where it ends at the side, a thin post every fourth block between, so the same block is a facade of small panels outside
+post where it ends at the side, a thin post every second block between, so the same block is a facade of small panels outside
 and a quiet room inside. The timbers are narrow faces a little before the plaster, only where there are any ({@link framed}): a
 block in the middle of a wall costs its one face a side. Their grain runs on over many blocks.
 

@@ -8,8 +8,9 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A piece of a roof under snow that rises one for two along. It faces the way it climbs and keeps light out, as stairs do; a
- * low piece and a high one make one step of the roof.
+ * A piece of a roof under snow that rises one for two along. It faces the way it climbs; a low piece and a high one make one
+ * step of the roof. It keeps out the light from above, but behind a high piece daylight gets into the roof space: a room under
+ * it needs a ceiling. (That side must not be made full: the game would no longer draw the wall behind it.)
  */
 public class SnowSlopeBlock extends PropBlock {
     /** The piece: {@code edge} and {@code ridge} end at the top, half and whole; corners climb the way they face and to that side of it; a {@code gable} is closed at both its sides, to stand on the wall there. */

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.client.SoftSheet;
 import dev.apoc.facility.spring.Springs;
+import dev.apoc.fx.client.ShaderPacks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -38,7 +39,7 @@ final class Steam extends TextureSheetParticle {
         yd = 0.004 + 0.012 * random.nextDouble();
         alpha = 0;
         quadSize = small;
-        this.y += OVER * small;
+        setPos(x, y + OVER * small, z);
         yo = this.y;
     }
 
@@ -54,7 +55,7 @@ final class Steam extends TextureSheetParticle {
         roll += turns;
         float was = quadSize;
         quadSize = Mth.lerp(Mth.sqrt(t), small, large);
-        y += OVER * (quadSize - was);
+        move(0, OVER * (quadSize - was), 0);
         alpha = THICK * (t < COMES ? t / COMES : 1 - (t - COMES) / (1 - COMES));
     }
 
@@ -81,7 +82,8 @@ final class Steam extends TextureSheetParticle {
 
         @SubscribeEvent
         static void particles(RegisterParticleProvidersEvent event) {
-            event.registerSpriteSet(Springs.STEAM.get(), sprites -> (type, level, x, y, z, dx, dy, dz) -> new Steam(level, x, y, z, sprites));
+            // A shader pack draws each puff a good deal thicker: there every second is left out.
+            event.registerSpriteSet(Springs.STEAM.get(), sprites -> (type, level, x, y, z, dx, dy, dz) -> ShaderPacks.inUse() && level.random.nextBoolean() ? null : new Steam(level, x, y, z, sprites));
         }
     }
 }

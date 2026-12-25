@@ -35,10 +35,10 @@ def strip() -> Wild:
 
 
 def umbrella_in_snow() -> Wild:
-    """An open umbrella the wind took and dropped. 3 x 3."""
-    b = Wild(3, 3, 2, 0, dice=5)
-    b.set(1, 0, 1, UNDER)
-    b.set(1, 1, 1, "left_behind[facing=west,thing=umbrella]")
+    """An open umbrella the wind took and dropped. 1 x 1: a wider one would be let into the ground on a slope."""
+    b = Wild(1, 1, 2, 0, dice=5)
+    b.set(0, 0, 0, UNDER)
+    b.set(0, 1, 0, "left_behind[facing=west,thing=umbrella]")
     return b
 
 

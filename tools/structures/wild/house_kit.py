@@ -9,7 +9,8 @@ what else a letter is (``more``: a name, or (name, what it holds, base) for one 
 from __future__ import annotations
 
 from .wild_kit import *
-from .wild_kit import BIG_SPECS, FULL_CUBE_BLOCKS, dice, is_searchable_container, roll, split
+from .wild_kit import BIG_SPECS, dice, roll, split
+from nbt_writer import _states
 
 SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 THINGS = {
@@ -121,8 +122,7 @@ class House:
                 elif plain in BIG_SPECS:
                     b.thing(plain, x, up, z, way, **props)
                 else:
-                    assert not is_searchable_container(plain, props), f"{plain} at {(x, up, z)} is searched, but nothing says what is in it"
-                    b.set(x, up, z, plain, {**props, **({} if plain in FULL_CUBE_BLOCKS else {"facing": way})})
+                    b.set(x, up, z, plain, {**props, **({"facing": way} if "facing" in (_states(plain) or {}) else {})})
 
     def _wall(self, at, i, k, x, y, z, ch, base, glass) -> None:
         b = self.b
@@ -217,11 +217,14 @@ def turned(b: Wild, quarter: int) -> Wild:
     for _ in range(quarter % 4):
         c = Wild(b.d, b.w, b.top, b.low, b.dice)
         spin = lambda x, y, z: (b.d - 1 - z, y, x)
+        flat = lambda at: (b.d - 1 - at[1], at[0], *at[2:])
         c.cells = {spin(*at): (n, _spun(p), t) for at, (n, p, t) in b.cells.items()}
         c.swaps = [(spin(*at), n, _spun(p), t) for at, n, p, t in b.swaps]
         c.rules, c.hung, c.trim = list(b.rules), {spin(*at) for at in b.hung}, {spin(*at) for at in b.trim}
-        c.finds = [{**f, "at": spin(*f["at"])} for f in b.finds]
-        c.markers = [{**m, "at": spin(*m["at"])} for m in b.markers]
+        told = lambda at: {"at": spin(*at), "plan": (b.d - 1 - at[2], at[1] + b.low, at[0])}
+        c.finds = [{**f, **told(f["at"])} for f in b.finds]
+        c.markers = [{**m, **told(m["at"])} for m in b.markers]
+        c.ways = [(flat(one), flat(other), None if within is None else {flat(at) for at in within}) for one, other, within in b.ways]
         c.kept, c.hollows = {(b.d - 1 - z, x) for x, z in b.kept}, {(b.d - 1 - z, x) for x, z in b.hollows}
         b = c
     return b

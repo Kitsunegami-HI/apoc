@@ -125,7 +125,7 @@ class Roof:
     def verge(self, west: bool, low: bool) -> list[Face]:
         """The finished edge over a gable: the snow rolls over it, under that a barge board as deep as the rafters. {@code low}: its end is over an eave."""
         x, s = (0.0, -1) if west else (16.0, 1)
-        out, plank, in_, d = x + 1.6 * s, x + 1.08 * s, x - .2 * s, 1.35     # in_: well behind where such an edge ends, for on a hip one may cross another's
+        out, plank, in_, d = x + 1.6 * s, x + 1.08 * s, x - .5 * s, 1.35     # in_: well behind where such an edge ends, for on a hip one may cross another's, and before the timbers of a wall it dies against (inn_walls.POST)
         u = (lambda z: U(z)) if west else (lambda z: U(16 - z))
         t, l = self.top, self.line
         along = lambda xa, ya, xb, yb, look, n, va=0.0, vb=0.0: Face([(xa, ya(0), 0, u(0), va), (xb, yb(0), 0, u(0), vb), (xb, yb(16), 16, u(16), vb), (xa, ya(16), 16, u(16), va)], look, n)

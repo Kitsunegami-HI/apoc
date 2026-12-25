@@ -157,8 +157,8 @@ public final class WildBlockGameTests {
     }
 
     /**
-     * A roof under snow climbs a quarter of a block every half: over each half of a piece one stands so high, and where the low one ends the high one goes on. It keeps the light
-     * out, thin as it looks; and its corners, turned about in a mirror, are those of the other side.
+     * A roof under snow climbs a quarter of a block every half: over each half of a piece one stands so high, and where the low one ends the high one goes on. It keeps out
+     * the light from above, thin as it looks; and its corners, turned about in a mirror, are those of the other side.
      */
     @GameTest(template = EMPTY)
     public static void aRoofUnderSnowClimbsAndKeepsLightOut(GameTestHelper h) {

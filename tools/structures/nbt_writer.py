@@ -374,6 +374,7 @@ HANGING_BLOCKS = {
     "apoc_facility:lantern_red",
     "apoc_facility:high_bay_lamp",
     "apoc_facility:ivy_hanging",
+    "apoc_facility:icicles",
 }
 # Two in line, facing the same way, are one bed; its pillow is on the side they face.
 LONG_BEDS = {"apoc_facility:bunk_bed_frame", "apoc_facility:field_stretcher"}

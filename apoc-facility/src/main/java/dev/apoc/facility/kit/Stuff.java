@@ -12,6 +12,8 @@ public enum Stuff {
     GRAVEL(1.0f, 2.0f, SoundType.GRAVEL),
     RUBBLE(1.5f, 4.0f, SoundType.STONE),
     CERAMIC(1.5f, 3.0f, SoundType.STONE),
+    /** Tiles under deep snow: as hard as they are, but one walks on the snow. */
+    SNOWY_TILE(1.5f, 3.0f, SoundType.SNOW),
     TIMBER(2.0f, 4.0f, SoundType.WOOD),
     /** Household furniture. */
     WOOD(1.2f, 3.0f, SoundType.WOOD),
