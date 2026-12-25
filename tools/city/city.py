@@ -29,7 +29,7 @@ def load(name):
     m = importlib.import_module("places." + name)
     out = list(m.places())
     for p in out:
-        flank.dress(p)
+        p.done(); flank.dress(p)
         if name.startswith(flank.SHOPS): flank.signs(p)
         p.group = name
         p.wild = getattr(m, "SCATTERED", {}).get(p.id, 0)

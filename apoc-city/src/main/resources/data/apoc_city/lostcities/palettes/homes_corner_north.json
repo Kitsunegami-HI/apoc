@@ -58,7 +58,7 @@
   },
   {
    "char": "4",
-   "block": "apoc_facility:standing_board[facing=north]"
+   "block": "apoc_facility:standing_board[facing=north,text=1]"
   },
   {
    "char": "5",
@@ -335,7 +335,7 @@
   },
   {
    "char": "{",
-   "block": "apoc_facility:standing_board[facing=west]"
+   "block": "apoc_facility:standing_board[facing=west,text=1]"
   },
   {
    "char": "¡",

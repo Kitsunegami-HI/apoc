@@ -57,8 +57,8 @@ PAGES = [
     ]),
     ("signs", "招牌、路牌、写字的", [
         ("横招牌", "", """shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe shop_sign_conbini
-            shop_sign_gas shop_sign_barber shop_sign_greengrocer shop_sign_ironmonger shop_sign_clothes shop_sign_butcher shop_sign_bath koban_sign"""),
-        ("竖招牌", "", """blade_sign_snack blade_sign_clinic blade_sign_hotel blade_sign_pachinko blade_sign_cleaning blade_sign_izakaya blade_sign_pharmacy blade_sign_books"""),
+            shop_sign_gas shop_sign_barber shop_sign_greengrocer shop_sign_ironmonger shop_sign_clothes shop_sign_butcher shop_sign_bath koban_sign name_board"""),
+        ("竖招牌", "", """blade_sign_snack blade_sign_clinic blade_sign_hotel blade_sign_pachinko blade_sign_cleaning blade_sign_izakaya blade_sign_pharmacy blade_sign_books blade_sign_trade"""),
         ("店门口", "", "nobori standing_board lantern_red barber_pole mall_neon_sign"),
         ("路牌", "", "road_sign bus_stop_sign price_sign checkpoint_sign gantry_sign_green gantry_sign_blue"),
         ("墙面旧广告、楼号、喷漆", "", "wall_advert_soy wall_advert_ramune wall_number stencil_decal"),
@@ -216,7 +216,9 @@ SAYS = {
     "shop_sign_liquor": "酒　地酒・ビール", "shop_sign_electric": "ヒカリ電器", "shop_sign_cafe": "喫茶　軽食", "shop_sign_conbini": "ミドリマート", "shop_sign_gas": "日ノ出石油", "shop_sign_barber": "理容",
     "shop_sign_greengrocer": "青果　やさい", "shop_sign_ironmonger": "金物　合鍵　刃物", "shop_sign_clothes": "洋品　婦人服　紳士服", "shop_sign_butcher": "精肉　牛　豚", "shop_sign_bath": "ゆ　松の湯", "koban_sign": "交番",
     "blade_sign_snack": "スナック蘭", "blade_sign_clinic": "歯科　予約制", "blade_sign_hotel": "旅館みなと", "blade_sign_pachinko": "パチンコ", "blade_sign_cleaning": "クリーニング", "blade_sign_izakaya": "居酒屋よし乃",
-    "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "本日の定食（菜单）", "lantern_red": "酒", "noren": "めし　そば",
+    "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "0 本日の定食（菜单）；1 没有字；2 本日休業", "lantern_red": "0 酒；1 没有字；2 ラーメン", "noren": "0 めし　そば；1 没有字；2 ゆ　男；3 ゆ　女",
+    "blade_sign_trade": "中華そば／珈琲／地酒／電器／理容／青果／金物／洋品／精肉／たばこ／駄菓子／学習塾／会計事務所／貸室／バー／ホテル／駐車場／（医生的没有字）／中央商店会",
+    "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
     "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
@@ -542,6 +544,10 @@ def draw(name, page, known, names, tmp):
         rest = []
         for id, words, seen in g:
             for k in seen: k["cell"] = max(k["size"][0], *(round(d.textlength(s, font=small)) + 6 for s in k["says"] or [""]))
+            while sum(k["cell"] + 6 for k in seen) - 6 > WIDE - 2 * GAP:         # too many for one row: some above, the rest with the name
+                n = next(n for n in range(len(seen), 0, -1) if sum(k["cell"] + 6 for k in seen[:n]) - 6 <= WIDE - 2 * GAP)
+                rest.append((WIDE - 2 * GAP, [], [], seen[:n]))
+                seen = seen[n:]
             wide = sum(k["cell"] + 6 for k in seen) - 6
             room = max(wide, 176)
             lines, under = broken(id, room), [names.get(id, '')]
@@ -569,7 +575,7 @@ def draw(name, page, known, names, tmp):
                 under = tall + 6 + 22 * max((len(k["says"]) for k in seen), default=0)
                 for i, s in enumerate(lines): d.text((left, y + under + 25 * i), s, font=big, fill=INK)
                 for i, s in enumerate(words): d.text((left, y + under + 25 * len(lines) + 4 + 23 * i), s, font=name_, fill=NAME)
-                foot = max(foot, under + 25 * len(lines) + 4 + 23 * len(words))
+                foot = max(foot, under + 25 * len(lines) + 4 + 23 * len(words) if lines else under - 12)
             y += foot + 22
     OUT.mkdir(parents=True, exist_ok=True)
     im.crop((0, 0, WIDE, y)).save(OUT / f"{name}.jpg", quality=72, optimize=True)

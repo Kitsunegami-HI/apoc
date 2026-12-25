@@ -158,7 +158,7 @@
   },
   {
    "char": "O",
-   "block": "apoc_facility:standing_board[facing=south]"
+   "block": "apoc_facility:standing_board[facing=south,text=0]"
   },
   {
    "char": "P",
@@ -250,11 +250,11 @@
   },
   {
    "char": "g",
-   "block": "apoc_facility:noren[facing=south]"
+   "block": "apoc_facility:noren[facing=south,text=0]"
   },
   {
    "char": "h",
-   "block": "apoc_facility:lantern_red[facing=south]"
+   "block": "apoc_facility:lantern_red[facing=south,text=0]"
   },
   {
    "char": "i",
@@ -526,7 +526,7 @@
   },
   {
    "char": "Ò",
-   "block": "apoc_facility:standing_board[facing=north]"
+   "block": "apoc_facility:standing_board[facing=north,text=0]"
   },
   {
    "char": "Ó",
@@ -682,11 +682,11 @@
   },
   {
    "char": "ù",
-   "block": "apoc_facility:lantern_red[facing=north]"
+   "block": "apoc_facility:lantern_red[facing=north,text=0]"
   },
   {
    "char": "ú",
-   "block": "apoc_facility:noren[facing=north]"
+   "block": "apoc_facility:noren[facing=north,text=0]"
   },
   {
    "char": "û",
@@ -890,19 +890,19 @@
   },
   {
    "char": "ḭ",
-   "block": "apoc_facility:lantern_red[facing=east]"
+   "block": "apoc_facility:lantern_red[facing=east,text=0]"
   },
   {
    "char": "Ḯ",
-   "block": "apoc_facility:shop_sign_books[facing=east,part=0]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=east,part=0]"
   },
   {
    "char": "ḯ",
-   "block": "apoc_facility:shop_sign_books[facing=east,part=1]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=east,part=1]"
   },
   {
    "char": "Ḱ",
-   "block": "apoc_facility:shop_sign_books[facing=east,part=2]"
+   "block": "apoc_facility:shop_sign_izakaya[facing=east,part=2]"
   },
   {
    "char": "ḱ",
@@ -1051,15 +1051,15 @@
   },
   {
    "char": "Ṕ",
-   "block": "apoc_facility:shop_sign_liquor[facing=east,part=0]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=east,part=0]"
   },
   {
    "char": "ṕ",
-   "block": "apoc_facility:shop_sign_liquor[facing=east,part=1]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=east,part=1]"
   },
   {
    "char": "Ṗ",
-   "block": "apoc_facility:shop_sign_liquor[facing=east,part=2]"
+   "block": "apoc_facility:shop_sign_cleaning[facing=east,part=2]"
   },
   {
    "char": "ṗ",
@@ -1219,30 +1219,6 @@
   },
   {
    "char": "Ṿ",
-   "block": "apoc_facility:shop_sign_electric[facing=east,part=0]"
-  },
-  {
-   "char": "ṿ",
-   "block": "apoc_facility:shop_sign_electric[facing=east,part=1]"
-  },
-  {
-   "char": "Ẁ",
-   "block": "apoc_facility:shop_sign_electric[facing=east,part=2]"
-  },
-  {
-   "char": "ẁ",
-   "block": "apoc_facility:shop_sign_cafe[facing=east,part=0]"
-  },
-  {
-   "char": "Ẃ",
-   "block": "apoc_facility:shop_sign_cafe[facing=east,part=1]"
-  },
-  {
-   "char": "ẃ",
-   "block": "apoc_facility:shop_sign_cafe[facing=east,part=2]"
-  },
-  {
-   "char": "Ẅ",
    "block": "apoc_facility:exhaust_fan[facing=south,state=broken]"
   }
  ]

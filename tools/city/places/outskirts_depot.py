@@ -26,6 +26,7 @@ def house(c, wall):
     x0, z0, x1, z1 = 21, 3, 30, 16
     c.fill(x0, 0, z0, x1, 0, z1, "weathered_concrete"); c.ring(x0, z0, x1, z1, 1, 11, wall); c.fill(x0 + 1, 6, z0 + 1, x1 - 1, 6, z1 - 1, "pier_timber_planks"); c.fill(x0, 6, z1, x1, 6, z1, "town_fascia_stripes"); c.fill(x0, 6, z0, x0, 6, z1, "town_fascia_stripes")
     c.flat_roof(x0, z0, x1, z1, 12, rim=wall)
+    c.later(24, 6, 17, "name_board[of=bus]")
     # the waiting room
     c.doors(24, 1, 16, S, "shop_door_glass", True); c.window(26, 2, 16, S, 3, 2, "window_sliding", ["whole", "broken", "whole"]); c.put(24, 3, 17, "concrete_canopy[facing=south]"); c.put(25, 3, 17, "concrete_canopy[facing=south]")
     c.door(21, 1, 11, W, "apartment_door", "left", True); c.window(21, 2, 13, W, 2, 2, "window_sliding", ["broken", "whole"])

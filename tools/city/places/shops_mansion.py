@@ -5,7 +5,7 @@ from lib.canvas import E, N, S, W
 TOWNS = {"shops": 6, "centre": 3}
 
 
-def mansion(seed, wall="town_plaster_white", awning="red", sign=None):
+def mansion(seed, wall="town_plaster_white", awning="red"):
     """Four storeys: a shop, three flats over it, one on each floor, a stair with a door of its own, the roof. Which flat is what goes by the dice."""
     h = House("mansion", 10, wall, (0, 5, 10, 15, 20), front=13, seed=seed, awning=awning, slab="weathered_concrete", doors="shop_door_glass")
     r = h.rng
@@ -43,8 +43,7 @@ def mansion(seed, wall="town_plaster_white", awning="red", sign=None):
     h.back(8, 2, 14, N, "mailbox_bank"); h.back(8, 3, 14, N, "electric_meter")
     if seed % 2 == 0: h.sign(2, 4, "clothes")
     else:
-        for x in range(1, 6): h.back(x, 4, 14, N, f"awning_{awning}")
-    if sign: h.sign(7, 7, sign)
+        for x in range(1, 6): h.back(x, 4, 14, N, f"awning_{awning}")           # no board: the balcony is right over it, so it goes by its blade
     h.face(N, "  s    D\n       D", door="apartment_door")
     for y in (7, 12, 17): h.face(N, "  f    s", y=y)
 
@@ -59,7 +58,7 @@ r   r
 r   r
 """, {"b": "paper_box_stack", "p": "wood_debris", "K": "cash_register_counter@S", "c": "reception_counter@S", "r": "clothing_rack@E"})
     h.floor(0, "mall_terrazzo_tile", 1, 5, 5); h.litter(0, 5)
-    h.pin(0, {(1, 9): "bunker_wall_clock[state=broken]@E", (5, 12): "mall_wayfinding_sign[symbol=anchor_red]@W"})
+    h.pin(0, {(1, 9): "bunker_wall_clock[state=broken]@E"})
 
     # the flats: lived in, stripped bare, and one somebody shut himself into
     lived = """
@@ -152,5 +151,5 @@ v   p
 
 def places():
     for i in range(3):
-        m, b = mansion(i, ("town_plaster_white", "town_plaster_grey", "town_tile_white")[i], ("red", "green", "blue")[i], ("clinic", None, "snack")[i]), barber(i)
+        m, b = mansion(i, ("town_plaster_white", "town_plaster_grey", "town_tile_white")[i], ("red", "green", "blue")[i]), barber(i)
         yield row(f"shops_mansion_{i + 1}", [m, b] if i % 2 == 0 else [b, m], i, "flats with balconies over a clothes shop, a barber's beside them", fronts=False)

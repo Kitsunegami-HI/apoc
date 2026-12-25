@@ -383,6 +383,8 @@
   "block.apoc_facility.blade_sign_pharmacy": "Blade Sign: Pharmacy",
   "block.apoc_facility.blade_sign_books": "Blade Sign: Bookshop",
   "block.apoc_facility.koban_sign": "Police Box Sign",
+  "block.apoc_facility.blade_sign_trade": "Trade Blade Sign",
+  "block.apoc_facility.name_board": "Name Board",
   "block.apoc_facility.wall_advert_soy": "Painted Wall Advert: Soy Sauce",
   "block.apoc_facility.wall_advert_ramune": "Painted Wall Advert: Ramune",
   "block.apoc_facility.nobori": "Shop Banner",

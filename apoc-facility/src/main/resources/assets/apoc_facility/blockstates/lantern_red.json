@@ -1,8 +1,16 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/lantern_red"},
-    "facing=east": {"model": "apoc_facility:block/lantern_red", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/lantern_red", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/lantern_red", "y": 270}
+    "facing=north,text=0": {"model": "apoc_facility:block/lantern_red"},
+    "facing=east,text=0": {"model": "apoc_facility:block/lantern_red", "y": 90},
+    "facing=south,text=0": {"model": "apoc_facility:block/lantern_red", "y": 180},
+    "facing=west,text=0": {"model": "apoc_facility:block/lantern_red", "y": 270},
+    "facing=north,text=1": {"model": "apoc_facility:block/lantern_red_1"},
+    "facing=east,text=1": {"model": "apoc_facility:block/lantern_red_1", "y": 90},
+    "facing=south,text=1": {"model": "apoc_facility:block/lantern_red_1", "y": 180},
+    "facing=west,text=1": {"model": "apoc_facility:block/lantern_red_1", "y": 270},
+    "facing=north,text=2": {"model": "apoc_facility:block/lantern_red_2"},
+    "facing=east,text=2": {"model": "apoc_facility:block/lantern_red_2", "y": 90},
+    "facing=south,text=2": {"model": "apoc_facility:block/lantern_red_2", "y": 180},
+    "facing=west,text=2": {"model": "apoc_facility:block/lantern_red_2", "y": 270}
   }
 }

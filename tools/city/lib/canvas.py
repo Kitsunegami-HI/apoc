@@ -49,7 +49,7 @@ def mix(*options):
     return Look([(w, AIR if s is None else B.clean(s)) for w, s in options])
 
 
-AIR = B.AIR
+AIR, KEPT = B.AIR, "minecraft:void_air"
 
 
 def tagged(state, tag):
@@ -124,6 +124,7 @@ class Canvas:
             self.put(x + nx, y + cy, z + nz, c.turned(turn))
         for kind, (a, b) in other.notes:
             p, q = turned_xz(a[0], a[2], other.w, other.d, turn), turned_xz(b[0], b[2], other.w, other.d, turn)
+            if kind[0] == "hang": kind = (*kind[:2], B.turn_side(kind[2], turn))
             self.note(kind, x + p[0], y + a[1], z + p[1], x + q[0], y + b[1], z + q[1])
 
     def cut(self, x0, z0, x1, z1):
@@ -153,6 +154,25 @@ class Canvas:
     def note(self, kind, x0, y0, z0, x1, y1, z1):
         """Tell the checker something of a box: 'closed' (no one is meant to get in: a duct, a loft), 'float' (hangs on purpose)."""
         self.notes.append((kind, ((min(x0, x1), min(y0, y1), min(z0, z1)), (max(x0, x1), max(y0, y1), max(z0, z1)))))
+
+    # ---- signs and dice ------------------------------------------------------------------------------------------------------
+    # All that crumbles, is strewn and grows is drawn from one row of dice, a cell at a time: one thing more or less, and what comes after it falls otherwise.
+    # With these two a sign goes or comes and the rest of the place stays as it was.
+    def keep(self, x, y, z):
+        """Nothing is strewn and nothing grows here: the cell is taken while the place is made, and empty when it is `done`."""
+        self.put(x, y, z, KEPT)
+
+    def later(self, x, y, z, name, side=S):
+        """A sign, as for `big`, that is hung when the place is `done`; if its wall has not come down by then."""
+        w, h, _ = B.BIG[B.short(name)]
+        self.note(("hang", name, side), x, y, z, x + (w - 1) * (side in (N, S)), y + h - 1, z + (w - 1) * (side in (E, W)))
+
+    def done(self):
+        for c in [c for c, l in self.cells.items() if l.state == KEPT]: del self.cells[c]
+        for (_, name, side), (a, b) in [n for n in self.notes if n[0][0] == "hang"]:
+            dx, dz = B.STEP[side]
+            if all((x - dx, y, z - dz) in self.cells for x in range(a[0], b[0] + 1) for y in range(a[1], b[1] + 1) for z in range(a[2], b[2] + 1)): self.big(*a, name, side)
+        self.notes = [n for n in self.notes if n[0][0] != "hang"]
 
     # ---- things that are more than a cell ------------------------------------------------------------------------------------
     def big(self, x, y, z, name, facing=S, over=True):
@@ -471,6 +491,7 @@ class Place(Canvas):
     `corner`: the side its second front is on, if it is a house for a street corner: it comes nowhere else."""
 
     corner = None
+    trades = ()         # who is in it, where the beginning of its name does not say so (lib/signs.py)
 
     def __init__(self, name, lots=(1, 1), towns=None, seed=0, ground="sidewalk_paver", about="", fronts=True):
         super().__init__(16 * lots[0], 16 * lots[1], f"{name}/{seed}")

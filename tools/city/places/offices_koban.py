@@ -47,7 +47,7 @@ def places():
         if i == 1:
             for x in (9, 10): p.put(x, 1, 15, "jersey_barrier[facing=south]")
             p.put(14, 1, 15, "sandbag[facing=south,layers=3]"); p.put(15, 1, 15, "sandbag[facing=south,layers=2]")
-        p.big(6, 1, 15, "bicycle", S); p.put(13, 1, 15, "traffic_cone"); p.put(1, 1, 15, "standing_board[facing=south]"); p.back(0, 1, 15, N, "trash_bags") if i == 1 else None
+        p.big(6, 1, 15, "bicycle", S); p.put(13, 1, 15, "traffic_cone"); p.put(1, 1, 15, "standing_board[facing=south,text=1]"); p.back(0, 1, 15, N, "trash_bags") if i == 1 else None
         O.flanks(p, 0, 6, 8, 14, 2, wall, (W, N))
         if look.get("ruin"):
             O.ruin(p, 8, 12, 14, 4.8); p.rubble(5, 11, 7, 13, y=7, much=.4, big=.1); p.rubble(6, 15, 9, 15, much=.6, big=.4)

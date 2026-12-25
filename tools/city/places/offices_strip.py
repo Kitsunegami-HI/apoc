@@ -3,6 +3,7 @@
 A stairwell in the north-west corner, open office space to the street and small rooms to the lane behind it; every storey was let to
 someone else. The variants differ in height, in the band, in what the floors were, and in what has come down."""
 from kits import offices as O
+from lib import signs
 from lib.canvas import E, N, S, W, Place
 
 TOWNS = {"centre": 7, "shops": 2}
@@ -10,7 +11,7 @@ TOWNS = {"centre": 7, "shops": 2}
 LOOKS = [
     dict(n=5, wall="weathered_concrete", fascia="town_fascia_red", floors=("islands", "archive", "booths", "canteen"), ruin="ne", sign="cafe"),
     dict(n=4, wall="quay_concrete", fascia=None, floors=("seminar", "islands", "stripped"), ruin=None, sign="books", brows=True),
-    dict(n=6, wall="town_plaster_white", fascia="mall_cladding_green", floors=("booths", "meeting", "islands", "squat", "stripped"), ruin="nw", sign="pharmacy"),
+    dict(n=6, wall="town_plaster_white", fascia="mall_cladding_green", floors=("booths", "meeting", "islands", "squat", "stripped"), ruin="nw", sign="conbini"),
     dict(n=5, wall="town_tile_brown", fascia=None, floors=("islands", "canteen", "archive", "stripped"), ruin=None, sign="liquor", fins=True),
 ]
 BACK = {"islands": ("meeting", "pantry"), "archive": ("archive", "store"), "booths": ("head", "toilets"), "canteen": ("pantry", "store"), "seminar": ("lockers", "toilets"),
@@ -54,6 +55,7 @@ def places():
             O.lay(p, getattr(O, a), 5, 2, 8, 6, y, S); O.lay(p, getattr(O, b), 10, 2, 13, 6, y, S)
         O.mend(p)
         ground(p, look, i)
+        p.trades = [signs.Tenant(look["sign"], 5, X1, 1, 6), *signs.upstairs(look["floors"], X0, X1)]
         roof(p, look, n, i)
         O.flanks(p, X0, Z0, X1, Z1, n, wall, (W, N))
         if look["ruin"] == "ne":
@@ -89,7 +91,7 @@ def ground(p, look, i):
     # over the shops
     if look["fascia"]: p.fill(5, 5, Z1, X1, 5, Z1, look["fascia"])
     for x in range(5, 15): p.put(x, 4, 15, "concrete_canopy[facing=south]")
-    p.big(8, 5, 15, "shop_sign_" + look["sign"], S)
+    p.big(8, 5, 15, signs.front(look["sign"]), S)
     for x, y in ((3, 1), (9, 1)): p.back(x, y, 0, S, "ac_outdoor_unit")
     p.put(14, 1, 0, "trash_bags[facing=north]")
 

@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/blade_sign_trade_cafe", "all": "apoc_facility:block/blade_sign_trade_cafe"},
+  "elements": [
+    {"from": [7.4, 0, 1.45], "to": [8.6, 16, 12.95], "faces": {"west": {"uv": [7.6875, 1.0875, 9.125, 3.0875], "texture": "#all"}, "east": {"uv": [9.25, 1.0875, 10.6875, 3.0875], "texture": "#all"}}},
+    {"from": [5.6, 0, 1.4], "to": [7.4, 16, 1.43], "faces": {"south": {"uv": [10.8125, 1.0875, 11.0375, 3.0875], "texture": "#all"}}},
+    {"from": [5.9, 7.65, 2.7], "to": [7.3, 8.35, 4.1], "faces": {"north": {"uv": [13.1875, 11.6875, 13.3625, 11.775], "texture": "#all"}, "south": {"uv": [13.5, 11.6875, 13.675, 11.775], "texture": "#all"}, "west": {"uv": [13.8125, 11.6875, 13.9875, 11.775], "texture": "#all"}, "east": {"uv": [14.125, 11.6875, 14.3, 11.775], "texture": "#all"}, "up": {"uv": [6.1875, 11.6875, 6.3625, 11.8625], "texture": "#all"}, "down": {"uv": [6.5, 11.6875, 6.675, 11.8625], "texture": "#all"}}},
+    {"from": [6.3, 0, 1.2], "to": [9.7, 16, 1.5], "faces": {"north": {"uv": [6.1875, 2.0125, 7.0375, 6.0125], "texture": "#all"}, "west": {"uv": [7.1875, 2.0125, 7.2625, 6.0125], "texture": "#all"}, "east": {"uv": [7.4375, 2.0125, 7.5125, 6.0125], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[5.6, 24.2, 1.4, 0.0625, 10.9375], [10.4, 24.2, 1.4, 0.0625, 11.5375], [10.4, -13, 1.4, 4.7125, 11.5375], [5.6, -13, 1.4, 4.7125, 10.9375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.6, -13, 13, 4.875, 10.9375], [10.4, -13, 13, 4.875, 11.5375], [10.4, 24.2, 13, 9.525, 11.5375], [5.6, 24.2, 13, 9.525, 10.9375]], "ambientocclusion": false}
+  ]
+}

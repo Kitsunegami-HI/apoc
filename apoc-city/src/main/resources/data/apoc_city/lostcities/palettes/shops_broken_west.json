@@ -98,7 +98,7 @@
   },
   {
    "char": "?",
-   "block": "apoc_facility:standing_board[facing=west]"
+   "block": "apoc_facility:standing_board[facing=west,text=1]"
   },
   {
    "char": "A",
@@ -242,7 +242,7 @@
   },
   {
    "char": "e",
-   "block": "apoc_facility:lantern_red[facing=west]"
+   "block": "apoc_facility:lantern_red[facing=west,text=1]"
   },
   {
    "char": "f",
@@ -322,51 +322,51 @@
   },
   {
    "char": "y",
-   "block": "apoc_facility:blade_sign_clinic[facing=west,part=0]"
-  },
-  {
-   "char": "z",
-   "block": "apoc_facility:blade_sign_pharmacy[facing=west,part=0]"
-  },
-  {
-   "char": "{",
    "block": "apoc_facility:briefing_board[facing=west]"
   },
   {
-   "char": "¡",
+   "char": "z",
    "block": "apoc_facility:concrete_rubble[facing=south,size=small]"
   },
   {
-   "char": "¢",
+   "char": "{",
    "block": "apoc_facility:concrete_rubble[facing=south,size=medium]"
   },
   {
-   "char": "£",
+   "char": "¡",
    "block": "apoc_facility:concrete_rubble[facing=east,size=small]"
   },
   {
-   "char": "¤",
+   "char": "¢",
    "block": "apoc_facility:concrete_rubble[facing=north,size=medium]"
   },
   {
-   "char": "¥",
+   "char": "£",
    "block": "apoc_facility:scattered_papers[facing=south]"
   },
   {
-   "char": "¦",
+   "char": "¤",
    "block": "apoc_facility:steel_bookshelf[condition=stocked,facing=west]"
   },
   {
-   "char": "§",
+   "char": "¥",
    "block": "apoc_facility:low_table[facing=north]"
   },
   {
+   "char": "¦",
+   "block": "apoc_facility:name_board[facing=west,of=sweets,part=2]"
+  },
+  {
+   "char": "§",
+   "block": "apoc_facility:name_board[facing=west,of=sweets,part=1]"
+  },
+  {
    "char": "¨",
-   "block": "apoc_facility:blade_sign_clinic[facing=west,part=1]"
+   "block": "apoc_facility:name_board[facing=west,of=sweets,part=0]"
   },
   {
    "char": "©",
-   "block": "apoc_facility:blade_sign_pharmacy[facing=west,part=1]"
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=school,part=0]"
   },
   {
    "char": "ª",
@@ -390,15 +390,15 @@
   },
   {
    "char": "°",
-   "block": "apoc_facility:blade_sign_clinic[facing=west,part=2]"
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=school,part=1]"
   },
   {
    "char": "±",
-   "block": "apoc_facility:blade_sign_pharmacy[facing=west,part=2]"
+   "block": "apoc_facility:window_box_ac[facing=west]"
   },
   {
    "char": "²",
-   "block": "apoc_facility:window_box_ac[facing=west]"
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=school,part=2]"
   },
   {
    "char": "³",
@@ -586,35 +586,35 @@
   },
   {
    "char": "á",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=0]"
-  },
-  {
-   "char": "â",
    "block": "apoc_facility:mall_cladding_blue"
   },
   {
-   "char": "ã",
+   "char": "â",
    "block": "apoc_facility:wall_vent[facing=east]"
   },
   {
-   "char": "ä",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=1]"
-  },
-  {
-   "char": "å",
+   "char": "ã",
    "block": "apoc_facility:concrete_rubble[facing=north,size=small]"
   },
   {
-   "char": "æ",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=2]"
+   "char": "ä",
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=sweets,part=0]"
   },
   {
-   "char": "ç",
+   "char": "å",
    "block": "apoc_facility:window_sliding[condition=broken,facing=north]"
   },
   {
-   "char": "è",
+   "char": "æ",
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=sweets,part=1]"
+  },
+  {
+   "char": "ç",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=south,half=bottom,shape=straight]"
+  },
+  {
+   "char": "è",
+   "block": "apoc_facility:blade_sign_trade[facing=west,of=sweets,part=2]"
   },
   {
    "char": "é",
@@ -638,38 +638,26 @@
   },
   {
    "char": "î",
-   "block": "apoc_facility:blade_sign_books[facing=west,part=0]"
-  },
-  {
-   "char": "ï",
    "block": "apoc_facility:mall_cladding_red"
   },
   {
-   "char": "ð",
-   "block": "apoc_facility:blade_sign_books[facing=west,part=1]"
-  },
-  {
-   "char": "ñ",
-   "block": "apoc_facility:blade_sign_books[facing=west,part=2]"
-  },
-  {
-   "char": "ò",
+   "char": "ï",
    "block": "apoc_facility:roof_tile_grey_stairs[facing=west,half=bottom,shape=straight]"
   },
   {
-   "char": "ó",
+   "char": "ð",
    "block": "apoc_facility:downpipe[facing=east]"
   },
   {
-   "char": "ô",
+   "char": "ñ",
    "block": "apoc_facility:window_frosted[condition=whole,facing=east]"
   },
   {
-   "char": "õ",
+   "char": "ò",
    "block": "apoc_facility:rebar_burst[facing=north]"
   },
   {
-   "char": "ö",
+   "char": "ó",
    "block": "apoc_facility:window_box_ac[facing=east]"
   }
  ]

@@ -462,9 +462,12 @@ def crash_barrier(k):
 | --- | --- |
 | 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
 | 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
+| 行业竖招牌 `blade_sign_trade[of=…]` | `ramen` 中華そば **浜や**；`cafe` 珈琲 **かもめ**；`liquor` 地酒 **升屋**；`electric` 電器 **ヒカリ**；`barber` 理容 **ハマナス**；`greengrocer` 青果 **八百清**；`ironmonger` 金物 かじや；`clothes` 洋品 **スミレ**；`butcher` 精肉 **福**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`school` 学習塾 そろばん；`office` 会計事務所；`to_let` 貸室 空あり；`bar` バー **夜船**；`business_hotel` ホテル **汐風**；`parking` P 駐車場；`doctor` 只有图形；`street` **中央商店会** |
+| 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫 |
 | `koban_sign`、`checkpoint_sign` | 交番 KOBAN；検問所 立入禁止 |
-| `standing_board` | 正面是饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店 |
-| `lantern_red`、`noren` | 酒：只放喝酒的店，不当祭典的灯笼；めし、そば，夹着花纹：只放饮食店 |
+| `standing_board[text=…]` | 0 饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店。1 粉笔字冲没了，哪儿都能放。2 本日休業：只放店门口 |
+| `lantern_red[text=…]` | 0 酒：只放喝酒的店，不当祭典的灯笼。1 没有字。2 ラーメン |
+| `noren[text=…]` | 0 めし、そば，夹着花纹：只放饮食店。1 没有字。2 ゆ 男，3 ゆ 女：澡堂 |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |

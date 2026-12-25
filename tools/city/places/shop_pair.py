@@ -2,6 +2,7 @@
 
 The pattern for the other places: each house is a canvas of its own with its front to the south, a variant says what is
 different about it, and `places()` sets two of them on a lot."""
+from lib import signs
 from lib.canvas import E, N, S, W, Canvas, Place, mix
 
 TOWNS = {"shops": 6, "homes": 3, "centre": 2}
@@ -19,7 +20,7 @@ LOOKS = [
 
 def cleaner(look, seed):
     """Eight wide, two storeys of plaster under a flat roof. Shop and wash room below; kitchen and a mat room above."""
-    c = Canvas(8, 16, f"cleaner {seed}")
+    c = Canvas(8, 16, f"cleaner {seed}"); c.trades, c.floors = {0: "cleaning"}, (0, 6, 12)
     wall, worn = look["wall"], look["wall"] + "_worn" if "plaster" in look["wall"] else look["wall"]
     # ground: yard behind, floor, pavement before the door
     c.fill(0, 0, 0, 7, 0, 3, "road_gravel_shoulder"); c.fill(0, 0, 4, 7, 0, 14, "weathered_concrete"); c.fill(0, 0, 15, 7, 0, 15, "sidewalk_paver")
@@ -79,7 +80,7 @@ def cleaner(look, seed):
 
 def izakaya(look, seed):
     """Seven wide, timber, a tiled roof with its eaves to the street, set back one behind a lean-to with a lantern under it."""
-    c = Canvas(7, 16, f"izakaya {seed}")
+    c = Canvas(7, 16, f"izakaya {seed}"); c.trades, c.floors = {0: "izakaya"}, (0, 6, 12)
     wall, tile = "town_wood_siding", look["roof"]
     c.fill(0, 0, 0, 6, 0, 3, "road_gravel_shoulder"); c.fill(0, 0, 4, 6, 0, 13, "weathered_concrete"); c.fill(0, 0, 14, 6, 0, 15, "sidewalk_paver")
     c.ring(0, 4, 6, 13, 1, 12, wall)
@@ -94,8 +95,8 @@ def izakaya(look, seed):
     c.doors(1, 1, 13, S, "sliding_door_wood", open=seed % 2 == 0)
     c.window(4, 2, 13, S, 2, 1, "window_frosted", ["whole", "broken"]); c.put(3, 3, 13, wall)
     for x in range(7): c.put(x, 4, 14, f"{tile}_stairs[facing=north]")
-    for x in (1, 2): c.back(x, 3, 14, N, "noren")
-    c.put(5, 3, 14, "lantern_red[facing=south]"); c.put(0, 1, 14, "standing_board[facing=south]"); c.put(6, 1, 14, "planter[facing=south]")
+    for x in (1, 2): c.back(x, 3, 14, N, "noren[text=0]")
+    c.put(5, 3, 14, "lantern_red[facing=south,text=0]"); c.put(0, 1, 14, "standing_board[facing=south,text=0]"); c.put(6, 1, 14, "planter[facing=south]")
     c.big(2, 5, 14, "shop_sign_izakaya", S)
     c.window(1, 8, 13, S, 2, 2, "window_sliding", ["whole", "broken"]); c.window(4, 8, 13, S, 2, 2, "window_sliding", ["boarded", "whole"])
     for x in (1, 2, 4, 5): c.back(x, 8, 14, N, "balcony_railing")
@@ -131,6 +132,7 @@ def places():
         a, b = cleaner(look, i), izakaya(look, i)
         if look["west"] == "cleaner": p.paste(a, 0, 0, 0); p.paste(b, 9, 0, 0); gap = 8
         else: p.paste(b, 0, 0, 0); p.paste(a, 8, 0, 0); gap = 7
+        p.trades = signs.tenants(a, 0, 7) + signs.tenants(b, 9, 15) if gap == 8 else signs.tenants(b, 0, 6) + signs.tenants(a, 8, 15)
         # the passage: one wide, from the pavement to the yards
         p.fill(gap, 0, 4, gap, 0, 14, "road_gravel_shoulder"); p.put(gap, 1, 0, "town_block_wall")
         p.put(gap, 1, 9, "weeds[variant=1]")

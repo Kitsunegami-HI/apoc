@@ -178,7 +178,7 @@
   },
   {
    "char": "T",
-   "block": "apoc_facility:standing_board[facing=south]"
+   "block": "apoc_facility:standing_board[facing=south,text=1]"
   },
   {
    "char": "U",
@@ -323,7 +323,7 @@
   },
   {
    "char": "x",
-   "block": "apoc_facility:standing_board[facing=east]"
+   "block": "apoc_facility:standing_board[facing=east,text=1]"
   },
   {
    "char": "y",

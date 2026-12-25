@@ -84,7 +84,7 @@ c  d # DV #
     h.big(3, 12, 5, "rooftop_ac_unit", S); h.big(7, 12, 5, "rooftop_ac_unit", S); h.put(10, 12, 8, "roof_vent"); h.put(6, 12, 9, "crate_stack")
     # left before the door
     for x in (3, 11): h.big(x, 1, 15, "bicycle", S)
-    h.big(0, 1, 15, "drink_machine_red", S); h.put(8, 1, 15, "standing_board[facing=south]"); h.put(15, 1, 15, "mall_trash_bin[facing=south]")
+    h.big(0, 1, 15, "drink_machine_red", S); h.put(8, 1, 15, "standing_board[facing=south,text=2]"); h.put(15, 1, 15, "mall_trash_bin[facing=south]")
     h.yard(7, things={(3, 1): "ac_outdoor_unit", (13, 1): "crate_stack"})
     h.marker(8, 1, 8, chance=.25)
     return h

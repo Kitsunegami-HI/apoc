@@ -1,19 +1,20 @@
 """Two buildings that had no room to be wide: a brown one of nine blocks and a pale one of seven, every floor let to someone else, signs up the
 front. The first is offices with a shop below, the second a tower of bars, a dentist, a cram school, whoever could pay for one room."""
 from kits import offices as O
+from lib import signs
 from lib.canvas import E, N, S, W, Canvas, Place
 
 TOWNS = {"centre": 6, "shops": 5}
 
 LOOKS = [
     dict(broad=5, slim=6, wall="town_tile_brown", thin="town_tile_white", first="broad", floors=("islands", "archive", "meeting", "flat"), rooms=("dentist", "seminar", "snack", "store", "stripped"),
-         signs=("clinic", "snack"), shop="books", awning="green"),
+         shop="books", awning="green"),
     dict(broad=4, slim=5, wall="town_plaster_ochre", thin="town_plaster_grey", first="slim", floors=("booths", "store", "islands"), rooms=("snack", "snack", "flat", "stripped"),
-         signs=("snack", "pachinko"), shop="shelves", awning="red", ruin="broad"),
+         shop="shelves", awning="red", ruin="broad"),
     dict(broad=5, slim=4, wall="town_tile_white", thin="town_tile_brown", first="slim", floors=("seminar", "islands", "stripped", "squat"), rooms=("dentist", "flat", "stripped"),
-         signs=("clinic", "hotel"), shop="cafe", awning="blue"),
+         shop="cafe", awning="blue"),
     dict(broad=3, slim=6, wall="town_plaster_white", thin="weathered_concrete", first="broad", floors=("islands", "meeting"), rooms=("seminar", "snack", "booths", "store", "squat"),
-         signs=("pachinko", "clinic"), shop="shelves", awning="green", ruin="slim"),
+         shop="shelves", awning="green", ruin="slim"),
 ]
 
 
@@ -31,7 +32,8 @@ def broad(look, i):
     if i == 3: c.shutter(6, 1, 14, S, 2, 3, down=3, state="bent")
     c.door(1, 1, 14, S, "shop_door_glass", open=True); c.window(1, 3, 14, S, 1, 1, "window_frosted", "broken")
     for x in range(3, 9): c.back(x, 4, 15, N, f"awning_{look['awning']}")
-    c.big(4, 5, 15, "shop_sign_" + {"books": "books", "shelves": "liquor" if i == 1 else "electric", "cafe": "cafe"}[look["shop"]], S)
+    trade = {"books": "books", "shelves": "liquor" if i == 1 else "conbini", "cafe": "cafe"}[look["shop"]]
+    c.big(4, 5, 15, signs.front(trade), S); c.trades = [signs.Tenant(trade, 0, 8, 1, 6), *signs.upstairs(look["floors"], 0, 8)]
     # upper storeys
     for k in range(1, n):
         y = 6 * k + 1
@@ -79,7 +81,16 @@ def slim(look, i):
     c.clear(3, 1, 13, 5, 3, 13); c.shutter(3, 1, 13, S, 3, 3, down=(3, 2)[i % 2], state=("closed", "half")[i % 2])
     if i % 2 == 0: c.door(3, 1, 13, S, "apartment_door"); c.put(3, 3, 13, wall)
     for x in range(7): c.put(x, 4, 14, "concrete_canopy[facing=south]")
-    for j in range(n - 1): c.big(0, 6 * j + 6 + (0 if j else 1), 14, f"blade_sign_{look['signs'][j % 2]}", S) if 6 * j + 9 < 6 * min(n, look["broad"]) - 7 else None
+    # who has the room of a storey, on a blade beside it; a second bar has another name than the first
+    bar, seen = "snack" in look["rooms"], set()
+    c.trades = [signs.Tenant("snack", 0, 6, 1, 6)] if bar else []              # one more behind the shutter below
+    for k, room in enumerate(look["rooms"], 1):
+        trade = signs.OF_ROOM.get(room)
+        if trade == "snack" and trade in seen: trade = "bar"
+        seen.add(trade)
+        if not trade: continue
+        c.trades.append(signs.Tenant(trade, 0, 6, 6 * k + 1, 6 * k + 6))
+        if 6 * k + 3 < 6 * min(n, look["broad"]) - 7: c.big(0, 6 * k + (k == 1), 14, signs.blade(trade), S)
     for k in range(1, n):
         y = 6 * k + 1
         name = ("window_ribbon", "window_sliding")[(i + k) % 2]
@@ -123,6 +134,7 @@ def places():
         a, b = broad(look, i), slim(look, i)
         xa, xb = (0, 9) if look["first"] == "broad" else (7, 0)
         p.paste(a, xa, 0, 0); p.paste(b, xb, 0, 0)
+        p.trades = [t._replace(x0=t.x0 + x, x1=t.x1 + x) for c, x in ((a, xa), (b, xb)) for t in c.trades]
         if look.get("ruin") == "broad":
             top = 6 * look["broad"]
             O.ruin(p, xa + (0 if xa == 0 else 8), top - 2, 14, 6.3); p.rubble(xa + 1, 9, xa + 7, 13, y=top - 11, much=.45, big=.15); p.rubble(xa, 15, xa + 8, 15, much=.7, big=.4)

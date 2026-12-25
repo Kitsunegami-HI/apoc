@@ -53,7 +53,7 @@ def places():
         O.roof_house(p, 0, 2, 6, 6, y, wall, (6, 5, E)); p.clear(1, y + 1, 3, 5, y + 3, 5); p.stairs_u(2, y - 5, 4, E, N, "weathered_concrete_stairs", "weathered_concrete")
         p.big(8, y + 1, 4, "rooftop_water_tank", S); p.big(11, y + 1, 4, "rooftop_ac_unit", S); p.big(11, y + 1, 7, "rooftop_ac_unit", S); p.put(3, y + 5, 4, "tv_antenna[facing=south]"); p.put(6, y + 1, 9, "roof_vent"); p.put(9, y + 1, 9, "roof_vent")
         if i != 1: O.billboard(p, 2, 13, y + 1, 12, 4, ("mall_cladding_ivory", "", "town_corrugated_rust")[i], gone=(5, 6, 10) if i == 0 else (3, 8, 9)); p.note("float", 1, y + 1, 11, 14, y + 6, 12)
-        p.big(15 if i != 1 else 0, 8, 15, "blade_sign_hotel", S)
+        p.big(15 if i != 1 else 0, 8, 15, "blade_sign_trade[of=business_hotel]", S)
         O.flanks(p, 0, 2, 15, 14, n, wall, band=("weathered_concrete", None, None)[i], advert=(None, (W, "mall_cladding_ivory"), (E, "mall_cladding_green"))[i])
         if look.get("ruin"):
             O.ruin(p, 15, y - 3, 14, 6.4); p.rubble(11, 9, 14, 13, y=y - 11, much=.5, big=.15); p.rubble(8, 15, 15, 15, much=.7, big=.4)
@@ -135,4 +135,4 @@ def ground(p, look, i):
     p.big(14, 1, 7, "drink_machine_white", W); p.fill(9, 1, 3, 9, 4, 5, "weathered_concrete"); p.clear(11, 1, 5, 11, 2, 5)
     p.back(14, 1, 3, N, "kitchen_stove"); p.back(13, 1, 3, N, "kitchen_sink"); p.big(10, 1, 3, "home_fridge", S); p.door(12, 1, 2, N, "apartment_door", open=True)
     p.back(6, 1, 1, S, "ac_outdoor_unit"); p.back(7, 1, 1, S, "ac_outdoor_unit"); p.put(10, 1, 1, "trash_cage[facing=north]"); p.back(1, 1, 1, S, "electric_meter"); p.put(14, 1, 1, "laundry_rack[facing=west]")
-    p.put(8, 1, 15, "planter[facing=south]"); p.big(13, 1, 15, "bicycle", S); p.put(6, 1, 15, "standing_board[facing=south]")
+    p.put(8, 1, 15, "planter[facing=south]"); p.big(13, 1, 15, "bicycle", S); p.put(6, 1, 15, "standing_board[facing=south,text=1]")

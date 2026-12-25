@@ -456,7 +456,7 @@ BIG_SPECS = {
         "rooftop_water_tank": (2, 2, 2), "rooftop_ac_unit": (2, 2, 2), "tetrapod": (2, 2, 2),
         **{f"shop_sign_{kind}": (3, 1, 1) for kind in (
             "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas")},
-        **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko")},
+        **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "trade")}, "name_board": (3, 1, 1),
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
         "fuel_pump": (1, 2, 1), "phone_booth": (1, 3, 1), "village_speaker": (1, 2, 1), "price_sign": (1, 3, 1), "guard_booth": (2, 3, 2),

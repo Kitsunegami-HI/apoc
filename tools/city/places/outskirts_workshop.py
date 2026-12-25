@@ -2,6 +2,7 @@
 leaning on it, a yard behind. A loft on the back wall looks down on the hall and out over the shutter."""
 from kits.outskirts import fence, flip, gate, green, hall, holes, litter, patch, yard
 from lib.canvas import E, N, S, W, Canvas, Place
+from lib.signs import Tenant
 
 TOWNS = {"homes": 3, "shops": 2, "edge": 8}
 LOOKS = [
@@ -24,7 +25,7 @@ def works(look, i):
     c.fill(1, 6, 11, 8, 6, 11, "town_fascia_red" if garage else wall)
     if look["roof"] == "gable": c.window(3, 8, 11, S, 4, 2, "window_ribbon", ["broken", "whole", "broken", "boarded"])
     else: c.window(1, 7, 11, S, 8, eave - 6, "window_ribbon", ["whole", "broken", "broken", "whole", "boarded"])
-    if garage: c.big(4, 6, 12, "shop_sign_gas", S)
+    if garage: c.big(4, 6, 12, "name_board[of=garage]", S)
     c.back(0, 5, 12, N, "wall_vent"); c.back(9, 3, 12, N, "electric_meter")
     for z in (4, 7): c.window(0, 3, z, W, 2, 2, "window_ribbon", ["broken", "whole"] if z == 4 else ["boarded", "broken"])
     # the loft along the back wall, up a flight by the west wall: a store, with the way to look out
@@ -58,7 +59,7 @@ def works(look, i):
     # the forecourt and the yard behind
     c.big(11, 1, 12, "drink_machine_blue" if garage else "drink_machine_white", S) if i % 2 == 0 else c.put(11, 1, 12, "planter[facing=south]")
     c.put(0, 1, 13, "oil_drum"); c.put(0, 1, 12, "oil_drum"); c.put(1, 1, 12, "crate_stack") if garage else c.fill(0, 1, 14, 3, 1, 14, "pipe_large[axis=x]")
-    c.put(8, 1, 13, "trash_cage[facing=south]" if i % 2 else "standing_board[facing=south]")
+    c.put(8, 1, 13, "trash_cage[facing=south]" if i % 2 else "standing_board[facing=south,text=1]")
     fence(c, 0, 0, 15, 0, 2, "town_corrugated_rust", gaps=2); c.clear(12, 1, 0, 13, 3, 0)
     c.put(1, 1, 1, "pallet_rack[condition=empty,facing=north]"); c.put(8, 1, 1, "wood_debris[facing=north]"); c.back(3, 1, 1, S, "ac_outdoor_unit"); c.put(10, 1, 3, "oil_drum"); c.put(11, 1, 3, "roof_debris[facing=south]")
     yard(c, 10, 2, 15, 4, grass=.12)
@@ -71,6 +72,7 @@ def places():
         if look.get("flip"): c = flip(c)
         p = Place(f"outskirts_workshop_{i + 1}", seed=i, about="a works of tin with a loft, its office beside it", fronts=False)
         p.paste(c, 0, 0, 0)
+        if look["kind"] == "garage": p.trades = [Tenant("garage", 0, 15)]
         if look.get("ruin"):
             p.crumble(0, 12, 12, 6.5); p.rubble(0, 7, 3, 14, much=.5, big=.25)
         else: holes(p, 0, 2, 15, 11, 7, 14, n=2, size=6)

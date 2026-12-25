@@ -75,12 +75,12 @@ f
   p
 """, {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "T": "tansu@W", "f": "futon@S", "t": "low_table", "p": "paper_box_stack@W"})
     h.litter(1, 3, ("scattered_papers",))
-    h.put(0, 1, 14, "planter[facing=south]"); h.put(5, 1, 14, "standing_board[facing=south]")
+    h.put(0, 1, 14, "planter[facing=south]"); h.put(5, 1, 14, "standing_board[facing=south,text=1]")
     h.yard(1, things={(4, 3): "ac_outdoor_unit", (3, 2): "paper_box_stack"})
     return h
 
 
-def snacks(seed, wall="town_tile_brown", lit="snack"):
+def snacks(seed, wall="town_tile_brown"):
     """A bar a floor, up one flight of stairs open to the street; the roof with the tank."""
     h = House("snacks", 6, wall, (0, 5, 10, 15), seed=seed, slab="weathered_concrete")
     h.flat(); h.patina(6, 6)
@@ -94,14 +94,14 @@ def snacks(seed, wall="town_tile_brown", lit="snack"):
         h.face(S, " rrrr", y=y + 2); h.hang(S, "x" if y == 10 else "  x", y=y + (1 if y == 10 else 3))
     h.hang(S, "______", y=5)
     h.hang(S, " aaa\n   l", y=3)
-    h.sign(5, 6, lit); h.sign(5, 10, "snack")
+    h.sign(5, 6, "snack"); h.sign(5, 10, "bar")
     # three bars of one plan, and what became of each
     kit = {"Q": "kitchen_stove@S", "S": "kitchen_sink@S", "F": "home_fridge@S", "K": "kitchen_counter@S", "c": "izakaya_counter@S", "o": "bar_stool", "b": "waiting_bench@E", "t": "low_table",
            "s": "sleeping_bag@S", "w": "wood_debris", "C": "crate_stack", "m": "mess_table@S", "h": "folding_chair@E", "H": "folding_chair@W"}
     bars = ["QSF\n\n\ncc\noo\n\nb\nt", "KSK\n\n\ncc\n o\n w\n\nb w", "  C\n\n\n\nhmH\n\n\ns"]
     for level, plan in enumerate(bars[seed % 3:] + bars[:seed % 3]):
         h.floor(level, "pier_timber_planks", 1, 5, 3); h.room(level, plan, kit); h.litter(level, 4)
-        h.pin(level, {(1, 10): "mall_neon_sign[state=off]@E"} if "c" in plan else {(1, 10): "military_bulletin_board@E"})
+        h.pin(level, {} if "c" in plan else {(1, 10): "military_bulletin_board@E"})
     h.big(1, 16, 5, "rooftop_water_tank", S); h.put(1, 16, 11, "tv_antenna[facing=south]"); h.put(2, 16, 9, "roof_vent")
     h.face(N, " s", y=2); h.face(N, " s", y=7); h.face(N, " s", y=12)
     h.yard(3, things={(1, 3): "ac_outdoor_unit"})

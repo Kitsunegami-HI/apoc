@@ -90,8 +90,9 @@ def street_parts():
     out += [("other", "connector", s) for s in connectors()] + [("other", "steps", s) for s in steps(MINOR) + steps(ALLEY) + steps(MAIN) + [roads.flight()]]
     out += [("other", "bridge", s) for s in highway.bridges()] + [("other", "lot", s) for _, _, s in lots.lots()]
     out += [("front", f"{what}_{width}", before_wall(c)) for width, what, c in frontage.families() if what != "corner"]
-    houses = (("home", (7,), ()), ("home", (3, 12), ()), ("shop", (6, 7), (3, 4, 5, 8, 9)), ("shop", (1, 14), (2, 3, 12, 13)), ("shop", (7, 8), ()), ("office", (7, 8), (5, 6, 9, 10)), ("works", (6, 7, 8), ()))
-    return out + [("front", f"{kind}_{width}", before_wall(c)) for kind, must, seen in houses for width in ("lane", "main") for c in frontage.of_house(kind, must, seen, width, many=9)]
+    houses = (("home", (7,), (), ()), ("home", (3, 12), (), ()), ("shop", (6, 7), (3, 4, 5, 8, 9), ((0, 7, "ramen", False), (8, 15, "liquor", False))), ("shop", (1, 14), (2, 3, 12, 13), ((0, 4, "tobacco", False), (4, 9, "cafe", False), (9, 15, "electric", True))),
+              ("shop", (7, 8), (), ()), ("office", (7, 8), (5, 6, 9, 10), ()), ("works", (6, 7, 8), (), ()))
+    return out + [("front", f"{kind}_{width}", before_wall(c)) for kind, *way in houses for width in ("lane", "main") for c in frontage.of_house(kind, *way, width, many=9)]
 
 
 def connectors(): return [roads.connector(MINOR, i) for i in range(2)]
@@ -120,7 +121,7 @@ class Town:
         for c, l in GROUND.items(): self.street.fixed[c] = self.street.entry(c, l)
         self.places = places
         self.sides = {p.id: frontage.sides(p) for p in places}
-        self.asked = Counter((frontage.kind_of(p), *k) for p in places for side in self.sides[p.id] for k in side if k)
+        self.asked = Counter((frontage.kind_of(p), *k[:2]) for p in places for side in self.sides[p.id] for k in side if k)
         self.fronts_ = {}
 
     def front(self, p):
@@ -136,13 +137,13 @@ class Town:
             return out
         return of
 
-    def frontages(self, kind, must, seen, width, over):
+    def frontages(self, kind, must, seen, trades, width, over):
         many = self.asked[kind, must, seen]
         if width == "main": seen = frozenset()
         else: over = True
-        key = kind, must, seen, width, over
+        key = kind, must, seen, trades, width, over
         if key not in self.fronts_:
-            self.fronts_[key] = [self.strip(s) for s in frontage.of_house(kind, must, seen, width, over, many)]
+            self.fronts_[key] = [self.strip(s) for s in frontage.of_house(kind, must, seen, trades, width, over, many)]
         return self.fronts_[key]
 
     def strip(self, s):
