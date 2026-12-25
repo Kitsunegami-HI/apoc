@@ -1223,6 +1223,12 @@ def tetrapod(k):
 def level_crossing_signal(k):
     """A level crossing's post with its cross, bell and two lamps; beside it the gear that worked the bar, which stands open."""
     s = Thing('level_crossing_signal')
+    crossing_signal(s)
+    k.big('level_crossing_signal', (3, 3, 1), s, shape=[(9, 0, 5, 17, 3, 13), (11, 3, 7, 15, 48, 11), (33, 0, 5, 42, 19, 13)])
+
+
+def crossing_signal(s, green: bool = True):
+    """{@code green}: with what has grown up on it and round its foot."""
     px, pz = 13, 9
     s.box((px - 4.5, 0, pz - 4.5), (px + 4.5, 2.4, pz + 4.5), 'concrete', on={'up': lambda p: leaves(p, .2, 'left')})
     s.cyl('y', (px, pz), 3, 2.4, 6.4, 'iron', r2=2, sides=8, caps=(False, False), name='foot')
@@ -1271,13 +1277,13 @@ def level_crossing_signal(k):
         s.cyl('y', (x, z + .2), .9, 22.4, 40.4, 'paint:#b0904a', sides=6, on=bands, r2=.78, caps=(False, False), name='boom')
         s.cyl('y', (x, z + .2), 1.05, 40.4, 41.6, 'iron', sides=6, name='ferrule')
         with s.turned(('z', 2.2, (x, 41, 0))): s.cyl('y', (x, z + .2), .74, 41.6, 58, 'paint:#b0904a', sides=6, on=bands, r2=.6, caps=(False, True), name='boom end')
-        _ivy(s, (x - 1.3, 37, z - 1.1), (x + 1.1, 37, z - 1.1), 15, 'boom', 1)
+        if green: _ivy(s, (x - 1.3, 37, z - 1.1), (x + 1.1, 37, z - 1.1), 15, 'boom', 1)
+    if not green: return
     for y, a in ((36.6, 200), (31, 320), (22, 100), (17.4, 230)):       # it winds up the post
         c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
         o = (px + c * 1.75, pz + d * 1.75)
         _ivy(s, (o[0] - d * 1.5, y, o[1] + c * 1.5), (o[0] + d * 1.5, y, o[1] - c * 1.5), 11 if y > 20 else 14, ('post', a), 1)
     for x, z, w, h, a in ((6, 6, 9, 9, 20), (20, 13, 10, 8, 60), (31, 6, 9, 7, 5), (43, 12, 9, 10, 70)): _tuft(s, x, z, w, h, a, seed=x)
-    k.big('level_crossing_signal', (3, 3, 1), s, shape=[(9, 0, 5, 17, 3, 13), (11, 3, 7, 15, 48, 11), (33, 0, 5, 42, 19, 13)])
 
 
 @makes('greenhouse_hoop')

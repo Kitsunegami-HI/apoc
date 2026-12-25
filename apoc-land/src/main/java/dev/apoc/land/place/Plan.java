@@ -38,7 +38,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * the ground its place wants; a chunk picked by dice has a shrine's slope near it in one of three tries.
  *
  * <p>Who gives way to whom: a town, a highway, the ark's camp and the spawn, the buildings of other mods ({@link Sited}), then a
- * large place, a middle one, a small one, a row of pylons. The lower asks for the higher, never the other way round.
+ * large place, a middle one, a small one, a railway, a row of pylons. The lower asks for the higher, never the other way round.
  *
  * <p>Many threads ask at once, those that make the world and Distant Horizons'. So nothing is worked out inside a map: two
  * may work out the same, and it is the same.

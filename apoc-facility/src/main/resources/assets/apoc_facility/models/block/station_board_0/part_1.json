@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/station_board_0", "all": "apoc_facility:block/station_board_0"},
+  "elements": [
+    {"from": [0, 11.6, 5.4], "to": [16, 16, 6.6], "faces": {"north": {"uv": [3.3125, 3.3125, 7.3125, 4.4125], "texture": "#all"}, "south": {"uv": [3.3125, 7.8125, 7.3125, 8.9125], "texture": "#all"}, "down": {"uv": [3.3125, 10.4375, 7.3125, 10.7375], "texture": "#all"}}}
+  ]
+}

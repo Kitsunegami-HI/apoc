@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/railcar_end_1", "all": "apoc_facility:block/railcar_end_1"},
+  "elements": [
+    {"from": [1.5, 0, 0], "to": [3.5, 5, 16], "faces": {"west": {"uv": [2.75, 3.875, 3.75, 4.1875], "texture": "#all"}, "east": {"uv": [7.8125, 3.875, 8.8125, 4.1875], "texture": "#all"}, "up": {"uv": [2.6562, 0.6875, 2.7812, 1.6875], "texture": "#all"}}},
+    {"from": [1.8, 5, 0], "to": [3.2, 5.9, 2.5], "faces": {"west": {"uv": [9.0625, 12.9688, 9.2188, 13.025], "texture": "#all"}, "east": {"uv": [9.2812, 12.9688, 9.4375, 13.025], "texture": "#all"}, "up": {"uv": [12.1875, 9.4062, 12.275, 9.5625], "texture": "#all"}}},
+    {"from": [1.6, 11.1, 0], "to": [3.4, 12.2, 1.6], "faces": {"south": {"uv": [6.3438, 12.8125, 6.4562, 12.8812], "texture": "#all"}, "west": {"uv": [2.8813, 12.8125, 2.9813, 12.8812], "texture": "#all"}, "east": {"uv": [3.0625, 12.8125, 3.1625, 12.8812], "texture": "#all"}, "up": {"uv": [14, 9.975, 14.1125, 10.075], "texture": "#all"}, "down": {"uv": [14.1875, 9.625, 14.3, 9.725], "texture": "#all"}}},
+    {"from": [1.8, 5.9, 1.6], "to": [3.2, 16, 2.5], "faces": {"north": {"uv": [4.2188, 8.1937, 4.3063, 8.825], "texture": "#all"}, "west": {"uv": [5.5625, 8.1937, 5.6188, 8.825], "texture": "#all"}, "east": {"uv": [5.6875, 8.1937, 5.7438, 8.825], "texture": "#all"}}},
+    {"from": [1.5, 5, 2.5], "to": [3.5, 16, 16], "faces": {"north": {"uv": [15.1562, 7.3125, 15.2812, 8], "texture": "#all"}, "west": {"uv": [7.3438, 7.3125, 8.1875, 8], "texture": "#all"}, "east": {"uv": [8.875, 7.3125, 9.7188, 8], "texture": "#all"}}},
+    {"from": [3.5, 0, 5], "to": [16, 16, 6.6], "faces": {"north": {"uv": [4.4125, 5.9188, 4.8812, 6.5187], "texture": "#all"}, "south": {"uv": [4.9688, 5.9188, 5.4375, 6.5187], "texture": "#all"}}},
+    {"from": [3.5, 0, 10], "to": [5.1, 4.6, 16], "faces": {"north": {"uv": [4.5625, 11.5, 4.6125, 11.6437], "texture": "#all"}, "east": {"uv": [1.9375, 11.5, 2.125, 11.6437], "texture": "#all"}, "up": {"uv": [9.5312, 5.5625, 9.5813, 5.75], "texture": "#all"}}}
+  ]
+}

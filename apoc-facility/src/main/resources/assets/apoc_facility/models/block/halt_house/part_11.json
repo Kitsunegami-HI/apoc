@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/halt_house", "all": "apoc_facility:block/halt_house"},
+  "elements": [
+    {"from": [12.5, 0, 0], "to": [14.5, 16, 16], "faces": {"west": {"uv": [11.1562, 7.6562, 12.1562, 8.6562], "texture": "#all"}, "east": {"uv": [1.2812, 8.8438, 2.2812, 9.8438], "texture": "#all"}, "down": {"uv": [8.6562, 1.2812, 8.7812, 2.2812], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [12.5, 2, 16], "faces": {"up": {"uv": [2.375, 0.9062, 3.1562, 1.9062], "texture": "#all"}, "down": {"uv": [5, 2.9062, 5.7812, 3.9062], "texture": "#all", "cullface": "down"}}},
+    {"from": [4.8, 2, 0], "to": [12.1, 8, 16], "faces": {"west": {"uv": [5.0312, 12.5312, 6.0312, 12.9062], "texture": "#all"}, "east": {"uv": [7.8438, 12.5312, 8.8438, 12.9062], "texture": "#all"}}},
+    {"from": [4.4, 8, 0], "to": [12.5, 10.6, 16], "faces": {"west": {"uv": [12.5437, 13.6562, 13.1438, 13.7538], "texture": "#all"}, "up": {"uv": [12.7812, 5.5438, 13.085, 6.1437], "texture": "#all"}, "down": {"uv": [13.1562, 5.6562, 13.46, 6.2562], "texture": "#all"}}}
+  ]
+}

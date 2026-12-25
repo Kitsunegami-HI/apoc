@@ -2,6 +2,7 @@ package dev.apoc.facility.crossing;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,7 +31,7 @@ public final class Crossings {
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<CrossingSignalBlockEntity>> SIGNAL = BLOCK_ENTITIES.register("level_crossing_signal",
-            () -> BlockEntityType.Builder.of(CrossingSignalBlockEntity::new, TownBlocks.LEVEL_CROSSING_SIGNAL.get()).build(null));
+            () -> BlockEntityType.Builder.of(CrossingSignalBlockEntity::new, TownBlocks.LEVEL_CROSSING_SIGNAL.get(), LandBlocks.LEVEL_CROSSING_SIGNAL_SNOW.get()).build(null));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> BELL = sound("bell"), STROKE = sound("stroke"), RELAY = sound("relay"), RAILS = sound("rails"), GUST = sound("gust");
 

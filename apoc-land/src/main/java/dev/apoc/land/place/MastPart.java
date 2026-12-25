@@ -37,8 +37,12 @@ public final class MastPart extends StructurePiece {
     static final Map<String, Vec3i> SIZES = Map.of("pylon_base", new Vec3i(7, 8, 7), "pylon_body", new Vec3i(3, 4, 3), "pylon_head", new Vec3i(9, 5, 3),
             "pylon_fallen_foot", new Vec3i(9, 8, 12), "pylon_fallen_head", new Vec3i(9, 8, 12));
 
-    /** One of them. {@code corner}: its lowest cell in front on the left, as one who looks out of it has it: {@code x} goes to its right, {@code z} to its back. */
-    record Big(String id, BlockPos corner, Direction facing) {
+    /** One of them, or of the railway's ({@link RailPiece}). {@code corner}: its lowest cell in front on the left, as one who looks out of it has it: {@code x} goes to its right, {@code z} to its back. */
+    record Big(String id, Vec3i size, BlockPos corner, Direction facing) {
+        Big(String id, BlockPos corner, Direction facing) {
+            this(id, SIZES.get(id), corner, facing);
+        }
+
         /** One that stands with the middle of its foot there. */
         static Big on(String id, BlockPos middle, Direction facing) {
             Vec3i size = SIZES.get(id);
@@ -46,12 +50,10 @@ public final class MastPart extends StructurePiece {
         }
 
         BlockPos cell(int part) {
-            Vec3i size = SIZES.get(id);
             return corner.relative(facing.getClockWise(), part % size.getX()).above(part / size.getX() % size.getY()).relative(facing.getOpposite(), part / (size.getX() * size.getY()));
         }
 
         BoundingBox box() {
-            Vec3i size = SIZES.get(id);
             return BoundingBox.fromCorners(corner, cell(size.getX() * size.getY() * size.getZ() - 1));
         }
     }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/halt_house", "all": "apoc_facility:block/halt_house"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"up": {"uv": [1.375, 0.9062, 2.375, 1.9062], "texture": "#all"}, "down": {"uv": [4, 2.9062, 5, 3.9062], "texture": "#all", "cullface": "down"}}}
+  ]
+}

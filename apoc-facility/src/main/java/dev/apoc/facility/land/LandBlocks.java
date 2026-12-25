@@ -1,7 +1,13 @@
 package dev.apoc.facility.land;
 
+import dev.apoc.facility.crossing.CrossingSignalBlock;
+import dev.apoc.facility.kit.BigBlock;
+import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.BlockSet;
+import dev.apoc.facility.kit.ContainerBlock;
+import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
+import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.town.TownLeavesBlock;
@@ -56,6 +62,23 @@ public final class LandBlocks {
             .replaceable().forceSolidOff().strength(0.1f).sound(SoundType.SNOW).pushReaction(PushReaction.DESTROY).noLootTable()));
     /** What stands out from a bank over the water. It is no ice of the game's: nothing melts it, and none of its water comes free. */
     public static final DeferredBlock<Block> SHORE_ICE = LAND.add("shore_ice", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f).friction(0.98f).sound(SoundType.GLASS)));
+
+    // --- Its railway (14): drawn by kits/train.py and railway.py, laid by apoc-land. The train is three pieces three blocks wide; what is in it is on the racks of a saloon. ---
+    public static final DeferredBlock<BigBlock> RAILCAR_END = LAND.big("railcar_end", 3, 3, 4, Stuff.HULK, MapColor.SAND, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> RAILCAR_DOOR = LAND.big("railcar_door", 3, 3, 2, Stuff.HULK, MapColor.SAND, Look.VARIANT2);
+    public static final DeferredBlock<BigContainerBlock> RAILCAR_SALOON = LAND.bigContainer("railcar_saloon", 3, 3, 4, 15, Stuff.HULK, MapColor.SAND, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> RAIL_TRACK_SNOW = LAND.big("rail_track_snow", 3, 1, 1, Stuff.STEEL, MapColor.SNOW, Look.VARIANT3);
+    public static final DeferredBlock<BigBlock> RAIL_BRIDGE = LAND.big("rail_bridge", 3, 2, 1, Stuff.STEEL, MapColor.TERRACOTTA_BROWN);
+    public static final DeferredBlock<PropBlock> TELEGRAPH_POLE = LAND.prop("telegraph_pole", Stuff.TIMBER, MapColor.PODZOL);
+    public static final DeferredBlock<PropBlock> TELEGRAPH_POLE_ARMS = LAND.prop("telegraph_pole_arms", Stuff.TIMBER, MapColor.PODZOL);
+    public static final DeferredBlock<PropBlock> TELEGRAPH_WIRES = LAND.loose("telegraph_wires", false, Stuff.LIGHT, MapColor.NONE);
+    public static final DeferredBlock<BigBlock> SNOW_POLE = LAND.big("snow_pole", 1, 4, 1, Stuff.LIGHT, MapColor.COLOR_RED);
+    /** As that of the towns, and it rings with them. */
+    public static final DeferredBlock<CrossingSignalBlock> LEVEL_CROSSING_SIGNAL_SNOW = LAND.big("level_crossing_signal_snow", 3, 3, 1, CrossingSignalBlock::new, Stuff.LIGHT, MapColor.COLOR_YELLOW);
+    public static final DeferredBlock<PropBlock> HALT_DECK = LAND.prop("halt_deck", Stuff.WOOD, MapColor.WOOD);
+    public static final DeferredBlock<BigBlock> STATION_BOARD = LAND.big("station_board", 3, 2, 1, Stuff.TIN, MapColor.QUARTZ, Look.VARIANT3);
+    public static final DeferredBlock<BigBlock> HALT_HOUSE = LAND.big("halt_house", 3, 3, 5, Stuff.HULK, MapColor.TERRACOTTA_RED);
+    public static final DeferredBlock<ContainerBlock> LEFT_SUITCASE = LAND.container("left_suitcase", false, Stuff.CLOTH, MapColor.COLOR_BROWN, null);
 
     private static BlockBehaviour.Properties earth(MapColor color, float hardness, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).sound(sound);

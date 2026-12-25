@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "structures": {
+    "apoc_land:railway": {
+      "value": 1,
+      "theme": "apoc_raid:civil"
+    }
+  }
+}

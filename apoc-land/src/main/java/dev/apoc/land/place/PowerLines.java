@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * noise of the land where the others of its row are, how they are and which its ropes go to; so it does not matter which is
  * made first.
  *
- * <p>They give way to all that is in the {@link Plan}, and of two rows that cross that along z to that along x. Many threads
+ * <p>They give way to all that is in the {@link Plan} and to the {@link Railway}, and of two rows that cross that along z to that along x. Many threads
  * ask at once: nothing is worked out inside a map.
  */
 public final class PowerLines {
@@ -268,7 +268,7 @@ public final class PowerLines {
 
     /** Whether nobody else is there or near, nor the land he heaps up or cuts away, and it does not stand in the picture of a place. */
     private boolean free(BoundingBox box) {
-        return plan.free(box, TOWN) && !plan.sited().nearer(box, b -> b.bank() > FITTED ? b.bank() + BUILDING : BUILDING)
+        return plan.free(box, TOWN) && Railway.of(plan).near(box, BUILDING).isEmpty() && !plan.sited().nearer(box, b -> b.bank() > FITTED ? b.bank() + BUILDING : BUILDING)
                 && plan.near(box, IN_SIGHT).stream().noneMatch(p -> Plan.across(Plan.around(p.box(), p.site().bank() + BUILDING), box) || p.taken().stream().anyMatch(b -> Plan.across(Plan.around(b, BUILDING), box)))
                 && !seen(box);
     }
@@ -296,6 +296,7 @@ public final class PowerLines {
         }
         for (Sited.Building b : plan.sited().near(box, UNDER)) if (lowest(from, rope, b.box()) < b.box().maxY() + 1 + UNDER) return false;
         for (Plan.Placed p : plan.near(box, UNDER)) if (lowest(from, rope, p.box()) < top(p) + UNDER) return false;
+        for (Railway.Section s : Railway.of(plan).near(box, UNDER)) if (lowest(from, rope, s.box()) < s.box().maxY() + 1 + UNDER) return false;
         return true;
     }
 

@@ -1,0 +1,13 @@
+{
+  "blocks": [
+    "apoc_facility:railcar_saloon[part=15]"
+  ],
+  "type": "apoc_raid:vehicle",
+  "parts": [
+    { "block": "apoc_facility:railcar_saloon[part=16]", "main": "apoc_facility:railcar_saloon[part=15]", "side": "right" },
+    { "block": "apoc_facility:railcar_saloon[part=12]", "main": "apoc_facility:railcar_saloon[part=15]", "side": "up" },
+    { "block": "apoc_facility:railcar_saloon[part=6]", "main": "apoc_facility:railcar_saloon[part=15]", "side": "back" },
+    { "block": "apoc_facility:railcar_saloon[part=24]", "main": "apoc_facility:railcar_saloon[part=15]", "side": "front" },
+    { "block": "apoc_facility:railcar_saloon", "main": "apoc_facility:railcar_saloon[part=15]", "side": "down" }
+  ]
+}

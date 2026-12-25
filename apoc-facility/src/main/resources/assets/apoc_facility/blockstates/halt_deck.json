@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/halt_deck"},
+    "facing=east": {"model": "apoc_facility:block/halt_deck", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/halt_deck", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/halt_deck", "y": 270}
+  }
+}
