@@ -25,6 +25,7 @@ STUFFS = {
     'wood': (.22, 0, .2, 0, 0), 'char': (.12, 0, .4, 0, 0), 'cloth': (.10, 0, .6, 0, 0), 'paper': (.14, 0, .5, 0, 0), 'leather': (.36, 0, .1, 0, 0),
     'leaf': (.28, 0, 0, .55, 0), 'turf': (.16, 0, 0, .3, 0), 'moss': (.10, 0, 0, .2, 0), 'straw': (.16, 0, .3, .2, 0), 'mat': (.20, 0, .3, 0, 0),
     'soil': (.10, 0, .8, 0, 0), 'mud': (.42, 0, .8, 0, 0), 'damp': (.52, 0, .6, 0, 0), 'dust': (.08, 0, .5, 0, 0), 'oil': (.80, 0, 0, 0, 0),
+    'snow': (.34, 0, 0, .5, 0), 'ice': (.78, 0, 0, .35, 0),
     'lamp': (.60, 0, 0, 0, 0),                                          # it glows by how brightly its face is lit, see Solid._bake
 }
 # What the painters' named tones are of, by name, or by family.NAME where one name means two things. '': a stain, only colour.
@@ -32,7 +33,7 @@ TONES = {n: of for of, names in {
     'concrete': 'CONCRETE WARM PALE HEAVY', 'plaster': 'PLASTER LYSIN GREY OCHRE WHITE', 'stone': 'STONE PEBBLE', 'asphalt': 'ASPHALT TAR ROAD',
     'tile': 'GLAZE MINT', 'kawara': 'KAWARA', 'glass': 'GLASS', 'steel': 'STEEL STEEL_BARE BARE BARED STAINLESS GUNMETAL FLOORPLATE', 'iron': 'IRON DARK BRONZE OLDWELD',
     'zinc': 'ZINC ALUMI ALLOY', 'rust': 'RUST OLD_RUST OLDRUST OLD BROWNED street.BROWN VERDIGRIS', 'paint': 'LABWHITE DECK TINRED TEAL LEAD KNOCK LINE YELLOW',
-    'wood': 'LATH BOARDS UNDERFOOT GREYWOOD WOOD BARK TWIG DEADWOOD TWIGGY surfaces.BROWN surfaces.DRIFT', 'char': 'CHAR SCORCH ASH CHARRED CINDER EMBER', 'straw': 'STRAW RUSH HAY SEED REED',
+    'wood': 'LATH BOARDS UNDERFOOT GREYWOOD WOOD BARK TWIG DEADWOOD TWIGGY PAPERBARK BIRCHTWIG surfaces.BROWN surfaces.DRIFT', 'char': 'CHAR SCORCH ASH CHARRED CINDER EMBER', 'straw': 'STRAW RUSH HAY SEED REED',
     'leaf': 'IVY SEDGE BUSH FERN CUSHION BROWN RED STEM TREE PINE HEDGE WITHERED LEAF GRASS', 'turf': 'SWARD town.GRASS', 'moss': 'MOSS DULLMOSS LICHEN',
     'soil': 'EARTH SILT DRIFT MUD BURNT CLAY', 'dust': 'DUST LIME land.ASH', 'damp': 'DAMP', 'oil': 'OIL', '': 'GRIME CHIP INK BLOOD',
 }.items() for n in names.split()}
@@ -49,7 +50,7 @@ TEXTURES = (
     (r'road_curb.*|sidewalk.*|tactile.*|surface_cracks.*|bullet_holes.*|stencil_decal.*|wall_number.*|town_trim.*|utility_pole.*|.*(concrete|architectural_floor|architectural_ceiling).*', 'concrete'),
     (r'acoustic_ceiling.*', 'plaster'), (r'(town_tile|cleanroom_floor).*', 'tile'), (r'town_roof_felt.*', 'rubber'), (r'(rusted_iron|gutter)_grate.*', 'iron'),
     (r'timber.*|shipping_container_floor.*', 'wood'), (r'cargo_net.*|.*rope.*', 'cloth'), (r'trash_bags.*', 'plastic'), (r'(reefer|mall_cladding).*', 'enamel'),
-    (r'town_turf.*', 'turf'), (r'(town|burnt)_soil.*|cracked_mud.*', 'soil'), (r'ash_(ground|cover).*', 'dust'), (r'charred_.*', 'char'), (r'twigs.*|dry_bush.*|bare_.*|town_branch.*', 'wood'), (r'(tall_)?dry_grass.*|dead_reeds.*', 'straw'), (r'leaf_litter.*', 'straw'), (r'town_leaves.*|garden_hedge.*|ivy.*|shrub.*|weeds.*|spider_lily|.*grass', 'leaf'),
+    (r'town_turf.*', 'turf'), (r'(town|burnt)_soil.*|cracked_mud.*', 'soil'), (r'ash_(ground|cover).*', 'dust'), (r'charred_.*', 'char'), (r'snow_ground.*', 'snow'), (r'shore_ice.*', 'ice'), (r'snow_rock.*', 'stone'), (r'snowy_leaves.*|dwarf_bamboo.*', 'leaf'), (r'birch_.*', 'wood'), (r'twigs.*|dry_bush.*|bare_.*|town_branch.*', 'wood'), (r'(tall_)?dry_grass.*|dead_reeds.*', 'straw'), (r'leaf_litter.*', 'straw'), (r'town_leaves.*|garden_hedge.*|ivy.*|shrub.*|weeds.*|spider_lily|.*grass', 'leaf'),
     (r'.*_frame', 'paint'), (r'.*(glass|viewport|window).*', 'glass'), (r'.*strip_curtain.*', 'plastic'), (r'.*(tent|tarp|camouflage|curtain|banner|lantern|bed|gurney).*', 'cloth'), (r'.*(wood|trunk|board|door_wood|balcony).*', 'wood'),
     (r'.*(blade_sign|shop_sign|barber|panel|crt|tv_|terminal|speaker|reader|button|clock).*', 'plastic'), (r'.*', 'paint'),
 )

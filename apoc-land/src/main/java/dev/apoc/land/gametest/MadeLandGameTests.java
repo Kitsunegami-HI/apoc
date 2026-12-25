@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,16 +68,16 @@ public final class MadeLandGameTests {
     /** How far a look may go over into the next, in blocks. */
     private static final int BLEND = 12;
     /** What trees are of but for their leaves. */
-    private static final Set<Block> WOOD = Stream.of("town_trunk", "town_branch", "bare_trunk", "bare_branch", "charred_trunk", "charred_branch", "great_roots", "great_trunk", "great_trunk_top", "great_log").map(MadeLandGameTests::ours).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Block> WOOD = Stream.of("town_trunk", "town_branch", "bare_trunk", "bare_branch", "charred_trunk", "charred_branch", "birch_trunk", "birch_branch", "great_roots", "great_trunk", "great_trunk_top", "great_log").map(MadeLandGameTests::ours).collect(Collectors.toUnmodifiableSet());
     /** Plants of two blocks, one on the other. */
     private static final Set<Block> TALL = Set.of(ours("silver_grass"), ours("tall_dry_grass"), ours("dead_reeds"));
-    private static final Set<Block> LEAVES = Set.of(ours("town_leaves"), ours("town_leaves_pine"), ours("town_leaves_withered"));
-    private static final Set<Block> PLANTS = Stream.concat(TALL.stream(), Stream.of("weeds", "shrub", "leaf_litter", "moss_carpet_patch", "dry_grass", "dry_bush", "twigs", "ash_cover", "fern").map(MadeLandGameTests::ours)).collect(Collectors.toUnmodifiableSet());
+    private static final Set<Block> LEAVES = Set.of(ours("town_leaves"), ours("town_leaves_pine"), ours("town_leaves_withered"), ours("snowy_leaves"));
+    private static final Set<Block> PLANTS = Stream.concat(TALL.stream(), Stream.of("weeds", "shrub", "leaf_litter", "moss_carpet_patch", "dry_grass", "dry_bush", "twigs", "ash_cover", "fern", "dwarf_bamboo").map(MadeLandGameTests::ours)).collect(Collectors.toUnmodifiableSet());
     /** What the game has on top of its own land. */
-    private static final Set<Block> GAMES = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.SANDSTONE, Blocks.RED_SANDSTONE);
+    private static final Set<Block> GAMES = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.SNOW_BLOCK, Blocks.POWDER_SNOW);
     private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
 
-    private static final List<String> LOOKS = List.of("wild_grass", "mist_wood", "cedar_hills", "cedar_grove", "dead_wood", "cracked_flats", "ash_waste");
+    private static final List<String> LOOKS = List.of("wild_grass", "mist_wood", "cedar_hills", "cedar_grove", "dead_wood", "cracked_flats", "ash_waste", "snow_field", "snow_wood", "high_snow");
 
     private MadeLandGameTests() {}
 
@@ -143,14 +145,15 @@ public final class MadeLandGameTests {
                 BlockState under = level.getBlockState(at.below());
                 if (!under.isFaceSturdy(level, at.below(), Direction.UP) && !(TALL.contains(state.getBlock()) && under.is(state.getBlock()))) all.floating.add(at.immutable());
             }
-            if (!state.getFluidState().isEmpty()) continue;
+            BlockState its = state;
+            if (!state.getFluidState().isEmpty() || look.shelf().filter(s -> its.is(s.block().getBlock())).isPresent()) continue;
             all.columns++;
             all.tops.merge(state.getBlock(), 1, Integer::sum);
             if (planted) all.planted++;
             if (shaded) all.shaded++;
             if (GAMES.contains(state.getBlock())) all.games.add(at.immutable());
             BlockState top = state;
-            if (Stream.of(Stream.of(look.ground().top(), look.ground().under()), look.ground().patches().stream().map(Look.Patch::block), look.ground().paths().stream().map(Look.Paths::block)).flatMap(b -> b).anyMatch(b -> top.is(b.getBlock()))) all.own++;
+            if (Stream.of(Stream.of(look.ground().top(), look.ground().under()), look.ground().patches().stream().map(Look.Patch::block), look.ground().paths().stream().map(Look.Paths::block), look.ground().rock().stream()).flatMap(b -> b).anyMatch(b -> top.is(b.getBlock()))) all.own++;
         }
         for (Set<BlockPos> tree : trees(level, wood)) {
             all.trees++;
@@ -315,13 +318,55 @@ public final class MadeLandGameTests {
     }
 
     /**
+     * A river of the snow country is open water between shelves of ice: they stand out from its banks and no further than said, nothing of it freezes as the world is made or
+     * later, though it is cold enough; and no thin layer of the game's snow lies on ours.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void theRiversOfTheSnowCountryStayOpen(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        // One that runs through the snow, no mouth by the sea.
+        Look field = TestLand.look(level, "snow_field"), wood = TestLand.look(level, "snow_wood");
+        BiPredicate<Integer, Integer> snowy = (x, z) -> field.biomes().contains(TestLand.biome(level, x, z)) || wood.biomes().contains(TestLand.biome(level, x, z));
+        ChunkPos middle = null;
+        for (int ring = 0; ring < 250 && middle == null; ring++) for (int i = -ring; i <= ring && middle == null; i++) for (int k = -ring; k <= ring && middle == null; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
+            int x = 48 * i + 8, z = 48 * k + 8;
+            if (TestLand.biome(level, x, z).is(Biomes.FROZEN_RIVER) && (snowy.test(x - 32, z) && snowy.test(x + 32, z) || snowy.test(x, z - 32) && snowy.test(x, z + 32))) middle = new ChunkPos(new BlockPos(x, 0, z));
+        }
+        h.assertTrue(middle != null, "no river runs through the snow");
+        make(level, middle, 5);
+        Block shelf = ours("shore_ice"), snow = ours("snow_ground");
+        int ice = 0, open = 0;
+        List<BlockPos> frozen = new ArrayList<>(), adrift = new ArrayList<>(), covered = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - 4, middle.z - 4).getBlockAt(0, 0, 0), new ChunkPos(middle.x + 4, middle.z + 4).getBlockAt(15, 0, 15))) {
+            BlockPos at = new BlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
+            BlockState top = level.getBlockState(at);
+            if (top.is(Blocks.SNOW) && (level.getBlockState(at.below()).is(snow) || level.getBlockState(at.below()).is(ours("town_soil")))) covered.add(at);
+            // By the sea ice of its drifts in, which the game puts there with the land.
+            if (!level.getBiome(at).is(Biomes.FROZEN_RIVER) || Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBiome(at.relative(d, 8)).is(BiomeTags.IS_OCEAN))) continue;
+            if (top.is(Blocks.ICE)) frozen.add(at);
+            else if (top.is(shelf)) {
+                ice++;
+                if (BlockPos.betweenClosedStream(at.offset(-7, 0, -7), at.offset(7, 0, 7)).noneMatch(b -> level.getBlockState(b).is(GROUND))) adrift.add(at);
+            } else if (top.is(Blocks.WATER)) {
+                open++;
+                Biome biome = level.getBiome(at).value();
+                if (!biome.coldEnoughToSnow(at) || biome.shouldFreeze(level, at) || biome.shouldFreeze(level, at, false)) frozen.add(at);
+            }
+        }
+        LOG.info("a river in the snow at chunk {}: {} of ice, {} of open water", middle, ice, open);
+        h.assertTrue(ice > 60 && open > 200, "of a river there are " + ice + " blocks of ice and " + open + " of water");
+        h.assertTrue(frozen.isEmpty() && adrift.isEmpty() && covered.isEmpty(), "frozen " + few(frozen) + ", ice far from a bank " + few(adrift) + ", snow on snow " + few(covered));
+        h.succeed();
+    }
+
+    /**
      * Each land has its own air, all of it where there is nothing else for some way round; the sea has none. Walking from one
      * into the next one is told of less of the one and more of the other, and standing still of nothing.
      */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
     public static void eachLandHasItsOwnAir(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
-        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste")) {
+        for (String name : List.of("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats", "ash_waste", "snow_field", "snow_wood", "high_snow")) {
             Look look = TestLand.look(level, name);
             BlockPos at = (look.within().isEmpty() ? TestLand.middle(level, name, 64) : TestLand.whole(level, name, 64).orElseThrow()).getMiddleBlockPosition(100);
             Map<ResourceLocation, Float> airs = LandAir.airs(level, at);

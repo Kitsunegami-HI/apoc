@@ -1,0 +1,8 @@
+{
+  "values": [
+    "apoc_facility:snow_ground",
+    "apoc_facility:snow_rock",
+    "apoc_facility:shore_ice",
+    "apoc_facility:snowy_leaves"
+  ]
+}

@@ -10,6 +10,8 @@
     "apoc_facility:great_stump",
     "apoc_facility:great_log",
     "apoc_facility:shrine_stone_stairs",
+    "apoc_facility:shore_ice",
+    "apoc_facility:snow_drift",
     "minecraft:ice",
     "minecraft:blue_ice",
     "minecraft:snow_block",

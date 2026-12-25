@@ -12,6 +12,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:snow_ground",
+      "required": false
+    },
+    {
       "id": "apoc_facility:burnt_soil",
       "required": false
     },

@@ -2,6 +2,8 @@
   "sprites": [
     {"namespaces": ["minecraft", "biomesoplenty"],
      "paths": "block/(water_.*|.*lava.*|(soul_)?fire_[01]|(soul_)?campfire_fire|.*(torch|lantern|glow|lamp_on|_lit|_on|_portal|froglight|bloom|_active).*|magma|shroomlight|beacon|end_rod|end_portal_frame_eye|destroy_stage_.*|redstone_dust_.*|conduit)"},
+    {"namespaces": ["minecraft"],
+     "paths": "block/(powder_)?snow", "tone": {"multiply": [0.888, 0.906, 0.913]}},
     {"namespaces": ["minecraft", "biomesoplenty"],
      "paths": "block/.*_ore", "tone": {"saturation": 0.8, "multiply": [0.93, 0.93, 0.93]}},
     {"namespaces": ["minecraft", "biomesoplenty"],

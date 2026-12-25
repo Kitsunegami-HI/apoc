@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "layers=1": {"model": "apoc_facility:block/snow_drift_1"},
+    "layers=2": {"model": "apoc_facility:block/snow_drift_2"},
+    "layers=3": {"model": "apoc_facility:block/snow_drift_3"},
+    "layers=4": {"model": "apoc_facility:block/snow_drift_4"},
+    "layers=5": {"model": "apoc_facility:block/snow_drift_5"},
+    "layers=6": {"model": "apoc_facility:block/snow_drift_6"},
+    "layers=7": {"model": "apoc_facility:block/snow_drift_7"},
+    "layers=8": {"model": "apoc_facility:block/snow_drift_8"}
+  }
+}

@@ -28,8 +28,9 @@ HALVES = [{"half": "lower"}, {"half": "upper"}]
 TALL, REEDS = grow("tall_dry_grass", cells=HALVES), grow("dead_reeds", cells=HALVES)
 DRY, BUSH, TWIGS, ASH = (grow(b, any=["facing"]) for b in ("dry_grass", "dry_bush", "twigs", "ash_cover"))
 LEAVES, PINE, WITHERED, TRUNK = state("town_leaves"), state("town_leaves_pine"), state("town_leaves_withered"), state("town_trunk")
-BARE, CHARRED = state("bare_trunk"), state("charred_trunk")
-BRANCH = {"town_trunk": state("town_branch"), "bare_trunk": state("bare_branch"), "charred_trunk": state("charred_branch")}
+BARE, CHARRED, BIRCH = state("bare_trunk"), state("charred_trunk"), state("birch_trunk")
+SNOWY, DRIFT, SASA = state("snowy_leaves"), state("snow_drift", layers="1"), grow("dwarf_bamboo", any=["facing"])
+BRANCH = {"town_trunk": state("town_branch"), "bare_trunk": state("bare_branch"), "charred_trunk": state("charred_branch"), "birch_trunk": state("birch_branch")}
 
 
 def patch(block, patch, chance, where=None):
@@ -118,8 +119,17 @@ AIR["yard"] = haze("#7b7a90", 210, 70, .9, grade={"saturation": .9, "wash": "#72
                    flash={"per_minute": 1, "brightness": .25, "color": "#cfc8ff"}, clouds=clouds("#3a3e54", "#9c97ac", .62, .95), mist=mist("#a9a3ba", .1, .7, 44, .45, 1))
 AIR["lake"] = haze("#b6c0c1", 260, 60, .93, clouds=clouds("#89959c", "#ccd5d8", .55), mist=mist("#dbe4e2", .1, .9, 48, .5, 1, pool="always"), hush=.8)
 
+# The snow country: a white sky low over a white land, fine snow always in the air, and the wind held down, the more the further in. On the heights it is let go.
+SNOWS = {"saturation": .92, "tint": "#f3f6fa"}
+AIR["snow_field"] = haze("#cdd6da", 400, 70, .93, grade=SNOWS, particles=[flakes("#f4f7f8", .9, [.02, .05], 260, 16, .16, wind=1, flutter=.7)],
+                         wind={"direction": 300, "speed": .7, "gust": .5, "gust_period": 300}, clouds=clouds("#98a5ae", "#dbe3e7", .68), mist=mist("#e4ebee", .1, .6, 60, .35, .7, pool="dawn", drift=.9), hush=.4)
+AIR["snow_wood"] = haze("#bfcacf", 200, 42, .94, grade=SNOWS, particles=[flakes("#f4f7f8", .9, [.02, .045], 170, 14, .13, wind=.4, flutter=.9)],
+                        clouds=clouds("#95a2aa", "#d8e0e4", .62), mist=mist("#dbe4e8", .13, .9, 40, .5, .9, pool="always"), hush=.65)
+AIR["high_snow"] = haze("#b9c5cc", 260, 130, .95, grade=SNOWS, particles=[flakes("#f4f7f8", .85, [.02, .05], 620, 18, .2, wind=1, flutter=.5)],
+                        wind={"direction": 300, "speed": 2.1, "gust": .5, "gust_period": 160}, clouds=clouds("#76838d", "#c9d2d8", .7), mist=mist("#dfe7eb", .12, .7, 52, .4, 1, drift=2))
+
 # What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.
-HEARD = {"mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
+HEARD = {"snow_wood": ("snowfall", .004), "snow_field": ("ice", .0012), "mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
 
 LOOKS = {
     "wild_grass": dict(
@@ -192,6 +202,36 @@ LOOKS = {
                stand("stump", 7, .3, 1, 2, trunk=CHARRED), *fallen(12, .5, 2, 5, CHARRED),
                old("snag", "burnt", 136, .75, 14, 20, trunk=CHARRED, bare=.5, room=5)],
         pieces=[strewn("stones_grey_0 stones_grey_1 stones_grey_2", 144, .75), strewn("lying_burnt_0 lying_burnt_1", 168, .75)]),
+    # The north in winter. It stays as cold as the game has it, each biome by itself. Most of it is nothing at all: white, and a line of trees far off.
+    "snow_field": dict(
+        name=("Snowfield", "雪原"),
+        biomes="snowy_plains ice_spikes snowy_beach",
+        climate=None, colours=GREY | {"sky": "#b9c4ca", "fog": "#c6cfd3", "water": "#33454e", "water_fog": "#141d22"},
+        ground=dict(top="snow_ground", patches=[patch("town_soil", 4, .3, "steep"), patch("snow_rock", 5, .2, "steep")], under="snow_ground", depth=2, rock="snow_rock"),
+        cover=[cover(REEDS, 13, .8, .8, 0, near=("minecraft:water", 5)), cover(SASA, 10, .24, .4, .01, at="foot"), cover(DRY, 8, .34, .4, .03, at="edge"),
+               cover(TALL, 34, .3, .4, 0), cover(SASA, 17, .16, .65), cover(SILVER, 19, .09, .4), cover(DRY, 11, .34, .36, .01), cover([BUSH, BUSH, TWIGS], 15, .2, .12, .002)],
+        trees=[stand("birch", 8, .44, 8, 14, wide=120, trunk=BIRCH), stand("fir", 10, .2, 7, 14, [SNOWY], 0, 88), stand("birch", 40, .28, 9, 13, rest=.28, trunk=BIRCH), stand("dead", 26, .1, 4, 8, rest=.06, trunk=BARE)],
+        pieces=[strewn("stones_grey_0 stones_grey_1 stones_grey_2", 160, .6)],
+        shelf={"block": state("shore_ice"), "wide": 1.7}, drift=DRIFT),
+    "snow_wood": dict(
+        name=("Snowbound wood", "雪林"),
+        biomes="snowy_taiga grove",
+        climate=None, colours=GREY | {"sky": "#b2bdc3", "fog": "#bac4c9", "water": "#33454e", "water_fog": "#141d22"},
+        ground=dict(top="snow_ground", patches=[patch("snow_rock", 5, .3, "steep"), patch("town_soil", 5, .3, "steep"), patch("town_soil", 6, .16)], under="snow_ground", depth=2, rock="snow_rock"),
+        cover=[cover(REEDS, 13, .6, .7, 0, near=("minecraft:water", 4)), cover([SASA, SASA, DRY], 9, .34, .45, .03, at="foot"), cover([DRY, SASA], 7, .36, .4, .04, at="edge"),
+               cover(SASA, 11, .42, .65, .01), cover([LITTER, TWIGS], 6, .5, .5, .05, ["town_soil"]), cover(TWIGS, 9, .4, .12, .01), cover(BUSH, 10, .35, .16, .01)],
+        trees=[stand("fir", 6, .8, 8, 18, [SNOWY], .26, 44), stand("birch", 8, .5, 9, 15, rest=.16, wide=56, trunk=BIRCH), stand("stump", 13, .25, 1, 2, trunk=BARE), *fallen(15, .3, 4, 7, BARE)],
+        pieces=[strewn("lying_grey_0 lying_grey_1", 140, .6), strewn("stones_grey_0 stones_grey_1 stones_grey_2", 128, .6)],
+        shelf={"block": state("shore_ice"), "wide": 2.0}, drift=DRIFT),
+    "high_snow": dict(
+        name=("High snow", "雪岭"),
+        biomes="snowy_slopes frozen_peaks jagged_peaks",
+        climate=None, colours=GREY | {"sky": "#a9b5bd", "fog": "#b3bfc6", "water": "#33454e", "water_fog": "#141d22"},
+        ground=dict(top="snow_ground", patches=[patch("snow_rock", 15, .85, "steep"), patch("snow_rock", 5, .3, "steep"), patch("snow_rock", 12, .1)], under="snow_ground", depth=3, rock="snow_rock"),
+        cover=[cover([DRY, BUSH], 10, .2, .2, .01, at="foot"), cover(DRY, 12, .16, .2, .002)],
+        trees=[stand("fir", 13, .3, 4, 8, [SNOWY], .02, 64), stand("dead", 24, .16, 3, 6, rest=.03, trunk=BARE)],
+        pieces=[strewn("stones_grey_0 stones_grey_1 stones_grey_2", 96, .7, 3)],
+        shelf={"block": state("shore_ice"), "wide": 2.4}, drift=DRIFT),
 }
 
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, its wells and mossy rocks.
@@ -201,18 +241,18 @@ patch_grass_forest trees_birch flower_cherry trees_cherry patch_large_fern trees
 patch_dead_bush trees_old_growth_pine_taiga trees_old_growth_spruce_taiga trees_windswept_forest patch_grass_badlands dark_forest_vegetation birch_tall
 flower_forest_flowers trees_flower_forest flower_flower_forest bamboo_light trees_jungle patch_grass_jungle vines patch_melon trees_sparse_jungle
 patch_melon_sparse bamboo bamboo_vegetation trees_swamp flower_swamp trees_mangrove patch_dead_bush_2 patch_cactus_desert patch_dead_bush_badlands
-patch_cactus_decorated trees_badlands trees_windswept_hills patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp""".split()
+patch_cactus_decorated trees_badlands trees_windswept_hills patch_pumpkin patch_waterlily desert_well forest_rock seagrass_swamp trees_snowy trees_grove ice_spike ice_patch patch_berry_rare""".split()
 
-EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta".split()
-GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "flagstone_path", "moss_ground", "slip_earth", "rough_rock"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
+EARTH = "grass_block calcite dirt coarse_dirt podzol mycelium rooted_dirt mud muddy_mangrove_roots sand red_sand sandstone red_sandstone #terracotta snow_block powder_snow packed_ice ice".split()
+GROUND = ["town_turf", "town_soil", "ash_ground", "burnt_soil", "cracked_mud", "flagstone_path", "moss_ground", "slip_earth", "rough_rock", "snow_ground", "snow_rock"] + ["minecraft:" + b for b in "grass_block dirt coarse_dirt podzol gravel tuff packed_mud mud".split()]
 
 # On top of the game's own land, as the yards of buildings have it too; and all that nature has on top: what else is there was built.
-TOPS = "grass_block podzol mycelium sand red_sand".split()
+TOPS = "grass_block podzol mycelium sand red_sand snow_block".split()
 # One sees nothing behind them, though they are one block high.
 BUSHES = ["shrub", "dry_bush"]
-TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
+TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch", "birch_branch")]
 # Rocks and great trees that a place brings with it are no buildings, nor are the steps of an old path in a grove, nor what grows in water up to its top.
-NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log shrine_stone_stairs".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem seagrass tall_seagrass kelp kelp_plant".split()]
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log shrine_stone_stairs shore_ice snow_drift".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem seagrass tall_seagrass kelp kelp_plant".split()]
 
 
 # What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
@@ -248,11 +288,10 @@ def main():
         g, own = l["ground"], "biomes" in l         # one that lies within another has none, and that one's weather
         biomes = ["minecraft:" + b for b in l["biomes"].split()] if own else []
         if own: n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": biomes})
-        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}" if own else [], "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"]}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}", **{k: l[k] for k in ("within", "pieces") if k in l}})
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}" if own else [], "ground": {"top": state(g["top"]), "patches": g["patches"], **({"paths": g["paths"]} if "paths" in g else {}), "under": state(g["under"]), "depth": g["depth"], **({"rock": state(g["rock"])} if "rock" in g else {})}, "cover": l["cover"], "trees": l["trees"], "air": f"apoc_land:{id}", **{k: l[k] for k in ("within", "pieces", "shelf", "drift") if k in l}})
         if not own: continue
-        rain, warm, wet = l["climate"]
         n += write(f"{D}neoforge/biome_modifier/{id}.json", {
-            "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", "climate": {"rain": rain, "temperature": warm, "downfall": wet}, "colours": l["colours"],
+            "type": "apoc_land:land", "biomes": f"#apoc_land:{id}", **({"climate": dict(zip(("rain", "temperature", "downfall"), l["climate"]))} if l["climate"] else {}), "colours": l["colours"],
             **({"air": l["air"]} if "air" in l else {}), "wind": f"apoc_land:air.{id}",
             **({"sound": {"sound": f"apoc_land:{HEARD[id][0]}", "tick_chance": HEARD[id][1]}} if id in HEARD else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
         for b in biomes:
@@ -273,11 +312,16 @@ def main():
     # Added by one rule for all: the game wants all features in one order in every biome, and other mods' rules may come between two of ours.
     n += write(f"{D}tags/worldgen/biome/land.json", {"values": [f"#apoc_land:{id}" for id, l in LOOKS.items() if "biomes" in l]})
     n += write(f"{D}neoforge/biome_modifier/land.json", {"type": "apoc_land:land", "biomes": "#apoc_land:land", "add": {"local_modifications": "apoc_land:ground", "vegetal_decoration": "apoc_land:cover"}})
+    # The rivers of the snow country are black, and with its ponds they stay open but for the ice along their banks.
+    n += write(f"{D}tags/worldgen/biome/open_water.json", {"values": ["minecraft:frozen_river", "#apoc_land:snow_field", "#apoc_land:snow_wood", "#apoc_land:high_snow"]})
+    n += write(f"{D}neoforge/biome_modifier/frozen_river.json", {"type": "apoc_land:land", "biomes": "minecraft:frozen_river", "colours": {c: LOOKS["snow_field"]["colours"][c] for c in ("sky", "fog", "water", "water_fog")}, "without": ["creature"]})
     # No pool of lava lies open in fog and high grass; nor in the land that is the game's own. Those deep in the rock stay.
     n += write(f"{D}neoforge/biome_modifier/lava.json", {"type": "apoc_land:land", "biomes": "#minecraft:is_overworld", "strip": "minecraft:lake_lava_surface"})
     loud = lambda name, volume, **more: {"name": f"apoc_land:{name}", "volume": volume, **more}
     n += write("assets/apoc_land/sounds.json", {
         **{f"air.{id}": {"sounds": [loud(f"air/{id}", .8, stream=True)]} for id, l in LOOKS.items() if "biomes" in l},
+        "snowfall": {"sounds": [loud(f"slip{i}", .4) for i in range(1, 6)]},
+        "ice": {"sounds": [loud(f"ice{i}", .3) for i in range(1, 5)]},
         "drip": {"sounds": [loud(f"drop{i}", .35) for i in range(1, 6)]},
         "wood": {"sounds": [loud(f"creak{i}", .3) for i in range(1, 6)] + [loud(f"snap{i}", .35) for i in range(1, 5)]}})
     for lang, of in names.items(): n += write(f"assets/minecraft/lang/{lang}.json", of)

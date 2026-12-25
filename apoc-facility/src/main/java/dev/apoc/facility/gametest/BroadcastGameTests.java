@@ -137,11 +137,11 @@ public final class BroadcastGameTests {
                 Optional<Broadcasts.Choice> due = Broadcasts.due(level.getSeed(), town, 2, t, t + 50);
                 if (due.isEmpty()) continue;
                 if (t % DAY < FIVE && t % DAY + 50 >= FIVE) tunes++;
-                else {
-                    unasked.add(t);
-                    kinds.merge(due.get().kind().getPath(), 1, Integer::sum);
-                }
+                else unasked.add(t);
             }
+            // Of one town's two hundred the rarest kind is now and then not the rarest: it is counted in many.
+            for (int n = 0; n < 40; n++) for (long t = 0; t < 400L * DAY; t += 2000) if (t % DAY >= FIVE || t % DAY + 2000 < FIVE)
+                Broadcasts.due(level.getSeed(), town + n, 2, t, t + 2000).ifPresent(due -> kinds.merge(due.kind().getPath(), 1, Integer::sum));
             h.assertValueEqual(tunes, 400, "tunes in four hundred days");
             h.assertTrue(Math.abs(unasked.size() - 200) <= 1, unasked.size() + " unasked in four hundred days");
             for (int i = 1; i < unasked.size(); i++) h.assertTrue(unasked.get(i) - unasked.get(i - 1) >= DAY / 2 - 50, "two within " + (unasked.get(i) - unasked.get(i - 1)) + " ticks");

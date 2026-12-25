@@ -44,7 +44,8 @@ public final class Trees {
     static int reach(Look.Stand stand) {
         return switch (stand.shape()) {
             case BROADLEAF -> stand.highest() > 6 ? 7 : 5;
-            case CEDAR -> 4;
+            case CEDAR, FIR -> 4;
+            case BIRCH -> REACH;
             case DEAD -> REACH + (stand.leaves().isEmpty() ? 0 : 2);
             case SPAR -> STUB;
             case LEANING -> stand.highest() - stand.highest() / 2;
@@ -210,6 +211,8 @@ public final class Trees {
             switch (stand.shape()) {
                 case BROADLEAF -> broadleaf(tree, foot, leaf, high, dice);
                 case CEDAR -> cedar(tree, foot, leaf, high, dice, random);
+                case FIR -> fir(tree, foot, leaf, high, dice);
+                case BIRCH -> birch(tree, foot, high, random);
                 case DEAD -> dead(tree, foot, leaf, high, dice, random);
                 case SPAR -> spar(tree, foot, high, random);
                 case LEANING -> leaning(tree, foot, high, random);
@@ -396,6 +399,39 @@ public final class Trees {
         trunk(tree, foot, high);
         for (int y = Math.max(3, bare / 3); y < bare - 1; y++) {
             if (random.nextFloat() < 0.4f) bough(tree, foot.above(y), Direction.from2DDataValue(random.nextInt(4)), random.nextBoolean(), 1 + random.nextInt(2), false, 0, random);
+        }
+    }
+
+    /** A young one that stands by itself: a cone, live nearly down to the snow, tier over tier, each a little narrower and its edge ragged. */
+    private static void fir(Tree tree, BlockPos foot, BlockState leaf, int high, long dice) {
+        // One walks under a high one, bent.
+        int bare = high > 11 ? 3 : high > 6 ? 2 : 1;
+        float widest = Math.min(3.4f, 0.8f + high * 0.2f);
+        for (int y = bare; y <= high + 1; y++) {
+            float up = (y - bare) / (float) (high + 1 - bare), r = widest * (1 - up) * Math.min(1, 0.7f + up) + 0.5f - ((y - bare) % 2 == 1 ? 1f : 0);
+            disc(tree, foot.above(y), Math.max(y >= high ? 0.4f : 1.1f, r), leaf, Patches.dice(dice, 0, y, 0));
+        }
+        tree.leaf(foot.above(high + 1), leaf);
+        trunk(tree, foot, high);
+    }
+
+    /** A slim bare one: a pale stem that thins to a switch, and from a third of its height on short limbs, on all sides by turns, that go out a step and then up. */
+    private static void birch(Tree tree, BlockPos foot, int high, RandomSource random) {
+        int bole = Math.max(2, Math.round(high * (0.5f + 0.15f * random.nextFloat()))), turn = random.nextInt(4);
+        trunk(tree, foot, bole);
+        for (int y = bole; y < high; y++) tree.put(foot.above(y), tree.branch);
+        for (int y = Math.max(2, high / 3); y < high - 1; y++) {
+            if (random.nextFloat() >= 0.9f) continue;
+            turn += 1 + random.nextInt(3);
+            Direction way = Direction.from2DDataValue(turn & 3);
+            BlockPos at = foot.above(y), next = at.relative(way);
+            if (!clear(tree, next, at)) continue;
+            tree.put(next, tree.branch);
+            for (int i = 0, long_ = Math.min(high - y - 1, 1 + random.nextInt(3)); i < long_; i++) {
+                BlockPos up = i == 1 && random.nextBoolean() ? next.relative(way) : next.above();
+                if (!clear(tree, up, next)) break;
+                tree.put(next = up, tree.branch);
+            }
         }
     }
 

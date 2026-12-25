@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "biomes": "#apoc_land:snow_wood",
+  "ground": {
+    "apoc_facility:snow_ground": 7,
+    "apoc_facility:town_soil": 1
+  },
+  "trees": 0.4,
+  "canopy": 10,
+  "leaves": {
+    "apoc_facility:snowy_leaves": 1
+  }
+}

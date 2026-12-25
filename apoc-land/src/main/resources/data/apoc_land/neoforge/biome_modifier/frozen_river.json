@@ -1,0 +1,13 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "minecraft:frozen_river",
+  "colours": {
+    "sky": "#b9c4ca",
+    "fog": "#c6cfd3",
+    "water": "#33454e",
+    "water_fog": "#141d22"
+  },
+  "without": [
+    "creature"
+  ]
+}

@@ -235,6 +235,14 @@
       "required": false
     },
     {
+      "id": "apoc_facility:birch_trunk",
+      "required": false
+    },
+    {
+      "id": "apoc_facility:birch_branch",
+      "required": false
+    },
+    {
       "id": "apoc_facility:town_trunk",
       "required": false
     },

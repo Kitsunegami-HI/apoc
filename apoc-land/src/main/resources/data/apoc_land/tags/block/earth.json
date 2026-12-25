@@ -13,6 +13,10 @@
     "minecraft:red_sand",
     "minecraft:sandstone",
     "minecraft:red_sandstone",
-    "#minecraft:terracotta"
+    "#minecraft:terracotta",
+    "minecraft:snow_block",
+    "minecraft:powder_snow",
+    "minecraft:packed_ice",
+    "minecraft:ice"
   ]
 }

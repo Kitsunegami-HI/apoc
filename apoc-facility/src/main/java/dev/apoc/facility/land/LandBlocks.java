@@ -4,9 +4,12 @@ import dev.apoc.facility.kit.BlockSet;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.Stuff;
 import dev.apoc.facility.town.TownGroundBlock;
+import dev.apoc.facility.town.TownLeavesBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -40,6 +43,19 @@ public final class LandBlocks {
     public static final DeferredBlock<BareTrunkBlock> CHARRED_TRUNK = LAND.add("charred_trunk", () -> new BareTrunkBlock("charred_trunk", BlockSet.yielding(Stuff.TIMBER, MapColor.COLOR_BLACK)));
     public static final DeferredBlock<BranchBlock> CHARRED_BRANCH = LAND.add("charred_branch", () -> new BranchBlock(BlockSet.yielding(Stuff.WOOD, MapColor.COLOR_BLACK).forceSolidOff()));
     public static final DeferredBlock<BranchBlock> TOWN_BRANCH = LAND.add("town_branch", () -> new BranchBlock(BlockSet.yielding(Stuff.WOOD, MapColor.PODZOL).forceSolidOff()));
+
+    // --- The snow country (8): drawn by kits/snow.py, the birch by land.py. The game's own layer of snow lies on none of them (#minecraft:snow_layer_cannot_survive_on): they have theirs. ---
+    public static final DeferredBlock<TownGroundBlock> SNOW_GROUND = LAND.add("snow_ground",
+            () -> new TownGroundBlock(earth(MapColor.SNOW, 0.3f, SoundType.SNOW), null, true));
+    public static final DeferredBlock<Block> SNOW_ROCK = LAND.cube("snow_rock", Stuff.CONCRETE, MapColor.DEEPSLATE);
+    public static final DeferredBlock<BareTrunkBlock> BIRCH_TRUNK = LAND.add("birch_trunk", () -> new BareTrunkBlock("birch_trunk", BlockSet.yielding(Stuff.TIMBER, MapColor.QUARTZ)));
+    public static final DeferredBlock<BranchBlock> BIRCH_BRANCH = LAND.add("birch_branch", () -> new BranchBlock(BlockSet.yielding(Stuff.WOOD, MapColor.QUARTZ).forceSolidOff()));
+    public static final DeferredBlock<TownLeavesBlock> SNOWY_LEAVES = LAND.add("snowy_leaves", () -> new TownLeavesBlock(MapColor.SNOW));
+    public static final DeferredBlock<PlantBlock> DWARF_BAMBOO = LAND.plant("dwarf_bamboo", false, null);
+    public static final DeferredBlock<SnowDriftBlock> SNOW_DRIFT = LAND.add("snow_drift", () -> new SnowDriftBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+            .replaceable().forceSolidOff().strength(0.1f).sound(SoundType.SNOW).pushReaction(PushReaction.DESTROY).noLootTable()));
+    /** What stands out from a bank over the water. It is no ice of the game's: nothing melts it, and none of its water comes free. */
+    public static final DeferredBlock<Block> SHORE_ICE = LAND.add("shore_ice", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f).friction(0.98f).sound(SoundType.GLASS)));
 
     private static BlockBehaviour.Properties earth(MapColor color, float hardness, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).sound(sound);

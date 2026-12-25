@@ -1,0 +1,8 @@
+{
+  "values": [
+    "minecraft:frozen_river",
+    "#apoc_land:snow_field",
+    "#apoc_land:snow_wood",
+    "#apoc_land:high_snow"
+  ]
+}

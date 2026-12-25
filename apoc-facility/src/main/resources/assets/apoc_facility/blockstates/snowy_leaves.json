@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "": [
+      {"model": "apoc_facility:block/snowy_leaves_0"},
+      {"model": "apoc_facility:block/snowy_leaves_1"},
+      {"model": "apoc_facility:block/snowy_leaves_2"},
+      {"model": "apoc_facility:block/snowy_leaves_3"},
+      {"model": "apoc_facility:block/snowy_leaves_4"}
+    ]
+  }
+}

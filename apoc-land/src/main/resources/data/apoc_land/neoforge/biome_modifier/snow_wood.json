@@ -1,0 +1,21 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:snow_wood",
+  "colours": {
+    "sky": "#b2bdc3",
+    "fog": "#bac4c9",
+    "water": "#33454e",
+    "water_fog": "#141d22",
+    "grass": "#7f8a68",
+    "foliage": "#74805f"
+  },
+  "wind": "apoc_land:air.snow_wood",
+  "sound": {
+    "sound": "apoc_land:snowfall",
+    "tick_chance": 0.004
+  },
+  "without": [
+    "creature"
+  ],
+  "strip": "#apoc_land:bright"
+}

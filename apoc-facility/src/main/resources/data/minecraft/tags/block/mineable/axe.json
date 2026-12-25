@@ -45,6 +45,8 @@
     "apoc_facility:bare_branch",
     "apoc_facility:charred_trunk",
     "apoc_facility:charred_branch",
+    "apoc_facility:birch_trunk",
+    "apoc_facility:birch_branch",
     "apoc_facility:town_branch",
     "apoc_facility:torii",
     "apoc_facility:offering_box",

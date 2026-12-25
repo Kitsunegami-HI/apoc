@@ -29,6 +29,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.Tags;
 
 /**
@@ -42,8 +43,10 @@ import net.neoforged.neoforge.common.Tags;
  * @param within other looks that lie in it, the first that is there
  * @param pieces small things of several blocks strewn over it
  * @param heard  what is heard in it at its hour. <b>From batch 4.</b>
+ * @param shelf  the ice along its waters
+ * @param drift  snow that lies in layers against its steps: a block with {@code layers}
  */
-public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air, List<Within> within, List<Pieces> pieces, List<Heard> heard) {
+public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air, List<Within> within, List<Pieces> pieces, List<Heard> heard, Optional<Shelf> shelf, Optional<BlockState> drift) {
     public static final ResourceKey<Registry<Look>> KEY = ResourceKey.createRegistryKey(ApocLand.id("look"));
 
     /**
@@ -177,8 +180,9 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
      * @param veins    cracks. <b>From batch 3.</b>
      * @param terraces old fields on a slope. <b>From batch 4.</b>
      * @param pools    small waters. <b>From batch 3.</b>
+     * @param rock     what bare stone of the game's is where it lies open ({@code #minecraft:base_stone_overworld}); it stays as it is if this says none
      */
-    public record Ground(BlockState top, List<Patch> patches, Optional<Paths> paths, BlockState under, int depth, Optional<Veins> veins, Optional<Terraces> terraces, Optional<Pools> pools) {
+    public record Ground(BlockState top, List<Patch> patches, Optional<Paths> paths, BlockState under, int depth, Optional<Veins> veins, Optional<Terraces> terraces, Optional<Pools> pools, Optional<BlockState> rock) {
         static final Codec<Ground> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("top").forGetter(Ground::top),
                 Patch.CODEC.listOf().optionalFieldOf("patches", List.of()).forGetter(Ground::patches),
@@ -187,13 +191,24 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
                 Codec.intRange(0, 16).optionalFieldOf("depth", 2).forGetter(Ground::depth),
                 from(3, Veins.CODEC).optionalFieldOf("veins").forGetter(Ground::veins),
                 from(4, Terraces.CODEC).optionalFieldOf("terraces").forGetter(Ground::terraces),
-                from(3, Pools.CODEC).optionalFieldOf("pools").forGetter(Ground::pools)
+                from(3, Pools.CODEC).optionalFieldOf("pools").forGetter(Ground::pools),
+                BlockState.CODEC.optionalFieldOf("rock").forGetter(Ground::rock)
         ).apply(i, Ground::new));
 
         /** Whether {@code state} is one of the blocks it is of. */
         boolean has(BlockState state) {
-            return state.is(top.getBlock()) || state.is(under.getBlock()) || patches.stream().anyMatch(p -> state.is(p.block().getBlock())) || paths.filter(p -> state.is(p.block().getBlock())).isPresent();
+            return state.is(top.getBlock()) || state.is(under.getBlock()) || patches.stream().anyMatch(p -> state.is(p.block().getBlock())) || paths.filter(p -> state.is(p.block().getBlock())).isPresent() || rock.filter(r -> state.is(r.getBlock())).isPresent();
         }
+    }
+
+    /** Ice that stands out from the banks over open water, about {@code wide} blocks, here more and there less. */
+    public record Shelf(BlockState block, float wide) {
+        /** How far one ever goes. */
+        static final int MOST = 6;
+        static final Codec<Shelf> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockState.CODEC.fieldOf("block").forGetter(Shelf::block),
+                Codec.floatRange(0, 4).fieldOf("wide").forGetter(Shelf::wide)
+        ).apply(i, Shelf::new));
     }
 
     /** Where on the steps of the land something grows: anywhere; on the edge of one, where the ground beside it is lower; or at the foot of one, where it is higher. */
@@ -260,12 +275,14 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
     /** How a tree is grown ({@link Trees}). */
     public enum Shape implements StringRepresentable {
         BROADLEAF, CEDAR, DEAD, SPAR, LEANING, STUMP, LOG, FALLEN,
+        /** In the snow: a conifer whose live branches begin at the ground, and a slim bare tree whose limbs all go up. */
+        FIR, BIRCH,
         /** Old ones, too thick for one block: a conifer, a broad tree, and one that is dead and broken off. */
         GREAT, ELDER, SNAG;
 
         /** Whether it reaches out only high up: the rest of it is a stem. */
         boolean crown() {
-            return this == BROADLEAF || this == CEDAR || this == DEAD || this == SPAR;
+            return this == BROADLEAF || this == CEDAR || this == DEAD || this == SPAR || this == BIRCH;
         }
 
         boolean big() {
@@ -383,7 +400,9 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Look::air),
             Within.CODEC.listOf().optionalFieldOf("within", List.of()).forGetter(Look::within),
             Pieces.CODEC.listOf().optionalFieldOf("pieces", List.of()).forGetter(Look::pieces),
-            from(4, Heard.CODEC.listOf()).optionalFieldOf("heard", List.of()).forGetter(Look::heard)
+            from(4, Heard.CODEC.listOf()).optionalFieldOf("heard", List.of()).forGetter(Look::heard),
+            Shelf.CODEC.optionalFieldOf("shelf").forGetter(Look::shelf),
+            BlockState.CODEC.validate(s -> s.hasProperty(BlockStateProperties.LAYERS) ? DataResult.success(s) : DataResult.error(() -> "it has no layers: " + s)).optionalFieldOf("drift").forGetter(Look::drift)
     ).apply(i, Look::new));
 
     /** This look, or that of those {@link #within} it which is there. */
