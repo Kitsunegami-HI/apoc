@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -103,11 +104,15 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         return null;
     }
 
-    /** Snow heaped up against the steps of the land, half as high as they are and thinning out from them: they are whole blocks still, but no staircase. */
+    /**
+     * Snow heaped up against the steps of the land, half as high as they are and thinning out from them: they are whole blocks still, but no staircase. And a thin layer of the
+     * same on what is not snow already, under the open sky: there the game would lay its own, which is seen to be another beside ours.
+     */
     private static void drift(WorldGenLevel level, BlockState drift, BlockPos at, int near) {
-        if (near == 0) return;
+        boolean bare = !level.getBlockState(at.below()).is(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON) && level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) <= at.getY();
+        if (near == 0 && !bare) return;
         float thick = Patches.waves(level.getSeed() + 137, at.getX(), at.getZ(), 6), own = Patches.roll(Patches.dice(level.getSeed() + 139, at.getX(), 3, at.getZ()), 0);
-        int layers = near == 2 ? 2 + Math.round(3.4f * thick + 1.2f * own) : Math.round(2.4f * thick + own - 0.4f);
+        int layers = Math.max(bare ? 1 : 0, near == 2 ? 2 + Math.round(3.4f * thick + 1.2f * own) : near == 1 ? Math.round(2.4f * thick + own - 0.4f) : 0);
         if (layers > 0) level.setBlock(at, drift.setValue(BlockStateProperties.LAYERS, Math.min(layers, 7)), Block.UPDATE_CLIENTS);
     }
 

@@ -330,7 +330,7 @@ public final class MadeLandGameTests {
         for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - 4, middle.z - 4).getBlockAt(0, 0, 0), new ChunkPos(middle.x + 4, middle.z + 4).getBlockAt(15, 0, 15))) {
             BlockPos at = new BlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
             BlockState top = level.getBlockState(at);
-            if (top.is(Blocks.SNOW) && level.getBlockState(at.below()).is(snow)) covered.add(at);
+            if (top.is(Blocks.SNOW) && (level.getBlockState(at.below()).is(snow) || level.getBlockState(at.below()).is(ours("town_soil")))) covered.add(at);
             if (!level.getBiome(at).is(Biomes.FROZEN_RIVER)) continue;
             if (top.is(Blocks.ICE)) frozen.add(at);
             else if (top.is(shelf)) {
