@@ -23,6 +23,7 @@ PAGES = [
             road_stop_line road_crossing road_gravel_shoulder"""),
         ("人行道和路边", "4x1x4", "sidewalk_paver sidewalk_paver_slab sidewalk_paver_stairs road_curb*4x1x1 gutter_grate*4x1x1 tactile_bars*4x1x2 tactile_dots*4x1x2"),
         ("土", "4x1x4", "town_turf town_soil cracked_mud ash_ground burnt_soil ash_cover"),
+        ("雪地", "4x1x4", "snow_ground snow_drift snow_rock shore_ice"),
         ("屋里和码头的地", "4x1x4", """tatami town_wood_slab town_wood_stairs pier_timber_planks pier_timber_slab clinical_tile clinical_tile_slab clinical_tile_stairs cleanroom_floor_tile
             mall_terrazzo_tile mall_terrazzo_slab mall_terrazzo_stairs reinforced_architectural_floor reinforced_floor_plate deck_plate metal_catwalk quay_concrete quay_concrete_slab
             quay_concrete_stairs quay_hazard_curb steel_stairs escalator_stairs"""),
@@ -76,9 +77,9 @@ PAGES = [
         ("大车和船", "", "box_truck_wreck ambulance army_truck bus_wreck forklift_wreck fishing_skiff_wreck"),
     ]),
     ("plants", "草木和枯木", [
-        ("树", "", "town_trunk town_branch town_leaves town_leaves_pine town_leaves_withered garden_hedge*3x2x1 bare_trunk bare_branch charred_trunk charred_branch"),
+        ("树", "", "town_trunk town_branch town_leaves town_leaves_pine town_leaves_withered garden_hedge*3x2x1 bare_trunk bare_branch charred_trunk charred_branch birch_trunk birch_branch snowy_leaves"),
         ("墙上的", "", "ivy ivy_hanging"),
-        ("地上的", "", "weeds silver_grass shrub moss_carpet_patch*2x1x2 leaf_litter*2x1x2 dry_grass tall_dry_grass dead_reeds dry_bush twigs"),
+        ("地上的", "", "weeds silver_grass shrub moss_carpet_patch*2x1x2 leaf_litter*2x1x2 dry_grass tall_dry_grass dead_reeds dry_bush twigs dwarf_bamboo"),
     ]),
     ("shrine", "神社和山路", [
         ("石头、石垣、参道", "4x3x1", """rough_rock dry_stone_wall dry_stone_wall_slab*4x1x3 dry_stone_wall_stairs shrine_stone shrine_stone_slab*4x1x3 shrine_stone_stairs"""),

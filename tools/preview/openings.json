@@ -28,6 +28,8 @@
     "*_branch": "free",
     "bare_trunk": "free",
     "charred_trunk": "free",
+    "birch_trunk": "free",
+    "snowy_leaves": "free",
     "great_*": "free",
     "tree_root": "free",
     "town_leaves*": "free",
@@ -35,7 +37,8 @@
   },
   "below": {
     "bare_trunk[axis=y]": "[top=trunk]",
-    "charred_trunk[axis=y]": "[top=trunk]"
+    "charred_trunk[axis=y]": "[top=trunk]",
+    "birch_trunk[axis=y]": "[top=trunk]"
   },
   "with": {
     "tall_locker_bottom": [["apoc_facility:tall_locker_top", 0, 1, 0]],
@@ -75,6 +78,12 @@
       [["[axis=y,top=trunk]", 0, 0, 0], ["[]", 0, 1, 0], ["[axis=y,top=broken]", 0, 2, 0]]
     ],
     "charred_trunk[axis=x]": [
+      [["[]", 0, 0, 0], ["[axis=y,top=trunk]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[axis=z]", 1, 0, 0], ["[]", 2, 0, 0]],
+      [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 1, 1, 0], ["[]", 2, 1, 0]],
+      [["[axis=y,top=trunk]", 0, 0, 0], ["[]", 0, 1, 0], ["[axis=y,top=broken]", 0, 2, 0]]
+    ],
+    "birch_trunk[axis=x]": [
       [["[]", 0, 0, 0], ["[axis=y,top=trunk]", 1, 0, 0], ["[]", 2, 0, 0]],
       [["[]", 0, 0, 0], ["[axis=z]", 1, 0, 0], ["[]", 2, 0, 0]],
       [["[]", 0, 0, 0], ["[]", 1, 0, 0], ["[]", 1, 1, 0], ["[]", 2, 1, 0]],
