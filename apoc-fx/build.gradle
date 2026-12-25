@@ -6,8 +6,8 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
-// Iris, compile time only, for its public API (net.irisshaders.iris.api.v0): whether a shader pack is in use. Nothing of it
-// is bundled, and the class that asks (dev.apoc.fx.compat.iris) loads only when Iris is there. LGPL-3.0-only, from Modrinth's maven.
+// Iris, compile time only: its public API (net.irisshaders.iris.api.v0), whether a shader pack is in use, asked by a class that
+// loads only when Iris is there (dev.apoc.fx.compat.iris); and BlockMaterialMappingMixin's target. Nothing of it is bundled. LGPL-3.0-only, from Modrinth's maven.
 repositories {
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
