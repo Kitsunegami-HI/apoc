@@ -277,6 +277,7 @@ def show(s, z0, z1):
 
 # ---- what is written before a shop: its own words, or none -----------------------------------------------------------------------------------------
 # The words are no matter of `s.rng`: whatever they are, it goes on as before, so that the same things stand before two houses with different shops.
+# Hence its throws below that nobody looks at: words were once drawn there.
 def board(s, z):
     """A board on the pavement: the lunch where one eats, now and then "closed today" before another shop; else one the rain has washed."""
     t = s.trade(z)
