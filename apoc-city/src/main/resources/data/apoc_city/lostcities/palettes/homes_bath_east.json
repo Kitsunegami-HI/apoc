@@ -2,19 +2,19 @@
  "palette": [
   {
    "char": "&",
-   "block": "apoc_facility:road_gravel_shoulder"
-  },
-  {
-   "char": "'",
    "block": "apoc_facility:town_turf"
   },
   {
-   "char": "(",
+   "char": "'",
    "block": "apoc_facility:town_soil"
   },
   {
-   "char": ")",
+   "char": "(",
    "block": "apoc_facility:weathered_concrete"
+  },
+  {
+   "char": ")",
+   "block": "apoc_facility:road_gravel_shoulder"
   },
   {
    "char": "*",
@@ -458,79 +458,79 @@
   },
   {
    "char": "Á",
-   "block": "apoc_facility:standing_board[facing=east]"
-  },
-  {
-   "char": "Â",
    "block": "apoc_facility:broken_glass_debris[facing=south]"
   },
   {
-   "char": "Ã",
+   "char": "Â",
    "block": "apoc_facility:tall_locker_bottom[facing=north]"
   },
   {
-   "char": "Ä",
+   "char": "Ã",
    "block": "apoc_facility:shoe_rack[facing=north]"
   },
   {
-   "char": "Å",
+   "char": "Ä",
    "block": "apoc_facility:planter[facing=north]"
   },
   {
-   "char": "Æ",
+   "char": "Å",
    "block": "apoc_facility:downpipe[facing=east]"
   },
   {
-   "char": "Ç",
+   "char": "Æ",
    "block": "apoc_facility:bicycle[facing=north,part=0]"
   },
   {
-   "char": "È",
+   "char": "Ç",
    "block": "apoc_facility:bicycle[facing=north,part=1]"
   },
   {
-   "char": "É",
+   "char": "È",
    "block": "apoc_facility:window_sliding[condition=whole,facing=north]"
   },
   {
-   "char": "Ê",
+   "char": "É",
    "block": "apoc_facility:window_sliding[condition=broken,facing=north]"
   },
   {
-   "char": "Ë",
+   "char": "Ê",
    "block": "apoc_facility:tall_locker_top[facing=south]"
   },
   {
-   "char": "Ì",
+   "char": "Ë",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=upper,hinge=left,open=false]"
   },
   {
-   "char": "Í",
+   "char": "Ì",
    "block": "apoc_facility:sliding_door_wood[facing=east,half=upper,hinge=right,open=false]"
   },
   {
-   "char": "Î",
+   "char": "Í",
    "block": "apoc_facility:display_cooler[facing=south,half=upper,state=off]"
   },
   {
-   "char": "Ï",
+   "char": "Î",
    "block": "apoc_facility:tall_locker_top[facing=north]"
   },
   {
-   "char": "Ð",
+   "char": "Ï",
    "block": "apoc_facility:window_sliding[condition=broken,facing=south]"
   },
   {
-   "char": "Ñ",
+   "char": "Ð",
    "block": "apoc_facility:window_sliding[condition=whole,facing=south]"
   },
   {
+   "char": "Ñ",
+   "block": "apoc_facility:noren[facing=east,text=3]"
+  },
+  {
    "char": "Ò",
-   "block": "apoc_facility:noren[facing=east]"
+   "block": "apoc_facility:lantern_red[facing=west,text=1]"
   },
   {
    "char": "Ó",
-   "block": "apoc_facility:lantern_red[facing=west]"
+   "block": "apoc_facility:noren[facing=east,text=2]"
   },
   {
    "char": "Ô",
@@ -590,35 +590,35 @@
   },
   {
    "char": "â",
-   "block": "apoc_facility:moss_carpet_patch[facing=north]"
+   "block": "apoc_facility:weeds[facing=east,variant=2]"
   },
   {
    "char": "ã",
-   "block": "apoc_facility:silver_grass[facing=north,part=0]"
-  },
-  {
-   "char": "ä",
    "block": "apoc_facility:town_plaster_ochre_worn"
   },
   {
-   "char": "å",
+   "char": "ä",
    "block": "apoc_facility:town_plaster_ochre"
   },
   {
-   "char": "æ",
+   "char": "å",
    "block": "apoc_facility:concrete_rubble[facing=south,size=small]"
   },
   {
-   "char": "ç",
-   "block": "apoc_facility:silver_grass[facing=south,part=0]"
-  },
-  {
-   "char": "è",
+   "char": "æ",
    "block": "apoc_facility:concrete_rubble[facing=north,size=large]"
   },
   {
-   "char": "é",
+   "char": "ç",
    "block": "apoc_facility:concrete_rubble[facing=east,size=medium]"
+  },
+  {
+   "char": "è",
+   "block": "apoc_facility:silver_grass[facing=south,part=0]"
+  },
+  {
+   "char": "é",
+   "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
   },
   {
    "char": "ê",
@@ -634,10 +634,6 @@
   },
   {
    "char": "í",
-   "block": "apoc_facility:concrete_rubble[facing=east,size=large]"
-  },
-  {
-   "char": "î",
    "block": "apoc_raid:spawn_marker",
    "tag": {
     "chance": 0.2,
@@ -646,44 +642,40 @@
    }
   },
   {
-   "char": "ï",
-   "block": "apoc_facility:silver_grass[facing=north,part=1]"
+   "char": "î",
+   "block": "apoc_facility:moss_carpet_patch[facing=north]"
   },
   {
-   "char": "ð",
+   "char": "ï",
    "block": "apoc_facility:window_sliding[condition=whole,facing=west]"
   },
   {
-   "char": "ñ",
+   "char": "ð",
    "block": "apoc_facility:silver_grass[facing=south,part=1]"
   },
   {
-   "char": "ò",
+   "char": "ñ",
    "block": "apoc_facility:window_frosted[condition=whole,facing=west]"
   },
   {
-   "char": "ó",
+   "char": "ò",
    "block": "apoc_facility:downpipe[facing=north]"
   },
   {
-   "char": "ô",
+   "char": "ó",
    "block": "apoc_facility:window_box_ac[facing=north]"
   },
   {
-   "char": "õ",
+   "char": "ô",
    "block": "apoc_facility:window_ribbon[condition=broken,facing=south]"
+  },
+  {
+   "char": "õ",
+   "block": "apoc_facility:leaf_litter[facing=north]"
   },
   {
    "char": "ö",
    "block": "apoc_facility:weeds[facing=south,variant=2]"
-  },
-  {
-   "char": "÷",
-   "block": "apoc_facility:moss_carpet_patch[facing=east]"
-  },
-  {
-   "char": "ø",
-   "block": "apoc_facility:leaf_litter[facing=north]"
   }
  ]
 }

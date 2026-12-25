@@ -126,7 +126,7 @@
   },
   {
    "char": "G",
-   "block": "apoc_facility:standing_board[facing=west]"
+   "block": "apoc_facility:standing_board[facing=west,text=0]"
   },
   {
    "char": "H",
@@ -238,7 +238,7 @@
   },
   {
    "char": "d",
-   "block": "apoc_facility:noren[facing=west]"
+   "block": "apoc_facility:noren[facing=west,text=0]"
   },
   {
    "char": "e",
@@ -246,7 +246,7 @@
   },
   {
    "char": "f",
-   "block": "apoc_facility:lantern_red[facing=west]"
+   "block": "apoc_facility:lantern_red[facing=west,text=0]"
   },
   {
    "char": "g",
@@ -359,59 +359,59 @@
   },
   {
    "char": "¦",
-   "block": "apoc_facility:window_frosted[condition=whole,facing=north]"
+   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=0]"
   },
   {
    "char": "§",
-   "block": "apoc_facility:window_sliding[condition=whole,facing=west]"
+   "block": "apoc_facility:window_frosted[condition=whole,facing=north]"
   },
   {
    "char": "¨",
-   "block": "apoc_facility:home_fridge[facing=west,part=1]"
+   "block": "apoc_facility:window_sliding[condition=whole,facing=west]"
   },
   {
    "char": "©",
-   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=0]"
+   "block": "apoc_facility:home_fridge[facing=west,part=1]"
   },
   {
    "char": "ª",
-   "block": "apoc_facility:balcony_railing[facing=west]"
+   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=1]"
   },
   {
    "char": "«",
-   "block": "apoc_facility:window_sliding[condition=broken,facing=west]"
+   "block": "apoc_facility:balcony_railing[facing=west]"
   },
   {
    "char": "¬",
-   "block": "apoc_facility:window_sliding[condition=boarded,facing=west]"
+   "block": "apoc_facility:window_sliding[condition=broken,facing=west]"
   },
   {
    "char": "®",
-   "block": "apoc_facility:wall_vent[facing=west]"
+   "block": "apoc_facility:window_sliding[condition=boarded,facing=west]"
   },
   {
    "char": "¯",
-   "block": "apoc_facility:window_ribbon[condition=whole,facing=west]"
+   "block": "apoc_facility:wall_vent[facing=west]"
   },
   {
    "char": "°",
-   "block": "apoc_facility:window_ribbon[condition=broken,facing=west]"
+   "block": "apoc_facility:window_ribbon[condition=whole,facing=west]"
   },
   {
    "char": "±",
-   "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
+   "block": "apoc_facility:window_ribbon[condition=broken,facing=west]"
   },
   {
    "char": "²",
-   "block": "apoc_facility:window_box_ac[facing=west]"
+   "block": "apoc_facility:window_sliding[condition=broken,facing=east]"
   },
   {
    "char": "³",
-   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=1]"
+   "block": "apoc_facility:window_box_ac[facing=west]"
   },
   {
    "char": "´",
-   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=2]"
+   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=2]"
   },
   {
    "char": "µ",
@@ -583,7 +583,7 @@
   },
   {
    "char": "ß",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=0]"
+   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=0]"
   },
   {
    "char": "à",
@@ -607,11 +607,11 @@
   },
   {
    "char": "å",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=1]"
+   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=1]"
   },
   {
    "char": "æ",
-   "block": "apoc_facility:blade_sign_izakaya[facing=west,part=2]"
+   "block": "apoc_facility:blade_sign_cleaning[facing=west,part=2]"
   },
   {
    "char": "ç",

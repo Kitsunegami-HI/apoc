@@ -18,7 +18,7 @@
   },
   {
    "char": "*",
-   "block": "apoc_facility:standing_board[facing=north]"
+   "block": "apoc_facility:standing_board[facing=north,text=1]"
   },
   {
    "char": "+",
@@ -386,15 +386,15 @@
   },
   {
    "char": "¯",
-   "block": "apoc_facility:shop_sign_gas[facing=north,part=0]"
+   "block": "apoc_facility:name_board[facing=north,of=garage,part=0]"
   },
   {
    "char": "°",
-   "block": "apoc_facility:shop_sign_gas[facing=north,part=1]"
+   "block": "apoc_facility:name_board[facing=north,of=garage,part=1]"
   },
   {
    "char": "±",
-   "block": "apoc_facility:shop_sign_gas[facing=north,part=2]"
+   "block": "apoc_facility:name_board[facing=north,of=garage,part=2]"
   },
   {
    "char": "²",

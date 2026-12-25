@@ -154,7 +154,7 @@
   },
   {
    "char": "N",
-   "block": "apoc_facility:standing_board[facing=west]"
+   "block": "apoc_facility:standing_board[facing=west,text=0]"
   },
   {
    "char": "O",
