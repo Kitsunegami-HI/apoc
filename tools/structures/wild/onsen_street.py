@@ -533,7 +533,7 @@ def steps(b: Wild) -> None:
         for x in (*range(10, 24), *range(41, 53)):
             for y in range(LOW, 5):
                 b.set(x, y, z, "valley_stone" if y >= 0 else DEEP)
-    _trim(b, (24, 4, 62), *((x, 66 - z, z) for x in (29, 36) for z in (62, 65)))
+    _trim(b, (24, 4, 62), *((x, 66 - z, z) for x in (29, 36) for z in (62, 65)), *((x, 1, 65) for x in (24, 39, 40)))      # those three: a heap lies before the one, a house stands before the others
 
 
 def bridges(b: Wild) -> None:
