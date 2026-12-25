@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/telegraph_pole_arms"},
+    "facing=south": {"model": "apoc_facility:block/telegraph_pole_arms"},
+    "facing=west": {"model": "apoc_facility:block/telegraph_pole_arms", "y": 270},
+    "facing=east": {"model": "apoc_facility:block/telegraph_pole_arms", "y": 270}
+  }
+}

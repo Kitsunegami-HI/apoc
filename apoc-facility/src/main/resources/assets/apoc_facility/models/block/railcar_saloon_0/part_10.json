@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/railcar_saloon_0", "all": "apoc_facility:block/railcar_saloon_0"},
+  "elements": [
+    {"from": [0, 3, 0], "to": [16, 6, 16], "faces": {"up": {"uv": [0.8125, 1.0312, 1.8125, 2.0312], "texture": "#all"}}},
+    {"from": [0, -4, 0], "to": [16, 3, 16], "neoforge_data": {"ambient_occlusion": false}, "faces": {"down": {"uv": [12.5312, 4.5938, 12.7812, 4.8438], "texture": "#all"}}},
+    {"from": [0, 6, 6.6], "to": [0.2, 10.4, 13.6], "faces": {"north": {"uv": [15.0312, 10.0625, 15.0363, 10.1725], "texture": "#all"}, "south": {"uv": [15.6987, 10.0625, 15.7037, 10.1725], "texture": "#all"}, "east": {"uv": [5.2812, 10.25, 5.4562, 10.36], "texture": "#all"}}},
+    {"from": [0, 10.4, 5.4], "to": [1, 13.4, 14.4], "faces": {"north": {"uv": [6.875, 10.0625, 6.9125, 10.175], "texture": "#all"}, "east": {"uv": [11.4375, 10.0625, 11.775, 10.175], "texture": "#all"}, "up": {"uv": [2.4375, 8.6562, 2.475, 8.9938], "texture": "#all"}, "down": {"uv": [3.0312, 8.6562, 3.0688, 8.9938], "texture": "#all"}}},
+    {"from": [0, 6, 14.1], "to": [1, 16, 16], "faces": {"north": {"uv": [11.5312, 6.0713, 11.5687, 6.4463], "texture": "#all"}, "east": {"uv": [1.9688, 7.1338, 2.04, 7.5088], "texture": "#all"}}},
+    {"from": [1, 10, 14.1], "to": [1.9, 16, 16], "faces": {"north": {"uv": [0.8438, 6.3438, 0.9, 6.7188], "texture": "#all"}, "west": {"uv": [13.9375, 4.7188, 14.0563, 5.0938], "texture": "#all"}, "east": {"uv": [14.125, 4.7188, 14.2438, 5.0938], "texture": "#all"}, "down": {"uv": [8.9062, 10.25, 8.9625, 10.3688], "texture": "#all"}}},
+    {"from": [15.8, 6, 6.6], "to": [16, 10.4, 13.6], "faces": {"north": {"uv": [1.0737, 10.25, 1.0788, 10.36], "texture": "#all"}, "south": {"uv": [1.1562, 10.25, 1.1612, 10.36], "texture": "#all"}, "west": {"uv": [6.0312, 10.25, 6.2062, 10.36], "texture": "#all"}}},
+    {"from": [15, 10.4, 5.4], "to": [16, 13.4, 14.4], "faces": {"north": {"uv": [8.5312, 10.0625, 8.5687, 10.175], "texture": "#all"}, "west": {"uv": [12.25, 10.0625, 12.5875, 10.175], "texture": "#all"}, "up": {"uv": [4.3438, 8.6562, 4.3812, 8.9938], "texture": "#all"}, "down": {"uv": [4.9375, 8.6562, 4.975, 8.9938], "texture": "#all"}}},
+    {"from": [15, 6, 14.1], "to": [16, 16, 16], "faces": {"north": {"uv": [13.7812, 6.0713, 13.8187, 6.4463], "texture": "#all"}, "west": {"uv": [2.2812, 7.1338, 2.3525, 7.5088], "texture": "#all"}}},
+    {"from": [14.1, 10, 14.1], "to": [15, 16, 16], "faces": {"north": {"uv": [1.2188, 6.3438, 1.275, 6.7188], "texture": "#all"}, "west": {"uv": [14.6875, 4.7188, 14.8063, 5.0938], "texture": "#all"}, "east": {"uv": [14.875, 4.7188, 14.9938, 5.0938], "texture": "#all"}, "down": {"uv": [9.4062, 10.25, 9.4625, 10.3688], "texture": "#all"}}},
+    {"from": [0, -11.5, 0], "to": [5, -4, 16], "neoforge_data": {"ambient_occlusion": false}, "faces": {"east": {"uv": [5.6875, 9.4375, 6.1875, 9.6719], "texture": "#all"}, "down": {"uv": [13.3438, 4.3438, 13.5, 4.8438], "texture": "#all"}}},
+    {"from": [9, -12.4, 0], "to": [16, -4, 16], "neoforge_data": {"ambient_occlusion": false}, "faces": {"west": {"uv": [0.0938, 9.4375, 0.5938, 9.7], "texture": "#all"}, "down": {"uv": [10.9062, 4.7812, 11.125, 5.2812], "texture": "#all"}}}
+  ]
+}

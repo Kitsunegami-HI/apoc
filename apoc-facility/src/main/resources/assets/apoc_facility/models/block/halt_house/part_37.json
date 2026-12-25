@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/halt_house", "all": "apoc_facility:block/halt_house"},
+  "elements": [
+    {"from": [0, 0, 14], "to": [16, 16, 16], "faces": {"north": {"uv": [3.4375, 6.4688, 4.4375, 7.4688], "texture": "#all"}, "south": {"uv": [6.0625, 6.4688, 7.0625, 7.4688], "texture": "#all", "cullface": "south"}, "down": {"uv": [10.25, 13.6562, 11.25, 13.7812], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 0, 0], "to": [16, 2, 14], "faces": {"up": {"uv": [1.375, 3.9062, 2.375, 4.7812], "texture": "#all"}, "down": {"uv": [4, 0.0312, 5, 0.9062], "texture": "#all", "cullface": "down"}}}
+  ]
+}

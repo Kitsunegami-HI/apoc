@@ -137,7 +137,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 61, big.size() + " big things");
+        h.assertTrue(big.size() == 70, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -237,7 +237,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<JsonObject> files = searchables(level);
-        h.assertTrue(bigContainers().size() == 9, bigContainers().size() + " big containers");
+        h.assertTrue(bigContainers().size() == 10, bigContainers().size() + " big containers");
         for (BigContainerBlock block : bigContainers()) {
             String name = "apoc_facility:" + id(block), main = name + "[part=" + block.main() + "]";
             List<JsonObject> of = files.stream().filter(file -> file.getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().split("\\[")[0].equals(name))).toList();
@@ -461,7 +461,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 255, all.size() + " blocks");
+        h.assertTrue(all.size() == 269, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

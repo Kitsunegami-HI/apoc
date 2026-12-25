@@ -1,0 +1,8 @@
+{
+  "block": "apoc_facility:snow_pole",
+  "spots": [
+    {"when": {"part": "0"}, "feet": [[[8, 1.6, 8]]]},
+    {"when": {"part": "1"}, "feet": [[[7.5, 44, 7.5]]]},
+    {"when": {"part": "3"}, "feet": [[[8, 12, 8]]]}
+  ]
+}

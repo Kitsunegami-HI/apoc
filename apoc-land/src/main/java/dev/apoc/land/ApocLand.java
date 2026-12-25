@@ -14,6 +14,9 @@ import dev.apoc.land.place.PlaceStructure;
 import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.PowerLines;
 import dev.apoc.land.place.PylonStructure;
+import dev.apoc.land.place.RailPiece;
+import dev.apoc.land.place.Railway;
+import dev.apoc.land.place.RailwayStructure;
 import dev.apoc.land.place.Rope;
 import dev.apoc.land.place.TemplatePart;
 import dev.apoc.land.place.TrackPiece;
@@ -64,9 +67,11 @@ public final class ApocLand {
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     public static final DeferredHolder<StructureType<?>, StructureType<PlaceStructure>> PLACE = STRUCTURES.register("place", () -> () -> PlaceStructure.CODEC);
     public static final DeferredHolder<StructureType<?>, StructureType<PylonStructure>> PYLON = STRUCTURES.register("pylon", () -> () -> PylonStructure.CODEC);
+    public static final DeferredHolder<StructureType<?>, StructureType<RailwayStructure>> RAILWAY = STRUCTURES.register("railway", () -> () -> RailwayStructure.CODEC);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> TEMPLATE_PART = PIECES.register("template", () -> TemplatePart::new), TRACK_PIECE = PIECES.register("track", () -> TrackPiece::new);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> MAST = PIECES.register("mast", () -> (context, tag) -> new MastPart(tag)), ROPE = PIECES.register("rope", () -> (context, tag) -> new Rope(tag));
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> RAILS = PIECES.register("rails", () -> (context, tag) -> new RailPiece(tag));
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
 
@@ -96,10 +101,12 @@ public final class ApocLand {
             if (!(event.getLevel() instanceof ServerLevel level)) return;
             Plan.drop(level);
             PowerLines.drop(level);
+            Railway.drop(level);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             Plan.dropAll();
             PowerLines.dropAll();
+            Railway.dropAll();
         });
     }
 

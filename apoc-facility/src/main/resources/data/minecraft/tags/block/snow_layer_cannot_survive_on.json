@@ -3,6 +3,13 @@
     "apoc_facility:snow_ground",
     "apoc_facility:snow_rock",
     "apoc_facility:shore_ice",
-    "apoc_facility:snowy_leaves"
+    "apoc_facility:snowy_leaves",
+    "apoc_facility:railcar_end",
+    "apoc_facility:railcar_door",
+    "apoc_facility:railcar_saloon",
+    "apoc_facility:rail_track_snow",
+    "apoc_facility:rail_bridge",
+    "apoc_facility:halt_deck",
+    "apoc_facility:halt_house"
   ]
 }

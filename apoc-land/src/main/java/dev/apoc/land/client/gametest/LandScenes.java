@@ -11,6 +11,7 @@ import dev.apoc.land.LandConfig;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.place.Plan;
 import dev.apoc.land.place.PowerLines;
+import dev.apoc.land.place.Railway;
 import dev.apoc.land.place.Track;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -78,7 +79,7 @@ import org.slf4j.Logger;
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
  * and its name then ends with it; one with a t behind it: by the light of two torches before one; with an r: while the level crossing there rings. {@code -PlandPlain}: the game's own land, looked at from the same places. {@code
  * -PlandPlace=<id>[,...]}: places of the wild instead, with their leads; {@code <id>@<n>}: the nearest that has its template n;
- * {@code pylon}: a mast and its row. {@code -PlandCount=<look>[,...]}: before the pictures, how many single things one sees at a
+ * {@code pylon}: a mast and its row; {@code rail_train}, {@code rail_halt}, {@code rail_crossing}, {@code rail_bridge}: a railway, there. {@code -PlandCount=<look>[,...]}: before the pictures, how many single things one sees at a
  * time in those ({@link LandCount}). {@code -PlandShots=<file>}: also from where that says, {@code {"<seed>": [{"name": "street",
  * "eye": [x, y, z], "look": [x, y, z]}]}}; under a place's id the same in its own plan's coordinates ({@code python -m
  * tools.structures.wild --shots}).
@@ -147,7 +148,7 @@ public final class LandScenes {
         LOG.info("Land scenes {}: of the dry land within {} blocks:{}", seed, COUNTED, shares);
         places.clear();
         if (SHOTS != null) from(Path.of(SHOTS));
-        if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else nearest(level, id).ifPresentOrElse(p -> {
+        if (WILD != null) for (String id : WILD.split(",")) if (id.equals("pylon")) mast(level); else if (id.startsWith("rail_")) rails(level, id); else nearest(level, id).ifPresentOrElse(p -> {
             LOG.info("Land scenes {}: {} at {}, turned {}, its leads {} long", seed, id, p.box().getCenter().atY(p.site().y()).toShortString(), p.site().frame().turn(), p.ways().stream().map(Track.Walked::length).toList());
             places.add(new Place(id.replace('@', '-'), p.box().getCenter().getX(), p.box().getCenter().getZ(), p, null, null));
         }, () -> LOG.warn("Land scenes {}: no {}", seed, id));
@@ -215,6 +216,29 @@ public final class LandScenes {
 
     private static Vec3 vec(JsonArray at) {
         return new Vec3(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
+    }
+
+    /** The nearest section of a railway that has a train, a halt, a road or a bridge: from beside it, along it, and what is in it. */
+    private static void rails(ServerLevel level, String what) {
+        BlockPos spawn = level.getSharedSpawnPos();
+        Railway.of(level).nearest(spawn, 3 * COUNTED, s -> switch (what) {
+            case "rail_train" -> s.hasTrain() && s.kind() == Railway.Kind.PLAIN;
+            case "rail_halt" -> s.kind() == Railway.Kind.HALT;
+            case "rail_crossing" -> s.kind() == Railway.Kind.CROSSING;
+            default -> s.bridged(s.box().minX() + Railway.SECTION / 2);
+        }).ifPresentOrElse(s -> {
+            int m = s.hasTrain() ? s.train() : s.kind() == Railway.Kind.PLAIN ? s.box().minX() + Railway.SECTION / 2 : s.middle(), y = s.height(m) + 1, side = Railway.of(level).side(s.slot().row()).getStepZ();
+            LOG.info("Land scenes {}: {} at {} {} {}, platforms to {}", seed, what, m, y, s.line(), side);
+            Vec3 at = new Vec3(m, y, s.line() + 0.5);
+            List<Shot> list = new ArrayList<>(List.of(new Shot("beside", at.add(-16, 7, 15 * side), at.add(0, 1.6, 0)), new Shot("other", at.add(17, 4.2, -9 * side), at.add(-4, 1.8, 0)),
+                    new Shot("along", at.add(-26, 2.6, 0.4), at.add(0, 1.4, 0)), new Shot("above", at.add(-34, 26, 30 * side), at)));
+            // In at the open door, and through it from one end.
+            int front = side > 0 ? 1 : -1;
+            if (s.hasTrain()) list.addAll(List.of(new Shot("door", at.add(5 * front, 2.4, 6 * side), at.add(5 * front, 2.2, 0)), new Shot("inside", at.add(5.5 * front, 2.95, 0), at.add(-4 * front, 2.5, 0)), new Shot("seats", at.add(0.5 * front, 2.95, 0.3), at.add(-3 * front, 2.2, -0.9 * side))));
+            if (s.kind() == Railway.Kind.HALT) list.addAll(List.of(new Shot("platform", at.add(-9, 2.6, 3 * side), at.add(2, 2, 4 * side)), new Shot("board", at.add(3, 2.7, -1.6 * side), at.add(3.4, 2.2, 4 * side))));
+            if (s.kind() == Railway.Kind.CROSSING) list.add(new Shot("road", at.add(0.5, 2.8, 17 * side), at.add(0, 1.8, 0)));
+            for (Shot one : list) places.add(new Place(what, Mth.floor(one.eye().x), Mth.floor(one.eye().z), null, null, one));
+        }, () -> LOG.warn("Land scenes {}: no {}", seed, what));
     }
 
     /** The mast nearest to the spawn that begins three whole ones hung together, in open land if there are such. */

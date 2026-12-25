@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/railcar_saloon_1", "all": "apoc_facility:block/railcar_saloon_1"},
+  "elements": [
+    {"from": [0, 9.5, 0], "to": [16, 11, 16], "faces": {"down": {"uv": [5.7344, 1.5312, 6.2344, 2.0312], "texture": "#all"}}},
+    {"from": [5.4, 8.4, 6], "to": [10.6, 9.5, 16], "faces": {"north": {"uv": [6.9375, 10.9688, 7.2625, 11.0375], "texture": "#all"}, "west": {"uv": [4.0625, 10.8125, 4.6875, 10.8812], "texture": "#all"}, "east": {"uv": [6, 10.8125, 6.625, 10.8812], "texture": "#all"}, "down": {"uv": [11.5312, 4.7188, 11.8562, 5.3438], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[31.7, 12.4, 0, 8.0625, 8.9935], [-15.7, 12.4, 0, 9.5437, 8.9935], [-15.5, 14.4, 0, 9.5375, 8.931], [-11, 18.3438, 0, 9.3969, 8.8078]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[31.7, 12.4, 0, 8.0625, 8.9935], [-11, 18.3438, 0, 9.3969, 8.8078], [-2, 21.4126, 0, 9.1156, 8.7119], [17, 22.192, 0, 8.5219, 8.6875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[31.7, 12.4, 0, 8.0625, 8.9935], [17, 22.192, 0, 8.5219, 8.6875], [27, 18.3176, 0, 8.2094, 8.8086], [31.5, 14.4, 0, 8.0687, 8.931]], "ambientocclusion": false}
+  ]
+}

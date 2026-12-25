@@ -1,0 +1,6 @@
+{
+  "block": "apoc_facility:telegraph_pole_arms",
+  "spots": [
+    {"feet": [[[8, 17.6, 8]]]}
+  ]
+}

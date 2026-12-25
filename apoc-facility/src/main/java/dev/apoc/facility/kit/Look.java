@@ -166,6 +166,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     // In the open country (WildBlocks).
     /** Two of a kind. */
     public static final Look<Integer> VARIANT2 = new Look<>(IntegerProperty.create("variant", 0, 1), 0, true);
+    /** Three of a kind. */
+    public static final Look<Integer> VARIANT3 = new Look<>(IntegerProperty.create("variant", 0, 2), 0, true);
     public static final Look<Cover> COVER = kind("make", Cover.GREY);
     public static final Look<Gate> GATE = kind("make", Gate.RED);
     public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);
