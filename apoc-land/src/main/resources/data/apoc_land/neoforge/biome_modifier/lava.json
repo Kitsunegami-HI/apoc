@@ -1,0 +1,5 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#minecraft:is_overworld",
+  "strip": "minecraft:lake_lava_surface"
+}

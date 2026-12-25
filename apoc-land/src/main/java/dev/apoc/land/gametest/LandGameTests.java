@@ -29,11 +29,13 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.placement.MiscOverworldPlacements;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
@@ -148,7 +150,7 @@ public final class LandGameTests {
         return Look.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(json.replace('\'', '"')));
     }
 
-    /** The biomes are changed as the files say: weather, colours, what is heard, no animals, none of the game's bright plants, ours instead; all others are as they were. */
+    /** The biomes are changed as the files say: weather, colours, what is heard, no animals, none of the game's bright plants, ours instead; all others are as they were but for the lava. */
     @GameTest(template = EMPTY)
     public static void theBiomesAreChanged(GameTestHelper h) {
         ResourceLocation ground = ApocLand.id("ground"), cover = ApocLand.id("cover");
@@ -174,8 +176,23 @@ public final class LandGameTests {
         everySoundIsThere(h, heard);
         for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.SNOWY_PLAINS)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
-            h.assertTrue(same(info.get(), info.getOriginalBiomeInfo()), key.location() + " is changed");
+            ModifiableBiomeInfo.BiomeInfo.Builder was = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(info.getOriginalBiomeInfo());
+            was.getGenerationSettings().getFeatures(GenerationStep.Decoration.LAKES).removeIf(f -> f.is(MiscOverworldPlacements.LAKE_LAVA_SURFACE));
+            h.assertTrue(same(info.get(), was.build()), key.location() + " is changed");
         }
+        h.succeed();
+    }
+
+    /** No pool of lava lies open on the land, on none of it; those deep in the rock are still there. */
+    @GameTest(template = EMPTY)
+    public static void noLavaLiesOpen(GameTestHelper h) {
+        int deep = 0;
+        for (Holder<Biome> b : biomes(h).getOrCreateTag(BiomeTags.IS_OVERWORLD)) {
+            List<Holder<PlacedFeature>> lakes = b.value().getGenerationSettings().features().get(GenerationStep.Decoration.LAKES.ordinal()).stream().toList();
+            h.assertTrue(lakes.stream().noneMatch(f -> f.is(MiscOverworldPlacements.LAKE_LAVA_SURFACE)), "lava lies open in " + b.unwrapKey().orElseThrow().location());
+            if (lakes.stream().anyMatch(f -> f.is(MiscOverworldPlacements.LAKE_LAVA_UNDERGROUND))) deep++;
+        }
+        h.assertTrue(deep > 50, "only " + deep + " biomes have lava in the rock");
         h.succeed();
     }
 
@@ -277,7 +294,7 @@ public final class LandGameTests {
     public static void noLandIsColdByDay(GameTestHelper h) {
         int high = 160;
         Map<Holder<Biome>, String> cold = new HashMap<>();
-        for (LandModifier m : modifiers(h)) for (Holder<Biome> b : m.biomes()) {
+        for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
             float t = b.value().getBaseTemperature() - (high - 80 + 8) * 0.05f / 40, felt = SCALE * t + OFFSET;
             if (felt < COMFORT) cold.put(b, b.unwrapKey().orElseThrow().location() + " at y " + high + ": " + felt);
         }
