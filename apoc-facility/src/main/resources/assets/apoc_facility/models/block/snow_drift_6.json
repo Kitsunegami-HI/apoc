@@ -1,0 +1,13 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "up": "apoc_facility:block/snow_ground_up",
+    "side": "apoc_facility:block/snow_ground",
+    "particle": "apoc_facility:block/snow_ground"
+  },
+  "sheets": {"up": [8, 8], "side": [8, 4]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 12, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "east": {"texture": "#side", "cullface": "east"}, "west": {"texture": "#side", "cullface": "west"}, "down": {"texture": "#side", "cullface": "down"}, "up": {"texture": "#up"}}}
+  ]
+}

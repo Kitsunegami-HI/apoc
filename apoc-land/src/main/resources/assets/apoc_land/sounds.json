@@ -53,6 +53,77 @@
       }
     ]
   },
+  "air.snow_field": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/snow_field",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.snow_wood": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/snow_wood",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "air.high_snow": {
+    "sounds": [
+      {
+        "name": "apoc_land:air/high_snow",
+        "volume": 0.8,
+        "stream": true
+      }
+    ]
+  },
+  "snowfall": {
+    "sounds": [
+      {
+        "name": "apoc_land:slip1",
+        "volume": 0.4
+      },
+      {
+        "name": "apoc_land:slip2",
+        "volume": 0.4
+      },
+      {
+        "name": "apoc_land:slip3",
+        "volume": 0.4
+      },
+      {
+        "name": "apoc_land:slip4",
+        "volume": 0.4
+      },
+      {
+        "name": "apoc_land:slip5",
+        "volume": 0.4
+      }
+    ]
+  },
+  "ice": {
+    "sounds": [
+      {
+        "name": "apoc_land:ice1",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:ice2",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:ice3",
+        "volume": 0.3
+      },
+      {
+        "name": "apoc_land:ice4",
+        "volume": 0.3
+      }
+    ]
+  },
   "drip": {
     "sounds": [
       {

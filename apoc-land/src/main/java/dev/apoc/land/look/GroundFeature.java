@@ -6,6 +6,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -45,7 +46,13 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
         boolean any = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             int top = top(level, x, z);
+            // Powder snow holds nothing up, so what is under it is told as the top.
+            while (level.getBlockState(at.set(x, top + 1, z)).is(Blocks.POWDER_SNOW)) top++;
             BlockState on = level.getBlockState(at.set(x, top, z));
+            if (on.is(BlockTags.BASE_STONE_OVERWORLD)) {
+                rock(level, here, at, x, top, z);
+                continue;
+            }
             // Bare dirt is a lump the next chunk has put into the rock here, if that was made before: it is seen to in the end, as those that come later are.
             if (!on.is(EARTH) || on.is(Blocks.DIRT) || !level.getFluidState(at.set(x, top + 1, z)).isEmpty()) continue;
             Look look = here.at(x, top, z);
@@ -57,6 +64,15 @@ public final class GroundFeature extends Feature<NoneFeatureConfiguration> {
             any = true;
         }
         return any;
+    }
+
+    /** Bare stone of the game's, as far down as it lies open at a side: rock of this land's own, if it has any. */
+    private static void rock(WorldGenLevel level, Look.Here here, BlockPos.MutableBlockPos at, int x, int top, int z) {
+        if (!level.getFluidState(at.set(x, top + 1, z)).isEmpty()) return;
+        Look look = here.at(x, top, z);
+        if (look == null || look.ground().rock().isEmpty()) return;
+        int lowest = Math.max(top - MOST, Math.min(Math.min(top(level, x + 1, z), top(level, x - 1, z)), Math.min(top(level, x, z + 1), top(level, x, z - 1))));
+        for (int y = top; y >= Math.min(top, lowest); y--) if (level.getBlockState(at.set(x, y, z)).is(BlockTags.BASE_STONE_OVERWORLD)) level.setBlock(at, look.ground().rock().get(), Block.UPDATE_CLIENTS);
     }
 
     /** Makes a column of the game's earth, from {@code top} down to {@code lowest}, one of this ground. */

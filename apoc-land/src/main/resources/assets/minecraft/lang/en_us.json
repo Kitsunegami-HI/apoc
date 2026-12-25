@@ -26,5 +26,13 @@
   "biome.minecraft.desert": "Ash waste",
   "biome.minecraft.badlands": "Ash waste",
   "biome.minecraft.eroded_badlands": "Ash waste",
-  "biome.minecraft.wooded_badlands": "Ash waste"
+  "biome.minecraft.wooded_badlands": "Ash waste",
+  "biome.minecraft.snowy_plains": "Snowfield",
+  "biome.minecraft.ice_spikes": "Snowfield",
+  "biome.minecraft.snowy_beach": "Snowfield",
+  "biome.minecraft.snowy_taiga": "Snowbound wood",
+  "biome.minecraft.grove": "Snowbound wood",
+  "biome.minecraft.snowy_slopes": "High snow",
+  "biome.minecraft.frozen_peaks": "High snow",
+  "biome.minecraft.jagged_peaks": "High snow"
 }

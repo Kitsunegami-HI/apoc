@@ -7,6 +7,10 @@
       "required": false
     },
     {
+      "id": "apoc_facility:snow_ground",
+      "required": false
+    },
+    {
       "id": "apoc_facility:burnt_soil",
       "required": false
     },
@@ -17,6 +21,7 @@
     "apoc_facility:flagstone_path",
     "apoc_facility:moss_ground",
     "apoc_facility:slip_earth",
-    "apoc_facility:rough_rock"
+    "apoc_facility:rough_rock",
+    "apoc_facility:snow_rock"
   ]
 }

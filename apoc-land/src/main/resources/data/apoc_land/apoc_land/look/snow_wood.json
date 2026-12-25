@@ -1,0 +1,299 @@
+{
+  "biomes": "#apoc_land:snow_wood",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:snow_ground"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:snow_rock"
+        },
+        "patch": 5,
+        "chance": 0.3,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 5,
+        "chance": 0.3,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:town_soil"
+        },
+        "patch": 6,
+        "chance": 0.16
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:snow_ground"
+    },
+    "depth": 2,
+    "rock": {
+      "Name": "apoc_facility:snow_rock"
+    }
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dead_reeds",
+          "cells": [
+            {
+              "half": "lower"
+            },
+            {
+              "half": "upper"
+            }
+          ]
+        }
+      ],
+      "patch": 13,
+      "chance": 0.6,
+      "fill": 0.7,
+      "rest": 0,
+      "near": {
+        "blocks": "minecraft:water",
+        "within": 4
+      }
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dwarf_bamboo",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dwarf_bamboo",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.34,
+      "fill": 0.45,
+      "rest": 0.03,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dwarf_bamboo",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 7,
+      "chance": 0.36,
+      "fill": 0.4,
+      "rest": 0.04,
+      "at": "edge"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dwarf_bamboo",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 11,
+      "chance": 0.42,
+      "fill": 0.65,
+      "rest": 0.01
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:leaf_litter"
+        },
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 6,
+      "chance": 0.5,
+      "fill": 0.5,
+      "rest": 0.05,
+      "on": [
+        "apoc_facility:town_soil"
+      ]
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:twigs",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 9,
+      "chance": 0.4,
+      "fill": 0.12,
+      "rest": 0.01
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 10,
+      "chance": 0.35,
+      "fill": 0.16,
+      "rest": 0.01
+    }
+  ],
+  "trees": [
+    {
+      "shape": "fir",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:town_branch"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:snowy_leaves"
+        }
+      ],
+      "every": 5,
+      "chance": 0.84,
+      "rest": 0.3,
+      "wide": 40,
+      "lowest": 8,
+      "highest": 18
+    },
+    {
+      "shape": "birch",
+      "trunk": {
+        "Name": "apoc_facility:birch_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:birch_branch"
+      },
+      "leaves": [],
+      "every": 8,
+      "chance": 0.5,
+      "rest": 0.16,
+      "wide": 56,
+      "lowest": 9,
+      "highest": 15
+    },
+    {
+      "shape": "stump",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 13,
+      "chance": 0.25,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 1,
+      "highest": 2
+    },
+    {
+      "shape": "log",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 15,
+      "chance": 0.15,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 4,
+      "highest": 7
+    },
+    {
+      "shape": "fallen",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 15,
+      "chance": 0.15,
+      "rest": 0.0,
+      "wide": 48,
+      "lowest": 5,
+      "highest": 9
+    }
+  ],
+  "air": "apoc_land:snow_wood",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/lying_grey_0",
+        "apoc_land:pieces/lying_grey_1"
+      ],
+      "every": 140,
+      "chance": 0.6,
+      "rest": 0.6,
+      "slope": 2,
+      "room": 2
+    },
+    {
+      "templates": [
+        "apoc_land:pieces/stones_grey_0",
+        "apoc_land:pieces/stones_grey_1",
+        "apoc_land:pieces/stones_grey_2"
+      ],
+      "every": 128,
+      "chance": 0.6,
+      "rest": 0.6,
+      "slope": 2,
+      "room": 2
+    }
+  ],
+  "shelf": {
+    "block": {
+      "Name": "apoc_facility:shore_ice"
+    },
+    "wide": 2.0
+  },
+  "drift": {
+    "Name": "apoc_facility:snow_drift",
+    "Properties": {
+      "layers": "1"
+    }
+  }
+}

@@ -13,6 +13,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -75,12 +76,14 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
                 break;
             }
         }
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) shelf(level, looks, at, x, z);
         Relief relief = new Relief(level, chunk, built, strewn);
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
             Look look = strewn.takes(x, z) ? null : ground(level, looks, at, x, z);
             if (look == null || lumps.contains(ChunkPos.asLong(x, z)) || built.trodden(x, z) || !level.getBlockState(at).isAir() || built.holds(at) && !look.ground().has(level.getBlockState(at.below()))) continue;
             Growth its = grown(level, look, at, built, relief);
             if (its != null) its.place(level, at.immutable(), Patches.dice(seed, x, 19, z));
+            else if (look.drift().isPresent()) drift(level, look.drift().get(), at, relief.foot(x, z));
         }
         return true;
     }
@@ -98,6 +101,31 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             if (!built.hides(at, its.cells().size(), 0) && !((its.cells().size() > 1 || its.is(BUSHES)) && built.seen(at.getX(), at.getZ()))) return its;
         }
         return null;
+    }
+
+    /** Snow heaped up against the steps of the land, half as high as they are and thinning out from them: they are whole blocks still, but no staircase. */
+    private static void drift(WorldGenLevel level, BlockState drift, BlockPos at, int near) {
+        if (near == 0) return;
+        float thick = Patches.waves(level.getSeed() + 137, at.getX(), at.getZ(), 6), own = Patches.roll(Patches.dice(level.getSeed() + 139, at.getX(), 3, at.getZ()), 0);
+        int layers = near == 2 ? 2 + Math.round(3.4f * thick + 1.2f * own) : Math.round(2.4f * thick + own - 0.4f);
+        if (layers > 0) level.setBlock(at, drift.setValue(BlockStateProperties.LAYERS, Math.min(layers, 7)), Block.UPDATE_CLIENTS);
+    }
+
+    /** Ice on the top of a column of water, if a bank is near enough: by the heights from before anything was built, so the same whichever chunk is first. */
+    private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
+        Look look = looks.at(x, y, z);
+        if (look == null || look.shelf().isEmpty()) return;
+        Look.Shelf shelf = look.shelf().get();
+        // In tongues: twice as wide here, hardly any there.
+        double wide = Math.min(Look.Shelf.MOST, shelf.wide() * (0.3 + 1.6 * Patches.waves(level.getSeed() + 131, x, z, 11)) + 0.7 * Patches.roll(Patches.dice(level.getSeed() + 133, x, 3, z), 0));
+        int far = (int) wide;
+        for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) {
+            if (Math.hypot(dx, dz) > wide || GroundFeature.height(level, x + dx, z + dz) <= y) continue;
+            level.setBlock(at, shelf.block(), Block.UPDATE_CLIENTS);
+            return;
+        }
     }
 
     /** Puts {@code at} on the open ground of a column and says what the land is there; null if there is none of ours. */

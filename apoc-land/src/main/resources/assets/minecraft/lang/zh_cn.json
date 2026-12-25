@@ -26,5 +26,13 @@
   "biome.minecraft.desert": "灰烬荒地",
   "biome.minecraft.badlands": "灰烬荒地",
   "biome.minecraft.eroded_badlands": "灰烬荒地",
-  "biome.minecraft.wooded_badlands": "灰烬荒地"
+  "biome.minecraft.wooded_badlands": "灰烬荒地",
+  "biome.minecraft.snowy_plains": "雪原",
+  "biome.minecraft.ice_spikes": "雪原",
+  "biome.minecraft.snowy_beach": "雪原",
+  "biome.minecraft.snowy_taiga": "雪林",
+  "biome.minecraft.grove": "雪林",
+  "biome.minecraft.snowy_slopes": "雪岭",
+  "biome.minecraft.frozen_peaks": "雪岭",
+  "biome.minecraft.jagged_peaks": "雪岭"
 }

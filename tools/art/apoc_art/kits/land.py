@@ -448,6 +448,29 @@ def burnt_wood(p: Paint) -> None:
     p.lay(EMBER, (1 - step(edge, .06, .24)) * step(p.cloud(13 * u, 'ember', octaves=3), .8, .92) * .7, .4)
 
 
+PAPERBARK = Tone('#5d574f', '#8b857b', '#b3aea4', '#cbc7bd', '#dbd8cf', '#e8e5dc')
+BIRCHTWIG = Tone('#2b2320', '#413530', '#5c4c44', '#7a675b', '#96836f')
+
+
+def birch_wood(p: Paint) -> None:
+    """A birch's bark: white as paper, short dark lines across it, bands where it has peeled and is warm underneath, black where a limb was, with a brow on both sides."""
+    u = p.res / 32
+    p.fill(PAPERBARK, np.clip(.72 + (p.cloud(13 * u, 'broad', octaves=3, stretch=.7) - .5) * .3 + (p.cloud(2.2 * u, 'fine', octaves=3, stretch=.35) - .5) * .16, 0, 1))
+    peel = p.patches(.1, 12 * u, 'peel', edge=.02, octaves=4)
+    p.lay(BROWN, peel * .3, .72)
+    p.lift(np.clip(peel - p.shift(peel, 0, 1.2 * u ** .5), 0, 1) * -.12)
+    r = p.rng('lines')
+    for wide, many, dark in ((.5, 26, .2), (.8, 15, .32), (1.2, 5, .42)):
+        at_ = [(r.random() * p.w, r.random() * p.h, r.uniform(1.5, 5.5) * u) for _ in range(round(p.w * p.h / 1024 / u / u * many))]
+        m = p.draw(lambda d, to: [d.line([to(x - z / 2, y), to(x + z / 2, y + r.normal(0, .15))], fill=255, width=max(2, round(wide * u ** .5 * SS))) for x, y, z in at_])
+        p.lift(-m * dark)
+    for _ in range(max(1, round(p.w * p.h / 2300 / u / u))):            # where limbs were
+        a, b, z = r.random() * p.w, r.random() * p.h, r.uniform(1.7, 2.8) * u
+        dx, dy = (p.x - a + p.w / 2) % p.w - p.w / 2, (p.y - b + p.h / 2) % p.h - p.h / 2
+        p.lay(CHARRED, step(np.hypot(dx / z, dy / z / .7), 1, .7) * .9, .3)
+        p.lay(CHARRED, step(np.abs(dy + 1.5 * z - .32 * np.abs(dx)), .5 * u ** .5, .2) * step(np.abs(dx), 2.6 * z, 1.9 * z) * .7, .36)
+
+
 def torn(p: Paint, wood: Tone) -> None:
     """Broken across: splinters round a rotten heart."""
     d = np.hypot(p.x - 16, p.y - 16) + (p.cloud(5, 'out', octaves=3) - .5) * 5
@@ -514,7 +537,7 @@ def spray(at, way, long: float, spin: float, tex: str) -> list[dict]:
     return [{'texture': tex, 'points': q, 'shade': False}, {'texture': tex, 'points': q[::-1], 'shade': False}]
 
 
-@makes('bare_branch', 'charred_branch', 'town_branch')
+@makes('bare_branch', 'charred_branch', 'town_branch', 'birch_branch')
 def branches(k):
     """The branches of dead trees, and of living ones in the bark of the towns' trunk. Where a branch goes from one block into the next it is as thick and cut square, whatever it does between: so they all
     meet. Between two sides it bends, at a slant, so that a stair of them is one bough that rises; where it ends it forks into twigs, or is broken off; where
@@ -523,7 +546,7 @@ def branches(k):
     side = {'west': np.array((0, 8, 8.)), 'east': np.array((16, 8, 8.)), 'north': np.array((8, 8, 0.)), 'south': np.array((8, 8, 16.)), 'down': np.array((8, 0, 8.)), 'up': np.array((8, 16, 8.))}
     axis = {'west': 'x', 'east': 'x', 'north': 'z', 'south': 'z', 'down': 'y', 'up': 'y'}
     every = ('north', 'east', 'south', 'west', 'up', 'down')
-    for id, trunk, wood, tn in (('bare_branch', 'bare_trunk', grey_wood, DEADWOOD), ('charred_branch', 'charred_trunk', burnt_wood, CHARRED), ('town_branch', 'town_trunk', bark, TWIG)):
+    for id, trunk, wood, tn in (('bare_branch', 'bare_trunk', grey_wood, DEADWOOD), ('charred_branch', 'charred_trunk', burnt_wood, CHARRED), ('town_branch', 'town_trunk', bark, TWIG), ('birch_branch', 'birch_trunk', birch_wood, BIRCHTWIG)):
         burnt = tn is CHARRED
         p = Paint(1, 1, id, res=64)
         wood(p)
@@ -612,22 +635,22 @@ def branches(k):
         k.show(f'{id} pieces', *[(see(*w), 2 * (i % 4), 2 * (i // 4), 0) for i, w in enumerate((('west',), ('down',), ('up',), ('west', 'east'), ('west', 'up'), ('west', 'down'), ('west', 'south'), ('west', 'east', 'down', 'up')))])
 
 
-@makes('bare_trunk', 'charred_trunk')
+@makes('bare_trunk', 'charred_trunk', 'birch_trunk')
 def trunks(k):
     """A dead tree's trunk, nine sixteenths thick: upright with roots at its foot; over it more trunk, a branch into which it thins, or nothing, and then it is
     broken off. Laid along x or z it is one that fell and lies on the ground, broken at both ends."""
     thick = 4.5
     eight = ring(8, 8, thick, thick)
-    for id, burnt in (('bare_trunk', False), ('charred_trunk', True)):
+    for id, wood, inner_, burnt in (('bare_trunk', grey_wood, DEADWOOD, False), ('charred_trunk', burnt_wood, CHARRED, True), ('birch_trunk', birch_wood, DEADWOOD, False)):
         p = Paint(2, 4, id, res=64)
-        (burnt_wood if burnt else grey_wood)(p)
+        wood(p)
         k.picture(f'textures/block/{id}.png', p)
         k.picture(f'textures/block/{id}_side.png', turned(p, id, 'side'))
         e = Paint(1, 1, f'{id}_end', wrap=False)
-        torn(e, CHARRED if burnt else DEADWOOD)
+        torn(e, inner_)
         k.picture(f'textures/block/{id}_end.png', e)
         w = Paint(2, 1, f'{id}_root', res=64)                           # the roots look up to the sky, which makes them lighter: so they are painted darker, and earth lies on them
-        (burnt_wood if burnt else grey_wood)(w)
+        wood(w)
         w.lift(0 if burnt else -.08, flat=True)
         w.lay(BURNT if burnt else EARTH, np.clip(step(w.cloud(16, 'earth', octaves=4), .3, .75) * .6 + step(w.y / 2, 15, 29) * .7, 0, .85), .56)
         k.picture(f'textures/block/{id}_root.png', w)

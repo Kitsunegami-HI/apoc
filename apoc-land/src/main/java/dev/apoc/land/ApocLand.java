@@ -72,7 +72,7 @@ public final class ApocLand {
 
     static {
         // The wind over each sort of land, and what is heard in it now and then.
-        for (String name : List.of("air.wild_grass", "air.mist_wood", "air.cedar_hills", "air.dead_wood", "air.cracked_flats", "air.ash_waste", "drip", "wood"))
+        for (String name : List.of("air.wild_grass", "air.mist_wood", "air.cedar_hills", "air.dead_wood", "air.cracked_flats", "air.ash_waste", "air.snow_field", "air.snow_wood", "air.high_snow", "drip", "wood", "snowfall", "ice"))
             SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
     }
 

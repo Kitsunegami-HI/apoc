@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * How high the land is in a chunk being made and right beside it, once all is built and all trees stand there. In the chunk it
+ * How high the land is in a chunk being made and round it, once all is built and all trees stand there. In the chunk it
  * is as it lies. Beyond its border it may be made already or not: there it is what the game's own heights from before anything
  * was built say, and what the plan of the wild makes of them; what lies there now is not looked at, or land that is cut to meet a
  * place would be cut twice ({@code Rims.met}). So it is the same whichever of two chunks is first.
@@ -22,16 +22,18 @@ final class Relief {
     private final ChunkPos chunk;
     private final Built built;
     private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-    /** The highest block of the ground in the chunk and a column round it. */
-    private final int[][] tops = new int[18][18];
+    /** So many columns round the chunk are looked at. */
+    private static final int ROUND = 2;
+    /** The highest block of the ground in the chunk and round it. */
+    private final int[][] tops = new int[16 + 2 * ROUND][16 + 2 * ROUND];
 
     /** @param strewn whose ground is its own: nothing keeps to the steps it makes */
     Relief(WorldGenLevel level, ChunkPos chunk, Built built, Strewn strewn) {
         this.level = level;
         this.chunk = chunk;
         this.built = built;
-        for (int i = 0; i < 18; i++) for (int k = 0; k < 18; k++) {
-            int x = chunk.getMinBlockX() - 1 + i, z = chunk.getMinBlockZ() - 1 + k;
+        for (int i = 0; i < tops.length; i++) for (int k = 0; k < tops.length; k++) {
+            int x = chunk.getMinBlockX() - ROUND + i, z = chunk.getMinBlockZ() - ROUND + k;
             tops[i][k] = strewn.takes(x, z) ? NONE : top(x, z);
         }
     }
@@ -39,13 +41,25 @@ final class Relief {
     /** Whether a column of the chunk lies so on the steps of the land. */
     boolean is(Look.Step step, int x, int z) {
         if (step == Look.Step.ANYWHERE) return true;
-        int i = x - chunk.getMinBlockX() + 1, k = z - chunk.getMinBlockZ() + 1;
+        int i = x - chunk.getMinBlockX() + ROUND, k = z - chunk.getMinBlockZ() + ROUND;
         if (tops[i][k] == NONE) return false;
         for (Direction way : Direction.Plane.HORIZONTAL) {
             int beside = tops[i + way.getStepX()][k + way.getStepZ()];
             if (beside != NONE && (step == Look.Step.FOOT ? beside > tops[i][k] : beside < tops[i][k])) return true;
         }
         return false;
+    }
+
+    /** How near a step up a column of the chunk lies: 2 right at its foot, 1 a block out from there or in its corner, 0 further off. */
+    int foot(int x, int z) {
+        if (is(Look.Step.FOOT, x, z)) return 2;
+        int i = x - chunk.getMinBlockX() + ROUND, k = z - chunk.getMinBlockZ() + ROUND, here = tops[i][k];
+        if (here == NONE) return 0;
+        for (int dx = -ROUND; dx <= ROUND; dx++) for (int dz = -ROUND; dz <= ROUND; dz++) {
+            // Not over a hollow between.
+            if (Math.abs(dx) + Math.abs(dz) == 2 && tops[i + dx][k + dz] > here && tops[i + dx / 2][k + dz / 2] >= here) return 1;
+        }
+        return 0;
     }
 
     private int top(int x, int z) {

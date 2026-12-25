@@ -1,0 +1,142 @@
+{
+  "biomes": "#apoc_land:high_snow",
+  "ground": {
+    "top": {
+      "Name": "apoc_facility:snow_ground"
+    },
+    "patches": [
+      {
+        "block": {
+          "Name": "apoc_facility:snow_rock"
+        },
+        "patch": 15,
+        "chance": 0.85,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:snow_rock"
+        },
+        "patch": 5,
+        "chance": 0.3,
+        "where": "steep"
+      },
+      {
+        "block": {
+          "Name": "apoc_facility:snow_rock"
+        },
+        "patch": 12,
+        "chance": 0.1
+      }
+    ],
+    "under": {
+      "Name": "apoc_facility:snow_ground"
+    },
+    "depth": 3,
+    "rock": {
+      "Name": "apoc_facility:snow_rock"
+    }
+  },
+  "cover": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        },
+        {
+          "block": "apoc_facility:dry_bush",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 10,
+      "chance": 0.2,
+      "fill": 0.2,
+      "rest": 0.01,
+      "at": "foot"
+    },
+    {
+      "things": [
+        {
+          "block": "apoc_facility:dry_grass",
+          "any": [
+            "facing"
+          ]
+        }
+      ],
+      "patch": 12,
+      "chance": 0.16,
+      "fill": 0.2,
+      "rest": 0.002
+    }
+  ],
+  "trees": [
+    {
+      "shape": "fir",
+      "trunk": {
+        "Name": "apoc_facility:town_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:town_branch"
+      },
+      "leaves": [
+        {
+          "Name": "apoc_facility:snowy_leaves"
+        }
+      ],
+      "every": 13,
+      "chance": 0.3,
+      "rest": 0.02,
+      "wide": 64,
+      "lowest": 4,
+      "highest": 8
+    },
+    {
+      "shape": "dead",
+      "trunk": {
+        "Name": "apoc_facility:bare_trunk"
+      },
+      "branch": {
+        "Name": "apoc_facility:bare_branch"
+      },
+      "leaves": [],
+      "every": 24,
+      "chance": 0.16,
+      "rest": 0.03,
+      "wide": 48,
+      "lowest": 3,
+      "highest": 6
+    }
+  ],
+  "air": "apoc_land:high_snow",
+  "pieces": [
+    {
+      "templates": [
+        "apoc_land:pieces/stones_grey_0",
+        "apoc_land:pieces/stones_grey_1",
+        "apoc_land:pieces/stones_grey_2"
+      ],
+      "every": 96,
+      "chance": 0.7,
+      "rest": 0.7,
+      "slope": 3,
+      "room": 2
+    }
+  ],
+  "shelf": {
+    "block": {
+      "Name": "apoc_facility:shore_ice"
+    },
+    "wide": 2.4
+  },
+  "drift": {
+    "Name": "apoc_facility:snow_drift",
+    "Properties": {
+      "layers": "1"
+    }
+  }
+}

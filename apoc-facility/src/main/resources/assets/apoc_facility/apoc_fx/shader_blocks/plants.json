@@ -1,11 +1,13 @@
 {
   "apoc_facility:town_leaves": "minecraft:oak_leaves",
   "apoc_facility:town_leaves_pine": "minecraft:spruce_leaves",
+  "apoc_facility:snowy_leaves": "minecraft:spruce_leaves",
   "apoc_facility:town_leaves_withered": "minecraft:oak_leaves",
   "apoc_facility:garden_hedge": "minecraft:oak_leaves",
   "apoc_facility:ivy": "minecraft:vine",
   "apoc_facility:ivy_hanging": "minecraft:oak_leaves",
   "apoc_facility:dry_grass": "minecraft:short_grass",
+  "apoc_facility:dwarf_bamboo": "minecraft:short_grass",
   "apoc_facility:dry_bush": "minecraft:short_grass",
   "apoc_facility:tall_dry_grass": "minecraft:tall_grass",
   "apoc_facility:dead_reeds": "minecraft:tall_grass",

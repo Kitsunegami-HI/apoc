@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Vec3i;
@@ -81,17 +82,17 @@ public final class LandGameTests {
     /** No biome is of two looks or changed twice, each that has one is changed, and whatever a look names is there. */
     @GameTest(template = EMPTY)
     public static void everyBiomeIsOfOneLookAtMost(GameTestHelper h) {
-        h.assertValueEqual(looks(h).keySet().size(), 7, "how many looks there are");
+        h.assertValueEqual(looks(h).keySet().size(), 10, "how many looks there are");
         Set<ResourceLocation> inner = new HashSet<>();
         looks(h).forEach(l -> l.within().forEach(w -> inner.add(w.look())));
         int dressed = 0;
         for (Holder<Biome> biome : biomes(h).holders().toList()) {
-            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.climate().isPresent() && m.biomes().contains(biome)).count();
+            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.wind().isPresent() && m.biomes().contains(biome)).count();
             h.assertTrue(its <= 1, biome.unwrapKey() + " is of " + its + " looks");
             h.assertValueEqual(changed, its, "how often " + biome.unwrapKey() + " is changed");
             dressed += (int) its;
         }
-        h.assertTrue(dressed >= 26, "only " + dressed + " biomes have a look");
+        h.assertTrue(dressed >= 34, "only " + dressed + " biomes have a look");
         looks(h).entrySet().forEach(e -> {
             Look look = e.getValue();
             String id = e.getKey().location().toString();
@@ -156,16 +157,18 @@ public final class LandGameTests {
         ResourceLocation ground = ApocLand.id("ground"), cover = ApocLand.id("cover");
         TagKey<PlacedFeature> bright = TagKey.create(Registries.PLACED_FEATURE, ApocLand.id("bright"));
         Set<ResourceLocation> heard = new HashSet<>();
-        for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
+        for (LandModifier m : modifiers(h)) if (m.wind().isPresent()) for (Holder<Biome> b : m.biomes()) {
             String id = b.unwrapKey().orElseThrow().location().toString();
             Biome biome = b.value();
-            LandModifier.Climate climate = m.climate().orElseThrow();
-            h.assertTrue(biome.getBaseTemperature() == climate.temperature() && biome.hasPrecipitation() == climate.rain() && biome.getModifiedClimateSettings().downfall() == climate.downfall(), id + " has another weather");
+            // The snow country is as cold as the game has it.
+            LandModifier.Climate climate = m.climate().orElse(null);
+            if (climate == null) h.assertTrue(biome.modifiableBiomeInfo().get().climateSettings().equals(biome.modifiableBiomeInfo().getOriginalBiomeInfo().climateSettings()) && biome.coldEnoughToSnow(new BlockPos(0, 64, 0)), id + " is no longer cold");
+            else h.assertTrue(biome.getBaseTemperature() == climate.temperature() && biome.hasPrecipitation() == climate.rain() && biome.getModifiedClimateSettings().downfall() == climate.downfall(), id + " has another weather");
             h.assertValueEqual(biome.getModifiedSpecialEffects().getGrassColorOverride().orElse(-1), m.colours().get("grass"), "the grass of " + id);
             h.assertValueEqual(biome.getModifiedSpecialEffects().getFoliageColorOverride().orElse(-1), m.colours().get("foliage"), "the leaves of " + id);
             h.assertTrue(biome.getModifiedSpecialEffects().getFogColor() == m.colours().get("fog") && biome.getModifiedSpecialEffects().getSkyColor() == m.colours().get("sky")
                     && biome.getModifiedSpecialEffects().getWaterColor() == m.colours().get("water"), id + " has another sky, fog or water");
-            h.assertTrue(m.wind().isPresent() && biome.getModifiedSpecialEffects().getAmbientLoopSoundEvent().equals(m.wind()) && biome.getModifiedSpecialEffects().getAmbientAdditionsSettings().equals(m.sound()), id + " sounds otherwise");
+            h.assertTrue(biome.getModifiedSpecialEffects().getAmbientLoopSoundEvent().equals(m.wind()) && biome.getModifiedSpecialEffects().getAmbientAdditionsSettings().equals(m.sound()), id + " sounds otherwise");
             heard.add(m.wind().get().value().getLocation());
             m.sound().ifPresent(s -> heard.add(s.getSoundEvent().value().getLocation()));
             h.assertTrue(biome.getMobSettings().getMobs(MobCategory.CREATURE).isEmpty(), "animals in " + id);
@@ -174,7 +177,7 @@ public final class LandGameTests {
                     && biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal()).stream().anyMatch(f -> f.is(cover)), id + " has no ground or cover of ours");
         }
         everySoundIsThere(h, heard);
-        for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.SNOWY_PLAINS)) {
+        for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.FROZEN_OCEAN)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
             ModifiableBiomeInfo.BiomeInfo.Builder was = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(info.getOriginalBiomeInfo());
             was.getGenerationSettings().getFeatures(GenerationStep.Decoration.LAKES).removeIf(f -> f.is(MiscOverworldPlacements.LAKE_LAVA_SURFACE));
@@ -289,7 +292,7 @@ public final class LandGameTests {
         h.succeed();
     }
 
-    /** By day nobody cools down for the land alone, whatever its look, up to twice as high over the sea as its hills are. */
+    /** By day nobody cools down for the land alone, whatever its look but in the snow, up to twice as high over the sea as its hills are. */
     @GameTest(template = EMPTY)
     public static void noLandIsColdByDay(GameTestHelper h) {
         int high = 160;

@@ -141,8 +141,62 @@ def snap(n: int) -> np.ndarray:
     return x / np.abs(x).max() * .42
 
 
-LOOPS = {f.__name__: f for f in (wild_grass, mist_wood, cedar_hills, dead_wood, cracked_flats, ash_waste)}
-NOW_AND_THEN = {"drop": (drop, 5), "creak": (creak, 5), "snap": (snap, 4)}
+def snow_field() -> np.ndarray:
+    """Hardly a wind: a low breath over a great way, and the dry grains it drives along the crust."""
+    rng = np.random.default_rng(4107)
+    g = gusts(rng, 1, 4, .16, 2.1)
+    grains = later(g, .4) ** 2 * (.5 + .5 * gusts(rng, 40, 90, 0, 1))
+    return level(sides(rng, 40, 210, -5, g, .7) + .1 * sides(rng, 3800, 9800, -1, grains), -35)
+
+
+def snow_wood() -> np.ndarray:
+    """What the snow leaves of it: no hiss of needles, a soft sough high up that comes and goes."""
+    rng = np.random.default_rng(4108)
+    g = gusts(rng, 1, 3, .12, 2.2)
+    return level(sides(rng, 45, 230, -5, g) + .5 * sides(rng, 230, 620, -5, later(g, .5) ** 1.5), -38)
+
+
+def high_snow() -> np.ndarray:
+    """On the heights it is all there: deep and hard, with a howl round the rocks."""
+    rng = np.random.default_rng(4109)
+    g = gusts(rng, 2, 9, .3, 1.5)
+    howl = whistle(rng, 330, .3, 22, g) + .5 * whistle(rng, 540, .26, 30, later(g, .6))
+    howl /= np.sqrt((howl ** 2).mean())
+    bed = sides(rng, 40, 520, -4, g)
+    bed /= np.sqrt((bed ** 2).mean())
+    return level(bed + .3 * np.stack([howl, later(howl, .27)], 1) + .2 * sides(rng, 2600, 8800, -1, later(g, .3) ** 2), -28)
+
+
+def slip(n: int) -> np.ndarray:
+    """A branch lets go of its snow: it slides, a soft rush, and falls into the deep with hardly a thud; a few crumbs after it."""
+    rng = np.random.default_rng([4140, n])
+    s = rng.uniform(1.0, 1.5)
+    t = np.arange(int(s * RATE)) / RATE
+    rush = band(s, 350, 3600, rng, -4) * np.interp(t, [0, .12, .42, .6, s], [0, .35, 1, .12, 0])
+    thud = band(s, 45, 260, rng, -4) * fall(s, .11, start=.44, attack=.02)
+    crumbs = sum(rng.uniform(.2, .6) * band(s, 500, 2600, rng, -3) * fall(s, .03, start=rng.uniform(.6, s - .15), attack=.004) for _ in range(4))
+    unit = lambda x: x / np.abs(x).max()
+    x = unit(rush) * .6 + unit(thud) * .8 + unit(crumbs) * .16
+    return x / np.abs(x).max() * .4
+
+
+def ice(n: int) -> np.ndarray:
+    """Far off the ice gives: a crack that runs away under it, its high notes ahead of its low ones, as a plate lets them through."""
+    rng = np.random.default_rng([4150, n])
+    s = rng.uniform(1.3, 1.9)
+    t = np.arange(int(s * RATE)) / RATE
+    x = np.zeros(len(t))
+    for k in range(rng.integers(1, 4)):
+        start, low, high = k * rng.uniform(.08, .3), rng.uniform(170, 260), rng.uniform(2400, 3600)
+        u = np.clip(t - start, 0, None)
+        sweep = low + (high - low) * np.exp(-u / rng.uniform(.035, .07))
+        x += rng.uniform(.5, 1) * np.sin(TAU * np.cumsum(sweep) / RATE) * np.where(t >= start, np.exp(-u / rng.uniform(.14, .3)), 0) * np.clip(u / .002, 0, 1)
+    x += .25 * sum(np.roll(x, int(d * RATE)) * g * (t > d) for d, g in ((.11, .5), (.23, .32), (.41, .18)))
+    return x / np.abs(x).max() * .32
+
+
+LOOPS = {f.__name__: f for f in (wild_grass, mist_wood, cedar_hills, dead_wood, cracked_flats, ash_waste, snow_field, snow_wood, high_snow)}
+NOW_AND_THEN = {"drop": (drop, 5), "creak": (creak, 5), "snap": (snap, 4), "slip": (slip, 5), "ice": (ice, 4)}
 
 
 def sounds() -> dict[str, np.ndarray]:
