@@ -25,6 +25,10 @@
     "minecraft:bamboo",
     "minecraft:brown_mushroom_block",
     "minecraft:red_mushroom_block",
-    "minecraft:mushroom_stem"
+    "minecraft:mushroom_stem",
+    "minecraft:seagrass",
+    "minecraft:tall_seagrass",
+    "minecraft:kelp",
+    "minecraft:kelp_plant"
   ]
 }

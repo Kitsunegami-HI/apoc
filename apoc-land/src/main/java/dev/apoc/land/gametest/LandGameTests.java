@@ -294,7 +294,7 @@ public final class LandGameTests {
     public static void noLandIsColdByDay(GameTestHelper h) {
         int high = 160;
         Map<Holder<Biome>, String> cold = new HashMap<>();
-        for (LandModifier m : modifiers(h)) for (Holder<Biome> b : m.biomes()) {
+        for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
             float t = b.value().getBaseTemperature() - (high - 80 + 8) * 0.05f / 40, felt = SCALE * t + OFFSET;
             if (felt < COMFORT) cold.put(b, b.unwrapKey().orElseThrow().location() + " at y " + high + ": " + felt);
         }

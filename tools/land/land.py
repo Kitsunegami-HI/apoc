@@ -211,8 +211,8 @@ TOPS = "grass_block podzol mycelium sand red_sand".split()
 # One sees nothing behind them, though they are one block high.
 BUSHES = ["shrub", "dry_bush"]
 TREES = ["#minecraft:logs", "#minecraft:leaves"] + [F + b for b in ("town_branch", "bare_branch", "charred_branch")]
-# Rocks and great trees that a place brings with it are no buildings, nor are the steps of an old path in a grove.
-NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log shrine_stone_stairs".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem".split()]
+# Rocks and great trees that a place brings with it are no buildings, nor are the steps of an old path in a grove, nor what grows in water up to its top.
+NATURAL = ["#minecraft:overworld_carver_replaceables", "#apoc_land:trees", "#apoc_land:ground"] + [F + b for b in "boulder great_roots great_trunk great_trunk_top great_stump great_log shrine_stone_stairs".split()] + ["minecraft:" + b for b in "ice blue_ice snow_block moss_block clay lava magma_block obsidian mossy_cobblestone cactus melon pumpkin bamboo brown_mushroom_block red_mushroom_block mushroom_stem seagrass tall_seagrass kelp kelp_plant".split()]
 
 
 # What the ways are of that bring to a place (apoc-land's Way), and what may stand beside one: "beside" of a lead in a scene's PLACE.
