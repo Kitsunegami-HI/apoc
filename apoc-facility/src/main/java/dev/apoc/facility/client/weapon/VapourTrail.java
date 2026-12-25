@@ -1,11 +1,7 @@
 package dev.apoc.facility.client.weapon;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.apoc.facility.client.SoftSheet;
 import dev.apoc.facility.weapon.BallTurretWeapon;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,9 +9,7 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -74,23 +68,6 @@ final class VapourTrail extends Particle {
             AIR_SPEED[i] = (0.01 + air.nextDouble() * 0.02) * (air.nextBoolean() ? 1 : -1);
         }
     }
-
-    /** Drawn with depth tested but not written, or its overlapping parts would cut each other off. */
-    static final ParticleRenderType SOFT = new ParticleRenderType() {
-        @Override
-        public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
-            RenderSystem.depthMask(false);
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        }
-
-        @Override
-        public String toString() {
-            return "apoc_facility:vapour_trail";
-        }
-    };
 
     private final Vec3 from, on, across, up, drift;
     private final double far, step;
@@ -256,6 +233,6 @@ final class VapourTrail extends Particle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return SOFT;
+        return SoftSheet.SOFT;
     }
 }

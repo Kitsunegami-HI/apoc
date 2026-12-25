@@ -318,7 +318,7 @@ public final class PowerLines {
             int on = 1;
             for (BlockPos at = first; on <= cells && clamp.getY() * Rope.EIGHTHS + rope[on] >= (ground.surface(at.getX(), at.getZ()) + 1) * Rope.EIGHTHS; at = at.relative(side)) on++;
             BoundingBox box = BoundingBox.fromCorners(first, end);
-            return on <= NEAR / 2 || !bare(box, from.slot.along) || !plan.sited().near(box, UNDER).isEmpty() || !plan.near(box, UNDER).isEmpty() ? null : Arrays.copyOf(rope, on);
+            return on <= NEAR / 2 || !bare(box, from.slot.along) || !plan.sited().near(box, UNDER).isEmpty() || !plan.near(box, UNDER).isEmpty() || !Railway.of(plan).near(box, UNDER).isEmpty() ? null : Arrays.copyOf(rope, on);
         }
         return null;
     }

@@ -1,6 +1,7 @@
 package dev.apoc.facility.client.spring;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.client.SoftSheet;
 import dev.apoc.facility.spring.Springs;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -14,8 +15,8 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 /** A puff of steam off hot water: it comes up out of nothing, swells as it rises, leans with the air and is gone. */
 final class Steam extends TextureSheetParticle {
-    /** How thick it is at most, and over which part of its life it gets there. */
-    private static final float THICK = 0.19f, COMES = 0.3f;
+    /** How thick it is at most, and over which part of its life it gets there. Not less: what is thinner than a tenth the game's shader leaves out, and there it would have an edge. */
+    private static final float THICK = 0.36f, COMES = 0.25f;
     private final float small, large, turns;
 
     private Steam(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
@@ -50,7 +51,7 @@ final class Steam extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return SoftSheet.SOFT;
     }
 
     @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)

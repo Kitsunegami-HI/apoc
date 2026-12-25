@@ -14,6 +14,7 @@ import java.util.Set;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
@@ -24,10 +25,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * The land next to a town, which The Lost Cities raises and lowers to the height of its streets, after the grass was
@@ -92,6 +98,8 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     /** The ground round a town that is made the town's, fading out into it; and what is bare earth or rock where it drops. */
     private static final TagKey<Block> LAND = TagKey.create(Registries.BLOCK, ApocCity.id("land")), EARTH = TagKey.create(Registries.BLOCK, ApocCity.id("earth"));
     private static final Set<Heightmap.Types> HEIGHTS = EnumSet.allOf(Heightmap.Types.class);
+    /** What is built after this on the land as it is, and does not clear it: nothing grows there, and no tree near it. */
+    private static final TagKey<Structure> KEPT_CLEAR = TagKey.create(Registries.STRUCTURE, ApocCity.id("kept_clear"));
 
     public TownBanks() {
         super(Banks.CODEC);
@@ -113,6 +121,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         List<BlockPos> trees = new ArrayList<>();
         Map<ChunkPos, Boolean> land = new HashMap<>();
         List<ChunkPos> its = ChunkPos.rangeClosed(here, NEAR + 1).filter(c -> town(of, towns, c)).toList();
+        List<BoundingBox> clear = clear(level, here);
         // A drop at a chunk's edge is seen to by whichever of the two is made last, as in TownDressing.
         for (int x = here.getMinBlockX() - 1; x <= here.getMaxBlockX() + 1; x++) for (int z = here.getMinBlockZ() - 1; z <= here.getMaxBlockZ() + 1; z++) {
             ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
@@ -134,11 +143,12 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             }
             float away = away(its, x, z);
             if (away <= OFF) any |= shore(level, context.config().shore, ground, here);
-            if (fade(level, context.config(), ground, lowest, 1 - (away - OURS) / (THEIRS - OURS))) {
+            boolean kept = within(clear, x, z, 0);
+            if (fade(level, context.config(), ground, lowest, 1 - (away - OURS) / (THEIRS - OURS), !kept)) {
                 any = true;
-                if (context.config().scrub.here(level, ground, here) && away > Scrub.REACH) trees.add(ground.above());
+                if (context.config().scrub.here(level, ground, here) && away > Scrub.REACH && !within(clear, x, z, Scrub.REACH)) trees.add(ground.above());
             }
-            for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
+            if (!kept) for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
         }
         for (BlockPos tree : trees) context.config().scrub.grow(level, tree);
         return any;
@@ -201,8 +211,8 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         return (float) least;
     }
 
-    /** Makes a column of the land one of the town's, down to where its side ends, and lets something grow on it; {@code ours}: how much of the ground there is. */
-    private static boolean fade(WorldGenLevel level, Banks banks, BlockPos ground, int lowest, float ours) {
+    /** Makes a column of the land one of the town's, down to where its side ends, and lets something grow on it if it {@code grows}; {@code ours}: how much of the ground there is. */
+    private static boolean fade(WorldGenLevel level, Banks banks, BlockPos ground, int lowest, float ours, boolean grows) {
         long seed = level.getSeed(), dice = Patches.dice(seed, ground.getX(), 3, ground.getZ());
         if (!level.getBlockState(ground).is(LAND) || !level.getFluidState(ground.above()).isEmpty()) return false;
         if (ours < 1 && Patches.across(seed ^ BLEND, ground.getX(), ground.getZ(), BLEND, ours) <= 0 && Patches.roll(dice, 0) >= ours * ours) return false;
@@ -212,8 +222,27 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         level.setBlock(ground, bare ? banks.soil : banks.turf, Block.UPDATE_CLIENTS);
         for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (level.getBlockState(ground.atY(y)).is(LAND)) level.setBlock(ground.atY(y), banks.soil, Block.UPDATE_CLIENTS);
         float thick = Patches.across(seed, ground.getX(), ground.getZ(), banks.grown.patch(), banks.grown.chance(null, false));
-        if (thick > 0 && Patches.roll(dice, 1) < Math.min(1, 0.4f + ours) * banks.grown.fill() * (0.35f + 0.65f * thick)) banks.grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
+        if (grows && thick > 0 && Patches.roll(dice, 1) < Math.min(1, 0.4f + ours) * banks.grown.fill() * (0.35f + 0.65f * thick)) banks.grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
         return true;
+    }
+
+    /** Where such a structure has a piece in this chunk or one beside it. */
+    private static List<BoundingBox> clear(WorldGenLevel level, ChunkPos here) {
+        List<BoundingBox> all = new ArrayList<>();
+        if (!(level instanceof WorldGenRegion region)) return all;
+        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        ChunkPos.rangeClosed(here, 1).filter(c -> region.hasChunk(c.x, c.z)).forEach(c -> region.getChunk(c.x, c.z, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().forEach((structure, starts) -> {
+            if (structures.wrapAsHolder(structure).is(KEPT_CLEAR)) for (long from : starts) {
+                ChunkPos at = new ChunkPos(from);
+                StructureStart start = region.hasChunk(at.x, at.z) ? region.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure) : null;
+                if (start != null && start.isValid()) start.getPieces().stream().map(StructurePiece::getBoundingBox).filter(box -> !all.contains(box)).forEach(all::add);
+            }
+        }));
+        return all;
+    }
+
+    private static boolean within(List<BoundingBox> boxes, int x, int z, int by) {
+        return boxes.stream().anyMatch(b -> x >= b.minX() - by && x <= b.maxX() + by && z >= b.minZ() - by && z <= b.maxZ() + by);
     }
 
     /** Lets something grow on one side of a column, down to the ground there. */

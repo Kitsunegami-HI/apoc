@@ -37,14 +37,14 @@ public class SpringStoneBlock extends Block {
         return level.getBlockState(up).isAir() ? up.immutable() : null;
     }
 
-    /** Steam over the water, bubbles in it, and what one hears of them. */
+    /** Steam over the water, bubbles in it, and what one hears of them: in a pool of seventy stones some nine of them are asked a tick, so that is once in five seconds. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         BlockPos over = surface(level, pos);
         if (over == null) return;
         double x = pos.getX() + random.nextDouble(), z = pos.getZ() + random.nextDouble(), top = over.getY() - 1 + level.getFluidState(over.below()).getHeight(level, over.below());
-        if (random.nextInt(3) > 0) level.addParticle(Springs.STEAM.get(), x, top + 0.05, z, 0, 0, 0);
+        if (random.nextInt(6) == 0) level.addParticle(Springs.STEAM.get(), x, top + 0.05, z, 0, 0, 0);
         if (random.nextInt(4) == 0) level.addParticle(ParticleTypes.BUBBLE, pos.getX() + random.nextDouble(), pos.getY() + 1.1, pos.getZ() + random.nextDouble(), 0, 0.04, 0);
-        if (random.nextInt(90) == 0) level.playLocalSound(x, top, z, Springs.BUBBLE.get(), SoundSource.BLOCKS, 0.3f + 0.3f * random.nextFloat(), 0.8f + 0.4f * random.nextFloat(), false);
+        if (random.nextInt(900) == 0) level.playLocalSound(x, top, z, Springs.BUBBLE.get(), SoundSource.BLOCKS, 0.3f + 0.3f * random.nextFloat(), 0.8f + 0.4f * random.nextFloat(), false);
     }
 }

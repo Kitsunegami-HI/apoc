@@ -87,6 +87,12 @@ public final class RailwayGameTests {
             next.ifPresent(n -> {
                 if (n.line() != s.line() || Math.abs(n.height(start + Railway.SECTION) - s.height(start + Railway.SECTION - 1)) > 1) wrong.add(its + " does not go on");
             });
+            // It goes on over a bridge, but does not end on one.
+            for (int way = -1; way <= 1; way += 2) if ((way < 0 ? last : next).isEmpty()) {
+                int end = way < 0 ? start : start + Railway.SECTION - 1;
+                while (end >= start && end < start + Railway.SECTION && !s.laid(end)) end -= way;
+                if (end >= start && end < start + Railway.SECTION && s.bridged(end)) wrong.add(its + " ends on a bridge at " + end);
+            }
             if (last.isEmpty()) {
                 int n = 1;
                 while (Railway.of(level).next(s.slot(), n).isPresent()) n++;
@@ -124,7 +130,7 @@ public final class RailwayGameTests {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
         List<String> wrong = new ArrayList<>();
         for (Railway.Section s : List.of(nearest(level, "train", s -> s.hasTrain() && s.kind() == Railway.Kind.PLAIN), nearest(level, "halt", s -> s.kind() == Railway.Kind.HALT), nearest(level, "crossing", s -> s.kind() == Railway.Kind.CROSSING),
-                nearest(level, "bridge", s -> s.bridged(s.box().minX() + 20)))) {
+                nearest(level, "bridge", s -> s.bridged(s.box().minX() + 20)), nearest(level, "end by a bridge", s -> !s.laid(s.box().minX()) || !s.laid(s.box().maxX())))) {
             String its = s.kind() + " at " + s.box();
             StructureStart start = start(level, s);
             if (start == null || !start.isValid()) {
@@ -143,11 +149,22 @@ public final class RailwayGameTests {
                 if (state.is(Trees.TREES)) trees++;
             }
             for (int x = s.box().minX(); x <= s.box().maxX(); x++) for (int z = s.line() - 2; z <= s.line() + 2; z++) {
-                if (s.bridged(x)) continue;
+                if (s.bridged(x) || !s.laid(x)) continue;
                 BlockPos on = new BlockPos(x, s.height(x), z);
                 if (!level.getBlockState(on).blocksMotion()) bare++;
                 if (level.getBlockState(on.above(1)).is(CoverFeature.GROUND)) high++;
             }
+            // Nothing big hangs over the land: under what stands on the ground there is some, whatever was there.
+            int hangs = 0, lies = 0;
+            for (int x = s.box().minX(); x <= s.box().maxX(); x++) for (int z = s.box().minZ(); z <= s.box().maxZ(); z++) {
+                for (int up = 1; up <= 2; up++) {
+                    BlockPos p = new BlockPos(x, s.height(x) + up, z);
+                    if (name(level.getBlockState(p)).matches("halt_house|halt_deck|level_crossing_signal_snow|station_board|left_suitcase") && level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()) hangs++;
+                }
+                // And no hill lies on a bridge.
+                if (s.laid(x) && s.bridged(x) && Math.abs(z - s.line()) <= 1) for (int up = 2; up <= 4; up++) if (level.getBlockState(new BlockPos(x, s.height(x) + up, z)).is(CoverFeature.GROUND)) lies++;
+            }
+            if (hangs > 0 || lies > 0) wrong.add(its + ": " + hangs + " cells stand on air, " + lies + " blocks of ground lie on a bridge");
             if (bare > 0 || high > 0) wrong.add(its + ": under the track " + bare + " blocks of ground are not there, " + high + " lie on it");
             if (trees > 0) wrong.add(its + ": " + trees + " blocks of trees reach in");
             Map<String, Integer> want = new TreeMap<>();
@@ -168,7 +185,7 @@ public final class RailwayGameTests {
 
     /** Whether a block lies open: below the ground each chunk strews its lumps of dirt and ore into those beside it, when it is made. */
     private static boolean seen(ServerLevel level, BlockPos p) {
-        return Direction.stream().anyMatch(d -> !level.getBlockState(p.relative(d)).blocksMotion());
+        return Direction.stream().anyMatch(d -> level.getBlockState(p.relative(d)).isAir());
     }
 
     /** Two sections made from one end and from the other are the same. */

@@ -7,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.LandCondition;
 import dev.apoc.land.LandConfig;
+import dev.apoc.land.look.CoverFeature;
 import dev.apoc.land.look.LandModifier;
 import dev.apoc.land.look.Look;
 import dev.apoc.land.look.Nowhere;
@@ -41,6 +42,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
@@ -61,6 +64,23 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 @GameTestHolder(ApocLand.MODID)
 @PrefixGameTestTemplate(false)
 public final class LandGameTests {
+    /** Over a spring stone water stays water in the coldest land; over anything else there it freezes, as ever. */
+    @GameTest(template = "gametest/empty")
+    public static void hotWaterDoesNotFreeze(GameTestHelper h) {
+        Biome cold = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.FROZEN_PEAKS);
+        BlockPos floor = new BlockPos(1, 2, 1);
+        Block spring = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", "spring_stone")).orElseThrow();
+        for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        for (int y = 3; y <= 4; y++) h.setBlock(floor.atY(y), Blocks.WATER);
+        // The coldest is cold only high up.
+        boolean froze = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
+        h.setBlock(floor, spring);
+        boolean hot = CoverFeature.hot(h.getLevel(), h.absolutePos(floor.atY(4))), freezes = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
+        h.assertTrue(froze, "over stone it does not freeze, so nothing is shown here");
+        h.assertTrue(hot && !freezes, "a hot spring freezes");
+        h.succeed();
+    }
+
     private static final String EMPTY = "gametest/empty";
     /** What a place feels like by apoc-medical's numbers, in degrees: 30 times the biome's temperature less 6, and by night 5 less; a player's core cools below 10. */
     private static final float SCALE = 30, OFFSET = -6, COMFORT = 10;

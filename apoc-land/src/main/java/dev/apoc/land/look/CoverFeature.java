@@ -8,8 +8,10 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -123,8 +125,7 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
         // A hot spring has none.
-        for (int deep = 1; deep <= 3; deep++) if (level.getBlockState(at.set(x, y - deep, z)).is(HOT)) return;
-        at.set(x, y, z);
+        if (hot(level, at)) return;
         Look look = looks.at(x, y, z);
         if (look == null || look.shelf().isEmpty()) return;
         Look.Shelf shelf = look.shelf().get();
@@ -136,6 +137,13 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(at, shelf.block(), Block.UPDATE_CLIENTS);
             return;
         }
+    }
+
+    /** Whether the water at {@code water} stands on what heats it, up to eight blocks down, as apoc-facility has it. */
+    public static boolean hot(LevelReader level, BlockPos water) {
+        BlockPos.MutableBlockPos down = water.mutable();
+        for (int i = 0; i < 8 && level.getFluidState(down).is(FluidTags.WATER); i++) if (level.getBlockState(down.move(0, -1, 0)).is(HOT)) return true;
+        return false;
     }
 
     /** Puts {@code at} on the open ground of a column and says what the land is there; null if there is none of ours. */
