@@ -517,6 +517,8 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:ammo_crate",
     "apoc_facility:weapon_case_left",
     "apoc_facility:transit_case",
+    "apoc_facility:left_suitcase",
+    "apoc_facility:clothes_basket",
     "apoc_facility:tall_locker_bottom",
     "apoc_facility:steel_footlocker",
     "apoc_facility:first_aid_kit",

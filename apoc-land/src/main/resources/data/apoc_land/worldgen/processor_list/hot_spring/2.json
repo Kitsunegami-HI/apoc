@@ -1,0 +1,50 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            8,
+            6,
+            15
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "east",
+              "look": "suitcase"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:suitcase",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 15
+              }
+            }
+          }
+        },
+        {
+          "at": [
+            14,
+            6,
+            14
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 4,
+            "chance": 0.4,
+            "reach": 96
+          }
+        }
+      ]
+    }
+  ]
+}

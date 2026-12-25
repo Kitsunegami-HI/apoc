@@ -461,7 +461,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 269, all.size() + " blocks");
+        h.assertTrue(all.size() == 273, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

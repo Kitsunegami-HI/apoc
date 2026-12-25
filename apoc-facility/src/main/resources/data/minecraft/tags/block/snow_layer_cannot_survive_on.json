@@ -1,6 +1,9 @@
 {
   "values": [
     "apoc_facility:snow_ground",
+    "apoc_facility:spring_stone",
+    "apoc_facility:moss_ground",
+    "apoc_facility:spring_rock",
     "apoc_facility:snow_rock",
     "apoc_facility:shore_ice",
     "apoc_facility:snowy_leaves",

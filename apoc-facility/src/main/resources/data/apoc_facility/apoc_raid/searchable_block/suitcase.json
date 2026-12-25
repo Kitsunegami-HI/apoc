@@ -3,6 +3,7 @@
     "apoc_facility:transit_case",
     "apoc_facility:electronics_shelf[condition=stocked]",
     "apoc_facility:contraband_case",
+    "apoc_facility:clothes_basket",
     "apoc_facility:left_suitcase"
   ],
   "type": "apoc_raid:suitcase"

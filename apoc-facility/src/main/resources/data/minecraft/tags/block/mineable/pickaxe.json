@@ -396,6 +396,8 @@
     "apoc_facility:crane_seat",
     "apoc_facility:ct_scanner",
     "apoc_facility:rough_rock",
+    "apoc_facility:spring_stone",
+    "apoc_facility:spring_rock",
     "apoc_facility:snow_rock",
     "apoc_facility:shore_ice",
     "apoc_facility:dry_stone_wall",

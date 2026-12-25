@@ -131,6 +131,16 @@
       {"name": "apoc_facility:crossing/gust", "attenuation_distance": 64}
     ]
   },
+  "spring.bubble": {
+    "subtitle": "subtitles.apoc_facility.spring.bubble",
+    "sounds": [
+      {"name": "apoc_facility:spring/bubble_1", "attenuation_distance": 12},
+      {"name": "apoc_facility:spring/bubble_2", "attenuation_distance": 12},
+      {"name": "apoc_facility:spring/bubble_3", "attenuation_distance": 12},
+      {"name": "apoc_facility:spring/bubble_4", "attenuation_distance": 12},
+      {"name": "apoc_facility:spring/bubble_5", "attenuation_distance": 12}
+    ]
+  },
   "fire_bell.stroke": {
     "subtitle": "subtitles.apoc_facility.fire_bell",
     "sounds": [

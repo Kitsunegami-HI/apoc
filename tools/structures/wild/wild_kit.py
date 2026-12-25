@@ -1108,6 +1108,7 @@ def write(id: str, scene) -> list[tuple[dict, str, Wild, int]]:
 
 LOOK = {  # ground, patches of another, its trees, what grows; haze: how the air is
     "cedar_hills": dict(top="town_soil", patch=("town_turf", .42), trees=[("cedar", 5, .86, 15, 24, "town_leaves_pine", "town_trunk")], plants=[("moss_carpet_patch", .14), ("leaf_litter", .1), ("twigs", .05), ("shrub", .03), ("fern", .06)], haze="b1bdb9", sky=("98a5a8", "b1bdb9"), fog=(8, 150)),
+    "snow_wood": dict(top="snow_ground", patch=("snow_ground", .4), trees=[("cedar", 9, .8, 7, 12, "snowy_leaves", "town_trunk"), ("dead", 14, .5, 5, 9, "snowy_leaves", "birch_trunk")], plants=[("dwarf_bamboo", .05), ("dry_grass", .02)], haze="b8c3be", sky=("9fabac", "b8c3be"), fog=(8, 140)),
     "mist_wood": dict(top="town_turf", patch=("town_soil", .4), trees=[("broadleaf", 6, .9, 5, 9, "town_leaves", "town_trunk")], plants=[("leaf_litter", .12), ("shrub", .05), ("weeds", .1), ("fern", .05)], haze="b8c3be", sky=("9fabac", "b8c3be"), fog=(8, 140)),
     "dead_wood": dict(top="town_soil", patch=("town_turf", .3), trees=[("dead", 6, .8, 5, 13, "town_leaves_withered", "bare_trunk")], plants=[("leaf_litter", .15), ("twigs", .1), ("dry_grass", .1)], haze="aaa6af", sky=("a19fa8", "aaa6af"), fog=(6, 130)),
     "wild_grass": dict(top="town_turf", patch=("town_soil", .2), trees=[("broadleaf", 16, .12, 4, 6, "town_leaves", "town_trunk")], plants=[("dry_grass", .2), ("weeds", .15), ("tall_dry_grass", .1)], haze="c0c8c3", sky=("b0babb", "c0c8c3"), fog=(20, 400)),

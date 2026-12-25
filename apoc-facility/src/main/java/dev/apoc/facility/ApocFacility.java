@@ -13,6 +13,7 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
+import dev.apoc.facility.spring.Springs;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.Gunners;
@@ -60,6 +61,7 @@ public final class ApocFacility {
         InteriorBlocks.INTERIOR.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);
+        Springs.register(modBus);
         BellBlock.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);

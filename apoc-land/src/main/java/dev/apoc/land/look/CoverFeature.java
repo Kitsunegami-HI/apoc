@@ -28,6 +28,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     /** The ground it may be on. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, ApocLand.id("ground"));
+    /** What heats the water that stands on it. */
+    private static final TagKey<Block> HOT = TagKey.create(Registries.BLOCK, ApocLand.id("hot"));
     /** What stands so close that one sees nothing behind it, though it is one block high. */
     private static final TagKey<Block> BUSHES = TagKey.create(Registries.BLOCK, ApocLand.id("bushes"));
     /** The game's own ground as it is on top, which a building may have brought. */
@@ -120,6 +122,9 @@ public final class CoverFeature extends Feature<NoneFeatureConfiguration> {
     private static void shelf(WorldGenLevel level, Look.Here looks, BlockPos.MutableBlockPos at, int x, int z) {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (!level.getBlockState(at.set(x, y, z)).is(Blocks.WATER) || !level.getFluidState(at).isSource()) return;
+        // A hot spring has none.
+        for (int deep = 1; deep <= 3; deep++) if (level.getBlockState(at.set(x, y - deep, z)).is(HOT)) return;
+        at.set(x, y, z);
         Look look = looks.at(x, y, z);
         if (look == null || look.shelf().isEmpty()) return;
         Look.Shelf shelf = look.shelf().get();

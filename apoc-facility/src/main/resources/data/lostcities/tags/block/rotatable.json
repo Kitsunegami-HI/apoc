@@ -106,6 +106,8 @@
     "apoc_facility:halt_deck",
     "apoc_facility:street_bench",
     "apoc_facility:traffic_cone",
+    "apoc_facility:bath_bucket",
+    "apoc_facility:clothes_basket",
     "apoc_facility:left_suitcase",
     "apoc_facility:trash_bags",
     "apoc_facility:trash_cage",

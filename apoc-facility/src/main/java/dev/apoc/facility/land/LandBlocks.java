@@ -9,6 +9,7 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
+import dev.apoc.facility.spring.SpringStoneBlock;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.town.TownLeavesBlock;
 import net.minecraft.world.level.block.Block;
@@ -79,6 +80,12 @@ public final class LandBlocks {
     public static final DeferredBlock<BigBlock> STATION_BOARD = LAND.big("station_board", 3, 2, 1, Stuff.TIN, MapColor.QUARTZ, Look.VARIANT3);
     public static final DeferredBlock<BigBlock> HALT_HOUSE = LAND.big("halt_house", 3, 3, 5, Stuff.HULK, MapColor.TERRACOTTA_RED);
     public static final DeferredBlock<ContainerBlock> LEFT_SUITCASE = LAND.container("left_suitcase", false, Stuff.CLOTH, MapColor.COLOR_BROWN, null);
+
+    // --- Its hot springs (4): drawn by kits/spring.py. ---
+    public static final DeferredBlock<SpringStoneBlock> SPRING_STONE = LAND.add("spring_stone", () -> new SpringStoneBlock(BlockSet.material(Stuff.CONCRETE, MapColor.WARPED_WART_BLOCK)));
+    public static final DeferredBlock<Block> SPRING_ROCK = LAND.cube("spring_rock", Stuff.CONCRETE, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<PropBlock> BATH_BUCKET = LAND.prop("bath_bucket", Stuff.WOOD, MapColor.WOOD);
+    public static final DeferredBlock<ContainerBlock> CLOTHES_BASKET = LAND.container("clothes_basket", false, Stuff.WOOD, MapColor.WOOD, null);
 
     private static BlockBehaviour.Properties earth(MapColor color, float hardness, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).sound(sound);

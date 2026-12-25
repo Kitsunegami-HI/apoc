@@ -21,6 +21,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:hot_spring",
+      "required": false
+    },
+    {
       "id": "apoc_land:jizo_bridge",
       "required": false
     },

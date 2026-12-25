@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/clothes_basket",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.36, 1.83, 0], "scale": [0.67, 0.67, 0.67]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.06, 3.95, -0.26], "scale": [0.26, 0.26, 0.26]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.13, 1.9, -0.52], "scale": [0.52, 0.52, 0.52]}
+  }
+}
