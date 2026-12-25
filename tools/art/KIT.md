@@ -420,7 +420,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 63 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 67 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 

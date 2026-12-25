@@ -9,6 +9,10 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
+import dev.apoc.facility.kit.TallLampBlock;
+import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.PowerStateBlock;
+import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.town.SlidingDoorBlock;
 import dev.apoc.facility.town.TownGroundBlock;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +21,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -134,6 +139,15 @@ public final class WildBlocks {
             () -> new PlantBlock("icicles", true, InnLooks.ICE, BlockSet.plant().mapColor(MapColor.ICE).sound(SoundType.GLASS)));
     public static final DeferredBlock<BigBlock> KARAHAFU_PORCH = WILD.big("karahafu_porch", 5, 4, 2, Stuff.TIMBER, MapColor.PODZOL, Look.VARIANT2);
     public static final DeferredBlock<BigBlock> INN_SIGN = WILD.big("inn_sign", 3, 1, 1, Stuff.WOOD, MapColor.PODZOL, InnLooks.INN);
+
+    // --- street: what the street of the hot springs has besides (4): painter spring_street ---
+    public static final DeferredBlock<PropBlock> CHAIN_POST = WILD.prop("chain_post", Stuff.TIMBER, MapColor.PODZOL, InnLooks.KERB);
+    /** Two mantles under one hood, on as many posts as one likes. Of gas there is none any more: broken it gives no light at all. */
+    public static final DeferredBlock<TallLampBlock> GAS_LAMP = WILD.add("gas_lamp", () -> new TallLampBlock("gas_lamp", BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BLACK)
+            .lightLevel(s -> s.getValue(PowerStateBlock.STATE) == PowerState.ON && s.getValue(TallPowerBlock.HALF) == DoubleBlockHalf.UPPER ? 14 : 0)));
+    public static final DeferredBlock<PropBlock> GAS_LAMP_POST = WILD.prop("gas_lamp_post", Stuff.STEEL, MapColor.COLOR_BLACK);
+    /** A waterfall as the winter left it. No ice of the game's: nothing melts it, and none of its water comes free. */
+    public static final DeferredBlock<Block> ICE_FALL = WILD.cube("ice_fall", Stuff.GLASS, MapColor.ICE);
 
     private WildBlocks() {}
 }

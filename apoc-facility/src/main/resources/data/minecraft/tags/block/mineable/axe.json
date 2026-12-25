@@ -60,6 +60,7 @@
     "apoc_facility:inn_sign",
     "apoc_facility:ema_rack",
     "apoc_facility:timber_rail",
+    "apoc_facility:chain_post",
     "apoc_facility:bamboo_fence",
     "apoc_facility:lattice_panel",
     "apoc_facility:heavy_timber",

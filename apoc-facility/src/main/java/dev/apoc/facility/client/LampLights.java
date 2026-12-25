@@ -10,6 +10,7 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.town.TownBlocks;
+import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.client.light.Flicker;
 import dev.apoc.fx.client.light.LocalLight;
 import dev.apoc.fx.client.light.LocalLights;
@@ -48,6 +49,7 @@ public final class LampLights {
             lamp(InteriorBlocks.HIGH_BAY_LAMP.get(), 0xFFF0D0, 0.20f, 0.20f);
             lamp(InteriorBlocks.PACHINKO_MACHINE.get(), 0xFFC890, 0.42f, 0.28f, upper);
             lamp(TownBlocks.BARBER_POLE.get(), 0xFFEFDC, 0.20f, 0.30f);
+            lamp(WildBlocks.GAS_LAMP.get(), 0xFFD49A, 0.34f, 0.40f, upper);
             // One of its two lamps is lit all the while it rings: the light on the ground stays, they blink over it (CrossingLamps).
             for (Block signal : new Block[] {TownBlocks.LEVEL_CROSSING_SIGNAL.get(), LandBlocks.LEVEL_CROSSING_SIGNAL_SNOW.get()}) LocalLights.register(signal, state -> {
                 int reach = state.getLightEmission();
