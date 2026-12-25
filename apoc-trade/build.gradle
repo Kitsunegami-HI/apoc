@@ -8,10 +8,15 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PtradeScenes: the client photographs the trade point screens and quits (see dev.apoc.trade.client.gametest.TradeScenes).
 // -PtradeScenes=senryou: 千両屋, the shopkeeper's truck, by day and by night (SenryouScenes).
+// -PtradeScenes=commissions -PtradeWith=apoc-facility,apoc-gear,apoc-guns,apoc-mobs: commissions at the desk and in their
+// buildings (CommissionScenes).
+// -PtradeScenes=survey -PtradeSeed=<seed> -PtradeWith=apoc-ark,apoc-facility,apoc-raid,apoc-city: no pictures, but what of
+// the commissions' places there is under the ark in an ordinary world of that seed (PlaceSurvey).
 neoForge {
     runs {
         client {
             if (project.hasProperty('tradeScenes')) systemProperty 'apoc.trade.scenes', (project.property('tradeScenes') ?: 'all').toString()
+            if (project.hasProperty('tradeSeed')) systemProperty 'apoc.trade.seed', project.property('tradeSeed').toString()
         }
     }
 }
@@ -27,4 +32,49 @@ repositories {
 }
 dependencies {
     compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}
+
+// -PtradeWith=apoc-facility,apoc-guns: those mods in the client and the GameTest server too (apoc-guns brings Timeless and
+// Classics Zero, apoc-city The Lost Cities), to see the commissions bound to their buildings and guns. Their jars, as players have them, for what the
+// mods' own GameTests stand in for each other with would clash; so in a run directory of its own, run/with.
+// -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_trade_compat;
+// dev.apoc.trade.gametest.CompatTests). With -PtradeWith=apoc-facility,apoc-land: whether every spot of the places can be
+// stood at; with -PtradeWith=apoc-facility,apoc-land,apoc-gear,apoc-guns,apoc-mobs: whether the samples can be done, too.
+List<String> with = (project.findProperty('tradeWith') ?: '').toString().split(',')*.trim().findAll { it }
+if (with) {
+    with.each { evaluationDependsOn(":${it}") }
+    configurations { theirs { transitive = false } }
+    if (with.contains('apoc-guns')) dependencies { theirs 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
+    if (with.contains('apoc-city')) dependencies { theirs 'maven.modrinth:the-lost-cities:rUEZYuNv' }
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        from(configurations.theirs)
+        into file('run/with/mods')
+    }
+    ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
+    ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
+}
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') { systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_trade_compat' }
+    processResources {
+        from('src/main/resources/data/apoc_trade/structure/gametest') {
+            into 'data/apoc_trade_compat/structure/gametest'
+        }
+    }
+}
+
+// The commissions of all mods are looked over as files (dev.apoc.trade.commission.CommissionDataTest), so the test runs
+// again when any mod's change. -PquestTable: it writes docs/quest-places.md, which commissions hang on which building.
+tasks.named('test', Test) {
+    inputs.files(rootProject.fileTree('.') {
+        include 'apoc-*/src/main/resources/data/*/apoc_trade/**', 'apoc-*/src/main/resources/data/*/apoc_ark/moving_structure/**',
+                'apoc-*/src/main/resources/data/*/worldgen/structure/**', 'apoc-*/src/main/resources/data/*/tags/worldgen/structure/**', 'docs/quest-places.md',
+                'apoc-*/src/main/resources/data/*/lostcities/buildings/**', 'apoc-*/src/main/resources/data/*/lostcities/multibuildings/**',
+                'apoc-land/src/main/resources/data/apoc_land/structure/**',
+                'apoc-*/src/main/resources/assets/*/lang/*.json'
+    }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('commissions')
+    systemProperty 'apoc.trade.quest_table', project.hasProperty('questTable').toString()
+    if (project.hasProperty('questTable')) doNotTrackState('it writes docs/quest-places.md')
+    // What is wrong with the data is said on the console, not only in the report.
+    testLogging { exceptionFormat = 'full'; showStackTraces = false }
 }

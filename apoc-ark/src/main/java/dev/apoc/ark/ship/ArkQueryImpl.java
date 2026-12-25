@@ -13,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * apoc-ark's answer to the lib's {@link ArkQuery}. The ark is anchored over one point, the middle of its
@@ -42,6 +44,12 @@ public final class ArkQueryImpl implements ArkQuery {
     @Override
     public Set<RegionPos> arkRegions(MinecraftServer server) {
         return LandingArea.current(server).map(LandingArea::regions).orElse(Set.of());
+    }
+
+    /** The landing area itself, at any height. */
+    @Override
+    public Optional<BoundingBox> landingArea(MinecraftServer server) {
+        return LandingArea.current(server).map(a -> new BoundingBox(a.minX(), DimensionType.MIN_Y, a.minZ(), a.maxX(), DimensionType.MAX_Y, a.maxZ()));
     }
 
     /** The anchor (the world spawn by default); y is the surface's sea level, not the ground: find the ground yourself. */

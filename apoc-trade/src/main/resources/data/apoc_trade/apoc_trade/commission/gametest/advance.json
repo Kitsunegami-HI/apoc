@@ -1,1 +1,1 @@
-{"faction": "apoc_trade:gametest/guild", "title": "Test advance", "task": {"type": "advancement", "advancement": "minecraft:story/mine_diamond"}}
+{"faction": "apoc_trade:gametest/guild", "title": "Test advance", "goals": [{"type": "advancement", "advancement": "minecraft:story/mine_diamond"}]}

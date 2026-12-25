@@ -1,0 +1,15 @@
+{
+  "faction": "apoc_trade:farm",
+  "title": {"translate": "apoc_trade.commission.farm_winter_store.title"},
+  "text": {"translate": "apoc_trade.commission.farm_winter_store.text"},
+  "requires": [
+    {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 2},
+    {"type": "apoc_trade:done", "commission": "apoc_trade:farm_melons"}
+  ],
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "minecraft:wheat"}, "count": 64},
+    {"type": "deliver", "ingredient": {"item": "minecraft:potato"}, "count": 32}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 80, "reason": "apoc_trade:commission"},
+  "trust": 200
+}

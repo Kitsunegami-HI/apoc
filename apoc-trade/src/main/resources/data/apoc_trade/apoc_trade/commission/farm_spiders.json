@@ -2,7 +2,9 @@
   "faction": "apoc_trade:farm",
   "title": {"translate": "apoc_trade.commission.farm_spiders.title"},
   "text": {"translate": "apoc_trade.commission.farm_spiders.text"},
-  "task": {"type": "kill", "entity": "minecraft:spider", "count": 20},
+  "goals": [
+    {"type": "kill", "entity": "minecraft:spider", "count": 20}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

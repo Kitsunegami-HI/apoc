@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test short trusted", "requires": [{"type": "apoc_trade:trust", "faction": "apoc_trade:gametest/scouts", "level": 2}], "offer": {"pool": "apoc_trade:gametest/short"}, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}}]}

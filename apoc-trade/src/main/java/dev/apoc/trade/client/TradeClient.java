@@ -1,12 +1,14 @@
 package dev.apoc.trade.client;
 
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.commission.CommissionPoint;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,6 +30,7 @@ public final class TradeClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Merchant.TYPE.get(), MerchantRenderer::new);
+        event.registerEntityRenderer(CommissionPoint.TYPE.get(), context -> new ThrownItemRenderer<>(context, 0.7F, true));
     }
 
     /** A new view for the menu that is open, if it is that menu. */

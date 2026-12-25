@@ -131,8 +131,8 @@ public final class SenryouShopTests {
             h.assertTrue(buy(menu, "diamond", 1) == ShelfTrade.Outcome.BOUGHT, "at level 4 the diamond did not sell");
 
             h.assertTrue(!menu.view().takesCommissions() && menu.view().commissions().isEmpty(), "her shop takes commissions");
-            ResourceLocation order = Commissions.orders(player.getUUID()).getFirst();
-            menu.commission(order);
+            ResourceLocation order = CommissionTests.orders(player).getFirst();
+            menu.commission(order, false);
             h.assertTrue(!Commissions.accepted(player, order), "a day's order was taken on at her shop");
         });
     }

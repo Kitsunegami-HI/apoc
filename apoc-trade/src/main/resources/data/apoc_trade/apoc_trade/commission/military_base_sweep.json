@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}],
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_base_sweep.title"},
+  "text": {"translate": "apoc_trade.commission.military_base_sweep.text"},
+  "requires": [{"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}],
+  "offer": {"pool": "apoc_trade:field", "weight": 2},
+  "place": "apoc_trade:military_base",
+  "goals": [
+    {"type": "kill", "entity": "apoc_mobs:bandit", "count": 5, "at": "inside"}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 200, "reason": "apoc_trade:commission"},
+  "trust": 200
+}

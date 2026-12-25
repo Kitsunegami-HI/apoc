@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test advance at night", "goals": [{"type": "advancement", "advancement": "minecraft:story/mine_diamond", "when": [{"type": "apoc_trade:time", "is": "night"}]}]}

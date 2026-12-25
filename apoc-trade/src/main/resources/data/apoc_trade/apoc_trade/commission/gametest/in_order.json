@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test in order", "in_order": true, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}}, {"type": "kill", "entity": "minecraft:pig"}]}

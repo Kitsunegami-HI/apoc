@@ -11,6 +11,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * Where the ark is and where people come back to. Provided by apoc-ark. Without it there is no ark: no landing pods,
@@ -30,6 +32,20 @@ public interface ArkQuery {
      */
     default Set<RegionPos> arkRegions(MinecraftServer server) {
         return arkRegion(server).map(Set::of).orElse(Set.of());
+    }
+
+    /**
+     * The ark's landing area, where its pods set people down: a box on the surface, in {@link #anchorage}'s dimension, from
+     * the bottom of the world to its top. What people aboard are sent to do on the ground goes by it. Empty if there is no
+     * ark. Lib 1.53.0.
+     *
+     * <p>By default all of the regions it reaches into ({@link #arkRegions}), so an implementation from before 1.53.0
+     * answers with ground up to a region's side beyond it.
+     */
+    default Optional<BoundingBox> landingArea(MinecraftServer server) {
+        int side = RegionPos.sizeBlocks();
+        return BoundingBox.encapsulatingBoxes(arkRegions(server).stream().map(r -> new BoundingBox(r.minBlockX(), DimensionType.MIN_Y, r.minBlockZ(),
+                r.minBlockX() + side - 1, DimensionType.MAX_Y, r.minBlockZ() + side - 1)).toList());
     }
 
     /** Where on the surface the ark is anchored: drops near it land around this point. */

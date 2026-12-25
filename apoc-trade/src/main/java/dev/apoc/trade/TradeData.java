@@ -3,7 +3,9 @@ package dev.apoc.trade;
 import dev.apoc.trade.bounty.Bounty;
 import dev.apoc.trade.buyback.BuybackList;
 import dev.apoc.trade.commission.Commission;
+import dev.apoc.trade.commission.Pool;
 import dev.apoc.trade.merchant.MerchantProfile;
+import dev.apoc.trade.place.Place;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.research.Unlock;
 import dev.apoc.trade.shelf.Shelf;
@@ -27,6 +29,8 @@ public final class TradeData {
         event.addListener(Shelf.LOADER);
         event.addListener(MerchantProfile.LOADER);
         event.addListener(Faction.LOADER);
+        event.addListener(Place.LOADER);
+        event.addListener(Pool.LOADER);
         event.addListener(Commission.LOADER);
         event.addListener(BuybackList.LOADER);
         event.addListener(Unlock.LOADER);

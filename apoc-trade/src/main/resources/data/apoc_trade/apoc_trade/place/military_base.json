@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "name": {"translate": "apoc_trade.place.military_base"},
+  "structures": ["apoc_facility:military_base", "apoc_facility:military_base_desert"],
+  "origin": [32, -4, 32]
+}

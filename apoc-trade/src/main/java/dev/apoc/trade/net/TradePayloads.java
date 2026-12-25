@@ -101,15 +101,16 @@ public final class TradePayloads {
         }
     }
 
-    /** Take on the commission {@code id}, or hand it in, at the shelf menu {@code containerId}. */
-    public record Commission(int containerId, ResourceLocation id) implements CustomPacketPayload {
+    /** Take on the commission {@code id}, hand in what there is for it, or give it up, at the shelf menu {@code containerId}. */
+    public record Commission(int containerId, ResourceLocation id, boolean giveUp) implements CustomPacketPayload {
         public static final Type<Commission> TYPE = new Type<>(ApocTrade.id("commission"));
         public static final StreamCodec<FriendlyByteBuf, Commission> STREAM_CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeVarInt(p.containerId);
                     buf.writeResourceLocation(p.id);
+                    buf.writeBoolean(p.giveUp);
                 },
-                buf -> new Commission(buf.readVarInt(), buf.readResourceLocation()));
+                buf -> new Commission(buf.readVarInt(), buf.readResourceLocation(), buf.readBoolean()));
 
         @Override
         public Type<Commission> type() {
@@ -259,10 +260,10 @@ public final class TradePayloads {
         if (allow(player)) handle(player, p);
     }
 
-    /** A commission taken on or handed in: at most one action a tick, at the shelf menu the player has open. */
+    /** A commission taken on, handed in or given up: at most one action a tick, at the shelf menu the player has open. */
     public static void receive(ServerPlayer player, Commission p) {
         if (allow(player) && player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
-            menu.commission(p.id());
+            menu.commission(p.id(), p.giveUp());
         }
     }
 
@@ -299,7 +300,7 @@ public final class TradePayloads {
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("10");
+        PayloadRegistrar r = event.registrar("11");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));

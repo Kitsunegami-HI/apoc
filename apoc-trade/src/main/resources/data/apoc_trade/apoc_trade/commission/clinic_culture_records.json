@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "faction": "apoc_trade:clinic",
+  "title": {"translate": "apoc_trade.commission.clinic_culture_records.title"},
+  "text": {"translate": "apoc_trade.commission.clinic_culture_records.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "place": "apoc_trade:bio_lab",
+  "goals": [
+    {
+      "type": "fetch",
+      "at": "office",
+      "item": {"name": {"translate": "apoc_trade.commission.clinic_culture_records.item"}, "look": "minecraft:writable_book"}
+    }
+  ],
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"},
+      {"type": "apoc:item", "item": {"id": "minecraft:golden_apple", "count": 2}}
+    ]
+  },
+  "trust": 200
+}

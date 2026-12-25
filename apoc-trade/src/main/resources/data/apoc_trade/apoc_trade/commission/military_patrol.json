@@ -2,7 +2,9 @@
   "faction": "apoc_trade:military",
   "title": {"translate": "apoc_trade.commission.military_patrol.title"},
   "text": {"translate": "apoc_trade.commission.military_patrol.text"},
-  "task": {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 20},
+  "goals": [
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 20}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

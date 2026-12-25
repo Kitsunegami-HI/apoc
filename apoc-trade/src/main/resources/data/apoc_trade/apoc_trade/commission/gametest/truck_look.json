@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test truck look", "place": "apoc_trade:gametest/truck", "goals": [{"type": "inspect", "at": "counter", "seconds": 1}]}

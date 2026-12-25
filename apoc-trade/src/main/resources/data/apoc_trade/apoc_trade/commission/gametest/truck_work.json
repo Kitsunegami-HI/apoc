@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test truck work", "place": "apoc_trade:gametest/truck", "goals": [{"type": "mark", "at": "counter", "seconds": 1, "uses": {"item": "minecraft:torch"}, "count": 2}]}

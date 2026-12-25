@@ -160,11 +160,11 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         return r;
     }
 
-    /** Takes on the commission {@code id}, or hands it in, and tells the player how it went; not at a merchant who takes none. */
-    public void commission(ResourceLocation id) {
+    /** Takes on the commission {@code id}, hands in what there is for it or gives it up, and tells the player how it went; not at a merchant who takes none. */
+    public void commission(ResourceLocation id, boolean giveUp) {
         if (faction.isEmpty() || !Commissions.hasOwn(faction.get())) return;
         markDirty();
-        Commissions.Result r = Commissions.act(viewer, faction.get(), id);
+        Commissions.Result r = giveUp ? Commissions.giveUp(viewer, id) : Commissions.act(viewer, faction.get(), id);
         TradePayloads.notice(viewer, this, r.success(), r.text());
     }
 

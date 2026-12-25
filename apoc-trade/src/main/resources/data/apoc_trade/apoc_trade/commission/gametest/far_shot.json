@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test far shot", "goals": [{"type": "kill", "entity": "minecraft:pig", "distance": {"min": 5}}]}

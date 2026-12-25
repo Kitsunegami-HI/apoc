@@ -2,7 +2,10 @@
   "faction": "apoc_trade:military",
   "title": {"translate": "apoc_trade.commission.military_leather.title"},
   "text": {"translate": "apoc_trade.commission.military_leather.text"},
-  "task": {"type": "deliver", "ingredient": {"item": "minecraft:leather"}, "count": 8},
+  "offer": {"pool": "apoc_trade:daily"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "minecraft:leather"}, "count": 8}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [
@@ -10,6 +13,5 @@
       {"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:unlock", "pieces": 1}}
     ]
   },
-  "trust": 20,
-  "daily": true
+  "trust": 20
 }

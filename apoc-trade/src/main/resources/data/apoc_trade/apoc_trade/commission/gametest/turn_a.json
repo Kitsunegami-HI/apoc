@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test turn a", "offer": {"pool": "apoc_trade:gametest/hourly", "weight": 3, "repeat": false}, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}}]}

@@ -3,7 +3,7 @@ package dev.apoc.trade.bounty;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
-import dev.apoc.trade.commission.Commission;
+import dev.apoc.trade.commission.Goal;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.EntityType;
 
@@ -26,6 +26,6 @@ public record Bounty(ExtraCodecs.TagOrElementLocation entity, int money) {
 
     /** What killing a {@code type} pays; 0 if nothing. */
     public static int on(EntityType<?> type) {
-        return LOADER.entries().values().stream().filter(b -> Commission.Kill.is(type, b.entity())).mapToInt(Bounty::money).max().orElse(0);
+        return LOADER.entries().values().stream().filter(b -> Goal.Kill.is(type, b.entity())).mapToInt(Bounty::money).max().orElse(0);
     }
 }

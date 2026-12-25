@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test out in order", "in_order": true, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:bone"}, "count": 2, "extracted": true}, {"type": "deliver", "ingredient": {"item": "minecraft:feather"}, "extracted": true}]}

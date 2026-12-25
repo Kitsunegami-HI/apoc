@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "faction": "apoc_trade:scavengers",
+  "title": {"translate": "apoc_trade.commission.scavengers_press_card.title"},
+  "text": {"translate": "apoc_trade.commission.scavengers_press_card.text"},
+  "goals": [
+    {
+      "type": "kill",
+      "entity": "apoc_mobs:bandit",
+      "count": 5,
+      "when": [
+        {"type": "apoc_trade:wearing", "items": [{"item": "apoc_guns:press_helmet"}, {"item": "apoc_guns:press_vest"}]},
+        {"type": "apoc_trade:holding", "gun": {"id": "tacz:ak47"}}
+      ]
+    }
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 300, "reason": "apoc_trade:commission"},
+  "trust": 200
+}
