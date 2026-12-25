@@ -1,0 +1,42 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ice_fall",
+    "side": "apoc_facility:block/ice_fall",
+    "top": "apoc_facility:block/ice_fall_top",
+    "foot": "apoc_facility:block/ice_fall_foot",
+    "only": "apoc_facility:block/ice_fall_only",
+    "up": "apoc_facility:block/shore_ice_up"
+  },
+  "sheets": {"side": [16, 16], "top": [16, 16], "foot": [16, 16], "only": [16, 2], "up": [8, 8]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#up", "cullface": "up"}, "down": {"texture": "#side", "cullface": "down"}}}
+  ],
+  "parts": [
+    {
+      "when": {"up": true, "down": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}, "shade": false}
+      ]
+    },
+    {
+      "when": {"up": false, "down": true},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#top", "cullface": "north"}, "south": {"texture": "#top", "cullface": "south"}, "west": {"texture": "#top", "cullface": "west"}, "east": {"texture": "#top", "cullface": "east"}}, "shade": false}
+      ]
+    },
+    {
+      "when": {"up": true, "down": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#foot", "cullface": "north"}, "south": {"texture": "#foot", "cullface": "south"}, "west": {"texture": "#foot", "cullface": "west"}, "east": {"texture": "#foot", "cullface": "east"}}, "shade": false}
+      ]
+    },
+    {
+      "when": {"up": false, "down": false},
+      "elements": [
+        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#only", "cullface": "north"}, "south": {"texture": "#only", "cullface": "south"}, "west": {"texture": "#only", "cullface": "west"}, "east": {"texture": "#only", "cullface": "east"}}, "shade": false}
+      ]
+    }
+  ]
+}

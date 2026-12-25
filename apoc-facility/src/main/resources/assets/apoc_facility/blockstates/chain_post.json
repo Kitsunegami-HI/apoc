@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,piece=post": [
+      {"model": "apoc_facility:block/chain_post_post_0"},
+      {"model": "apoc_facility:block/chain_post_post_1"},
+      {"model": "apoc_facility:block/chain_post_post_0"},
+      {"model": "apoc_facility:block/chain_post_post_1"},
+      {"model": "apoc_facility:block/chain_post_post_2"}
+    ],
+    "facing=east,piece=post": [
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 90},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 90},
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 90},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 90},
+      {"model": "apoc_facility:block/chain_post_post_2", "y": 90}
+    ],
+    "facing=south,piece=post": [
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 180},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 180},
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 180},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 180},
+      {"model": "apoc_facility:block/chain_post_post_2", "y": 180}
+    ],
+    "facing=west,piece=post": [
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 270},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 270},
+      {"model": "apoc_facility:block/chain_post_post_0", "y": 270},
+      {"model": "apoc_facility:block/chain_post_post_1", "y": 270},
+      {"model": "apoc_facility:block/chain_post_post_2", "y": 270}
+    ],
+    "facing=north,piece=chain": {"model": "apoc_facility:block/chain_post_chain"},
+    "facing=east,piece=chain": {"model": "apoc_facility:block/chain_post_chain", "y": 90},
+    "facing=south,piece=chain": {"model": "apoc_facility:block/chain_post_chain", "y": 180},
+    "facing=west,piece=chain": {"model": "apoc_facility:block/chain_post_chain", "y": 270}
+  }
+}

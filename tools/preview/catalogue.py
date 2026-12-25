@@ -87,6 +87,7 @@ PAGES = [
         ("墙和石头", "3x3x1", "inn_wall inn_wall_worn valley_stone valley_stone_stairs*3x1x1 valley_stone_slab*3x1x2"),
         ("木作", "", "timber_rail*3x1x1 shoji_door bamboo_fence*3x1x1"),
         ("门口", "", "karahafu_porch inn_sign"),
+        ("街上", "", "chain_post gas_lamp gas_lamp_post*1x2x1 ice_fall*4x4x1"),
     ]),
     ("vehicles", "车和船", [
         ("小车", "", "kei_car kei_van kei_truck sedan_wreck"),
@@ -171,7 +172,7 @@ LOOKS = {
     **{b: ["axis=y", "axis=x"] for b in ("timber_post", "steel_post", "burnt_beam", "pier_piling", "pipe_large", "heavy_timber")},
     "steel_cable": ["height=0,rise=0", "height=4,rise=0", "height=0,rise=4", "height=0,rise=8", "height=0,rise=9"],
     "ceiling_rail": ["mount=flush", "mount=suspended", "mount=drop", "mount=flush,broken=true"], "rail_motor": ["powered=true,broken=false,wall=false", "broken=true,wall=false", "powered=true,broken=false,wall=true"],
-    "safehouse_gate": ["open=false,top=true", "open=true,top=true"], "mast_pole": ["foot=true"], "searchlight": ["state=on", "state=off", "state=broken"],
+    "safehouse_gate": ["open=false,top=true", "open=true,top=true"], "mast_pole": ["foot=true"], "searchlight": ["state=on", "state=off", "state=broken"], "gas_lamp": ["state=off", "state=on", "state=broken"],
     **{b: ["broken=false", "broken=true"] for b in ("auto_turret", "heavy_machine_gun", "grenade_launcher", "recoilless_rifle", "mortar")},
 }
 # How they are put down, where that does not follow: "what x y z" a line, a-b from one to the other; $ is the block itself in the look drawn, $[a=b] with that changed.
@@ -196,6 +197,8 @@ LAID = {
     "service_drop": ["town_plaster_grey 0-2 0-1 3", "$ 1 1 0-2"], "street_lamp_head": ["utility_pole 0 0-1 0", "$ 0 2 0"], "village_speaker": ["utility_pole 0 0 0", "$ 0 1 0"],
     "signal_arm": ["utility_pole 0 0-2 0", "$ 1-2 2 0", "traffic_light[kind=car] 3 2 0"], "traffic_light[kind=car]": ["utility_pole 0 0-2 0", "signal_arm 1-2 2 0", "$ 3 2 0"],
     "traffic_light": ["utility_pole 1 0-1 0", "$ 0 1 0"],
+    "chain_post[piece=post]": ["$ 0-1 0 0"], "chain_post": ["$ 0-4 0 0", "$[piece=post] 0 0 0", "$[piece=post] 2 0 0", "$[piece=post] 4 0 0"],
+    "gas_lamp": ["gas_lamp_post 0 0-1 0", "$ 0 2 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
     "ivy": ["town_plaster_grey 0-2 0-2 1", "$ 0-2 0-2 0"], "blood_decal": ["$ 0 0 0"], "stencil_decal": ["weathered_concrete 0 0 1", "$ 0 0 0"],
     "wall_advert_soy": ["town_plaster_white 0-3 0-4 1", "$ 0 0 0"], "wall_advert_ramune": ["town_plaster_white 0-4 0-2 1", "$ 0 0 0"],

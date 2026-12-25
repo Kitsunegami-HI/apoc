@@ -380,6 +380,8 @@ HANGING_BLOCKS = {
 LONG_BEDS = {"apoc_facility:bunk_bed_frame", "apoc_facility:field_stretcher"}
 # Machines two blocks high: half=lower is what is searched, and has the loot marks.
 TALL_MACHINES = {"apoc_facility:display_cooler", "apoc_facility:vending_machine"}
+# Lamps of two halves, lower and upper (TallLampBlock).
+TALL_LAMPS = {name for name in WILD.get("TallLampBlock", {})}
 
 FRONT_FACING_FURNITURE = {
     "apoc_facility:tall_locker_bottom",
@@ -1002,7 +1004,7 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             bn, bp = nb_cell(x, y - 1, z)
             if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
                 errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
-        elif name == "apoc_facility:bio_specimen_tank" or name in TALL_MACHINES:
+        elif name == "apoc_facility:bio_specimen_tank" or name in TALL_MACHINES or name in TALL_LAMPS:
             lower = props.get("half", "lower") == "lower"
             on, op = nb_cell(x, y + 1 if lower else y - 1, z)
             if (on != name or op.get("half", "lower") != ("upper" if lower else "lower") or op.get("facing", "north") != f
@@ -1355,9 +1357,10 @@ def light_mast(b, x: int, y: int, z: int, poles: int, facing: str) -> None:
 
 class StructureBuilder:
     """Grid builder for MC 1.21.1 sparse StructureTemplate files with security, walkability, and clearance audits."""
+    LARGEST = 48    # what a structure block saves; a template that the game only reads may be larger (Wild)
 
     def __init__(self, sx: int, sy: int, sz: int):
-        assert 1 <= sx <= 48 and 1 <= sy <= 48 and 1 <= sz <= 48, f"Size exceeds 48^3: {(sx, sy, sz)}"
+        assert all(1 <= side <= self.LARGEST for side in (sx, sy, sz)), f"Size exceeds {self.LARGEST}^3: {(sx, sy, sz)}"
         self.sx = sx
         self.sy = sy
         self.sz = sz

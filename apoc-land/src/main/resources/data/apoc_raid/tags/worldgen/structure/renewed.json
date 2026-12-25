@@ -33,6 +33,10 @@
       "required": false
     },
     {
+      "id": "apoc_land:onsen_street",
+      "required": false
+    },
+    {
       "id": "apoc_land:railway",
       "required": false
     }

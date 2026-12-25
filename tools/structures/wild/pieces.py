@@ -42,4 +42,19 @@ def umbrella_in_snow() -> Wild:
     return b
 
 
-PIECES = {"lantern_fallen": lantern_fallen, "strip": strip, "umbrella_in_snow": umbrella_in_snow}
+def bench_in_snow() -> Wild:
+    """A bench up to its seat in the snow, a travel bag on the ground beside it: somebody waited out here for the bus. 4 x 2; it looks south."""
+    b = Wild(4, 2, 2, 0, dice=5)
+    for x in range(4):
+        for z in (0, 1):
+            b.set(x, 0, z, UNDER)
+    for x in (0, 1):
+        b.set(x, 1, 0, "street_bench[facing=south]")
+        b.set(x, 1, 1, "snow_drift", {"layers": 5 - x})
+    b.set(2, 1, 0, "snow_drift[layers=4]")
+    b.set(2, 1, 1, "left_behind[facing=south,thing=travel_bag]")
+    b.set(3, 1, 1, "snow_drift[layers=1]")
+    return b
+
+
+PIECES = {"lantern_fallen": lantern_fallen, "strip": strip, "umbrella_in_snow": umbrella_in_snow, "bench_in_snow": bench_in_snow}

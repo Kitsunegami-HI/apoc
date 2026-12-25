@@ -36,6 +36,10 @@
     {
       "structure": "apoc_land:onsen_inn",
       "weight": 1
+    },
+    {
+      "structure": "apoc_land:onsen_street",
+      "weight": 1
     }
   ],
   "placement": {
