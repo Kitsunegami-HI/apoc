@@ -52,7 +52,7 @@ public record Commission(ResourceLocation faction, Component title, Optional<Com
             Condition.CODEC.listOf().optionalFieldOf("requires", List.of()).forGetter(Commission::requires),
             Offer.CODEC.optionalFieldOf("offer", Offer.ALWAYS).forGetter(Commission::offer),
             ResourceLocation.CODEC.optionalFieldOf("place").forGetter(Commission::place),
-            Goal.CODEC.listOf(1, 16).fieldOf("goals").forGetter(Commission::goals),
+            Goal.CODEC.listOf().fieldOf("goals").forGetter(Commission::goals),
             Codec.BOOL.optionalFieldOf("in_order", false).forGetter(Commission::inOrder),
             Reward.CODEC.optionalFieldOf("reward").forGetter(Commission::reward),
             Codec.LONG.optionalFieldOf("trust", 0L).forGetter(Commission::trust),
@@ -62,6 +62,11 @@ public record Commission(ResourceLocation faction, Component title, Optional<Com
     public static final CodecJsonLoader<Commission> LOADER = new CodecJsonLoader<>("apoc_trade/commission", CODEC) {};
 
     private static DataResult<Commission> check(Commission c) {
+        // Not said of the list itself: a list with bounds says it is too short, when what is wrong is in the only goal there is.
+        if (c.goals.isEmpty() || c.goals.size() > 16) return DataResult.error(() -> "a commission has 1 to 16 goals, not " + c.goals.size());
+        if (c.offer.pool().isPresent() && c.offer.repeat() && c.goals.stream().allMatch(g -> g instanceof Goal.Advance)) {
+            return DataResult.error(() -> "an advancement stays, and would pay again with each draw: in a pool, say \"repeat\": false");
+        }
         if (c.place.isEmpty() && c.goals.stream().anyMatch(g -> g.common().at().isPresent())) {
             return DataResult.error(() -> "a goal says where (\"at\"), but the commission has no \"place\"");
         }

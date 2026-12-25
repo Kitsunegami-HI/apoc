@@ -1,5 +1,6 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.event.SortieEvent;
 import dev.apoc.lib.service.GearQuery;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -16,10 +17,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.scores.PlayerTeam;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -249,6 +253,104 @@ public final class CommissionRuleTests {
             TestPlayers.leave(mate);
             TestPlayers.leave(stranger);
         }
+    }
+
+    /** What dies of the fire somebody set it on is theirs, as what they strike down is. */
+    @GameTest(template = EMPTY)
+    public static void whatBurnsToDeathCounts(GameTestHelper h) {
+        with(h, player -> {
+            take(h, player, "in_order");
+            player.getInventory().add(new ItemStack(Items.STICK));
+            act(player, "in_order");
+            Pig pig = h.spawn(EntityType.PIG, 1, 1, 1);
+            pig.hurt(h.getLevel().damageSources().onFire(), 1000);
+            pig.discard();
+            h.assertTrue(progress(player, "in_order", 1) == 0, "one that caught fire by itself counted");
+            pig = h.spawn(EntityType.PIG, 1, 1, 1);
+            pig.hurt(h.getLevel().damageSources().playerAttack(player), 1);
+            pig.invulnerableTime = 0;
+            pig.hurt(h.getLevel().damageSources().onFire(), 1000);
+            h.assertTrue(pig.isDeadOrDying() && progress(player, "in_order", 1) == 1, "one they hit, dead of the fire, did not count");
+            pig.discard();
+        });
+    }
+
+    /** One way home is enough for goods asked for one after another. */
+    @GameTest(template = EMPTY)
+    public static void oneExtractionGoesOnToTheNext(GameTestHelper h) {
+        with(h, player -> {
+            act(player, "out_in_order");
+            player.getInventory().add(new ItemStack(Items.BONE, 1));
+            player.getInventory().add(new ItemStack(Items.FEATHER, 3));
+            extract(player);
+            h.assertTrue(player.getInventory().countItem(Items.BONE) == 0 && player.getInventory().countItem(Items.FEATHER) == 3, "the feather was taken before its turn");
+            player.getInventory().add(new ItemStack(Items.BONE, 1));
+            extract(player);
+            h.assertTrue(player.getInventory().countItem(Items.FEATHER) == 2 && act(player, "out_in_order"), "the feather waits for another sortie");
+        });
+    }
+
+    private static void extract(ServerPlayer player) {
+        NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, UUID.randomUUID(), id("way")));
+    }
+
+    /** A pool whose file is broken for now is not over: what was taken from it stays, and what was done in it is remembered. */
+    @GameTest(template = EMPTY)
+    public static void aBrokenPoolIsNotOver(GameTestHelper h) {
+        with(h, player -> {
+            ResourceLocation one = Commissions.drawn(player, id("hourly"), SCOUTS).getFirst();
+            Commissions.act(player, SCOUTS, one);
+            // As it is kept, but of a pool nobody knows.
+            Commissions all = Commissions.get(player.server);
+            var registries = h.getLevel().registryAccess();
+            CompoundTag kept = all.save(new CompoundTag(), registries);
+            CompoundTag draws = kept.getCompound(player.getStringUUID()).getCompound("draws");
+            for (String desk : List.copyOf(draws.getAllKeys())) {
+                draws.put(desk.replace("gametest/hourly", "gametest/no_such_pool"), draws.get(desk));
+                draws.remove(desk);
+            }
+            var storage = player.server.overworld().getDataStorage();
+            try {
+                storage.set("apoc_trade_commissions", Commissions.load(kept, registries));
+                h.assertTrue(Commissions.accepted(player, one), "what was taken on went with the pool's file");
+                CompoundTag after = Commissions.get(player.server).save(new CompoundTag(), registries).getCompound(player.getStringUUID()).getCompound("draws");
+                h.assertTrue(after.getAllKeys().stream().anyMatch(k -> k.contains("no_such_pool")), "the draw went: " + after);
+            } finally {
+                storage.set("apoc_trade_commissions", all);
+            }
+        });
+    }
+
+    /** What is only on them is counted, but not ticked as given. */
+    @GameTest(template = EMPTY)
+    public static void inThePocketIsNotGiven(GameTestHelper h) {
+        with(h, player -> {
+            ResourceLocation one = id("in_order");
+            Commission c = Commission.LOADER.get(one).orElseThrow();
+            act(player, "in_order");
+            player.getInventory().add(new ItemStack(Items.STICK));
+            h.assertTrue(progress(player, "in_order", 0) == 1 && !Commissions.given(player, one, c, 0), "ticked while it is still in the pocket");
+            act(player, "in_order");
+            h.assertTrue(Commissions.given(player, one, c, 0), "handed in, and not ticked");
+        });
+    }
+
+    /** Ids that nothing goes by are named: such a commission nobody could ever do, or see. */
+    @GameTest(template = EMPTY)
+    public static void wrongIdsAreNamed(GameTestHelper h) {
+        String kill = "\"goals\": [{\"type\": \"kill\", \"entity\": \"%s\"}]";
+        Map<String, String> wrong = new HashMap<>();
+        wrong.put("no entity minecraft:zombi", kill.formatted("minecraft:zombi"));
+        wrong.put("no entity #apoc_trade:the_ded", kill.formatted("#apoc_trade:the_ded"));
+        wrong.put("no advancement minecraft:story/mine_dimond", "\"goals\": [{\"type\": \"advancement\", \"advancement\": \"minecraft:story/mine_dimond\"}]");
+        wrong.put("no advancement minecraft:story/no", kill.formatted("minecraft:zombie") + ", \"requires\": [{\"type\": \"apoc:not\", \"condition\": {\"type\": \"apoc:advancement\", \"advancement\": \"minecraft:story/no\"}}]");
+        wrong.put("no unlock apoc_trade:chainmale", kill.formatted("minecraft:zombie") + ", \"requires\": [{\"type\": \"apoc_trade:unlocked\", \"unlock\": \"apoc_trade:chainmale\"}]");
+        wrong.put("no unlock apoc_trade:no", kill.formatted("minecraft:zombie") + ", \"reward\": {\"type\": \"apoc:all\", \"rewards\": [{\"type\": \"apoc_trade:unlock\", \"unlock\": \"apoc_trade:no\"}]}");
+        wrong.forEach((says, rest) -> {
+            Commission c = TestPlayers.parse(h, Commission.CODEC, "{\"faction\": \"apoc_trade:farm\", \"title\": \"Test\", " + rest + "}");
+            h.assertTrue(CommissionCheck.unknown(h.getLevel().getServer(), c).equals(List.of(says)), rest + ": " + CommissionCheck.unknown(h.getLevel().getServer(), c));
+        });
+        h.succeed();
     }
 
     /** From how far, and where the bullet went. */

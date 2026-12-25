@@ -15,7 +15,7 @@ class CommissionCheckTest {
     private static final Map<String, Ground> PLACES = Map.of("bunker", new Ground(Set.of("booth"), true));
 
     private static Node node(Optional<String> pool, Optional<String> place, Set<String> after, Set<String> spots) {
-        return new Node("guild", pool, place, after, after, spots);
+        return new Node("guild", pool, place, after, after, Map.of(), spots);
     }
 
     private static Node after(String... others) {
@@ -23,7 +23,7 @@ class CommissionCheckTest {
     }
 
     private static List<String> problems(Map<String, Node> commissions) {
-        return CommissionCheck.problems(commissions, PLACES, Set.of("daily"), Set.of("guild"));
+        return CommissionCheck.problems(commissions, PLACES, Set.of("daily"), Map.of("guild", 4));
     }
 
     @Test
@@ -37,8 +37,16 @@ class CommissionCheckTest {
         assertEquals(List.of("a: no pool weekly", "a: no commission z"), problems(Map.of("a", node(Optional.of("weekly"), Optional.empty(), Set.of("z"), Set.of()))));
         assertEquals(List.of("a: no place tower"), problems(Map.of("a", node(Optional.empty(), Optional.of("tower"), Set.of(), Set.of("booth")))));
         assertEquals(List.of("a: bunker has no spot attic, only [booth]"), problems(Map.of("a", node(Optional.empty(), Optional.of("bunker"), Set.of(), Set.of("attic")))));
-        assertEquals(List.of("a: no faction guild"), CommissionCheck.problems(Map.of("a", after()), PLACES, Set.of(), Set.of()));
-        assertEquals(1, CommissionCheck.problems(Map.of(), Map.of("house", new Ground(Set.of("attic"), false)), Set.of(), Set.of()).size());
+        assertEquals(List.of("a: no faction guild"), CommissionCheck.problems(Map.of("a", after()), PLACES, Set.of(), Map.of()));
+        assertEquals(1, CommissionCheck.problems(Map.of(), Map.of("house", new Ground(Set.of("attic"), false)), Set.of(), Map.of()).size());
+    }
+
+    @Test
+    void trustIsOfAFactionAndALevelItHas() {
+        Node wants = new Node("guild", Optional.empty(), Optional.empty(), Set.of(), Set.of(), Map.of("guild", 4, "gild", 2), Set.of());
+        assertEquals(List.of("a: no faction gild to trust anybody"), problems(Map.of("a", wants)));
+        wants = new Node("guild", Optional.empty(), Optional.empty(), Set.of(), Set.of(), Map.of("guild", 5), Set.of());
+        assertEquals(List.of("a: trust 5 of guild, which has 4 levels"), problems(Map.of("a", wants)));
     }
 
     @Test

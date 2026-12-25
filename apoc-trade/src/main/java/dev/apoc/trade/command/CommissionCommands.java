@@ -180,7 +180,7 @@ final class CommissionCommands {
             default -> {
                 if (!Commissions.accepted(player, id)) yield new Commissions.Result(false, Component.translatable("apoc_trade.commission.gone"));
                 Commissions.complete(player, id, c);
-                yield new Commissions.Result(true, Component.translatable("apoc_trade.commission.ready", c.title()));
+                yield new Commissions.Result(true, Component.translatable("apoc_trade.commission.ready", c.title(), Commissions.takenBy(c)));
             }
         };
         if (result.success()) source.sendSuccess(result::text, true);

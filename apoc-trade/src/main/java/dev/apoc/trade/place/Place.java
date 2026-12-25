@@ -46,9 +46,13 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * south, before it is turned); they turn with it. {@code origin} is where in that frame the corner of its first piece is:
  * the lowest north-western block of the template it starts with. Only {@code structures} have spots: the floors of a
  * town's buildings are drawn by lot, and nobody tells which way a moving one was turned.
+ *
+ * <p>A place of apoc-land's comes in several drawings, and one of them may be the same house with east and west changed
+ * over. {@code "mirrored": {"apoc_land:onsen_inn/1": 47}} names the template that is, and twice the line it was mirrored
+ * about (the {@code ABOUT} of its script): what is at x in the others is at 47 - x in that one.
  */
 public record Place(Component name, List<ExtraCodecs.TagOrElementLocation> structures, List<ResourceLocation> moving, List<String> buildings,
-                    BlockPos origin, Map<String, Spot> spots) {
+                    BlockPos origin, Map<String, Spot> spots, Map<ResourceLocation, Integer> mirrored) {
     /** The name, in a goal's {@code at}, of the whole building. */
     public static final String INSIDE = "inside";
 
@@ -82,7 +86,8 @@ public record Place(Component name, List<ExtraCodecs.TagOrElementLocation> struc
             ResourceLocation.CODEC.listOf().optionalFieldOf("moving", List.of()).forGetter(Place::moving),
             Codec.STRING.listOf().optionalFieldOf("buildings", List.of()).forGetter(Place::buildings),
             BlockPos.CODEC.optionalFieldOf("origin", BlockPos.ZERO).forGetter(Place::origin),
-            Codec.unboundedMap(Codec.STRING, Spot.CODEC).optionalFieldOf("spots", Map.of()).forGetter(Place::spots)
+            Codec.unboundedMap(Codec.STRING, Spot.CODEC).optionalFieldOf("spots", Map.of()).forGetter(Place::spots),
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("mirrored", Map.of()).forGetter(Place::mirrored)
     ).apply(i, Place::new)).validate(Place::check);
 
     public static final CodecJsonLoader<Place> LOADER = new CodecJsonLoader<>("apoc_trade/place", CODEC) {

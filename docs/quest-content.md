@@ -28,6 +28,7 @@
 
 - **一个文件一条委托**，文件名就是它的 ID，如 `apoc_trade:military_powder`。发布以后不改名：玩家做没做过是按 ID 记的。
 - **用到别的模块的东西，要写加载条件**（枪、`apoc_mobs` 的怪、`apoc_facility` 的建筑）：文件最前面加 `"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}]`，几个模块就写几条。不写，单独装 apoc-trade 时会报错。
+- **枪包（`eft`、`ww2` 等）不是模块**：用它们的枪和配件，加载条件只写 `tacz`。写成 `eft` 永远不成立，这条委托就悄悄没了。
 - **不护着玩家**：不写“失败了补发”“别忘了带某某”。东西丢了就再去拿，枪交了就没了。
 - 说明写给谁看、为什么要做，两句以内；要做的事界面会自己列出来，不用在说明里重复数目。
 - `gametest/` 里的是测试用的，不进发布的 jar，不要改。
@@ -81,6 +82,8 @@
 | `{"type": "apoc:all_of", "conditions": [ … ]}` | 里面全都要（套在 `any_of` 里用） |
 | `{"type": "apoc:not", "condition": { … }}` | 不满足才行，比如做完 A 以后 B 就不再出现 |
 
+信任有 1 到 4 级，和这个阵营的成交额（委托给的信任也算）到 250、1000、3000 各升一级；升 2 级和 3 级还要做完晋级委托。
+
 ## 怎么出现：offer 和轮换池
 
 - `"offer": "always"`：解锁以后一直在，每人做一次。主线、晋级、枪匠用这种。
@@ -113,13 +116,17 @@
 | `kill` | 击杀 | `entity` 实体 ID 或 `#标签`；`count`；`at` 可省，写了就要死在那里；`distance` 离多远，`{"min": 60}`、`{"max": 5}` 或都写；`headshot` 是否要爆头（只认枪） |
 | `deliver` | 上交物品 | `ingredient` 原版配料写法；`count`；`extracted` 写 `true` 就要从地面带回来，撤离成功时自动收 |
 | `gun` | 上交改装好的枪 | `gun`，见[枪怎么写](#枪怎么写)；`count` |
-| `advancement` | 有这个进度，以前拿到的也算 | `advancement` |
+| `advancement` | 有这个进度，以前拿到的也算。只有这种目标的委托进轮换池，要写 `"repeat": false`，不然每次刷到都能白领 | `advancement` |
 
-- **`at`**：`place` 里的房间名，或 `"inside"`（整座建筑里哪里都行；`inspect`、`mark`、`fetch` 要有一个点，不能写它）。写了 `at` 就必须有 `place`。
+- **`at`**：`place` 里的房间名，或 `"inside"`（整座建筑里哪里都行；`inspect`、`mark`、`fetch` 要有一个点，不能写它）。写了 `at` 就必须有 `place`。`deliver`、`gun`、`advancement` 是在商人那里交的，不能写 `at`。
 - **击杀算整个小队的**：队友、自己的同伴打死的都算。别的都要自己做。
 - **`fetch` 的东西**：只有接了这个委托的人看得到、拿得到。它不能卖、没别的用，只有拿它的人、这一次接的这一条能交，给队友没用，囤着留到下次也没用。丢了、死了没带回来，回原处还能再拿。`look` 写普通物品，不要写盾、枪这种特殊画法的。按顺序做的委托里，`fetch` 要交给商人才算做完，放在最后一步。
-- **上交**算背包、副手、胸挂和背包里的，可以分几次交。
-- 每件都能加 `"text"`，用自己的话替换自动拼出来的那一行；用了没有现成说法的条件时要写。
+- **上交**算背包、副手、胸挂和背包里的，可以分几次交。一条委托里几件 `deliver`、`gun` 收的东西不要重叠：进度是各数各的，先写的先收。非重叠不可时，把要求窄的写在前面。
+- 每件都能加 `"text"`，用自己的话替换自动拼出来的那一行。这几种情况**必须**写，不写检查会报：
+  - `when` 里用了没有现成说法的条件，见[附加条件](#附加条件when)；
+  - `ingredient`、`uses`、`wearing`、`holding` 写的是标签，或者好几样东西：界面只会显示其中第一样的名字。
+- `entity` 写 `#标签` 的，在两份语言文件里加 `tag.entity_type.<命名空间>.<名字>`，或者写 `text`。
+- **同一个房间可以有好几件事**：图标上下错开，点哪个做哪个；点到的现在做不了，就做旁边能做的。
 
 ## 附加条件：when
 
@@ -132,6 +139,8 @@
 | `{"type": "apoc_trade:holding", "item": {"item": "minecraft:bow"}}` | 主手拿着这件东西 |
 | `{"type": "apoc_trade:time", "is": "night"}` | 夜里（或 `"day"` 白天） |
 | `{"type": "apoc:region", "types": ["apoc_raid:city"]}` | 在这种地区：`apoc_raid:city` 城区、`apoc_raid:frozen` 严寒区、`apoc_raid:wilds` 荒野等；还能写 `min_tier`、`max_tier`、`surge` |
+
+**能自动写成字的只有**：穿戴、手里拿着、白天黑夜、地区的 `types`，和用 `any_of`、`all_of`、`not` 套起来的这几种。用了 `min_tier`、`max_tier`、`surge`、`safe_zone`、信任、进度、做完过、解锁，就要自己写 `text`，不然玩家看不到这个要求。
 
 `requires` 里的那些也能用，`any_of`、`all_of`、`not` 一样能套。小队里别人打死的，**穿什么、拿什么、白天黑夜看打死它的那个人**，别的条件看接委托的人。
 
@@ -185,13 +194,24 @@
 **房间的坐标**就是搭这座建筑的脚本（`tools/structures/build_<建筑>.py`）里的坐标：x 往东、z 往南、y 往上，y 是脚站的那一格。林地、沙漠、废墟版和四个方向都用这一份，游戏自己转。
 
 - `from`、`to`：房间的两个对角，走进去算“到了”。
-- `point`：图标浮在哪一格，`inspect`、`mark`、`fetch` 用。要是空的、走得到、在 `from` 和 `to` 之内；不写就是房间地面正中。
+- `inside` 是起始那一块模板，和离它 16 格以内、连成一片的别的模板。门前的路、路边远处的小东西、地堡上面的树林都不算。方向和距离指向起始那一块。
+- `point`：图标浮在哪一格，`inspect`、`mark`、`fetch` 用。要是空的、走得到、在 `from` 和 `to` 之内；不写就是房间地面正中。废墟的碎石板碰巧落在这一格，图标会浮到它上面。
 - `origin`：建筑起始那一块模板的西北下角，在脚本坐标里是多少。大建筑看 `template_pool/<建筑>/…/start.json` 用的是哪一块、脚本的 `_tile_bounds` 说它从哪开始。已经写好的：地堡 `[0, -2, 0]`、生物研究所 `[0, -2, 0]`、军事基地 `[32, -4, 32]`。只有一块的小建筑，看脚本写模板时从哪一层开始。
 - 房间名起英文小写加下划线，中文名写进语言文件，前面带上建筑的名字：“地堡监听室”。
 
 **什么时候刷得出来**：停靠范围里真的生成了一座才算。接下来就定死是离方舟最近的那一座。方舟开走以后接了的还留着，界面写“不在停靠范围内”；想换一座就放弃了重接。
 
-**野外的小地方**（`apoc_land`）也是结构，写法一样；由几件模板拼成的，坐标从第一件算起。铁路这种没有模板的只能用 `inside`。
+**野外的小地方**（`apoc_land`，如温泉旅馆）也是结构，房间的坐标照 `tools/structures/wild/<名字>.py` 里的写，另外两点：
+
+- `origin` 写 `[0, LOW, 0]`，`LOW` 是脚本里的那个数，旅馆是 `[0, -4, 0]`。由几件模板拼成的，坐标从第一件算起。
+- 每处有三种摆法（`<名字>/0`、`/1`、`/2`），有的整座左右翻过来。脚本里 `ABOUT` 不是 `None` 的那几种，写进 `mirrored`，值是 `ABOUT` 的两倍；写成 `(W - 1) / 2` 的就是 `W - 1`：
+
+```json
+"origin": [0, -4, 0],
+"mirrored": {"apoc_land:onsen_inn/1": 47}
+```
+
+山神社（`mountain_shrine`）只有几样东西翻过来，没有 `ABOUT`，两边的轴还差半格：点挑在离墙远的空地上，照下面查房间的命令看三种摆法都对不对。铁路这种没有模板的只能用 `inside`。
 
 ## 奖励
 
@@ -208,7 +228,17 @@
 }
 ```
 
-钱 `apoc_trade:money`、物品 `apoc:item`、经验 `apoc:experience`、研究笔记 `apoc_trade:notes`、蓝图 `apoc_trade:unlock`、碰运气 `apoc_trade:chance`、跑一个函数 `apoc:function`。信任写在外面的 `trust`。
+| `type` | 给什么 | 样例 |
+| --- | --- | --- |
+| `apoc_trade:money` | 钱 | `{"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"}` |
+| `apoc:item` | 物品 | `{"type": "apoc:item", "item": {"id": "minecraft:golden_apple", "count": 2}}` |
+| `apoc:experience` | 经验点 | `{"type": "apoc:experience", "points": 100}` |
+| `apoc_trade:notes` | 研究笔记 | `{"type": "apoc_trade:notes", "count": 2}` |
+| `apoc_trade:unlock` | 蓝图。`unlock` 写哪一张，写列表就从还没有的里面随机一张，不写就是任意一张；`pieces` 是只给几片，不写就给整张 | `{"type": "apoc_trade:unlock", "unlock": "apoc_trade:chainmail", "pieces": 1}` |
+| `apoc_trade:chance` | 碰运气，`chance` 从 0 到 1 | `{"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:notes"}}` |
+| `apoc:function` | 跑一个函数 | `{"type": "apoc:function", "function": "apoc_trade:my_function"}` |
+
+信任写在外面的 `trust`。
 
 交东西的委托，钱要比东西的价值（`/apoc_trade value`）高一些，不然不如直接卖。每日订单给 20 点信任，普通的 100 到 300。
 
@@ -235,9 +265,16 @@
 
 ## 自己检查
 
-**不开游戏**：`./gradlew :apoc-trade:test`。全仓库的委托都查，不管写在哪个模块里：字段写错、地方、房间名、池子、阵营、前置委托、结构 ID、城镇的楼写错了，前置绕成一圈，用到别的模块的东西却没写加载条件，两种语言缺字，`docs/quest-places.md` 没更新，都会失败并说出是哪个文件。查不出的：别的模块的物品、怪、枪和配件的 ID 拼错，那要进游戏看。
+**不开游戏**：`./gradlew :apoc-trade:test`。全仓库的委托都查，不管写在哪个模块里，错了就失败，一行行说出是哪个文件、错在哪：
 
-**新加了房间**，再跑一次 `./gradlew :apoc-trade:runGameTestServer -PcompatTests -PtradeWith=apoc-facility`（约一分钟，要 8 GB 空闲内存）：把每个房间的 `point` 放进真的建筑里看站不站得下，林地、沙漠、废墟、四个朝向都看，说得出是被什么挡住了。别的模块的建筑，把那个模块也写进 `-PtradeWith`。
+- 字段名写错（`requirse`、`wieght`）、少写、写成别的类型；
+- 地方、房间名、池子、阵营、信任的等级、前置委托、结构、模板、城镇的楼不存在，前置绕成一圈；
+- 用到别的模块的东西却没写加载条件，两种语言缺字，该写 `text` 的没写；
+- `docs/quest-places.md` 没更新。
+
+**怪、进度、解锁、地区的 ID 拼错**，单元测试查不出，要在游戏里跑 `/apoc_trade commission check`。**别的模块的物品、枪和配件的 ID 拼错**，两边都查不出，只能进游戏看。
+
+**新加了房间**，再跑一次 `./gradlew :apoc-trade:runGameTestServer -PcompatTests -PtradeWith=apoc-facility,apoc-land`（约一分钟，要 8 GB 空闲内存）：把每个房间的 `point` 放进真的建筑里看站不站得下，林地、沙漠、废墟、野外地点的每种摆法、四个朝向都看，说得出是被什么挡住了。别的模块的建筑，把那个模块也写进 `-PtradeWith`。
 
 **在游戏里**（权限 2），改了数据 `/reload` 就生效：
 

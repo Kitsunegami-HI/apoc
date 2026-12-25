@@ -106,7 +106,7 @@ public final class PlaceSurvey {
     private static void report(MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         LOG.info("apoc-trade survey: the ark is at {}, its landing area {}", ArkQuery.get().anchorage(server).orElse(null), ArkQuery.get().landingArea(server).orElse(null));
-        List<Site> houses = Places.all(server, new Place(Component.empty(), List.of(), List.of(), List.of("*"), BlockPos.ZERO, Map.of()));
+        List<Site> houses = Places.all(server, new Place(Component.empty(), List.of(), List.of(), List.of("*"), BlockPos.ZERO, Map.of(), Map.of()));
         LOG.info("apoc-trade survey: {} of a town's buildings, of these kinds: {}", houses.size(), houses.stream().map(s -> s.what().toString()).collect(Collectors.toCollection(TreeSet::new)));
         for (Map.Entry<ResourceLocation, Place> e : new TreeMap<>(Place.LOADER.entries()).entrySet()) {
             Place place = e.getValue();

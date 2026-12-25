@@ -11,6 +11,7 @@ import dev.apoc.trade.commission.FieldWork;
 import dev.apoc.trade.place.Place;
 import dev.apoc.trade.place.Places;
 import dev.apoc.trade.place.Site;
+import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.senryou.SenryouBlocks;
 import java.util.EnumSet;
 import java.util.List;
@@ -21,22 +22,34 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -125,7 +138,7 @@ public final class CommissionPlaceTests {
             PoolElementStructurePiece piece = (PoolElementStructurePiece) start.getPieces().getFirst();
             if (!seen.add(piece.getRotation())) continue;
             BlockPos cat = template.filterBlocks(piece.getPosition(), new StructurePlaceSettings().setRotation(piece.getRotation()), SenryouBlocks.MANEKI_NEKO.get()).getFirst().pos();
-            Site site = Places.site(level.dimension(), TRUCK, start);
+            Site site = Places.site(level, TRUCK, start);
             Place.Spot counter = place().spots().get("counter");
             BlockPos point = site.at(place(), counter.middle());
             h.assertTrue(point.equals(cat), piece.getRotation() + ": the counter is at " + point + ", the cat on it at " + cat);
@@ -159,7 +172,7 @@ public final class CommissionPlaceTests {
             h.assertTrue(where(player, "truck_visit").equals("apoc_trade.place.from_you") || where(player, "truck_visit").equals("apoc_trade.place.inside"), "told " + where(player, "truck_visit"));
             h.assertTrue(act(player, "truck_visit"), "could not take it on");
             Site site = Commissions.site(player, id("truck_visit")).orElseThrow();
-            h.assertTrue(site.equals(Places.site(level.dimension(), TRUCK, start)), "sent to " + site);
+            h.assertTrue(site.equals(Places.site(level, TRUCK, start)), "sent to " + site);
             moor(h, far, 64);
             h.assertTrue(offers(player, "truck_visit") && where(player, "truck_visit").equals("apoc_trade.place.away"), "with the ark gone: " + where(player, "truck_visit"));
             note(level, at, null);
@@ -325,6 +338,95 @@ public final class CommissionPlaceTests {
         h.succeed();
     }
 
+    /** Two things to do at one spot float one over the other; used, the one that cannot be done now gives way to the one that can. */
+    @GameTest(template = EMPTY, batch = "commission_two", timeoutTicks = 100)
+    public static void twoThingsAtOneSpot(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ServerPlayer player = TestPlayers.join(h);
+        moor(h, at, 64);
+        note(level, at, straight(level, at));
+        act(player, "truck_work");
+        act(player, "truck_look");
+        moveTo(player, Commissions.site(player, id("truck_look")).orElseThrow().at(place(), place().spots().get("counter").middle()));
+        FieldWork.look(player);
+        List<CommissionPoint> points = FieldWork.points(player);
+        h.assertTrue(points.size() == 2 && Math.abs(points.get(0).getY() - points.get(1).getY()) > 0.4, "there float " + points);
+        CommissionPoint mark = points.stream().filter(p -> p.getItem().is(TradeIcon.MARK.asItem())).findFirst().orElseThrow();
+        // The mark takes torches they do not have.
+        mark.interact(player, InteractionHand.MAIN_HAND);
+        h.onEachTick(() -> {
+            FieldWork.tick(player);
+            FieldWork.look(player);
+        });
+        h.runAfterDelay(30, () -> {
+            try {
+                h.assertTrue(progress(player, "truck_look") == 1 && progress(player, "truck_work") == 0, "looked into " + progress(player, "truck_look") + ", marked " + progress(player, "truck_work"));
+            } finally {
+                note(level, at, null);
+                moor(h, null, 0);
+                TestPlayers.leave(player);
+            }
+            h.succeed();
+        });
+    }
+
+    /** A ruin's rubble may come to lie at a spot: what floats there floats over it. */
+    @GameTest(template = EMPTY, batch = "commission_rubble")
+    public static void whatFloatsIsOverTheRubble(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ServerPlayer player = TestPlayers.join(h);
+        moor(h, at, 64);
+        note(level, at, straight(level, at));
+        act(player, "truck_look");
+        BlockPos spot = Commissions.site(player, id("truck_look")).orElseThrow().at(place(), place().spots().get("counter").middle());
+        BlockState was = level.getBlockState(spot);
+        try {
+            level.setBlockAndUpdate(spot, Blocks.STONE_SLAB.defaultBlockState());
+            moveTo(player, spot);
+            FieldWork.look(player);
+            List<CommissionPoint> points = FieldWork.points(player);
+            h.assertTrue(points.size() == 1 && points.getFirst().getY() > spot.getY() + 0.5, "at " + spot + " there float " + points);
+        } finally {
+            level.setBlockAndUpdate(spot, was);
+            note(level, at, null);
+            moor(h, null, 0);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** The building is what stands together with its first piece: not the way that leads there, nor what lies far off by it. */
+    @GameTest(template = EMPTY, batch = "commission_parts")
+    public static void theWayThereIsNotTheBuilding(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        StructureStart truck = straight(level, at);
+        PoolElementStructurePiece house = (PoolElementStructurePiece) truck.getPieces().getFirst();
+        BoundingBox its = house.getBoundingBox();
+        StructurePiece way = new StructurePiece(StructurePieceType.JIGSAW, 0, its.moved(0, 0, 8).inflatedBy(0, 0, 20)) {
+            @Override
+            protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {}
+
+            @Override
+            public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pos) {}
+        };
+        Site site = Places.site(level, TRUCK, new StructureStart(truck.getStructure(), truck.getChunkPos(), 0, new PiecesContainer(
+                List.of(house, way, beside(level, house, 14), beside(level, house, 28), beside(level, house, 60)))));
+        h.assertTrue(site.parts().equals(List.of(its, its.moved(14, 0, 0), its.moved(28, 0, 0))), "parts: " + site.parts() + " of " + its);
+        h.assertTrue(site.middle().equals(its.getCenter()), "said to be at " + site.middle());
+        h.assertTrue(site.contains(level, its.getCenter()) && site.contains(level, its.moved(28, 0, 0).getCenter()), "not in it");
+        h.assertFalse(site.contains(level, its.getCenter().offset(0, 0, 15)) || site.contains(level, its.getCenter().offset(9, 0, 0)), "on the way there, or between two of its houses, is in it");
+        h.succeed();
+    }
+
+    /** Another like {@code house}, {@code east} blocks east of it. */
+    private static StructurePiece beside(ServerLevel level, PoolElementStructurePiece house, int east) {
+        return new PoolElementStructurePiece(level.getStructureManager(), house.getElement(), house.getPosition().offset(east, 0, 0), 0, house.getRotation(),
+                house.getBoundingBox().moved(east, 0, 0), LiquidSettings.APPLY_WATERLOGGING);
+    }
+
     /** What was fetched is good for the errand it was fetched on: not for the next, and not for somebody else's. */
     @GameTest(template = EMPTY, batch = "commission_spare")
     public static void aSpareIsOfNoUse(GameTestHelper h) {
@@ -400,7 +502,7 @@ public final class CommissionPlaceTests {
         h.runAfterDelay(20, () -> {
             try {
                 Places.forget();
-                h.assertTrue(Places.all(level.getServer(), place()).equals(List.of(Places.site(level.dimension(), TRUCK, start))), "found " + Places.all(level.getServer(), place()));
+                h.assertTrue(Places.all(level.getServer(), place()).equals(List.of(Places.site(level, TRUCK, start))), "found " + Places.all(level.getServer(), place()));
             } finally {
                 other.setAllReferences(Map.of());
                 note(level, at, null);

@@ -123,8 +123,9 @@ public final class Commissions extends SavedData {
         Log log = all.logs.computeIfAbsent(player.getUUID(), p -> new Log());
         boolean over = log.draws.entrySet().removeIf(e -> {
             Pool pool = Pool.LOADER.get(e.getKey().pool).orElse(null);
-            if (pool != null && pool.every().now(player.server).equals(e.getValue().when)) return false;
-            if (pool == null || pool.expires()) e.getValue().drawn.forEach(log.taken::remove);
+            // A pool that did not load, for a mistake in its file, is not over.
+            if (pool == null || pool.every().now(player.server).equals(e.getValue().when)) return false;
+            if (pool.expires()) e.getValue().drawn.forEach(log.taken::remove);
             return true;
         });
         if (over) all.setDirty();
@@ -279,11 +280,18 @@ public final class Commissions extends SavedData {
 
     /** Whether goal {@code goal} is to be done now: always, but in one that goes in order, only after those before it. */
     public static boolean reached(ServerPlayer player, ResourceLocation id, Commission c, int goal) {
-        if (!c.inOrder()) return true;
+        return !c.inOrder() || IntStream.range(0, goal).allMatch(i -> given(player, id, c, i));
+    }
+
+    /** Whether goal {@code goal} is settled: not only on them, to be handed in. */
+    public static boolean given(ServerPlayer player, ResourceLocation id, Commission c, int goal) {
         Taken taken = log(player).taken.get(id);
-        // Things on them are not handed in yet.
-        return IntStream.range(0, goal).allMatch(i -> taken != null && counted(taken, i) >= c.goals().get(i).count()
-                || c.goals().get(i) instanceof Goal.Advance a && has(player, a));
+        return taken != null && (counted(taken, goal) >= c.goals().get(goal).count() || c.goals().get(goal) instanceof Goal.Advance a && has(player, a));
+    }
+
+    /** Whose merchants take {@code c}. */
+    public static Component takenBy(Commission c) {
+        return c.anywhere() ? Component.translatable("apoc_trade.commission.anyone") : Trust.name(c.faction());
     }
 
     /** Why it cannot be finished yet, if it cannot. */
@@ -410,7 +418,7 @@ public final class Commissions extends SavedData {
         get(player.server).setDirty();
         Goal g = c.goals().get(goal);
         boolean all = wanting(player, id, c).isEmpty(), step = counted(taken, goal) >= g.count();
-        Component text = all ? Component.translatable("apoc_trade.commission.ready", c.title())
+        Component text = all ? Component.translatable("apoc_trade.commission.ready", c.title(), takenBy(c))
                 : step ? Component.translatable("apoc_trade.commission.step", c.title(), g.describe(player, c.where()))
                 : Component.translatable("apoc_trade.commission.progress", c.title(), counted(taken, goal), g.count());
         player.displayClientMessage(text, !all && !step);
@@ -460,7 +468,9 @@ public final class Commissions extends SavedData {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onKill(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
-        if (!(event.getSource().getEntity() instanceof LivingEntity killer) || victim.getServer() == null) return;
+        // What the fire they set or the fall they caused finishes is theirs too, as the game itself reckons it.
+        LivingEntity killer = event.getSource().getEntity() instanceof LivingEntity by ? by : victim.getKillCredit();
+        if (killer == null || victim.getServer() == null) return;
         boolean head = GunMods.headshot(victim);
         for (ServerPlayer player : victim.getServer().getPlayerList().getPlayers()) {
             List<Open> open = open(player);
@@ -475,12 +485,15 @@ public final class Commissions extends SavedData {
     @SubscribeEvent
     static void onExtract(SortieEvent.Extract event) {
         ServerPlayer player = event.player();
-        for (Open o : open(player)) {
-            if (!(o.goal instanceof Goal.Deliver d) || !d.extracted() || !d.common().holds(player, player)) continue;
-            Taken taken = log(player).taken.get(o.id);
-            int some = taken == null ? 0 : Carried.take(player, d.ingredient(), d.count() - counted(taken, o.index));
-            if (some > 0) credit(player, o.id, o.commission, o.index, some);
-        }
+        // One goal after another: what one lets come next is taken with it.
+        taken(player).forEach((id, c) -> {
+            for (int i = 0; i < c.goals().size(); i++) {
+                if (!(c.goals().get(i) instanceof Goal.Deliver d) || !d.extracted() || !reached(player, id, c, i) || !d.common().holds(player, player)) continue;
+                Taken taken = log(player).taken.get(id);
+                int some = taken == null ? 0 : Carried.take(player, d.ingredient(), d.count() - counted(taken, i));
+                if (some > 0) credit(player, id, c, i, some);
+            }
+        });
     }
 
     // --- kept

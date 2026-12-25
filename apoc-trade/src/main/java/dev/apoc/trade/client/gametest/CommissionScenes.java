@@ -195,14 +195,15 @@ public final class CommissionScenes {
         BlockPos o = p.blockPosition();
         SpotGameTests.Land land = SpotGameTests.Land.of(level);
         int i = 0;
-        for (Map.Entry<String, String> e : Map.of("apoc_facility:bunker", "bunker", "apoc_facility:bio_lab", "bio_lab").entrySet()) {
+        // In this order: how a ruin fares goes by where it is, and here rubble comes to lie on the guard booth's very spot.
+        for (Map.Entry<String, String> e : List.of(Map.entry("apoc_facility:bio_lab", "bio_lab"), Map.entry("apoc_facility:bunker", "bunker"))) {
             BlockPos corner = new BlockPos((o.getX() >> 4) * 16 + 160 + 128 * i++, 40, (o.getZ() >> 4) * 16 - 96);
             StructureStart start = land.one(ResourceLocation.parse(e.getKey()), corner);
             LevelChunk chunk = level.getChunkAt(corner);
             chunk.setAllStarts(Map.of(start.getStructure(), start));
             Places.loaded(level, chunk);
             Place place = Place.LOADER.get(ApocTrade.id(e.getValue())).orElseThrow();
-            Site site = Places.site(level.dimension(), ResourceLocation.parse(e.getKey()), start);
+            Site site = Places.site(level, ResourceLocation.parse(e.getKey()), start);
             place.spots().values().forEach(spot -> SpotGameTests.build(level, start, new BoundingBox(site.at(place, spot.middle()))));
         }
         TestArk.moor(GlobalPos.of(level.dimension(), o), 512);

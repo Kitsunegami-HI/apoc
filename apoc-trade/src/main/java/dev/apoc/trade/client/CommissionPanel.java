@@ -74,7 +74,8 @@ public final class CommissionPanel implements StatusPanel {
         List<Line> lines = new ArrayList<>();
         for (CommissionView c : shown.taken()) {
             add(lines, c.title(), c.ready() ? UiSkin.POSITIVE : UiSkin.TITLE, width);
-            c.where().ifPresent(where -> add(lines, where, UiSkin.MUTED, width));
+            add(lines, Component.translatable("apoc_trade.commission.giver", c.giver()), UiSkin.MUTED, width);
+            c.where().ifPresent(where -> add(lines, where, UiSkin.BODY, width));
             for (CommissionView.Step step : c.steps()) add(lines, CommissionPane.stepText(step), CommissionPane.stepColour(step), width);
             Line end = lines.removeLast();
             lines.add(new Line(end.text, end.colour, GAP));

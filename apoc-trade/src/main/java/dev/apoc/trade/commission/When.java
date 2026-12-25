@@ -80,6 +80,25 @@ public interface When extends Condition {
         return parts.isEmpty() ? Optional.empty() : Optional.of(all ? GunSpec.and(parts) : GunSpec.or(parts));
     }
 
+    /** Whether {@link #describe(Condition)} says all of {@code condition}, and nothing wrong. */
+    static boolean spoken(Condition condition) {
+        return switch (condition) {
+            case Conditions.AllOf all -> all.conditions().stream().allMatch(When::spoken);
+            case Conditions.AnyOf any -> any.conditions().stream().allMatch(When::spoken);
+            case Conditions.Not not -> spoken(not.condition());
+            case Conditions.Region r -> !r.types().isEmpty() && r.minTier().isEmpty() && r.maxTier().isEmpty() && r.surge().isEmpty() && r.safeZone().isEmpty();
+            case Wearing wearing -> wearing.items().stream().allMatch(When::named);
+            case Holding holding -> holding.item().stream().allMatch(When::named);
+            case When when -> true;
+            default -> false;
+        };
+    }
+
+    /** Whether {@link #name} says what {@code ingredient} takes: one item, not a tag or several, of which it says the first. */
+    static boolean named(Ingredient ingredient) {
+        return !ingredient.isCustom() && ingredient.getValues().length == 1 && ingredient.getValues()[0] instanceof Ingredient.ItemValue;
+    }
+
     /** The name of the first thing {@code ingredient} takes. */
     static Component name(Ingredient ingredient) {
         ItemStack[] options = ingredient.getItems();

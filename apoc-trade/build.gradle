@@ -38,8 +38,8 @@ dependencies {
 // Classics Zero, apoc-city The Lost Cities), to see the commissions bound to their buildings and guns. Their jars, as players have them, for what the
 // mods' own GameTests stand in for each other with would clash; so in a run directory of its own, run/with.
 // -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_trade_compat;
-// dev.apoc.trade.gametest.CompatTests). With -PtradeWith=apoc-facility: whether every spot of the places can be stood at;
-// with -PtradeWith=apoc-facility,apoc-gear,apoc-guns,apoc-mobs: whether the samples can be done, too.
+// dev.apoc.trade.gametest.CompatTests). With -PtradeWith=apoc-facility,apoc-land: whether every spot of the places can be
+// stood at; with -PtradeWith=apoc-facility,apoc-land,apoc-gear,apoc-guns,apoc-mobs: whether the samples can be done, too.
 List<String> with = (project.findProperty('tradeWith') ?: '').toString().split(',')*.trim().findAll { it }
 if (with) {
     with.each { evaluationDependsOn(":${it}") }
@@ -68,9 +68,12 @@ if (project.hasProperty('compatTests')) {
 tasks.named('test', Test) {
     inputs.files(rootProject.fileTree('.') {
         include 'apoc-*/src/main/resources/data/*/apoc_trade/**', 'apoc-*/src/main/resources/data/*/apoc_ark/moving_structure/**',
-                'apoc-*/src/main/resources/data/*/worldgen/structure/**', 'apoc-*/src/main/resources/data/*/tags/worldgen/structure/**', 'docs/quest-places.md'
+                'apoc-*/src/main/resources/data/*/worldgen/structure/**', 'apoc-*/src/main/resources/data/*/tags/worldgen/structure/**', 'docs/quest-places.md',
+                'apoc-*/src/main/resources/data/*/lostcities/buildings/**', 'apoc-*/src/main/resources/data/*/lostcities/multibuildings/**',
+                'apoc-*/src/main/resources/assets/*/lang/*.json'
     }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('commissions')
     systemProperty 'apoc.trade.quest_table', project.hasProperty('questTable').toString()
+    if (project.hasProperty('questTable')) doNotTrackState('it writes docs/quest-places.md')
     // What is wrong with the data is said on the console, not only in the report.
     testLogging { exceptionFormat = 'full'; showStackTraces = false }
 }

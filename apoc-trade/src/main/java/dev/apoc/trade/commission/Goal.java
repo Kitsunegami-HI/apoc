@@ -62,6 +62,10 @@ public sealed interface Goal {
         static final MapCodec<Common> AT_A_SPOT = SOMEWHERE.validate(c -> !c.at.orElseThrow().equals(Place.INSIDE) ? DataResult.success(c)
                 : DataResult.error(() -> "it is done at a spot, not anywhere " + Place.INSIDE));
 
+        /** Of a goal that is done at a merchant's. */
+        static final MapCodec<Common> AT_A_MERCHANTS = CODEC.validate(c -> c.at.isEmpty() ? DataResult.success(c)
+                : DataResult.error(() -> "it is done at a merchant's, not at a spot: no \"at\""));
+
         /** Whether the conditions hold for {@code player}'s commission, with what is done done by {@code who}. */
         boolean holds(ServerPlayer player, LivingEntity who) {
             return when.stream().allMatch(c -> When.holds(c, player, who));
@@ -234,7 +238,7 @@ public sealed interface Goal {
     record Deliver(Common common, Ingredient ingredient, int count, boolean extracted) implements Goal {
         private static final boolean RAID = ModList.get().isLoaded("apoc_raid");
         static final MapCodec<Deliver> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Common.CODEC.forGetter(Deliver::common),
+                Common.AT_A_MERCHANTS.forGetter(Deliver::common),
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Deliver::ingredient),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(Deliver::count),
                 Codec.BOOL.optionalFieldOf("extracted", false).forGetter(Deliver::extracted)
@@ -262,7 +266,7 @@ public sealed interface Goal {
      */
     record Gun(Common common, GunSpec gun, int count) implements Goal {
         static final MapCodec<Gun> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Common.CODEC.forGetter(Gun::common),
+                Common.AT_A_MERCHANTS.forGetter(Gun::common),
                 GunSpec.CODEC.fieldOf("gun").forGetter(Gun::gun),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(Gun::count)
         ).apply(i, Gun::new));
@@ -278,10 +282,10 @@ public sealed interface Goal {
         }
     }
 
-    /** {@code advancement}: have an advancement; one had before counts. */
+    /** {@code advancement}: have an advancement; one had before counts, so in a pool nothing else asked for is done only once. */
     record Advance(Common common, ResourceLocation advancement) implements Goal {
         static final MapCodec<Advance> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Common.CODEC.forGetter(Advance::common),
+                Common.AT_A_MERCHANTS.forGetter(Advance::common),
                 ResourceLocation.CODEC.fieldOf("advancement").forGetter(Advance::advancement)
         ).apply(i, Advance::new));
 

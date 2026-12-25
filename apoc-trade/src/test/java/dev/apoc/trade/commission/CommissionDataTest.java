@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.DataResult;
 import dev.apoc.trade.place.Place;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -28,7 +28,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.RegistryOps;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -99,22 +98,25 @@ class CommissionDataTest {
 
     private static CommissionCheck.Node node(JsonObject c) {
         Set<String> after = new HashSet<>(), names = new HashSet<>();
-        array(c, "requires").forEach(r -> collect(r.getAsJsonObject(), true, after, names));
+        Map<String, Integer> trusts = new HashMap<>();
+        array(c, "requires").forEach(r -> collect(r.getAsJsonObject(), true, after, names, trusts));
+        array(c, "goals").forEach(g -> array(g.getAsJsonObject(), "when").forEach(w -> collect(w.getAsJsonObject(), false, after, names, trusts)));
         Optional<String> pool = c.has("offer") && c.get("offer").isJsonObject() ? string(c.getAsJsonObject("offer"), "pool") : Optional.empty();
         Set<String> spots = new HashSet<>();
         array(c, "goals").forEach(g -> string(g.getAsJsonObject(), "at").ifPresent(spots::add));
-        return new CommissionCheck.Node(c.get("faction").getAsString(), pool, string(c, "place"), after, names, spots);
+        return new CommissionCheck.Node(c.get("faction").getAsString(), pool, string(c, "place"), after, names, trusts, spots);
     }
 
-    private static void collect(JsonObject condition, boolean must, Set<String> after, Set<String> names) {
+    private static void collect(JsonObject condition, boolean must, Set<String> after, Set<String> names, Map<String, Integer> trusts) {
         switch (condition.get("type").getAsString()) {
-            case "apoc:all_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must, after, names));
-            case "apoc:any_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must && array(condition, "conditions").size() == 1, after, names));
-            case "apoc:not" -> collect(condition.getAsJsonObject("condition"), false, after, names);
+            case "apoc:all_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must, after, names, trusts));
+            case "apoc:any_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must && array(condition, "conditions").size() == 1, after, names, trusts));
+            case "apoc:not" -> collect(condition.getAsJsonObject("condition"), false, after, names, trusts);
             case "apoc_trade:done" -> {
                 names.add(condition.get("commission").getAsString());
                 if (must) after.add(condition.get("commission").getAsString());
             }
+            case "apoc_trade:trust" -> trusts.merge(condition.get("faction").getAsString(), condition.get("level").getAsInt(), Math::max);
             default -> {}
         }
     }
@@ -134,7 +136,8 @@ class CommissionDataTest {
         commissions.forEach((id, c) -> nodes.put(id, node(c)));
         Map<String, CommissionCheck.Ground> grounds = new HashMap<>();
         places.forEach((id, p) -> grounds.put(id, new CommissionCheck.Ground(p.has("spots") ? p.getAsJsonObject("spots").keySet() : Set.of(), !p.has("moving") && !p.has("buildings"))));
-        List<String> problems = new ArrayList<>(CommissionCheck.problems(nodes, grounds, ids("apoc_trade/commission_pool"), ids("apoc_trade/faction")));
+        List<String> problems = new ArrayList<>(CommissionCheck.problems(nodes, grounds, ids("apoc_trade/commission_pool"),
+                all("apoc_trade/faction").entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> array(e.getValue(), "trust").size() + 1))));
 
         Set<String> structures = ids("worldgen/structure"), tags = ids("tags/worldgen/structure"), moving = ids("apoc_ark/moving_structure");
         Set<String> buildings = ids("lostcities/buildings");
@@ -144,6 +147,7 @@ class CommissionDataTest {
                 boolean ours = s.replace("#", "").startsWith("apoc_");
                 if (ours && !(s.startsWith("#") ? tags.contains(s.substring(1)) : structures.contains(s))) problems.add("place " + id + ": no structure " + s);
             }
+            if (p.has("mirrored")) p.getAsJsonObject("mirrored").keySet().stream().filter(t -> !template(t)).forEach(t -> problems.add("place " + id + ": no template " + t));
             strings(p, "moving").stream().filter(m -> !moving.contains(m)).forEach(m -> problems.add("place " + id + ": nothing that changes place is " + m));
             strings(p, "buildings").stream().filter(b -> buildings.stream().noneMatch(is -> Place.alike(b, is))).forEach(b -> problems.add("place " + id + ": no building " + b));
         });
@@ -154,6 +158,17 @@ class CommissionDataTest {
         });
         places.forEach((id, p) -> missing("place " + id, speaksOf(p), p, problems));
         assertTrue(problems.isEmpty(), () -> problems.size() + " wrong:\n  " + String.join("\n  ", problems));
+    }
+
+    /** Whether some mod has the structure template {@code id}. */
+    private static boolean template(String id) {
+        String[] parts = id.split(":", 2);
+        try {
+            for (Path mod : list(ROOT)) if (parts.length == 2 && Files.isRegularFile(mod.resolve("src/main/resources/data/" + parts[0] + "/structure/" + parts[1] + ".nbt"))) return true;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return false;
     }
 
     /** Says what of the mods {@code needed} the file {@code id} does not wait for. */
@@ -168,6 +183,11 @@ class CommissionDataTest {
         Set<String> out = new TreeSet<>();
         if (file.isJsonObject()) {
             file.getAsJsonObject().entrySet().stream().filter(e -> !e.getKey().equals("neoforge:conditions")).forEach(e -> {
+                // A gun pack is no mod: what its guns, attachments and rounds take is TaCZ.
+                if (Set.of("gun", "GunId", "AttachmentId", "AmmoId").contains(e.getKey())) {
+                    out.add("tacz");
+                    return;
+                }
                 out.addAll(speaksOf(e.getValue()));
                 // The components of an item.
                 if (e.getKey().contains(":")) out.addAll(speaksOf(new JsonPrimitive(e.getKey())));
@@ -188,10 +208,16 @@ class CommissionDataTest {
         for (String language : List.of("zh_cn", "en_us")) {
             Set<String> words = words(language).keySet();
             for (String folder : List.of("apoc_trade/commission", "apoc_trade/commission_pool", "apoc_trade/place")) {
-                all(folder).forEach((id, file) -> keys(file).stream().filter(key -> !words.contains(key)).forEach(key -> problems.add(folder + " " + id + ": " + language + " has no " + key)));
+                all(folder).forEach((id, file) -> Stream.concat(keys(file).stream(), tagged(file).stream()).filter(key -> !words.contains(key)).forEach(key -> problems.add(folder + " " + id + ": " + language + " has no " + key)));
             }
         }
         assertTrue(problems.isEmpty(), () -> String.join("\n  ", problems));
+    }
+
+    /** What the kinds of mobs are called that goals without a {@code text} name by a tag: the game has no names for those. */
+    private static List<String> tagged(JsonObject commission) {
+        return array(commission, "goals").asList().stream().map(JsonElement::getAsJsonObject).filter(g -> !g.has("text")).flatMap(g -> string(g, "entity").stream())
+                .filter(e -> e.startsWith("#")).map(e -> "tag.entity_type." + e.substring(1).replace(':', '.').replace('/', '.')).toList();
     }
 
     private static Set<String> keys(JsonElement in) {
@@ -215,8 +241,14 @@ class CommissionDataTest {
     }
 
     private static void read(String folder, Codec<?> codec, List<String> problems) throws IOException {
-        RegistryOps<JsonElement> ops = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY).createSerializationContext(JsonOps.INSTANCE);
-        all(folder).forEach((id, file) -> codec.parse(ops, ours(file, false)).error().ifPresent(e -> problems.add(folder + " " + id + ": " + e.message())));
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        all(folder).forEach((id, file) -> {
+            HeededOps heeded = new HeededOps();
+            DataResult<?> read = codec.parse(registries.createSerializationContext(heeded), ours(file, false));
+            read.error().ifPresent(e -> problems.add(folder + " " + id + ": " + e.message()));
+            if (read.isSuccess()) heeded.unheeded().forEach(field -> problems.add(folder + " " + id + ": no such field " + field));
+            if (read.result().orElse(null) instanceof Commission c) CommissionCheck.wordless(c).forEach(problem -> problems.add(folder + " " + id + ": " + problem));
+        });
     }
 
     /** {@code file} with a stick for every item of another mod, and without the components other mods know. */
@@ -274,7 +306,7 @@ class CommissionDataTest {
                 """);
         all("apoc_trade/place").forEach((id, p) -> {
             List<String> is = new ArrayList<>();
-            for (String kind : List.of("structures", "moving", "buildings")) strings(p, kind).forEach(s -> is.add("`" + s + "`"));
+            for (String kind : List.of("structures", "moving", "buildings")) strings(p, kind).forEach(s -> is.add("`" + s + "`" + (s.startsWith("#") ? "（" + tagged(s.substring(1), new TreeSet<>()).stream().map(t -> "`" + t + "`").collect(Collectors.joining("、")) + "）" : "")));
             List<String> spots = new ArrayList<>();
             if (p.has("spots")) p.getAsJsonObject("spots").entrySet().forEach(e -> spots.add("`" + e.getKey() + "` " + name(e.getValue().getAsJsonObject().get("name"), words)));
             List<String> bound = new ArrayList<>();
@@ -288,6 +320,34 @@ class CommissionDataTest {
                     .append(String.join("<br>", spots)).append(" | ").append(bound.isEmpty() ? "还没有" : String.join("<br>", bound)).append(" |\n");
         });
         return out.toString();
+    }
+
+    /** The structures in the tag {@code tag}, those of the tags in it too, of all mods that add to it. */
+    private static Set<String> tagged(String tag, Set<String> seen) {
+        Set<String> out = new TreeSet<>();
+        if (!seen.add(tag)) return out;
+        String[] parts = tag.split(":", 2);
+        try {
+            for (Path mod : list(ROOT)) {
+                Path file = mod.resolve("src/main/resources/data/" + parts[0] + "/tags/worldgen/structure/" + parts[1] + ".json");
+                if (!Files.isRegularFile(file)) continue;
+                for (JsonElement e : array(JsonParser.parseString(Files.readString(file)).getAsJsonObject(), "values")) {
+                    String value = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
+                    if (value.startsWith("#")) out.addAll(tagged(value.substring(1), seen));
+                    else out.add(value);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
+
+    @Test
+    void aTagInTheTableIsSpeltOut() {
+        // Of two mods, some with "required".
+        Set<String> renewed = tagged("apoc_raid:renewed", new TreeSet<>());
+        assertTrue(renewed.contains("apoc_facility:clinic") && renewed.stream().anyMatch(s -> s.startsWith("apoc_land:")), "found " + renewed);
     }
 
     @Test

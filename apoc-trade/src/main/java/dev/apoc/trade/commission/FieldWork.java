@@ -5,16 +5,19 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.place.Place;
 import dev.apoc.trade.place.Site;
 import dev.apoc.trade.point.TradeIcon;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -94,9 +97,18 @@ public final class FieldWork {
         }
         point = CommissionPoint.of(player.level(), look(o));
         Vec3 middle = Vec3.atBottomCenterOf(at);
-        point.setPos(middle.x, middle.y + 0.2, middle.z);
+        // Over what has come to lie there since it was drawn: a ruin's rubble.
+        double up = 0.2 + Mth.clamp(player.level().getBlockState(at).getCollisionShape(player.level(), at).max(Direction.Axis.Y), 0, 1);
+        while (floats(spot, middle.y + up)) up += 0.5;
+        point.setPos(middle.x, middle.y + up, middle.z);
         point.keepFor(player);
         if (player.serverLevel().addFreshEntity(point)) POINTS.put(spot, point);
+    }
+
+    /** Whether something floats at height {@code y} where {@code spot} is already: another thing to do there. */
+    private static boolean floats(Spot spot, double y) {
+        return POINTS.entrySet().stream().anyMatch(e -> !e.getValue().isRemoved() && e.getKey().at.equals(spot.at) && e.getKey().dimension.equals(spot.dimension)
+                && Math.abs(e.getValue().getY() - y) < 0.1);
     }
 
     private static ItemStack look(Commissions.Open o) {
@@ -104,12 +116,20 @@ public final class FieldWork {
         return new ItemStack(o.goal().type().equals("mark") ? TradeIcon.MARK : TradeIcon.INSPECT);
     }
 
-    /** {@code player} used {@code point}. */
-    static void use(ServerPlayer player, CommissionPoint point) {
+    /**
+     * {@code player} used {@code used}. Of several things to do at that spot it is the one they used that is done, or if that
+     * cannot be done now, one that can.
+     */
+    static void use(ServerPlayer player, CommissionPoint used) {
+        Spot there = spot(used).orElse(null);
+        if (there == null) return;
+        List<Commissions.Open> here = Commissions.open(player).stream().filter(o -> at(o).filter(there.at::equals).isPresent() && o.site().dimension().equals(there.dimension)
+                && point(there, o).filter(p -> p.isFor(player)).isPresent()).sorted(Comparator.comparing(o -> point(there, o).orElseThrow() != used)).toList();
+        Commissions.Open o = here.stream().filter(one -> able(player, one)).findFirst().or(() -> here.stream().findFirst()).orElse(null);
+        if (o == null) return;
+        CommissionPoint point = point(there, o).orElseThrow();
         Work working = WORKING.get(player.getUUID());
         if (working != null && working.point == point) return;
-        Commissions.Open o = open(player, point).orElse(null);
-        if (o == null) return;
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
         if (check.isCanceled()) {
             if (check.reason() != null) player.displayClientMessage(check.reason(), true);
@@ -124,6 +144,16 @@ public final class FieldWork {
         } else if (o.goal() instanceof Goal.Work w && !lacks(player, w)) {
             WORKING.put(player.getUUID(), new Work(spot(point).orElseThrow(), point, player.server.getTickCount()));
         }
+    }
+
+    /** What floats at {@code there} for {@code o}. */
+    private static Optional<CommissionPoint> point(Spot there, Commissions.Open o) {
+        return Optional.ofNullable(POINTS.get(new Spot(there.dimension, there.at, o.id(), o.index()))).filter(p -> !p.isRemoved());
+    }
+
+    /** Whether {@code player} can do {@code o} as things stand. */
+    private static boolean able(ServerPlayer player, Commissions.Open o) {
+        return o.goal().common().holds(player, player) && !(o.goal() instanceof Goal.Work w && tooFew(player, w));
     }
 
     private static Optional<Spot> spot(CommissionPoint point) {
@@ -147,9 +177,14 @@ public final class FieldWork {
         player.displayClientMessage(Component.translatable("apoc_trade.commission.fetched", name), false);
     }
 
-    /** Whether {@code player} has too few of what {@code work} uses up; they are told. */
+    /** Whether {@code player} has too few of what {@code work} uses up. */
+    private static boolean tooFew(ServerPlayer player, Goal.Work work) {
+        return work.uses().isPresent() && Carried.count(player, work.uses().get()) < work.items();
+    }
+
+    /** The same; and they are told. */
     private static boolean lacks(ServerPlayer player, Goal.Work work) {
-        if (work.uses().isEmpty() || Carried.count(player, work.uses().get()) >= work.items()) return false;
+        if (!tooFew(player, work)) return false;
         player.displayClientMessage(Component.translatable("apoc_trade.commission.lacks", work.items(), When.name(work.uses().get())), true);
         return true;
     }

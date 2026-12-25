@@ -53,12 +53,17 @@ public record GunSpec(List<ResourceLocation> ids, Optional<String> kind, Map<Str
     /** Where attachments go, as TaCZ calls the places. */
     public static final List<String> WHERE = List.of("scope", "muzzle", "stock", "grip", "laser", "extended_mag");
 
+    /** What sorts of guns there are, as TaCZ calls them. */
+    public static final List<String> KINDS = List.of("pistol", "smg", "rifle", "dmr", "sniper", "shotgun", "mg", "rpg");
+
+    private static final Codec<String> KIND = Codec.STRING.validate(s -> KINDS.contains(s) ? DataResult.success(s)
+            : DataResult.error(() -> "a gun is one of " + KINDS + ", not " + s));
     private static final Codec<String> PLACE = Codec.STRING.validate(s -> WHERE.contains(s) ? DataResult.success(s)
             : DataResult.error(() -> "attachments go in " + WHERE + ", not in " + s));
 
     public static final Codec<GunSpec> CODEC = RecordCodecBuilder.<GunSpec>create(i -> i.group(
             oneOrMore(ResourceLocation.CODEC).optionalFieldOf("id", List.of()).forGetter(GunSpec::ids),
-            Codec.STRING.optionalFieldOf("kind").forGetter(GunSpec::kind),
+            KIND.optionalFieldOf("kind").forGetter(GunSpec::kind),
             Codec.unboundedMap(PLACE, Fitting.CODEC).optionalFieldOf("attachments", Map.of()).forGetter(GunSpec::attachments),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("magazine", 0).forGetter(GunSpec::magazine)
     ).apply(i, GunSpec::new)).validate(s -> s.ids.isEmpty() && s.kind.isEmpty() && s.attachments.isEmpty() && s.magazine == 0
@@ -100,7 +105,8 @@ public record GunSpec(List<ResourceLocation> ids, Optional<String> kind, Map<Str
         for (Map.Entry<String, Fitting> e : new TreeMap<>(attachments).entrySet()) {
             Component where = Component.translatable("apoc_trade.gun.where." + e.getKey());
             Fitting f = e.getValue();
-            Component what = !f.any.isEmpty() ? or(f.any.stream().map(GunMods::attachmentName).toList())
+            // Each choice on a line of its own: a line that wraps loses its indent.
+            Component what = !f.any.isEmpty() ? join(f.any.stream().map(GunMods::attachmentName).toList(), "apoc_trade.gun.or")
                     : Component.translatable(f.fitted ? "apoc_trade.gun.fitted" : "apoc_trade.gun.bare");
             text.append(Component.translatable("apoc_trade.gun.with", where, what));
         }
