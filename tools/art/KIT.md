@@ -408,6 +408,8 @@ def crash_barrier(k):
 | `apoc/tags/block/breakable`（门再加 `doorlike`） | 怪和地表的爆炸拆得掉的 | 拆不动 |
 | `apoc_facility/tags/block/ruin/` 的 `walls mounted torn` | 固定建筑做废墟版时：能破洞的墙、跟着洞掉的挂件、会撕没的布 | 废墟版里它总是完好 |
 
+**光影里会动的**：草、叶、藤在 `apoc-facility/src/main/resources/assets/apoc_facility/apoc_fx/shader_blocks/plants.json` 加一行，写光影包该把它当原版的哪种，不然开着光影它一动不动。每片面都从地上一直到梢的写 `short_grass`、`tall_grass`（根不动，梢动）；几段面接成的、从中间往外长的、吊着的写 `oak_leaves`（整丛一起动，不会在接缝处裂开）。平铺在地上的不写，加进 `ShaderPlantGameTests` 的 `STILL`；漏了 GameTest 报错。
+
 **4. 能搜的**：`data/apoc_facility/apoc_raid/searchable_block/town_*.json` 里加进 `blocks`；占多格的写主格（`kei_car[part=12]`），再在 `parts` 里给挨着主格的每一格写主格在它哪边，最后一行不带 `part` 的管其余各格。分空和有货的架子只写有货的那种（`steel_bookshelf[condition=stocked]`）。漏了 GameTest 报错。
 
 **5. 灯**：`client/LampLights.java` 一行：颜色、染多少、光晕多大。不加就只有方块亮度，没有光色。
