@@ -10,6 +10,9 @@
     "apoc_trade:icon_next",
     "apoc_trade:icon_missing",
     "apoc_trade:icon_filler",
-    "apoc_trade:icon_point"
+    "apoc_trade:icon_point",
+    "apoc_trade:icon_inspect",
+    "apoc_trade:icon_mark",
+    "apoc_trade:commission_item"
   ]
 }

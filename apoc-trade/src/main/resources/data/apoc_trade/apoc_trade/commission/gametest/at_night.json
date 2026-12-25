@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test at night", "goals": [{"type": "kill", "entity": "minecraft:pig", "when": [{"type": "apoc_trade:time", "is": "night"}]}]}

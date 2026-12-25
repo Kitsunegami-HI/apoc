@@ -1,0 +1,1 @@
+{"name": "Test truck", "structures": ["apoc_trade:gametest/truck"], "origin": [10, 20, 30], "spots": {"counter": {"name": "the counter", "from": [11, 22, 33], "to": [11, 23, 35], "point": [11, 22, 33]}, "floor": {"name": "the floor", "from": [10, 20, 30], "to": [13, 21, 36]}}}

@@ -2,7 +2,9 @@
   "faction": "apoc_trade:farm",
   "title": {"translate": "apoc_trade.commission.farm_breed.title"},
   "text": {"translate": "apoc_trade.commission.farm_breed.text"},
-  "task": {"type": "advancement", "advancement": "minecraft:husbandry/breed_an_animal"},
+  "goals": [
+    {"type": "advancement", "advancement": "minecraft:husbandry/breed_an_animal"}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test truck fetch", "place": "apoc_trade:gametest/truck", "goals": [{"type": "fetch", "at": "floor", "item": {"name": "Test ledger", "look": "minecraft:writable_book"}}]}

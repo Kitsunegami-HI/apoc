@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test short open", "offer": {"pool": "apoc_trade:gametest/short"}, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}}]}

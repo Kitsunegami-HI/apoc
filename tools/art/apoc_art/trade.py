@@ -19,7 +19,8 @@ from .px import Canvas, mix
 
 VERSIONS = (('A', '铜徽'), ('B', '晶券'), ('C', '票据'))
 ICONS = (('balance', '余额'), ('sell', '卖出'), ('info', '今日额度'), ('unavailable', '付不了'), ('restock', '补货'),
-         ('previous', '上一页'), ('next', '下一页'), ('missing', '货架丢失'), ('filler', '空格'), ('point', '交易点'))
+         ('previous', '上一页'), ('next', '下一页'), ('missing', '货架丢失'), ('filler', '空格'), ('point', '交易点'),
+         ('inspect', '调查'), ('mark', '标记'))
 
 
 def accent(version: str) -> Ramp:
@@ -188,6 +189,29 @@ def icon(version: str, name: str) -> Canvas:
         c.put(11, 9, cu[3])
         for x in range(6, 11):
             c.put(x, 12, cu[3])
+    elif name == 'inspect':
+        # A copper hand lens: what floats where a commission wants something looked into.
+        for i in range(5):
+            c.put(9 + i, 9 + i, P.WOOD[4])
+            c.put(10 + i, 9 + i, P.WOOD[2])
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x + 0.5 - 6.5, y + 0.5 - 6.5)
+                if d < 5:
+                    lit = x + y < 12
+                    c.put(x, y, (P.COPPER[6] if lit else P.COPPER[3]) if d > 3.6 else P.CALCITE[6] if lit else P.CALCITE[4])
+        c.put(5, 4, P.CALCITE[7])
+        c.put(4, 5, P.CALCITE[7])
+    elif name == 'mark':
+        # A copper pennant on a stake: what floats where a commission wants a mark left.
+        for y in range(2, 15):
+            c.put(4, y, P.WOOD[4])
+            c.put(5, y, P.WOOD[2])
+        for x in range(6, 14):
+            half = (13 - x) * 0.5
+            for y in range(2, 11):
+                if abs(y + 0.5 - 6.5) <= half + 0.5:
+                    c.put(x, y, P.COPPER[6] if y < 5 else P.COPPER[4] if y < 8 else P.COPPER[3])
     ink_outline(c)
     return c
 

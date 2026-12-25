@@ -1,0 +1,7 @@
+{
+  "name": {"translate": "apoc_trade.pool.daily"},
+  "slots": 3,
+  "every": "day",
+  "anywhere": true,
+  "expires": true
+}

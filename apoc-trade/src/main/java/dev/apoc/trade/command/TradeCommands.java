@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code debt set <players> <amount>}: what they owe, of revival fees.</li>
  *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
  *   <li>{@code merchant ...}: merchants, see {@link MerchantCommands}.</li>
+ *   <li>{@code commission ...}: which commissions hang on what, and trying them out, see {@link CommissionCommands}.</li>
  *   <li>{@code unlock ...}, {@code notes ...}: what players have unlocked, see {@link UnlockCommands}.</li>
  *   <li>{@code value ...}: what things are worth, see {@link ValueCommands}.</li>
  *   <li>{@code market check}: looks for things that sell for more than they cost, see {@link Arbitrage}.</li>
@@ -72,6 +73,7 @@ public final class TradeCommands {
         root.then(PointCommands.shelf());
         root.then(PointCommands.points());
         root.then(MerchantCommands.merchant());
+        root.then(CommissionCommands.commission());
         root.then(UnlockCommands.unlock());
         root.then(UnlockCommands.notes());
         root.then(ValueCommands.value());

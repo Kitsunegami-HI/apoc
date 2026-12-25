@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test gun", "goals": [{"type": "gun", "gun": {"id": "gametest:rifle", "attachments": {"scope": ["gametest:dot", "gametest:acog"], "muzzle": true, "grip": false}, "magazine": 40}}]}

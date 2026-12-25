@@ -1,0 +1,212 @@
+package dev.apoc.trade.commission;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.apoc.trade.place.Place;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Looks over the commissions of the whole repository, whichever mod's data they are in, without the game: by
+ * {@link CommissionCheck}'s rules, and for what the game cannot tell because the mod may just not be there: whether the
+ * structures, the town's buildings and those that change place exist. And keeps {@code docs/quest-places.md}, which
+ * commissions hang on which building: {@code ./gradlew :apoc-trade:test -PquestTable} writes it anew.
+ */
+class CommissionDataTest {
+    private static final Path ROOT = Path.of(System.getProperty("apoc.resources", "src/main/resources")).resolve("../../../..").normalize();
+    private static final String TABLE = "docs/quest-places.md";
+
+    /** Of all mods: what is in {@code data/<namespace>/<folder>/}, by id. Not the GameTests'. */
+    private static Map<String, JsonObject> all(String folder) throws IOException {
+        Map<String, JsonObject> out = new TreeMap<>();
+        each(folder, (id, file) -> {
+            try {
+                out.put(id, JsonParser.parseString(Files.readString(file)).getAsJsonObject());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        return out;
+    }
+
+    private static Set<String> ids(String folder) throws IOException {
+        Set<String> out = new HashSet<>();
+        each(folder, (id, file) -> out.add(id));
+        return out;
+    }
+
+    private static void each(String folder, BiConsumer<String, Path> found) throws IOException {
+        for (Path mod : list(ROOT)) {
+            if (!mod.getFileName().toString().startsWith("apoc-")) continue;
+            for (Path namespace : list(mod.resolve("src/main/resources/data"))) {
+                Path in = namespace.resolve(folder);
+                if (!Files.isDirectory(in)) continue;
+                try (Stream<Path> files = Files.walk(in)) {
+                    for (Path f : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                        String path = in.relativize(f).toString().replace('\\', '/');
+                        if (!path.startsWith("gametest/")) found.accept(namespace.getFileName() + ":" + path.substring(0, path.length() - 5), f);
+                    }
+                }
+            }
+        }
+    }
+
+    private static List<Path> list(Path in) throws IOException {
+        if (!Files.isDirectory(in)) return List.of();
+        try (Stream<Path> files = Files.list(in)) {
+            return files.filter(Files::isDirectory).sorted().toList();
+        }
+    }
+
+    private static Optional<String> string(JsonObject in, String key) {
+        return in.has(key) && in.get(key).isJsonPrimitive() ? Optional.of(in.get(key).getAsString()) : Optional.empty();
+    }
+
+    private static JsonArray array(JsonObject in, String key) {
+        return in.has(key) ? in.getAsJsonArray(key) : new JsonArray();
+    }
+
+    private static List<String> strings(JsonObject in, String key) {
+        List<String> out = new ArrayList<>();
+        array(in, key).forEach(e -> out.add(e.getAsString()));
+        return out;
+    }
+
+    private static CommissionCheck.Node node(JsonObject c) {
+        Set<String> after = new HashSet<>(), names = new HashSet<>();
+        array(c, "requires").forEach(r -> collect(r.getAsJsonObject(), true, after, names));
+        Optional<String> pool = c.has("offer") && c.get("offer").isJsonObject() ? string(c.getAsJsonObject("offer"), "pool") : Optional.empty();
+        Set<String> spots = new HashSet<>();
+        array(c, "goals").forEach(g -> string(g.getAsJsonObject(), "at").ifPresent(spots::add));
+        return new CommissionCheck.Node(c.get("faction").getAsString(), pool, string(c, "place"), after, names, spots);
+    }
+
+    private static void collect(JsonObject condition, boolean must, Set<String> after, Set<String> names) {
+        switch (condition.get("type").getAsString()) {
+            case "apoc:all_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must, after, names));
+            case "apoc:any_of" -> array(condition, "conditions").forEach(c -> collect(c.getAsJsonObject(), must && array(condition, "conditions").size() == 1, after, names));
+            case "apoc:not" -> collect(condition.getAsJsonObject("condition"), false, after, names);
+            case "apoc_trade:done" -> {
+                names.add(condition.get("commission").getAsString());
+                if (must) after.add(condition.get("commission").getAsString());
+            }
+            default -> {}
+        }
+    }
+
+    /** The mods a file waits for. */
+    private static Set<String> mods(JsonObject file) {
+        Set<String> out = new HashSet<>();
+        for (JsonElement c : array(file, "neoforge:conditions")) string(c.getAsJsonObject(), "modid").ifPresent(out::add);
+        return out;
+    }
+
+    @Test
+    void theCommissionsOfAllModsHangTogether() throws IOException {
+        Map<String, JsonObject> commissions = all("apoc_trade/commission"), places = all("apoc_trade/place");
+        assertTrue(commissions.size() > 25, "found only " + commissions.size() + " commissions under " + ROOT);
+        Map<String, CommissionCheck.Node> nodes = new HashMap<>();
+        commissions.forEach((id, c) -> nodes.put(id, node(c)));
+        Map<String, CommissionCheck.Ground> grounds = new HashMap<>();
+        places.forEach((id, p) -> grounds.put(id, new CommissionCheck.Ground(p.has("spots") ? p.getAsJsonObject("spots").keySet() : Set.of(), !p.has("moving") && !p.has("buildings"))));
+        List<String> problems = new ArrayList<>(CommissionCheck.problems(nodes, grounds, ids("apoc_trade/commission_pool"), ids("apoc_trade/faction")));
+
+        Set<String> structures = ids("worldgen/structure"), tags = ids("tags/worldgen/structure"), moving = ids("apoc_ark/moving_structure");
+        Set<String> buildings = ids("lostcities/buildings");
+        buildings.addAll(ids("lostcities/multibuildings"));
+        places.forEach((id, p) -> {
+            for (String s : strings(p, "structures")) {
+                boolean ours = s.replace("#", "").startsWith("apoc_");
+                if (ours && !(s.startsWith("#") ? tags.contains(s.substring(1)) : structures.contains(s))) problems.add("place " + id + ": no structure " + s);
+            }
+            strings(p, "moving").stream().filter(m -> !moving.contains(m)).forEach(m -> problems.add("place " + id + ": nothing that changes place is " + m));
+            strings(p, "buildings").stream().filter(b -> buildings.stream().noneMatch(is -> Place.alike(b, is))).forEach(b -> problems.add("place " + id + ": no building " + b));
+        });
+        commissions.forEach((id, c) -> string(c, "place").map(places::get).ifPresent(p -> {
+            Set<String> missing = new TreeSet<>(mods(p));
+            missing.removeAll(mods(c));
+            if (!missing.isEmpty()) problems.add(id + ": its place is there only with " + missing + "; say so in its neoforge:conditions too");
+        }));
+        assertTrue(problems.isEmpty(), () -> problems.size() + " wrong:\n  " + String.join("\n  ", problems));
+    }
+
+    // --- the table
+
+    private static String name(JsonElement text, Map<String, String> words) {
+        if (text == null) return "";
+        if (text.isJsonPrimitive()) return text.getAsString();
+        String key = string(text.getAsJsonObject(), "translate").orElse("");
+        return words.getOrDefault(key, key);
+    }
+
+    private static Map<String, String> words() throws IOException {
+        Map<String, String> words = new HashMap<>();
+        for (Path mod : list(ROOT)) {
+            for (Path namespace : list(mod.resolve("src/main/resources/assets"))) {
+                Path file = namespace.resolve("lang/zh_cn.json");
+                if (!Files.isRegularFile(file)) continue;
+                JsonParser.parseString(Files.readString(file)).getAsJsonObject().entrySet().forEach(e -> {
+                    if (e.getValue().isJsonPrimitive()) words.put(e.getKey(), e.getValue().getAsString());
+                });
+            }
+        }
+        return words;
+    }
+
+    private static String table() throws IOException {
+        Map<String, String> words = words();
+        Map<String, JsonObject> commissions = all("apoc_trade/commission");
+        StringBuilder out = new StringBuilder("""
+                # 哪座建筑绑了哪些委托
+
+                这张表是生成的，不要手改：`./gradlew :apoc-trade:test -PquestTable`。怎么写委托见 [quest-content.md](quest-content.md)。
+
+                | 地方 | 是哪些建筑 | 房间 | 委托 |
+                | --- | --- | --- | --- |
+                """);
+        all("apoc_trade/place").forEach((id, p) -> {
+            List<String> is = new ArrayList<>();
+            for (String kind : List.of("structures", "moving", "buildings")) strings(p, kind).forEach(s -> is.add("`" + s + "`"));
+            List<String> spots = new ArrayList<>();
+            if (p.has("spots")) p.getAsJsonObject("spots").entrySet().forEach(e -> spots.add("`" + e.getKey() + "` " + name(e.getValue().getAsJsonObject().get("name"), words)));
+            List<String> bound = new ArrayList<>();
+            commissions.forEach((c, commission) -> {
+                if (string(commission, "place").filter(id::equals).isEmpty()) return;
+                String goals = array(commission, "goals").asList().stream().map(JsonElement::getAsJsonObject)
+                        .map(g -> g.get("type").getAsString() + string(g, "at").map(at -> " " + at).orElse("")).collect(Collectors.joining("，"));
+                bound.add("`" + c + "` " + name(commission.get("title"), words) + "（" + goals + "）");
+            });
+            out.append("| `").append(id).append("` ").append(name(p.get("name"), words)).append(" | ").append(String.join("<br>", is)).append(" | ")
+                    .append(String.join("<br>", spots)).append(" | ").append(bound.isEmpty() ? "还没有" : String.join("<br>", bound)).append(" |\n");
+        });
+        return out.toString();
+    }
+
+    @Test
+    void theTableOfPlacesIsUpToDate() throws IOException {
+        Path file = ROOT.resolve(TABLE);
+        String table = table();
+        if (Boolean.getBoolean("apoc.trade.quest_table")) Files.writeString(file, table);
+        String kept = Files.isRegularFile(file) ? Files.readString(file).replace("\r\n", "\n") : "";
+        assertTrue(table.equals(kept), TABLE + " is out of date: ./gradlew :apoc-trade:test -PquestTable writes it");
+    }
+}

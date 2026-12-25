@@ -18,6 +18,8 @@ import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,14 +51,14 @@ public final class CommissionTests {
     }
 
     private static int progress(ServerPlayer player, ResourceLocation id) {
-        return Commissions.progress(player, id, Commission.LOADER.get(id).orElseThrow());
+        return Commissions.progress(player, id, Commission.LOADER.get(id).orElseThrow(), 0);
     }
 
     private static int count(ServerPlayer player, net.minecraft.world.item.Item item) {
         return player.getInventory().countItem(item);
     }
 
-    /** Taken on, done and handed in, once: the goods are taken, and the reward and the trust come. */
+    /** Taken on, done and handed in, once: the goods are taken, all or a part, and with all of them the reward and the trust come. */
     @GameTest(template = EMPTY)
     public static void goodsAreHandedInOnce(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
@@ -66,8 +68,9 @@ public final class CommissionTests {
             h.assertFalse(Commissions.offered(player, ApocTrade.id("gametest/farm")).contains(DELIVER), "another faction offers it");
             h.assertFalse(Commissions.act(player, ApocTrade.id("gametest/farm"), DELIVER).success(), "another faction's merchant gave it");
             h.assertTrue(act(player, DELIVER) && Commissions.accepted(player, DELIVER), "could not take it on");
-            h.assertFalse(act(player, DELIVER), "seven of eight sticks were enough");
-            h.assertTrue(count(player, Items.STICK) == 7, "sticks were taken for nothing");
+            h.assertTrue(act(player, DELIVER) && count(player, Items.STICK) == 0, "the seven there were were not taken");
+            h.assertTrue(Commissions.accepted(player, DELIVER) && count(player, Items.DIAMOND) == 0, "seven of eight sticks were enough");
+            h.assertFalse(act(player, DELIVER), "nothing was handed in");
             player.getInventory().add(new ItemStack(Items.STICK, 3));
             h.assertTrue(act(player, DELIVER), "could not hand it in");
             h.assertTrue(count(player, Items.STICK) == 2 && count(player, Items.DIAMOND) == 1, "eight sticks for a diamond went wrong");
@@ -165,6 +168,11 @@ public final class CommissionTests {
         h.succeed();
     }
 
+    /** The day's orders, which every merchant has. */
+    static List<ResourceLocation> orders(ServerPlayer player) {
+        return Commissions.drawn(player, ApocTrade.id("daily"), GUILD);
+    }
+
     /** Three orders a day, the same all day and at every faction's merchant; at midnight those done and begun are gone. */
     @GameTest(template = EMPTY)
     public static void ordersAreForTheDay(GameTestHelper h) {
@@ -172,8 +180,8 @@ public final class CommissionTests {
         long now = System.currentTimeMillis();
         try {
             TradeClock.override(() -> now);
-            List<ResourceLocation> orders = List.copyOf(Commissions.orders(player.getUUID()));
-            h.assertTrue(orders.size() == Commissions.DAILY && orders.equals(Commissions.orders(player.getUUID())), "today's orders: " + orders);
+            List<ResourceLocation> orders = orders(player);
+            h.assertTrue(orders.size() == 3 && orders.equals(orders(player)), "today's orders: " + orders);
             for (ResourceLocation faction : List.of(GUILD, ApocTrade.id("gametest/farm"))) {
                 h.assertTrue(Commissions.offered(player, faction).containsAll(orders), faction + " has not all of " + orders);
             }
@@ -182,7 +190,7 @@ public final class CommissionTests {
             for (int day = 1; day <= 10; day++) {
                 long then = now + day * 86_400_000L;
                 TradeClock.override(() -> then);
-                others |= !orders.equals(Commissions.orders(player.getUUID()));
+                others |= !orders.equals(orders(player));
                 h.assertFalse(Commissions.accepted(player, orders.get(0)), "yesterday's order is still on");
             }
             h.assertTrue(others, "the orders are the same every day");
@@ -207,8 +215,10 @@ public final class CommissionTests {
             List<CommissionView> back = ShelfView.STREAM_CODEC.decode(buf).commissions();
             h.assertTrue(back.size() == view.commissions().size() && back.get(0).id().equals(view.commissions().get(0).id()), "lost on the wire: " + back);
 
-            TradePayloads.receive(player, new TradePayloads.Commission(menu.containerId, DELIVER));
+            TradePayloads.receive(player, new TradePayloads.Commission(menu.containerId, DELIVER, false));
             h.assertTrue(Commissions.accepted(player, DELIVER), "the packet did not take it on");
+            menu.commission(DELIVER, true);
+            h.assertFalse(Commissions.accepted(player, DELIVER), "it could not be given up");
             TestRules.refuse(player.getUUID());
             h.assertFalse(act(player, KILL) || Commissions.accepted(player, KILL), "a refused player took one on");
         } finally {
@@ -231,7 +241,8 @@ public final class CommissionTests {
             CompoundTag again = Commissions.load(saved, h.getLevel().registryAccess()).save(new CompoundTag(), h.getLevel().registryAccess());
             CompoundTag mine = again.getCompound(player.getStringUUID());
             h.assertTrue(mine.equals(saved.getCompound(player.getStringUUID())), "saved as " + saved + ", loaded as " + again);
-            h.assertTrue(mine.getCompound("active").getInt(KILL.toString()) == 1 && mine.getCompound("done").contains(DELIVER.toString()), "kept: " + mine);
+            h.assertTrue(mine.getCompound("taken").getCompound(KILL.toString()).getIntArray("done")[0] == 1
+                    && mine.getList("done", Tag.TAG_STRING).contains(StringTag.valueOf(DELIVER.toString())), "kept: " + mine);
         } finally {
             TestPlayers.leave(player);
         }

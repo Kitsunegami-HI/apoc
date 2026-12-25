@@ -2,7 +2,9 @@
   "faction": "apoc_trade:scavengers",
   "title": {"translate": "apoc_trade.commission.scavengers_copper.title"},
   "text": {"translate": "apoc_trade.commission.scavengers_copper.text"},
-  "task": {"type": "deliver", "ingredient": {"item": "minecraft:copper_ingot"}, "count": 32, "extracted": true},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "minecraft:copper_ingot"}, "count": 32, "extracted": true}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

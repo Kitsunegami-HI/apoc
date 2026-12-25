@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "name": {"translate": "apoc_trade.place.bunker"},
+  "structures": ["apoc_facility:bunker", "apoc_facility:bunker_desert"],
+  "origin": [0, -2, 0],
+  "spots": {
+    "guard_booth": {
+      "name": {"translate": "apoc_trade.place.bunker.guard_booth"},
+      "from": [8, 1, 8], "to": [11, 3, 13], "point": [9, 1, 11]
+    },
+    "radio_room": {
+      "name": {"translate": "apoc_trade.place.bunker.radio_room"},
+      "from": [20, -22, 10], "to": [28, -19, 23], "point": [24, -22, 16]
+    }
+  }
+}

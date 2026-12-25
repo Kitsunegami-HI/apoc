@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_city"}],
+  "faction": "apoc_trade:scavengers",
+  "title": {"translate": "apoc_trade.commission.scavengers_bathhouse.title"},
+  "text": {"translate": "apoc_trade.commission.scavengers_bathhouse.text"},
+  "offer": {"pool": "apoc_trade:field", "weight": 2},
+  "place": "apoc_trade:bathhouse",
+  "goals": [
+    {"type": "visit", "at": "inside"},
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 3, "at": "inside"}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 100, "reason": "apoc_trade:commission"},
+  "trust": 150
+}

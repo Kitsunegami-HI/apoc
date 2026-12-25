@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test truck kill", "place": "apoc_trade:gametest/truck", "goals": [{"type": "kill", "entity": "minecraft:pig", "count": 2, "at": "inside"}]}

@@ -2,7 +2,9 @@
   "faction": "apoc_trade:scavengers",
   "title": {"translate": "apoc_trade.commission.scavengers_sherd.title"},
   "text": {"translate": "apoc_trade.commission.scavengers_sherd.text"},
-  "task": {"type": "advancement", "advancement": "minecraft:adventure/salvage_sherd"},
+  "goals": [
+    {"type": "advancement", "advancement": "minecraft:adventure/salvage_sherd"}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

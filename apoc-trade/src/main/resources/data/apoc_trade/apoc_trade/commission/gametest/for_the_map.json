@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test for the map", "offer": {"pool": "apoc_trade:gametest/map"}, "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}, "count": 2}]}

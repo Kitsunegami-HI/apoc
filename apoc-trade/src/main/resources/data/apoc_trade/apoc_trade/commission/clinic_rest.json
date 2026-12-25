@@ -2,7 +2,9 @@
   "faction": "apoc_trade:clinic",
   "title": {"translate": "apoc_trade.commission.clinic_rest.title"},
   "text": {"translate": "apoc_trade.commission.clinic_rest.text"},
-  "task": {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 15},
+  "goals": [
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 15}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

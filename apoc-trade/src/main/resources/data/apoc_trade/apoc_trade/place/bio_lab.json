@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "name": {"translate": "apoc_trade.place.bio_lab"},
+  "structures": ["apoc_facility:bio_lab", "apoc_facility:bio_lab_desert"],
+  "origin": [0, -2, 0],
+  "spots": {
+    "culture_lab": {
+      "name": {"translate": "apoc_trade.place.bio_lab.culture_lab"},
+      "from": [7, -10, 33], "to": [25, -8, 44], "point": [16, -10, 40]
+    },
+    "office": {
+      "name": {"translate": "apoc_trade.place.bio_lab.office"},
+      "from": [17, -10, 45], "to": [25, -8, 55], "point": [19, -10, 50]
+    }
+  }
+}

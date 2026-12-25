@@ -2,7 +2,9 @@
   "faction": "apoc_trade:mages",
   "title": {"translate": "apoc_trade.commission.mages_blaze.title"},
   "text": {"translate": "apoc_trade.commission.mages_blaze.text"},
-  "task": {"type": "advancement", "advancement": "minecraft:nether/obtain_blaze_rod"},
+  "goals": [
+    {"type": "advancement", "advancement": "minecraft:nether/obtain_blaze_rod"}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [

@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test near head", "goals": [{"type": "kill", "entity": "minecraft:pig", "distance": {"max": 5}, "headshot": true}]}

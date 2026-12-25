@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test dressed", "goals": [{"type": "kill", "entity": "minecraft:pig", "count": 9, "when": [{"type": "apoc_trade:wearing", "items": [{"item": "minecraft:iron_helmet"}, {"item": "minecraft:glass_pane"}]}, {"type": "apoc_trade:holding", "item": {"item": "minecraft:bow"}}]}]}

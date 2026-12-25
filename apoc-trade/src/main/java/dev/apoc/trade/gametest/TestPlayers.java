@@ -17,6 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Players and small helpers for the GameTests. */
 final class TestPlayers {
@@ -35,6 +37,8 @@ final class TestPlayers {
         ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        // TaCZ sends its gun packs to whoever joins, and takes it ill if they cannot be taken (the compat tests).
+        if (ModList.get().isLoaded("tacz")) NetworkRegistry.configureMockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));

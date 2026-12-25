@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_last_watch.title"},
+  "text": {"translate": "apoc_trade.commission.military_last_watch.text"},
+  "place": "apoc_trade:bunker",
+  "in_order": true,
+  "goals": [
+    {"type": "inspect", "at": "guard_booth"},
+    {"type": "mark", "at": "radio_room", "uses": {"item": "minecraft:redstone_torch"}}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 180, "reason": "apoc_trade:commission"},
+  "trust": 200
+}

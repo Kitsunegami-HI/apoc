@@ -4,6 +4,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.place.Places;
 import dev.apoc.trade.service.Treat;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,16 +22,26 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 
 /**
  * apoc-ark's {@link ArkQuery} as trade's GameTests need it, provided when apoc-ark is not there: an infirmary that works
- * until a test {@link #disable}s it, and nowhere aboard but the dimension a test puts {@link #aboardIn} (lib 1.30.0). Not
- * in the jar.
+ * until a test {@link #disable}s it, nowhere aboard but the dimension a test puts {@link #aboardIn} (lib 1.30.0), and
+ * moored nowhere until a test {@link #moor}s it (lib 1.53.0). Not in the jar.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event
 @EventBusSubscriber(modid = ApocTrade.MODID, bus = EventBusSubscriber.Bus.MOD)
-final class TestArk implements ArkQuery {
+public final class TestArk implements ArkQuery {
     private static volatile boolean infirmaryDown;
     private static volatile @Nullable ResourceKey<Level> aboard;
 
+    private static volatile @Nullable GlobalPos anchorage;
+    private static volatile int radius;
+
     private TestArk() {}
+
+    /** The ark hovers over {@code at}, its landing area {@code reach} blocks each way; nowhere for null. */
+    public static void moor(@Nullable GlobalPos at, int reach) {
+        anchorage = at;
+        radius = reach;
+        Places.forget();
+    }
 
     /** Not beside apoc-companion either, whose GameTests stand in for apoc-ark themselves (a dev run with both). */
     @SubscribeEvent
@@ -64,7 +76,12 @@ final class TestArk implements ArkQuery {
 
     @Override
     public Optional<GlobalPos> anchorage(MinecraftServer server) {
-        return Optional.empty();
+        return Optional.ofNullable(anchorage);
+    }
+
+    @Override
+    public Optional<BoundingBox> landingArea(MinecraftServer server) {
+        return anchorage(server).map(at -> new BoundingBox(at.pos().getX() - radius, -2032, at.pos().getZ() - radius, at.pos().getX() + radius, 2031, at.pos().getZ() + radius));
     }
 
     @Override

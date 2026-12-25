@@ -35,7 +35,11 @@ public enum TradeIcon implements ItemLike {
     /** The gaps between buttons. */
     FILLER("filler"),
     /** The trade point itself: the screen's emblem. */
-    POINT("point");
+    POINT("point"),
+    /** Something to look into, floating at a commission's spot. */
+    INSPECT("inspect"),
+    /** Somewhere to leave a mark, floating there. */
+    MARK("mark");
 
     private final String name;
     private final DeferredItem<Item> item;

@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/scouts", "title": "Test until", "requires": [{"type": "apoc:not", "condition": {"type": "apoc_trade:done", "commission": "apoc_trade:gametest/first"}}], "goals": [{"type": "deliver", "ingredient": {"item": "minecraft:stick"}}]}

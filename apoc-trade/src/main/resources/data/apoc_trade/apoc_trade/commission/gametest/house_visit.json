@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/diggers", "title": "Test house visit", "place": "apoc_trade:gametest/house", "goals": [{"type": "visit", "at": "inside"}]}

@@ -2,7 +2,9 @@
   "faction": "apoc_trade:military",
   "title": {"translate": "apoc_trade.commission.military_iron.title"},
   "text": {"translate": "apoc_trade.commission.military_iron.text"},
-  "task": {"type": "deliver", "ingredient": {"item": "minecraft:iron_ingot"}, "count": 24, "extracted": true},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "minecraft:iron_ingot"}, "count": 24, "extracted": true}
+  ],
   "reward": {
     "type": "apoc:all",
     "rewards": [
