@@ -124,7 +124,7 @@ public final class Conditions {
         float[] shares = new float[Part.COUNT];
         float total = 0;
         for (Part p : Part.ALL) {
-            shares[p.ordinal()] = Injuries.bleed(body, p) * Drugs.bleedFactor(body, p) * BLEED_INTERVAL / 20f;
+            shares[p.ordinal()] = Injuries.bleed(body, p, Drugs.bleedFactor(body, p)) * BLEED_INTERVAL / 20f;
             total += shares[p.ordinal()];
         }
         if (!(total > 0)) return;
@@ -193,13 +193,13 @@ public final class Conditions {
     }
 
     /**
-     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath, not badly
+     * Whether the player may sprint as far as the body goes: not both legs disabled or one off, not out of breath, not badly
      * weakened by an illness. On one disabled leg they may, at a cost ({@link Limbs}).
      */
     public static boolean canSprint(LivingEntity player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
-        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
+        if (Limbs.noLegs(body) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
         State state = STATES.get(player);
         return state == null || state.breathless <= 0;
     }

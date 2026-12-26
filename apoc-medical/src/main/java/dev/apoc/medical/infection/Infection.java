@@ -85,6 +85,7 @@ public final class Infection {
                 case NONE -> 0;
                 case LIGHT -> MedicalConfig.value(MedicalConfig.LIGHT_BLEED_CHANCE);
                 case HEAVY -> MedicalConfig.value(MedicalConfig.HEAVY_BLEED_CHANCE);
+                case HEMORRHAGE -> MedicalConfig.value(MedicalConfig.HEMORRHAGE_CHANCE);
             };
         }
         return (float) (chance * through);

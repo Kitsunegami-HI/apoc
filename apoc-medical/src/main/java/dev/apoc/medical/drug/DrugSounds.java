@@ -25,6 +25,7 @@ public final class DrugSounds {
     public static final Supplier<SoundEvent> PILL = sound(Drug.Animation.PILL);
     public static final Supplier<SoundEvent> KIT = sound(Drug.Animation.KIT);
     public static final Supplier<SoundEvent> INJECT = sound(Drug.Animation.INJECT);
+    public static final Supplier<SoundEvent> SEAR = sound(Drug.Animation.SEAR);
     public static final Supplier<SoundEvent> DRINK = sound(Drug.Animation.DRINK);
 
     private DrugSounds() {}
