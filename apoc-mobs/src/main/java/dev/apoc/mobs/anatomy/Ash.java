@@ -32,23 +32,16 @@ public final class Ash {
     /** Head to foot, the front a little frayed. */
     static final DissolveShape DOWNWARD = DissolveShape.sweep(0, -1, 0);
 
-    private record Fall(LivingEntity entity, int at) {}
+    private record Death(LivingEntity entity, int at) {}
 
-    /** Bodies still falling, and the server tick their dissolve starts. */
-    private static final List<Fall> FALLING = new ArrayList<>();
+    /** The dead who have yet to crumble, and the server tick they died in. */
+    private static final List<Death> DEAD = new ArrayList<>();
 
     private Ash() {}
 
-    /** Starts {@code entity}'s crumble: now over the whole dying time if its core shattered, after its fall otherwise. */
-    public static void crumble(LivingEntity entity, boolean shattered) {
-        if (!(entity.level() instanceof ServerLevel level)) return;
-        if (shattered) Dissolving.entity(entity, DOWNWARD, DYING_TICKS, ASH_COLOUR);
-        else FALLING.add(new Fall(entity, level.getServer().getTickCount() + FALL_TICKS));
-    }
-
     /** Whether {@code entity} is still there and set to crumble or crumbling (for tests). */
     public static boolean crumbling(LivingEntity entity) {
-        return !entity.isRemoved() && (dissolving(entity) || FALLING.stream().anyMatch(f -> f.entity() == entity));
+        return !entity.isRemoved() && (dissolving(entity) || DEAD.stream().anyMatch(d -> d.entity() == entity));
     }
 
     /** Whether apoc-fx is dissolving {@code entity} (for tests). */
@@ -58,14 +51,13 @@ public final class Ash {
 
     /**
      * Last, and only for a death that stands: a listener that cancels the death would otherwise leave a living monster
-     * for the dissolve to take away.
+     * for the dissolve to take away. How it goes is settled as the tick ends, when all of the shot has landed.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (event.isCanceled() || entity.level().isClientSide() || Anatomies.of(entity.getType()) == null || burst(entity)) return;
-        boolean shattered = entity.hasData(Anatomies.STATE) && Anatomies.state(entity).shattered();
-        crumble(entity, shattered);
+        if (event.isCanceled() || !(entity.level() instanceof ServerLevel level) || Anatomies.of(entity.getType()) == null || burst(entity)) return;
+        DEAD.add(new Death(entity, level.getServer().getTickCount()));
     }
 
     /** Whether its body burst: there is nothing left of it to crumble. */
@@ -75,19 +67,20 @@ public final class Ash {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        if (FALLING.isEmpty()) return;
+        if (DEAD.isEmpty()) return;
         int now = event.getServer().getTickCount();
-        FALLING.removeIf(f -> {
-            if (f.entity().isRemoved()) return true;
-            if (now < f.at()) return false;
-            if (burst(f.entity())) return true; // by the last pellets of the shot that killed it
-            Dissolving.entity(f.entity(), DOWNWARD, DYING_TICKS - FALL_TICKS, ASH_COLOUR);
+        DEAD.removeIf(d -> {
+            if (d.entity().isRemoved() || burst(d.entity())) return true;
+            // A shattered core crumbles at once, over the whole dying time; any other body falls first.
+            int fall = d.entity().hasData(Anatomies.STATE) && Anatomies.state(d.entity()).shattered() ? 0 : FALL_TICKS;
+            if (now < d.at() + fall) return false;
+            Dissolving.entity(d.entity(), DOWNWARD, DYING_TICKS - fall, ASH_COLOUR);
             return true;
         });
     }
 
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
-        FALLING.clear();
+        DEAD.clear();
     }
 }

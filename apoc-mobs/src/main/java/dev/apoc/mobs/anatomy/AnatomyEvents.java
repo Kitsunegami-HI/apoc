@@ -42,13 +42,14 @@ public final class AnatomyEvents {
         if (hit != null && hit.where() == Hit.Where.CORE) event.setAmount(event.getAmount() * anatomy.core().multiplier());
     }
 
-    /** Where {@code source} strikes {@code target}, and which blow it is of; null once its core has shattered or its body burst. */
+    /** Where {@code source} strikes {@code target}, and which blow it is of; null once its body has burst, or its core shattered by another blow. */
     private static @Nullable Hit land(LivingEntity target, Anatomy anatomy, AnatomyState state, DamageSource source) {
-        if (state.shattered() || state.burst()) return null;
+        if (state.burst()) return null;
         Entity round = source.is(HitLocator.STRUCK) ? source.getDirectEntity() : null;
         long now = target.level().getGameTime();
         int by = round == null ? 0 : by(source, round);
         if (round == null || state.blow == null || !state.blow.is(by, now - round.tickCount)) {
+            if (state.shattered()) return null;
             state.blow = new AnatomyState.Blow(by, round == null ? -1 : now - round.tickCount);
         }
         if (round != null && state.last != null && state.last.id() == round.getId() && state.last.at() == now) {
@@ -98,7 +99,7 @@ public final class AnatomyEvents {
         Entity round = source.getDirectEntity();
         if (state.blow == null || !state.blow.is(by(source, round), target.level().getGameTime() - round.tickCount)) return;
         Hit hit = land(target, anatomy, state, source);
-        if (hit != null && hit.where() != Hit.Where.CORE) book(target, anatomy, state, hit, amount);
+        if (hit != null) book(target, anatomy, state, hit, hit.where() == Hit.Where.CORE ? amount * anatomy.core().multiplier() : amount);
     }
 
     /** Books {@code damage} from {@code hit}. Returns whether it kills, whatever is left of vanilla's health. */
@@ -107,14 +108,25 @@ public final class AnatomyEvents {
         int before = state.limbBits();
         switch (hit.where()) {
             case CORE -> {
-                float left = state.core(anatomy) - damage * anatomy.coreFactors().of(hit.category());
-                state.setCore(left);
-                if (left <= 0) {
-                    state.setShattered();
-                    kills = true;
+                if (!state.shattered()) {
+                    float left = state.core(anatomy) - damage * anatomy.coreFactors().of(hit.category());
+                    state.setCore(left);
+                    if (left <= 0) {
+                        state.setShattered();
+                        kills = true;
+                    }
+                    if (kills || !state.rang) Feedback.core(target, anatomy, kills);
+                    state.rang = true;
                 }
-                if (kills || !state.rang) Feedback.core(target, anatomy, kills);
-                state.rang = true;
+                if (hit.limb() == Limb.HEAD) {
+                    // It is the head's too, by its weight alone: what the weapon does, without the core's share on top.
+                    Anatomy.Part head = anatomy.limbs().orElseThrow().head();
+                    float weight = state.blow.add(Limb.HEAD, damage / anatomy.core().multiplier() * Severing.of(hit.source())) / head.health();
+                    if (weight >= head.burst()) {
+                        state.setLimb(Limb.HEAD, Limb.State.BURST);
+                        kills = true;
+                    }
+                }
             }
             case LIMB -> {
                 Limb limb = hit.limb();

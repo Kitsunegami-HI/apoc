@@ -106,8 +106,9 @@ public final class AnatomyState {
         limbStates[limb.ordinal()] = state;
     }
 
+    /** Whether the core broke by itself; one that went with the head it was in did not. */
     public boolean shattered() {
-        return shattered;
+        return shattered && limb(Limb.HEAD) != Limb.State.BURST;
     }
 
     void setShattered() {

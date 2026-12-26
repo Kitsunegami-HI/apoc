@@ -87,7 +87,7 @@ public final class HitLocator {
                       Vec3 from, Vec3 to, boolean coreAllowed, boolean nearestIfMissed) {
         AABB box = target.getBoundingBox();
         if (coreAllowed && reachesCore(coreBox(target, anatomy.core()), box, from, to)) {
-            return new Hit(source, Hit.Where.CORE, null, category);
+            return new Hit(source, Hit.Where.CORE, anatomy.limbs().isPresent() ? Limb.HEAD : null, category);
         }
         if (anatomy.limbs().isEmpty()) return new Hit(source, Hit.Where.TRUNK, null, category);
         if (lying(target)) {
