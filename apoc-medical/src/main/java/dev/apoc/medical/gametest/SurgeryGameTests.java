@@ -221,12 +221,12 @@ public final class SurgeryGameTests {
         two.getInventory().setItem(0, second);
         is(h, operate(one, patient, Part.LEFT_LEG), null, "the leg, by one");
         h.runAtTickTime(10, () -> is(h, operate(two, patient, Part.LEFT_LEG), null, "the leg, by two"));
-        h.runAtTickTime(205, () -> {
+        h.runAtTickTime(105, () -> {
             h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && first.getDamageValue() == 1 && Treatments.underWay(two),
                     "the first should be done, the second not yet: " + body);
             body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
         });
-        h.runAtTickTime(230, () -> {
+        h.runAtTickTime(130, () -> {
             h.assertTrue(!Treatments.underWay(two) && second.getDamageValue() == 0 && body.wound(Part.LEFT_LEG, Injuries.HEAVY_BLEED) != null,
                     "the second surgery spent a charge or turned into a plain treatment: " + second.getDamageValue() + ", " + body);
             for (ServerPlayer p : List.of(patient, one, two)) leave(p);
@@ -236,7 +236,7 @@ public final class SurgeryGameTests {
 
     /**
      * The surgery button: a charge of a kit from the presser's inventory, refused without one; a part at zero brought back
-     * to a tenth after the kit's time, and no other.
+     * to a tenth after half the kit's time, as on any bed, and no other.
      */
     @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void buttonSpendsAKit(GameTestHelper h) {
@@ -253,7 +253,7 @@ public final class SurgeryGameTests {
         is(h, operate(player, player, Part.HEAD), "apoc_medical.surgery.nothing_here", "the head");
         is(h, operate(player, player, null), "apoc_medical.surgery.nothing_here", "no part");
         is(h, operate(player, player, Part.LEFT_LEG), null, "the disabled leg");
-        h.runAtTickTime(150, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player) && kit.getDamageValue() == 0,
+        h.runAtTickTime(80, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player) && kit.getDamageValue() == 0,
                 "the surgery was over before its time"));
         h.runAtTickTime(215, () -> {
             h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && body.heavy(Part.LEFT_LEG), "the leg should be back to a tenth: " + body);
