@@ -25,6 +25,7 @@
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `senryou.py`、`senryou_layout.py` | apoc-trade 的千两屋：黄色轻型货车（货箱一侧打开成屋台，一个方块分成 3×5×7 格，每格一个模型），和摊子上的招财猫、暖帘、红灯笼、魔晶提灯；`senryou_layout.py` 记着哪些格子留给这些摆设，结构脚本 `tools/structures/build_senryou_ya.py` 也读它 |
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 画外伤包扎、夹板和手术器材，`drugs.py` 画内服药、辐射药剂、抗感染药和扫描仪 |
+| `limbs.py` | apoc-medical 的断肢：烙铁的图标，残端上缠的绷带（浸透的和烧过的），血崩和断肢痛的记号 |
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
 | `medical_loot.py` | apoc-raid 的生物和医疗战利品：21 个物品图标，三件能摆能把玩的（始祖毒株三联安瓿箱、人工心脏、体外膜肺机）的图标和方块模型 |

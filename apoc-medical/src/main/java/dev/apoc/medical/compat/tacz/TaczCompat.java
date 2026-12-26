@@ -9,6 +9,8 @@ import com.tacz.guns.api.event.common.GunShootEvent;
 import dev.apoc.medical.damage.Gunfire;
 import dev.apoc.medical.downed.Carry;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Severed;
+import java.util.List;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +26,8 @@ import net.neoforged.neoforge.common.NeoForge;
  *
  * <p>Its events are posted on both sides, so a shot refused here is not shown by the shooter's own client either.
  *
- * <p>Carrying someone on the shoulder ({@link Carry}), a player fires a pistol and nothing longer.
+ * <p>Carrying someone on the shoulder ({@link Carry}), a player fires a pistol and nothing longer; with an arm off
+ * ({@link Severed}), a pistol or a submachine gun (the lead, 2026-12-26); with no hand left, nothing.
  */
 public final class TaczCompat {
     private TaczCompat() {}
@@ -45,7 +48,7 @@ public final class TaczCompat {
         if (cannotFire(event.getShooter())) event.setCanceled(true);
     }
 
-    /** Reloading, the gun's melee and switching its fire mode: nobody does these who is down, in the coma or fainted. */
+    /** Reloading, the gun's melee and switching its fire mode: nobody does these who is down, in the coma or fainted, or has no hand. */
     @SubscribeEvent
     static void reload(GunReloadEvent event) {
         if (down(event.getEntity())) event.setCanceled(true);
@@ -70,7 +73,12 @@ public final class TaczCompat {
     }
 
     private static boolean cannotFire(LivingEntity shooter) {
-        return shooter instanceof Player player && (Gunfire.refused(player) || Carry.oneHanded(player) && !oneHanded(player.getMainHandItem()));
+        return shooter instanceof Player player && (Gunfire.refused(player) || Severed.noHand(player) || tooLong(player, player.getMainHandItem()));
+    }
+
+    /** Whether the gun in {@code stack} takes more hands than {@code player} has: it is neither fired nor aimed. Either side. */
+    static boolean tooLong(Player player, ItemStack stack) {
+        return Carry.oneHanded(player) && !oneHanded(stack) || Severed.lostArms(player) > 0 && !type(stack, "pistol", "smg");
     }
 
     /**
@@ -78,13 +86,18 @@ public final class TaczCompat {
      * the shoulder ({@link Carry}), only such a one fires, and no other is aimed ({@link TaczClientCompat}).
      */
     public static boolean oneHanded(ItemStack stack) {
-        IGun gun = IGun.getIGunOrNull(stack);
-        if (gun == null) return true;
-        return TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(index -> "pistol".equals(index.getType())).orElse(false);
+        return type(stack, "pistol");
     }
 
-    /** Down (the coma is a way of being down) or out cold, either side. */
+    /** Whether the gun in {@code stack} is of one of TaCZ's {@code types}; true of what is no gun. */
+    private static boolean type(ItemStack stack, String... types) {
+        IGun gun = IGun.getIGunOrNull(stack);
+        if (gun == null) return true;
+        return TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).map(index -> List.of(types).contains(index.getType())).orElse(false);
+    }
+
+    /** Down (the coma is a way of being down) or out cold, or without a hand, either side. */
     private static boolean down(LivingEntity shooter) {
-        return shooter instanceof Player player && (Downed.is(player) || Downed.out(player));
+        return shooter instanceof Player player && (Downed.is(player) || Downed.out(player) || Severed.noHand(player));
     }
 }

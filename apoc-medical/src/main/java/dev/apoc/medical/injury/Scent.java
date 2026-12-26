@@ -49,7 +49,11 @@ public final class Scent {
         Trail trail;
         if (bleeding != Bleeding.NONE) {
             trail = TRAILS.computeIfAbsent(player, p -> new Trail());
-            trail.loudness = (float) (double) MedicalConfig.value(bleeding == Bleeding.HEAVY ? MedicalConfig.HEAVY_BLEED_SCENT : MedicalConfig.LIGHT_BLEED_SCENT);
+            trail.loudness = (float) (double) MedicalConfig.value(switch (bleeding) {
+                case HEMORRHAGE -> MedicalConfig.HEMORRHAGE_SCENT;
+                case HEAVY -> MedicalConfig.HEAVY_BLEED_SCENT;
+                default -> MedicalConfig.LIGHT_BLEED_SCENT;
+            });
             trail.left = 20 * MedicalConfig.value(MedicalConfig.SCENT_SECONDS);
         } else {
             trail = TRAILS.get(player);

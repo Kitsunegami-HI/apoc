@@ -419,7 +419,11 @@ public final class Drugs {
             }
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
+                boolean bled = dose.part() != null && body.wound(dose.part(), Injuries.HEMORRHAGE) != null;
                 changed |= treat(player, body, drug, dose.part());
+                if (bled && drug.has(Drug.EffectTypes.CAUTERIZE) && body.wound(dose.part(), Injuries.HEMORRHAGE) == null) {
+                    seared(body, dose.part(), drug.level(Drug.EffectTypes.CAUTERIZE));
+                }
                 if (!drug.cures().isEmpty() && player instanceof ServerPlayer p) Milestones.grant(p, Firsts.SURGERY);
                 boolean infected = body.infected();
                 boolean chest = dose.part() == null || dose.part() == Part.CHEST;
@@ -541,6 +545,13 @@ public final class Drugs {
             }
         }
         return changed;
+    }
+
+    /** What searing a stump shut leaves on it: a burn, and {@code pain} besides (decision 42). */
+    private static void seared(Body body, Part part, float pain) {
+        if (Injuries.on(Injuries.BURN)) body.addWound(part, Injuries.BURN, 1);
+        Injury ache = Injuries.get(Injuries.STUMP_PAIN);
+        if (ache != null && ache.effects().pain() > 0 && pain > 0) body.addWound(part, Injuries.STUMP_PAIN, pain / ache.effects().pain());
     }
 
     private static boolean healBody(Body body, float amount, boolean pastCap) {

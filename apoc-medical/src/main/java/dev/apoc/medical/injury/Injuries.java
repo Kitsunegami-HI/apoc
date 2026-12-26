@@ -31,6 +31,10 @@ public final class Injuries {
     public static final ResourceLocation FRACTURE = ApocMedical.id("fracture");
     public static final ResourceLocation BURN = ApocMedical.id("burn");
     public static final ResourceLocation PAIN = ApocMedical.id("pain");
+    /** What a limb that came off leaves ({@link Severed}): nothing in a bandage or a surgery kit stops it, only cautery or a surgery bed. */
+    public static final ResourceLocation HEMORRHAGE = ApocMedical.id("hemorrhage");
+    /** What searing a stump leaves, besides the burn: worse than {@link #PAIN}, and longer. */
+    public static final ResourceLocation STUMP_PAIN = ApocMedical.id("stump_pain");
 
     private static volatile Map<ResourceLocation, Injury> byId = Map.of();
 
@@ -75,7 +79,7 @@ public final class Injuries {
             if (!on(e.getKey(), injury)) continue;
             for (Part part : Part.ALL) {
                 float amount = perPart[part.ordinal()], was = before[part.ordinal()];
-                if (!(amount > 0) || !injury.allows(part)) continue;
+                if (!(amount > 0) || !injury.allows(part) || body.severed(part)) continue;
                 float chance = 0, had = 0;
                 for (Injury.Cause cause : injury.causes()) {
                     if (!cause.matches(source, kinds)) continue;
@@ -115,10 +119,12 @@ public final class Injuries {
         return injury != null ? injury.effects().bleed() > 0 : id.equals(LIGHT_BLEED) || id.equals(HEAVY_BLEED);
     }
 
-    /** The part's health lost per second to its wounds. */
-    public static float bleed(Body body, Part part) {
+    /** The part's health lost per second to its wounds, {@code flows} of it (0–1) under what holds bleeding back: all of a hemorrhage. */
+    public static float bleed(Body body, Part part, float flows) {
         float sum = 0;
-        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) sum += effects(e.getKey(), e.getValue()).bleed() * e.getValue().severity();
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
+            sum += effects(e.getKey(), e.getValue()).bleed() * e.getValue().severity() * (e.getKey().equals(HEMORRHAGE) ? 1 : flows);
+        }
         return sum;
     }
 
@@ -160,6 +166,7 @@ public final class Injuries {
      */
     public static Part partFor(Body body, ResourceLocation id) {
         Part part = body.lastHit() != null ? body.lastHit() : Part.CHEST;
+        if (body.severed(part)) part = Part.CHEST;
         Injury injury = byId.get(id);
         if (injury == null || injury.allows(part)) return part;
         return injury.parts().getFirst();
