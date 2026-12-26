@@ -1,0 +1,9 @@
+{
+  "entities": ["apoc_mobs:screamer"],
+  "range": 24,
+  "keep_away": 8,
+  "wind_up": 30,
+  "cooldown": 400,
+  "radius": 40,
+  "reinforcements": 4
+}

@@ -6,12 +6,19 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.BreachGoal;
+import dev.apoc.mobs.ai.BreathGoal;
+import dev.apoc.mobs.ai.ClimbGoal;
 import dev.apoc.mobs.ai.DormantGoal;
 import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
+import dev.apoc.mobs.ai.KeepAwayGoal;
 import dev.apoc.mobs.ai.PlayerSide;
 import dev.apoc.mobs.ai.RepelledGoal;
+import dev.apoc.mobs.ai.ScaleGoal;
+import dev.apoc.mobs.ai.ScreamGoal;
+import dev.apoc.mobs.ai.SmashGoal;
+import dev.apoc.mobs.ai.SpitGoal;
 import dev.apoc.mobs.ai.SwellGoal;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
@@ -22,6 +29,8 @@ import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
+import dev.apoc.mobs.kind.Smash;
+import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
 import dev.apoc.mobs.threat.Threat;
@@ -31,6 +40,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -125,6 +135,10 @@ public class Infected extends Monster {
     public static final byte LYING = 2;
     /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
+    /** Whether it is on its way up something: clients draw it reaching. */
+    private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
+    /** The id of its {@link Strain}; empty for the common kind. */
+    private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
     /** How near a player wakes a dormant one, and how near one who creeps. */
     static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
@@ -144,6 +158,8 @@ public class Infected extends Monster {
     private static final ResourceLocation THREAT_HEALTH = ApocMobs.id("threat_health");
     private static final ResourceLocation THREAT_DAMAGE = ApocMobs.id("threat_damage");
     private static final ResourceLocation THREAT_SPEED = ApocMobs.id("threat_speed");
+    private static final ResourceLocation STRAIN_HEALTH = ApocMobs.id("strain_health");
+    private static final ResourceLocation STRAIN_SPEED = ApocMobs.id("strain_speed");
 
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
@@ -165,6 +181,9 @@ public class Infected extends Monster {
     private long repelledUntil;
     /** For how many ticks it has been at what {@link #act()} says. */
     private int actTicks;
+    private boolean scaling;
+    /** Struck in the head or the core. Not saved. */
+    private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
     private int fuse;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
@@ -202,6 +221,8 @@ public class Infected extends Monster {
         builder.define(DATA_DORMANT, AWAKE);
         builder.define(DATA_SHATTERED, false);
         builder.define(DATA_ACT, 0);
+        builder.define(DATA_STRAIN, "");
+        builder.define(DATA_CLIMBING, false);
     }
 
     @Override
@@ -209,15 +230,32 @@ public class Infected extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new RepelledGoal(this, 1.2));
         goalSelector.addGoal(0, new SwellGoal(this));
+        goalSelector.addGoal(1, new ClimbGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
+        goalSelector.addGoal(2, new ScreamGoal(this));
+        goalSelector.addGoal(2, new SmashGoal(this));
+        goalSelector.addGoal(2, new SpitGoal(this));
+        goalSelector.addGoal(2, new BreathGoal(this));
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
             @Override
             public boolean canUse() {
                 return canLeap() && super.canUse();
             }
         });
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(3, new ScaleGoal(this));
+        goalSelector.addGoal(3, new KeepAwayGoal(this, 1.15));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false) {
+            @Override
+            public boolean canUse() {
+                return !KeepAwayGoal.holdsOff(Infected.this) && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !KeepAwayGoal.holdsOff(Infected.this) && super.canContinueToUse();
+            }
+        });
         goalSelector.addGoal(6, new InvestigateGoal(this, 0.9));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -254,10 +292,7 @@ public class Infected extends Monster {
             if (fuse > 0) burnFuse();
         }
         if (act() != 0) actTicks++;
-        if (level().isClientSide() && act() > 0 && archetype().goesOff() && random.nextFloat() < 0.3F + actProgress(0)) {
-            // Light leaks out of it, more and more: a dead one hides its sacs as it lies.
-            level().addParticle(Blast.GLOW, getRandomX(0.8), getY(0.3 + random.nextDouble() * 0.7), getRandomZ(0.8), 0, 0.1, 0);
-        }
+        if (level().isClientSide() && act() != 0) showAct();
         super.tick();
     }
 
@@ -317,6 +352,59 @@ public class Infected extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_ACT.equals(key)) actTicks = 0;
+    }
+
+    /** Clients: what comes off it while it is at it. */
+    private void showAct() {
+        if (act() > 0) {
+            if (archetype().goesOff() && random.nextFloat() < 0.3F + actProgress(0)) {
+                // Light leaks out of it, more and more: a dead one hides its sacs as it lies.
+                level().addParticle(Blast.GLOW, getRandomX(0.8), getY(0.3 + random.nextDouble() * 0.7), getRandomZ(0.8), 0, 0.1, 0);
+            }
+        } else if ((archetype() == Archetype.SCREAMER || archetype() == Archetype.RESONATOR) && actTicks % 5 == 1) {
+            // Rings of it, going out from the mouth.
+            level().addParticle(ParticleTypes.SCULK_SOUL, getX(), getEyeY(), getZ(), 0, 0.05, 0);
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
+                level().addParticle(ParticleTypes.CLOUD, getX(), getEyeY(), getZ(), Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5);
+            }
+        } else if (archetype() == Archetype.SCORCHER) {
+            Vec3 way = Vec3.directionFromRotation(getXRot(), yBodyRot), mouth = getEyePosition().add(0, -0.2, 0).add(way.scale(0.5));
+            for (int i = 0; i < 7; i++) {
+                Vec3 out = way.add(random.triangle(0, 0.3), random.triangle(0, 0.2), random.triangle(0, 0.3)).scale(0.2 + random.nextDouble() * 0.2);
+                level().addParticle(i == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, out.x, out.y, out.z);
+            }
+        }
+    }
+
+    // --- climbing
+
+    /** On its way up a ladder or the others' backs, or held there. */
+    public boolean isClimbing() {
+        return entityData.get(DATA_CLIMBING);
+    }
+
+    public void setClimbing(boolean climbing) {
+        entityData.set(DATA_CLIMBING, climbing);
+    }
+
+    /** Whether it crowds at a wall with the others to get over it ({@link ScaleGoal}): then they do not shove each other off. */
+    public boolean scaling() {
+        return scaling;
+    }
+
+    public void setScaling(boolean scaling) {
+        this.scaling = scaling;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !scaling && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!scaling) super.doPush(other);
     }
 
     // --- going off
@@ -476,11 +564,20 @@ public class Infected extends Monster {
         calls++;
         lastCall = server.getGameTime();
         playSound(MobsSounds.ELITE_CALL.get(), 3.0F, getVoicePitch());
-        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
-        NeoForge.EVENT_BUS.post(call);
+        return rouse(server, attacker, MobsConfig.callRadius(), MobsConfig.callSize(), ELITE_CALL);
+    }
+
+    /**
+     * Wakes the infected within {@code r} and brings them to {@code target} (or to it), and asks the director for as many as
+     * {@code size} more, for the reason {@code why}.
+     *
+     * @return how many the director granted (0 without one)
+     */
+    public int rouse(ServerLevel server, @Nullable LivingEntity target, double r, int size, ResourceLocation why) {
+        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), size, this, target, why);
+        if (size > 0) NeoForge.EVENT_BUS.post(call);
         // After the director has answered, so what it sent within reach is woken and led too.
-        Vec3 where = attacker != null ? attacker.position() : position();
-        double r = MobsConfig.callRadius();
+        Vec3 where = target != null ? target.position() : position();
         for (Infected other : server.getEntitiesOfClass(Infected.class, getBoundingBox().inflate(r),
                 o -> o != this && o.isAlive() && o.distanceToSqr(this) <= r * r)) {
             other.wake();
@@ -510,8 +607,42 @@ public class Infected extends Monster {
         scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
         scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
         if (isElite()) Elite.strengthen(this);
+        // One told what it is before it spawns (a command's or a spawn pool's data) stays that, wherever it is.
+        takeAfter(strainId() != null ? strainId() : Strain.draw(getType(), level().getBiome(blockPosition()), random));
         if (heal) setHealth(getMaxHealth());
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
+    }
+
+    /** What the land made of it ({@link Strain}); null for one of the common kind. Of clients it knows the id alone. */
+    public @Nullable Strain strain() {
+        return strainId() == null ? null : Strain.ALL.entries().get(strainId());
+    }
+
+    public @Nullable ResourceLocation strainId() {
+        String id = entityData.get(DATA_STRAIN);
+        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+    }
+
+    /** Makes it one of the strain {@code id}, its health and speed too; null: of the common kind. */
+    public void takeAfter(@Nullable ResourceLocation id) {
+        entityData.set(DATA_STRAIN, id == null ? "" : id.toString());
+        Strain strain = strain();
+        times(Attributes.MAX_HEALTH, STRAIN_HEALTH, strain == null ? 1 : strain.health());
+        times(Attributes.MOVEMENT_SPEED, STRAIN_SPEED, strain == null ? 1 : strain.speed());
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    private void times(Holder<Attribute> attribute, ResourceLocation id, double times) {
+        AttributeInstance a = getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(id);
+        if (times != 1) a.addPermanentModifier(new AttributeModifier(id, times - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    @Override
+    public boolean fireImmune() {
+        Strain strain = entityData == null ? null : strain();
+        return super.fireImmune() || strain != null && strain.fireProof();
     }
 
     private void scale(Holder<Attribute> attribute, ResourceLocation id, double perLevel) {
@@ -546,6 +677,11 @@ public class Infected extends Monster {
     /** Leaps at a target a few blocks off: runners always, others from T35 by the ladder; never on its belly. */
     public boolean canLeap() {
         return !isLying() && (archetype().leaps() || has(Ability.LEAP));
+    }
+
+    /** Goes up ladders and up others' backs: the common ones do, on their feet and with an arm left. */
+    public boolean canClimb() {
+        return archetype().climbs() && !isLying() && !isArmless();
     }
 
     /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */
@@ -641,6 +777,7 @@ public class Infected extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
         if (calls > 0) {
             tag.putInt("Calls", calls);
@@ -656,6 +793,8 @@ public class Infected extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        // Its health and speed are saved with its attributes.
+        entityData.set(DATA_STRAIN, tag.getString("Strain"));
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
@@ -682,8 +821,23 @@ public class Infected extends Monster {
      * Called when a hit was booked against its core or a limb: the body catches up. A leg lost lets it down only as it
      * next ticks, so the other pellets of the shot still meet it standing.
      */
-    public void anatomyChanged(Anatomy anatomy, AnatomyState state, Hit hit) {
+    public void anatomyChanged(Anatomy anatomy, AnatomyState state, @Nullable Hit hit) {
+        if (hit != null && (hit.where() == Hit.Where.CORE || hit.limb() == Limb.HEAD)) shaken = true;
         applyBody(anatomy, state);
+    }
+
+    /** Whether it was struck in the head or the core since it last {@linkplain #steady() steadied} itself. */
+    public boolean shaken() {
+        return shaken;
+    }
+
+    public void steady() {
+        shaken = false;
+    }
+
+    /** Whether it still has the arm it smashes and takes down walls with ({@link Smash}). */
+    public boolean hasSmashingArm() {
+        return Smash.ALL.of(getType()) != null && !limb(Limb.RIGHT_ARM).gone();
     }
 
     /** Syncs the core and limbs to clients and sets the speed they leave it. */
@@ -762,15 +916,17 @@ public class Infected extends Monster {
             light();
             return true;
         }
-        boolean bite = isArmless() || random.nextFloat() < MobsConfig.biteChance();
+        boolean bite = archetype().onlyBites() || isArmless() || random.nextFloat() < MobsConfig.biteChance();
         float damage = blow(bite);
-        DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this);
+        Strain strain = strain();
+        DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this, strain == null ? InfectedDamage.CLAW : strain.claw().damage());
         if (level() instanceof ServerLevel server) damage = EnchantmentHelper.modifyDamage(server, getWeaponItem(), target, source, damage);
         level().broadcastEntityEvent(this, bite ? EVENT_BITE : EVENT_ATTACK);
         boolean hit = target.hurt(source, damage);
         if (hit) {
             if (level() instanceof ServerLevel server) EnchantmentHelper.doPostAttackEffects(server, target, source);
             setLastHurtMob(target);
+            if (!bite && strain != null && target instanceof LivingEntity living) strain.claw().after(living, this);
             playSound(MobsSounds.INFECTED_ATTACK.get(), 1.0F, getVoicePitch());
         }
         return hit;

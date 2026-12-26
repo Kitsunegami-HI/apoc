@@ -1,0 +1,8 @@
+{
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner"],
+  "biomes": "#apoc_mobs:strain/rotten",
+  "sever": 0.65,
+  "claw": {
+    "effects": [{"effect": "minecraft:poison", "ticks": 80}]
+  }
+}

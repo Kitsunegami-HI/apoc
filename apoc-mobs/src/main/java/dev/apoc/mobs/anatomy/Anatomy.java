@@ -85,15 +85,17 @@ public record Anatomy(List<ResourceLocation> entities, Core core, Optional<Limbs
      * with it.
      *
      * @param arm        an arm
+     * @param rightArm   the right arm, where it is not as the left
      * @param leg        a leg
      * @param head       the head: the body dies with it
      * @param trunkBurst a blow to the trunk of this many times the body's full health bursts it
      * @param legTop     the top of the legs, as a share of the box's height
      * @param armFrom    where the arms start, as a share of the box's width from the middle
      */
-    public record Limbs(Part arm, Part leg, Part head, float trunkBurst, float legTop, float armFrom) {
+    public record Limbs(Part arm, Optional<Part> rightArm, Part leg, Part head, float trunkBurst, float legTop, float armFrom) {
         public static final Codec<Limbs> CODEC = RecordCodecBuilder.<Limbs>create(i -> i.group(
                 Part.CODEC.fieldOf("arm").forGetter(Limbs::arm),
+                Part.CODEC.optionalFieldOf("right_arm").forGetter(Limbs::rightArm),
                 Part.CODEC.fieldOf("leg").forGetter(Limbs::leg),
                 Part.CODEC.fieldOf("head").forGetter(Limbs::head),
                 ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("trunk_burst", Part.BURST).forGetter(Limbs::trunkBurst),
@@ -103,7 +105,12 @@ public record Anatomy(List<ResourceLocation> entities, Core core, Optional<Limbs
                 : DataResult.error(() -> "leg_top " + l.legTop() + " reaches the head (0.75)"));
 
         public Part part(Limb limb) {
-            return limb == Limb.HEAD ? head : limb.isArm() ? arm : leg;
+            return switch (limb) {
+                case HEAD -> head;
+                case RIGHT_ARM -> rightArm.orElse(arm);
+                case LEFT_ARM -> arm;
+                case RIGHT_LEG, LEFT_LEG -> leg;
+            };
         }
     }
 

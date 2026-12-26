@@ -1,6 +1,7 @@
 package dev.apoc.mobs.client.gametest;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.AnatomyState;
@@ -11,11 +12,18 @@ import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.gametest.TestSevering;
+import dev.apoc.mobs.horde.Hordes;
+import dev.apoc.mobs.kind.Breath;
+import dev.apoc.mobs.kind.Gob;
+import dev.apoc.mobs.kind.Puddle;
+import dev.apoc.mobs.kind.Scream;
+import dev.apoc.mobs.kind.Spit;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
@@ -205,6 +213,70 @@ public final class MobsScenes {
             shoot(level, still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, 185), 0.29, 1.1, 16, 1);
             shoot(level, still(level, InfectedTypes.FESTERER.get(), -0.8, 3.5, 170), 0, 1.55, 30, 1);
         }));
+        // Those that spit and breathe fire: at rest, winding up, at it, and what is left on the ground, over a step too.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_spit_" + (yaw == 0 ? "back" : "front"), 20, front, 0, 12, level -> {
+                still(level, InfectedTypes.SPITTER.get(), 1.5, 3.5, yaw + 15);
+                still(level, InfectedTypes.SCORCHER.get(), -0.5, 3.5, yaw - 15);
+            }));
+        }
+        SCENES.add(new Scene("kinds_spit_wind_up", 13, new Vec3(0.5, GROUND, 0.4), 0, 8, level -> {
+            still(level, InfectedTypes.SPITTER.get(), 1.7, 3.5, 150).setAct(16);
+            still(level, InfectedTypes.SCORCHER.get(), -0.7, 3.5, 210).setAct(18);
+        }));
+        SCENES.add(new Scene("kinds_spit_gobs", 12, new Vec3(5.5, GROUND, 6.5), 90, 6, level -> {
+            Infected spitter = still(level, InfectedTypes.SPITTER.get(), 0.5, 11.5, 180);
+            Gob.spit(level, spitter, new Vec3(0.5, GROUND, 0.5), Spit.ALL.of(spitter.getType()));
+        }));
+        SCENES.add(new Scene("kinds_spit_fire", 24, new Vec3(6.5, GROUND, 4.5), 90, 10, level -> still(level, InfectedTypes.SCORCHER.get(), 0.5, 7.5, 180).setAct(-40)));
+        // Those with a voice and the breaker: at rest, winding up, at it; the strike from the side; and all the kinds in the dark, far off and near.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_voice_" + (yaw == 0 ? "back" : "front"), 20, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+                still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, yaw + 15);
+                still(level, InfectedTypes.RESONATOR.get(), 0.5, 3.5, yaw);
+                still(level, InfectedTypes.BREAKER.get(), -1.8, 3.5, yaw - 15);
+            }));
+        }
+        SCENES.add(new Scene("kinds_voice_wind_up", 16, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+            still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, 160).setAct(24);
+            still(level, InfectedTypes.RESONATOR.get(), 0.5, 3.5, 200).setAct(18);
+            still(level, InfectedTypes.BREAKER.get(), -1.8, 3.5, 200).setAct(18);
+        }));
+        SCENES.add(new Scene("kinds_voice_at_it", 5, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+            still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, 160).setAct(-20);
+            still(level, InfectedTypes.BREAKER.get(), -1.2, 3.5, 220).setAct(-10);
+        }));
+        SCENES.add(new Scene("kinds_voice_strike", 4, new Vec3(8.5, GROUND, 6.5), 90, 4, level -> {
+            Infected resonator = still(level, InfectedTypes.RESONATOR.get(), 0.5, 12.5, 180);
+            resonator.setAct(-20);
+            still(level, EntityType.VILLAGER, 0.5, 2.5, 0);
+            Scream.ALL.of(resonator.getType()).strike().orElseThrow().strike(level, resonator, resonator.getEyePosition().add(0, -0.15, 0), new Vec3(0, -0.03, -1));
+        }));
+        // The strains, shambler and runner of each: from in front, from behind, and what falls off them.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_strain_" + (yaw == 0 ? "back" : "front"), 20, new Vec3(0.5, GROUND, -2.6), 0, 8, level -> {
+                String[] strains = {"frozen", "charred", "rotten", "dried"};
+                for (int i = 0; i < strains.length; i++) {
+                    still(level, InfectedTypes.SHAMBLER.get(), 5.2 - i * 2.7, 3.5, yaw + 12).takeAfter(ApocMobs.id(strains[i]));
+                    still(level, InfectedTypes.RUNNER.get(), 4.0 - i * 2.7, 4.3, yaw - 12).takeAfter(ApocMobs.id(strains[i]));
+                }
+            }));
+        }
+        SCENES.add(new Scene("kinds_strain_cuts", 22, new Vec3(0.6, GROUND, 0.4), 0, 18, level -> {
+            Infected frozen = still(level, InfectedTypes.SHAMBLER.get(), 2.0, 3.5, 185), rotten = still(level, InfectedTypes.SHAMBLER.get(), -0.8, 3.5, 170);
+            frozen.takeAfter(ApocMobs.id("frozen"));
+            rotten.takeAfter(ApocMobs.id("rotten"));
+            shoot(level, frozen, 0.29, 1.1, 16, 0.8F);
+            shoot(level, rotten, 0, 1.55, 30, 1);
+        }));
+        for (double z : new double[] {4.5, 26}) {
+            SCENES.add(new Scene("kinds_night_" + (z > 10 ? "far" : "near"), 20, new Vec3(0.5, GROUND, -4.5), 0, z > 10 ? 0 : 4, level -> {
+                level.setDayTime(18000);
+                List<EntityType<Infected>> kinds = List.of(InfectedTypes.SHAMBLER.get(), InfectedTypes.LUNGER.get(), InfectedTypes.BLOATER.get(), InfectedTypes.FESTERER.get(),
+                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(), InfectedTypes.BREAKER.get());
+                for (int i = 0; i < kinds.size(); i++) still(level, kinds.get(i), 0.5 + (kinds.size() / 2 - i) * (z > 10 ? 2.6 : 1.55), z, 180);
+            }));
+        }
         // Parts falling, lying and turning to ash: a sword's work on an arm, a leg and a head.
         for (int t : new int[] {5, 26, 46}) {
             SCENES.add(new Scene("fallen_" + t, t, new Vec3(0.8, GROUND, 0.6), 0, 22, level -> {
@@ -369,7 +441,61 @@ public final class MobsScenes {
                 dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
         }));
+        // From here on they change the ground, and so come last.
+        SCENES.add(new Scene("kinds_spit_puddles", 40, new Vec3(0.5, GROUND + 1, -1.5), 0, 28, level -> {
+            for (int x = -4; x <= 0; x++) for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(x, GROUND - 1, z), x < -2 ? Blocks.STONE.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
+            for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(3, GROUND, z), Blocks.STONE_SLAB.defaultBlockState());
+            Puddle.spill(level, Spit.ALL.of(InfectedTypes.SPITTER.get()).puddle(), new Vec3(2.2, GROUND, 4.2), null);
+            Puddle.spill(level, Breath.ALL.of(InfectedTypes.SCORCHER.get()).puddle(), new Vec3(-1.6, GROUND, 4.2), null);
+        }));
+        // Up a ladder to someone on a roof, and over a wall on each other's backs, at several moments.
+        for (int t : new int[] {50, 70}) {
+            SCENES.add(new Scene("climb_ladder_" + t, t, new Vec3(5.2, GROUND + 1, 3.0), 50, -8, level -> {
+                build(level, -2, 8, 2, 11, 4, false);
+                for (int y = 0; y < 4; y++) level.setBlockAndUpdate(new BlockPos(0, (int) GROUND + y, 7), Blocks.LADDER.defaultBlockState());
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, 10.5, 180);
+                prey.moveTo(0.5, GROUND + 4, 10.5);
+                hunt(level, prey, InfectedTypes.SHAMBLER.get(), 0.5, 5.5);
+                hunt(level, prey, InfectedTypes.RUNNER.get(), 1.6, 3.5);
+                hunt(level, prey, InfectedTypes.SHAMBLER.get(), -1.2, 3.5);
+            }));
+        }
+        for (int t : new int[] {55, 70, 85, 110}) {
+            SCENES.add(new Scene("climb_wall_" + t, t, new Vec3(3.2, GROUND + 1, 3.6), 45, 2, level -> {
+                build(level, -4, 8, 5, 16, 3, true);
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, 12.5, 180);
+                for (int i = 0; i < 9; i++) hunt(level, prey, i % 3 == 2 ? InfectedTypes.RUNNER.get() : InfectedTypes.SHAMBLER.get(), -2 + i % 5, 4.5 - i / 5 * 1.5);
+            }));
+        }
+        // A horde on its way, by day and by night; the player turns to it before the picture ({@link #turn}).
+        for (long time : new long[] {6000, 18000}) {
+            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 270, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
+                build(level, 0, 1, 0, 1, 0, false);
+                level.setDayTime(200 * 24000 + time); // the 200th day: threat 50, so of every kind
+                GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+                spawning.set(true, level.getServer());
+                HordeService.get().request(level, new HordeService.Request(BlockPos.containing(0, GROUND, 0), 40, 1, Optional.empty(), ApocMobs.id("scenes")));
+                spawning.set(false, level.getServer());
+            }));
+        }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
+    }
+
+    /** A block of stone bricks {@code high} high from {@code x0, z0} to {@code x1, z1}, or only its outer wall, on ground cleared first. */
+    private static void build(ServerLevel level, int x0, int z0, int x1, int z1, int high, boolean hollow) {
+        int gy = (int) GROUND;
+        for (BlockPos pos : BlockPos.betweenClosed(-8, gy, 1, 8, gy + 6, 18)) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        for (BlockPos pos : BlockPos.betweenClosed(x0, gy, z0, x1, gy + high - 1, z1)) {
+            boolean edge = pos.getX() == x0 || pos.getX() == x1 || pos.getZ() == z0 || pos.getZ() == z1;
+            if (edge || !hollow) level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /** An infected that acts, after {@code prey}. */
+    private static void hunt(ServerLevel level, Mob prey, EntityType<Infected> type, double x, double z) {
+        Infected t = still(level, type, x, z, 0);
+        t.setNoAi(false);
+        t.setTarget(prey);
     }
 
     private static void clearRailStage(ServerLevel level) {
@@ -527,6 +653,7 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
+                if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
                     stage = Stage.SHOOT;
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -547,6 +674,18 @@ public final class MobsScenes {
         next(mc);
     }
 
+    /** The player faces the middle of the infected there are. */
+    private static void turn(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            List<Infected> all = server.overworld().getEntitiesOfClass(Infected.class, p.getBoundingBox().inflate(64));
+            Vec3 middle = all.stream().map(Entity::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Math.max(1, all.size()));
+            float yaw = (float) (Math.atan2(middle.z - p.getZ(), middle.x - p.getX()) * 180 / Math.PI) - 90;
+            p.teleportTo(server.overworld(), p.getX(), p.getY(), p.getZ(), yaw, 2);
+        });
+    }
+
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
@@ -562,6 +701,7 @@ public final class MobsScenes {
         server.execute(() -> {
             ServerLevel level = server.overworld();
             level.setDayTime(6000);
+            Hordes.clear();
             level.getEntities((Entity) null, STAGE, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
             scene.setup().accept(level);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {

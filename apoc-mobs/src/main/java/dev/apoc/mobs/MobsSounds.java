@@ -29,6 +29,20 @@ public final class MobsSounds {
     /** A fuse burning in one that is about to go off, and it going off. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FUSE = sound("entity.infected.fuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> BLAST = sound("entity.infected.blast");
+    /** A throat filling with acid, the spit, and it coming down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GURGLE = sound("entity.infected.gurgle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPIT = sound("entity.infected.spit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPLASH = sound("entity.infected.splash");
+    /** A breath drawn before the fire, and the fire. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> INHALE = sound("entity.infected.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH = sound("entity.infected.breath");
+    /** A screamer drawing breath, its scream, and the blow in one that strikes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAW_BREATH = sound("entity.infected.draw_breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCREAM = sound("entity.infected.scream");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STRIKE = sound("entity.infected.strike");
+    /** A breaker raising its arm, and bringing it down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HEAVE = sound("entity.infected.heave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SMASH = sound("entity.infected.smash");
     /** An elite arriving: apoc-raid's director plays it where one spawns (its spawn pool entry's {@code sound}). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_ARRIVE = sound("entity.infected_elite.arrive");
     /** An elite calling for help. */

@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.lib.body.Severing;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.kind.Strain;
 import javax.annotation.Nullable;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -102,6 +103,17 @@ public final class AnatomyEvents {
         if (hit != null) book(target, anatomy, state, hit, hit.where() == Hit.Where.CORE ? amount * anatomy.core().multiplier() : amount);
     }
 
+    /** What {@code target}'s strain makes of the weight it takes to sever a part of it, or to burst it: brittle with frost, rotten through. */
+    private static float severs(LivingEntity target) {
+        Strain strain = target instanceof Infected infected ? infected.strain() : null;
+        return strain == null ? 1 : strain.sever();
+    }
+
+    private static float bursts(LivingEntity target) {
+        Strain strain = target instanceof Infected infected ? infected.strain() : null;
+        return strain == null ? 1 : strain.burst();
+    }
+
     /** Bursts all of {@code target}, as a blow to its trunk may: it went off. That does not take it away. */
     public static void burst(Infected target) {
         Anatomy anatomy = Anatomies.of(target.getType());
@@ -132,7 +144,7 @@ public final class AnatomyEvents {
                     // It is the head's too, by its weight alone: what the weapon does, without the core's share on top.
                     Anatomy.Part head = anatomy.limbs().orElseThrow().head();
                     float weight = state.blow.add(Limb.HEAD, damage / anatomy.core().multiplier() * Severing.of(hit.source())) / head.health();
-                    if (weight >= head.burst()) {
+                    if (weight >= head.burst() * bursts(target)) {
                         state.setLimb(Limb.HEAD, Limb.State.BURST);
                         kills = true;
                     }
@@ -146,16 +158,16 @@ public final class AnatomyEvents {
                 float left = state.limbHealth(anatomy, limb) - damage * anatomy.limbFactors().of(hit.category());
                 state.setLimbHealth(limb, left);
                 Limb.State was = state.limb(limb);
-                Limb.State now = was == Limb.State.BURST || weight >= part.burst() ? Limb.State.BURST
+                Limb.State now = was == Limb.State.BURST || weight >= part.burst() * bursts(target) ? Limb.State.BURST
                         : left > 0 ? was
-                        : weight >= part.sever() ? Limb.State.SEVERED : Limb.State.CRIPPLED;
+                        : weight >= part.sever() * severs(target) ? Limb.State.SEVERED : Limb.State.CRIPPLED;
                 state.setLimb(limb, now);
                 kills = limb == Limb.HEAD && now.gone();
             }
             case TRUNK -> {
                 if (anatomy.limbs().isEmpty()) return false;
                 float weight = state.blow.add(null, damage * Severing.of(hit.source())) / target.getMaxHealth();
-                if (weight < anatomy.limbs().get().trunkBurst()) return false;
+                if (weight < anatomy.limbs().get().trunkBurst() * bursts(target)) return false;
                 state.setBurst();
                 kills = true;
             }

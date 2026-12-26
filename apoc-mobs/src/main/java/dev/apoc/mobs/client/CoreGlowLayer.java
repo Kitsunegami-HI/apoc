@@ -2,13 +2,13 @@ package dev.apoc.mobs.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.entity.Infected;
+import java.util.function.Function;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 
 /**
@@ -22,14 +22,12 @@ public class CoreGlowLayer extends RenderLayer<Infected, InfectedModel> {
     /** How long the white flash of a shattering core lasts, in ticks. */
     static final float FLASH_TICKS = 8;
 
-    private final RenderType glow;
-    private final RenderType flash;
+    private final Function<Infected, InfectedRenderer.Textures> textures;
 
-    /** {@code glow} is the entity type's glow texture, {@code flash} the white of its shattering. */
-    public CoreGlowLayer(RenderLayerParent<Infected, InfectedModel> parent, ResourceLocation glow, ResourceLocation flash) {
+    /** {@code textures} gives each its own: the glow, and the white of its shattering. */
+    public CoreGlowLayer(RenderLayerParent<Infected, InfectedModel> parent, Function<Infected, InfectedRenderer.Textures> textures) {
         super(parent);
-        this.glow = RenderType.eyes(glow);
-        this.flash = RenderType.eyes(flash);
+        this.textures = textures;
     }
 
     @Override
@@ -37,10 +35,10 @@ public class CoreGlowLayer extends RenderLayer<Infected, InfectedModel> {
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         boolean shattered = entity.isShattered();
         float brightness = shattered ? 1 : WHOLE + (1 - WHOLE) * (1 - entity.coreLeft());
-        getParentModel().renderToBuffer(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, grey(brightness));
+        getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(textures.apply(entity).glow())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, grey(brightness));
         if (shattered) {
             float f = 1 - (entity.deathTime + partialTick) / FLASH_TICKS;
-            if (f > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(flash), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, grey(f));
+            if (f > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(textures.apply(entity).flash())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, grey(f));
         }
     }
 

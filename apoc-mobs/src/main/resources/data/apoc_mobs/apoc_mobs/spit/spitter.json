@@ -1,0 +1,9 @@
+{
+  "entities": ["apoc_mobs:spitter"],
+  "min": 5,
+  "max": 16,
+  "wind_up": 16,
+  "cooldown": 60,
+  "damage": 3,
+  "puddle": {"of": "acid", "radius": 1.5, "ticks": 120, "damage_per_second": 2}
+}
