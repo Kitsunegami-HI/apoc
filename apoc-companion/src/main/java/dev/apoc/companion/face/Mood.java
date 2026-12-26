@@ -161,7 +161,7 @@ public final class Mood {
         boolean near = owner != null && owner.isAlive() && owner.level() == her.level() && owner.distanceToSqr(her) < NEAR * NEAR;
         if (near && !fighting && !resting) {
             if (now >= nextMoment) {
-                moment = her.getRandom().nextInt(10) < 7 ? Face.CONTENT : Face.HAPPY;
+                moment = her.rapport().moment(now, her.getRandom().nextInt(10) < 7 ? Face.CONTENT : Face.HAPPY);
                 momentUntil = now + MOMENT + her.getRandom().nextInt(MOMENT_MORE);
                 nextMoment = momentUntil + MOMENT_GAP + her.getRandom().nextInt(MOMENT_GAP_MORE);
             }
@@ -169,7 +169,11 @@ public final class Mood {
             momentUntil = LONG_AGO;
             nextMoment = Math.max(nextMoment, now + MOMENT_GAP / 2);
         }
-        return choose(new Seen(out, her.hasEffect(MobEffects.BLINDNESS), her.downed(), now - hurtAt < PAIN, cue(now), fighting,
+        Face current = cue(now);
+        if (current == null && near && !fighting && stance != Doing.Stance.LIE && owner.getHealth() >= owner.getMaxHealth() * BADLY_HURT) {
+            current = her.rapport().expression(now);
+        }
+        return choose(new Seen(out, her.hasEffect(MobEffects.BLINDNESS), her.downed(), now - hurtAt < PAIN, current, fighting,
                 near && !fighting && owner.getHealth() < owner.getMaxHealth() * BADLY_HURT,
                 resting && (stance == Doing.Stance.LIE || now - restingSince >= SLEEPY_AFTER), now < momentUntil ? moment : null));
     }

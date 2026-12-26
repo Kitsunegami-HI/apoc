@@ -585,11 +585,11 @@ CRYSTAL_BACK = Cube('crystal_back', 60, 0, 1, 2, 1)
 CRYSTALS = (CRYSTAL_BIG, CRYSTAL_FRONT, CRYSTAL_BACK)
 
 
-def paint_crystals(c: Canvas, lit: bool = False) -> None:
-    """The shoulder crystals' faces: facets lit from the front and the tip, darker at the root; for the glow layer
+def paint_crystals(c: Canvas, lit: bool = False, cubes=CRYSTALS) -> None:
+    """The shoulder crystals' faces (or those of ``cubes``): facets lit from the front and the tip, darker at the root; for the glow layer
     (``lit``), mana light, brightest at the tips."""
     ramp = P.MANA if lit else P.CRYSTAL
-    for cube in CRYSTALS:
+    for cube in cubes:
         part = Part(c, cube)
         for y in range(cube.h):
             tip = 1 if y == 0 else 0
@@ -620,6 +620,31 @@ def elite_glow() -> Canvas:
     return g
 
 
+# --- What they are inside: the cut where a head or a limb came off ----------------------------------------------------
+
+# Cuts' model parts (Cuts.create): a crust the size of a limb's end, and the points standing out of it.
+CUT_CRUST = Cube('crust', 0, 0, 4, 1, 4)
+CUT_POINTS = (Cube('big', 16, 0, 2, 3, 2), Cube('front', 24, 0, 1, 2, 1), Cube('back', 28, 0, 1, 2, 1))
+
+
+def cut() -> Canvas:
+    """Crystal in a rim of ash, no flesh: drawn over the stump and over what fell off, for every kind of infected."""
+    c = Canvas(32, 16)
+    crust = Part(c, CUT_CRUST)
+    for x in range(4):
+        for z in range(4):
+            rim = x in (0, 3) or z in (0, 3)
+            n = h01('cut', x, z)
+            crust.top(x, z, (P.ASH[2] if n < 0.45 else P.CRYSTAL[1]) if rim else P.CRYSTAL[2 + int(n * 3)])
+            crust.bottom(x, z, P.CRYSTAL[0])
+    for i in range(4):
+        for face in ('front', 'back', 'left', 'right'):
+            n = h01('rim', face, i)
+            getattr(crust, face)(i, 0, P.ASH[2] if n < 0.4 else P.CRYSTAL[1] if n < 0.75 else P.CRYSTAL[3])
+    paint_crystals(c, cubes=CUT_POINTS)
+    return c
+
+
 def whiten(g: Canvas) -> Canvas:
     c = Canvas(g.w, g.h)
     for y in range(g.h):
@@ -638,11 +663,13 @@ def export(root) -> list:
     - shambler_elite, runner_elite: 蚀深, sample C (decision 40): corpse-blue skin, more cracks, and the shoulder
       crystals (#107's model part) painted and lit.
 
+    - cut: the crystal where a head or a limb came off, one for all of them.
+
     The outer layers (``<id>_outer.png``) stay mobs' transparent placeholders for now."""
     from .export import assets
     out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
     a = next(l for l in LOOKS if l.key == 'A')
-    files = []
+    files = [cut().save(out / 'cut.png')]
     for name, skin in (('shambler', shambler), ('runner', runner)):
         files += [skin(a).save(out / f'{name}.png'), glow(a).save(out / f'{name}_glow.png'),
                   flash(a).save(out / f'{name}_glow_flash.png')]

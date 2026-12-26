@@ -107,10 +107,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> SATIETY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> MEAL = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Boolean> RELAXED = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private final dev.apoc.companion.bond.BondAI rapport = new dev.apoc.companion.bond.BondAI(this);
     private final dev.apoc.companion.body.Meals meals = new dev.apoc.companion.body.Meals(this);
 
     public int satiety() { return entityData.get(SATIETY); }
     public void setSatiety(int amount) { entityData.set(SATIETY, Math.clamp(amount, 0, 100)); }
+    public dev.apoc.companion.bond.BondAI rapport() { return rapport; }
+
     public dev.apoc.companion.body.Meals meals() { return meals; }
     public ItemStack meal() { return entityData.get(MEAL); }
     public void showMeal(ItemStack prop) { entityData.set(MEAL, prop); }
@@ -880,6 +883,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 if (isRemoved()) return;
             }
             meals.tick();
+            rapport.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);

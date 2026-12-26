@@ -5,6 +5,7 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
+import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.speech.Speech;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.brain.Aiming;
@@ -97,6 +98,8 @@ public final class Meals {
         if (!player.getAbilities().instabuild) held.shrink(1);
         Carried.flush(her);
         her.meals().retry = 0;
+        if (her.satiety() <= HUNGRY || her.meals().missing && her.satiety() < 100)
+            her.rapport().record(player, Bond.Event.FOOD);
         if (her.meals().missing) {
             her.meals().missing = false;
             her.meals().lastInvitation = Long.MIN_VALUE;
@@ -184,8 +187,10 @@ public final class Meals {
         }
         Carried.flush(her);
         her.setSatiety(her.satiety() + bonus);
-        her.enjoyedMeal();
-        if (invited && !Speech.busy(her)
+        boolean shared = invited && owner.distanceToSqr(her) <= 64 && her.hasLineOfSight(owner)
+                && her.rapport().record(owner, Bond.Event.MEAL);
+        if (!shared) her.enjoyedMeal();
+        if (invited && !shared && !Speech.busy(her)
                 && orders.engagement() != Engagement.HOLD_FIRE)
             her.say(Lines.AFTER_MEAL);
         if (invited) lastInvitation = table.invited();
