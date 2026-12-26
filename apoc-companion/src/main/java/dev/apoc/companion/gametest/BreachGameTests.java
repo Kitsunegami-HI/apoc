@@ -606,6 +606,38 @@ public final class BreachGameTests {
 
     // --- a charge
 
+    @GameTest(template = FIELD, batch = "akari_breach", timeoutTicks = 1200)
+    public static void akariRemembersOnlyAfterOpeningTheWay(GameTestHelper h) {
+        room(h);
+        ServerPlayer owner = player(h, 20.5, 11.5, 0);
+        var c = three(h, owner);
+        CompanionEntity akari = c[1];
+        akari.setCharacter(ApocCompanion.id("uzuki_akari"));
+        Recruiting.join(akari, owner.getUUID());
+        give(c[0], new ItemStack(Ordnance.C2_CHARGE.get()), new ItemStack(Ordnance.M57_DETONATOR.get()));
+        Hires hires = Hires.of(owner.server);
+        var memory = dev.apoc.companion.bond.Bond.Event.BREACH;
+        h.startSequence().thenIdle(20)
+                .thenExecute(() -> wheel(h, owner, WheelEntry.CHARGE_GO))
+                .thenWaitUntil(() -> waitPhase(h, owner, Breach.Phase.READY, c))
+                .thenExecute(() -> {
+                    h.assertTrue(akari.getUUID().equals(breach(h, owner).placer()), "specialist not assigned");
+                    h.assertTrue(!hires.bond(owner.getUUID(), akari.getUUID()).memories().containsKey(memory), "placement alone counted");
+                    tap(h, owner);
+                })
+                .thenWaitUntil(() -> h.assertTrue(hires.bond(owner.getUUID(), akari.getUUID()).memories().containsKey(memory), "no memory"))
+                .thenExecute(() -> {
+                    var bond = hires.bond(owner.getUUID(), akari.getUUID());
+                    h.assertTrue(!(h.getBlockState(DOOR).getBlock() instanceof DoorBlock) && bond.trust() == 8
+                            && bond.memories().get(memory).times() == 1, "wrong breach record");
+                    h.assertTrue(CombatGameTests.carried(akari, Ordnance.C2_CHARGE.get()) == 0
+                            && CombatGameTests.carried(c[0], Ordnance.C2_CHARGE.get()) == 1, "wrong charge spent");
+                    leave(owner);
+                    discard(c);
+                    RecruitGameTests.noHires(h);
+                }).thenSucceed();
+    }
+
     /**
      * Charge and go: the breacher sticks a C2 on the door (her player's, facing his side), says so; all back off out of its
      * reach and sight; on the word, the countdown, she sets it off with her detonator; the door is gone, none of the squad

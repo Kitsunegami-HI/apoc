@@ -1,6 +1,7 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.lib.data.Milestones;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalTags;
@@ -73,10 +74,11 @@ public final class Surgery {
 
     /**
      * The part is an ordinary heavily hurt one again, with at least a tenth back. On a bed the lethal wound ends (on the
-     * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first.
+     * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first,
+     * less of it the more {@code by} has operated (lib 1.55.0 {@link Skills}).
      * A prosthetic takes the place of the limb that is off, whole.
      */
-    static void operate(LivingEntity patient, Part part, Site site, Drug drug) {
+    static void operate(LivingEntity by, LivingEntity patient, Part part, Site site, Drug drug) {
         boolean bed = site == Site.BED;
         if (bed && part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
@@ -94,7 +96,7 @@ public final class Surgery {
             return;
         }
         if (bed) body.restore(part);
-        else if (body.disabled(part)) body.reduce(part, drug.maxLoss());
+        else if (body.disabled(part)) body.reduce(part, (float) (drug.maxLoss() * Skills.get().times(by, Skills.SURGERY, Skills.MAX_LOSS)));
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));
         Bodies.apply(patient, body);
         if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);

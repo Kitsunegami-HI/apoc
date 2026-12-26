@@ -14,6 +14,40 @@ class MoodTest {
     }
 
     @Test
+    void akariRecoversFromSurpriseButIsAlreadyFocusedAtTheDoor() {
+        Mood g = new Mood();
+        g.akariSaid(Lines.CONTACT, 60, 10);
+        assertEquals(Face.STARTLED, g.cue(10));
+        assertEquals(Face.FOCUS, g.cue(10 + Mood.FIRST));
+        g.akariSaid(Lines.ACK_STACK, 50, 80);
+        assertEquals(Face.LISTEN, g.cue(80));
+        g.akariSaid(Lines.CHARGE_SET, 50, 89);
+        assertEquals(Face.FOCUS, g.cue(89));
+        g.akariSaid(Lines.ROOM_CLEAR, 50, 150);
+        assertEquals(Face.CONTENT, g.cue(150));
+        assertEquals(Face.HAPPY, g.cue(150 + Mood.FIRST));
+        g.said(Lines.CONTACT, 60, 300);
+        assertEquals(Face.ALERT, g.cue(300));
+    }
+
+    @Test
+    void haruLetsHerEarsFallThenListensAndCelebratesOnlyAfterTheFight() {
+        Mood mood = new Mood();
+        mood.haruSaid(Lines.ACK_HOLD, 60, 0);
+        assertEquals(Face.WAIT, mood.cue(1));
+        assertEquals(Face.LISTEN, mood.cue(Mood.FIRST));
+        mood.haruSaid(Lines.TRAIL, 60, 61);
+        assertEquals(Face.ALERT, mood.cue(61));
+        assertEquals(Face.FOCUS, mood.cue(61 + Mood.FIRST));
+        mood.haruSaid(Lines.FIGHT_OVER, 60, 131);
+        assertEquals(Face.PRAISE, mood.cue(131 + Mood.FIRST));
+        mood.haruSaid(Lines.HOMECOMING, 60, 220);
+        assertEquals(Face.WELCOME, mood.cue(220));
+        assertEquals(Face.HAPPY, Face.WELCOME.fallback());
+        assertEquals(Face.SAD, Face.WAIT.fallback());
+    }
+
+    @Test
     void theFirstThatHoldsWins() {
         // Everything at once: out cold comes first, and each after it once those before it are gone.
         assertEquals(Face.OUT, Mood.choose(seen(true, true, true, true, Face.HAPPY, true, true, true, Face.CONTENT)));

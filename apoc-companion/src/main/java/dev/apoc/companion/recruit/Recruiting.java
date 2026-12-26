@@ -7,6 +7,8 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.character.Recruitment;
+import dev.apoc.companion.character.Persona;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.companion.shop.ShopGear;
 import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.gear.ApocGear;
@@ -178,7 +180,8 @@ public final class Recruiting {
         }
         Roster.markNew(her);
         hires.note(her.getUUID(), owner, who(her));
-        her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
+        if (Persona.AKARI.equals(her.character()) || Persona.HARU.equals(her.character())) her.act("act_thanks", 44);
+        else her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
         her.say(Lines.RECRUITED);
         LOG.info("{} recruited {} ({}) for {}", player.getGameProfile().getName(), who(her), her.getUUID(), fee);
         return Outcome.HIRED;
@@ -222,6 +225,10 @@ public final class Recruiting {
             } catch (LinkageError e) {
                 dev.apoc.mobs.bandit.gun.Firearms.unlinked(e);
             }
+        }
+        if (Persona.AKARI.equals(her.character())) {
+            kit.add(new ItemStack(Ordnance.C2_CHARGE.get()));
+            kit.add(new ItemStack(Ordnance.M57_DETONATOR.get()));
         }
         kit.addAll(ShopGear.supplies());
         Gear gear = Gear.of(her);

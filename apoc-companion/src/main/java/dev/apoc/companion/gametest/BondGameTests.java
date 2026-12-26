@@ -5,6 +5,7 @@ import static dev.apoc.companion.gametest.Squaddies.*;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.Lines;
 import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.bond.Bond.Event;
 import dev.apoc.companion.brain.WeaponClass;
@@ -148,6 +149,104 @@ public final class BondGameTests {
                     discard(c);
                     end(h, p);
                 }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "akari_company", timeoutTicks = 500)
+    public static void akariWarmsUpAndListensToAPoint(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, "uzuki_akari", 18);
+        c.setSatiety(95);
+        h.assertTrue(c.rapport().record(p, Event.FOOD) && c.rapport().record(p, Event.MEAL)
+                && c.rapport().record(p, Event.RESCUE) && bond(p, c).close(), "not familiar");
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.DOWNTIME))
+                .thenWaitUntil(() -> h.assertTrue(c.relaxed() && c.stance() == Doing.Stance.SIT, "not seated"))
+                .thenExecuteFor(95, () -> {
+                    p.setShiftKeyDown(true);
+                    face(p, c.getEyePosition());
+                }).thenExecute(() -> {
+                    h.assertTrue(bond(p, c).memories().containsKey(Event.COMPANY) && c.action().equals("act_thanks"), "no shy thanks");
+                    p.setShiftKeyDown(false);
+                }).thenIdle(50).thenExecute(() -> Squads.wheel(p, ground(h, 20, 14), WheelEntry.MARK))
+                .thenWaitUntil(() -> h.assertTrue(bond(p, c).memories().containsKey(Event.POINT), "did not listen"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.action().equals("act_listen") && bond(p, c).trust() == 26, "wrong response to mark");
+                    discard(c);
+                    end(h, p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "haru_company", timeoutTicks = 520)
+    public static void haruLeansInThenListensToHerCaptain(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, "makino_haru", 18);
+        c.setSatiety(95);
+        h.assertTrue(c.rapport().record(p, Event.FOOD) && c.rapport().record(p, Event.MEAL)
+                && c.rapport().record(p, Event.RESCUE) && bond(p, c).close(), "not familiar");
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.DOWNTIME))
+                .thenWaitUntil(() -> h.assertTrue(c.relaxed() && c.stance() == Doing.Stance.SIT, "not seated"))
+                .thenExecuteFor(95, () -> {
+                    p.setShiftKeyDown(true);
+                    face(p, c.getEyePosition());
+                }).thenExecute(() -> {
+                    h.assertTrue(bond(p, c).memories().containsKey(Event.COMPANY) && c.action().equals("act_thanks"), "no happy ears");
+                    p.setShiftKeyDown(false);
+                }).thenIdle(50).thenExecute(() -> Squads.wheel(p, ground(h, 20, 14), WheelEntry.MARK))
+                .thenWaitUntil(() -> h.assertTrue(bond(p, c).memories().containsKey(Event.POINT), "did not listen"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.action().equals("act_listen") && bond(p, c).trust() == 25, "wrong response to mark");
+                    discard(c);
+                    end(h, p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "haru_return", timeoutTicks = 450)
+    public static void haruWaitsUntilReleasedThenWelcomesHerCaptain(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, "makino_haru", 18);
+        c.setSatiety(95);
+        h.startSequence().thenIdle(30).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.DOWNTIME))
+                .thenIdle(20).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.HOLD_HERE))
+                .thenWaitUntil(() -> h.assertTrue(job(c).kind() == dev.apoc.companion.brain.Job.Kind.HOLD, "not holding"))
+                .thenExecute(() -> p.teleportTo(p.getX() + 13, p.getY(), p.getZ()))
+                .thenWaitUntil(() -> h.assertTrue(c.action().equals("act_wait_captain"), "no wait gesture"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.distanceToSqr(p) > 100, "left the post");
+                    Squads.wheel(p, sky(), WheelEntry.FOLLOW);
+                }).thenWaitUntil(() -> h.assertTrue(c.action().equals("act_welcome") || Lines.HOMECOMING.equals(c.lastLine()),
+                        "no reunion: " + c.action() + " " + c.lastLine() + " " + job(c).kind()))
+                .thenExecute(() -> {
+                    discard(c);
+                    end(h, p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "haru_rescue")
+    public static void onlyASharedRescueCreatesAMemory(GameTestHelper h) {
+        var p = owner(h);
+        var other = player(h, 25.5, 8.5, 0);
+        var scout = hire(h, p, "makino_haru", 18);
+        var patient = hire(h, p, "kotoba", 21);
+        var stranger = hire(h, other, "makino_haru", 22);
+        try {
+            NeoForge.EVENT_BUS.post(new DownedEvent.Revive(patient, p));
+            h.assertFalse(bond(p, scout).memories().containsKey(Event.JOINT_RESCUE), "remembered an unseen rescue");
+            TestMedical.DOWN.add(patient);
+            long now = h.getLevel().getGameTime();
+            h.assertFalse(stranger.rapport().sight(patient, now), "tracked another player's casualty");
+            h.assertTrue(scout.rapport().sight(patient, now), "missed nearby casualty");
+            TestMedical.DOWN.remove(patient);
+            NeoForge.EVENT_BUS.post(new DownedEvent.Revive(patient, p));
+            var together = bond(p, scout);
+            h.assertTrue(together.trust() == 12 && together.confides()
+                    && Bond.load(together.save()).memories().containsKey(Event.JOINT_RESCUE), "lost joint rescue");
+            NeoForge.EVENT_BUS.post(new DownedEvent.Revive(patient, scout));
+            h.assertTrue(together.equals(bond(p, scout)) && bond(other, stranger).memories().isEmpty(), "double credit or shared memory");
+        } finally {
+            TestMedical.DOWN.remove(patient);
+            discard(scout, patient, stranger);
+            end(h, p, other);
+        }
+        h.succeed();
     }
 
     private static boolean heard(ServerPlayer player, String key) {

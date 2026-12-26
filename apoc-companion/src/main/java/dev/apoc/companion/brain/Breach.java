@@ -64,6 +64,8 @@ public final class Breach {
     @Nullable Blast blast;
     final List<BlockPos> hole = new ArrayList<>();
     @Nullable UUID placer, thrower, opener;
+    // The actual installer, distinct from whoever takes over the firing task.
+    @Nullable UUID installedBy;
     // a flashbang
     @Nullable Projectile flash;
     boolean flashed;

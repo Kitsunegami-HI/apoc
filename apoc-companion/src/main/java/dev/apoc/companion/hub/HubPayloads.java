@@ -2,6 +2,8 @@ package dev.apoc.companion.hub;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Outfit;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.Skills;
 import io.netty.buffer.ByteBuf;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +38,7 @@ public final class HubPayloads {
     private static final Map<ServerPlayer, Integer> ANSWERED = new WeakHashMap<>(), ACTED = new WeakHashMap<>();
 
     private static final Map<ServerPlayer, BondReport> LAST_BOOK = new WeakHashMap<>();
+    private static final Map<ServerPlayer, SkillReport> LAST_SKILLS = new WeakHashMap<>();
 
     private HubPayloads() {}
 
@@ -107,6 +110,11 @@ public final class HubPayloads {
             BondReport book = BondReport.of(player);
             if (!book.equals(LAST_BOOK.put(player, book))) PacketDistributor.sendToPlayer(player, book);
         }
+        // Not without apoc-skills: then his client says nothing of them.
+        if (ApocServices.present(Skills.KEY) && player.connection.hasChannel(SkillReport.TYPE)) {
+            SkillReport skills = SkillReport.of(player);
+            if (!skills.equals(LAST_SKILLS.put(player, skills))) PacketDistributor.sendToPlayer(player, skills);
+        }
         PacketDistributor.sendToPlayer(player, HubViews.build(player));
     }
 
@@ -114,7 +122,8 @@ public final class HubPayloads {
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").optional().playToClient(BondReport.TYPE, BondReport.CODEC,
-                (p, ctx) -> dev.apoc.companion.client.hub.HubClient.book(p));
+                (p, ctx) -> dev.apoc.companion.client.hub.HubClient.book(p))
+                .playToClient(SkillReport.TYPE, SkillReport.STREAM_CODEC, (p, ctx) -> dev.apoc.companion.client.hub.HubClient.skills(p));
         PayloadRegistrar r = event.registrar("3");
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) asked(player);

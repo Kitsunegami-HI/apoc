@@ -314,6 +314,10 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 animator.speed(ACTION, clips.get(a).length() / Math.max(0.05F, companion.actionTicks() / 20F), now);
             }
         }
+        Clip gesture = animator.playing(ACTION);
+        if (gesture != null && (gesture.name().equals("act_listen") || gesture.name().equals("act_thanks"))
+                && (eating || reloading || downed || carried || companion.gun() == Doing.Gun.AIM
+                || (gesture.name().equals("act_listen") && !companion.relaxed()))) animator.stop(ACTION, GUN_FADE, now);
         Clip welcome = clips.get("act_welcome");
         if (welcome != null && companion.tickCount - companion.greeted < 2 && animator.playing(ACTION) != welcome) animator.restart(ACTION, welcome, GUN_FADE, now);
         if (seen.downed && !downed && clips.containsKey("act_get_up")) animator.restart(ACTION, clips.get("act_get_up"), RELOAD_FADE, now);
@@ -405,7 +409,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         boolean actionFace = Faces.keysFace(action);
         Clip face = shoreFace != null ? shoreFace : clips.get(companion.face().clip());
         if (shoreFace != null) animator.stop(BLINK, 0, now);
+        if (face == null) face = clips.get(companion.face().fallback().clip());
         if (face == null) face = clips.get(dev.apoc.companion.face.Face.DEFAULT.clip());
+        if (shoreFace == null && companion.face() == dev.apoc.companion.face.Face.SLEEPY && companion.stance() == Doing.Stance.LIE)
+            face = clips.getOrDefault("face_sleep", face);
+        // The everyday expression also keys the ears. Leave them to the gait for models with articulated lops.
+        if (shoreFace == null && companion.face() == dev.apoc.companion.face.Face.DEFAULT
+                && base != null && base.tracks().containsKey("RightLop")) face = null;
         if (face != null && !actionFace) animator.play(FACE, face, shoreFace == null ? FACE_FADE : 0, now);
         else animator.stop(FACE, FACE_FADE, now);
         Clip shown = animator.playing(FACE);

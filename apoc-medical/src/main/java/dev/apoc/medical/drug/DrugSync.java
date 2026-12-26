@@ -105,6 +105,11 @@ public final class DrugSync {
         return client.get(BuiltInRegistries.ITEM.getKey(item));
     }
 
+    /** On the client: every item that is a drug. */
+    public static java.util.List<Item> items() {
+        return client.keySet().stream().map(BuiltInRegistries.ITEM::get).toList();
+    }
+
     /** Forgets what the last server sent (leaving a world). */
     public static void clearClient() {
         client = Map.of();

@@ -222,6 +222,8 @@ public final class Positions {
             case SUPPORT -> field(level, feet.add(0, EYE_STAND, 0), aim);
             case ASSAULT -> 1 - Math.min(1, distance / 25);
             case BREACHER -> 0.5;
+            case SCOUT -> field(level, feet.add(0, EYE_STAND, 0), aim)
+                    * (1 - 0.5 * Math.min(1, feet.distanceTo(middle) / 16));
         };
         PositionScore.Features features = new PositionScore.Features(cover, peekScore, band, specialty, feet.distanceTo(her.position()),
                 PositionScore.spacing(feet, others), feet.y - her.getY(), pos.equals(current));

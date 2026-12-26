@@ -1,0 +1,34 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PinstanceScenes: the client puts an instance up in a world of its own, goes in, photographs it, has it closed, and logs how
+// long each took (dev.apoc.instance.client.gametest.InstanceScenes). -PinstanceKind=<id>: which; by default the house of the
+// GameTests; apoc_instance:gametest/port with apoc-facility there. -PinstanceTimes=<n>: so many times over, three if not said.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('instanceScenes')) systemProperty 'apoc.instance.scenes', 'true'
+            if (project.hasProperty('instanceKind')) systemProperty 'apoc.instance.kind', project.property('instanceKind').toString()
+            if (project.hasProperty('instanceTimes')) systemProperty 'apoc.instance.times', project.property('instanceTimes').toString()
+        }
+    }
+}
+
+// -PinstanceWith=apoc-facility,apoc-raid: those mods in the client and the GameTest server too, for the instances made of
+// their blocks. Their jars, as players have them, for what the mods' own GameTests stand in for each other with would
+// clash; so in a run directory of its own, run/with.
+List<String> with = (project.findProperty('instanceWith') ?: '').toString().split(',')*.trim().findAll { it }
+if (with) {
+    with.each { evaluationDependsOn(":${it}") }
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        into file('run/with/mods')
+    }
+    ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
+    ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
+}

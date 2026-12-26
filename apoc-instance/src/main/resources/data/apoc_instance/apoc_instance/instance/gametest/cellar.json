@@ -1,0 +1,7 @@
+{
+  "name": "The house, without a sky",
+  "building": "apoc_instance:gametest/house_west",
+  "setting": "indoors",
+  "tier": 1,
+  "gate": "gate"
+}
