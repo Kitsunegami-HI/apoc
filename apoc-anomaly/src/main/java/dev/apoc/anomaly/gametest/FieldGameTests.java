@@ -10,7 +10,9 @@ import dev.apoc.anomaly.field.AnomalyKind;
 import dev.apoc.anomaly.field.Crusher;
 import dev.apoc.anomaly.field.Placement;
 import dev.apoc.anomaly.field.Shape;
+import dev.apoc.anomaly.relic.RelicItems;
 import dev.apoc.lib.tag.ApocTags;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,6 +25,8 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -99,7 +103,7 @@ public final class FieldGameTests {
     public static void crushedIsBeyondRescue(GameTestHelper h) {
         var type = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(Crusher.CRUSHED);
         h.assertTrue(type.is(ApocTags.DamageTypes.BEYOND_RESCUE), "not beyond rescue");
-        for (var tag : java.util.List.of(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR, net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS, net.minecraft.tags.DamageTypeTags.BYPASSES_ENCHANTMENTS,
+        for (var tag : List.of(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR, net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS, net.minecraft.tags.DamageTypeTags.BYPASSES_ENCHANTMENTS,
                 net.minecraft.tags.DamageTypeTags.BYPASSES_RESISTANCE, net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD, net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN)) {
             h.assertTrue(type.is(tag), "not in " + tag.location());
         }
@@ -130,6 +134,16 @@ public final class FieldGameTests {
                     one.discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Bolts are cheap: an iron ingot and a nugget make eight. */
+    @GameTest(template = "gametest/empty")
+    public static void boltsAreMadeOfIron(GameTestHelper h) {
+        CraftingInput in = CraftingInput.of(1, 2, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_NUGGET)));
+        ItemStack made = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, in, h.getLevel())
+                .map(r -> r.value().assemble(in, h.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+        h.assertTrue(made.is(RelicItems.BOLT.get()) && made.getCount() == 8, "an ingot and a nugget make " + made);
+        h.succeed();
     }
 
     /** On bare ground a bolt lies as it was, to be picked up. */
@@ -237,7 +251,7 @@ public final class FieldGameTests {
     @GameTest(template = "gametest/empty")
     public static void oneSummonedIsSaved(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        Placement placement = new Placement(3, 0, Optional.of(new AABB(1, 2, 3, 4, 5, 6)), java.util.List.of(new Vec3(1, 2, 3), new Vec3(4, 5, 6.5)), Optional.of(new Placement.Exit(new Vec3(7, 8, 9), 90)));
+        Placement placement = new Placement(3, 0, Optional.of(new AABB(1, 2, 3, 4, 5, 6)), List.of(new Vec3(1, 2, 3), new Vec3(4, 5, 6.5)), Optional.of(new Placement.Exit(new Vec3(7, 8, 9), 90)));
         AnomalyEntity one = AnomalyEntity.of(level, ApocAnomaly.id("crusher"), h.absoluteVec(new Vec3(1, 2, 1)), placement, null);
         one.goOff();
         var tag = new net.minecraft.nbt.CompoundTag();
