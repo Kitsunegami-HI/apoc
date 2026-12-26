@@ -4,12 +4,13 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.character.Recruitment;
+import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.hub.HubActions;
-import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.companion.recruit.Candidates;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.recruit.RecruitMenu;
 import dev.apoc.companion.recruit.Recruiting;
+import dev.apoc.gear.ordnance.Ordnance;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,7 +19,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -59,9 +63,21 @@ public final class AskGameTests {
             h.assertTrue(Recruiting.enlist(player, post) == Recruiting.Outcome.HAS_ONE, "repeat recruitment");
             h.assertTrue(CombatGameTests.carried(her, Ordnance.C2_CHARGE.get()) == 1
                     && CombatGameTests.carried(her, Ordnance.M57_DETONATOR.get()) == 1, "missing or duplicated kit");
-            var target = java.util.Optional.of(her.getUUID());
-            h.assertFalse(HubActions.act(player, HubActions.Kind.OUTFIT, target, java.util.Optional.of(Outfit.SWIM)).done(), "missing costume accepted");
-            h.assertTrue(her.outfit() == Outfit.FIELD, "missing costume changed model");
+            var id = her.getUUID();
+            var target = java.util.Optional.of(id);
+            her.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            for (Outfit outfit : List.of(Outfit.BEACH, Outfit.SWIM)) {
+                h.assertTrue(HubActions.act(player, HubActions.Kind.OUTFIT, target, java.util.Optional.of(outfit)).done(), "cannot wear " + outfit);
+                var model = ApocCompanion.id("uzuki_akari_" + outfit.serialName());
+                h.assertTrue(her.model().equals(model) && her.outfit().showsGear(), "wrong model or armour hidden in " + outfit);
+                h.assertTrue(Duty.set(player, id, false).done() && Duty.set(player, id, true).done(), "recall failed");
+                her = RecruitGameTests.follower(player);
+                h.assertTrue(id.equals(her.getUUID()) && her.model().equals(model), "lost outfit on return");
+                h.assertTrue(her.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
+                        && CombatGameTests.carried(her, Ordnance.C2_CHARGE.get()) == 1
+                        && CombatGameTests.carried(her, Ordnance.M57_DETONATOR.get()) == 1, "gear changed on return");
+                h.assertTrue(post.model().equals(ApocCompanion.id("uzuki_akari_shop")), "changed the shared candidate");
+            }
             h.assertTrue(HubActions.act(player, HubActions.Kind.OUTFIT, target, java.util.Optional.of(Outfit.SHOP)).done()
                     && her.outfit() == Outfit.SHOP, "could not put on her jacket");
         } finally {

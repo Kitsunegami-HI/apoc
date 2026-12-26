@@ -98,22 +98,26 @@ class WetnessTest {
                 assertEquals(1, area, 1e-5);
             }
             if (outfit.equals("swim") || outfit.equals("beach")) assertTrue(mixed > 0, name);
-            Set<Integer> tones = Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
-            for (String bone : List.of("UpperBody", "DownBody", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
+            // Akari's knee shading and small highlights share the thigh UV with the leg openings.
+            boolean honeySoda = name.equals("uzuki_akari_beach") || name.equals("uzuki_akari_swim");
+            Set<Integer> tones = honeySoda ? Set.of(0xffe1d3, 0xffd5c8, 0xffefdd, 0xffe2d2, 0xffe3d9) : Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
+            Set<Integer> cloth = honeySoda ? Set.of(0x8dd5c9, 0x7bc8bd, 0xffd782) : Set.of(0x6aa9ea, 0x322b4c, 0x07808a, 0xcf2937);
+            for (String bone : List.of("UpperBody", "DownBody", "FieldTop", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
                 if (rig.bone(bone) == null) continue;
                 for (var cube : rig.bone(bone).getCubes()) {
                     for (var quad : cube.quads()) {
                         if (quad == null) continue;
                         var tiles = p.tiles.get(quad);
                         if (tiles == null) {
-                            verify(name, image, quad.vertices(), p.surfaces.get(cube), tones);
+                            verify(name, image, quad.vertices(), p.surfaces.get(cube), tones, cloth);
                         } else {
-                            for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones);
+                            for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones, cloth);
                         }
                     }
                 }
             }
             if (name.startsWith("uzuki_akari_")) {
+                assertEquals(WetProfile.Response.LOP, p.response, name);
                 assertEquals(2, p.sections.size(), name);
                 assertTrue(p.sections.containsKey(rig.bone("Tail")) && p.sections.containsKey(rig.bone("Tail5")), name);
             } else assertTrue(p.sections.size() >= 10, name);
@@ -134,7 +138,7 @@ class WetnessTest {
 
     private static void verify(String name, java.awt.image.BufferedImage image,
                                dev.apoc.companion.geo.cache.object.GeoVertex[] vertices,
-                               WetProfile.Surface surface, Set<Integer> tones) {
+                               WetProfile.Surface surface, Set<Integer> tones, Set<Integer> cloth) {
         float u0 = vertices[0].texU() * image.getWidth(), u1 = vertices[2].texU() * image.getWidth();
         float v0 = vertices[0].texV() * image.getHeight(), v1 = vertices[2].texV() * image.getHeight();
         int width = Math.max(1, Math.round(Math.abs(u1 - u0))), height = Math.max(1, Math.round(Math.abs(v1 - v0)));
@@ -144,7 +148,7 @@ class WetnessTest {
                 int y = (int) (v0 + (v1 - v0) * (j + .5F) / height);
                 int rgb = image.getRGB(x, y) & 0xffffff;
                 if (tones.contains(rgb)) assertEquals(Material.SKIN, surface.material(), name);
-                if (rgb == 0x6aa9ea || rgb == 0x322b4c || rgb == 0x07808a || rgb == 0xcf2937)
+                if (cloth.contains(rgb))
                     assertEquals(Material.FABRIC, surface.material(), name);
             }
         }

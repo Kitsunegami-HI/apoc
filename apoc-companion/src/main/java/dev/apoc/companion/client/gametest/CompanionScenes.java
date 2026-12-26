@@ -59,7 +59,7 @@ public final class CompanionScenes {
     private static final Logger LOG = LogUtils.getLogger();
     /** {@code squad} is {@link SquadScenes}', {@code hub} {@link HubScenes}', {@code casualty} {@link CasualtyScenes}', {@code rescue} {@link RescueScenes}', {@code outfits} {@link OutfitScenes}'. */
     private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null
-            && !java.util.Set.of("squad", "hub", "bonds", "casualty", "rescue", "carry", "bed", "voice", "outfits", "outfit_list", "wet", "downtime").contains(System.getProperty("apoc.companion.scenes"));
+            && !java.util.Set.of("squad", "hub", "bonds", "casualty", "rescue", "carry", "bed", "voice", "outfits", "outfit_list", "wet", "helmets", "downtime").contains(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
     private static final double SPACING = 3.0;

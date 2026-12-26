@@ -86,17 +86,14 @@ class CharactersTest {
             assertEquals(Recruitment.ASK, p.recruit(), who + " does not join when asked");
         }
         assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
-        assertEquals(List.of(Outfit.FIELD, Outfit.SHOP), all.get(Persona.AKARI).outfits());
-        for (var e : all.entrySet()) {
-            if (!e.getKey().equals(Persona.AKARI)) assertEquals(List.of(Outfit.values()), e.getValue().outfits());
-        }
+        all.forEach((id, persona) -> assertEquals(List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
         assertEquals("marksman", all.get(ApocCompanion.id("nekoyashiki")).specialty().getSerializedName());
         assertEquals("assault", all.get(ApocCompanion.id("kosaka_akane")).specialty().getSerializedName());
     }
 
     @Test
-    void akariHasEverySpokenAndQuietVariantAndOnlyHerTwoOutfits() throws Exception {
+    void akariHasEverySpokenAndQuietVariant() throws Exception {
         for (String language : List.of("zh_cn", "en_us")) {
             var words = lang(language);
             String prefix = "apoc_companion.line.uzuki_akari.";
@@ -111,7 +108,13 @@ class CharactersTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aRestrictedWardrobeStillNeedsBothBaseOutfitsAndNoDuplicates() throws Exception {
         JsonObject raw = json(CHARACTERS.resolve("uzuki_akari.json"));
+        raw.add("outfits", com.google.gson.JsonParser.parseString("[\"field\",\"shop\"]"));
+        assertEquals(List.of(Outfit.FIELD, Outfit.SHOP), Persona.CODEC.parse(JsonOps.INSTANCE, raw).getOrThrow().outfits());
         for (String bad : List.of("[\"field\"]", "[\"field\",\"shop\",\"shop\"]", "[\"field\",\"shop\",\"other\"]")) {
             raw.add("outfits", com.google.gson.JsonParser.parseString(bad));
             assertTrue(Persona.CODEC.parse(JsonOps.INSTANCE, raw).error().isPresent(), bad);
