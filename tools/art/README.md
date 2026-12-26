@@ -15,6 +15,7 @@
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
+| `deploy.py` | apoc-instance 的部署点：柱子没激活和激活了的两个模型，和方舟撤离信标是一家的材质 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
 | `kits/`、`solid.py`、`surface.py`、`materials.py`、`marks.py` | apoc-facility 的建筑方块全在这里画，一个文件一类，说明见 [KIT.md](KIT.md)；不走 `export`，单独跑。画成什么样算好见[场景美术规范](../../docs/scene-content.md) |
 | `belongs.py` | 查一个颜色、一张画完的方块贴图合不合这套灰绿的样子；规范里的色板也是它画的。用法见 [KIT.md](KIT.md) 的“颜色” |
@@ -70,6 +71,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-guns | 复装台三档（`wooden`、`steel`、`arcane`）：`models/block/<档>_reloading_bench.json` 是台子，`…_lever.json` 是拉杆（竖直建模，绕 (2.75, 15.25, 7.5) 沿 x 轴转：平时 14°，拉到底 −81°），同名贴图，物品模型（带杆），方块状态（只按 `facing`，正面朝它） | `bench.py` |
 | apoc-guns | `textures/gui/sprites/`：子弹剖面 `cutaway/<形状>/<层>.png`（120×36；先画 `dark`，再依次叠 `case`、`primer`、`powder`、`bullet`，特种弹最后一层换成 `bullet_<弹种>`），形状有 `rifle`、`pistol`、`shell`、`grenade`、`rocket`；拉杆 `reloading/lever_<up、half、down>.png`（34×74）；特种弹的记号 `round/<弹种>.png`（7×9） | `rounds.py` |
 | apoc-guns | 弹匣的图标：六种形状 × 三档大小，`textures/item/magazine/<形状>_<大小>_<层>.png`（`body`、`band`、`half`、`full` 四层，`band` 是灰的，游戏按口径上色），`models/item/magazine/` 54 个模型，`models/item/magazine.json` 按 `apoc_guns:shape`、`size`、`fill` 挑 | `mags.py` |
+| apoc-instance | 部署点：`models/block/deploy_point.json`、`deploy_point_on.json` 和同名贴图、方块状态（正面朝 `facing`，`lit` 是激活了） | `deploy.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |

@@ -9,10 +9,12 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PinstanceScenes: the client puts an instance up in a world of its own, goes in, photographs it, has it closed, and logs how
 // long each took (dev.apoc.instance.client.gametest.InstanceScenes). -PinstanceKind=<id>: which; by default the house of the
 // GameTests; apoc_instance:gametest/port with apoc-facility there. -PinstanceTimes=<n>: so many times over, three if not said.
+// -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
+// to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
 neoForge {
     runs {
         client {
-            if (project.hasProperty('instanceScenes')) systemProperty 'apoc.instance.scenes', 'true'
+            if (project.hasProperty('instanceScenes')) systemProperty 'apoc.instance.scenes', (project.property('instanceScenes') ?: 'show').toString()
             if (project.hasProperty('instanceKind')) systemProperty 'apoc.instance.kind', project.property('instanceKind').toString()
             if (project.hasProperty('instanceTimes')) systemProperty 'apoc.instance.times', project.property('instanceTimes').toString()
         }

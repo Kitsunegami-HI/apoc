@@ -11,6 +11,8 @@
   "apoc_instance.side.east": "east side",
   "apoc_instance.side.up": "top",
   "apoc_instance.side.down": "bottom",
+  "dimension.apoc_instance.open_air": "Instance",
+  "dimension.apoc_instance.indoors": "Instance",
   "apoc_instance.no_such": "There is no instance %s",
   "apoc_instance.open.unknown": "No instance is called %s",
   "apoc_instance.open.full": "There may be %s instances at a time, and there are",

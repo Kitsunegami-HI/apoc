@@ -11,6 +11,8 @@
   "apoc_instance.side.east": "东面",
   "apoc_instance.side.up": "顶上",
   "apoc_instance.side.down": "底下",
+  "dimension.apoc_instance.open_air": "副本",
+  "dimension.apoc_instance.indoors": "副本",
   "apoc_instance.no_such": "没有 %s 号副本",
   "apoc_instance.open.unknown": "没有叫 %s 的副本",
   "apoc_instance.open.full": "同时最多开 %s 份副本，现在满了",
