@@ -44,9 +44,11 @@ public final class ApocMeme {
     public static final DeferredBlock<TubBlock> TUB = BLOCKS.registerBlock("bathtub", TubBlock::new,
             BlockBehaviour.Properties.of().strength(.3f).noOcclusion().sound(SoundType.GLASS).pushReaction(PushReaction.BLOCK));
     public static final DeferredItem<BlockItem> TUB_ITEM = ITEMS.registerSimpleBlockItem(TUB);
+    public static final DeferredItem<BathBottle> COMPANION_BOTTLE = ITEMS.registerItem("companion_bathwater", BathBottle::new,
+            BathBottle.specialProperties(BathBottle.COMPANION_COLOR));
     public static final DeferredItem<BathBottle> BOTTLE = ITEMS.registerItem("bathwater", BathBottle::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BathBottle> CAT_BOTTLE = ITEMS.registerItem("cat_bathwater", BathBottle::new,
-            BathBottle.catProperties());
+            BathBottle.specialProperties(BathBottle.CAT_COLOR));
     public static final Supplier<BlockEntityType<Tub>> TANK = TILES.register("bathtub",
             () -> BlockEntityType.Builder.of(Tub::new, TUB.get()).build(null));
     public static final Supplier<EntityType<BathSeat>> SEAT = ENTITIES.register("bath_seat",

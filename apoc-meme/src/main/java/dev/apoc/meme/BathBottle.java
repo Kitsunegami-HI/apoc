@@ -28,12 +28,14 @@ public final class BathBottle extends PotionItem {
     private static final int PINK_TICKS = 100;
     static final int CAT_COLOR = 0xffdb97;
 
-    static Properties catProperties() {
+    static final int COMPANION_COLOR = 0xffaec6;
+
+    static Properties specialProperties(int color) {
         return new Properties().stacksTo(1).component(DataComponents.POTION_CONTENTS,
-                new PotionContents(Optional.empty(), Optional.of(CAT_COLOR), List.of()));
+                new PotionContents(Optional.empty(), Optional.of(color), List.of()));
     }
 
-    private static List<MobEffectInstance> catEffects() {
+    private static List<MobEffectInstance> specialEffects() {
         return List.of(new MobEffectInstance(MobEffects.SATURATION, 600),
                 new MobEffectInstance(MobEffects.REGENERATION, 600, 1));
     }
@@ -50,7 +52,7 @@ public final class BathBottle extends PotionItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         var contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         contents.customColor().ifPresent(rgb -> {
-            String key = stack.is(ApocMeme.CAT_BOTTLE.get()) ? getDescriptionId()
+            String key = special(stack) ? getDescriptionId()
                     : "item.apoc_meme.bathwater." + WaterColor.of(rgb).name().toLowerCase(Locale.ROOT);
             // Mix the batch colour with white so even very dark samples stay readable.
             int pastel = 0x808080 + ((rgb & 0xfefefe) >>> 1);
@@ -58,9 +60,19 @@ public final class BathBottle extends PotionItem {
             lines.add(Component.translatable(key + ".note").withStyle(ChatFormatting.GRAY));
             lines.add(Component.empty());
         });
-        if (stack.is(ApocMeme.CAT_BOTTLE.get()))
-            PotionContents.addPotionTooltip(catEffects(), lines::add, 1.0f, context.tickRate());
+        if (special(stack))
+            PotionContents.addPotionTooltip(specialEffects(), lines::add, 1.0f, context.tickRate());
         else super.appendHoverText(stack, context, lines, flag);
+    }
+
+    private static boolean special(ItemStack stack) {
+        return stack.is(ApocMeme.CAT_BOTTLE.get()) || stack.is(ApocMeme.COMPANION_BOTTLE.get());
+    }
+
+    static ItemStack companion(Component name) {
+        ItemStack stack = ApocMeme.COMPANION_BOTTLE.toStack();
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_meme.bathwater.named", name));
+        return stack;
     }
 
     static ItemStack make(String owner, int rgb) {
@@ -84,9 +96,9 @@ public final class BathBottle extends PotionItem {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity drinker) {
-        if (stack.is(ApocMeme.CAT_BOTTLE.get())) {
+        if (special(stack)) {
             // PotionItem treats saturation as instant. Add timed instances so it lasts the full 600 ticks.
-            if (!level.isClientSide) catEffects().forEach(drinker::addEffect);
+            if (!level.isClientSide) specialEffects().forEach(drinker::addEffect);
             return super.finishUsingItem(stack, level, drinker);
         }
         var contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
