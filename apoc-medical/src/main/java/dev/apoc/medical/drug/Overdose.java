@@ -19,7 +19,15 @@ public final class Overdose {
     /** On average how often a severe one makes the player go down, in ticks. */
     private static final int COLLAPSE_EVERY = 6000;
 
+    /** From how much of a mild one on it is near: a strong drug more, or two mild ones. */
+    private static final double NEAR = 0.6;
+
     private Overdose() {}
+
+    /** Whether a load is near too much, or past it: what one who has dressed many wounds sees coming (the medical screen). */
+    public static boolean near(float load) {
+        return load > 0 && load >= NEAR * MedicalConfig.value(MedicalConfig.LOAD_MILD);
+    }
 
     /** The stage a load is at. */
     public static int stage(float load) {

@@ -10,6 +10,7 @@ import dev.apoc.medical.downed.Rescue;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.injury.Conditions;
@@ -50,8 +51,9 @@ public final class BodySync {
      * it (surgery off a surgery bed), and no more whether a drug's use is interrupted by being hurt. 13: whether a limb is
      * off, and the motion of a cautery iron. 14: whether a limb is a prosthetic, and which drugs are.
      * 15: how many of a drug a use takes, what it needs besides, and what is said of it (desperate measures).
+     * 16: whether an overdose is near (skills).
      */
-    static final String VERSION = "15";
+    static final String VERSION = "16";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -84,7 +86,8 @@ public final class BodySync {
         LivingEntity helping = player instanceof ServerPlayer rescuer ? Rescue.helping(rescuer) : null;
         BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && !body.fainted() && Conditions.canSprint(player),
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
-                new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));
+                new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))),
+                Overdose.near(body.drugLoad()));
         return new BodyState(List.copyOf(parts), feel, down);
     }
 

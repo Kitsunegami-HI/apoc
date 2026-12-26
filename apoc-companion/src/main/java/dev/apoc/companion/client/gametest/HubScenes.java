@@ -66,7 +66,9 @@ import org.slf4j.Logger;
 public final class HubScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean BONDS = "bonds".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean ENABLED = BONDS || "hub".equals(System.getProperty("apoc.companion.scenes"));
+    /** {@code -PcompanionScenes=skills -PcompanionWith=apoc-medical,apoc-raid,apoc-trade,apoc-skills}: his skills on the status tab, and hers. */
+    private static final boolean SKILLS = "skills".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean ENABLED = BONDS || SKILLS || "hub".equals(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
 
@@ -200,6 +202,10 @@ public final class HubScenes {
             journal(player, level);
             return;
         }
+        if (SKILLS) {
+            skills(player, level);
+            return;
+        }
         // Hurt a little, as after a fight: a bleed, a fracture, some health off (apoc-medical's, if it is there).
         MedicalApi.get().injure(player, ResourceLocation.parse("apoc_medical:light_bleed"), 0.3f, null);
         MedicalApi.get().injure(player, ResourceLocation.parse("apoc_medical:fracture"), 0.6f, null);
@@ -236,6 +242,38 @@ public final class HubScenes {
         }, HubScreen.Tab.STATUS, s -> {}, true));
         SHOTS.add(new Shot("squad_small", p -> {}, HubScreen.Tab.SQUAD, s -> s.stagePick(senryou), true));
         SHOTS.add(new Shot("companions_small", p -> {}, HubScreen.Tab.COMPANIONS, s -> {}, true));
+    }
+
+    /** He and one of his companions with levels in some things; then without any. */
+    private static void skills(ServerPlayer player, ServerLevel level) {
+        CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+        her.moveTo(0, GROUND, -3, 0, 0);
+        her.setCharacter(ApocCompanion.id("kotoba"));
+        her.setCustomName(dev.apoc.companion.hub.Who.name("kotoba"));
+        level.addFreshEntity(her);
+        Recruiting.join(her, player.getUUID());
+        java.util.function.BiConsumer<String, String> set = (who, levels) -> {
+            for (String one : levels.split(",")) {
+                player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), "apoc_skills " + who + " apoc:" + one);
+            }
+        };
+        for (boolean small : new boolean[] {false, true}) {
+            String size = small ? "_small" : "";
+            SHOTS.add(new Shot("skills_status_none" + size, p -> set.accept(p.getStringUUID(), "rifle 0,searching 0,dressing 0,running 0,surgery 0,melee 0"), HubScreen.Tab.STATUS, s -> down(s, small ? 6 : 0), small));
+            SHOTS.add(new Shot("skills_status" + size, p -> set.accept(p.getStringUUID(), "rifle 3,searching 7,dressing 10,running 2,surgery 1,melee 4"), HubScreen.Tab.STATUS, s -> down(s, small ? 6 : 0), small));
+            SHOTS.add(new Shot("skills_companion_none" + size, p -> set.accept(her.getStringUUID(), "rifle 0,dressing 0,smg 0"), HubScreen.Tab.COMPANIONS, s -> press(s, "apoc_companion.skills.open"), small));
+            SHOTS.add(new Shot("skills_companion" + size, p -> set.accept(her.getStringUUID(), "rifle 6,dressing 3,smg 10"), HubScreen.Tab.COMPANIONS, s -> press(s, "apoc_companion.skills.open"), small));
+        }
+    }
+
+    private static void down(HubScreen screen, int notches) {
+        for (int i = 0; i < notches; i++) screen.mouseScrolled(screen.width / 2.0 - 60, screen.height / 2.0, 0, -1);
+    }
+
+    private static void press(HubScreen screen, String key) {
+        for (var widget : List.copyOf(screen.children())) {
+            if (widget instanceof dev.apoc.ui.client.UiButton b && b.getMessage().equals(net.minecraft.network.chat.Component.translatable(key))) b.onPress();
+        }
     }
 
     /** A staged journal, using the real owner-only hub packets and the same button as the player. */

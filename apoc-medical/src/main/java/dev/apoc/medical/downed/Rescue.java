@@ -2,6 +2,7 @@ package dev.apoc.medical.downed;
 
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
@@ -275,6 +276,7 @@ public final class Rescue {
         LivingEntity first = rescuers.getFirst();
         ItemStack kit = kitOf(first, effort);
         Downed.rescueHeld(held, first);
+        Skills.get().did(first, Skills.SURGERY, 1);
         if (first instanceof ServerPlayer player) {
             if (!player.getAbilities().instabuild) {
                 if (kit.isDamageableItem()) kit.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);

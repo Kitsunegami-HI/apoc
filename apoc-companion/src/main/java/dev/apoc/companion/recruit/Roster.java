@@ -147,6 +147,20 @@ public final class Roster {
         return her;
     }
 
+    /** Her as she went into the roster, to be asked of what she is; never to be put into the world. Empty for one not in it. */
+    public static java.util.Optional<CompanionEntity> asKept(ServerLevel level, UUID id) {
+        return Hires.of(level.getServer()).snapshot(id).map(tag -> {
+            CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+            try {
+                if (her != null) her.load(tag);
+                return her;
+            } catch (RuntimeException e) {
+                LOG.error("Could not read companion {} in the roster", id, e);
+                return null;
+            }
+        });
+    }
+
     /**
      * A body left over: hers is in the roster, or she has been summoned again since. As her chunk unloads she can be
      * recalled before the game lets go of her body in it; is the chunk loaded again by then, that body is back without

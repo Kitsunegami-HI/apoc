@@ -2,7 +2,6 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Part;
-import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Collections;
 import java.util.List;
