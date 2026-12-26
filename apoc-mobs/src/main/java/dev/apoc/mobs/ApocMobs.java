@@ -12,6 +12,7 @@ import dev.apoc.mobs.kind.Breath;
 import dev.apoc.mobs.kind.Scream;
 import dev.apoc.mobs.kind.Smash;
 import dev.apoc.mobs.kind.Spit;
+import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -43,6 +44,7 @@ public final class ApocMobs {
         Breath.ALL.register();
         Scream.ALL.register();
         Smash.ALL.register();
+        Strain.register();
         GunMods.init();
     }
 

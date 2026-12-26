@@ -4,12 +4,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * What grows on a special infected ({@link Growths}), with its textures, named after the entity type like the body's
+ * What grows on a special infected or a strain ({@link Growths}), with its textures, named after it like the body's
  * ({@code <id>_growth.png}, and {@code <id>_growth_glow.png} drawn full-bright over it).
  */
 final class Growth {
@@ -57,10 +60,21 @@ final class Growth {
         return new ModelLayerLocation(ApocMobs.id("infected"), "growth_" + id);
     }
 
-    /** The growth of the entity type {@code type}; null if it has none. */
-    static @Nullable Growth of(ResourceLocation type, Function<ModelLayerLocation, ModelPart> bake) {
-        String id = type.getPath();
-        return type.getNamespace().equals(ApocMobs.MODID) && Growths.ALL.containsKey(id) ? new Growth(bake.apply(layer(id)), id + "_growth") : null;
+    /** All the growths there are, each baked as it is first drawn: a special kind's by its id, a strain's by the strain's. */
+    static final class All {
+        private final Function<ModelLayerLocation, ModelPart> bake;
+        private final Map<String, Growth> growths = new HashMap<>();
+
+        All(Function<ModelLayerLocation, ModelPart> bake) {
+            this.bake = bake;
+        }
+
+        /** What grows on one of {@code type} and {@code strain}; null for nothing. */
+        @Nullable Growth of(ResourceLocation type, @Nullable ResourceLocation strain) {
+            ResourceLocation id = strain != null ? strain : type;
+            if (!id.getNamespace().equals(ApocMobs.MODID) || !Growths.ALL.containsKey(id.getPath())) return null;
+            return growths.computeIfAbsent(id.getPath(), path -> new Growth(bake.apply(layer(path)), path + "_growth"));
+        }
     }
 
     ModelPart part(Limb limb) {
@@ -98,6 +112,7 @@ final class Growth {
 
     /** Draws what is on one {@code limb}, from that limb's pivot. */
     void render(Limb limb, PoseStack pose, MultiBufferSource buffers, int light) {
+        part(limb).loadPose(PartPose.ZERO);
         part(limb).render(pose, buffers.getBuffer(skin), light, OverlayTexture.NO_OVERLAY);
         glow(part(limb), pose, buffers, GrowthLayer.REST);
     }

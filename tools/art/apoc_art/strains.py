@@ -22,7 +22,7 @@ from .palette import Ramp, ramp
 from .partmodel import BOTTOM, TOP, Lit, Model, Texel, euler
 from .partmodel import Part as Bone
 from .px import Canvas, h01, mix
-from .skin import BODY, HEAD, LEFT_ARM, RIGHT_ARM, Cube, Part
+from .skin import BODY, HEAD, LEFT_ARM, LEFT_LEG, RIGHT_ARM, RIGHT_LEG, Cube, Part
 
 # --- Colours: what each kind has in it ------------------------------------------------------------------------------------
 
@@ -331,6 +331,131 @@ KINDS = (Kind('lunger', lunger), Kind('bloater', bloater, 128), Kind('festerer',
 SHIPPED = tuple(k.id for k in KINDS)
 
 
+# --- Strains: what a land makes of the common ones ------------------------------------------------------------------------------------
+# A strain repaints the shambler and the runner alike; what grows on it is one growth for both.
+
+FROST = ramp('frost', '#26313f', '#3b4d62', '#587189', '#7d9ab0', '#a3bfd0', '#c6dbe6', '#e3f0f6', '#f8fdff')
+FROSTED = ramp('frosted', '#1d222b', '#2d3642', '#414e5c', '#5a6a79', '#768896', '#97a8b3', '#bccad2')
+DRY = ramp('dry', '#2a1f16', '#41301f', '#5a432b', '#74583a', '#8d6e4b', '#a5855f', '#bb9c76', '#cfb492')
+RAGS = ramp('rags', '#2c2118', '#43341f', '#5f4b2d', '#7c653f', '#988055', '#b39a6e', '#cbb58c')
+ROT = ramp('rot', '#171a14', '#262b20', '#383f2e', '#4d553e', '#646c50', '#7c8465', '#969d7e', '#b1b69a')
+CAP = ramp('cap', '#2b1a14', '#452a1f', '#63402f', '#845a42', '#a67a5b', '#c79f7c', '#e2c6a5')
+LIMBS = (HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG)
+WORN = {'shambler': (infected.shambler, P.WORK), 'runner': (infected.runner, P.CHARCOAL)}
+"""The common ones, by id: who paints it, and its main cloth."""
+
+
+def face(cube, p: Part, s: int) -> bool:
+    """Whether a strip column is on the face, which stays readable: the eyes, the mouth, the core."""
+    return cube is HEAD and p.face_of(s)[0] == 'front'
+
+
+def frozen(of: str) -> tuple[Canvas, Canvas]:
+    """Frost-blue, its clothes stiff and pale, snow on whatever faces up and rime below it."""
+    paint, cloth = WORN[of]
+    c = recolour(recolour(paint(look(FROST)), cloth, FROSTED), P.DENIM, FROSTED)
+    for cube in LIMBS[:4]:
+        p = Part(c, cube)
+        for x in range(cube.w):
+            for z in range(cube.d):
+                p.top(x, z, FROST[7 if h01('snow', cube.name, x, z) < 0.7 else 6])
+        for s, y in ((s, y) for s in range(p.strip_w) for y in range(3)):
+            if h01('rime', cube.name, s, y) < (0.85, 0.4, 0.15)[y] and not (face(cube, p, s) and y > 0):
+                p.strip(s, y, FROST[6])
+    return c, infected.glow(A)
+
+
+def frozen_growth() -> Growth:
+    """Icicles under the arms, the chin and the hem, ice through one shoulder."""
+    g = Growth()
+
+    def icicle(on, x, y, z, h):
+        g.box(on, (1, h, 1), (x, y - h, z), gem(FROST, 4))
+    for x, y, z, h in ((-7.6, 16, 2, 4), (-6, 16, 2, 3), (-8, 17, 0, 5)):
+        icicle('right_arm', x, y, z, h)
+    for x, y, z, h in ((4.6, 16, 2, 5), (6.4, 15, 2, 3), (7.2, 17, -1, 4)):
+        icicle('left_arm', x, y, z, h)
+    for x, h in ((-2, 2), (1, 3)):
+        icicle('head', x, 24.4, 3.6, h)
+    for x, z, h in ((-3.6, 1.7, 3), (-1, 1.9, 2), (2.4, 1.7, 4), (-2.6, -2.8, 3), (1.6, -2.9, 2)):
+        icicle('body', x, 13, z, h)
+    g.box('left_arm', (3, 5, 3), (4.4, 21.5, -1.5), gem(FROST, 4), [('z', (5, 22, 0), -24)])
+    g.box('head', (2, 3, 2), (-2, 31.6, -2), gem(FROST, 4))
+    return g
+
+
+def charred(of: str) -> tuple[Canvas, Canvas]:
+    """Burnt black through clothes and all, embers still going in the cracks."""
+    paint, cloth = WORN[of]
+    c, glow = recolour(recolour(paint(look(CHAR)), cloth, CHAR), P.DENIM, CHAR), infected.glow(A)
+    for cube in LIMBS:
+        p, lit = Part(c, cube), Part(glow, cube)
+        for s in range(p.strip_w):
+            y = int(h01('ember', cube.name, of, s) * cube.h)
+            for k in range(3):
+                at = (y + k) % cube.h
+                if h01('ember', cube.name, of, s, k) < 0.55 and not (face(cube, p, s) and at < 4):
+                    p.strip(s, at, EMBER[2])
+                    lit.strip(s, at, EMBER[3 if h01('hot', cube.name, s, k) < 0.4 else 2])
+    shine(glow, HEAD, EMBER, [(2, 4, 4), (5, 4, 4)])
+    return c, glow
+
+
+def rotten(of: str) -> tuple[Canvas, Canvas]:
+    """Green with it, moss on the shoulders and in patches down the clothes, which have gone the brown of wet bark."""
+    paint, cloth = WORN[of]
+    c = recolour(paint(look(ROT)), cloth, P.WOOD)
+    for cube in (HEAD, BODY, RIGHT_ARM, LEFT_ARM, LEFT_LEG):
+        p = Part(c, cube)
+        for x in range(cube.w):
+            for z in range(cube.d):
+                if h01('moss', cube.name, x, z) < 0.6:
+                    p.top(x, z, P.OLIVE[3 + int(h01('moss 2', x, z) * 3)])
+        for s in range(p.strip_w):
+            for y in range(cube.h):
+                if h01('patch', cube.name, of, s // 2, y // 2) < 0.22 and not face(cube, p, s):
+                    p.strip(s, y, P.OLIVE[2 + int(h01('patch 2', s, y) * 3)])
+    return c, infected.glow(A)
+
+
+def rotten_growth() -> Growth:
+    """Bracket mushrooms on its head and shoulders, dead twigs grown out of its back."""
+    g = Growth()
+    for on, x, y, z in (('right_arm', -7.6, 24, -1), ('head', 1, 31.8, -2), ('head', -3.4, 31.8, 0), ('left_arm', 5, 24, -2)):
+        g.box(on, (1, 2, 1), (x + 1, y, z + 1), flat(P.LINEN[4]))
+        g.box(on, (3, 1, 3), (x, y + 2, z), lump(CAP, 4, f'cap {x}', rough=0.3))
+    for x, y, z, h, lean in ((-4, 22, -3, 9, 28), (-7, 27, -3, 5, 62), (4, 21, -3, 8, -34), (0, 21, -3.4, 8, 8)):
+        g.box('body', (1, h, 1), (x, y, z), lump(P.WOOD, 3, f'twig {x}', rough=0.4), [('z', (x, y, z), lean)])
+    return g
+
+
+def dried(of: str) -> tuple[Canvas, Canvas]:
+    """Baked: skin like leather drawn over the ribs, cracked all over, the clothes bleached to rags."""
+    paint, cloth = WORN[of]
+    c = recolour(paint(look(DRY)), cloth, RAGS)
+    chest = Part(c, BODY)
+    for y in range(2, 9):
+        for x in range(1, 7):
+            chest.front(x, y, DRY[2] if y % 2 else DRY[5])
+    for cube in LIMBS:
+        p = Part(c, cube)
+        for s in range(p.strip_w):
+            for y in range(cube.h):
+                if h01('crack', cube.name, s, y) < 0.09 and not face(cube, p, s):
+                    p.strip(s, y, DRY[1])
+    return c, infected.glow(A)
+
+
+@dataclass(frozen=True)
+class Strain:
+    id: str
+    draw: Callable[[str], tuple[Canvas, Canvas]]      # the body and its glow, of the common one named
+    growth: Callable[[], Growth] | None = None
+
+
+STRAINS = (Strain('frozen', frozen, frozen_growth), Strain('charred', charred), Strain('rotten', rotten, rotten_growth), Strain('dried', dried))
+
+
 # --- What they spit, and what is left of it on the ground -------------------------------------------------------------------------
 
 def gob() -> Canvas:
@@ -399,11 +524,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * What grows on the special infected, over the body ({@link InfectedModel}), whose parts it names so that they carry it
+ * What grows on the special infected and on some strains, over the body ({@link InfectedModel}), whose parts it names so that they carry it
  * ({@link GrowthLayer}). Written by tools/art (strains.py): change that, not this.
  */
 public final class Growths {
-    /** The growths by entity type (this mod's). */
+    /** The growths by entity type or strain (this mod's). */
     public static final Map<String, Supplier<LayerDefinition>> ALL = Map.ofEntries(
 @ENTRIES@);
 
@@ -434,6 +559,15 @@ def export(root) -> list:
         built[kind.id] = growth, kind.size
         files += [c.save(out / f'{kind.id}{suffix}.png') for suffix, c in
                   (('', body), ('_glow', glow), ('_glow_flash', whiten(glow)), ('_outer', Canvas(64, 64)), ('_growth', sheet), ('_growth_glow', lit))]
+    for strain in STRAINS:
+        for of in WORN:
+            body, glow = strain.draw(of)
+            files += [c.save(out / f'{of}_{strain.id}{suffix}.png') for suffix, c in (('', body), ('_glow', glow), ('_glow_flash', whiten(glow)))]
+        if strain.growth:
+            growth = strain.growth()
+            sheet, lit = growth.model.paint(64)
+            built[strain.id] = growth, 64
+            files += [sheet.save(out / f'{strain.id}_growth.png'), lit.save(out / f'{strain.id}_growth_glow.png')]
     files += [gob().save(out.parent / 'gob.png'), acid_puddle().save(out.parent / 'puddle/acid.png'), scorched().save(out.parent / 'puddle/fire.png')]
     path = root / 'apoc-mobs/src/main/java/dev/apoc/mobs/client/Growths.java'
     path.write_text(java(built), encoding='utf-8', newline='\n')

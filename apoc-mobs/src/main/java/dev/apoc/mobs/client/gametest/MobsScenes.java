@@ -226,12 +226,6 @@ public final class MobsScenes {
             Gob.spit(level, spitter, new Vec3(0.5, GROUND, 0.5), Spit.ALL.of(spitter.getType()));
         }));
         SCENES.add(new Scene("kinds_spit_fire", 24, new Vec3(6.5, GROUND, 4.5), 90, 10, level -> still(level, InfectedTypes.SCORCHER.get(), 0.5, 7.5, 180).setAct(-40)));
-        SCENES.add(new Scene("kinds_spit_puddles", 40, new Vec3(0.5, GROUND + 1, -1.5), 0, 28, level -> {
-            for (int x = -4; x <= 0; x++) for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(x, GROUND - 1, z), x < -2 ? Blocks.STONE.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
-            for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(3, GROUND, z), Blocks.STONE_SLAB.defaultBlockState());
-            Puddle.spill(level, Spit.ALL.of(InfectedTypes.SPITTER.get()).puddle(), new Vec3(2.2, GROUND, 4.2), null);
-            Puddle.spill(level, Breath.ALL.of(InfectedTypes.SCORCHER.get()).puddle(), new Vec3(-1.6, GROUND, 4.2), null);
-        }));
         // Those with a voice and the breaker: at rest, winding up, at it; the strike from the side; and all the kinds in the dark, far off and near.
         for (float yaw : new float[] {180, 0}) {
             SCENES.add(new Scene("kinds_voice_" + (yaw == 0 ? "back" : "front"), 20, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
@@ -254,6 +248,23 @@ public final class MobsScenes {
             resonator.setAct(-20);
             still(level, EntityType.VILLAGER, 0.5, 2.5, 0);
             Scream.ALL.of(resonator.getType()).strike().orElseThrow().strike(level, resonator, resonator.getEyePosition().add(0, -0.15, 0), new Vec3(0, -0.03, -1));
+        }));
+        // The strains, shambler and runner of each: from in front, from behind, and what falls off them.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_strain_" + (yaw == 0 ? "back" : "front"), 20, new Vec3(0.5, GROUND, -2.6), 0, 8, level -> {
+                String[] strains = {"frozen", "charred", "rotten", "dried"};
+                for (int i = 0; i < strains.length; i++) {
+                    still(level, InfectedTypes.SHAMBLER.get(), 5.2 - i * 2.7, 3.5, yaw + 12).takeAfter(ApocMobs.id(strains[i]));
+                    still(level, InfectedTypes.RUNNER.get(), 4.0 - i * 2.7, 4.3, yaw - 12).takeAfter(ApocMobs.id(strains[i]));
+                }
+            }));
+        }
+        SCENES.add(new Scene("kinds_strain_cuts", 22, new Vec3(0.6, GROUND, 0.4), 0, 18, level -> {
+            Infected frozen = still(level, InfectedTypes.SHAMBLER.get(), 2.0, 3.5, 185), rotten = still(level, InfectedTypes.SHAMBLER.get(), -0.8, 3.5, 170);
+            frozen.takeAfter(ApocMobs.id("frozen"));
+            rotten.takeAfter(ApocMobs.id("rotten"));
+            shoot(level, frozen, 0.29, 1.1, 16, 0.8F);
+            shoot(level, rotten, 0, 1.55, 30, 1);
         }));
         for (double z : new double[] {4.5, 26}) {
             SCENES.add(new Scene("kinds_night_" + (z > 10 ? "far" : "near"), 20, new Vec3(0.5, GROUND, -4.5), 0, z > 10 ? 0 : 4, level -> {
@@ -426,6 +437,13 @@ public final class MobsScenes {
                 }
                 dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
+        }));
+        // Last: it changes the ground.
+        SCENES.add(new Scene("kinds_spit_puddles", 40, new Vec3(0.5, GROUND + 1, -1.5), 0, 28, level -> {
+            for (int x = -4; x <= 0; x++) for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(x, GROUND - 1, z), x < -2 ? Blocks.STONE.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
+            for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(3, GROUND, z), Blocks.STONE_SLAB.defaultBlockState());
+            Puddle.spill(level, Spit.ALL.of(InfectedTypes.SPITTER.get()).puddle(), new Vec3(2.2, GROUND, 4.2), null);
+            Puddle.spill(level, Breath.ALL.of(InfectedTypes.SCORCHER.get()).puddle(), new Vec3(-1.6, GROUND, 4.2), null);
         }));
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }

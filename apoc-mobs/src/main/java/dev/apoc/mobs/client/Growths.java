@@ -9,11 +9,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * What grows on the special infected, over the body ({@link InfectedModel}), whose parts it names so that they carry it
+ * What grows on the special infected and on some strains, over the body ({@link InfectedModel}), whose parts it names so that they carry it
  * ({@link GrowthLayer}). Written by tools/art (strains.py): change that, not this.
  */
 public final class Growths {
-    /** The growths by entity type (this mod's). */
+    /** The growths by entity type or strain (this mod's). */
     public static final Map<String, Supplier<LayerDefinition>> ALL = Map.ofEntries(
             Map.entry("lunger", Growths::lunger),
             Map.entry("bloater", Growths::bloater),
@@ -22,7 +22,9 @@ public final class Growths {
             Map.entry("scorcher", Growths::scorcher),
             Map.entry("screamer", Growths::screamer),
             Map.entry("resonator", Growths::resonator),
-            Map.entry("breaker", Growths::breaker));
+            Map.entry("breaker", Growths::breaker),
+            Map.entry("frozen", Growths::frozen),
+            Map.entry("rotten", Growths::rotten));
 
     private Growths() {}
 
@@ -192,5 +194,34 @@ public final class Growths {
         root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12F, 0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12F, 0F));
         return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    private static LayerDefinition frozen() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(40, 0).addBox(-3.6F, -1F, -2.7F, 1F, 3F, 1F).texOffs(60, 0).addBox(-1F, -1F, -2.9F, 1F, 2F, 1F).texOffs(28, 0).addBox(2.4F, -1F, -2.7F, 1F, 4F, 1F).texOffs(44, 0).addBox(-2.6F, -1F, 1.8F, 1F, 3F, 1F).texOffs(0, 8).addBox(1.6F, -1F, 1.9F, 1F, 2F, 1F), PartPose.offset(0F, 12F, 0F));
+        body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(4, 8).addBox(-2F, -0.4F, -4.6F, 1F, 2F, 1F).texOffs(48, 0).addBox(1F, -0.4F, -4.6F, 1F, 3F, 1F).texOffs(20, 0).addBox(-2F, -10.6F, 0F, 2F, 3F, 2F), PartPose.offset(0F, -12F, 0F));
+        body.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(32, 0).addBox(-2.6F, 6F, -3F, 1F, 4F, 1F).texOffs(52, 0).addBox(-1F, 6F, -3F, 1F, 3F, 1F).texOffs(12, 0).addBox(-3F, 5F, -1F, 1F, 5F, 1F), PartPose.offset(-5F, -10F, 0F));
+        PartDefinition leftArm = body.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(16, 0).addBox(-0.4F, 6F, -3F, 1F, 5F, 1F).texOffs(56, 0).addBox(1.4F, 7F, -3F, 1F, 3F, 1F).texOffs(36, 0).addBox(2.2F, 5F, 0F, 1F, 4F, 1F), PartPose.offset(5F, -10F, 0F));
+        leftArm.addOrReplaceChild("p1", CubeListBuilder.create().texOffs(0, 0).addBox(-1.5F, -2.5F, -1.5F, 3F, 5F, 3F), PartPose.offsetAndRotation(1.6357F, -1.461F, 0F, 0F, 0F, 0.4189F));
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12F, 0F));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12F, 0F));
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    private static LayerDefinition rotten() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.offset(0F, 12F, 0F));
+        body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 10).addBox(2F, -9.8F, 0F, 1F, 2F, 1F).texOffs(16, 0).addBox(1F, -10.8F, -1F, 3F, 1F, 3F).texOffs(4, 10).addBox(-2.4F, -9.8F, -2F, 1F, 2F, 1F).texOffs(28, 0).addBox(-3.4F, -10.8F, -3F, 3F, 1F, 3F), PartPose.offset(0F, -12F, 0F));
+        body.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(8, 10).addBox(-1.6F, -4F, -1F, 1F, 2F, 1F).texOffs(40, 0).addBox(-2.6F, -5F, -2F, 3F, 1F, 3F), PartPose.offset(-5F, -10F, 0F));
+        body.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(12, 10).addBox(1F, -4F, 0F, 1F, 2F, 1F).texOffs(52, 0).addBox(0F, -5F, -1F, 3F, 1F, 3F), PartPose.offset(5F, -10F, 0F));
+        body.addOrReplaceChild("p1", CubeListBuilder.create().texOffs(0, 0).addBox(-0.5F, -4.5F, -0.5F, 1F, 9F, 1F), PartPose.offsetAndRotation(-5.6711F, -14.208F, 2.5F, 0F, 0F, -0.4887F));
+        body.addOrReplaceChild("p2", CubeListBuilder.create().texOffs(12, 0).addBox(-0.5F, -2.5F, -0.5F, 1F, 5F, 1F), PartPose.offsetAndRotation(-8.9726F, -16.6152F, 2.5F, 0F, 0F, -1.0821F));
+        body.addOrReplaceChild("p3", CubeListBuilder.create().texOffs(4, 0).addBox(-0.5F, -4F, -0.5F, 1F, 8F, 1F), PartPose.offsetAndRotation(6.6513F, -12.0366F, 2.5F, 0F, 0F, 0.5934F));
+        body.addOrReplaceChild("p4", CubeListBuilder.create().texOffs(8, 0).addBox(-0.5F, -4F, -0.5F, 1F, 8F, 1F), PartPose.offsetAndRotation(-0.0616F, -13.0307F, 2.9F, 0F, 0F, -0.1396F));
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12F, 0F));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12F, 0F));
+        return LayerDefinition.create(mesh, 64, 64);
     }
 }

@@ -60,12 +60,13 @@ public final class InjuryGameTests {
         h.succeed();
     }
 
-    /** An infected's claw makes a part bleed ten points more often than its bite (#126). */
+    /** An infected's claw makes a part bleed ten points more often than its bite (#126); a frozen one's as often as any. */
     @GameTest(template = EMPTY)
     public static void clawsBleedMoreThanBites(GameTestHelper h) {
         for (float damage : new float[] {1, 2.5f, 3, 4.5f}) {
             float bite = lightBleedChance("apoc:bite", damage), claw = lightBleedChance("apoc_mobs:claw", damage);
             h.assertTrue(Math.abs(claw - bite - 0.1f) < 1e-5f, "for " + damage + " damage a claw bleeds " + claw + ", a bite " + bite);
+            h.assertTrue(lightBleedChance("apoc_mobs:frost_claw", damage) == claw, "for " + damage + " damage a frozen one's claw bleeds " + lightBleedChance("apoc_mobs:frost_claw", damage));
         }
         h.succeed();
     }

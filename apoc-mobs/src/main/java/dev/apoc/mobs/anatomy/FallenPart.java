@@ -6,11 +6,13 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Risen;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -33,6 +35,7 @@ public class FallenPart extends Entity {
 
     private static final EntityDataAccessor<Integer> OF = SynchedEntityData.defineId(FallenPart.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> LIMB = SynchedEntityData.defineId(FallenPart.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<String> STRAIN = SynchedEntityData.defineId(FallenPart.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(FallenPart.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private int lain;
@@ -48,6 +51,7 @@ public class FallenPart extends Entity {
         FallenPart part = new FallenPart(InfectedTypes.FALLEN_PART.get(), level);
         part.entityData.set(OF, BuiltInRegistries.ENTITY_TYPE.getId(from.getType()));
         part.entityData.set(LIMB, (byte) limb.ordinal());
+        if (from.strainId() != null) part.entityData.set(STRAIN, from.strainId().toString());
         if (from instanceof Risen risen) part.entityData.set(OWNER, risen.owner());
         part.refreshDimensions();
         part.moveTo(at.x, at.y - part.getBbHeight() / 2, at.z, from.yBodyRot, 0);
@@ -70,6 +74,12 @@ public class FallenPart extends Entity {
         return Limb.ALL[Mth.clamp(entityData.get(LIMB), 0, Limb.ALL.length - 1)];
     }
 
+    /** The strain of what it came off ({@link Infected#strainId()}). */
+    public @Nullable ResourceLocation strainId() {
+        String id = entityData.get(STRAIN);
+        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+    }
+
     /** Whose body it was, if one who has risen: it is drawn in their skin. */
     public Optional<UUID> owner() {
         return entityData.get(OWNER);
@@ -84,6 +94,7 @@ public class FallenPart extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(OF, 0);
         builder.define(LIMB, (byte) 0);
+        builder.define(STRAIN, "");
         builder.define(OWNER, Optional.empty());
     }
 

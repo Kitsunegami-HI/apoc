@@ -28,6 +28,7 @@ import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.kind.Smash;
+import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
 import dev.apoc.mobs.threat.Threat;
@@ -132,6 +133,8 @@ public class Infected extends Monster {
     public static final byte LYING = 2;
     /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
+    /** The id of its {@link Strain}; empty for the common kind. */
+    private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
     /** How near a player wakes a dormant one, and how near one who creeps. */
     static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
@@ -151,6 +154,8 @@ public class Infected extends Monster {
     private static final ResourceLocation THREAT_HEALTH = ApocMobs.id("threat_health");
     private static final ResourceLocation THREAT_DAMAGE = ApocMobs.id("threat_damage");
     private static final ResourceLocation THREAT_SPEED = ApocMobs.id("threat_speed");
+    private static final ResourceLocation STRAIN_HEALTH = ApocMobs.id("strain_health");
+    private static final ResourceLocation STRAIN_SPEED = ApocMobs.id("strain_speed");
 
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
@@ -211,6 +216,7 @@ public class Infected extends Monster {
         builder.define(DATA_DORMANT, AWAKE);
         builder.define(DATA_SHATTERED, false);
         builder.define(DATA_ACT, 0);
+        builder.define(DATA_STRAIN, "");
     }
 
     @Override
@@ -563,8 +569,42 @@ public class Infected extends Monster {
         scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
         scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
         if (isElite()) Elite.strengthen(this);
+        // One told what it is before it spawns (a command's or a spawn pool's data) stays that, wherever it is.
+        takeAfter(strainId() != null ? strainId() : Strain.draw(getType(), level().getBiome(blockPosition()), random));
         if (heal) setHealth(getMaxHealth());
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
+    }
+
+    /** What the land made of it ({@link Strain}); null for one of the common kind. Of clients it knows the id alone. */
+    public @Nullable Strain strain() {
+        return strainId() == null ? null : Strain.ALL.entries().get(strainId());
+    }
+
+    public @Nullable ResourceLocation strainId() {
+        String id = entityData.get(DATA_STRAIN);
+        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+    }
+
+    /** Makes it one of the strain {@code id}, its health and speed too; null: of the common kind. */
+    public void takeAfter(@Nullable ResourceLocation id) {
+        entityData.set(DATA_STRAIN, id == null ? "" : id.toString());
+        Strain strain = strain();
+        times(Attributes.MAX_HEALTH, STRAIN_HEALTH, strain == null ? 1 : strain.health());
+        times(Attributes.MOVEMENT_SPEED, STRAIN_SPEED, strain == null ? 1 : strain.speed());
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    private void times(Holder<Attribute> attribute, ResourceLocation id, double times) {
+        AttributeInstance a = getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(id);
+        if (times != 1) a.addPermanentModifier(new AttributeModifier(id, times - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    @Override
+    public boolean fireImmune() {
+        Strain strain = entityData == null ? null : strain();
+        return super.fireImmune() || strain != null && strain.fireProof();
     }
 
     private void scale(Holder<Attribute> attribute, ResourceLocation id, double perLevel) {
@@ -694,6 +734,7 @@ public class Infected extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
         if (calls > 0) {
             tag.putInt("Calls", calls);
@@ -709,6 +750,8 @@ public class Infected extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        // Its health and speed are saved with its attributes.
+        entityData.set(DATA_STRAIN, tag.getString("Strain"));
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
@@ -832,13 +875,15 @@ public class Infected extends Monster {
         }
         boolean bite = archetype().onlyBites() || isArmless() || random.nextFloat() < MobsConfig.biteChance();
         float damage = blow(bite);
-        DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this);
+        Strain strain = strain();
+        DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this, strain == null ? InfectedDamage.CLAW : strain.claw().damage());
         if (level() instanceof ServerLevel server) damage = EnchantmentHelper.modifyDamage(server, getWeaponItem(), target, source, damage);
         level().broadcastEntityEvent(this, bite ? EVENT_BITE : EVENT_ATTACK);
         boolean hit = target.hurt(source, damage);
         if (hit) {
             if (level() instanceof ServerLevel server) EnchantmentHelper.doPostAttackEffects(server, target, source);
             setLastHurtMob(target);
+            if (!bite && strain != null && target instanceof LivingEntity living) strain.claw().after(living, this);
             playSound(MobsSounds.INFECTED_ATTACK.get(), 1.0F, getVoicePitch());
         }
         return hit;
