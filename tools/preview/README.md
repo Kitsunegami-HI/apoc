@@ -18,6 +18,10 @@ bash tools/preview/preview.sh <任务.json>
 
 要有 JDK，和 Gradle 缓存里的原版客户端（构建过一次就有）。任务文件里的路径写 `C:/…`，或从当前文件夹算起；`/c/…`、`/tmp/…` 不认。第一次跑、改过源文件以后会先编译，类放在 `$TMPDIR/apoc-preview`，没设 `TMPDIR` 就是 `/tmp/apoc-preview`。
 
+## 钟井镇样街
+
+[钟井镇工具](clockwell/README.md) 用同一座街景对照白天和黄昏。按机位渲染面包坊、草药铺、钟楼和井亭，或导出带材质册的离线图册。钟井镇单独启用场景光照，其他预览任务沿用默认光照。自定义网格可在网格 JSON 根节点写 `"ambientocclusion": true` 开启角落阴影，默认关闭。
+
 ## 方块图册
 
 `apoc_facility` 的每种方块长什么样，在 `docs/art/blocks/`，点开是原大：
