@@ -1,5 +1,6 @@
 package dev.apoc.instance.gametest;
 
+import com.mojang.math.OctahedralGroup;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instance.Phase;
@@ -8,10 +9,11 @@ import dev.apoc.instance.InstanceKind;
 import dev.apoc.instance.InstanceKinds;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
-import dev.apoc.instance.build.Blueprint;
-import dev.apoc.instance.build.Canvas;
-import dev.apoc.instance.build.Drawing;
+import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Canvas;
+import dev.apoc.instance.blueprint.Drawing;
 import dev.apoc.instance.check.Check;
+import dev.apoc.instance.mixin.ServerLevelAccess;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.PlotGenerator;
 import dev.apoc.instance.world.SavedChunks;
@@ -20,12 +22,14 @@ import dev.apoc.lib.attach.TravelPermit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -50,10 +54,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.entity.Visibility;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -194,6 +200,16 @@ public final class InstanceGameTests {
     }
 
     // ---- Putting one up.
+
+    /** Buildings are read on several threads at once, so vanilla's tables have to be full before the first of them ({@link Drawing#fillTables}). */
+    @GameTest(template = GROUND)
+    public static void vanillasTablesAreFull(GameTestHelper h) {
+        for (OctahedralGroup turn : OctahedralGroup.values()) {
+            Map<Direction, Direction> table = ObfuscationReflectionHelper.getPrivateValue(OctahedralGroup.class, turn, "rotatedDirections");
+            h.assertTrue(table != null && table.size() == Direction.values().length, "how " + turn + " turns is not filled in");
+        }
+        h.succeed();
+    }
 
     @GameTest(template = GROUND, timeoutTicks = 20000)
     public static void theWholeBuildingStands(GameTestHelper h) {
@@ -394,6 +410,19 @@ public final class InstanceGameTests {
                     h.assertValueEqual(different(level, house[0]), 0, "blocks that are not as drawn");
                     instances(h).close(house[0]);
                 }).thenWaitUntil(gone(h, house)).thenSucceed();
+    }
+
+    /** Vanilla may hold a chunk's entities to be there after the chunk itself has gone ({@link SavedChunks#held}): its ground must not stay taken for that. */
+    @GameTest(template = GROUND, timeoutTicks = 20000)
+    public static void entitiesOfAChunkThatIsGoneGoToo(GameTestHelper h) {
+        ServerLevel level = Setting.INDOORS.level(h.getLevel().getServer());
+        SavedChunks saved = new SavedChunks(level);
+        ChunkPos pos = new Plot(20, 20, 1, 1).corner(1, 1);
+        h.assertFalse(saved.held(pos), "somebody is there");
+        ((ServerLevelAccess) level).apoc_instance$entities().updateChunkStatus(pos, Visibility.TRACKED);
+        h.startSequence().thenWaitUntil(eachTick(() -> h.assertTrue(level.areEntitiesLoaded(pos.toLong()), "its entities are not read in")))
+                .thenExecute(() -> h.assertTrue(saved.held(pos), "its entities do not count"))
+                .thenWaitUntil(eachTick(() -> h.assertFalse(saved.held(pos), "its entities stay"))).thenSucceed();
     }
 
     // ---- With the server stopped in between.

@@ -11,7 +11,7 @@ import dev.apoc.instance.InstanceKind;
 import dev.apoc.instance.InstanceKinds;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
-import dev.apoc.instance.build.Marker;
+import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.check.Check;
 import java.util.Collection;
 import java.util.List;

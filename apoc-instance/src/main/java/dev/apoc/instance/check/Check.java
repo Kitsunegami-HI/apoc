@@ -1,9 +1,9 @@
 package dev.apoc.instance.check;
 
 import dev.apoc.instance.InstanceKind;
-import dev.apoc.instance.build.Blueprint;
-import dev.apoc.instance.build.Drawing;
-import dev.apoc.instance.build.Marker;
+import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Drawing;
+import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.Setting;
 import java.util.ArrayList;

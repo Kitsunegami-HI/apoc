@@ -2,8 +2,8 @@ package dev.apoc.instance;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.instance.Instance.Phase;
-import dev.apoc.instance.build.Blueprint;
-import dev.apoc.instance.build.Drawing;
+import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Drawing;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.PlotGenerator;
 import dev.apoc.instance.world.SavedChunks;

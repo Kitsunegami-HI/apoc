@@ -1,11 +1,13 @@
 package dev.apoc.instance;
 
+import dev.apoc.instance.blueprint.Drawing;
 import dev.apoc.instance.world.PlotGenerator;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
  * apoc-instance: dungeons and other places too big or too short-lived for the world itself. Each is a building and a data
@@ -20,6 +22,7 @@ public final class ApocInstance {
     public ApocInstance(IEventBus modBus, ModContainer container) {
         PlotGenerator.register(modBus);
         Visits.register(modBus);
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(Drawing::fillTables));
         container.registerConfig(ModConfig.Type.SERVER, InstanceConfig.SPEC);
     }
 

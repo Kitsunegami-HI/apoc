@@ -1,8 +1,8 @@
 package dev.apoc.instance;
 
 import dev.apoc.instance.Instance.Phase;
-import dev.apoc.instance.build.Blueprint;
-import dev.apoc.instance.build.Marker;
+import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.ArkQuery;

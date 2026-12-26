@@ -3,7 +3,7 @@ package dev.apoc.instance.world;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.instance.ApocInstance;
-import dev.apoc.instance.build.Blueprint;
+import dev.apoc.instance.blueprint.Blueprint;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;

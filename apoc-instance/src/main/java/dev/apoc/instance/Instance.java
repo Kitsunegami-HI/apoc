@@ -1,6 +1,6 @@
 package dev.apoc.instance;
 
-import dev.apoc.instance.build.Blueprint;
+import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.Setting;
 import java.util.ArrayList;
