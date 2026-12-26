@@ -110,9 +110,8 @@ public final class PrologueScenes {
             new Step("medicine", NOBODY, () -> walk(128.5, 28), PrologueScenes::arrived, 5),
             new Step("medicine_open", NOBODY, () -> use(128, 5, 26), () -> MC.screen != null, 110),
             new Step("medicine_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
-            new Step("tourniquet", p -> uses(p, "tourniquet"), NOTHING, () -> at == 17, 60),
             new Step("wounds_arm", NOBODY, () -> tap("key.apoc_medical.wounds"), () -> MC.screen != null, 30),
-            new Step("dressed", p -> uses(p, "hemostatic_dressing"), () -> MC.setScreen(null), () -> at == 18, 40),
+            new Step("dressed", p -> uses(p, "hemostatic_dressing"), () -> MC.setScreen(null), () -> at == 17, 40),
             new Step("end", NOBODY, NOTHING, () -> true, 80),
             new Step("sent_out", NOBODY, NOTHING, () -> !in(), 60));
 

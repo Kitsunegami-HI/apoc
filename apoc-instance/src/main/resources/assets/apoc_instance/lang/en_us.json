@@ -96,8 +96,7 @@
   "apoc_instance.prologue.kotoba.clinic.1": "There's the clinic. That deploy point by the door still has power. Press it first.",
   "apoc_instance.prologue.kotoba.clinic.2": "Just in case... we can start again from here.",
   "apoc_instance.prologue.kotoba.glass.1": "Captain! The glass got your arm. Press on it!",
-  "apoc_instance.prologue.kotoba.glass.2": "I'll watch the window, you do it. Tourniquet above the wound, as tight as you can!",
-  "apoc_instance.prologue.kotoba.glass.3": "It's slowing. Now the dressing, right on it. A tourniquet can't stay on forever.",
+  "apoc_instance.prologue.kotoba.glass.2": "I'll watch the window, you do it. Dressing on the wound, press hard, and don't let go!",
   "apoc_instance.prologue.kotoba.end.1": "Phew... all patched up. You scared me.",
   "apoc_instance.prologue.kotoba.end.2": "Let's rest a little. We'll go on before it's really dark.",
   "apoc_instance.prologue.hint.kit": "Press %s at the first-aid box on the wall and take the bandages",
@@ -114,10 +113,9 @@
   "apoc_instance.prologue.hint.clinic": "Out by the hole in the wall, and along the road to the clinic",
   "apoc_instance.prologue.hint.post": "Press %s at the deploy point: should you die, you start again from here",
   "apoc_instance.prologue.hint.inside": "Go into the clinic and look for medicine",
-  "apoc_instance.prologue.hint.tourniquet": "There is medicine in the box by the counter. Press %s and drag the tourniquet onto the bleeding right arm",
-  "apoc_instance.prologue.hint.dressing": "Now drag the hemostatic dressing onto the same arm",
+  "apoc_instance.prologue.hint.dressing": "There is medicine in the box by the counter. Press %s and drag the hemostatic dressing onto the bleeding right arm",
   "apoc_instance.prologue.hint.end": "That is all for now; the rest is being made",
   "apoc_raid.container_type.apoc_instance.prologue_bandages": "First-aid box",
   "apoc_raid.container_type.apoc_instance.prologue_splints": "Medical supplies",
-  "apoc_raid.container_type.apoc_instance.prologue_tourniquets": "Medical supplies"
+  "apoc_raid.container_type.apoc_instance.prologue_dressings": "Medical supplies"
 }
