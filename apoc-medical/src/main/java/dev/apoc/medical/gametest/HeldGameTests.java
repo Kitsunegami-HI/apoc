@@ -94,17 +94,22 @@ public final class HeldGameTests {
         Sheep held = sheep(h, 1.5, 1.5, true), plain = sheep(h, 3.5, 1.5, false);
         downAndRunOut(held);
         downAndRunOut(plain);
-        h.runAtTickTime(5, () -> {
-            h.assertTrue(plain.isDeadOrDying() && TestEvents.seen(plain).equals(List.of("down", "die")), "the sheep not to be held did not bleed out");
-            isHeld(h, held, "its clock run out");
-            h.assertTrue(TestEvents.dying(held) == 1 && TestEvents.seen(held).equals(List.of("down")), "dying " + TestEvents.dying(held) + ", " + TestEvents.seen(held));
-        });
-        h.runAtTickTime(45, () -> {
-            isHeld(h, held, "40 ticks on");
-            h.assertTrue(TestEvents.dying(held) == 1, "its death was tried again: " + TestEvents.dying(held));
-            held.discard();
-            h.succeed();
-        });
+        // Both clocks run out on their next tick, which is not always the test's next: once the one had not ticked in five.
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(plain.isDeadOrDying() && TestEvents.dying(held) > 0,
+                        "their clocks have not run out: " + plain.tickCount + " and " + held.tickCount + " ticks old"))
+                .thenExecute(() -> {
+                    h.assertTrue(TestEvents.seen(plain).equals(List.of("down", "die")), "the sheep not to be held did not bleed out: " + TestEvents.seen(plain));
+                    isHeld(h, held, "its clock run out");
+                    h.assertTrue(TestEvents.dying(held) == 1 && TestEvents.seen(held).equals(List.of("down")), "dying " + TestEvents.dying(held) + ", " + TestEvents.seen(held));
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    isHeld(h, held, "40 ticks on");
+                    h.assertTrue(TestEvents.dying(held) == 1, "its death was tried again: " + TestEvents.dying(held));
+                    held.discard();
+                })
+                .thenSucceed();
     }
 
     /**
