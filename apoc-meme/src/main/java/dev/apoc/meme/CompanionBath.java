@@ -52,8 +52,8 @@ final class CompanionBath {
     static void tick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity guest) || guest instanceof Player || !guest.isSleeping()
                 || guest.level().isClientSide) return;
-        BlockPos head = guest.getSleepingPos().orElseThrow();
-        if (!(guest.level().getBlockEntity(head) instanceof Tub tub)) return;
+        BlockPos head = guest.getSleepingPos().orElse(null);
+        if (head == null || !(guest.level().getBlockEntity(head) instanceof Tub tub)) return;
         if (tub.amount() == 0 || CompanionQuery.get().ownerOf(guest) == null || !awake(guest)) {
             guest.stopSleeping();
             return;

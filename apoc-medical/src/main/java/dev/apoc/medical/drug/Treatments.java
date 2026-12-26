@@ -266,10 +266,10 @@ public final class Treatments {
         return valid ? user.getInventory().getItem(slot) : ItemStack.EMPTY;
     }
 
-    /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange}. */
+    /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange} ({@link Downed#laidOff} more). */
     public static boolean near(ServerPlayer user, LivingEntity patient) {
         if (!user.isAlive() || user.isSpectator() || !patient.isAlive() || patient.isSpectator()) return false;
-        return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+        return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE) + Downed.laidOff(patient);
     }
 
     private static Component refuse(ServerPlayer user, Component reason) {
