@@ -1,0 +1,7 @@
+{
+  "entities": ["apoc_mobs:bloater"],
+  "trigger": "half_health",
+  "fuse": 30,
+  "radius": 4,
+  "damage": 16
+}

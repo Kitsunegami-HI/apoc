@@ -5,6 +5,7 @@ import dev.apoc.fx.client.kit.KitGeometry.Sheet;
 import dev.apoc.fx.client.kit.KitGeometry.When;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -203,11 +204,10 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
     }
 
     /** The face with its texture taken from piece {@code n} of the sheet, by where its corners lie in the block. */
-    private static BakedQuad lay(BakedQuad quad, Sheet sheet, int n) {
+    static BakedQuad lay(BakedQuad quad, Sheet sheet, int n) {
         int[] data = quad.getVertices().clone();
         TextureAtlasSprite sprite = quad.getSprite();
         float[] u = new float[4], v = new float[4];
-        float midU = 0, midV = 0;
         for (int k = 0; k < 4; k++) {
             int at = k * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
             float x = Float.intBitsToFloat(data[at]), y = Float.intBitsToFloat(data[at + 1]), z = Float.intBitsToFloat(data[at + 2]);
@@ -222,9 +222,10 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
                 case DOWN -> 1 - z;
                 default -> 1 - y;
             }, 0, 1);
-            midU += u[k] / 4;
-            midV += v[k] / 4;
         }
+        offTheLine(u, sprite.contents().width() / sheet.wide());
+        offTheLine(v, sprite.contents().height() / sheet.high());
+        float midU = (u[0] + u[1] + u[2] + u[3]) / 4, midV = (v[0] + v[1] + v[2] + v[3]) / 4;
         float shrink = sprite.uvShrinkRatio();
         for (int k = 0; k < 4; k++) {
             int at = k * IQuadTransformer.STRIDE + IQuadTransformer.UV0;
@@ -232,5 +233,15 @@ final class KitModel extends BakedModelWrapper<BakedModel> {
             data[at + 1] = Float.floatToRawIntBits(sprite.getV((n / sheet.wide() + Mth.lerp(shrink, v[k], midV)) / sheet.high()));
         }
         return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), sprite, quad.isShade(), quad.hasAmbientOcclusion());
+    }
+
+    /**
+     * A face that lies all past the edge of the block (the end of a beam that stands out of a wall) has no width left on its
+     * piece: all of it is on the line to the next one, and would show that one's pixels here and there. It shows its own
+     * piece's last row of pixels instead, half a pixel in, a piece being {@code pixels} wide.
+     */
+    private static void offTheLine(float[] along, int pixels) {
+        for (float a : along) if (Math.abs(a - along[0]) > 1e-4f) return;
+        Arrays.fill(along, Mth.clamp(along[0], 0.5f / pixels, 1 - 0.5f / pixels));
     }
 }

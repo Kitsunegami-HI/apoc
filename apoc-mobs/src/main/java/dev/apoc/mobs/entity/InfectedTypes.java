@@ -1,6 +1,9 @@
 package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.FallenPart;
+import dev.apoc.mobs.kind.Gob;
+import dev.apoc.mobs.kind.Puddle;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -27,14 +30,14 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The infected's entity types, one per {@link Archetype} and one per archetype's elite ({@link Elite}), with their
+ * The infected's entity types, one per {@link Archetype} and one per elite ({@link Elite}), with their
  * attributes, spawn placement and spawn eggs. Where and how many spawn is apoc-raid's director's call (its spawn pools,
  * which list these by id); this mod spawns none on its own until standalone spawning comes in M4a.
  */
 public final class InfectedTypes {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMobs.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocMobs.MODID);
-    /** What each type is. In registration order: the plain ones first, then the elites. */
+    /** What each type is, in registration order. */
     private static final Map<DeferredHolder<EntityType<?>, EntityType<Infected>>, Kind> KINDS = new LinkedHashMap<>();
     private static final List<DeferredItem<Item>> EGGS = new ArrayList<>();
 
@@ -43,10 +46,35 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER_ELITE = type(Archetype.SHAMBLER, true, 0x5E6A78, 0x7A62D8);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER_ELITE = type(Archetype.RUNNER, true, 0x5E6A78, 0x2E3A52);
 
+    // Those that go off: amber (dev.apoc.mobs.kind.Blast).
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> LUNGER = type(Archetype.LUNGER, false, 0x3A3D42, 0xE79A1E);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BLOATER = type(Archetype.BLOATER, false, 0x8A8078, 0xE79A1E);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FESTERER = type(Archetype.FESTERER, false, 0x345A54, 0xE79A1E);
+    // Those that spit: acid green, fire red (dev.apoc.mobs.kind.Spit, Breath).
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SPITTER = type(Archetype.SPITTER, false, 0x4E533E, 0x97DD47);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCORCHER = type(Archetype.SCORCHER, false, 0x2E2A22, 0xE2541A);
+    // Those with a voice: cyan calls, magenta strikes (dev.apoc.mobs.kind.Scream); and the one that takes down walls (Smash).
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCREAMER = type(Archetype.SCREAMER, false, 0xBCB8A5, 0x35B1C0);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
+
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build(ApocMobs.MODID + ":risen"));
+
+    /** What came off one: a head, an arm, a leg ({@link FallenPart}). Never saved: it is ash within seconds. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FallenPart>> FALLEN_PART = TYPES.register("fallen_part", () ->
+            EntityType.Builder.<FallenPart>of(FallenPart::new, MobCategory.MISC).sized(0.25F, 0.25F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(4).updateInterval(20).build(ApocMobs.MODID + ":fallen_part"));
+
+    /** What a spitter spits, and what that and a scorcher's breath leave on the ground. Never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Gob>> GOB = TYPES.register("gob", () ->
+            EntityType.Builder.<Gob>of(Gob::new, MobCategory.MISC).sized(0.4F, 0.4F).noSave().noSummon()
+                    .clientTrackingRange(6).updateInterval(5).build(ApocMobs.MODID + ":gob"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Puddle>> PUDDLE = TYPES.register("puddle", () ->
+            EntityType.Builder.<Puddle>of(Puddle::new, MobCategory.MISC).sized(2, 0.5F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(6).updateInterval(40).build(ApocMobs.MODID + ":puddle"));
 
     /** An infected entity type's archetype, and whether it is that archetype's elite. */
     public record Kind(Archetype archetype, boolean elite) {}
@@ -55,20 +83,21 @@ public final class InfectedTypes {
 
     private static DeferredHolder<EntityType<?>, EntityType<Infected>> type(Archetype archetype, boolean elite, int eggBase, int eggSpots) {
         String id = archetype.id(elite);
-        // A zombie's size and eyes, elites too (any taller and two-high doors would stop them).
-        DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(id, () ->
-                EntityType.Builder.of(Infected::new, MobCategory.MONSTER)
-                        .sized(0.6F, 1.95F)
-                        .eyeHeight(1.74F)
-                        .clientTrackingRange(8)
-                        .build(ApocMobs.MODID + ":" + id));
+        // A zombie's height and eyes, elites too (any taller and two-high doors would stop them).
+        DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(id, () -> {
+            EntityType.Builder<Infected> of = EntityType.Builder.of(Infected::new, MobCategory.MONSTER)
+                    .sized(archetype.width(), 1.95F)
+                    .eyeHeight(1.74F)
+                    .clientTrackingRange(8);
+            return (archetype.fireProof() ? of.fireImmune() : of).build(ApocMobs.MODID + ":" + id);
+        });
         KINDS.put(type, new Kind(archetype, elite));
         Supplier<EntityType<Infected>> eggType = type;
         EGGS.add(ITEMS.register(id + "_spawn_egg", () -> new DeferredSpawnEggItem(eggType, eggBase, eggSpots, new Item.Properties())));
         return type;
     }
 
-    /** Every infected entity type: each archetype, then each archetype's elite. */
+    /** Every infected entity type, the elites too. */
     public static Collection<DeferredHolder<EntityType<?>, EntityType<Infected>>> all() {
         return Collections.unmodifiableCollection(KINDS.keySet());
     }

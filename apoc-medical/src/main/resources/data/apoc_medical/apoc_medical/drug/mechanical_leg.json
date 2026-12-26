@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:mechanical_leg",
+  "tier": "standard",
+  "use_ticks": 200,
+  "target": "part",
+  "animation": "kit",
+  "parts": ["left_leg", "right_leg"],
+  "effects": [{"type": "apoc_medical:prosthetic"}]
+}

@@ -55,6 +55,11 @@ public class BreachGoal extends Goal {
         if (!blocked) return false;
         generator = mob.generator();
         block = blocker(to);
+        if (block != null && mob.goesOffOnTouch()) {
+            // It does not work at a door: it goes off against it.
+            mob.light();
+            block = null;
+        }
         return block != null;
     }
 
@@ -63,7 +68,9 @@ public class BreachGoal extends Goal {
         state = mob.level().getBlockState(block);
         hits = 0;
         stage = -1;
-        needed = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
+        int most = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
+        // An arm made for it is twice as fast at what the others can break too.
+        needed = mob.hasSmashingArm() && state.is(ApocTags.Blocks.BREAKABLE) ? most / 2 : most;
         mob.getNavigation().stop();
     }
 
@@ -147,7 +154,7 @@ public class BreachGoal extends Goal {
             if (s.isAir() || !(mob.level() instanceof ServerLevel)) continue;
             boolean door = s.is(BlockTags.WOODEN_DOORS) || s.is(ApocTags.Blocks.DOORLIKE);
             if (door && (!mob.has(Ability.BREAK_DOORS) || s.getOptionalValue(DoorBlock.OPEN).orElse(false))) continue;
-            if (!door && !mob.has(Ability.BREACH)) continue;
+            if (!door && !mob.has(Ability.BREACH) && !mob.hasSmashingArm()) continue;
             if (Breaking.allowed(mob, pos, s)) return pos;
         }
         return null;

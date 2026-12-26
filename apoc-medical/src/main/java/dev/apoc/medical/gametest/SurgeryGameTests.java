@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -220,12 +221,12 @@ public final class SurgeryGameTests {
         two.getInventory().setItem(0, second);
         is(h, operate(one, patient, Part.LEFT_LEG), null, "the leg, by one");
         h.runAtTickTime(10, () -> is(h, operate(two, patient, Part.LEFT_LEG), null, "the leg, by two"));
-        h.runAtTickTime(205, () -> {
+        h.runAtTickTime(105, () -> {
             h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && first.getDamageValue() == 1 && Treatments.underWay(two),
                     "the first should be done, the second not yet: " + body);
             body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
         });
-        h.runAtTickTime(230, () -> {
+        h.runAtTickTime(130, () -> {
             h.assertTrue(!Treatments.underWay(two) && second.getDamageValue() == 0 && body.wound(Part.LEFT_LEG, Injuries.HEAVY_BLEED) != null,
                     "the second surgery spent a charge or turned into a plain treatment: " + second.getDamageValue() + ", " + body);
             for (ServerPlayer p : List.of(patient, one, two)) leave(p);
@@ -235,7 +236,7 @@ public final class SurgeryGameTests {
 
     /**
      * The surgery button: a charge of a kit from the presser's inventory, refused without one; a part at zero brought back
-     * to a tenth after the kit's time, and no other.
+     * to a tenth after half the kit's time, as on any bed, and no other.
      */
     @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void buttonSpendsAKit(GameTestHelper h) {
@@ -252,7 +253,7 @@ public final class SurgeryGameTests {
         is(h, operate(player, player, Part.HEAD), "apoc_medical.surgery.nothing_here", "the head");
         is(h, operate(player, player, null), "apoc_medical.surgery.nothing_here", "no part");
         is(h, operate(player, player, Part.LEFT_LEG), null, "the disabled leg");
-        h.runAtTickTime(150, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player) && kit.getDamageValue() == 0,
+        h.runAtTickTime(80, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player) && kit.getDamageValue() == 0,
                 "the surgery was over before its time"));
         h.runAtTickTime(215, () -> {
             h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && body.heavy(Part.LEFT_LEG), "the leg should be back to a tenth: " + body);
@@ -308,7 +309,7 @@ public final class SurgeryGameTests {
             is(h, operate(medic, player, Part.LEFT_LEG), null, "someone on it, by another");
         });
         h.onEachTick(() -> {
-            if (h.getTick() > 3 && h.getTick() < 150 && h.getTick() % 10 == 0) {
+            if (h.getTick() > 3 && h.getTick() < 90 && h.getTick() % 10 == 0) {
                 hurt(medic, medic.damageSources().cactus(), 0.5f);
                 hurt(player, player.damageSources().cactus(), 0.5f);
                 h.assertTrue(Treatments.underWay(medic), "being hurt stopped the surgery at tick " + h.getTick());
@@ -566,11 +567,46 @@ public final class SurgeryGameTests {
         });
     }
 
+    /**
+     * On whoever lies on a surgery bed medical items take half the time, on a folding one two thirds, whoever uses them; the
+     * bed of the one who treats does nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void itemsAreQuickerOnABed(GameTestHelper h) {
+        ServerPlayer patient = lying(h), medic = survivor(h);
+        medic.moveTo(patient.position().add(1, 0, 0));
+        ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get());
+        int usual = bandage.getUseDuration(medic);
+        h.assertTrue(usual == 60, "a bandage takes " + usual + " off a bed");
+        h.assertTrue(bandage.getUseDuration(patient) == 30, "on a bed it takes " + bandage.getUseDuration(patient));
+        h.assertTrue(Drugs.useTicks(60, medic, patient) == 30 && Drugs.useTicks(60, patient, medic) == 60, "it goes by the bed of the one who treats");
+        Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.HEAVY_BLEED, 1);
+        medic.getInventory().setItem(3, new ItemStack(MedicalItems.HEMOSTATIC_DRESSING.get()));
+        is(h, Treatments.request(medic, patient.getId(), 3, Part.LEFT_ARM), null, "a dressing on one who lies there");
+        int all = Drugs.get(ApocMedical.id("hemostatic_dressing")).useTicks();
+        h.runAtTickTime(all / 2 - 4, () -> h.assertTrue(Treatments.underWay(medic), "it was over too soon"));
+        h.runAtTickTime(all / 2 + 5, () -> {
+            h.assertTrue(!Treatments.underWay(medic) && Bodies.of(patient).wound(Part.LEFT_ARM, Injuries.HEAVY_BLEED) == null, "it took more than half as long");
+            patient.stopRiding();
+            for (BlockPos pos : new BlockPos[] {FOOT, HEAD}) h.setBlock(pos, Blocks.AIR);
+            bed(h, MedicalItems.FOLDING_SURGERY_BED.get());
+            lie(h, patient, FOOT);
+            h.assertTrue(Lying.is(patient) && bandage.getUseDuration(patient) == 40, "on a folding bed it takes " + bandage.getUseDuration(patient));
+            leave(patient);
+            leave(medic);
+            h.succeed();
+        });
+    }
+
     private static final BlockPos FOOT = new BlockPos(0, 1, 0), HEAD = new BlockPos(0, 1, 1);
 
     /** A bed in the corner, its head to the south. */
     static void bed(GameTestHelper h) {
-        BlockState bed = MedicalItems.SURGERY_BED.get().defaultBlockState().setValue(SurgeryBedBlock.FACING, Direction.SOUTH);
+        bed(h, MedicalItems.SURGERY_BED.get());
+    }
+
+    private static void bed(GameTestHelper h, Block block) {
+        BlockState bed = block.defaultBlockState().setValue(SurgeryBedBlock.FACING, Direction.SOUTH);
         h.setBlock(FOOT, bed.setValue(SurgeryBedBlock.PART, BedPart.FOOT));
         h.setBlock(HEAD, bed.setValue(SurgeryBedBlock.PART, BedPart.HEAD));
     }

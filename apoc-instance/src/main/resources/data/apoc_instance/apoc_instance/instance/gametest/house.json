@@ -1,0 +1,12 @@
+{
+  "name": "The house",
+  "building": "apoc_instance:gametest/house_west",
+  "setting": "open_air",
+  "tier": 3,
+  "most_players": 2,
+  "entrances": [{"type": "ferry"}],
+  "gate": "gate",
+  "deploy_points": [{"at": "yard", "name": "The yard"}],
+  "extracts": ["roof"],
+  "empty_minutes": 1
+}

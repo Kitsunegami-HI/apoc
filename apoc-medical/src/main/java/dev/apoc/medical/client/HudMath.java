@@ -26,13 +26,14 @@ public final class HudMath {
     }
 
     /**
-     * A part's colour, ARGB: dark grey when disabled, dark red for a lethally wounded chest, red to orange to yellow by
+     * A part's colour, ARGB: dark grey when disabled, dark red for a lethally wounded chest and a limb that is off, red to orange to yellow by
      * how full it is while heavily hurt, green fading to yellow-green while lightly hurt. {@code colorBlind}: the same
      * scale from sky blue through yellow and orange to magenta instead, which those who confuse red and green can tell
      * apart (#131).
      */
     public static int partColor(BodyState.PartState part, boolean lethalChest, boolean colorBlind) {
         if (lethalChest) return colorBlind ? 0xFF5A0830 : 0xFF7A1010;
+        if (part.severed()) return colorBlind ? 0xFF5A0830 : 0xFF7A1010;
         if (part.disabled()) return 0xFF303030;
         float f = Mth.clamp(part.hp() / Math.max(part.max(), 1e-3f), 0, 1);
         if (part.heavy()) {
@@ -162,9 +163,10 @@ public final class HudMath {
         return switch (injury.getPath()) {
             case "light_bleed" -> 0xFFE05050;
             case "heavy_bleed" -> 0xFFA00000;
+            case "hemorrhage" -> 0xFFD00010;
             case "fracture" -> 0xFFF0F0E0;
             case "burn" -> 0xFFF08020;
-            case "pain" -> 0xFFB070E0;
+            case "pain", "stump_pain" -> 0xFFB070E0;
             default -> 0xFFA0A0A0;
         };
     }

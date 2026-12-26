@@ -2,6 +2,8 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.data.Milestones;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalConfig;
@@ -15,6 +17,7 @@ import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.illness.Catching;
 import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
@@ -23,15 +26,21 @@ import dev.apoc.medical.injury.Injury;
 import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Radiation;
+import dev.apoc.medical.temperature.Temperature;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.TreeMap;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,17 +69,23 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Drugs {
     /** Death by overdose. */
     public static final ResourceKey<DamageType> OVERDOSE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("overdose"));
+    /** What a drug that hurts does ({@link Drug.EffectTypes#HURT}): powder burnt in a wound. */
+    public static final ResourceKey<DamageType> ROUGH_TREATMENT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("rough_treatment"));
 
     private static volatile Map<ResourceLocation, Drug> byId = Map.of();
     private static volatile Map<Item, ResourceLocation> byItem = Map.of();
+    /** The drugs that are any item of a tag, by id. Asked item by item: tags are bound only after the data is read. */
+    private static volatile Map<ResourceLocation, ItemKind> byTag = Map.of();
 
     static final CodecJsonLoader<Drug> LOADER = new CodecJsonLoader<>("apoc_medical/drug", Drug.CODEC) {
         @Override
         protected void onLoaded(Map<ResourceLocation, Drug> entries) {
             Map<Item, ResourceLocation> items = new HashMap<>();
-            entries.forEach((id, drug) -> items.put(drug.item(), id));
+            Map<ResourceLocation, ItemKind> tags = new TreeMap<>();
+            entries.forEach((id, drug) -> drug.item().only().ifPresentOrElse(item -> items.put(item, id), () -> tags.put(id, drug.item())));
             byId = entries;
             byItem = Map.copyOf(items);
+            byTag = Collections.unmodifiableMap(tags);
         }
     };
 
@@ -86,6 +101,7 @@ public final class Drugs {
     static void stopped(ServerStoppedEvent event) {
         byId = Map.of();
         byItem = Map.of();
+        byTag = Map.of();
     }
 
     /** Clients get the drugs on joining and on every reload. */
@@ -99,16 +115,35 @@ public final class Drugs {
         return byId.get(id);
     }
 
+    /** One more drug, of one item, till the next reload. Public for GameTests, for what another mod's item is not there to try. */
+    public static synchronized void put(ResourceLocation id, Drug drug) {
+        Map<ResourceLocation, Drug> drugs = new HashMap<>(byId);
+        Map<Item, ResourceLocation> items = new HashMap<>(byItem);
+        drugs.put(id, drug);
+        items.put(drug.item().only().orElseThrow(), id);
+        byId = Map.copyOf(drugs);
+        byItem = Map.copyOf(items);
+    }
+
     /**
      * Whether {@code user}, not a player, would use the medical item {@code stack} on itself now, and how (lib's
-     * {@code MedicalApi#plan}): only a plain use that puts the drug to work, not one that takes something off.
+     * {@code MedicalApi#plan}): only a plain use that puts the drug to work, not one that takes something off, nor of a
+     * drug only players use ({@link #unaided}).
      */
     public static @Nullable dev.apoc.lib.service.MedicalApi.Use plan(LivingEntity user, net.minecraft.world.item.ItemStack stack) {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = id == null ? null : byId.get(id);
-        Body body = drug == null || user instanceof Player || !Bodies.has(user) ? null : Bodies.peek(user);
+        Body body = drug == null || !unaided(drug) || user instanceof Player || !Bodies.has(user) ? null : Bodies.peek(user);
         if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(user))) instanceof On on) || on.takeOff() || Radiation.needsBed(user, drug)) return null;
-        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), user, user), drug.animation().getSerializedName());
+    }
+
+    /**
+     * Whether those not players (companions) use {@code drug} of their own accord: no desperate measure ({@link
+     * Drug#improvised}), nor one that takes several or needs something besides, since they spend one of what they hold.
+     */
+    private static boolean unaided(Drug drug) {
+        return !drug.improvised() && drug.count() == 1 && drug.needs().isEmpty();
     }
 
     /** {@code user}, not a player, uses {@code stack} on itself now ({@code MedicalApi#use}). Whether it was used. */
@@ -117,13 +152,14 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(user);
-        return administer(null, user, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(user)))) == Result.USED;
+        return administer(user, user, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(user)))) == Result.USED;
     }
 
     /**
      * Whether {@code user}, not a player (a companion), would use {@code stack} on {@code patient} now, another player or
      * non-player with a body, and how (lib's {@code MedicalApi#plan(user, patient, drug)}, 1.26.0): a use on the part that
-     * needs it most ({@link #choose}), not one that takes something off, taking as long as it would take the user in hand
+     * needs it most ({@link #choose}), not one that takes something off, nor of a drug only players use ({@link #unaided}),
+     * taking as long as it would take the user in hand
      * (longer while the user is down). A surgery kit operates as a player's does ({@link Surgery}): on a patient lying on
      * a surgery bed (lib 1.32.0) a part at zero brought back, the lethal wound ended, a part's maximum given back; off a bed
      * an arm, a leg or the abdomen at zero brought back, short of some of its maximum (the lead, 2026-12-19).
@@ -131,10 +167,10 @@ public final class Drugs {
     public static @Nullable dev.apoc.lib.service.MedicalApi.Use planOn(LivingEntity user, LivingEntity patient, net.minecraft.world.item.ItemStack stack) {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = id == null ? null : byId.get(id);
-        if (drug == null || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
+        if (drug == null || !unaided(drug) || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
         Body body = Bodies.peek(patient);
         if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(patient))) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
-        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), user, patient), drug.animation().getSerializedName());
     }
 
     /**
@@ -147,7 +183,7 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(patient);
-        return administer(null, patient, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(patient)))) == Result.USED;
+        return administer(user, patient, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(patient)))) == Result.USED;
     }
 
     /**
@@ -175,9 +211,12 @@ public final class Drugs {
         return false;
     }
 
-    /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */
+    /** The drug an item is, if any: by its own name before by a tag it is in. Server side; clients ask {@link DrugSync}. */
     public static @Nullable ResourceLocation idOf(Item item) {
-        return byItem.get(item);
+        ResourceLocation id = byItem.get(item);
+        if (id != null) return id;
+        for (Map.Entry<ResourceLocation, ItemKind> e : byTag.entrySet()) if (e.getValue().is(item)) return e.getKey();
+        return null;
     }
 
     public static Map<ResourceLocation, Drug> all() {
@@ -261,12 +300,16 @@ public final class Drugs {
     /** Why it cannot go there; a surgery kit's surgery counts only where the use may operate ({@code site}). */
     private static @Nullable Component whyNot(Body body, Drug drug, Part part, Surgery.Site site) {
         return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized(),
-                site != Surgery.Site.NONE && Surgery.kit(drug.item()), site == Surgery.Site.BED);
+                site != Surgery.Site.NONE && drug.item().any(Surgery::kit), site == Surgery.Site.BED);
     }
 
-    /** Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, a use that may operate, and the part needing it there. */
+    /**
+     * Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, a use that may operate, and the part needing it
+     * there; or a prosthetic, on a bed, where the limb is off.
+     */
     private static boolean operates(Body body, Drug drug, @Nullable Part part, Surgery.Site site) {
-        return site != Surgery.Site.NONE && part != null && Surgery.kit(drug.item())
+        if (drug.has(Drug.EffectTypes.PROSTHETIC)) return site == Surgery.Site.BED && part != null && body.severed(part);
+        return site != Surgery.Site.NONE && part != null && drug.item().any(Surgery::kit)
                 && Surgery.needed(part, BodySync.part(body, part), body.lethal(), site == Surgery.Site.BED);
     }
 
@@ -296,8 +339,10 @@ public final class Drugs {
         return -body.fraction(part) + bonus;
     }
 
+    /** Whether the drug is at work on the part: not once only an aftermath is left of it, when it can go on afresh ({@link #administer}). */
     private static boolean on(Body body, ResourceLocation id, @Nullable Part part) {
-        for (Dose d : body.drugs()) if (d.same(id, part)) return true;
+        Drug drug = byId.get(id);
+        for (Dose d : body.drugs()) if (d.same(id, part) && (drug == null || d.age() < drug.curve().length())) return true;
         return false;
     }
 
@@ -355,17 +400,20 @@ public final class Drugs {
     /**
      * The use goes on. The same drug again while it works refreshes the dose; once its main effect is over (only an
      * aftermath left, if that), the new dose replaces the old one and works afresh, what it does at full strength too. A
-     * surgery operates on the part as well ({@link Surgery#operate}).
+     * surgery operates on the part as well ({@link Surgery#operate}). Seeing to a real hurt is practice for {@code user}, a
+     * player or not (lib 1.55.0 {@link Skills}): a surgery at surgery, any other at dressing.
      */
-    private static Result administer(@Nullable ServerPlayer user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
+    private static Result administer(LivingEntity user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
-            if (user == null) return Result.NOTHING;
+            if (!(user instanceof ServerPlayer)) return Result.NOTHING;
             body.drugs().removeIf(d -> d.same(id, on.part()));
             giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
         boolean operates = on.surgery();
+        if (operates) Skills.get().did(user, Skills.SURGERY, 1);
+        else if (hurt(body, drug, on.part())) Skills.get().did(user, Skills.DRESSING, 1);
         if (Subsystem.OVERDOSE.on()) body.setDrugLoad(body.drugLoad() + drug.load());
         Dose existing = null;
         for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;
@@ -381,8 +429,26 @@ public final class Drugs {
         }
         // Instant drugs (a bandage) work this very tick.
         work(patient, body);
-        if (operates && !patient.isDeadOrDying()) Surgery.operate(patient, on.part(), on.site(), drug);
+        if (operates && !patient.isDeadOrDying()) Surgery.operate(user, patient, on.part(), on.site(), drug);
         return Result.USED;
+    }
+
+    /**
+     * Whether there is a real hurt on {@code part} (null: anywhere) that {@code drug} sees to: a wound it treats or takes off,
+     * health missing that it gives back, a lethal wound it stops. Not one it only holds back until it is taken off again (a
+     * tourniquet).
+     */
+    private static boolean hurt(Body body, Drug drug, @Nullable Part part) {
+        if (drug.curve().indefinite()) return false;
+        if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal() && !body.stabilized()) return true;
+        for (Part p : Part.ALL) {
+            if (part != null && p != part) continue;
+            if (drug.has(Drug.EffectTypes.HEAL) && body.hp(p) < body.max(p)) return true;
+            for (Map.Entry<ResourceLocation, Wound> e : body.wounds(p).entrySet()) {
+                if (drug.cures().contains(e.getKey()) || !e.getValue().treated() && (drug.treats().contains(e.getKey()) || drug.alsoTreats().contains(e.getKey()))) return true;
+            }
+        }
+        return false;
     }
 
     /** Every player and non-player with a body, every server tick: doses work and age, the load metabolises, an overdose shows. */
@@ -409,7 +475,7 @@ public final class Drugs {
      */
     static void work(LivingEntity player, Body body) {
         boolean changed = false;
-        java.util.List<Drain> drains = new java.util.ArrayList<>();
+        java.util.List<Drain> drains = new java.util.ArrayList<>(), hurts = new java.util.ArrayList<>();
         for (Iterator<Dose> it = body.drugs().iterator(); it.hasNext(); ) {
             Dose dose = it.next();
             Drug drug = byId.get(dose.drug());
@@ -419,7 +485,11 @@ public final class Drugs {
             }
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
+                boolean bled = dose.part() != null && body.wound(dose.part(), Injuries.HEMORRHAGE) != null;
                 changed |= treat(player, body, drug, dose.part());
+                if (bled && drug.has(Drug.EffectTypes.CAUTERIZE) && body.wound(dose.part(), Injuries.HEMORRHAGE) == null) {
+                    seared(body, dose.part(), drug.level(Drug.EffectTypes.CAUTERIZE));
+                }
                 if (!drug.cures().isEmpty() && player instanceof ServerPlayer p) Milestones.grant(p, Firsts.SURGERY);
                 boolean infected = body.infected();
                 boolean chest = dose.part() == null || dose.part() == Part.CHEST;
@@ -434,6 +504,7 @@ public final class Drugs {
                 float faint = drug.level(Drug.EffectTypes.FAINT);
                 if (faint > 0) Downed.faint(player, body, Math.round(faint));
                 drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
+                costs(player, body, dose, drug, hurts);
                 if (infected && !body.infected() && !body.carrier() && player instanceof ServerPlayer p) Milestones.grant(p, Firsts.CURE);
             }
             int curveEnd = drug.curve().length();
@@ -486,9 +557,39 @@ public final class Drugs {
             if (player.isDeadOrDying() || body.dead() || body.downed()) break;
             DamagePipeline.hurtDirectly(player, body, source(player, Conditions.BLEEDING), HitLocation.only(d.part()), d.amount());
         }
+        for (Drain d : hurts) {
+            if (player.isDeadOrDying() || body.dead()) break;
+            DamagePipeline.hurtDirectly(player, body, source(player, ROUGH_TREATMENT), d.part() == null ? HitLocation.WHOLE_BODY : HitLocation.only(d.part()), d.amount());
+        }
     }
 
-    private record Drain(Part part, float amount) {}
+    /** Health to come off a part, or the whole body for null. */
+    private record Drain(@Nullable Part part, float amount) {}
+
+    /**
+     * What a drug costs once, as it reaches full strength (the lead, 2026-12-26: desperate measures): health, booked as
+     * damage after the doses ({@code hurts}), a wound left, an illness caught, the cold, a noise.
+     */
+    private static void costs(LivingEntity patient, Body body, Dose dose, Drug drug, java.util.List<Drain> hurts) {
+        Part part = dose.part();
+        for (Drug.Effect e : drug.allEffects()) {
+            ResourceLocation type = e.type(), which = e.id().orElse(null);
+            if (type.equals(Drug.EffectTypes.HURT)) {
+                if (!(patient instanceof Player p && p.getAbilities().invulnerable)) hurts.add(new Drain(part, e.level()));
+            } else if (type.equals(Drug.EffectTypes.WOUND)) {
+                if (part != null && Injuries.on(which)) body.addWound(part, which, e.level());
+            } else if (type.equals(Drug.EffectTypes.CATCH_ILLNESS)) {
+                if (patient instanceof ServerPlayer p) Catching.maybe(p, body, which, e.chance());
+            } else if (type.equals(Drug.EffectTypes.CHILL)) {
+                if (patient instanceof ServerPlayer p) Temperature.chill(p, body, e.level());
+            } else if (type.equals(Drug.EffectTypes.NOISE) && patient.level() instanceof ServerLevel level) {
+                SoundEvent sound = which == null ? null : BuiltInRegistries.SOUND_EVENT.get(which);
+                // As far as the noise carries: a sound is heard 16 blocks off for each 1 of volume.
+                if (sound != null) level.playSound(null, patient.getX(), patient.getY(), patient.getZ(), sound, patient.getSoundSource(), Math.max(1, e.level() / 16), 1);
+                NoiseEvent.post(level, patient.position(), e.level(), dose.drug(), patient);
+            }
+        }
+    }
 
     /** Whether a drug that stays on is still needed on a part: one of the wounds it treats or seeks is there, untreated. */
     private static boolean needed(Body body, Drug drug, Part part) {
@@ -504,7 +605,7 @@ public final class Drugs {
 
     /** Hands a drug that came off back to the player (dropped at their feet if there is no room; a non-player drops it). */
     private static void giveBack(LivingEntity player, Drug drug) {
-        ItemStack back = new ItemStack(drug.item());
+        ItemStack back = drug.item().only().map(ItemStack::new).orElse(ItemStack.EMPTY);
         if (!(player instanceof Player p)) player.spawnAtLocation(back);
         else if (!p.getInventory().add(back)) p.drop(back, false);
     }
@@ -541,6 +642,13 @@ public final class Drugs {
             }
         }
         return changed;
+    }
+
+    /** What searing a stump shut leaves on it: a burn, and {@code pain} besides (decision 42). */
+    private static void seared(Body body, Part part, float pain) {
+        if (Injuries.on(Injuries.BURN)) body.addWound(part, Injuries.BURN, 1);
+        Injury ache = Injuries.get(Injuries.STUMP_PAIN);
+        if (ache != null && ache.effects().pain() > 0 && pain > 0) body.addWound(part, Injuries.STUMP_PAIN, pain / ache.effects().pain());
     }
 
     private static boolean healBody(Body body, float amount, boolean pastCap) {
@@ -592,9 +700,19 @@ public final class Drugs {
         return level(body, Drug.EffectTypes.SUPPRESS_PAIN, null);
     }
 
-    /** How long using an item takes for {@code player}: longer while downed. */
-    public static int useTicks(int ticks, boolean downed) {
-        return downed ? Math.round(ticks * (float) (double) MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR)) : ticks;
+    /** The pain the drugs give. */
+    public static float pain(Body body) {
+        return level(body, Drug.EffectTypes.PAIN, null);
+    }
+
+    /**
+     * How long an item that takes {@code ticks} takes {@code user} on {@code patient}: longer for one who is down, less on a
+     * surgery bed, and less the more {@code user} has dressed (lib 1.55.0 {@link Skills}). Either side.
+     */
+    public static int useTicks(int ticks, LivingEntity user, LivingEntity patient) {
+        double times = (Downed.is(user) ? MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR) : 1) * Lying.pace(patient)
+                * Skills.get().times(user, Skills.DRESSING, Skills.USE_TIME);
+        return times == 1 ? ticks : Math.max(1, (int) Math.round(ticks * times));
     }
 
     static DamageSource source(LivingEntity player, ResourceKey<DamageType> type) {
@@ -603,7 +721,7 @@ public final class Drugs {
 
     /** Whether {@code stack} is a drug the server knows. */
     public static boolean isDrug(ItemStack stack) {
-        return byItem.containsKey(stack.getItem());
+        return idOf(stack.getItem()) != null;
     }
 
 }

@@ -2,6 +2,7 @@
   "values": [
     "apoc_medical:bleeding",
     "apoc_medical:strain",
+    "apoc_medical:rough_treatment",
     "apoc_medical:overdose",
     "apoc_medical:radiation",
     "apoc_medical:miasma",

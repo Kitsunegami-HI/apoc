@@ -1,0 +1,12 @@
+{
+  "item": "#apoc_medical:spirits",
+  "improvised": true,
+  "tier": "mild",
+  "use_ticks": 60,
+  "target": "body",
+  "animation": "wrap",
+  "illnesses": {"apoc_medical:wound_infection": 2},
+  "effects": [{"type": "apoc_medical:clean_infection"}],
+  "aftermath": [{"type": "apoc_medical:pain", "level": 3, "ticks": 600}],
+  "note": {"translate": "apoc_medical.drug.note.spirits"}
+}

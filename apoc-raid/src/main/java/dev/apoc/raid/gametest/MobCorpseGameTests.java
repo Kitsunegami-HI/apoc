@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -128,6 +130,41 @@ public final class MobCorpseGameTests {
         for (int i = 0; i < search.size(); i++) if (may.contains(search.item(i).getItem())) things++;
         h.assertTrue(things > 0, "besides what it dropped, an elite's corpse holds nothing");
         h.succeed();
+    }
+
+    /** In a building that says its tier it is worth what that makes it, not its region: each tier over the first adds a tenth. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void itGoesByItsBuildingsTier(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BoundingBox box = BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(2, 2, 2)));
+        int region = Regions.forLoot(level, box.getCenter()).tier(), own = region < 3 ? 5 : 1;
+        double plain = worth(h);
+        StandInBuildings.standOfTier(box, own);
+        try {
+            double times = worth(h) / plain, wanted = (1 + 0.1 * (own - 1)) / (1 + 0.1 * (region - 1));
+            h.assertTrue(Math.abs(wanted - 1) > 0.15 && Math.abs(times / wanted - 1) < 0.15,
+                    "in a building of tier " + own + " a corpse is worth " + times + " times one in a region of tier " + region + ", not " + wanted);
+        } finally {
+            StandInBuildings.clear(level, box);
+        }
+        h.succeed();
+    }
+
+    /** What an elite's corpse here is worth besides what it dropped, on the average of many. */
+    private static double worth(GameTestHelper h) {
+        List<LootPool.Entry> pool = LootPool.LOADER.entries().values().stream().filter(p -> CorpseLoot.of(EntityType.STRAY).orElseThrow().sorts().contains(p.sort()))
+                .flatMap(p -> p.items().stream()).toList();
+        double sum = 0;
+        int all = 250;
+        for (int i = 0; i < all; i++) {
+            SearchState search = eliteCorpse(h).search();
+            for (int slot = 0; slot < search.size(); slot++) {
+                ItemStack stack = search.item(slot);
+                if (pool.stream().anyMatch(e -> ItemStack.isSameItemSameComponents(e.item(), stack))) sum += LootValueGameTests.worth(List.of(stack), pool);
+            }
+            for (Entity left : h.getLevel().getEntities((Entity) null, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(3))) left.discard();
+        }
+        return sum / all;
     }
 
     /** It is gone once it is emptied, and not before. */

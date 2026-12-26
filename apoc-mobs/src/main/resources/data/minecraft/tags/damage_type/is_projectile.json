@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_mobs:sniper_round"
+    "apoc_mobs:sniper_round",
+    "apoc_mobs:acid"
   ]
 }

@@ -18,7 +18,9 @@ import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.lib.service.TownQuery;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -41,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
  * {@code /apoc_facility}, for operators and builders (permission level 2): configures locks on security doors,
@@ -49,6 +52,21 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class FacilityCommands {
     private static final int CROSSING_REACH = 128;
+    /** The cards there are, by what {@code givecard} calls them. */
+    private static final Map<String, DeferredItem<? extends Item>> CARDS = new LinkedHashMap<>();
+
+    static {
+        CARDS.put("white", FacilityItems.UNDERGROUND_WHITE_KEYCARD);
+        CARDS.put("green", FacilityItems.MILITARY_GREEN_KEYCARD);
+        CARDS.put("yellow", FacilityItems.HOSPITAL_YELLOW_KEYCARD);
+        CARDS.put("blue", FacilityItems.BASE_BLUE_KEYCARD);
+        CARDS.put("red", FacilityItems.BUNKER_RED_KEYCARD);
+        CARDS.put("purple", FacilityItems.CONTAINMENT_PURPLE_KEYCARD);
+        CARDS.put("black", FacilityItems.UNDERGROUND_BLACK_KEYCARD);
+        CARDS.put("worker", FacilityItems.INDUSTRIAL_WORKER_CARD);
+        CARDS.put("customs", FacilityItems.INDUSTRIAL_CUSTOMS_CARD);
+        CARDS.put("master", FacilityItems.INDUSTRIAL_MASTER_CARD);
+    }
 
     private FacilityCommands() {}
 
@@ -134,6 +152,7 @@ public final class FacilityCommands {
                 .then(Commands.literal("givecard")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("tier", StringArgumentType.word())
+                                        .suggests((c, builder) -> SharedSuggestionProvider.suggest(CARDS.keySet(), builder))
                                         .then(Commands.argument("facilityId", StringArgumentType.string())
                                                 .executes(c -> giveCard(
                                                         c.getSource(),
@@ -312,17 +331,9 @@ public final class FacilityCommands {
     private static int giveCard(
             CommandSourceStack source, Collection<ServerPlayer> targets, String tier,
             String facilityArg, ResourceLocation category) {
-        Item item = switch (tier.toLowerCase()) {
-            case "green" -> FacilityItems.MILITARY_GREEN_KEYCARD.get();
-            case "yellow" -> FacilityItems.HOSPITAL_YELLOW_KEYCARD.get();
-            case "blue" -> FacilityItems.BASE_BLUE_KEYCARD.get();
-            case "red" -> FacilityItems.BUNKER_RED_KEYCARD.get();
-            case "purple" -> FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get();
-            case "black" -> FacilityItems.UNDERGROUND_BLACK_KEYCARD.get();
-            default -> null;
-        };
+        DeferredItem<? extends Item> item = CARDS.get(tier.toLowerCase(Locale.ROOT));
         if (item == null) {
-            source.sendFailure(Component.literal("Unknown card tier (expected green, yellow, blue, red, purple, black): " + tier));
+            source.sendFailure(Component.literal("Unknown card tier (expected " + String.join(", ", CARDS.keySet()) + "): " + tier));
             return 0;
         }
         Optional<ResourceLocation> facilityId = parseOptionalId(facilityArg);
@@ -332,7 +343,7 @@ public final class FacilityCommands {
         }
         List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
         for (ServerPlayer player : targets) {
-            ItemStack stack = new ItemStack(item);
+            ItemStack stack = new ItemStack(item.get());
             if (facilityId.isPresent() || !cats.isEmpty()) {
                 FacilityItems.setCredential(stack, facilityId, cats);
             }

@@ -730,6 +730,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         this.character = character;
         entityData.set(CHARACTER, character.toString());
         if (!level().isClientSide() && !persona().outfits().contains(outfit())) setOutfit(Outfit.FIELD);
+        dev.apoc.companion.character.Aptitudes.endow(this);
     }
 
     /** Her model in the outfit she wears now ({@link Outfit#model(ResourceLocation)}), on clients as on the server. */

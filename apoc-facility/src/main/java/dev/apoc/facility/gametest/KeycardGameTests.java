@@ -28,12 +28,14 @@ import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -82,6 +84,29 @@ public final class KeycardGameTests {
 
     private static Room room(int containers) {
         return new Room(containers, Map.of());
+    }
+
+    /** The operators' {@code givecard} knows every card there is, the ticket and the badges too, and refuses what is none. */
+    @GameTest(template = EMPTY)
+    public static void everyCardCanBeGiven(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        var server = h.getLevel().getServer();
+        var source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+        Set<Item> cards = BuiltInRegistries.ITEM.stream().filter(i -> i instanceof FacilityKeycardItem).collect(Collectors.toSet());
+        cards.add(FacilityItems.UNDERGROUND_WHITE_KEYCARD.get());
+        try {
+            for (String tier : List.of("white", "green", "yellow", "blue", "red", "purple", "black", "worker", "customs", "master")) {
+                server.getCommands().performPrefixedCommand(source, "apoc_facility givecard @s " + tier + " none");
+            }
+            Set<Item> given = player.getInventory().items.stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).collect(Collectors.toSet());
+            h.assertTrue(given.equals(cards), "given " + given + " of " + cards);
+            player.getInventory().clearContent();
+            server.getCommands().performPrefixedCommand(source, "apoc_facility givecard @s golden none");
+            h.assertTrue(player.getInventory().isEmpty(), "a card there is not: " + player.getInventory().items);
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
     }
 
     /** In the base: the doors up to the blue one, each with the card to the next behind it. */

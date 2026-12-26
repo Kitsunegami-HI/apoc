@@ -31,6 +31,58 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.sever",
     "sounds": [{"name": "minecraft:block.amethyst_cluster.break", "type": "event"}]
   },
+  "entity.infected.burst": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.burst",
+    "sounds": [{"name": "minecraft:block.decorated_pot.shatter", "type": "event", "pitch": 0.7}]
+  },
+  "entity.infected.fuse": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.fuse",
+    "sounds": [{"name": "minecraft:entity.creeper.primed", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected.blast": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.blast",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.2}]
+  },
+  "entity.infected.gurgle": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.gurgle",
+    "sounds": ["apoc_mobs:infected/gurgle"]
+  },
+  "entity.infected.spit": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.spit",
+    "sounds": ["apoc_mobs:infected/spit_1", "apoc_mobs:infected/spit_2"]
+  },
+  "entity.infected.splash": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.splash",
+    "sounds": ["apoc_mobs:infected/splash_1", "apoc_mobs:infected/splash_2"]
+  },
+  "entity.infected.inhale": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.inhale",
+    "sounds": ["apoc_mobs:infected/inhale"]
+  },
+  "entity.infected.breath": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.breath",
+    "sounds": ["apoc_mobs:infected/breath"]
+  },
+  "entity.infected.draw_breath": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.draw_breath",
+    "sounds": ["apoc_mobs:infected/draw_breath"]
+  },
+  "entity.infected.scream": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.scream",
+    "sounds": ["apoc_mobs:infected/scream"]
+  },
+  "entity.infected.strike": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.strike",
+    "sounds": ["apoc_mobs:infected/strike"]
+  },
+  "entity.infected.heave": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.heave",
+    "sounds": ["apoc_mobs:infected/heave"]
+  },
+  "entity.infected.smash": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.smash",
+    "sounds": ["apoc_mobs:infected/smash"]
+  },
   "entity.infected_elite.arrive": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.arrive",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6}]

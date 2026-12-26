@@ -17,7 +17,9 @@
     "ModernKineticGunItemMixin"
   ],
   "client": [
-    "client.LocalPlayerUnloadMixin"
+    "client.LocalPlayerUnloadMixin",
+    "client.ObjectAnimationRunnerMixin",
+    "client.SoundPlayManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

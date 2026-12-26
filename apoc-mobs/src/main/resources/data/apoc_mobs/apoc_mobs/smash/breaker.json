@@ -1,0 +1,8 @@
+{
+  "entities": ["apoc_mobs:breaker"],
+  "reach": 2.5,
+  "angle": 45,
+  "wind_up": 20,
+  "cooldown": 30,
+  "damage": 7
+}
