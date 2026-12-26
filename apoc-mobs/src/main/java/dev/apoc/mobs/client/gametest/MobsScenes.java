@@ -200,6 +200,13 @@ public final class MobsScenes {
                 shoot(level, still(level, InfectedTypes.SHAMBLER.get(), -1.6, 3.5, 180), 0, 1.1, 1, 100);
             }));
         }
+        // To the core in the forehead: a heavy round takes the head with it, a light one only the core.
+        for (int t : new int[] {3, 9}) {
+            SCENES.add(new Scene("burst_core_" + t, t, new Vec3(0.5, GROUND, 0.2), 0, 8, level -> {
+                shoot(level, still(level, InfectedTypes.SHAMBLER.get(), 1.7, 3.5, 180), 0, 1.82, 10, 4);
+                shoot(level, still(level, InfectedTypes.SHAMBLER.get(), -0.7, 3.5, 180), 0, 1.82, 10, 1);
+            }));
+        }
         SCENES.add(new Scene("dormant", 20, new Vec3(4.5, GROUND, 3.5), 70, 15, level -> {
             for (int y = 0; y < 3; y++) level.setBlockAndUpdate(BlockPos.containing(-1.5, GROUND + y, 2.5), Blocks.STONE_BRICKS.defaultBlockState());
             still(level, InfectedTypes.SHAMBLER.get(), -0.5, 2.5, 0).fallDormant();
