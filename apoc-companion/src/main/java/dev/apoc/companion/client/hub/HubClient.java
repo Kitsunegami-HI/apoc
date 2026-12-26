@@ -2,6 +2,7 @@ package dev.apoc.companion.client.hub;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Outfit;
+import dev.apoc.companion.hub.BondReport;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.companion.hub.HubView;
@@ -26,7 +27,12 @@ public final class HubClient {
     private static boolean noticeDone;
     private static long noticeAt;
 
+    private static @Nullable BondReport book;
+
     private HubClient() {}
+
+    public static void book(BondReport report) { book = report; }
+    static @Nullable BondReport book() { return book; }
 
     public static void view(HubView v) {
         view = v;
@@ -77,6 +83,7 @@ public final class HubClient {
     @SubscribeEvent
     static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         view = null;
+        book = null;
         notice = null;
     }
 }

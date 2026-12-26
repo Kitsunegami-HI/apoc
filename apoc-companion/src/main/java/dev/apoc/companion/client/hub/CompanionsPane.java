@@ -40,6 +40,8 @@ final class CompanionsPane {
     private @Nullable UiButton outfit, duty, equipment, giveUp, revive;
     private @Nullable Rect figure, info, empty;
     private final RecallQuestion recall = new RecallQuestion();
+    private boolean journal;
+    private @Nullable BondPage page;
 
     CompanionsPane(HubScreen screen) {
         this.screen = screen;
@@ -50,6 +52,7 @@ final class CompanionsPane {
         int bh = skin.buttonHeight(), gap = skin.gap();
         HubView v = HubClient.view();
         list = null;
+        page = null;
         outfit = duty = equipment = giveUp = revive = null;
         figure = info = null;
         recall.drop();
@@ -61,6 +64,14 @@ final class CompanionsPane {
         empty = null;
         int listWidth = Math.max(70, Math.min(110, area.width() / 3));
         Rect left = area.left(listWidth), right = area.withoutLeft(listWidth + gap);
+        if (HubClient.book() != null) {
+            screen.add(new UiButton(left.bottom(bh), Component.translatable(journal ? "apoc_companion.bond.back" : "apoc_companion.bond.open"), b -> {
+                journal = !journal;
+                screen.outfits().shut();
+                screen.relayout();
+            }));
+            left = left.withoutBottom(bh + gap);
+        }
         list = screen.add(new ScrollList<HubView.Mate>(left).header(false)
                 .columns(List.of(ScrollList.Column.text(Component.empty(), 1, CompanionsPane::listName)))
                 .dimmed(m -> !m.onDuty() || m.state() == HubView.State.AWAY)
@@ -94,7 +105,8 @@ final class CompanionsPane {
                 .tooltip(Component.translatable("apoc_companion.hub.give_up.desc")));
         revive = screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> act(HubActions.Kind.REVIVE))
                 .tooltip(Component.translatable("apoc_companion.hub.revive.desc")));
-        screen.draw(this::drawDetail);
+        if (journal && HubClient.book() != null) page = new BondPage(screen, top);
+        else screen.draw(this::drawDetail);
         update();
     }
 
@@ -140,6 +152,7 @@ final class CompanionsPane {
         HubView.Mate m = mate();
         HubView v = HubClient.view();
         if (m == null || v == null || outfit == null || duty == null || equipment == null || giveUp == null || revive == null) return;
+        if (page != null) page.update(m);
         Component cannot = m.state() == HubView.State.RESTING ? Component.translatable("apoc_companion.duty.resting", m.name(), HubText.clock(m.restLeft()))
                 : !m.canAct() ? Component.translatable(m.state() == HubView.State.AWAY ? "apoc_companion.duty.away" : "apoc_companion.duty.cannot_act", m.name())
                 : null;
