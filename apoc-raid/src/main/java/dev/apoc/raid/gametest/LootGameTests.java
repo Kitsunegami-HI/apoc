@@ -644,4 +644,30 @@ public final class LootGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY)
+    public static void searchClaimsAndSkillUseTheSameCursor(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            SearchState state = new SearchState();
+            var items = List.of(new ItemStack(Items.STONE));
+            state.fill(items, 1);
+            Object first = new Object(), second = new Object();
+            h.assertTrue(state.claim(first) && !state.claim(second), "A second worker claimed the same container");
+            int duration = Math.max(1, (int) Math.round(state.ticksToReveal(0) / 1.4));
+            for (int tick = 1; tick <= duration; tick++) {
+                h.assertTrue(state.advance(tick, List.of(player), 1.4) == (tick == duration), "Unexpected reveal tick");
+                h.assertFalse(state.advance(tick, List.of(player)), "A second update advanced the same tick");
+            }
+            h.assertTrue(state.revealed(0), "Slot not revealed");
+            state.fill(items, 1);
+            h.assertTrue(!state.owns(first) && state.claim(second), "A refill kept the old session");
+            state.release(first);
+            h.assertTrue(state.owns(second), "Stale release stole the new session");
+            state.release(second);
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
 }

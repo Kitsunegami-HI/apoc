@@ -46,7 +46,22 @@ public final class SearchState {
     private float timeScale = 1;
 
     private int cursor = -1;
-    private int progress;
+    private double progress;
+    private @Nullable Object worker;
+
+    public boolean claim(Object token) {
+        if (!searchers().isEmpty() || worker != null) return false;
+        worker = token;
+        return true;
+    }
+
+    public boolean owns(Object token) { return worker == token; }
+
+    public void release(Object token) {
+        if (worker != token) return;
+        worker = null;
+        if (open.isEmpty()) resetSearch();
+    }
     private long lastAdvance = Long.MIN_VALUE;
     private final Set<SearchMenu> open = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -75,6 +90,7 @@ public final class SearchState {
     /** Replaces everything with world loot (empty stacks for empty slots), nothing revealed yet. */
     public void fill(List<ItemStack> contents, float timeScale) {
         if (contents.size() > MAX_SLOTS) throw new IllegalArgumentException(contents.size() + " slots, more than " + MAX_SLOTS);
+        worker = null;
         items = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
         for (int i = 0; i < contents.size(); i++) items.set(i, contents.get(i).copy());
         placedBy = new UUID[contents.size()];
@@ -133,6 +149,10 @@ public final class SearchState {
      * @return whether a slot was revealed
      */
     public boolean advance(long now, Collection<? extends Player> searchers) {
+        return advance(now, searchers, 1);
+    }
+
+    public boolean advance(long now, Collection<? extends Player> searchers, double speed) {
         if (now == lastAdvance) return false;
         // A tick without a step means nobody was searching: the slot under way starts over.
         if (now != lastAdvance + 1) resetSearch();
@@ -146,8 +166,10 @@ public final class SearchState {
             cursor = next;
             progress = 0;
         }
-        progress++;
-        if (progress < ticksToReveal(cursor)) return false;
+        int base = ticksToReveal(cursor);
+        int duration = Math.max(1, (int) Math.round(base / Math.clamp(speed, 1, 2)));
+        progress += (double) base / duration;
+        if (progress + 1e-8 < base) return false;
         revealed.set(cursor);
         resetSearch();
         return true;
@@ -160,7 +182,7 @@ public final class SearchState {
 
     /** How far the slot being searched is, 0-1. */
     public float progress() {
-        return cursor < 0 ? 0 : Math.min(1, progress / (float) ticksToReveal(cursor));
+        return cursor < 0 ? 0 : (float) Math.min(1, progress / ticksToReveal(cursor));
     }
 
     /** The first slot some searcher cannot see into; -1 if there is none, or nobody searches. */
@@ -179,6 +201,7 @@ public final class SearchState {
     }
 
     void opened(SearchMenu menu) {
+        worker = null; // The player takes over the same cursor.
         open.add(menu);
     }
 
@@ -216,6 +239,7 @@ public final class SearchState {
     }
 
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        worker = null;
         int size = Math.clamp(tag.getInt("size"), 0, MAX_SLOTS);
         items = NonNullList.withSize(size, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
