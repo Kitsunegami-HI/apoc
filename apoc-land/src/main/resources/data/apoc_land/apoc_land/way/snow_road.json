@@ -1,0 +1,52 @@
+{
+  "across": [
+    {
+      "block": {
+        "Name": "apoc_facility:snowed_road_bare"
+      },
+      "half": 1.5
+    },
+    {
+      "block": {
+        "Name": "apoc_facility:snowed_road"
+      },
+      "half": 3.5
+    }
+  ],
+  "worn": 0.6,
+  "beside": [
+    {
+      "things": [
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "3"
+          }
+        },
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "4"
+          }
+        },
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "5"
+          }
+        },
+        {
+          "block": "apoc_facility:snow_drift",
+          "with": {
+            "layers": "6"
+          }
+        }
+      ],
+      "off": 4,
+      "side": "both",
+      "first": 1,
+      "every": 1,
+      "chance": 0.85
+    }
+  ]
+}

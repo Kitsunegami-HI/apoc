@@ -249,6 +249,8 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:town_roof_felt",
     "apoc_facility:town_fascia_stripes",
     "apoc_facility:town_fascia_red",
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:barn_boards_gaps",
     "apoc_facility:roof_tile_grey",
     "apoc_facility:roof_tin_red",
     "apoc_facility:sidewalk_paver",
