@@ -20,6 +20,10 @@
     "apoc_facility:ice_fall",
     "apoc_facility:valley_stone_stairs",
     "apoc_facility:valley_stone_slab",
-    "apoc_facility:halt_house"
+    "apoc_facility:halt_house",
+    "apoc_facility:snowed_road",
+    "apoc_facility:snowed_road_bare",
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:silo_dome"
   ]
 }

@@ -40,6 +40,14 @@
     {
       "structure": "apoc_land:onsen_street",
       "weight": 1
+    },
+    {
+      "structure": "apoc_land:snow_farm",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_land:winter_road",
+      "weight": 1
     }
   ],
   "placement": {

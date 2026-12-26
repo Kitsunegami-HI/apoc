@@ -12,5 +12,7 @@
   "structure.apoc_land.lost_crossing": "无人的铁道口",
   "structure.apoc_land.mountain_shrine": "山中神社",
   "structure.apoc_land.onsen_inn": "废弃的温泉旅馆",
-  "structure.apoc_land.onsen_street": "温泉街"
+  "structure.apoc_land.onsen_street": "温泉街",
+  "structure.apoc_land.snow_farm": "废弃的牧场",
+  "structure.apoc_land.winter_road": "冬季封闭的公路"
 }

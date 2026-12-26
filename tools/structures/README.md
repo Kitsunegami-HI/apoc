@@ -440,7 +440,7 @@ bash tools/preview/preview.sh build/preview/camp.json
 | 文件柜 | 1 | `medical_file_cabinet`、`customs_file_cabinet`、`cash_register_counter` |
 | 储物柜 | 0.8 | `tall_locker_bottom`、`steel_footlocker`、`steel_wardrobe`、`crew_locker`、`tansu` |
 | 杂物箱 | 0.6 | `ration_box`、`cardboard_boxes`，和这几种架子：`industrial_shelf`*、`supermarket_shelf`*、`hardware_shelf`*、`cargo_rack`*、`steel_bookshelf`* |
-| 残骸、报废车辆 | 0.6 | `industrial_toolbox`、`mechanical_parts_crate`、`marine_junction_cabinet`；`kei_car`、`kei_van`、`kei_truck`、`bus_wreck` |
+| 残骸、报废车辆 | 0.6 | `industrial_toolbox`、`mechanical_parts_crate`、`marine_junction_cabinet`；`kei_car`、`kei_van`、`kei_truck`、`bus_wreck`、`snowplough`、`snowed_car` |
 | 杂物袋 | 0.4 | `home_fridge`、`drink_machine_*`、`vending_machine`、`display_cooler`、`chest_freezer`、`washing_machine`、`shoe_rack`、`magazine_rack`、`mailbox_bank`、`trash_bags`、`trash_cage` |
 
 - **带 * 的只有 `condition=stocked` 能搜，不写也算有货。** 当摆设就写 `condition=empty` 或 `collapsed`。忘了写就多一个箱子，测试报错；哨塔、路卡、安全屋的数目没写死，谁也不会报，自己数。

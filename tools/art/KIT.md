@@ -420,7 +420,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 67 种、占多格的 23 种、能搜的 2 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -460,6 +460,15 @@ def crash_barrier(k):
 | `chain_post` | 木桩、铁链一格隔一格摆，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的那段链子垂到地上，下面要有实地 |
 | `gas_lamp`、`gas_lamp_post` | 灯柱一到两节，朝向一样（不一样会各长一个底座）；灯两格高，摆在柱顶，没有灯柱就没有底座。坏的那块玻璃在 `facing` 那面 |
 | `ice_fall` | 整块，图按世界坐标 16 格一轮，前后错开的几层接得上。顶上自带雪檐；悬空的底下挂 `icicles`，朝向和冰面一样 |
+| `barn_boards_gaps` | 嵌在 `barn_boards` 里，二到六格一簇最好；上下叠着洞会连成一条。哪块板掉了按世界坐标 5 格一轮，指定不了。看得穿，子弹和人过不去 |
+| `barn_door` | 门板靠近格子的背面：摆在墙洞里是关着的，摆在墙前面一格是推开挂着的。`facing` 朝外 |
+| `silo_brick`、`silo_dome` | 塔外径 7 格，每行 3、5、7、7、7、5、3；铁箍在 y 除以 8 余 3 的那一格，一圈同高。圆顶直接压在砖圈上，中心对中心，`variant=1` 的破口朝 `facing` |
+| `cattle_stall`、`cow_name` | `facing` 是喂草的那边，牛站在背后；同朝向并排自动共用立柱。名牌挂墙上，或放在牛栏上半格的前面一格，朝向相同 |
+| `pasture_fence` | 木桩之间放一到三格铁丝，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的铁丝垂到地上，下面要有实地 |
+| `snowed_road`、`snowed_road_bare`、`snowed_road_line` | 换掉地面那一层。中间 `_line`（`axis` 沿路），两边 `_bare`，再外面 `snowed_road`，然后 `snow_ground`。`_bare` 的宽窄一格一格地变（每边 1 或 2 格），外沿压 `snow_drift`，不然从上面看有直边。线按世界坐标自己断，整排都摆 |
+| `snowplough` | `facing` 是车头。雪堆往前、往两边伸出约 6/16 格，车前的雪墙可以紧挨着；两辆不要贴着放。开着的门在车的右边 |
+| `snowed_car` | `facing` 是车头。雪堆往四周伸出约 7/16 格，车和车之间空一格。`snow=roof` 露出来的那一条在车的右边 |
+| `snow_fence` | `facing` 是叶板朝的那面，往后仰，撑脚在背面。并排接着摆，朝向相同；`variant=1` 一长排里只放一两块 |
 
 ### 上面写着什么
 
@@ -490,6 +499,8 @@ def crash_barrier(k):
 | `choishi[says=…]` | 丁石，离神社还有多远：`three` 三丁，`two` 二丁，`one` 一丁，越往上越小 |
 | `offering_box` | 奉納（从右往左）：只放神前 |
 | `gravestone` | 先祖代々，不写谁家。只有 `kind=washed` 那块看得清，一处只放一块；别的磨得只剩几笔 |
+| `cow_name[of=…]` | 牛的名字，小孩写的：`hana` ハナ，`momo` モモ，`yuki` ユキ，`sakura` サクラ，`koko` ココ，`chiyo` チヨ，`fuku` フク，`maru` マル，`tsuki` ツキ，`aki` アキ，`mimi` ミミ，`granny` ばあちゃん。一处牛舍里每个只放一块 |
+| `winter_sign[says=…]`、`snowplough` | `closed` 冬期通行止 ゲート閉鎖中；`route` **狐沢温泉** 12km，箭头直行：只放在去温泉街的路上。铲雪车侧面 除雪車，车牌 **汐見** |
 | `folding_chair[mark=hall]` | 公民館，喷在椅背后面：村里公民馆的，成套地放。`mark=grown` 是同一套里被灌木顶起来的 |
 | `ema_rack` | 绘马。愿望淋没了，看得清的只有朝上的箭头，几块画着马或南瓜 |
 | 只有图形，没有字 | `military_sign[symbol=…]`：`hazard` 惊叹号（带弹孔），`restricted` 禁止入内，`shield` 盾徽，`radiation` 辐射。`hospital_wayfinding_sign`：`clinic` 心电 →，`pharmacy` 药 ←，`biolab` 烧瓶 →，`biohazard`。`port_wayfinding_sign`：`anchor` 锚 →，`crane` 吊机 →，`pier` 船 →，`customs` 验行李 ←，`cargo` 货箱 ←，`hazard`。`exit_sign`：逃生小人 ←。箭头是看的人的左右，画死的，按要指的方向挑 |

@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "apoc_land:land"
+    }
+  ],
+  "type": "apoc_land:place",
+  "place": "apoc_land:winter_road",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

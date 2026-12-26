@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ShaderPlantGameTests {
     /** What lies flat on the ground no wind moves, nor ice. */
-    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get());
+    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get(), WildBlocks.LOOSE_HAY.get());
 
     @GameTest(template = "gametest/empty")
     public static void everyPlantSwaysAsOneOfVanillas(GameTestHelper h) throws IOException {

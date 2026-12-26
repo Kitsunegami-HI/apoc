@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/loose_hay_0"},
+      {"model": "apoc_facility:block/loose_hay_1"},
+      {"model": "apoc_facility:block/loose_hay_2"},
+      {"model": "apoc_facility:block/loose_hay_3"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/loose_hay_0", "y": 90},
+      {"model": "apoc_facility:block/loose_hay_1", "y": 90},
+      {"model": "apoc_facility:block/loose_hay_2", "y": 90},
+      {"model": "apoc_facility:block/loose_hay_3", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/loose_hay_0", "y": 180},
+      {"model": "apoc_facility:block/loose_hay_1", "y": 180},
+      {"model": "apoc_facility:block/loose_hay_2", "y": 180},
+      {"model": "apoc_facility:block/loose_hay_3", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/loose_hay_0", "y": 270},
+      {"model": "apoc_facility:block/loose_hay_1", "y": 270},
+      {"model": "apoc_facility:block/loose_hay_2", "y": 270},
+      {"model": "apoc_facility:block/loose_hay_3", "y": 270}
+    ]
+  }
+}

@@ -64,6 +64,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -596,6 +597,8 @@ public final class PlaceGameTests {
             int top = top(level, x, z);
             BlockState on = level.getBlockState(new BlockPos(x, top, z));
             if (!level.getFluidState(new BlockPos(x, top + 1, z)).isEmpty() || !on.is(CoverFeature.GROUND) && !on.is(GroundFeature.EARTH)) continue;
+            // Nor is the ice of a frozen sea land.
+            if (on.is(BlockTags.ICE) && !level.getFluidState(new BlockPos(x, top - 1, z)).isEmpty()) continue;
             int land = was.floor(x, z);
             // No earth is heaped up from the foot of a cliff; a way may run on some.
             int column = x, row = z, away = pieces.stream().limit(placed.site().seats().length).mapToInt(b -> (int) Math.hypot(Math.max(0, Math.max(b.minX() - column, column - b.maxX())), Math.max(0, Math.max(b.minZ() - row, row - b.maxZ())))).min().orElseThrow();

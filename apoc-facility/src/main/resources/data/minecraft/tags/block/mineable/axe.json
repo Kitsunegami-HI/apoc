@@ -72,6 +72,11 @@
     "apoc_facility:tree_root",
     "apoc_facility:great_log",
     "apoc_facility:great_stump",
-    "apoc_facility:wooden_footbridge"
+    "apoc_facility:wooden_footbridge",
+    "apoc_facility:barn_boards",
+    "apoc_facility:barn_boards_gaps",
+    "apoc_facility:barn_door",
+    "apoc_facility:cow_name",
+    "apoc_facility:pasture_fence"
   ]
 }

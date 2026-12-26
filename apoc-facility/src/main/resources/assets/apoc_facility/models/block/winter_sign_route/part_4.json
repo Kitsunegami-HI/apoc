@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/winter_sign_route", "all": "apoc_facility:block/winter_sign_route"},
+  "elements": [
+    {"from": [0, 5, 6.2], "to": [16, 16, 6.9], "faces": {"north": {"uv": [3.6875, 3.3125, 7.6875, 6.0625], "texture": "#all"}, "south": {"uv": [2.5, 7.8125, 4.5, 9.1875], "texture": "#all"}, "down": {"uv": [1.875, 13.875, 3.875, 13.9625], "texture": "#all"}}},
+    {"from": [0, 9.4, 6.9], "to": [16, 11, 7.9], "faces": {"south": {"uv": [1.6875, 13.125, 3.6875, 13.325], "texture": "#all"}, "up": {"uv": [7.4375, 13.875, 9.4375, 14], "texture": "#all"}, "down": {"uv": [1.6875, 14.125, 3.6875, 14.25], "texture": "#all"}}}
+  ]
+}

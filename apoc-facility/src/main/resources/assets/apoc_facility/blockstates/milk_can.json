@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,lies=standing": {"model": "apoc_facility:block/milk_can_standing"},
+    "facing=east,lies=standing": {"model": "apoc_facility:block/milk_can_standing", "y": 90},
+    "facing=south,lies=standing": {"model": "apoc_facility:block/milk_can_standing", "y": 180},
+    "facing=west,lies=standing": {"model": "apoc_facility:block/milk_can_standing", "y": 270},
+    "facing=north,lies=lying": {"model": "apoc_facility:block/milk_can_lying"},
+    "facing=east,lies=lying": {"model": "apoc_facility:block/milk_can_lying", "y": 90},
+    "facing=south,lies=lying": {"model": "apoc_facility:block/milk_can_lying", "y": 180},
+    "facing=west,lies=lying": {"model": "apoc_facility:block/milk_can_lying", "y": 270}
+  }
+}

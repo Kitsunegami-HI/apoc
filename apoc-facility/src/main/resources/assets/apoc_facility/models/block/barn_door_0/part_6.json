@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/barn_door_0", "all": "apoc_facility:block/barn_door_0"},
+  "elements": [
+    {"from": [0.4, 0, 13], "to": [16, 16, 14.2], "faces": {"north": {"uv": [2.0063, 1.3875, 2.9813, 3.3875], "texture": "#all"}, "south": {"uv": [3.0625, 1.3875, 4.0375, 3.3875], "texture": "#all"}, "west": {"uv": [6.0938, 1.3875, 6.1688, 3.3875], "texture": "#all"}}},
+    {"from": [0.4, 0, 11.96], "to": [4.6, 16, 13], "faces": {"north": {"uv": [9.4062, 0.6375, 9.6687, 2.6375], "texture": "#all"}, "west": {"uv": [10.0938, 0.6375, 10.1587, 2.6375], "texture": "#all"}, "east": {"uv": [10.25, 0.6375, 10.315, 2.6375], "texture": "#all"}}}
+  ]
+}

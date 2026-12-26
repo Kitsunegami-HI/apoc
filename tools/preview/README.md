@@ -33,7 +33,7 @@ bash tools/preview/preview.sh <任务.json>
 | [vehicles](../../docs/art/blocks/vehicles.jpg) | 车、船 | [industry](../../docs/art/blocks/industry.jpg) | 集装箱、码头、船、机房、管道 |
 | [plants](../../docs/art/blocks/plants.jpg) | 树、藤、草，枯木 | [lamps](../../docs/art/blocks/lamps.jpg) | 灯 |
 | [snowrail](../../docs/art/blocks/snowrail.jpg) | 雪国铁路：柴油车、铁轨、无人站、道口 | [spring](../../docs/art/blocks/spring.jpg) | 温泉石、木桶、放着衣服的竹篮 |
-| [inn](../../docs/art/blocks/inn.jpg) | 温泉旅馆：积雪的瓦顶、墙、谷石、栏杆、障子门、门廊、匾；温泉街：铁链木桩、煤气路灯、冰瀑 | | |
+| [inn](../../docs/art/blocks/inn.jpg) | 温泉旅馆：积雪的瓦顶、墙、谷石、栏杆、障子门、门廊、匾；温泉街：铁链木桩、煤气路灯、冰瀑 | [farm](../../docs/art/blocks/farm.jpg) | 牧场：谷仓木板、红砖筒仓和圆顶、牛栏、牛的名牌、牧草卷、围栏、拖拉机；雪国公路：路面、铲雪车、埋在雪里的车、防雪栅、路牌 |
 | [shrine](../../docs/art/blocks/shrine.jpg) | 岩石、石垣、参道，神社的屋顶和木作，鸟居、石灯笼、地藏，木桥 | [wild](../../docs/art/blocks/wild.jpg) | 老树、倒木、蕨，巨石，人留下的东西，铁塔和钢缆 |
 
 - 都是 `facing=north`（楼梯是 `south`，好看见踏面），从东北边看；多格的、两格高的画整件，会连起来的画一排，挂墙的有墙，吊着的从下往上看。背景上一小格是一格方块。

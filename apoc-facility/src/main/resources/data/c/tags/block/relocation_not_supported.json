@@ -115,6 +115,15 @@
     "apoc_facility:pylon_fallen_head",
     "apoc_facility:fire_tower_legs",
     "apoc_facility:fire_tower_top",
-    "apoc_facility:wooden_footbridge"
+    "apoc_facility:wooden_footbridge",
+    "apoc_facility:barn_door",
+    "apoc_facility:silo_dome",
+    "apoc_facility:hay_roll",
+    "apoc_facility:cattle_stall",
+    "apoc_facility:farm_tractor",
+    "apoc_facility:snowplough",
+    "apoc_facility:snowed_car",
+    "apoc_facility:snow_fence",
+    "apoc_facility:winter_sign"
   ]
 }

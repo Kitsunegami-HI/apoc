@@ -437,6 +437,18 @@
     "apoc_facility:fire_tower_legs",
     "apoc_facility:fire_tower_top",
     "apoc_facility:fire_bell",
-    "apoc_facility:flagstone_path"
+    "apoc_facility:flagstone_path",
+    "apoc_facility:silo_brick",
+    "apoc_facility:silo_dome",
+    "apoc_facility:cattle_stall",
+    "apoc_facility:milk_can",
+    "apoc_facility:farm_tractor",
+    "apoc_facility:snowed_road",
+    "apoc_facility:snowed_road_bare",
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:snowplough",
+    "apoc_facility:snowed_car",
+    "apoc_facility:snow_fence",
+    "apoc_facility:winter_sign"
   ]
 }
