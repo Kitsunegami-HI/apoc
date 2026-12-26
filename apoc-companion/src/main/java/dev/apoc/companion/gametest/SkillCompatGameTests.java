@@ -5,7 +5,7 @@ import dev.apoc.companion.GunSkill;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.brain.CombatProfile;
 import dev.apoc.companion.brain.WeaponClass;
-import dev.apoc.companion.character.Specialty;
+import dev.apoc.companion.character.Aptitudes;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.hub.SkillReport;
 import dev.apoc.companion.recruit.Hires;
@@ -72,8 +72,9 @@ public final class SkillCompatGameTests {
 
             h.assertTrue(Duty.set(owner, id, false).done() && dev.apoc.companion.hub.Whereabouts.find(owner.server, id) == null, "not recalled");
             List<SkillReport.Entry> kept = SkillReport.of(owner).of().get(id);
-            h.assertTrue(kept.size() == 1 && kept.getFirst().skill().equals(Skills.RIFLE) && kept.getFirst().level() == level && !kept.getFirst().gives().isEmpty(),
-                    "in the roster his screen has her at " + kept);
+            // And what a medic is born to.
+            h.assertTrue(kept.size() == 3 && kept.stream().allMatch(e -> !e.gives().isEmpty() && e.level() == (e.skill().equals(Skills.RIFLE) ? level
+                    : Aptitudes.of(her.persona()).get(e.skill()).start())), "in the roster his screen has her at " + kept);
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             SkillReport.STREAM_CODEC.encode(buf, SkillReport.of(owner));
             h.assertTrue(SkillReport.STREAM_CODEC.decode(buf).equals(SkillReport.of(owner)), "the report is not read as it was written");
@@ -94,6 +95,34 @@ public final class SkillCompatGameTests {
         h.assertTrue(Skills.get().level(her, Skills.RIFLE) == level, when + " she is level " + Skills.get().level(her, Skills.RIFLE) + ", not " + level);
     }
 
+    /** A marksman comes with what her specialty gives her with a sniper's rifle, and with nothing with a pistol; recalled and called out again too; and it shows on his screen. */
+    @GameTest(template = ARENA, batch = "skills")
+    public static void herTradeIsWhereSheStarts(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        ServerPlayer owner = RecruitGameTests.player(h, 8.5, 10.5);
+        try {
+            h.assertTrue(Recruiting.enlist(owner, AskGameTests.candidate(h, "nekoyashiki", 8.5, 8.5)).ok(), "she does not join");
+            CompanionEntity her = RecruitGameTests.follower(owner);
+            Skills.Grade born = Aptitudes.of(her.persona()).get(Skills.SNIPER);
+            h.assertTrue(born != null && born.start() > 0 && born.cap() == 12, "a marksman is born to " + born);
+            starts(h, her, born.start(), "as she joins");
+            h.assertTrue(SkillReport.of(owner).of().get(her.getUUID()).stream().anyMatch(e -> e.skill().equals(Skills.SNIPER) && e.level() == born.start()), "his screen does not have it");
+            h.assertTrue(Duty.set(owner, her.getUUID(), false).done(), "not recalled");
+            h.assertTrue(SkillReport.of(owner).of().get(her.getUUID()).stream().anyMatch(e -> e.skill().equals(Skills.SNIPER) && e.level() == born.start()), "in the roster his screen does not have it");
+            h.assertTrue(Duty.set(owner, her.getUUID(), true).done(), "not summoned");
+            starts(h, RecruitGameTests.follower(owner), born.start(), "called out again");
+        } finally {
+            RecruitGameTests.leave(owner);
+            RecruitGameTests.noHires(h);
+        }
+        h.succeed();
+    }
+
+    private static void starts(GameTestHelper h, CompanionEntity her, int at, String when) {
+        h.assertTrue(Skills.get().level(her, Skills.SNIPER) == at && Skills.get().level(her, Skills.PISTOL) == 0,
+                when + " she is level " + Skills.get().level(her, Skills.SNIPER) + " with a sniper's rifle and " + Skills.get().level(her, Skills.PISTOL) + " with a pistol");
+    }
+
     /** By apoc-skills' data an ordinary one at the highest level strays 0.7° for 1.7°, reloads in four fifths of the time and aims at the head one time in four. */
     @GameTest(template = ARENA, batch = "skills")
     public static void theHighestIsAsDecided(GameTestHelper h) {
@@ -102,7 +131,7 @@ public final class SkillCompatGameTests {
         CompanionEntity her = hired(h, owner);
         try {
             her.setItemSlot(EquipmentSlot.MAINHAND, TestWeapons.of(WeaponClass.RIFLE));
-            Marksmanship plain = CombatProfile.shooting(Specialty.MEDIC);
+            Marksmanship plain = CombatProfile.shooting();
             h.assertTrue(GunSkill.with(her, plain) == plain, "unpractised, she shoots otherwise than she did");
             owner.server.getCommands().performPrefixedCommand(owner.server.createCommandSourceStack(), "apoc_skills " + her.getUUID() + " apoc:rifle 10");
             Marksmanship hers = GunSkill.with(her, plain);
