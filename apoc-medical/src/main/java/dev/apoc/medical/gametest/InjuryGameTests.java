@@ -360,10 +360,10 @@ public final class InjuryGameTests {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.addWound(Part.CHEST, Injuries.PAIN, 1);
-        body.addWound(Part.CHEST, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.CHEST, Injuries.HEAVY_BLEED, 1);
         for (int i = 0; i < Injuries.get(Injuries.PAIN).duration(); i++) Injuries.age(body);
         h.assertTrue(body.wound(Part.CHEST, Injuries.PAIN) == null, "pain outlasted its duration");
-        h.assertTrue(body.wound(Part.CHEST, Injuries.LIGHT_BLEED) != null, "a bleed went by itself");
+        h.assertTrue(body.wound(Part.CHEST, Injuries.HEAVY_BLEED) != null, "a heavy bleed went by itself");
         leave(player);
         h.succeed();
     }
