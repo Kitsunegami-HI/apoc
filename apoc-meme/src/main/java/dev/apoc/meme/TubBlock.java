@@ -82,6 +82,17 @@ public final class TubBlock extends HorizontalDirectionalBlock implements Entity
         return BASINS[join.get2DDataValue()];
     }
 
+    // Only companions use the bed hooks. Do not tag the tub as a bed or change player sleep / respawn.
+    @Override
+    public boolean isBed(BlockState state, BlockGetter level, BlockPos pos, LivingEntity sleeper) {
+        return sleeper != null && !(sleeper instanceof Player) && state.getValue(PART) == BedPart.HEAD;
+    }
+
+    @Override
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        if (!level.isClientSide && !occupied && level.getBlockEntity(pos) instanceof Tub tub) tub.guest.leave(sleeper);
+    }
+
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof Cat cat) || !cat.isAlive()) return;

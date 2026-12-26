@@ -43,7 +43,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 @EventBusSubscriber(modid = ApocMeme.MODID, value = Dist.CLIENT)
 public final class BathScene {
     private static final boolean GUNNER = Boolean.getBoolean("apoc.meme.gunnerScene");
-    private static final boolean ACTIVE = GUNNER || Boolean.getBoolean("apoc.meme.scenes");
+    private static final boolean COMPANION = "1".equals(System.getenv("APOC_COMPANION_BATH_SCENE"));
+    private static final boolean ACTIVE = COMPANION || GUNNER || Boolean.getBoolean("apoc.meme.scenes");
     private static final BlockPos FOOT = new BlockPos(1, -60, 0);
     private static final BlockPos HEAD = FOOT.west();
     private static int t = -1;
@@ -107,6 +108,10 @@ public final class BathScene {
         boolean wide = t >= 356 && t < 386;
         var eye = wide ? new Vec3(3.25, -57.85, 3.85) : new Vec3(1.86, -58.25, 1.89);
         var at = new Vec3(1, wide ? -58.42 : -59.56, .5);
+        if (COMPANION) {
+            eye = new Vec3(2.6, -58.28, -1.15);
+            at = new Vec3(.9, -59.4, .5);
+        }
         if (GUNNER) {
             double dolly = Math.clamp((t - 78) / 22.0, 0, 1);
             eye = new Vec3(1.45 + dolly * 3, -58.4 + dolly * 2, 2.45 + dolly * 3);
@@ -125,6 +130,10 @@ public final class BathScene {
         camera.setYHeadRot(yaw);
         if (GUNNER) {
             gunnerScene(mc);
+            return;
+        }
+        if (COMPANION) {
+            companionScene(mc);
             return;
         }
         boolean close = (t >= 326 && t < 356) || t >= 421;
@@ -197,6 +206,38 @@ public final class BathScene {
         }
     }
 
+    private static void companionScene(Minecraft mc) {
+        mc.options.hideGui = t < 165;
+        mc.setCameraEntity(t < 165 ? camera : mc.player);
+        if (t == 40) server(p -> {
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
+                    net.minecraft.resources.ResourceLocation.parse("apoc_companion:companion")).orElseThrow();
+            var guest = type.create(p.level());
+            guest.setCustomName(net.minecraft.network.chat.Component.translatable("apoc_companion.senryou"));
+            guest.moveTo(1.6, -60, 2.1, 0, 0);
+            p.level().addFreshEntity(guest);
+            p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4),
+                    "apoc_companion recruit " + guest.getStringUUID() + " @s");
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            p.interactOn(guest, InteractionHand.MAIN_HAND);
+            p.setShiftKeyDown(false);
+            com.mojang.logging.LogUtils.getLogger().info("Bath shoulder {}", p.getFirstPassenger());
+        });
+        if (t == 62) server(p -> use(p, ItemStack.EMPTY));
+        if (t == 162) server(p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            use(p, new ItemStack(Items.GLASS_BOTTLE));
+        });
+        if (t == 85 || t == 148 || t == 185) {
+            Screenshot.grab(mc.gameDirectory, "companion-bath-" + t + ".png", mc.getMainRenderTarget(), c -> {});
+            if (mc.level.getBlockEntity(HEAD) instanceof Tub tub)
+                com.mojang.logging.LogUtils.getLogger().info("Companion bath {} ready {} doses {} bottle {}", t,
+                        tub.ready(), tub.amount(), mc.player.getMainHandItem().getHoverName().getString());
+        }
+        if (t == 200) mc.stop();
+    }
+
     private static void gunnerScene(Minecraft mc) {
         mc.options.hideGui = t < 1230;
         mc.setCameraEntity(t < 1230 ? camera : mc.player);
@@ -218,9 +259,9 @@ public final class BathScene {
 
     @SubscribeEvent
     static void previewTooltip(RenderGuiEvent.Post event) {
-        if (!ACTIVE || !((t >= 349 && t < 356) || (t >= 445 && t < 496))) return;
+        if (!ACTIVE || !(COMPANION && t >= 165 || t >= 349 && t < 356 || t >= 445 && t < 496)) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) event.getGuiGraphics().renderTooltip(mc.font, mc.player.getMainHandItem(), 8, 23);
+        if (mc.player != null) event.getGuiGraphics().renderTooltip(mc.font, mc.player.getMainHandItem(), COMPANION ? 90 : 8, 23);
     }
 
     private static void use(ServerPlayer p, ItemStack stack) {

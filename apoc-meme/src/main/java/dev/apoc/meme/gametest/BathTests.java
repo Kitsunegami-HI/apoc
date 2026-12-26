@@ -6,6 +6,7 @@ import dev.apoc.meme.SkinSample;
 import dev.apoc.meme.Tub;
 import dev.apoc.meme.TubBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -192,6 +193,82 @@ public final class BathTests {
             var dose = stack.get(DataComponents.POTION_CONTENTS).customEffects().getFirst();
             h.assertTrue(dose.is(effects.get(i)) && dose.getDuration() == (i == 0 ? 100 : 600), "unexpected dose");
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest/empty", timeoutTicks = 180)
+    public static void companion_from_shoulder_to_bottle(GameTestHelper h) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        Player other = h.makeMockPlayer(GameType.SURVIVAL);
+        Tub tub = place(h, p);
+        var guest = h.spawnWithNoFreeWill(EntityType.WOLF, FOOT.above());
+        guest.setOwnerUUID(p.getUUID());
+        Component name = Component.translatable("apoc_companion.senryou");
+        guest.setCustomName(name);
+        guest.startRiding(other, true);
+        h.useBlock(HEAD, other);
+        h.assertTrue(guest.getVehicle() == other, "foreign companion moved");
+        guest.startRiding(p, true);
+        h.useBlock(FOOT, p);
+        h.assertTrue(guest.isSleeping() && guest.getSleepingPos().orElseThrow().equals(h.absolutePos(HEAD))
+                && guest.getBedOrientation() == Direction.NORTH && !guest.isPassenger(), "not on the pillow");
+        h.useBlock(HEAD, other);
+        h.assertTrue(!other.isPassenger(), "tub occupied by companion");
+        h.runAfterDelay(55, () -> {
+            h.assertTrue(!tub.ready() && guest.hasEffect(MobEffects.REGENERATION), "soak before infusion");
+            guest.stopSleeping();
+            h.assertTrue(!guest.hasEffect(MobEffects.REGENERATION), "healing survived exit");
+            guest.startRiding(p, true);
+            h.useBlock(HEAD, p);
+            h.runAfterDelay(10, () -> h.assertTrue(!tub.ready(), "timer carried over"));
+            h.runAfterDelay(65, () -> {
+                h.assertTrue(tub.ready() && tub.amount() == 5, "no companion batch");
+                var lookup = h.getLevel().registryAccess();
+                tub.loadCustomOnly(tub.saveCustomOnly(lookup), lookup);
+                for (int i = 0; i < 5; i++) {
+                    other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+                    h.useBlock(i % 2 == 0 ? HEAD : FOOT, other);
+                    ItemStack bottle = other.getMainHandItem();
+                    h.assertTrue(bottle.is(ApocMeme.COMPANION_BOTTLE.get()) && tub.amount() == 4 - i, "shared batch");
+                    h.assertTrue(Component.translatable("item.apoc_meme.bathwater.named", name)
+                            .equals(bottle.get(DataComponents.ITEM_NAME)), "localized name lost on reload");
+                    if (i == 0) {
+                        h.assertTrue(bottle.get(DataComponents.POTION_CONTENTS).getColor() == tub.color(), "companion tint");
+                        bottle.finishUsingItem(h.getLevel(), other);
+                        var food = other.getEffect(MobEffects.SATURATION);
+                        var heal = other.getEffect(MobEffects.REGENERATION);
+                        h.assertTrue(food != null && food.getDuration() == 600 && food.getAmplifier() == 0
+                                && heal != null && heal.getDuration() == 600 && heal.getAmplifier() == 1, "wrong drink");
+                    }
+                }
+                h.assertTrue(!guest.isSleeping() && !guest.hasEffect(MobEffects.REGENERATION), "drained tub still occupied");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "gametest/empty")
+    public static void carried_companion_needs_a_free_filled_tub(GameTestHelper h) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        Player other = h.makeMockPlayer(GameType.SURVIVAL);
+        var guest = h.spawnWithNoFreeWill(EntityType.WOLF, FOOT.above());
+        guest.setOwnerUUID(p.getUUID());
+        place(h, p);
+        enter(h, other);
+        guest.startRiding(p, true);
+        h.useBlock(FOOT, p);
+        h.assertTrue(guest.getVehicle() == p, "took a player's place");
+        other.stopRiding();
+        h.useBlock(HEAD, p);
+        h.assertTrue(guest.isSleeping(), "could not use the vacated tub");
+        h.destroyBlock(FOOT);
+        h.assertTrue(!guest.isSleeping(), "still bathing after break");
+        var foot = ApocMeme.TUB.get().defaultBlockState().setValue(TubBlock.FACING, Direction.NORTH);
+        h.setBlock(FOOT, foot);
+        h.setBlock(HEAD, foot.setValue(TubBlock.PART, BedPart.HEAD));
+        guest.startRiding(p, true);
+        h.useBlock(FOOT, p);
+        h.assertTrue(guest.getVehicle() == p, "empty tub took the companion");
         h.succeed();
     }
 
