@@ -6,6 +6,7 @@
     "explosion_radius": 1,
     "explosion_knockback": true,
     "explosion_delay": 0.15,
+    "severing": {"multiply": 1.5},
     "armor_ignore": {"multiply": 0.5},
     "head_shot": 1,
     "pierce": 1,
