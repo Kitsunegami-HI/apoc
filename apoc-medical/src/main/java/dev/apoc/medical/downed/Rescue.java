@@ -81,6 +81,11 @@ public final class Rescue {
 
     private static final Map<LivingEntity, Effort> EFFORTS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Whom a player has just got up, and the server tick his use key was last on them. */
+    private record GotUp(LivingEntity who, int seen) {}
+
+    private static final Map<Player, GotUp> GOT_UP = Collections.synchronizedMap(new WeakHashMap<>());
+
     private Rescue() {}
 
     /**
@@ -89,8 +94,14 @@ public final class Rescue {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void interact(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof LivingEntity target) || !Bodies.has(target) || !(Downed.is(target) || Downed.fainted(target))) return;
+        if (!(event.getTarget() instanceof LivingEntity target) || !Bodies.has(target)) return;
         Player rescuer = event.getEntity();
+        if (!Downed.is(target) && !Downed.fainted(target)) {
+            if (!stillHeld(rescuer, target)) return;
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
@@ -106,6 +117,27 @@ public final class Rescue {
             }
             EFFORTS.computeIfAbsent(target, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
+    }
+
+    /**
+     * Whether {@code rescuer}'s use key on {@code target}, who is up, is still the one he got them up with: until he lets it go
+     * it does nothing else (it would open a companion's screen the moment she is on her feet). On the server.
+     */
+    private static boolean stillHeld(Player rescuer, LivingEntity target) {
+        GotUp last = GOT_UP.get(rescuer);
+        if (last == null || last.who != target || target.level().isClientSide) return false;
+        int now = target.getServer().getTickCount();
+        if (now - last.seen > GRACE) {
+            GOT_UP.remove(rescuer);
+            return false;
+        }
+        GOT_UP.put(rescuer, new GotUp(target, now));
+        return true;
+    }
+
+    /** {@code rescuers} have got {@code target} up. */
+    private static void gotUp(LivingEntity target, java.util.Collection<LivingEntity> rescuers) {
+        for (LivingEntity rescuer : rescuers) if (rescuer instanceof Player player) GOT_UP.put(player, new GotUp(target, target.getServer().getTickCount()));
     }
 
     /**
@@ -234,6 +266,7 @@ public final class Rescue {
         effort.progress += effort.rescuers.size();
         if (effort.progress >= MedicalConfig.rescueTicks()) {
             List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
+            gotUp(downed, rescuers);
             Downed.revive(downed, rescuers.getFirst());
             // The revive event names the first alone.
             for (LivingEntity rescuer : rescuers) if (rescuer instanceof ServerPlayer player) Milestones.grant(player, Firsts.HELP_UP);
@@ -253,6 +286,7 @@ public final class Rescue {
         }
         effort.progress += effort.rescuers.size();
         if (effort.progress >= wakeTicks()) {
+            gotUp(fainted, effort.rescuers.keySet());
             Downed.wake(fainted, dev.apoc.medical.body.Bodies.of(fainted));
         }
         return true;
@@ -280,6 +314,7 @@ public final class Rescue {
         List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
         LivingEntity first = rescuers.getFirst();
         ItemStack kit = kitOf(first, effort);
+        gotUp(held, rescuers);
         Downed.rescueHeld(held, first);
         Skills.get().did(first, Skills.SURGERY, 1);
         if (first instanceof ServerPlayer player) {

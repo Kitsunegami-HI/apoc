@@ -8,11 +8,13 @@ import dev.apoc.instance.Instances;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.service.Belongings;
+import dev.apoc.lib.service.GearQuery;
 import java.util.stream.StreamSupport;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -26,6 +28,7 @@ public final class Looks {
         TYPES.register("near", () -> Near.CODEC);
         TYPES.register("gone", () -> Gone.CODEC);
         TYPES.register("carries", () -> Carries.CODEC);
+        TYPES.register("empty_handed", () -> EmptyHanded.CODEC);
         TYPES.register("switched_on", () -> SwitchedOn.CODEC);
     }
 
@@ -69,6 +72,21 @@ public final class Looks {
             ServerLevel level = player.serverLevel();
             return Instances.around(player).filter(instance -> StreamSupport.stream(level.getAllEntities().spliterator(), false)
                     .noneMatch(e -> e instanceof LivingEntity one && one.isAlive() && one.getTags().contains(tag) && instance.holds(level, one.blockPosition()))).isPresent();
+        }
+    }
+
+    /** {@code apoc_instance:empty_handed}: the player has nothing on them at all, worn or carried. */
+    public record EmptyHanded() implements Condition {
+        static final MapCodec<EmptyHanded> CODEC = MapCodec.unit(new EmptyHanded());
+
+        @Override
+        public MapCodec<EmptyHanded> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public boolean test(ServerPlayer player) {
+            return Belongings.of(player).isEmpty() && GearQuery.get().worn(player).stream().allMatch(ItemStack::isEmpty);
         }
     }
 

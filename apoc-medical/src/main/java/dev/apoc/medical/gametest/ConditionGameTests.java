@@ -10,16 +10,23 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.injury.Injuries;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** What a story or a commission can ask of a player's body ({@code InjuryConditions}). */
+/** What a story or a commission can ask of a player's body ({@code InjuryConditions}), and the commands a story does things to it by. */
 @GameTestHolder(ApocMedical.MODID)
 @PrefixGameTestTemplate(false)
 public final class ConditionGameTests {
@@ -61,5 +68,52 @@ public final class ConditionGameTests {
         h.assertTrue(holds(player, injured("heavy_bleed", "")), "with a tourniquet on the wound is gone");
         leave(player);
         h.succeed();
+    }
+
+    /** A light bleed given as {@code lasting} does not stop by itself, struck again or not, nor after a restart; a bandage ends it as any. */
+    @GameTest(template = "gametest/empty")
+    public static void aLastingBleedWaitsForABandage(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        for (String more : List.of("left_arm apoc_medical:light_bleed 1 lasting", "right_arm apoc_medical:light_bleed 1")) {
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2), "apoc_medical injure @s " + more);
+        }
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 0.5f);
+        int long_ = 2 * Injuries.get(Injuries.LIGHT_BLEED).duration();
+        for (int i = 0; i < long_; i++) Injuries.age(body);
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) != null && body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) == null, "after a long time he has " + body);
+        Body read = new Body();
+        read.deserializeNBT(h.getLevel().registryAccess(), body.serializeNBT(h.getLevel().registryAccess()));
+        h.assertTrue(read.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED).lasting(), "read back in it is one like any other");
+        new ItemStack(MedicalItems.BANDAGE.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "a bandage does not end it");
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * {@code faint} lays out whoever has a body, not only players; until he helps her up she stays so, and then has no wound of
+     * it. The use key he did it with does nothing more to her until he has let it go.
+     */
+    @GameTest(template = "gametest/empty", timeoutTicks = 400)
+    public static void oneLaidOutIsWokenByHand(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Sheep sheep = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(1.5, 1, 2.5));
+        player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2), "apoc_medical faint " + sheep.getStringUUID() + " 100000");
+        h.assertTrue(Downed.fainted(sheep) && !Downed.is(sheep), "she is not out cold");
+        h.startSequence().thenIdle(100).thenExecute(() -> h.assertTrue(Downed.fainted(sheep), "she came to by herself")).thenWaitUntil(() -> {
+            player.interactOn(sheep, InteractionHand.MAIN_HAND);
+            h.assertFalse(Downed.fainted(sheep), "she is out cold still");
+        }).thenExecute(() -> {
+            h.assertTrue(!Bodies.of(sheep).lethal() && !Downed.is(sheep), "woken she is hurt to death");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        }).thenExecuteFor(40, () -> {
+            player.interactOn(sheep, InteractionHand.MAIN_HAND);
+            h.assertFalse(sheep.isSheared(), "with the key held on he shears her");
+        }).thenIdle(20).thenExecute(() -> {
+            player.interactOn(sheep, InteractionHand.MAIN_HAND);
+            h.assertTrue(sheep.isSheared(), "pressed anew it does nothing either");
+            leave(player);
+        }).thenSucceed();
     }
 }

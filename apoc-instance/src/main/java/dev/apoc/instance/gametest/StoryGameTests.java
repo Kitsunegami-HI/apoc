@@ -309,9 +309,11 @@ public final class StoryGameTests {
         }), h, tale), h, house).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();
     }
 
-    /** He dies, and asks to come back. */
-    private static void dies(ServerPlayer[] player) {
+    /** He dies, and asks to come back. As long as his client has not said that it is in the new dimension nothing can hurt him, and here there is none to say so. */
+    static void dies(ServerPlayer[] player) {
+        player[0].hasChangedDimension();
         player[0].kill();
+        if (!player[0].isDeadOrDying()) throw new IllegalStateException("he does not die");
         player[0] = player[0].server.getPlayerList().respawn(player[0], false, Entity.RemovalReason.KILLED);
     }
 }

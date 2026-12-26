@@ -1,0 +1,179 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}],
+  "steps": [
+    {
+      "do": [
+        {"type": "apoc_instance:command", "at": "front_seat", "run": [
+          "summon apoc_companion:companion ~ ~ ~ {character:\"apoc_companion:kotoba\",outfit:\"field\",CustomName:'{\"translate\":\"apoc_companion.kotoba\"}',Tags:[\"apoc_instance.prologue_her\"],Rotation:[90f,0f]}",
+          "apoc_companion recruit @e[tag=apoc_instance.prologue_her,sort=nearest,limit=1] @s bare",
+          "apoc_medical faint @e[tag=apoc_instance.prologue_her,sort=nearest,limit=1] 1000000"
+        ]},
+        {"type": "apoc_instance:command", "at": "sleeper", "run": "summon apoc_mobs:shambler ~ ~ ~ {Tags:[\"apoc_instance.sleeper\"],Dormant:1b,Abilities:[],PersistenceRequired:1b,Rotation:[0f,0f]}"},
+        {"type": "apoc_instance:command", "at": "axe", "run": "summon minecraft:item ~ ~0.1 ~ {Item:{id:\"minecraft:iron_axe\",count:1,components:{\"minecraft:item_name\":'{\"translate\":\"apoc_instance.prologue.fire_axe\"}'}},Age:-32768s}"},
+        {"type": "apoc_instance:command", "run": "apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting"},
+        {"type": "apoc_companion:hands_off", "on": true},
+        {"after": 1.5, "type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.1"}, "seconds": 5},
+        {"after": 5.5, "type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.2"}, "seconds": 5},
+        {"after": 6, "type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.3"}, "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.kit", "with": [{"keybind": "key.use"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:carries", "item": {"item": "apoc_medical:bandage"}}, {"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:light_bleed", "part": "left_arm"}}]}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.bandage"}, "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.bandage", "with": [{"keybind": "key.apoc_medical.wounds"}]},
+      "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:light_bleed", "part": "left_arm"}}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:hands_off", "on": false}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.wake", "with": [{"keybind": "key.use"}]},
+      "until": [{"type": "apoc_companion:companion", "who": "apoc_companion:kotoba", "up": true}]
+    },
+    {
+      "do": [
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.1"},
+        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.2"},
+        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.3"},
+        {"after": 5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.4"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.out"},
+      "until": [{"type": "apoc_instance:near", "at": "sleeper", "within": 14}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.1"},
+        {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.2"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.stay", "with": [{"keybind": "key.apoc_companion.command"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_companion:companion", "who": "apoc_companion:kotoba", "follows": false}, {"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+    },
+    {
+      "do": [
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.axe"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.axe", "with": [{"keybind": "key.sneak"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:carries", "item": {"item": "minecraft:iron_axe"}}, {"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.head", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.kill", "with": [{"keybind": "key.sneak"}, {"keybind": "key.attack"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+    },
+    {
+      "do": [
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.done"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.come", "with": [{"keybind": "key.apoc_companion.command"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_companion:companion", "who": "apoc_companion:kotoba", "follows": true}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+    },
+    {
+      "do": [
+        {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.road"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.road"},
+      "until": [{"type": "apoc_instance:near", "at": "tunnel", "within": 4}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:hands_off", "on": true},
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.house"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.house"},
+      "until": [{"type": "apoc_instance:near", "at": "flat", "within": 2.6}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:command", "at": "flat", "run": [
+          "playsound minecraft:entity.zombie.break_wooden_door block @a ~ ~ ~ 1 0.6",
+          "playsound minecraft:block.wood.break block @a ~ ~ ~ 1 0.5",
+          "fill ~-3 ~-2 ~-3 ~2 ~-1 ~4 minecraft:air",
+          "particle minecraft:block{block_state:\"minecraft:spruce_planks\"} ~ ~-1 ~ 2 0.5 2 0.1 200",
+          "particle minecraft:poof ~ ~-3 ~ 2 1 2 0.02 60",
+          "summon minecraft:falling_block ~1 ~-1 ~2 {BlockState:{Name:\"minecraft:spruce_planks\"},Time:1,DropItem:0b,CancelDrop:1b}",
+          "summon minecraft:falling_block ~-1 ~-1 ~1 {BlockState:{Name:\"minecraft:spruce_planks\"},Time:1,DropItem:0b,CancelDrop:1b}",
+          "summon minecraft:falling_block ~2 ~-1 ~-1 {BlockState:{Name:\"minecraft:spruce_planks\"},Time:1,DropItem:0b,CancelDrop:1b}"
+        ]},
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.fall", "seconds": 2.5}
+      ],
+      "until": [{"type": "apoc_instance:near", "at": "pit", "within": 5.5}],
+      "safe_fall": true
+    },
+    {
+      "do": [
+        {"after": 1, "type": "apoc_instance:command", "run": "apoc_medical injure @s left_leg apoc_medical:fracture"}
+      ],
+      "safe_fall": true
+    },
+    {
+      "do": [
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.leg.1"},
+        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.leg.2"},
+        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.leg.3"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.splint", "with": [{"keybind": "key.use"}, {"keybind": "key.apoc_medical.wounds"}]},
+      "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:fracture"}}],
+      "safe_fall": true
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:hands_off", "on": false},
+        {"after": 0.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.leg.done", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.clinic"},
+      "until": [{"type": "apoc_instance:near", "at": "clinic", "within": 10}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.clinic.1"},
+        {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.clinic.2", "seconds": 3}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.post", "with": [{"keybind": "key.use"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:switched_on", "at": "clinic"}, {"type": "apoc_instance:near", "at": "lobby", "within": 3}]}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:hands_off", "on": true}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.inside"},
+      "until": [{"type": "apoc_instance:near", "at": "lobby", "within": 2.2}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:command", "at": "window", "run": [
+          "setblock ~ ~ ~1 minecraft:air destroy",
+          "setblock ~1 ~ ~1 minecraft:air destroy",
+          "setblock ~ ~1 ~1 minecraft:air destroy",
+          "setblock ~1 ~1 ~1 minecraft:air destroy",
+          "playsound minecraft:block.glass.break block @a ~ ~ ~ 2 0.8"
+        ]},
+        {"type": "apoc_instance:command", "run": "apoc_medical injure @s right_arm apoc_medical:heavy_bleed 1 lasting"},
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.1", "seconds": 2.5},
+        {"after": 2.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.2", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.tourniquet", "with": [{"keybind": "key.apoc_medical.wounds"}]},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc:not", "condition": {"type": "apoc_medical:bleeding"}}, {"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:heavy_bleed", "part": "right_arm"}}]}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.3", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.dressing"},
+      "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:heavy_bleed", "part": "right_arm"}}]
+    },
+    {
+      "do": [
+        {"type": "apoc_companion:hands_off", "on": false},
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.end.1"},
+        {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.end.2", "seconds": 5},
+        {"after": 7, "type": "apoc_instance:close"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.end"}
+    }
+  ]
+}

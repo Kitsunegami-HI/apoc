@@ -3,6 +3,7 @@ package dev.apoc.instance;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.instance.world.Setting;
+import dev.apoc.lib.data.Condition;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -28,16 +29,26 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  * @param solo         whether only the one who has it opened may go in, not their squad
  * @param respawn      whether whoever dies in it comes back in it, by the nearest deploy point that is on, or the gate
  * @param story        what happens in it, step by step
+ * @param requires     what has to hold for whoever has one opened, as they do; not of one that is open
  */
 public record InstanceKind(Component name, ResourceKey<StructureTemplatePool> building, Setting setting, int tier, int mostPlayers, List<Entrance> entrances,
                            String gate, List<DeployPoint> deployPoints, List<String> extracts, int emptyMinutes,
-                           boolean solo, boolean respawn, Optional<ResourceLocation> story) {
+                           boolean solo, boolean respawn, Optional<ResourceLocation> story,
+                           List<Need> requires) {
     /** @param at the marker it stands at */
     public record DeployPoint(String at, Component name) {
         static final Codec<DeployPoint> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("at").forGetter(DeployPoint::at),
                 ComponentSerialization.CODEC.fieldOf("name").forGetter(DeployPoint::name)
         ).apply(i, DeployPoint::new)));
+    }
+
+    /** @param otherwise what they are told if {@code condition} does not hold */
+    public record Need(Condition condition, Component otherwise) {
+        static final Codec<Need> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
+                Condition.CODEC.fieldOf("condition").forGetter(Need::condition),
+                ComponentSerialization.CODEC.fieldOf("else").forGetter(Need::otherwise)
+        ).apply(i, Need::new)));
     }
 
     public static final Codec<InstanceKind> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
@@ -53,7 +64,8 @@ public record InstanceKind(Component name, ResourceKey<StructureTemplatePool> bu
             Codec.intRange(1, 24 * 60).optionalFieldOf("empty_minutes", 15).forGetter(InstanceKind::emptyMinutes),
             Codec.BOOL.optionalFieldOf("solo", false).forGetter(InstanceKind::solo),
             Codec.BOOL.optionalFieldOf("respawn_inside", false).forGetter(InstanceKind::respawn),
-            ResourceLocation.CODEC.optionalFieldOf("story").forGetter(InstanceKind::story)
+            ResourceLocation.CODEC.optionalFieldOf("story").forGetter(InstanceKind::story),
+            Need.CODEC.listOf().optionalFieldOf("requires", List.of()).forGetter(InstanceKind::requires)
     ).apply(i, InstanceKind::new)));
 
     /** The names of all the markers it goes by, the gate first. */
