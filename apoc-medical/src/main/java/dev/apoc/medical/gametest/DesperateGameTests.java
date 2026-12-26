@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,11 +41,16 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -329,6 +336,60 @@ public final class DesperateGameTests {
         h.assertTrue(close(Conditions.pain(body), before - burn), "it lasts over a minute");
         leave(player);
         h.succeed();
+    }
+
+    // --- what they were for before
+
+    /**
+     * In hand each does what it always did, however its holder bleeds, and treats nothing: a flint and steel lights a fire, a
+     * torch, wool and a carpet are placed, a snowball is thrown, a lead goes on a sheep, gunpowder does nothing. Only the
+     * medical screen makes medicine of them. The other mods' are tried in apoc-companion's RoughMedicineGameTests.
+     */
+    @GameTest(template = EMPTY)
+    public static void inHandTheyAreWhatTheyWere(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        for (ResourceLocation wound : List.of(Injuries.HEAVY_BLEED, Injuries.LIGHT_BLEED, Injuries.BURN)) body.addWound(Part.LEFT_LEG, wound, 1);
+        Map<Item, Block> placed = Map.of(Items.FLINT_AND_STEEL, Blocks.FIRE, Items.TORCH, Blocks.TORCH, Items.WHITE_WOOL, Blocks.WHITE_WOOL,
+                Items.RED_CARPET, Blocks.RED_CARPET);
+        BlockPos stone = new BlockPos(1, 1, 3);
+        for (Map.Entry<Item, Block> e : placed.entrySet()) {
+            h.setBlock(stone, Blocks.STONE);
+            h.setBlock(stone.above(), Blocks.AIR);
+            ItemStack stack = hold(player, e.getKey());
+            h.assertTrue(player.gameMode.useItemOn(player, h.getLevel(), stack, InteractionHand.MAIN_HAND, onTop(h, stone)).consumesAction(), e.getKey() + " did nothing on a block");
+            h.assertBlockPresent(e.getValue(), stone.above());
+            h.assertTrue(stack.isDamageableItem() ? stack.getDamageValue() == 1 : stack.getCount() == 7, "spent of " + e.getKey() + ": " + stack);
+        }
+        h.setBlock(stone.above(), Blocks.AIR);
+        ItemStack snow = hold(player, Items.SNOWBALL);
+        h.assertTrue(player.gameMode.useItem(player, h.getLevel(), snow, InteractionHand.MAIN_HAND).consumesAction() && snow.getCount() == 7, "the snowball was not thrown: " + snow);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(Snowball.class, player.getBoundingBox().inflate(4), s -> s.getOwner() == player).size() == 1, "no snowball in the air");
+        Sheep sheep = h.spawnWithNoFreeWill(EntityType.SHEEP, new Vec3(1.5, 1, 2.5));
+        Bodies.of(sheep).addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
+        ItemStack lead = hold(player, Items.LEAD);
+        h.assertTrue(player.interactOn(sheep, InteractionHand.MAIN_HAND).consumesAction() && sheep.getLeashHolder() == player && lead.getCount() == 7, "the sheep is not on the lead");
+        ItemStack powder = hold(player, Items.GUNPOWDER);
+        h.assertFalse(player.gameMode.useItem(player, h.getLevel(), powder, InteractionHand.MAIN_HAND).consumesAction()
+                || player.gameMode.useItemOn(player, h.getLevel(), powder, InteractionHand.MAIN_HAND, onTop(h, stone)).consumesAction(), "gunpowder in hand does something");
+        h.assertTrue(powder.getCount() == 8 && !player.isUsingItem(), "gunpowder in hand was used");
+        h.assertTrue(body.wounds(Part.LEFT_LEG).size() == 3 && body.drugs().isEmpty() && Bodies.of(sheep).drugs().isEmpty(), "one of them treated a wound from the hand: " + body);
+        sheep.dropLeash(true, false);
+        sheep.discard();
+        leave(player);
+        h.succeed();
+    }
+
+    private static ItemStack hold(ServerPlayer player, Item item) {
+        ItemStack stack = new ItemStack(item, Math.min(8, item.getDefaultMaxStackSize()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        return stack;
+    }
+
+    /** A click on the top of the block at {@code pos} of the test. */
+    private static BlockHitResult onTop(GameTestHelper h, BlockPos pos) {
+        BlockPos at = h.absolutePos(pos);
+        return new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false);
     }
 
     // --- whose they are

@@ -10,20 +10,28 @@ import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.MedicalApi;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Cross-mod check with apoc-medical and apoc-raid: what a desperate player shuts a wound with (powder, tape, wool, a belt,
  * spirits, snow; the lead, 2026-12-26) is no medicine to her. Bleeding, with all of it on her, she uses none of it on
- * herself or on her owner; given a bandage she does.
+ * herself or on her owner; given a bandage she does. And in hand apoc-raid's things are still what they were.
  */
 @PrefixGameTestTemplate(false)
 public final class RoughMedicineGameTests {
@@ -72,6 +80,43 @@ public final class RoughMedicineGameTests {
                     for (ItemStack stack : things) h.assertTrue(count(her, stack.getItem()) == 1, "gone since: " + stack);
                     Squaddies.leave(owner);
                 }).thenSucceed();
+    }
+
+    /**
+     * In a player's hand apoc-raid's are what they were, however he bleeds: the moonshine is drunk, the lighter is
+     * flicked, or put down when sneaking, the rest do nothing; none treats him.
+     */
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = Squaddies.FIELD, batch = "rough_medicine")
+    public static void inHandTheyAreWhatTheyWere(GameTestHelper h) {
+        ServerPlayer player = Squaddies.player(h, 20.5, 20.5, 0);
+        bleed(player);
+        int wounds = MedicalApi.get().treatment(player).orElseThrow().wounds();
+        for (String id : List.of("military_powder", "duct_tape", "drive_belt", "latex_tubing", "medical_alcohol")) {
+            ItemStack stack = new ItemStack(item("apoc_raid:" + id), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            h.assertFalse(player.gameMode.useItem(player, h.getLevel(), stack, InteractionHand.MAIN_HAND).consumesAction() || player.isUsingItem() || stack.getCount() != 2, id + " in hand does something");
+        }
+        BlockPos stone = new BlockPos(20, 0, 23);
+        h.setBlock(stone, Blocks.STONE);
+        ItemStack lighter = new ItemStack(item("apoc_raid:chrome_lighter"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, lighter);
+        BlockHitResult top = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(stone)).add(0, 0.5, 0), Direction.UP, h.absolutePos(stone), false);
+        h.assertTrue(player.gameMode.useItem(player, h.getLevel(), lighter, InteractionHand.MAIN_HAND).consumesAction() && lighter.getCount() == 1, "the lighter is not flicked");
+        player.getCooldowns().removeCooldown(lighter.getItem());
+        player.setShiftKeyDown(true);
+        player.gameMode.useItemOn(player, h.getLevel(), lighter, InteractionHand.MAIN_HAND, top);
+        player.setShiftKeyDown(false);
+        h.assertTrue(lighter.isEmpty() && BuiltInRegistries.BLOCK.getKey(h.getBlockState(stone.above()).getBlock()).getPath().equals("chrome_lighter"), "the lighter was not put down: " + h.getBlockState(stone.above()));
+        ItemStack moonshine = new ItemStack(item("apoc_raid:moonshine"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, moonshine);
+        h.assertTrue(player.gameMode.useItem(player, h.getLevel(), moonshine, InteractionHand.MAIN_HAND).consumesAction() && player.isUsingItem()
+                && moonshine.getUseAnimation() == UseAnim.DRINK, "the moonshine is not being drunk");
+        moonshine.finishUsingItem(h.getLevel(), player);
+        player.stopUsingItem();
+        h.assertTrue(moonshine.isEmpty() && player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "drinking it did not do what it does");
+        h.assertTrue(MedicalApi.get().treatment(player).orElseThrow().wounds() == wounds, "one of them treated him from the hand");
+        Squaddies.leave(player);
+        h.succeed();
     }
 
     private static int count(CompanionEntity her, Item item) {
