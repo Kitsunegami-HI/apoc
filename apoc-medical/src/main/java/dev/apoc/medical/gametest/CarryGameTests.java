@@ -109,6 +109,42 @@ public final class CarryGameTests {
     }
 
     /**
+     * One down who is no player may lie, as the players see it, a block from where it is: it is picked up and treated from
+     * that much further off than one on its feet is, and no further.
+     */
+    @GameTest(template = EMPTY)
+    public static void oneDownIsReachedWhereItsBodyMayLie(GameTestHelper h) {
+        Sheep sheep = down(h, 1.5, 0.5, true);
+        ServerPlayer player = survivor(h);
+        h.runAtTickTime(4, () -> {
+            double treat = MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+            at(player, sheep, treat + 1.4);
+            h.assertTrue(dev.apoc.medical.drug.Treatments.near(player, sheep), "down, it cannot be treated from " + (treat + 1.4));
+            at(player, sheep, treat + 1.6);
+            h.assertFalse(dev.apoc.medical.drug.Treatments.near(player, sheep), "down, it can be treated from " + (treat + 1.6));
+            at(player, sheep, 6.2);
+            h.assertFalse(Carry.pickUp(player, sheep), "picked up from 6.2 blocks off");
+            at(player, sheep, 5.8);
+            h.assertTrue(Carry.pickUp(player, sheep) && sheep.getVehicle() == player, "not picked up from 5.8 blocks off");
+            Carry.putDown(player);
+            Sheep up = EntityType.SHEEP.create(h.getLevel());
+            up.moveTo(h.absoluteVec(new Vec3(1.5, 1, 0.5)));
+            up.setNoAi(true);
+            h.getLevel().addFreshEntity(up);
+            at(player, up, treat + 0.2);
+            h.assertFalse(dev.apoc.medical.drug.Treatments.near(player, up), "on its feet, it can be treated from " + (treat + 0.2));
+            up.discard();
+            sheep.discard();
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    private static void at(ServerPlayer player, Sheep sheep, double off) {
+        player.setPos(sheep.getX(), sheep.getY(), sheep.getZ() + off);
+    }
+
+    /**
      * Crouched under fire, something in hand (a stick stands in for a gun), the use key held on one down helps them up as
      * ever, in the rescue time: never picked up. Sneaking empty-handed, the use key on one down picks them up.
      */
