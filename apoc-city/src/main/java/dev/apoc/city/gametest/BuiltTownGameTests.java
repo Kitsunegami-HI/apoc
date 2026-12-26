@@ -62,6 +62,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -81,7 +82,6 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -96,7 +96,8 @@ public final class BuiltTownGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Half the side, in chunks, of what is generated of the town. */
     private static final int LOOK = 5;
-    /** The same of one in the snow. */
+    /** Where a town lies under snow; and half the side of what is made of such a one. */
+    private static final TagKey<Biome> SNOW_LAND = TagKey.create(Registries.BIOME, ApocCity.id("snowed"));
     private static final int SNOWED = 2;
     /** How many chunks beside a town are looked at for what the engine dug and filled there. */
     private static final int BANKS = 40;
@@ -257,8 +258,10 @@ public final class BuiltTownGameTests {
             if (!snow) continue;
             white++;
             Lot lot = Lot.of(level, Towns.of(level), c);
-            if (!lot.road() || top > lot.ground() + 3) continue;
+            if (lot.building() || top > lot.ground() + 3) continue;
             int wall = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())) ? 1 : 0;
+            // In the middle of a street nothing stands within two blocks.
+            if (wall == 0 && BlockPos.betweenClosedStream(at.offset(-2, 0, -2), at.offset(2, 0, 2)).anyMatch(p -> !level.getBlockState(p).is(drift))) continue;
             of[wall]++;
             deep[wall] += lies.getValue(BlockStateProperties.LAYERS);
         }
@@ -271,7 +274,7 @@ public final class BuiltTownGameTests {
     }
 
     private static boolean snowy(ServerLevel level, ChunkPos chunk) {
-        return Stream.of(chunk.getBlockAt(0, 0, 0), chunk.getBlockAt(15, 0, 15)).allMatch(p -> level.getUncachedNoiseBiome(p.getX() >> 2, level.getSeaLevel() + 16 >> 2, p.getZ() >> 2).is(Tags.Biomes.IS_SNOWY));
+        return Stream.of(chunk.getBlockAt(0, 0, 0), chunk.getBlockAt(15, 0, 15)).allMatch(p -> level.getUncachedNoiseBiome(p.getX() >> 2, level.getSeaLevel() + 16 >> 2, p.getZ() >> 2).is(SNOW_LAND));
     }
 
     /** What ivy a building is drawn with is there, wherever the wall it is on still stands. */

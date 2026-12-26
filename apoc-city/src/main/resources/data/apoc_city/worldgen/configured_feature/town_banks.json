@@ -91,7 +91,7 @@
       "slip_half": {"Name": "apoc_facility:weathered_concrete_slab"}
     },
     "snow": {
-      "in": "#c:is_snowy",
+      "in": "#apoc_city:snowed",
       "ground": {
         "Name": "apoc_facility:snow_ground"
       },

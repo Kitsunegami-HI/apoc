@@ -218,7 +218,7 @@
       "every": 3
     },
     "snow": {
-      "in": "#c:is_snowy",
+      "in": "#apoc_city:snowed",
       "drift": "apoc_facility:snow_drift",
       "gone": [
         "apoc_facility:weeds",

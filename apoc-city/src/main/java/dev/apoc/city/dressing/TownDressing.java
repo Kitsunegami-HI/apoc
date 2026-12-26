@@ -133,7 +133,9 @@ public final class TownDressing extends Feature<Dressing> {
             Lot lot = lot(column);
             boolean cleared = loose(column, lot.ground()), white = dressing.snow().isPresent() && dressing.snow().get().lies(level, column.atY(lot.ground()));
             if (white) cleared |= dressing.snow().get().turn(level, column, lot.ground());
-            BlockPos foot = foot(column, lot.ground());
+            BlockPos foot = foot(column, lot.ground()), top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+            // Under a street there may be a cellar, and one finds that first.
+            if (white && top.getY() <= lot.ground() + 2) foot = top;
             if (white) cleared |= roof(dressing.snow().get(), column, foot);
             if (white) cleared |= freeze(dressing.snow().get(), column, foot);
             // Under a roof one is indoors, but not on a street: there it is an awning, or a highway.
@@ -159,7 +161,7 @@ public final class TownDressing extends Feature<Dressing> {
             return any;
         }
 
-        /** What lies on top of a house, or of anything over the street: smooth, and less at its edges, where the wind takes it. */
+        /** What lies on top of a house, or of anything over the street: smooth, and less at its edges, where the wind takes it; so there is hardly any on a wall or a crate. */
         private boolean roof(Snowfall snow, BlockPos column, BlockPos foot) {
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
             if (level.getBlockState(top.below()).is(Blocks.SNOW)) top = top.below();
@@ -167,7 +169,7 @@ public final class TownDressing extends Feature<Dressing> {
             float deep = 3 + 4 * Patches.waves(level.getSeed() + 71, top.getX(), top.getZ(), 6);
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 int next = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX() + side.getStepX(), top.getZ() + side.getStepZ());
-                if (next < top.getY() - 1) deep -= 1.2f;
+                if (next < top.getY()) deep -= 1.6f;
                 else if (next > top.getY() + 1) deep += 1.5f;
             }
             return snow.lay(level, top, deep);
