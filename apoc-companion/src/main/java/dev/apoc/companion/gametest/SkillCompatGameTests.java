@@ -131,7 +131,7 @@ public final class SkillCompatGameTests {
         CompanionEntity her = hired(h, owner);
         try {
             her.setItemSlot(EquipmentSlot.MAINHAND, TestWeapons.of(WeaponClass.RIFLE));
-            Marksmanship plain = CombatProfile.shooting();
+            Marksmanship plain = CombatProfile.shooting(her.persona().specialty());
             h.assertTrue(GunSkill.with(her, plain) == plain, "unpractised, she shoots otherwise than she did");
             owner.server.getCommands().performPrefixedCommand(owner.server.createCommandSourceStack(), "apoc_skills " + her.getUUID() + " apoc:rifle 10");
             Marksmanship hers = GunSkill.with(her, plain);
