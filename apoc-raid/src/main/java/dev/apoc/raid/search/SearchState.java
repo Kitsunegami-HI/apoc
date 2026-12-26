@@ -20,6 +20,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -36,6 +37,9 @@ import net.minecraft.world.item.ItemStack;
  * Several searchers share one search: it moves one step per game tick however many have it open, and skips slots
  * every one of them can already see. A slot half searched when the last searcher leaves (or when a tick passes with
  * nobody searching) starts over; the search position is not saved either.
+ *
+ * <p>While no player has it open a follower of one may search it for him ({@link #claim}), one at a time; whoever opens it
+ * then takes over where she is.
  */
 public final class SearchState {
     /** At most six rows of nine. */
@@ -50,6 +54,8 @@ public final class SearchState {
     private int progress;
     /** What a slot's time is multiplied by for those searching now: the best of them at it (lib 1.55.0 {@link Skills}). */
     private double pace = 1;
+    /** What stands for a player's follower searching it in his stead (lib 1.57.0 {@code FieldSearch}); null for none. */
+    private @Nullable Object worker;
     private long lastAdvance = Long.MIN_VALUE;
     private final Set<SearchMenu> open = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -78,6 +84,7 @@ public final class SearchState {
     /** Replaces everything with world loot (empty stacks for empty slots), nothing revealed yet. */
     public void fill(List<ItemStack> contents, float timeScale) {
         if (contents.size() > MAX_SLOTS) throw new IllegalArgumentException(contents.size() + " slots, more than " + MAX_SLOTS);
+        worker = null;
         items = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
         for (int i = 0; i < contents.size(); i++) items.set(i, contents.get(i).copy());
         placedBy = new UUID[contents.size()];
@@ -136,6 +143,11 @@ public final class SearchState {
      * @return whether a slot was revealed
      */
     public boolean advance(long now, Collection<? extends Player> searchers) {
+        return advance(now, searchers, searchers);
+    }
+
+    /** The same for {@code searchers}, to whom what is found is to be seen, done by {@code by}: their own hands, or a follower's. */
+    public boolean advance(long now, Collection<? extends Player> searchers, Collection<? extends LivingEntity> by) {
         if (now == lastAdvance) return false;
         // A tick without a step means nobody was searching: the slot under way starts over.
         if (now != lastAdvance + 1) resetSearch();
@@ -150,11 +162,11 @@ public final class SearchState {
             progress = 0;
         }
         progress++;
-        pace = searchers.stream().mapToDouble(p -> Skills.get().times(p, Skills.SEARCHING, Skills.SEARCH_TIME)).min().orElse(1);
+        pace = by.stream().mapToDouble(p -> Skills.get().times(p, Skills.SEARCHING, Skills.SEARCH_TIME)).min().orElse(1);
         if (progress < ticksToReveal(cursor)) return false;
         revealed.set(cursor);
         // The last of what the world put in it found: that is one searched, for each of them.
-        if (placedBy[cursor] == null && allFound()) searchers.forEach(p -> Skills.get().did(p, Skills.SEARCHING, 1));
+        if (placedBy[cursor] == null && allFound()) by.forEach(p -> Skills.get().did(p, Skills.SEARCHING, 1));
         resetSearch();
         return true;
     }
@@ -191,7 +203,26 @@ public final class SearchState {
         pace = 1;
     }
 
+    /** A follower known by {@code token} begins to search it. False if somebody is at it already. */
+    public boolean claim(Object token) {
+        if (!searchers().isEmpty() || worker != null) return false;
+        worker = token;
+        return true;
+    }
+
+    /** Whether it is still searched by {@code token}: not once a player has opened it, or it was filled anew. */
+    public boolean owns(Object token) {
+        return worker == token;
+    }
+
+    public void release(Object token) {
+        if (worker != token) return;
+        worker = null;
+        if (open.isEmpty()) resetSearch();
+    }
+
     void opened(SearchMenu menu) {
+        worker = null; // The player takes over the same cursor.
         open.add(menu);
     }
 
@@ -229,6 +260,7 @@ public final class SearchState {
     }
 
     public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        worker = null;
         int size = Math.clamp(tag.getInt("size"), 0, MAX_SLOTS);
         items = NonNullList.withSize(size, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);

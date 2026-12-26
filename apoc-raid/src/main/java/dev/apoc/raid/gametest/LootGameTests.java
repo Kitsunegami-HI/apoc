@@ -4,6 +4,7 @@ import dev.apoc.lib.event.RegionImpactEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.ContainerType;
@@ -30,6 +31,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -691,6 +694,37 @@ public final class LootGameTests {
             h.assertTrue(type != null, id + " did not load: " + ContainerTypes.LOADER.entries().keySet());
             LootTable table = h.getLevel().getServer().reloadableRegistries().getLootTable(type.lootTable());
             h.assertTrue(table != LootTable.EMPTY, id + " names the loot table " + type.lootTable().location() + ", which does not exist");
+        }
+        h.succeed();
+    }
+
+    /** A follower searches for her player at her own skill, one at a time and one step a tick, and a refill ends it. */
+    @GameTest(template = EMPTY)
+    public static void searchClaimsAndSkillUseTheSameCursor(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        Mob worker = h.spawnWithNoFreeWill(EntityType.PIG, AT);
+        try {
+            SearchState state = new SearchState();
+            var items = List.of(new ItemStack(Items.STONE));
+            state.fill(items, 1);
+            Object first = new Object(), second = new Object();
+            h.assertTrue(state.claim(first) && !state.claim(second), "A second worker claimed the same container");
+            int plain = state.ticksToReveal(0), duration = Math.round(plain * 0.6F);
+            StandInSkills.give(worker, Skills.SEARCHING, Skills.SEARCH_TIME, 0.6);
+            h.assertTrue(duration < plain, "Too short a search to tell");
+            for (int tick = 1; tick <= duration; tick++) {
+                h.assertTrue(state.advance(tick, List.of(player), List.of(worker)) == (tick == duration), "Unexpected reveal tick");
+                h.assertFalse(state.advance(tick, List.of(player)), "A second update advanced the same tick");
+            }
+            h.assertTrue(state.revealed(0), "Slot not revealed");
+            h.assertTrue(StandInSkills.done(worker, Skills.SEARCHING) == 1 && StandInSkills.done(player, Skills.SEARCHING) == 0, "It is not her who practised it");
+            state.fill(items, 1);
+            h.assertTrue(!state.owns(first) && state.claim(second), "A refill kept the old session");
+            state.release(first);
+            h.assertTrue(state.owns(second), "Stale release stole the new session");
+            state.release(second);
+        } finally {
+            RaidTestPlayers.leave(player);
         }
         h.succeed();
     }
