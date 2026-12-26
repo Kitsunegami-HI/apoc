@@ -24,6 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
@@ -164,6 +165,8 @@ public final class AlphaWolfGameTests {
                 .thenExecute(() -> {
                     h.assertTrue(p.getHealth() < beforeShot5[0], "100% sniper shot did not hit instantly: " + p.getHealth());
                     h.assertTrue(p.getLastDamageSource() != null && Severing.of(p.getLastDamageSource()) == 2, "against a limb the shot is not worth 2: " + p.getLastDamageSource());
+                    h.assertTrue(p.getLastDamageSource().is(DamageTypeTags.IS_PROJECTILE) && p.getLastDamageSource().is(DamageTypeTags.NO_KNOCKBACK),
+                            "the shot is no projectile, or it knocks back: " + p.getLastDamageSource());
                     h.assertTrue(h.getLevel().getEntitiesOfClass(Arrow.class, box).isEmpty(), "instant shot spawned projectile");
                     p.setHealth(p.getMaxHealth());
                     p.invulnerableTime = 0;
