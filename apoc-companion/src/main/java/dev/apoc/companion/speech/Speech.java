@@ -176,6 +176,19 @@ public final class Speech {
 
     private Speech() {}
 
+    private static final String ASIDE = "bond_aside";
+
+    /** Personal remarks respect squad turn-taking but only reach the owner. No queue, no competing with orders. */
+    public static boolean aside(CompanionEntity her, String key) {
+        if (!(her.level() instanceof ServerLevel level) || !(her.getOwner() instanceof ServerPlayer owner)
+                || owner.distanceToSqr(her) > 144 || Squads.orders(owner).engagement() == Engagement.HOLD_FIRE
+                || owner.connection == null || !owner.connection.hasChannel(dev.apoc.companion.hub.BondReport.TYPE)
+                || !owner.connection.hasChannel(SubtitlePayload.TYPE)) return false;
+        long now = level.getGameTime();
+        if (now - her.voice().spoke < OWN_GAP || now - her.voice().said.getOrDefault(ASIDE, Long.MIN_VALUE / 2) < 120) return false;
+        return take(her, ASIDE, Line.shown(key), Map.of(), true, new Rule(120, 80, Weight.CHATTER), now, () -> {});
+    }
+
     /**
      * She says a line of {@code event} ({@link Lines}), with {@code fills} for its placeholders (without braces). Whether
      * it was taken: shown now, or waiting its turn; not when she said it too lately, or it is chatter and another speaks.
@@ -264,7 +277,10 @@ public final class Speech {
         SubtitlePayload payload = new SubtitlePayload(her.getId(), her.getDisplayName(), line.key(), names, values, quiet, shows,
                 voiced ? line.voice().toString() : "", rule.priority());
         List<ServerPlayer> heard = new ArrayList<>();
-        for (ServerPlayer p : hearers(her)) {
+        List<ServerPlayer> audience = ASIDE.equals(event)
+                ? her.getOwner() instanceof ServerPlayer owner ? List.of(owner) : List.of()
+                : hearers(her);
+        for (ServerPlayer p : audience) {
             heard.add(p);
             if (p.connection != null && p.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(p, payload);
         }
