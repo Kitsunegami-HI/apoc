@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.lib.body.Severing;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WreckMimic;
 import dev.apoc.mobs.kind.Strain;
 import javax.annotation.Nullable;
 import net.minecraft.world.damagesource.DamageSource;
@@ -73,6 +74,10 @@ public final class AnatomyEvents {
     static void damage(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
         if (target.level().isClientSide()) return;
+        if (target instanceof WreckMimic car) {
+            event.setNewDamage(car.bookTendril(event.getSource(), event.getNewDamage()));
+            return;
+        }
         Anatomy anatomy = Anatomies.of(target.getType());
         if (anatomy == null || !target.hasData(Anatomies.STATE)) return;
         AnatomyState state = Anatomies.state(target);

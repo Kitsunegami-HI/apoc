@@ -19,6 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
@@ -47,11 +48,11 @@ public class FallenPart extends Entity {
     }
 
     /** {@code limb} comes off {@code from} at {@code at}: it drops beside it, or is flung off a body that burst. */
-    static void drop(ServerLevel level, Infected from, Limb limb, Vec3 at, boolean flung) {
+    static void drop(ServerLevel level, LivingEntity from, Limb limb, Vec3 at, boolean flung) {
         FallenPart part = new FallenPart(InfectedTypes.FALLEN_PART.get(), level);
         part.entityData.set(OF, BuiltInRegistries.ENTITY_TYPE.getId(from.getType()));
         part.entityData.set(LIMB, (byte) limb.ordinal());
-        if (from.strainId() != null) part.entityData.set(STRAIN, from.strainId().toString());
+        if (from instanceof Infected infected && infected.strainId() != null) part.entityData.set(STRAIN, infected.strainId().toString());
         if (from instanceof Risen risen) part.entityData.set(OWNER, risen.owner());
         part.refreshDimensions();
         part.moveTo(at.x, at.y - part.getBbHeight() / 2, at.z, from.yBodyRot, 0);

@@ -11,6 +11,7 @@ import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.entity.WreckMimic;
 import dev.apoc.mobs.gametest.TestSevering;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.kind.Breath;
@@ -50,6 +51,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -478,9 +480,10 @@ public final class MobsScenes {
                 spawning.set(false, level.getServer());
             }));
         }
-        for (boolean awake : new boolean[] {false, true}) {
-            SCENES.add(new Scene(awake ? "wreck_awake" : "wreck_parked", 38,
-                    new Vec3(3.8, GROUND + 1, 0.5), 39, awake ? 9 : 15, level -> {
+        for (String name : List.of("wreck_parked", "wreck_awake", "wreck_cut")) {
+            boolean awake = !name.equals("wreck_parked");
+            SCENES.add(new Scene(name, name.equals("wreck_cut") ? 243 : 38,
+                    new Vec3(4.2, GROUND + 1, 0), 39, awake ? 11 : 15, level -> {
                 int y = (int) GROUND;
                 for (int x = -6; x <= 7; x++) {
                     for (int z = -4; z <= 22; z++) {
@@ -671,6 +674,7 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
+                if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
                 if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
                     stage = Stage.SHOOT;
@@ -690,6 +694,28 @@ public final class MobsScenes {
         String name = "apoc-mobs-" + SCENES.get(index).name() + ".png";
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-mobs scene {}: {}", name, m.getString()));
         next(mc);
+    }
+
+    /** A mix of ordinary cuts and heavy shots, leaving the wreck grounded with just two lashes. */
+    private static void cutWreck(Minecraft mc) {
+        if (ticks < 32 || (ticks - 32) % 16 != 0) return;
+        int[] order = {11, 8, 12, 9, 7, 0, 3, 4, 6, 1, 2, 5};
+        int shot = (ticks - 32) / 16;
+        if (shot >= order.length) return;
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            for (WreckMimic car : level.getEntitiesOfClass(WreckMimic.class, STAGE)) {
+                if (car.getParts() == null) continue;
+                Arrow arrow = new Arrow(EntityType.ARROW, level);
+                boolean crush = shot % 3 == 1;
+                TestSevering.worth(arrow, crush ? 4 : 1);
+                car.invulnerableTime = 0;
+                Arrays.stream(car.getParts()).filter(part -> part.index() == order[shot]).findFirst()
+                        .ifPresent(part -> part.hurt(level.damageSources().arrow(arrow, null), crush ? 5 : 16));
+                car.setDeltaMovement(Vec3.ZERO);
+            }
+        });
     }
 
     /** The player faces the middle of the infected there are. */
