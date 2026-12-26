@@ -148,7 +148,7 @@ public final class InstanceScenes {
         since = System.nanoTime();
         stage = Stage.BUILDING;
         server.execute(() -> {
-            Instances.Opened opened = Instances.of(server).open(KIND);
+            Instances.Opened opened = Instances.of(server).open(KIND, null);
             if (opened.instance() == null) throw new IllegalStateException(opened.why().getString());
             instance = opened.instance();
         });

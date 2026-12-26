@@ -1,6 +1,8 @@
 package dev.apoc.instance.blueprint;
 
 import com.mojang.math.OctahedralGroup;
+import dev.apoc.instance.DeployPoints;
+import dev.apoc.instance.InstanceKind;
 import dev.apoc.instance.mixin.PoolElementAccess;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,13 +10,17 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -45,6 +51,9 @@ public record Drawing(Canvas canvas, int wide, int high, int deep, int foot, Lis
     /** How many joints from the start a piece may be, and how far from it, in blocks: more than any building needs. */
     private static final int DEPTH = 256, REACH = 2048;
 
+    /** apoc-raid's block that is a way out: one stands on it. */
+    private static final ResourceLocation EXTRACTION = ResourceLocation.fromNamespaceAndPath("apoc_raid", "extraction_marker");
+
     /** What stops a building from being drawn, said to whoever asked for it. */
     public static final class Unfit extends RuntimeException {
         Unfit(String message) {
@@ -59,6 +68,26 @@ public record Drawing(Canvas canvas, int wide, int high, int deep, int foot, Lis
      */
     public static void fillTables() {
         for (OctahedralGroup turn : OctahedralGroup.values()) turn.rotate(Direction.UP);
+    }
+
+    /**
+     * {@code kind}'s building, and in it what its data has stand at its markers: the posts of its deploy points, and under
+     * whoever stands where one extracts apoc-raid's marker, if that is there. On any thread, as the other.
+     */
+    public static Drawing of(ServerLevel level, InstanceKind kind) {
+        Drawing drawing = of(level, kind.building());
+        Optional<Block> extraction = BuiltInRegistries.BLOCK.getOptional(EXTRACTION);
+        for (Marker marker : drawing.markers) {
+            BlockPos at = marker.pos().above(drawing.foot);
+            if (kind.deployPoints().stream().anyMatch(point -> point.at().equals(marker.name()))) {
+                Direction facing = marker.facing() == null ? Direction.NORTH : marker.facing();
+                drawing.canvas.setBlock(at, DeployPoints.BLOCK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing), Block.UPDATE_CLIENTS);
+            }
+            if (extraction.isPresent() && marker.pos().getY() > 0 && kind.extracts().contains(marker.name())) {
+                drawing.canvas.setBlock(at.below(), extraction.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        return drawing;
     }
 
     /** Reads the templates and places them. On any thread; takes some tenths of a second for a big building. */

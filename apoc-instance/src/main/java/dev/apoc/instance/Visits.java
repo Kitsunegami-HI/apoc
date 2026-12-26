@@ -5,11 +5,14 @@ import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.service.ArkQuery;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +26,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -50,17 +54,32 @@ public final class Visits {
         ATTACHMENTS.register(modBus);
     }
 
-    /** Puts {@code player} at the marker {@code at} of {@code instance}. False if it does not stand, or has no such marker. */
+    /** Puts {@code player} at the marker {@code at} of {@code instance}, or beside it. False if it does not stand, or has no such marker. */
     public static boolean enter(ServerPlayer player, Instance instance, String at) {
         ServerLevel level = instance.setting().level(player.server);
         Blueprint building = instance.blueprint().orElse(null);
         Marker marker = building == null ? null : building.marker(at).orElse(null);
         if (level == null || marker == null || instance.phase() != Phase.OPEN) return false;
-        Vec3 to = Vec3.atBottomCenterOf(building.place(marker, instance.corner()));
+        Vec3 to = Vec3.atBottomCenterOf(Places.by(level, building.place(marker, instance.corner()), Places.stood(level.players(), player)));
         if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
         player.setData(IN, instance.id());
         player.teleportTo(level, to.x, to.y, to.z, marker.facing() == null ? player.getYRot() : marker.yaw(), 0);
         return player.level() == level;
+    }
+
+    /** Someone has come down in one, by the ferry: it is the one they are in from now on. */
+    @SubscribeEvent
+    static void onLanding(LandingEvent event) {
+        ServerPlayer player = event.player();
+        if (Setting.of(player.level()).isPresent()) Instances.of(player.server).at(player.serverLevel(), event.landing()).ifPresent(i -> player.setData(IN, i.id()));
+    }
+
+    /** Nobody respawns in one: the dead come back by the way in. */
+    @SubscribeEvent
+    static void onSetSpawn(PlayerSetSpawnEvent event) {
+        if (event.isForced() || event.getNewSpawn() == null || Arrays.stream(Setting.values()).noneMatch(setting -> setting.dimension() == event.getSpawnLevel())) return;
+        event.setCanceled(true);
+        event.getEntity().displayClientMessage(Component.translatable("apoc_instance.no_respawn"), true);
     }
 
     /** Takes {@code player} out: aboard the ark, as from any sortie; without it to their bed, else the world spawn. */

@@ -6,6 +6,7 @@
 side, with one of everything that is kept outside its chunk's blocks (beds and work benches, chests, signs, entities).
 `shed` is one small piece with everything wrong with it that /apoc_instance check looks for. `port_marks` has the markers of
 apoc-facility's container port, which has none itself: it goes over the port's middle tile (template_pool/gametest/port.json).
+`lair` is a hall in two halves with one of apoc-raid's spawn markers in the far one: only with that mod is there a kind of it.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ class Piece:
 
     def set(self, x: int, y: int, z: int, name: str, props: dict | None = None, nbt: dict | None = None) -> None:
         assert all(0 <= v < s for v, s in zip((x, y, z), self.size)), (x, y, z)
-        self.cells[x, y, z] = ("minecraft:" + name, props or {}, nbt)
+        self.cells[x, y, z] = (name if ":" in name else "minecraft:" + name, props or {}, nbt)
 
     def fill(self, a: tuple[int, int, int], b: tuple[int, int, int], name: str) -> None:
         for x in range(a[0], b[0] + 1):
@@ -158,11 +159,30 @@ def port_marks() -> Piece:
     return p
 
 
+def lair() -> Piece:
+    p = Piece(44, 7, 15)
+    p.fill((0, 0, 0), (43, 6, 14), "bedrock")
+    p.fill((1, 1, 1), (42, 5, 13), "air")
+    # Nothing spawns on bedrock.
+    p.fill((1, 1, 1), (42, 1, 13), "stone")
+    p.fill((22, 2, 1), (22, 5, 13), "stone_bricks")
+    p.fill((22, 2, 1), (22, 3, 1), "air")
+    p.set(4, 5, 7, "lantern", {"hanging": "true"})
+    p.mark(3, 2, 7, "gate east")
+    p.mark(10, 2, 11, "post west")
+    p.mark(14, 2, 7, "pad")
+    # None of them in the first half: out of sight, and too far to notice who comes in.
+    p.set(37, 2, 9, "apoc_raid:spawn_marker", None, {"id": nbt_string("apoc_raid:spawn_marker"), "pool": nbt_string("apoc_instance:gametest/lair"),
+                                                     "count": nbt_list(3, [2, 2]), "radius": nbt_int(3)})
+    return p
+
+
 if __name__ == "__main__":
     west().write("house_west")
     east().write("house_east")
     shed().write("shed")
     port_marks().write("port_marks")
+    lair().write("lair")
     ground = Piece(3, 3, 3)
     ground.fill((0, 0, 0), (2, 0, 2), "stone")
     ground.write("ground")
