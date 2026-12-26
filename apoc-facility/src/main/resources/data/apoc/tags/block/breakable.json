@@ -95,6 +95,8 @@
     "apoc_facility:barn_boards",
     "apoc_facility:barn_boards_gaps",
     "apoc_facility:barn_door",
-    "apoc_facility:pasture_fence"
+    "apoc_facility:pasture_fence",
+    "apoc_facility:sawtooth_skylight",
+    "apoc_facility:factory_safety_sign"
   ]
 }

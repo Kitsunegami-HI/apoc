@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/stamping_press_on", "all": "apoc_facility:block/stamping_press_on"},
+  "elements": [
+    {"from": [1.5, 0, 2], "to": [16, 15, 16], "faces": {"north": {"uv": [14.125, 6.25, 15.9375, 8.125], "texture": "#all"}, "west": {"uv": [3.8125, 8.75, 5.5625, 10.625], "texture": "#all"}, "up": {"uv": [0.0625, 0.0625, 1.875, 1.8125], "texture": "#all"}}},
+    {"from": [4.5, 15, 3], "to": [16, 16, 16], "faces": {"north": {"uv": [1.5, 14.7, 2.9375, 14.825], "texture": "#all"}, "west": {"uv": [3.0625, 14.7, 4.6875, 14.825], "texture": "#all"}}},
+    {"from": [1.5, 15, 7], "to": [7, 16, 16], "faces": {"north": {"uv": [5.0625, 8.5, 5.75, 8.625], "texture": "#all"}, "west": {"uv": [0.0625, 6, 1.1875, 6.125], "texture": "#all"}, "east": {"uv": [4.6875, 6, 5.8125, 6.125], "texture": "#all"}}}
+  ]
+}

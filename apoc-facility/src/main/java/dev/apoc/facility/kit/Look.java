@@ -1,5 +1,6 @@
 package dev.apoc.facility.kit;
 
+import dev.apoc.facility.military.PowerState;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -139,6 +140,11 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         TALL, SHORT, BLANK
     }
 
+    /** Graphic industrial safety sign symbols (no readable text). */
+    public enum SafetySign implements Named {
+        TOXIC_GAS, HIGH_VOLTAGE, OVERHEAD_CRANE, HARD_HAT, FLAMMABLE, CORROSIVE
+    }
+
     public static final Look<Condition> WINDOW = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN, Condition.BOARDED);
     public static final Look<Condition> PANE = condition(Condition.WHOLE, Condition.WHOLE, Condition.BROKEN);
     public static final Look<Condition> SHELF = condition(Condition.STOCKED, Condition.EMPTY, Condition.STOCKED);
@@ -183,6 +189,8 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Offering> OFFERING = kind("kind", Offering.CUP);
     public static final Look<Grave> GRAVE = kind("kind", Grave.WORN);
     public static final Look<GravePost> GRAVE_POST = kind("kind", GravePost.TALL);
+    public static final Look<SafetySign> SAFETY_SIGN = kind("symbol", SafetySign.TOXIC_GAS);
+    public static final Look<PowerState> MACHINE_STATE = new Look<>(PowerState.STATE, PowerState.OFF, false);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {
