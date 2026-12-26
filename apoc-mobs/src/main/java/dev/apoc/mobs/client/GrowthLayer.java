@@ -5,6 +5,7 @@ import dev.apoc.mobs.entity.Infected;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
@@ -17,17 +18,20 @@ public class GrowthLayer extends RenderLayer<Infected, InfectedModel> {
     /** How much the sacs have swollen when they go off. */
     private static final float SWOLLEN = 0.5F;
 
-    private final Growth growth;
+    private final Growth.All growths;
+    private final ResourceLocation type;
 
-    GrowthLayer(RenderLayerParent<Infected, InfectedModel> parent, Growth growth) {
+    GrowthLayer(RenderLayerParent<Infected, InfectedModel> parent, Growth.All growths, ResourceLocation type) {
         super(parent);
-        this.growth = growth;
+        this.growths = growths;
+        this.type = type;
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Infected entity, float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.isInvisible()) return;
+        Growth growth = growths.of(type, entity.strainId());
+        if (growth == null || entity.isInvisible()) return;
         getParentModel().carry(growth);
         // Winding up to something it brightens and swells, and keeps so while it is at it.
         float act = entity.act() > 0 ? entity.actProgress(partialTick) : entity.act() < 0 ? 1 : 0;

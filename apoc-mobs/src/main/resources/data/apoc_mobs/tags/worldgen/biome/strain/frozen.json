@@ -1,0 +1,8 @@
+{
+  "values": [
+    {"id": "#apoc_land:snow_field", "required": false},
+    {"id": "#apoc_land:snow_wood", "required": false},
+    {"id": "#apoc_land:high_snow", "required": false},
+    {"id": "#c:is_snowy", "required": false}
+  ]
+}
