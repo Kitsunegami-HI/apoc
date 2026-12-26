@@ -7,6 +7,7 @@ import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -33,6 +34,7 @@ public final class ApocMobs {
         MobsSounds.register(modBus);
         Anatomies.register(modBus);
         AbilityLadder.register();
+        Blast.ALL.register();
         GunMods.init();
     }
 

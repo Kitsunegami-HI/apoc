@@ -73,7 +73,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
-| apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88）；断面的结晶 `cut`，各种感染体共用 | `infected.py` |
+| apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88）；断面的结晶 `cut`，各种感染体共用；特殊感染体的身体，和长在身上的东西（`_growth`，连形状写成 `Growths.java`） | `infected.py`、`strains.py` |
 | apoc-mobs | 首领的皮肤：`textures/entity/boss/<名字>.png`，玩家皮肤的排法（宽手臂，外层留空），名字是首领档次 `apoc_mobs:<名字>` 的；现在有绮良 `kirara`（黑运动服、袖子和裤腿三道白杠、黑手套、黑白运动鞋） | `boss.py` |
 | apoc-optics | 手电、头灯、枪灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯、枪灯亮着时另一张 `_on`）；枪灯只有图标，别的还有模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |

@@ -55,6 +55,11 @@ public class BreachGoal extends Goal {
         if (!blocked) return false;
         generator = mob.generator();
         block = blocker(to);
+        if (block != null && mob.goesOffOnTouch()) {
+            // It does not work at a door: it goes off against it.
+            mob.light();
+            block = null;
+        }
         return block != null;
     }
 

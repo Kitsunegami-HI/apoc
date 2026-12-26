@@ -102,6 +102,16 @@ public final class AnatomyEvents {
         if (hit != null) book(target, anatomy, state, hit, hit.where() == Hit.Where.CORE ? amount * anatomy.core().multiplier() : amount);
     }
 
+    /** Bursts all of {@code target}, as a blow to its trunk may: it went off. That does not take it away. */
+    public static void burst(Infected target) {
+        Anatomy anatomy = Anatomies.of(target.getType());
+        if (anatomy == null) return;
+        AnatomyState state = Anatomies.state(target);
+        Feedback.lost(target, state.limbBits());
+        state.setBurst();
+        target.anatomyChanged(anatomy, state, null);
+    }
+
     /** Books {@code damage} from {@code hit}. Returns whether it kills, whatever is left of vanilla's health. */
     static boolean book(LivingEntity target, Anatomy anatomy, AnatomyState state, Hit hit, float damage) {
         boolean kills = false;

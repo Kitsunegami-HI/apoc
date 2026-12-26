@@ -111,6 +111,11 @@ public final class AnatomyState {
         return shattered && limb(Limb.HEAD) != Limb.State.BURST;
     }
 
+    /** Whether the core is gone, one way or another: broken, or with the head or the whole body it was in. */
+    public boolean coreGone() {
+        return shattered || burst || limb(Limb.HEAD) == Limb.State.BURST;
+    }
+
     void setShattered() {
         shattered = true;
     }

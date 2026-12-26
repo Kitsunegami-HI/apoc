@@ -1,0 +1,79 @@
+package dev.apoc.mobs.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.Limb;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * What grows on a special infected ({@link Growths}), with its textures, named after the entity type like the body's
+ * ({@code <id>_growth.png}, and {@code <id>_growth_glow.png} drawn full-bright over it).
+ */
+final class Growth {
+    final ModelPart root, body, head, rightArm, leftArm, rightLeg, leftLeg;
+    /** What swells before it goes off. */
+    private final List<ModelPart> sacs = new ArrayList<>();
+    private final RenderType skin, glow;
+
+    private Growth(ModelPart root, String id) {
+        this.root = root;
+        body = root.getChild("body");
+        head = body.getChild("head");
+        rightArm = body.getChild("right_arm");
+        leftArm = body.getChild("left_arm");
+        rightLeg = root.getChild("right_leg");
+        leftLeg = root.getChild("left_leg");
+        skin = RenderType.entityCutoutNoCull(texture(id));
+        glow = RenderType.eyes(texture(id + "_glow"));
+        for (ModelPart on : new ModelPart[] {body, head, rightArm, leftArm}) {
+            Stream.concat(Stream.of("swell"), Stream.iterate(1, i -> i <= 12, i -> i + 1).map(i -> "sac_" + i))
+                    .filter(on::hasChild).map(on::getChild).forEach(sacs::add);
+        }
+    }
+
+    private static ResourceLocation texture(String id) {
+        return ApocMobs.id("textures/entity/infected/" + id + ".png");
+    }
+
+    static ModelLayerLocation layer(String id) {
+        return new ModelLayerLocation(ApocMobs.id("infected"), "growth_" + id);
+    }
+
+    /** The growth of the entity type {@code type}; null if it has none. */
+    static @Nullable Growth of(ResourceLocation type, Function<ModelLayerLocation, ModelPart> bake) {
+        String id = type.getPath();
+        return type.getNamespace().equals(ApocMobs.MODID) && Growths.ALL.containsKey(id) ? new Growth(bake.apply(layer(id)), id + "_growth") : null;
+    }
+
+    ModelPart part(Limb limb) {
+        return switch (limb) {
+            case HEAD -> head;
+            case RIGHT_ARM -> rightArm;
+            case LEFT_ARM -> leftArm;
+            case RIGHT_LEG -> rightLeg;
+            case LEFT_LEG -> leftLeg;
+        };
+    }
+
+    /** Swells the sacs to so many times their size. */
+    void swell(float scale) {
+        for (ModelPart sac : sacs) sac.xScale = sac.yScale = sac.zScale = scale;
+    }
+
+    /** Draws {@code part} (the {@link #root}, or one limb) and its glow, {@code bright} of full. */
+    void render(ModelPart part, PoseStack pose, MultiBufferSource buffers, int light, int overlay, float bright) {
+        part.render(pose, buffers.getBuffer(skin), light, overlay);
+        part.render(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, CoreGlowLayer.grey(bright));
+    }
+}
