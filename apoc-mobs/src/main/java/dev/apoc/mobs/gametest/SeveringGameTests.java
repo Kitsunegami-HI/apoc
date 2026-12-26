@@ -44,6 +44,8 @@ public final class SeveringGameTests {
     private static final Vec3 PLAYER = new Vec3(8.5, 1, 4.5);
     private static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/bullet"));
 
+    private static final ResourceKey<DamageType> CORE_BREAKER = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/core_breaker"));
+
     private SeveringGameTests() {}
 
     /** Three fully charged iron-sword blows to the head, clear of the core, take it off, and the body dies of it. */
@@ -129,6 +131,37 @@ public final class SeveringGameTests {
         hit(h, t, round(h, t, onBody(t, 0, 1.55, 0), 4, shooter), 10);
         h.assertTrue(state(t).limb(Limb.HEAD) == Limb.State.BURST && t.isDeadOrDying(), "10 × 4 left the head " + state(t).limb(Limb.HEAD));
         h.assertTrue(t.getLastHurtByMob() == shooter && !t.isBurst() && Ash.crumbling(t), "it is not dead as the rest are");
+        h.succeed();
+    }
+
+    /**
+     * A heavy round to the core bursts the head it is in, though the core alone would have killed: also one dealt in two
+     * goes, whose first shatters the core. A light one, and one that strikes the core from wherever it lands, leave the head on.
+     */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void aHeavyRoundToTheCoreBurstsTheHead(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        hit(h, t, round(h, t, AnatomyGameTests.core(t), 4, null), 10);
+        h.assertTrue(state(t).limb(Limb.HEAD) == Limb.State.BURST && t.isDeadOrDying(), "10 × 4 to the core left the head " + state(t).limb(Limb.HEAD));
+        h.assertTrue(!t.isShattered() && Ash.crumbling(t), "it does not fall as one whose head has burst");
+        t.discard();
+
+        Infected twice = target(h, Archetype.SHAMBLER);
+        Snowball round = round(h, twice, AnatomyGameTests.core(twice), 3, null);
+        hit(h, twice, round, 6);
+        h.assertTrue(twice.isDeadOrDying() && twice.isShattered() && state(twice).limb(Limb.HEAD) == Limb.State.INTACT, "6 × 3 left the head " + state(twice).limb(Limb.HEAD));
+        hit(h, twice, round, 7);
+        h.assertTrue(state(twice).limb(Limb.HEAD) == Limb.State.BURST && !twice.isShattered(), "13 × 3 in two goes left the head " + state(twice).limb(Limb.HEAD));
+        twice.discard();
+
+        Infected light = target(h, Archetype.SHAMBLER);
+        hit(h, light, round(h, light, AnatomyGameTests.core(light), 3, null), 10);
+        h.assertTrue(light.isDeadOrDying() && light.isShattered() && state(light).limb(Limb.HEAD) == Limb.State.INTACT, "10 × 3 to the core left the head " + state(light).limb(Limb.HEAD));
+        light.discard();
+
+        Infected leg = target(h, Archetype.SHAMBLER);
+        hit(h, leg, round(h, leg, leg(leg), 4, null), 10, CORE_BREAKER);
+        h.assertTrue(leg.isShattered() && state(leg).limb(Limb.HEAD) == Limb.State.INTACT, "a core breaker to the leg left the head " + state(leg).limb(Limb.HEAD));
         h.succeed();
     }
 
@@ -250,8 +283,12 @@ public final class SeveringGameTests {
     }
 
     private static void hit(GameTestHelper h, Infected t, Snowball round, float amount) {
+        hit(h, t, round, amount, BULLET);
+    }
+
+    private static void hit(GameTestHelper h, Infected t, Snowball round, float amount, ResourceKey<DamageType> type) {
         t.invulnerableTime = 0;
-        t.hurt(new DamageSource(h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BULLET), round, round.getOwner()), amount);
+        t.hurt(new DamageSource(h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), round, round.getOwner()), amount);
         t.invulnerableTime = 0;
     }
 }
