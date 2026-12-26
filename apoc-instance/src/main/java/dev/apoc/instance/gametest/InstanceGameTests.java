@@ -32,9 +32,11 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,6 +59,7 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.entity.Visibility;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -70,7 +73,7 @@ import org.slf4j.Logger;
 /**
  * Instances put up in the real dimensions ({@link TestLevels}) and gone from the real save again. The house and the shed are
  * made by {@code tools/gametest_buildings.py}. The tests that count on which plot is given run by themselves, in the
- * batches {@value #ALONE}*.
+ * batches {@value #ALONE}*; the rest run side by side, and may not have more than {@code mostOpen} instances between them.
  */
 @GameTestHolder(ApocInstance.MODID)
 @PrefixGameTestTemplate(false)
@@ -398,6 +401,32 @@ public final class InstanceGameTests {
             });
         }
         sequence.thenSucceed();
+    }
+
+    /** Others keep lists of blocks of theirs, in the save too: as it closes they strike off what was in it. With apoc-raid there, its extraction points. */
+    @GameTest(template = GROUND, batch = ALONE + "lists", timeoutTicks = 20000)
+    public static void othersStrikeItOffTheirLists(GameTestHelper h) {
+        Block marker = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("apoc_raid", "extraction_marker"));
+        if (marker == Blocks.AIR) {
+            h.succeed();
+            return;
+        }
+        Instance house = open(h, HOUSE);
+        closed(stands(h, house).thenExecute(() -> {
+            level(h, house).setBlock(at(house, 10, 2, 10), marker.defaultBlockState(), Block.UPDATE_ALL);
+            h.assertTrue(extractionPoints(h).contains("apoc_instance:open_air"), "it is not on the list");
+        }), h, house).thenExecute(() -> h.assertFalse(extractionPoints(h).contains("apoc_instance:"), "it is on the list still: " + extractionPoints(h))).thenSucceed();
+    }
+
+    /** What apoc-raid saves of the extraction points it knows. */
+    private static String extractionPoints(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        try {
+            SavedData points = (SavedData) Class.forName("dev.apoc.raid.extraction.ExtractionPoints").getMethod("of", MinecraftServer.class).invoke(null, server);
+            return points.save(new CompoundTag(), server.registryAccess()).toString();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Someone was there before, when there was nothing: the empty chunks that left in the save do not stay in the building. */
