@@ -80,12 +80,13 @@ class CharactersTest {
     void theCharactersAreThere() throws Exception {
         Map<ResourceLocation, Persona> all = characters();
         assertEquals(Recruitment.HIRE, all.get(Persona.SENRYOU).recruit(), "千两 is not hired");
-        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru")) {
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru", "haibara_yui")) {
             Persona p = all.get(ApocCompanion.id(who));
             assertNotNull(p, who + " is not in the data");
             assertEquals(Recruitment.ASK, p.recruit(), who + " does not join when asked");
         }
         assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
+        assertEquals("reclaimer", all.get(Persona.YUI).specialty().getSerializedName());
         assertEquals("scout", all.get(Persona.HARU).specialty().getSerializedName());
         all.forEach((id, persona) -> assertEquals(List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
@@ -95,7 +96,7 @@ class CharactersTest {
 
     @Test
     void newcomersHaveEverySpokenAndQuietVariant() throws Exception {
-        for (String actor : List.of("uzuki_akari", "makino_haru")) checkLines(actor);
+        for (String actor : List.of("uzuki_akari", "makino_haru", "haibara_yui")) checkLines(actor);
     }
 
     private void checkLines(String actor) throws Exception {

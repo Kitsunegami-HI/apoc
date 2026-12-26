@@ -221,6 +221,7 @@ public final class Positions {
             case MARKSMAN -> Math.min(1, Math.max(0, feet.y - foeY) / 4);
             case SUPPORT -> field(level, feet.add(0, EYE_STAND, 0), aim);
             case ASSAULT -> 1 - Math.min(1, distance / 25);
+            case RECLAIMER -> 1 - Math.min(1, feet.distanceTo(middle) / 12);
             case BREACHER -> 0.5;
             case SCOUT -> field(level, feet.add(0, EYE_STAND, 0), aim)
                     * (1 - 0.5 * Math.min(1, feet.distanceTo(middle) / 16));

@@ -707,6 +707,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void saying(String event, int ticks) {
         long now = level().getGameTime();
         if (Persona.AKARI.equals(character)) mood.akariSaid(event, ticks, now);
+        else if (Persona.YUI.equals(character)) mood.yuiSaid(event, ticks, now);
         else if (Persona.HARU.equals(character)) mood.haruSaid(event, ticks, now);
         else mood.said(event, ticks, now);
         talkingUntil = now + ticks;
@@ -990,7 +991,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (player instanceof ServerPlayer server) {
                 Recruiting.open(server, this);
                 getLookControl().setLookAt(player, 30, 30);
-                if (Persona.AKARI.equals(character) || Persona.HARU.equals(character)) act("act_welcome", 48);
+                if (Persona.AKARI.equals(character) || Persona.HARU.equals(character) || Persona.YUI.equals(character)) act("act_welcome", 48);
                 else act("act_greet", 30);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);

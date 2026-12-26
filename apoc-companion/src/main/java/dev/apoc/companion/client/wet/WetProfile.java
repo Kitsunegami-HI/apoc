@@ -18,7 +18,7 @@ import org.joml.Vector3f;
 
 /** Bound once per reload. Decals have face-local coordinates independent of the (often shared) skin texel. */
 public final class WetProfile {
-    public enum Response { CURL, TWINS, BREEZE, FOX, LOP, RETRIEVER }
+    public enum Response { CURL, TWINS, BREEZE, FOX, LOP, RETRIEVER, GLIDER }
 
     public record Surface(Material material, int band, int tint, float variation) {}
     public record Mark(float u, float v, float width, float height, int sprite, float seed, boolean swap, boolean flip) {}
@@ -31,7 +31,7 @@ public final class WetProfile {
     public final Map<GeoQuad, Mark> marks = new IdentityHashMap<>();
     public final Map<GeoQuad, Mark> highlights = new IdentityHashMap<>();
     public final Map<GeoBone, Section> sections = new IdentityHashMap<>();
-    private static final Set<String> HEAD = Set.of("Hair", "Ear");
+    private static final Set<String> HEAD = Set.of("Hair", "Ear", "LooseWaves");
 
     private WetProfile(JsonObject o) {
         if (GsonHelper.getAsFloat(o, "version") != 1) throw new IllegalArgumentException("wetness version");

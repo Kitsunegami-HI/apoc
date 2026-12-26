@@ -439,7 +439,7 @@ public final class RosterGameTests {
     }
 
     @GameTest(template = ARENA, batch = "roster_shared")
-    public static void bothPlayersCanAskAllFourAtOnePost(GameTestHelper h) {
+    public static void bothPlayersCanAskAllSixAtOnePost(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer a = RecruitGameTests.player(h, 8.5, 8.5);
         ServerPlayer b = RecruitGameTests.player(h, 9.5, 8.5);
@@ -447,10 +447,10 @@ public final class RosterGameTests {
         try {
             BlockPos pos = h.absolutePos(new BlockPos(8, 1, 8));
             List<CompanionEntity> posts = Candidates.stand(h.getLevel(), pos);
-            h.assertTrue(posts.size() == 5, "missing posts");
+            h.assertTrue(posts.size() == 6, "missing posts");
             for (CompanionEntity post : posts) {
                 for (ServerPlayer player : List.of(a, b)) {
-                    // The test squad has four places including the player. Keep all five hires, three deployed.
+                    // The test squad has four places including the player. Keep all six hires, three deployed.
                     var roster = hires.companionsOf(player.getUUID());
                     if (roster.stream().filter(hires::onDuty).count() == TestSquads.CAP - 1) {
                         h.assertTrue(Recruiting.checkAsk(player, post) == Recruiting.Outcome.SQUAD_FULL, "did not respect squad cap");
