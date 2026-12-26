@@ -12,6 +12,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -270,6 +271,20 @@ public final class BathTests {
         h.useBlock(FOOT, p);
         h.assertTrue(guest.getVehicle() == p, "empty tub took the companion");
         h.succeed();
+    }
+
+    @GameTest(template = "gametest/empty")
+    public static void sleeping_fox_without_bed_does_not_crash(GameTestHelper h) {
+        var fox = h.spawnWithNoFreeWill(EntityType.FOX, FOOT.above());
+        var tag = new CompoundTag();
+        fox.saveWithoutId(tag);
+        tag.putBoolean("Sleeping", true);
+        fox.load(tag);
+        h.assertTrue(fox.isSleeping() && fox.getSleepingPos().isEmpty(), "fox should sleep without a bed position");
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(fox.isAlive() && fox.isSleeping() && fox.getSleepingPos().isEmpty(), "sleeping fox should survive ticking");
+            h.succeed();
+        });
     }
 
     private static Tub place(GameTestHelper h, Player p) {

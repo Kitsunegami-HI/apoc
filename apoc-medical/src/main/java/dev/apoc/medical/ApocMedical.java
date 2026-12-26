@@ -15,6 +15,7 @@ import dev.apoc.medical.miasma.LampFuel;
 import dev.apoc.medical.miasma.MiasmaProtection;
 import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
+import dev.apoc.medical.injury.InjuryConditions;
 import dev.apoc.medical.injury.Limbs;
 import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.net.BodySync;
@@ -45,6 +46,7 @@ public final class ApocMedical {
         Suffering.register(modBus);
         Limbs.register(modBus);
         Severed.register(modBus);
+        InjuryConditions.register(modBus);
         Biting.register(modBus);
         UseClock.register(modBus);
         Geiger.register(modBus);

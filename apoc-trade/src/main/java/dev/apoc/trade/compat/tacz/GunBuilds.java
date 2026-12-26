@@ -13,10 +13,12 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /** What a TaCZ gun is made up of, and which hits of one were to the head. Loaded only when it is installed. */
 public final class GunBuilds {
@@ -28,7 +30,9 @@ public final class GunBuilds {
 
     /** Told before the damage is done, so before whoever it kills dies. */
     private static void onHit(EntityHurtByGunEvent.Pre event) {
-        if (event.getLogicalSide().isServer() && event.getHurtEntity() instanceof LivingEntity victim) GunMods.hit(victim, event.isHeadShot());
+        // Struck in a piece of its body (an infected lying there), it is hit all the same.
+        Entity struck = event.getHurtEntity() instanceof PartEntity<?> part ? part.getParent() : event.getHurtEntity();
+        if (event.getLogicalSide().isServer() && struck instanceof LivingEntity victim) GunMods.hit(victim, event.isHeadShot());
     }
 
     public static Optional<GunSpec.Build> of(ItemStack stack) {

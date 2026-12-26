@@ -1,6 +1,8 @@
 package dev.apoc.instance;
 
 import dev.apoc.instance.blueprint.Drawing;
+import dev.apoc.instance.story.Acts;
+import dev.apoc.instance.story.Looks;
 import dev.apoc.instance.world.PlotGenerator;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.FerryDestinations;
@@ -15,6 +17,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
  * apoc-instance: dungeons and other places too big or too short-lived for the world itself. Each is a building and a data
  * file ({@link InstanceKind}, docs/instance-content.md); it is put up on a plot of a dimension of its own when it is
  * wanted, and struck out of the save when it is over ({@link Instances}). One goes in by apoc-ark's ferry ({@link FerryDesk}).
+ * What happens in one, if anything is to, is a data file too ({@link dev.apoc.instance.story.Story}).
  * Depends only on NeoForge and the embedded libraries.
  */
 @Mod(ApocInstance.MODID)
@@ -25,6 +28,8 @@ public final class ApocInstance {
         PlotGenerator.register(modBus);
         Visits.register(modBus);
         DeployPoints.register(modBus);
+        Acts.register(modBus);
+        Looks.register(modBus);
         FerryDestinations.add(new FerryDesk());
         BuildingQuery.add(new Buildings());
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(Drawing::fillTables));
