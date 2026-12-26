@@ -1,6 +1,7 @@
 package dev.apoc.mobs.client.gametest;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.AnatomyState;
@@ -11,6 +12,7 @@ import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.gametest.TestSevering;
+import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.kind.Breath;
 import dev.apoc.mobs.kind.Gob;
 import dev.apoc.mobs.kind.Puddle;
@@ -21,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
@@ -464,6 +467,17 @@ public final class MobsScenes {
                 for (int i = 0; i < 9; i++) hunt(level, prey, i % 3 == 2 ? InfectedTypes.RUNNER.get() : InfectedTypes.SHAMBLER.get(), -2 + i % 5, 4.5 - i / 5 * 1.5);
             }));
         }
+        // A horde on its way, by day and by night; the player turns to it before the picture ({@link #turn}).
+        for (long time : new long[] {6000, 18000}) {
+            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 270, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
+                build(level, 0, 1, 0, 1, 0, false);
+                level.setDayTime(200 * 24000 + time); // the 200th day: threat 50, so of every kind
+                GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+                spawning.set(true, level.getServer());
+                HordeService.get().request(level, new HordeService.Request(BlockPos.containing(0, GROUND, 0), 40, 1, Optional.empty(), ApocMobs.id("scenes")));
+                spawning.set(false, level.getServer());
+            }));
+        }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }
 
@@ -639,6 +653,7 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
+                if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
                     stage = Stage.SHOOT;
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -659,6 +674,18 @@ public final class MobsScenes {
         next(mc);
     }
 
+    /** The player faces the middle of the infected there are. */
+    private static void turn(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            List<Infected> all = server.overworld().getEntitiesOfClass(Infected.class, p.getBoundingBox().inflate(64));
+            Vec3 middle = all.stream().map(Entity::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Math.max(1, all.size()));
+            float yaw = (float) (Math.atan2(middle.z - p.getZ(), middle.x - p.getX()) * 180 / Math.PI) - 90;
+            p.teleportTo(server.overworld(), p.getX(), p.getY(), p.getZ(), yaw, 2);
+        });
+    }
+
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
@@ -674,6 +701,7 @@ public final class MobsScenes {
         server.execute(() -> {
             ServerLevel level = server.overworld();
             level.setDayTime(6000);
+            Hordes.clear();
             level.getEntities((Entity) null, STAGE, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
             scene.setup().accept(level);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {

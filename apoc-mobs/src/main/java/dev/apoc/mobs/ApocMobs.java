@@ -1,12 +1,16 @@
 package dev.apoc.mobs;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.horde.HordeMix;
+import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.kind.Breath;
 import dev.apoc.mobs.kind.Scream;
@@ -45,6 +49,8 @@ public final class ApocMobs {
         Scream.ALL.register();
         Smash.ALL.register();
         Strain.register();
+        HordeMix.register();
+        ApocServices.provide(HordeService.KEY, Hordes.SERVICE, MODID);
         GunMods.init();
     }
 

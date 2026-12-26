@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, how much they may break, how elites call for help, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -141,6 +141,19 @@ public final class MobsConfig {
     static final ModConfigSpec.IntValue PUDDLES = BUILDER
             .comment("At most this many puddles of acid and fire on the ground in one dimension; one more takes the oldest away.")
             .defineInRange("puddles", 8, 0, 256);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Hordes, as other mods (apoc-raid) ask for them.").push("hordes");
+    }
+
+    static final ModConfigSpec.IntValue HORDE_HERE = BUILDER
+            .comment("At most this many of one horde are in the world at once; the rest come as those fall.")
+            .defineInRange("ofOneAtOnce", 16, 1, 128);
+
+    static final ModConfigSpec.IntValue HORDES_HERE = BUILDER
+            .comment("The same of all hordes on the server.")
+            .defineInRange("ofAllAtOnce", 48, 1, 512);
 
     static {
         BUILDER.pop();
@@ -303,6 +316,21 @@ public final class MobsConfig {
         int was = puddles();
         PUDDLES.set(most);
         return was;
+    }
+
+    public static int hordeHere() {
+        return SPEC.isLoaded() ? HORDE_HERE.getAsInt() : HORDE_HERE.getDefault();
+    }
+
+    /** For tests: sets how many of one horde may be here, returning the old value. Only while the config is loaded. */
+    public static int setHordeHereForTests(int most) {
+        int was = hordeHere();
+        HORDE_HERE.set(most);
+        return was;
+    }
+
+    public static int hordesHere() {
+        return SPEC.isLoaded() ? HORDES_HERE.getAsInt() : HORDES_HERE.getDefault();
     }
 
     public static double lampRange() {

@@ -131,6 +131,11 @@ public class GeneratorGoal extends Goal {
         mob.getNavigation().stop();
     }
 
+    /** The safehouses that are on: the provider's, or a test's. */
+    public static SafehouseQuery safehouses() {
+        return safehouses.get();
+    }
+
     /** For tests: the safehouses, in place of their provider; null puts the provider back. */
     public static void setSafehousesForTests(@Nullable SafehouseQuery query) {
         safehouses = query == null ? SafehouseQuery::get : () -> query;

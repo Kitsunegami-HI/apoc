@@ -63,6 +63,7 @@ public final class BreakerGameTests {
     /** Stone does not stop it, as it does the others: shut in with walls of it, it comes out. */
     @GameTest(template = MobsGameTests.ARENA, batch = "breaker-wall", timeoutTicks = 500)
     public static void itTakesDownAWall(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         for (int x = 6; x <= 10; x++) {
             for (int z = 9; z <= 13; z++) {
@@ -78,6 +79,7 @@ public final class BreakerGameTests {
     /** What its arm may take down: anything that can be broken, but what holds something and what is spared; for the rest it is as the others. */
     @GameTest(template = MobsGameTests.ARENA, batch = "breaker-allowed")
     public static void whatItMayTakeDown(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Infected t = h.spawn(InfectedTypes.BREAKER.get(), new Vec3(8.5, 0, 8.5)), other = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));
         t.setNoAi(true);
         other.setNoAi(true);

@@ -69,6 +69,7 @@ public final class BlastGameTests {
     /** Doors do not stop a lunger: it goes off against the one between it and whom it is after. */
     @GameTest(template = MobsGameTests.ARENA, batch = "blast-door", timeoutTicks = 200)
     public static void aLungerGoesOffAgainstADoor(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         // A closed cell with the lunger in it, and one wooden door.
         for (int x = 6; x <= 10; x++) {
@@ -221,6 +222,7 @@ public final class BlastGameTests {
     /** A blast breaks only what the infected may, out of the same budget: not stone, and no more in a chunk than that has room for. */
     @GameTest(template = MobsGameTests.ARENA, batch = "blast-budget")
     public static void aBlastBreaksWithinTheBudget(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         int budget = MobsConfig.setPerChunkForTests(3);
         try {

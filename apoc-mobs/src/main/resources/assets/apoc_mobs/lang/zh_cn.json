@@ -67,6 +67,8 @@
   "subtitles.apoc_mobs.entity.infected_elite.arrive": "蚀深者出现",
   "subtitles.apoc_mobs.entity.infected_elite.call": "蚀深者咆哮求援",
   "commands.apoc_mobs.threat": "此处威胁等级：%s（%s）；玩家难度封顶 %s，所以感染体按 %s 刷出",
+  "commands.apoc_mobs.horde": "来了一股 %s 只的尸群",
+  "commands.apoc_mobs.horde.none": "没有尸群来：这里不许刷怪，或者附近没有地方让它们出现",
   "commands.apoc_mobs.threat.region": "区域瘴气",
   "commands.apoc_mobs.threat.local": "世界天数和本区块居住时间",
   "entity.apoc_mobs.bandit": "土匪",
