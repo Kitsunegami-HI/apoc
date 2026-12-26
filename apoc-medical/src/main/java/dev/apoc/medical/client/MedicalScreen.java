@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -54,13 +55,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
  * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. While the patient lies on a surgery bed a surgery kit
  * operates on the part as well, dragged there or by the surgery button, which uses one from the viewer's inventory
- * ({@link Surgery}).
+ * ({@link Surgery}). What a drug costs, if its data says so, is told by the item and over the inventory while it is dragged.
  *
  * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
  *
  * <p>An overdose, an infection and the like show as symptoms only, never by name or number (design doc, medical), unless
- * a health scanner opened it: then what it found ({@link Scan}) leads the whole body's lines, as it was when scanned.
+ * a health scanner opened it: then what it found ({@link Scan}) leads the whole body's lines, as it was when scanned. A viewer
+ * who has dressed many wounds is told a little more ({@link Advice}).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalScreen extends UiScreen {
@@ -170,7 +172,11 @@ public final class MedicalScreen extends UiScreen {
         addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
         addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
                 .draggable(!wasOut)
-                .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null));
+                .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null)
+                .extraTooltip(slot -> {
+                    Component note = note(player.getInventory().getItem(slot));
+                    return note == null ? List.of() : List.of(note.copy().withStyle(ChatFormatting.GRAY));
+                }));
         whole = addRenderableWidget(new TextBlock(rest.withoutTop(HEADING).withoutBottom(MONITOR + gap)));
         addDrawn((g, x, y, t) -> draw(g));
     }
@@ -186,12 +192,19 @@ public final class MedicalScreen extends UiScreen {
         return stack.isEmpty() ? null : DrugSync.info(stack.getItem());
     }
 
+    /** What a drug costs, in a line ({@code Drug#note}); null for one with nothing to say. */
+    private static @Nullable Component note(ItemStack stack) {
+        DrugSync.Info drug = drug(stack);
+        return drug == null ? null : drug.note().orElse(null);
+    }
+
     private DropCheck check(ItemStack stack, Part part) {
         DrugSync.Info drug = drug(stack);
         BodyState body = state();
         if (drug == null || body == null) return DropCheck.IGNORE;
         Component why = drug.rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized(),
                 Surgery.kit(stack), Lying.is(patient));
+        if (why == null) why = drug.lacks(player, stack);
         return why == null ? DropCheck.OK : DropCheck.deny(why);
     }
 
@@ -224,7 +237,7 @@ public final class MedicalScreen extends UiScreen {
         if (operate != null) operate.enabledUnless(operable(picked) ? null : Component.translatable("apoc_medical.surgery.nothing_here"));
         details.lines(body == null ? List.of() : details(body));
         List<TextBlock.Line> lines = new ArrayList<>();
-        if (scan != null) lines.addAll(found(scan));
+        if (scan != null) lines.addAll(found(scan, body));
         if (body != null) lines.addAll(whole(body));
         whole.lines(lines);
         super.render(g, mouseX, mouseY, partialTick);
@@ -331,7 +344,10 @@ public final class MedicalScreen extends UiScreen {
             return;
         }
         UiDraw.fill(g, bar.withoutTop(2).top(1), skin.colour(UiSkin.DIVIDER));
-        if (notice != null && Util.getMillis() - noticed < NOTICE) {
+        Component note = ui().isDragging() ? note(ui().drag().stack()) : null;
+        if (note != null) {
+            UiDraw.textIn(g, note, said, skin.colour(UiSkin.BODY), UiDraw.Align.RIGHT);
+        } else if (notice != null && Util.getMillis() - noticed < NOTICE) {
             UiDraw.textIn(g, notice, said, skin.colour(UiSkin.NEGATIVE), UiDraw.Align.RIGHT);
         } else if (!Downed.is(player) && !Downed.out(player)) {
             UiDraw.textIn(g, Component.translatable("apoc_medical.screen.hint"), said, skin.colour(UiSkin.MUTED), UiDraw.Align.RIGHT);
@@ -368,27 +384,37 @@ public final class MedicalScreen extends UiScreen {
     }
 
     private static Component condition(BodyState.PartState part, boolean lethal) {
-        return Component.translatable("apoc_medical.screen.condition." + (lethal ? "lethal" : part.disabled() ? "disabled" : part.heavy() ? "heavy"
+        return Component.translatable("apoc_medical.screen.condition." + (lethal ? "lethal" : part.severed() ? "severed" : part.disabled() ? "disabled" : part.heavy() ? "heavy"
                 : part.hp() < part.max() ? "light" : "whole"));
     }
 
     /** The picked part: its wounds, and what a disabled limb cannot do. */
     private List<TextBlock.Line> details(BodyState body) {
         BodyState.PartState part = body.parts().get(picked.ordinal());
+        boolean advised = Advice.from(Advice.DRUGS, player);
         List<TextBlock.Line> lines = new ArrayList<>();
         for (BodyState.WoundState w : part.wounds()) {
             Component name = Component.translatable(BodyHud.key(w.injury()));
             lines.add(w.treated() ? TextBlock.Line.of(mark(w.injury(), true), Component.translatable("apoc_medical.screen.treated", name), UiSkin.MUTED)
                     : TextBlock.Line.of(mark(w.injury(), false), name));
+            if (advised && !w.treated()) advise(lines, w.injury());
         }
-        if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+        if (lines.isEmpty()) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+            if (advised && !part.disabled() && part.hp() < part.max()) advise(lines, null);
+        }
+        if (part.prosthetic()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.prosthetic"), UiSkin.MUTED));
         if (part.reduced()) {
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.reduced", number(part.max()), number(part.full())), UiSkin.NEGATIVE));
         }
-        if (picked.limb() && part.disabled()) {
+        boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;
+        if (part.severed()) {
             lines.add(TextBlock.Line.gap());
-            boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;
+            if (part.has(Injuries.HEMORRHAGE)) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.severed.raw"), UiSkin.NEGATIVE));
+            lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.severed.leg" : "apoc_medical.screen.severed.arm"), UiSkin.NEGATIVE));
+        } else if (picked.limb() && part.disabled()) {
+            lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.limp" : "apoc_medical.screen.tremor"), UiSkin.NEGATIVE));
             boolean loose = part.wounds().stream().anyMatch(w -> w.injury().equals(Injuries.FRACTURE) && !w.treated());
             if (loose) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.loose_fracture"), UiSkin.NEGATIVE));
@@ -396,8 +422,14 @@ public final class MedicalScreen extends UiScreen {
         return lines;
     }
 
+    /** What to use on a wound of the picked part, or for the health it lacks. */
+    private void advise(List<TextBlock.Line> lines, @Nullable ResourceLocation injury) {
+        Component use = Advice.on(picked, injury, player);
+        if (use != null) lines.add(TextBlock.Line.of(use, UiSkin.POSITIVE));
+    }
+
     /** The whole body, as the HUD says it: down, the lethal wound, pain, breath, and symptoms without their cause. */
-    private static List<TextBlock.Line> whole(BodyState body) {
+    private List<TextBlock.Line> whole(BodyState body) {
         List<TextBlock.Line> lines = new ArrayList<>();
         BodyState.DownState down = body.down();
         if (down.downed()) {
@@ -411,16 +443,26 @@ public final class MedicalScreen extends UiScreen {
         }
         int pain = HudMath.painLevel(body.pain());
         if (pain > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.pain." + pain)));
+        if (body.feel().nearOverdose() && Advice.from(Advice.OVERDOSE, player)) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.near_overdose"), UiSkin.WARNING));
+        }
         if (body.breathless()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.breathless")));
         for (Component line : HudMath.symptomLines(body.feel().symptoms())) lines.add(TextBlock.Line.of(line));
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_symptoms"), UiSkin.MUTED));
         return lines;
     }
 
-    /** What a health scanner found, under its own heading. */
-    private static List<TextBlock.Line> found(Scan scan) {
+    /** What a health scanner found, under its own heading: the limbs that are off, as {@code body} has them, first. */
+    private static List<TextBlock.Line> found(Scan scan, @Nullable BodyState body) {
         List<TextBlock.Line> lines = new ArrayList<>();
         lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan"), UiSkin.HEADER));
+        boolean whole = true;
+        if (body != null) for (Part p : Part.ALL) {
+            if (body.parts().get(p.ordinal()).prosthetic()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.prosthetic", BodyFigure.name(p))));
+            if (!body.parts().get(p.ordinal()).severed()) continue;
+            whole = false;
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.severed", BodyFigure.name(p)), UiSkin.NEGATIVE));
+        }
         String core = String.format(Locale.ROOT, "%.1f", scan.core());
         Component temperature = Float.isFinite(scan.felt())
                 ? Component.translatable("apoc_medical.scan.temperature.felt", core, Math.round(scan.felt()))
@@ -442,7 +484,7 @@ public final class MedicalScreen extends UiScreen {
         if (scan.miasma() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.miasma", scan.miasma()), UiSkin.NEGATIVE));
         for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
         if (scan.cold() > 0) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(Temperature.HYPOTHERMIA)), UiSkin.NEGATIVE));
-        if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
+        if (scan.clear() && whole) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
         lines.add(TextBlock.Line.gap());
         return lines;
     }

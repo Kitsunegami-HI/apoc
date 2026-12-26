@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Radiation;
 import dev.apoc.medical.net.TreatPackets;
@@ -153,11 +154,14 @@ public final class Treatments {
 
     /** Checks that the drug can go on the part now, and begins its use; why it did not, or null. */
     private static @Nullable Component start(ServerPlayer user, LivingEntity patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
+        if (Severed.noHand(user)) return refuse(user, Component.translatable("apoc_medical.severed.no_hand"));
         Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Surgery.Site.of(Lying.is(patient)));
         if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
         if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));
+        Component lacks = drug.lacks(user, stack);
+        if (lacks != null) return refuse(user, lacks);
         Surgery.Site surgery = choice instanceof Drugs.On on && on.surgery() ? on.site() : Surgery.Site.NONE;
-        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), surgery));
+        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), user, patient), surgery));
         return null;
     }
 
@@ -326,6 +330,12 @@ public final class Treatments {
     private static void finish(ServerPlayer user, LivingEntity patient, Treatment t) {
         Drug drug = t.drug();
         if (drug == null) return;
+        // What it takes may have gone since it began.
+        Component lacks = drug.lacks(user, slot(user, t.slot));
+        if (lacks != null) {
+            user.displayClientMessage(lacks, true);
+            return;
+        }
         Drugs.Result result;
         if (t.surgery != Surgery.Site.NONE) {
             result = Drugs.operate(user, patient, t.drug, t.part, t.surgery);
@@ -340,7 +350,7 @@ public final class Treatments {
         ItemStack stack = slot(user, t.slot);
         ItemStack whole = stack.copy();
         if (stack.isDamageableItem()) stack.hurtAndBreak(1, user.serverLevel(), user, item -> breaks(user, whole));
-        else stack.shrink(1);
+        else stack.shrink(drug.count());
     }
 
     /**

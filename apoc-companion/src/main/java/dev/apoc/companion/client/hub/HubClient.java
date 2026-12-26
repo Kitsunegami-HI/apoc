@@ -6,6 +6,7 @@ import dev.apoc.companion.hub.BondReport;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.companion.hub.HubView;
+import dev.apoc.companion.hub.SkillReport;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -33,6 +34,17 @@ public final class HubClient {
 
     public static void book(BondReport report) { book = report; }
     static @Nullable BondReport book() { return book; }
+
+    private static @Nullable SkillReport skills;
+
+    public static void skills(SkillReport report) {
+        skills = report;
+    }
+
+    /** What his companions are good at; null where nobody learns anything (no apoc-skills). */
+    static @Nullable SkillReport skills() {
+        return skills;
+    }
 
     public static void view(HubView v) {
         view = v;
@@ -84,6 +96,7 @@ public final class HubClient {
     static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         view = null;
         book = null;
+        skills = null;
         notice = null;
     }
 }

@@ -43,6 +43,11 @@ public final class FireGoal extends GuardGoal {
         return false;
     }
 
+    @Override
+    protected double skilled(double plain, net.minecraft.resources.ResourceLocation what) {
+        return plain * dev.apoc.companion.GunSkill.times(her, what);
+    }
+
     /**
      * Clear of her squad: no squad player or companion within {@link #IN_THE_WAY} of the line to it. Kept from her shot a
      * while, she steps aside, across the line, for a clear one.

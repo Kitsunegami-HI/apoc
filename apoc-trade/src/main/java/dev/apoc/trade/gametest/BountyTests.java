@@ -9,6 +9,7 @@ import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -20,13 +21,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Fox;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Bounties: here 5 for a silverfish, 3 for any arthropod. And what players get advancements for. */
+/** Bounties: here 5 for a silverfish, 3 for any arthropod, 7 for a fox by its colour, 4 for a chicken by what it does not say. And what players get advancements for. */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
 public final class BountyTests {
@@ -69,6 +71,35 @@ public final class BountyTests {
             kill(h, player, EntityType.ENDERMITE);
             has(h, player, 21);
         });
+    }
+
+    /** Where a type is many, as the bosses are, the first of each pays twice; one that does not say which it is goes by its type. */
+    @GameTest(template = EMPTY)
+    public static void theFirstOfEachOfATypePaysTwice(GameTestHelper h) {
+        with(h, player -> {
+            fox(h, player, Fox.Type.RED);
+            has(h, player, 14);
+            fox(h, player, Fox.Type.SNOW);
+            has(h, player, 28);
+            fox(h, player, Fox.Type.RED);
+            has(h, player, 35);
+            CompoundTag saved = Bounties.get(player.server).save(new CompoundTag(), h.getLevel().registryAccess());
+            CompoundTag again = Bounties.load(saved, h.getLevel().registryAccess()).save(new CompoundTag(), h.getLevel().registryAccess());
+            h.assertTrue(again.getCompound(player.getStringUUID()).getCompound("killed").getAllKeys().equals(Set.of("minecraft:fox#red", "minecraft:fox#snow")),
+                    "kept as " + again.getCompound(player.getStringUUID()));
+            kill(h, player, EntityType.CHICKEN);
+            has(h, player, 43);
+            kill(h, player, EntityType.CHICKEN);
+            has(h, player, 47);
+        });
+    }
+
+    private static void fox(GameTestHelper h, ServerPlayer player, Fox.Type type) {
+        Fox fox = h.spawn(EntityType.FOX, 1, 1, 1);
+        fox.setVariant(type);
+        fox.hurt(h.getLevel().damageSources().playerAttack(player), 1000);
+        h.assertTrue(fox.isDeadOrDying(), "the fox did not die");
+        fox.discard();
     }
 
     /** On a sortie it waits for the extraction, and is lost without. */

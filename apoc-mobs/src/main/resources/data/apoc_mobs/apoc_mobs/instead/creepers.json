@@ -1,0 +1,9 @@
+{
+  "entities": ["minecraft:creeper"],
+  "with": [
+    {"entity": "apoc_mobs:lunger", "weight": 5, "from": 15},
+    {"entity": "apoc_mobs:bloater", "weight": 3, "from": 30},
+    {"entity": "apoc_mobs:festerer", "weight": 4, "from": 45}
+  ],
+  "otherwise": "apoc_mobs:shambler"
+}

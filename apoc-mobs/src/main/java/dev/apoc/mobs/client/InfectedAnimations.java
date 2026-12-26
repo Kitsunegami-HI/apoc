@@ -77,6 +77,80 @@ public final class InfectedAnimations {
             .addAnimation("left_leg", rot(smoothV(0, 0, 0, -8), smoothV(1, 0, 0, -8)))
             .build();
 
+    /** About to go off: arms thrown out, shaking all over. */
+    public static final AnimationDefinition SWELL = AnimationDefinition.Builder.withLength(0.2F).looping()
+            .addAnimation("body", rot(smoothV(0, -10, 0, -4), smoothV(0.1F, -10, 0, 4), smoothV(0.2F, -10, 0, -4)))
+            .addAnimation("head", rot(smoothV(0, -20, 0, 6), smoothV(0.1F, -20, 0, -6), smoothV(0.2F, -20, 0, 6)))
+            .addAnimation("right_arm", rot(smoothV(0, 10, 0, 42), smoothV(0.1F, 4, 0, 50), smoothV(0.2F, 10, 0, 42)))
+            .addAnimation("left_arm", rot(smoothV(0, 4, 0, -50), smoothV(0.1F, 10, 0, -42), smoothV(0.2F, 4, 0, -50)))
+            .build();
+
+    /** Filling its throat: back and up, further and further, ready to throw its head forward. */
+    public static final AnimationDefinition RETCH = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", rot(smooth(0, 0), smooth(0.4F, 8), smooth(1, -22)))
+            .addAnimation("head", rot(smooth(0, 0), smooth(0.4F, 14), smooth(1, -34)))
+            .addAnimation("right_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 30, 0, 16)))
+            .addAnimation("left_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 30, 0, -16)))
+            .build();
+
+    /** Drawing a breath: the chest out, the arms back. */
+    public static final AnimationDefinition INHALE = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", rot(smooth(0, 0), smooth(1, -20)))
+            .addAnimation("head", rot(smooth(0, 0), smooth(1, -8)))
+            .addAnimation("right_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 46, 0, 24)))
+            .addAnimation("left_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 46, 0, -24)))
+            .build();
+
+    /** Breathing it out: bent forward behind it, shaking with it. */
+    public static final AnimationDefinition BREATHE = AnimationDefinition.Builder.withLength(0.3F).looping()
+            .addAnimation("body", rot(smoothV(0, 16, 0, -2), smoothV(0.15F, 18, 0, 2), smoothV(0.3F, 16, 0, -2)))
+            .addAnimation("head", rot(smoothV(0, -26, -3, 0), smoothV(0.15F, -26, 3, 0), smoothV(0.3F, -26, -3, 0)))
+            .addAnimation("right_arm", rot(smoothV(0, 30, 0, 30), smoothV(0.15F, 34, 0, 32), smoothV(0.3F, 30, 0, 30)))
+            .addAnimation("left_arm", rot(smoothV(0, 34, 0, -32), smoothV(0.15F, 30, 0, -30), smoothV(0.3F, 34, 0, -32)))
+            .build();
+
+    /** Drawing breath to scream: further and further back, the arms spread, the head thrown up. */
+    public static final AnimationDefinition DRAW_BREATH = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", rot(smooth(0, 0), smooth(0.5F, -12), smooth(1, -24)))
+            .addAnimation("head", rot(smooth(0, 0), smooth(0.5F, -26), smooth(1, -44)))
+            .addAnimation("right_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 34, 0, 38)))
+            .addAnimation("left_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 34, 0, -38)))
+            .build();
+
+    /** Screaming: bent forward into it, shaking with it. */
+    public static final AnimationDefinition SCREAM = AnimationDefinition.Builder.withLength(0.2F).looping()
+            .addAnimation("body", rot(smoothV(0, 16, 0, -2), smoothV(0.1F, 19, 0, 2), smoothV(0.2F, 16, 0, -2)))
+            .addAnimation("head", rot(smoothV(0, -22, -4, 0), smoothV(0.1F, -26, 4, 0), smoothV(0.2F, -22, -4, 0)))
+            .addAnimation("right_arm", rot(smoothV(0, 48, 0, 26), smoothV(0.1F, 52, 0, 30), smoothV(0.2F, 48, 0, 26)))
+            .addAnimation("left_arm", rot(smoothV(0, 52, 0, -30), smoothV(0.1F, 48, 0, -26), smoothV(0.2F, 52, 0, -30)))
+            .build();
+
+    /** Heaving the great right arm up over its head. */
+    public static final AnimationDefinition HEAVE = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", rot(smoothV(0, 0, 0, 0), smoothV(0.7F, -14, 16, 0), smoothV(1, -18, 20, 0)))
+            .addAnimation("head", rot(smoothV(0, 0, 0, 0), smoothV(1, 4, -18, 0)))
+            .addAnimation("right_arm", rot(smoothV(0, 0, 0, 0), smoothV(0.7F, -150, 0, 4), smoothV(1, -172, 0, 4)))
+            .addAnimation("left_arm", rot(smoothV(0, 0, 0, 0), smoothV(1, 24, 0, -20)))
+            .build();
+
+    /** Bringing it down, and standing over it a moment. */
+    public static final AnimationDefinition SMASH = AnimationDefinition.Builder.withLength(0.5F)
+            .addAnimation("body", rot(linearV(0, -18, 20, 0), linearV(0.12F, 38, -10, 0), linearV(0.35F, 34, -8, 0), linearV(0.5F, 6, 0, 0)))
+            .addAnimation("head", rot(linearV(0, 4, -18, 0), linearV(0.12F, -24, 8, 0), linearV(0.35F, -22, 8, 0), linearV(0.5F, 0, 0, 0)))
+            .addAnimation("right_arm", rot(linearV(0, -172, 0, 4), linearV(0.12F, -62, 0, 0), linearV(0.35F, -60, 0, 0), linearV(0.5F, -10, 0, 0)))
+            .addAnimation("left_arm", rot(linearV(0, 24, 0, -20), linearV(0.12F, 40, 0, -26), linearV(0.5F, 0, 0, 0)))
+            .build();
+
+    /** Going up something: one hand over the other, the head thrown back to see where. */
+    public static final AnimationDefinition CLIMB = AnimationDefinition.Builder.withLength(0.8F).looping()
+            .addAnimation("body", rot(smoothV(0, 4, 0, -5), smoothV(0.4F, 4, 0, 5), smoothV(0.8F, 4, 0, -5)))
+            .addAnimation("head", rot(smooth(0, -34), smooth(0.4F, -38), smooth(0.8F, -34)))
+            .addAnimation("right_arm", rot(smooth(0, -175), smooth(0.4F, -115), smooth(0.8F, -175)))
+            .addAnimation("left_arm", rot(smooth(0, -115), smooth(0.4F, -175), smooth(0.8F, -115)))
+            .addAnimation("right_leg", rot(smooth(0, 6), smooth(0.4F, -52), smooth(0.8F, 6)))
+            .addAnimation("left_leg", rot(smooth(0, -52), smooth(0.4F, 6), smooth(0.8F, -52)))
+            .build();
+
     /** A bite: the head drops and snaps forward with the trunk behind it. */
     public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
             .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))
@@ -103,6 +177,10 @@ public final class InfectedAnimations {
     }
 
     private static Keyframe linear(float time, float degreesX) {
-        return new Keyframe(time, KeyframeAnimations.degreeVec(degreesX, 0, 0), AnimationChannel.Interpolations.LINEAR);
+        return linearV(time, degreesX, 0, 0);
+    }
+
+    private static Keyframe linearV(float time, float x, float y, float z) {
+        return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
     }
 }

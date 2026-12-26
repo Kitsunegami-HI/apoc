@@ -41,6 +41,14 @@ uv run --project tools/audio apoc-audio safehouse
 
 `safehouse.py`，做法同上：闸门升起和落下（`gate_open`、`gate_close`）、电网电人（`shock_1` 到 `shock_3`）、驱赶机的脉冲（`repel`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/safehouse/`。
 
+## 特殊感染体的声音
+
+```
+uv run --project tools/audio apoc-audio infected
+```
+
+`infected.py`，做法同上：尖啸者吸气（`draw_breath`，1.7 秒，越来越高，游戏里按蓄力长短变速）、尖叫（`scream`）、震啸者的音波（`strike`）、喉囊翻涌、吐酸、落地（`gurgle`、`spit`、`splash`）、吸气和喷火（`inhale`、`breath`）、破障者抡臂和砸地（`heave`、`smash`），写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/infected/`。会炸的几种仍用原版苦力怕的嘶声：一听就懂。
+
 ## 铁道口的声音
 
 ```

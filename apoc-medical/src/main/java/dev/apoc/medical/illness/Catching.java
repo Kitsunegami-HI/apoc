@@ -37,18 +37,19 @@ public final class Catching {
 
     /** One second of it. Public for GameTests, which run the clock by hand. */
     public static void second(ServerPlayer player, Body body) {
-        if (Temperature.stage(body) > 0) maybe(player, body, COLD, MedicalConfig.COLD_CHANCE);
-        if (Bleeding.worst(body) != Bleeding.NONE) maybe(player, body, WOUND_INFECTION, MedicalConfig.WOUND_INFECTION_CHANCE);
+        if (Temperature.stage(body) > 0) maybe(player, body, COLD, MedicalConfig.value(MedicalConfig.COLD_CHANCE));
+        if (Bleeding.worst(body) != Bleeding.NONE) maybe(player, body, WOUND_INFECTION, MedicalConfig.value(MedicalConfig.WOUND_INFECTION_CHANCE));
     }
 
     @SubscribeEvent
     static void eaten(LivingEntityUseItemEvent.Finish event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getItem().is(MedicalTags.DIRTY_FOOD)) {
-            maybe(player, Bodies.of(player), TYPHOID, MedicalConfig.DIRTY_FOOD_CHANCE);
+            maybe(player, Bodies.of(player), TYPHOID, MedicalConfig.value(MedicalConfig.DIRTY_FOOD_CHANCE));
         }
     }
 
-    private static void maybe(ServerPlayer player, Body body, ResourceLocation illness, MedicalConfig.Setting<Double> chance) {
-        if (!player.getAbilities().invulnerable && player.getRandom().nextDouble() < MedicalConfig.value(chance)) Illnesses.infect(body, illness);
+    /** {@code illness} caught, {@code chance} (0–1) likely; never by one in creative. */
+    public static void maybe(ServerPlayer player, Body body, ResourceLocation illness, double chance) {
+        if (!player.getAbilities().invulnerable && player.getRandom().nextDouble() < chance) Illnesses.infect(body, illness);
     }
 }

@@ -2,12 +2,14 @@ package dev.apoc.mobs.anatomy;
 
 import net.minecraft.util.StringRepresentable;
 
-/** The four limbs, booked beside vanilla health. Right and left are the entity's own. */
+/** The parts that can come off, booked beside vanilla health. Right and left are the entity's own. */
 public enum Limb implements StringRepresentable {
     RIGHT_ARM("right_arm"),
     LEFT_ARM("left_arm"),
     RIGHT_LEG("right_leg"),
-    LEFT_LEG("left_leg");
+    LEFT_LEG("left_leg"),
+    /** Without it the body is dead. The core in its forehead is booked by itself ({@link Hit.Where#CORE}). */
+    HEAD("head");
 
     public static final Limb[] ALL = values();
     private final String name;
@@ -21,7 +23,7 @@ public enum Limb implements StringRepresentable {
     }
 
     public boolean isLeg() {
-        return !isArm();
+        return this == RIGHT_LEG || this == LEFT_LEG;
     }
 
     @Override
@@ -32,11 +34,18 @@ public enum Limb implements StringRepresentable {
     /** What has become of a limb. */
     public enum State {
         INTACT,
-        /** Broken by a blow that does not cut: a leg limps, an arm hits weaker. */
+        /** Nothing left of its health, but still on: a leg limps, an arm hits weaker. */
         CRIPPLED,
-        /** Cut off: no arm to claw with, no leg to stand on. */
-        SEVERED;
+        /** Off, and lying on the ground ({@link FallenPart}): no arm to claw with, no leg to stand on. */
+        SEVERED,
+        /** Blown to ash and splinters: gone as if severed, with nothing left to fall. */
+        BURST;
 
         static final State[] ALL = values();
+
+        /** No longer on the body, one way or the other. */
+        public boolean gone() {
+            return this == SEVERED || this == BURST;
+        }
     }
 }

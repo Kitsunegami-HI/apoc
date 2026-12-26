@@ -1,5 +1,5 @@
 {
-  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen"],
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher", "apoc_mobs:screamer", "apoc_mobs:resonator"],
   "core": {
     "health": 16,
     "multiplier": 2.0,
@@ -9,7 +9,8 @@
     "size": 0.3
   },
   "limbs": {
-    "arm": 8,
-    "leg": 8
+    "arm": {"health": 8},
+    "leg": {"health": 8},
+    "head": {"health": 15, "sever": 0.4}
   }
 }

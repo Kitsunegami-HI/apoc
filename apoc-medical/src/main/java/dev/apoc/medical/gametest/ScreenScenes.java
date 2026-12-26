@@ -1,8 +1,10 @@
 package dev.apoc.medical.gametest;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalClientConfig;
+import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -73,7 +75,7 @@ import org.slf4j.Logger;
 public final class ScreenScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String SCENES = System.getProperty("apoc.medical.scenes", "");
-    private static final boolean ENABLED = SCENES.equals("screen") || SCENES.equals("lamp") || SCENES.equals("geiger");
+    private static final boolean ENABLED = SCENES.equals("screen") || SCENES.equals("lamp") || SCENES.equals("geiger") || SCENES.equals("desperate") || SCENES.equals("advice");
     /** Ticks to let things settle, and to wait for anything before giving up on the run. */
     private static final int SETTLE = 20, PATIENCE = 600;
     private static final int GROUND = -60;
@@ -203,7 +205,65 @@ public final class ScreenScenes {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 onServer(mc, p -> GeigerScenes.set(p, true, true, 3));
             }, mc -> GeigerScenes.stood("third", 3), "geiger-third"))).toList();
+    /**
+     * {@code -PmedicalScenes=desperate}: desperate measures instead: powder with the mouse on it and what it costs, dragged
+     * over a bleeding arm with no light on one and with a torch, in the smallest window too, set off, and what is left.
+     */
+    private static final List<Step> DESPERATE = Stream.concat(SCREEN.stream().limit(3), Stream.of(
+            new Step(mc -> {
+                mc.getTutorial().setStep(TutorialSteps.NONE);
+                mc.options.pauseOnLostFocus = false;
+                window(mc, 1600, 900, 3);
+                onServer(mc, ScreenScenes::desperate);
+            }, mc -> mc.screen == null && mc.player.getMainHandItem().is(Items.GUNPOWDER), null),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, null),
+            new Step(mc -> hover(mc, BANDAGES), mc -> true, "desperate-powder"),
+            new Step(mc -> hover(mc, 1), mc -> true, "desperate-snow"),
+            new Step(mc -> drag(mc, Part.LEFT_ARM), mc -> true, "desperate-no-light"),
+            new Step(mc -> onServer(mc, p -> p.getInventory().setItem(3, new ItemStack(Items.TORCH))), mc -> mc.player.getInventory().getItem(3).is(Items.TORCH), "desperate-drag"),
+            new Step(mc -> window(mc, 640, 480, 2), mc -> true, null),
+            new Step(mc -> drag(mc, Part.LEFT_ARM), mc -> true, "desperate-drag-smallest"),
+            new Step(mc -> window(mc, 1600, 900, 3), mc -> true, null),
+            new Step(mc -> drag(mc, Part.LEFT_ARM), mc -> true, null),
+            new Step(mc -> release(mc, Part.LEFT_ARM), mc -> ClientTreatment.use(mc.player.getId()) != null, "desperate-using"),
+            new Step(mc -> click(mc, figure(mc).rectOf(Part.LEFT_ARM)), mc -> ClientTreatment.use(mc.player.getId()) == null && ScreenScenes.ticks > 60, "desperate-after"))).toList();
+    /**
+     * {@code -PmedicalScenes=advice}: what the screen tells one who has dressed many wounds, instead: nothing yet, then what to
+     * use on a bleeding, broken arm and a battered chest (of what he carries, or lacks), and that he is near an overdose.
+     */
+    private static final List<Step> ADVICE = Stream.concat(SCREEN.stream().limit(3), Stream.of(
+            new Step(mc -> {
+                mc.getTutorial().setStep(TutorialSteps.NONE);
+                mc.options.pauseOnLostFocus = false;
+                window(mc, 1600, 900, 3);
+                onServer(mc, ScreenScenes::hurtForAdvice);
+            }, mc -> mc.screen == null && mc.player.getMainHandItem().is(MedicalItems.HEMOSTATIC_DRESSING), null),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, null),
+            new Step(mc -> click(mc, figure(mc).rectOf(Part.LEFT_ARM)), mc -> true, "advice-none"),
+            new Step(mc -> TestSkills.level(mc.player, Skills.DRESSING, 5), mc -> true, "advice-drugs"),
+            new Step(mc -> click(mc, figure(mc).rectOf(Part.CHEST)), mc -> true, "advice-health"),
+            new Step(mc -> TestSkills.level(mc.player, Skills.DRESSING, 10), mc -> true, "advice-overdose"),
+            new Step(mc -> window(mc, 640, 480, 2), mc -> true, null),
+            new Step(mc -> click(mc, figure(mc).rectOf(Part.LEFT_ARM)), mc -> true, "advice-smallest"))).toList();
+
+    private static void hurtForAdvice(ServerPlayer player) {
+        player.getFoodData().setFoodLevel(17);
+        player.getFoodData().setSaturation(0);
+        player.getInventory().clearContent();
+        player.getInventory().selected = 0;
+        player.getInventory().setItem(0, new ItemStack(MedicalItems.HEMOSTATIC_DRESSING.get()));
+        player.getInventory().setItem(1, new ItemStack(MedicalItems.FIELD_KIT.get()));
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.HEAVY_BLEED, 1);
+        body.addWound(Part.LEFT_ARM, Injuries.FRACTURE, 1);
+        body.set(Part.CHEST, body.max(Part.CHEST) * 0.6f);
+        body.setDrugLoad((float) (MedicalConfig.value(MedicalConfig.LOAD_MILD) * 0.8));
+        Bodies.apply(player, body);
+    }
+
     private static final List<Step> STEPS = switch (SCENES) {
+        case "desperate" -> DESPERATE;
+        case "advice" -> ADVICE;
         case "lamp" -> LAMP;
         case "geiger" -> GEIGER;
         default -> SCREEN;
@@ -228,7 +288,7 @@ public final class ScreenScenes {
         }
         Step now = STEPS.get(step);
         if (++ticks > PATIENCE) {
-            LOG.error("apoc-medical screen scenes gave up at step {}", step);
+            LOG.error("apoc-medical screen scenes gave up at step {}, on {}", step, mc.screen);
             step = STEPS.size();
             mc.stop();
         } else if (ticks >= SETTLE && now.ready().test(mc)) {
@@ -279,6 +339,28 @@ public final class ScreenScenes {
         inventory.setItem(10, new ItemStack(MedicalItems.SPLINT.get()));
         inventory.setItem(11, new ItemStack(Items.COBBLESTONE, 64));
         inventory.setItem(20, new ItemStack(Items.BREAD, 12));
+    }
+
+    /** A bleeding arm, a burnt chest, and what lies about to treat them with; no light yet. */
+    private static void desperate(ServerPlayer player) {
+        // Too hungry to recover: well fed, the arm is whole again before its picture is taken.
+        player.getFoodData().setFoodLevel(17);
+        player.getFoodData().setSaturation(0);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.HEAVY_BLEED, 1);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.CHEST, Injuries.BURN, 1);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.selected = 0;
+        inventory.setItem(0, new ItemStack(Items.GUNPOWDER, 6));
+        inventory.setItem(1, new ItemStack(MedicalItems.BANDAGE.get(), 2));
+        inventory.setItem(2, new ItemStack(Items.IRON_SWORD));
+        inventory.setItem(9, new ItemStack(Items.LEAD, 2));
+        inventory.setItem(10, new ItemStack(Items.SNOWBALL, 16));
+        inventory.setItem(11, new ItemStack(Items.WHITE_WOOL, 8));
+        inventory.setItem(12, new ItemStack(Items.GRAY_CARPET, 12));
+        inventory.setItem(13, new ItemStack(Items.COBBLESTONE, 64));
     }
 
     /** Someone hurt, two blocks in front. */
@@ -378,6 +460,12 @@ public final class ScreenScenes {
         double scale = mc.getWindow().getGuiScale();
         ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, x * scale, "xpos");
         ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, y * scale, "ypos");
+    }
+
+    /** Puts the mouse on a cell of the screen's inventory. */
+    private static void hover(Minecraft mc, int cell) {
+        Rect at = ((ItemGrid) widget(mc, "ItemGrid")).cellRect(cell);
+        mouseTo(mc, at.centreX(), at.centreY());
     }
 
     private static void click(Minecraft mc, Rect r) {

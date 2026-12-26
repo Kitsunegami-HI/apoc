@@ -1,0 +1,9 @@
+{
+  "player": {
+    "practice": [4, 6, 10, 15, 20, 28, 36, 45, 55, 70],
+    "tires": 15,
+    "times": {
+      "apoc:footsteps": 0.7
+    }
+  }
+}

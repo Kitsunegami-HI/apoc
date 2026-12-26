@@ -53,7 +53,7 @@ public final class AshGameTests {
             TestPlayers.leave(p);
         }
         h.assertTrue(t.isDeadOrDying() && t.isShattered(), "the core did not shatter");
-        h.assertTrue(Ash.dissolving(t), "a shattered body is not dissolving at once");
+        h.runAfterDelay(1, () -> h.assertTrue(Ash.dissolving(t), "a shattered body is not dissolving at once"));
         h.runAfterDelay(Ash.DYING_TICKS + 2, () -> {
             h.assertTrue(t.isRemoved(), "still there after vanilla's dying time");
             h.assertFalse(Ash.crumbling(t), "still crumbling once it is gone");

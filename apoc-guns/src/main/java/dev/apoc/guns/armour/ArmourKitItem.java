@@ -79,7 +79,9 @@ public final class ArmourKitItem extends Item {
     public static boolean mend(Player player, ItemStack kit) {
         double loss = Repairs.loss(player);
         ItemStack piece = mostWorn(player, loss);
-        if (piece.isEmpty() || !(GunWear.get().repair(piece, BIT, loss) > 0)) return false;
+        double given = piece.isEmpty() ? 0 : GunWear.get().repair(piece, BIT, loss);
+        if (given <= 0) return false;
+        Repairs.did(player, given);
         kit.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
         if (player.tickCount % 10 == 0) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.4F, 1.4F);

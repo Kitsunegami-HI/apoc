@@ -2,6 +2,7 @@ package dev.apoc.mobs.anatomy;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
@@ -10,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -33,8 +35,11 @@ public final class HitLocator {
     public static final TagKey<DamageType> STRIKES_CORE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("strikes_core"));
     /** Plain melee: the damage types placed by the attacker's line of sight. */
     public static final TagKey<DamageType> MELEE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("melee"));
-    /** Above this share of the box's height is the head: the trunk, unless it is the core. */
+    /** Above this share of the box's height is the head. */
     static final double HEAD_FROM = 0.75;
+    /** The head's middle over its pivot, along the head's own up, and its edge (blocks): the model's cube. */
+    private static final Vec3 HEAD_CENTRE = new Vec3(0, 0.25, 0);
+    private static final double HEAD_SIZE = 0.5;
     /**
      * Where the head's pivot is while lying or crawling, from the feet (blocks, along the body's facing): at the front of
      * a body flat on the ground, the head raised to look ahead. The model draws it there.
@@ -74,24 +79,35 @@ public final class HitLocator {
     /**
      * The part the line from {@code from} to {@code to} strikes. The core only if it may, and only where it shows: the
      * line must reach the core before it has gone {@link #CORE_DEPTH} into the body, so a blow or a shot through the
-     * back or the side of the head does not count (design doc: the core is in the forehead). Otherwise the limb where the
-     * line meets the body, or the trunk.
+     * back or the side of the head does not count (design doc: the core is in the forehead). Otherwise the head or the
+     * limb where the line meets the body, or the trunk. A stump is the trunk too, but for the blow that made it: what
+     * else of a shot lands there still counts for the limb.
      */
     static Hit onLine(LivingEntity target, Anatomy anatomy, AnatomyState state, DamageSource source, DamageCategory category,
                       Vec3 from, Vec3 to, boolean coreAllowed, boolean nearestIfMissed) {
         AABB box = target.getBoundingBox();
         if (coreAllowed && reachesCore(coreBox(target, anatomy.core()), box, from, to)) {
-            return new Hit(source, Hit.Where.CORE, null, category);
+            return new Hit(source, Hit.Where.CORE, anatomy.limbs().isPresent() ? Limb.HEAD : null, category);
         }
-        if (anatomy.limbs().isEmpty() || lying(target)) return new Hit(source, Hit.Where.TRUNK, null, category);
+        if (anatomy.limbs().isEmpty()) return new Hit(source, Hit.Where.TRUNK, null, category);
+        if (lying(target)) {
+            // Its box is only as long as it is wide, round the head: the limbs trail out of it.
+            AABB skull = headBox(target, anatomy.core());
+            boolean head = skull.contains(from) || skull.clip(from, to).isPresent();
+            return part(state, source, category, head ? Limb.HEAD : null);
+        }
         Vec3 point = box.clip(from, to).or(() -> box.inflate(PROJECTILE_MARGIN).clip(from, to)).orElse(null);
         if (point == null) {
             if (!nearestIfMissed) return new Hit(source, Hit.Where.TRUNK, null, category);
             point = closest(box, from, to);
         }
-        Limb limb = limbAt(target, anatomy.limbs().get(), point);
-        if (limb == null || state.limb(limb) == Limb.State.SEVERED) return new Hit(source, Hit.Where.TRUNK, null, category);
-        return new Hit(source, Hit.Where.LIMB, limb, category);
+        return part(state, source, category, limbAt(target, anatomy.limbs().get(), point));
+    }
+
+    /** A hit on {@code limb}, or on the trunk where there is none (any more). */
+    private static Hit part(AnatomyState state, DamageSource source, DamageCategory category, @Nullable Limb limb) {
+        boolean there = limb != null && (!state.limb(limb).gone() || state.blow != null && state.blow.struck(limb));
+        return new Hit(source, there ? Hit.Where.LIMB : Hit.Where.TRUNK, there ? limb : null, category);
     }
 
     /** Whether the line meets the core before it is {@link #CORE_DEPTH} into the body's box (or meets it outside the box). */
@@ -102,13 +118,14 @@ public final class HitLocator {
         return bodyIn == null || from.distanceTo(coreIn) <= from.distanceTo(bodyIn) + CORE_DEPTH;
     }
 
-    /** The limb at {@code point}, by height on the box and by side; null for the trunk and the head. */
-    static Limb limbAt(LivingEntity target, Anatomy.Limbs limbs, Vec3 point) {
+    /** The head or the limb at {@code point}, by height on the box and by side; null for the trunk. */
+    static @Nullable Limb limbAt(LivingEntity target, Anatomy.Limbs limbs, Vec3 point) {
         AABB box = target.getBoundingBox();
         double height = (point.y - box.minY) / Math.max(box.getYsize(), 1e-3);
         double side = side(target, point);
         if (height < limbs.legTop()) return side >= 0 ? Limb.RIGHT_LEG : Limb.LEFT_LEG;
-        if (height < HEAD_FROM && Math.abs(side) > box.getXsize() * limbs.armFrom()) return side > 0 ? Limb.RIGHT_ARM : Limb.LEFT_ARM;
+        if (height >= HEAD_FROM) return Limb.HEAD;
+        if (Math.abs(side) > box.getXsize() * limbs.armFrom()) return side > 0 ? Limb.RIGHT_ARM : Limb.LEFT_ARM;
         return null;
     }
 
@@ -129,15 +146,39 @@ public final class HitLocator {
 
     /** The core's centre: the neck along the body's facing, then the offset along the head's (turned and nodded). */
     public static Vec3 coreCentre(LivingEntity target, Anatomy.Core core) {
+        return onHead(target, core, core.offset());
+    }
+
+    /** The head's box, where it is now, as if it were square to the world. */
+    static AABB headBox(LivingEntity target, Anatomy.Core core) {
+        double edge = HEAD_SIZE * target.getAgeScale() * target.getScale();
+        return AABB.ofSize(onHead(target, core, HEAD_CENTRE), edge, edge, edge);
+    }
+
+    /** The middle of {@code limb}, about where it is (or was), for what is seen and heard of it. */
+    static Vec3 centre(LivingEntity target, Anatomy anatomy, Limb limb) {
+        if (limb == Limb.HEAD) return onHead(target, anatomy.core(), HEAD_CENTRE);
+        double side = (limb == Limb.RIGHT_ARM || limb == Limb.RIGHT_LEG ? 1 : -1) * (limb.isArm() ? 0.36 : 0.12);
+        double up = limb.isArm() ? 1.1 : 0.37;
+        // Lying, the body trails behind the neck.
+        Vec3 at = lying(target) ? new Vec3(side, LYING_NECK.y, up - anatomy.core().neck().y) : new Vec3(side, up, 0);
+        return target.position().add(alongBody(target.yBodyRot, at).scale(target.getAgeScale() * target.getScale()));
+    }
+
+    /** A place on the head, given from its pivot along its facing. */
+    private static Vec3 onHead(LivingEntity target, Anatomy.Core core, Vec3 from) {
         float scale = target.getAgeScale() * target.getScale();
         Vec3 neck = lying(target) ? LYING_NECK : core.neck();
         Vec3 pivot = target.position().add(alongBody(target.yBodyRot, neck).scale(scale));
-        return pivot.add(alongHead(target.getYHeadRot(), target.getXRot(), core.offset()).scale(scale));
+        return pivot.add(alongHead(target.getYHeadRot(), target.getXRot(), from).scale(scale));
     }
 
-    /** Whether the body is down on the ground (crawling on its stumps), where the limbs are not read off the box. */
+    /**
+     * Whether the body is down on the ground (crawling on its stumps, playing dead), where the limbs are not read off the
+     * box. By its pose, as its box is: a leg shot off lets it down on its next tick, not between two pellets of the shot.
+     */
     static boolean lying(LivingEntity target) {
-        return target instanceof Infected infected && infected.isLying();
+        return target instanceof Infected && target.getPose() == Pose.SWIMMING;
     }
 
     /** {@code v} (x right, y up, z forward) turned to a body facing {@code yaw}. */

@@ -54,6 +54,7 @@ public final class EliteGameTests {
     @GameTest(template = MobsGameTests.EMPTY)
     public static void eachArchetypeHasAnElite(GameTestHelper h) {
         for (Archetype a : Archetype.values()) {
+            if (!a.hasElite()) continue;
             Infected plain = h.spawn(InfectedTypes.of(a), new Vec3(0.5, 1, 0.5));
             Infected elite = h.spawn(InfectedTypes.of(a, true), new Vec3(0.5, 1, 0.5));
             plain.draw(0, true);
@@ -76,7 +77,7 @@ public final class EliteGameTests {
                     "experience: elite " + elite.getExperienceReward(h.getLevel(), null) + ", plain " + plain.getExperienceReward(h.getLevel(), null));
             Anatomy anatomy = anatomy(elite), plainAnatomy = anatomy(plain);
             h.assertTrue(anatomy.core().health() == 24 && plainAnatomy.core().health() == 16, id + "'s core is " + anatomy.core().health());
-            h.assertTrue(anatomy.limbs().orElseThrow().arm() == 12 && anatomy.limbs().orElseThrow().leg() == 12, id + "'s limbs are not 12");
+            h.assertTrue(anatomy.limbs().orElseThrow().arm().health() == 12 && anatomy.limbs().orElseThrow().leg().health() == 12, id + "'s limbs are not 12");
         }
         h.succeed();
     }
@@ -123,6 +124,7 @@ public final class EliteGameTests {
     @GameTest(template = MobsGameTests.ARENA)
     public static void elitesNeverSleep(GameTestHelper h) {
         for (Archetype a : Archetype.values()) {
+            if (!a.hasElite()) continue;
             Infected elite = h.spawn(InfectedTypes.of(a, true), new Vec3(4.5, 1, 4.5 + a.ordinal() * 4));
             elite.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(elite.blockPosition()), MobSpawnType.NATURAL, null);
             h.assertFalse(elite.isDormant(), a + "'s elite was born dormant");
