@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,symbol=toxic_gas": {"model": "apoc_facility:block/factory_safety_sign_toxic_gas"},
+    "facing=east,symbol=toxic_gas": {"model": "apoc_facility:block/factory_safety_sign_toxic_gas", "y": 90},
+    "facing=south,symbol=toxic_gas": {"model": "apoc_facility:block/factory_safety_sign_toxic_gas", "y": 180},
+    "facing=west,symbol=toxic_gas": {"model": "apoc_facility:block/factory_safety_sign_toxic_gas", "y": 270},
+    "facing=north,symbol=high_voltage": {"model": "apoc_facility:block/factory_safety_sign_high_voltage"},
+    "facing=east,symbol=high_voltage": {"model": "apoc_facility:block/factory_safety_sign_high_voltage", "y": 90},
+    "facing=south,symbol=high_voltage": {"model": "apoc_facility:block/factory_safety_sign_high_voltage", "y": 180},
+    "facing=west,symbol=high_voltage": {"model": "apoc_facility:block/factory_safety_sign_high_voltage", "y": 270},
+    "facing=north,symbol=overhead_crane": {"model": "apoc_facility:block/factory_safety_sign_overhead_crane"},
+    "facing=east,symbol=overhead_crane": {"model": "apoc_facility:block/factory_safety_sign_overhead_crane", "y": 90},
+    "facing=south,symbol=overhead_crane": {"model": "apoc_facility:block/factory_safety_sign_overhead_crane", "y": 180},
+    "facing=west,symbol=overhead_crane": {"model": "apoc_facility:block/factory_safety_sign_overhead_crane", "y": 270},
+    "facing=north,symbol=hard_hat": {"model": "apoc_facility:block/factory_safety_sign_hard_hat"},
+    "facing=east,symbol=hard_hat": {"model": "apoc_facility:block/factory_safety_sign_hard_hat", "y": 90},
+    "facing=south,symbol=hard_hat": {"model": "apoc_facility:block/factory_safety_sign_hard_hat", "y": 180},
+    "facing=west,symbol=hard_hat": {"model": "apoc_facility:block/factory_safety_sign_hard_hat", "y": 270},
+    "facing=north,symbol=flammable": {"model": "apoc_facility:block/factory_safety_sign_flammable"},
+    "facing=east,symbol=flammable": {"model": "apoc_facility:block/factory_safety_sign_flammable", "y": 90},
+    "facing=south,symbol=flammable": {"model": "apoc_facility:block/factory_safety_sign_flammable", "y": 180},
+    "facing=west,symbol=flammable": {"model": "apoc_facility:block/factory_safety_sign_flammable", "y": 270},
+    "facing=north,symbol=corrosive": {"model": "apoc_facility:block/factory_safety_sign_corrosive"},
+    "facing=east,symbol=corrosive": {"model": "apoc_facility:block/factory_safety_sign_corrosive", "y": 90},
+    "facing=south,symbol=corrosive": {"model": "apoc_facility:block/factory_safety_sign_corrosive", "y": 180},
+    "facing=west,symbol=corrosive": {"model": "apoc_facility:block/factory_safety_sign_corrosive", "y": 270}
+  }
+}

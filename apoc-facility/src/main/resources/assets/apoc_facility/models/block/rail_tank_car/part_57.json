@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/rail_tank_car", "all": "apoc_facility:block/rail_tank_car"},
+  "quads": [
+    {"texture": "#all", "points": [[12.2157, 15.3576, 10.8, 4.2961, 8.6875], [8.5452, 16.3411, 8, 4.25, 8.9039], [8.5452, 8.0589, 8, 4.6382, 8.9039], [12.2157, 9.0424, 10.8, 4.5921, 8.6875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[12.2157, 9.0424, 10.8, 4.7649, 8.6875], [8.5452, 8.0589, 8, 4.7188, 8.9039], [12.6863, 0.8863, 8, 5.107, 8.9039], [15.3733, 3.5733, 10.8, 5.0609, 8.6875]], "ambientocclusion": false}
+  ]
+}

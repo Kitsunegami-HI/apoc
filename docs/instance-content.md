@@ -10,6 +10,7 @@
 - [部署点和撤离点](#部署点和撤离点)
 - [怪、箱子、钥匙门](#怪箱子钥匙门)
 - [从哪里进：entrances](#从哪里进entrances)
+- [剧情](#剧情)
 - [自己检查](#自己检查)
 - [现在还没有的](#现在还没有的)
 
@@ -59,6 +60,10 @@
 | `deploy_points` | | 部署点：`at` 标记，`name` 界面上写的名字。见[部署点和撤离点](#部署点和撤离点) |
 | `extracts` | | 撤离点的标记，见同一节 |
 | `empty_minutes` | | 里面没有活人多少分钟就关，默认 15 |
+| `solo` | | `true` 就一人一份：只有开门的本人能进，队友也不行。默认 `false` |
+| `respawn_inside` | | `true` 就死在里面的人也在里面复活：从离尸体最近的、激活过的部署点；一个都没激活就从大门。尸体留在原地。默认 `false`，照平常复活 |
+| `story` | | 用哪一份剧情，见[剧情](#剧情) |
+| `requires` | | 开新的一份以前要满足什么，列表里全都要：`{"condition": { … }, "else": "不满足时告诉他的话"}`，条件的写法见[等什么](#等什么until)。只看开门的那个人，已经开着的不再查 |
 
 字段名写错会报错，整份不加载：看日志里的 `Skipping …`。
 
@@ -126,6 +131,92 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 不管从哪里进，用的是同一个界面：里面有谁，从大门还是哪个部署点进，关门。**打开界面就开始搭**，每支小队各有一份，只有自己人能进。
 
+## 剧情
+
+一份副本可以有一份剧情：一步一步往下走，每一步写**做什么、屏幕上提示什么、做到什么算完**。没有弹窗，也不暂停。
+
+剧情单独一个文件 `data/<命名空间>/apoc_instance/story/<名字>.json`，副本的数据里用 `"story": "<命名空间>:<名字>"` 指过去。用到别的模块的种类，也要在最前面写加载条件，和副本的数据一样。
+
+```json
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}],
+  "steps": [
+    {
+      "do": [
+        {"type": "apoc_instance:command", "run": "apoc_medical injure @s left_arm apoc_medical:heavy_bleed"},
+        {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.some_story.your_arm"}
+      ],
+      "hint": {"translate": "apoc_instance.some_story.hint.injury_screen", "with": [{"keybind": "key.apoc_medical.wounds"}]},
+      "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:bleeding"}}]
+    },
+    {
+      "do": [{"type": "apoc_instance:command", "at": "back_door", "run": ["setblock ~ ~ ~ air", "summon apoc_mobs:shambler ~ ~ ~2 {Tags: [\"some_story.guest\"]}"]}],
+      "until": [{"type": "apoc_instance:gone", "tag": "some_story.guest"}]
+    }
+  ]
+}
+```
+
+每一步：
+
+| 字段 | 写什么 |
+| --- | --- |
+| `do` | 这一步要发生的事，从上往下一件一件来。每件可以写 `after`：比上一件晚几秒（第一件是比这一步开始晚几秒），不写就是紧接着 |
+| `hint` | 屏幕下方的一行提示，这一步没完就一直在。写按键用 `{"keybind": "key.sneak"}`，显示的是玩家自己设的键 |
+| `until` | 做到什么算完，写成列表，**里面同一个人全都满足**才算。满足了马上进下一步，`do` 里还没轮到的就不做了。不写 `until`，就是 `do` 全做完了算完 |
+| `safe_fall` | `true` 就是这一步里谁摔下去都不受伤，用来安排摔下去的戏。落地前别换步，不然落地那一下照算 |
+
+规矩：
+
+- **只在里面有活人的时候走**。人都下线了、死了、出去了，就停在那一步、那一秒，回来接着走。重启、断电也一样。已经发生过的不会再发生一次。
+- **发生的事都算在一个人头上**：给东西、弄伤，都是给做完上一步的那个人；他不在里面了就换一个在里面的。提示和说的话，里面的人都看得到。
+- **拦路靠场景**：门、断桥、塌了的楼梯。剧情自己不拦人，也不把人拉回来。
+- 走完最后一步就没有剧情了，副本照常开着。要在最后关门，最后一步写 `apoc_instance:close`。
+- 字写进语言文件，两种语言都要有。
+
+### 能让它做什么：do
+
+| `type` | 做什么 | 还要写的 |
+| --- | --- | --- |
+| `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
+| `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
+| `apoc_instance:close` | 关门，和按“关门”一样 | |
+| `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
+| `apoc_companion:say` | 玩家的同伴说一句，马上说，打断正在说的。她不在、倒着就不说 | `who` 谁，如 `apoc_companion:kotoba`；`line` 语言文件的键；`seconds` 留几秒，默认 4 |
+| [委托的奖励](quest-content.md#奖励)里的种类 | 给东西、给钱、给经验、跑函数 | 写法一样 |
+
+常用的几条命令：
+
+- 给一处伤：`apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting`。`lasting` 是不会自己好，要等人治；不写就和平常一样，小出血 25 秒自己止住。
+- 让谁昏过去：`apoc_medical faint <谁> <多少秒>`，同伴也行。要人扶才醒的，秒数写得很大就行；醒来没有别的伤。
+- 给他一名同伴：先 `summon apoc_companion:companion ~ ~ ~ {character: "apoc_companion:kotoba", outfit: "field", CustomName: '{"translate": "apoc_companion.kotoba"}', Tags: ["…"]}`，再 `apoc_companion recruit @e[tag=…,sort=nearest,limit=1] @s bare`。`bare` 是空着手来，不写就带枪、子弹和药。
+- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 4 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
+- 箱子里要有固定的东西，不用命令：在建筑里摆 `apoc_raid:loot_container`，`type` 写自己的一种，在 `data/<命名空间>/apoc_raid/container_type/` 里给它一张战利品表，照 `prologue_bandages.json` 抄。
+
+### 等什么：until
+
+| `type` | 什么时候满足 | 还要写的 |
+| --- | --- | --- |
+| `apoc_instance:near` | 走到一个标记附近 | `at` 标记；`within` 几格以内，默认 3 |
+| `apoc_instance:gone` | 副本里没有带这个标签的活物了：打死了，或者没放出来 | `tag`，放怪的命令里写的 `Tags` |
+| `apoc_instance:carries` | 身上有这样东西，胸挂和背包里的也算 | `item` 原版配料写法；`count` 几个，默认 1 |
+| `apoc_instance:empty_handed` | 身上什么都没有，穿的、挂的也没有 | |
+| `apoc_instance:switched_on` | 一个部署点激活了 | `at` 部署点的标记 |
+| `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算 |
+| `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |
+| `apoc_companion:companion` | 有这名同伴。只写 `who` 就只看有没有，不管她在哪；写了后面几样，她要在跟前这个世界里，而且都符合 | `who` 谁；`up`：`true` 站着，`false` 倒着或昏着；`within` 离玩家几格以内；`follows`：`true` 跟着他，`false` 他叫她留在原地 |
+| [委托的 requires](quest-content.md#什么时候能接requires)里的种类 | 照那边的说法 | 写法一样 |
+
+反过来等（伤**没有**了、人**不**在了）套一层 `{"type": "apoc:not", "condition": { … }}`；几样里有一样就行用 `apoc:any_of`。
+
+**要的种类没有**：能用命令做的先用 `apoc_instance:command`。别的在管那件事的模块里加：做公共库 `Reward`、`Condition` 的一种，在自己的注册表里登记，和 `apoc_medical` 的 `InjuryConditions`、`apoc_companion` 的 `StoryTypes` 一样。不用动公共库，也不用动这个模块。
+
+### 现成的例子：序章
+
+`story/prologue.json` 是新玩家序章的前五步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
+
+从头再试一遍：`/clear`，把琴葉请走 `/kill @e[type=apoc_companion:companion]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去。
+
 ## 自己检查
 
 都要权限 2：
@@ -136,13 +227,16 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `/apoc_instance open <名字>` | 搭一份，搭好了说一声。没人进去，过 `empty_minutes` 自己会关 |
 | `/apoc_instance enter <编号> [标记]` | 进去，默认从大门，也可以直接到任何一个标记 |
 | `/apoc_instance list` | 现在有哪些、到了哪一步、谁在里面 |
+| `/apoc_instance step <编号> [第几步]` | 剧情走到第几步了；写了第几步，就直接跳过去从头开始这一步，跳过的那些事不会补上 |
+| `/apoc_instance prologue` | 进自己那份序章，没有就搭一份。身上有东西、已经有琴葉的进不去 |
 | `/apoc_instance close <编号>` | 关掉：里面的人送出去，东西全没了 |
 
 同时最多开几份写在 `apoc_instance-server.toml` 的 `mostOpen`，默认 8，满了就开不了。
 
 `check` 查这几样，红字是要改的。坐标从建筑最低的那个角数起（x 往东、z 往南、y 往上），脚本从别处数的自己加减，比如大港的脚本底下从 −7 开始：
 
-- **标记齐不齐**：数据里写了、建筑里没有的；一个名字放了几处的；数据没用到的只提一句。
+- **标记齐不齐**：数据里写了、建筑里没有的；一个名字放了几处的；数据没用到的只提一句。剧情里用到的标记也算，只是不管走不走得到。
+- **剧情在不在**：副本指的那份剧情有没有加载。字段写错了整份不加载，看日志里的 `Skipping …`。
 - **站不站得住**：标记那一格能不能站人；部署点看它四面。
 - **走不走得通**：从大门走不走得到每个标记，部署点的柱子当墙算。算的是走路、跳一格、爬梯子、游泳、往下跳三格以内，门都当是开着的，不拆也不搭。锁着的门也当是开着的：钥匙拿不拿得到自己看。
 - **外圈漏不漏**：走着就能掉出去的；拿镐子和炸药挖得穿的，每一面报离大门最近的一处。
@@ -152,6 +246,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 - [ ] `check` 没有红字。
 - [ ] 从大门走到每个部署点、每个撤离点，自己走过一遍。
 - [ ] 四边和头顶看过，看不到虚空。
+- [ ] 有剧情的：从头走到尾，自己走过一遍；走到一半退出再进来，接得上。
 - [ ] 装着用到的模块跑过 GameTest：`./gradlew :apoc-instance:runGameTestServer -PinstanceWith=apoc-facility,apoc-raid`。它把每一份副本都搭起来、走进去、关掉，再查存档里有没有剩东西；自己放进 `apoc-instance` 的不装别的模块也会跑到。
 - [ ] 两种语言都有字。
 
@@ -159,4 +254,3 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 - `place` 和 `npc` 两种进法只能先写在数据里，等第一个用到它们的副本再接上。
 - 同时活着的怪的上限。
-- 一步一步的剧情。

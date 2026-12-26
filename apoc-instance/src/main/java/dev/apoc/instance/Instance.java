@@ -1,6 +1,9 @@
 package dev.apoc.instance;
 
 import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Marker;
+import dev.apoc.instance.story.Stories;
+import dev.apoc.instance.story.Story;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.service.SquadView;
@@ -27,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec2;
 
 /** One instance: which kind, where, and how far it has got. What runs it is {@link Instances}. */
 public final class Instance {
@@ -135,13 +139,19 @@ public final class Instance {
         return phase.compareTo(Phase.CLOSING) >= 0;
     }
 
+    /** What happens in it, if anything does. */
+    public Optional<Story> story() {
+        return kind().flatMap(InstanceKind::story).flatMap(Stories::of);
+    }
+
     /**
-     * Whether {@code player} may go in: whoever had it opened, and those in a squad with them; while they are offline, those
-     * who were when that was last seen.
+     * Whether {@code player} may go in: whoever had it opened, and, unless it is a {@link InstanceKind#solo solo} one, those
+     * in a squad with them; while they are offline, those who were when that was last seen.
      */
     public boolean admits(ServerPlayer player) {
         if (opener == null) return false;
         if (opener.equals(player.getUUID())) return true;
+        if (kind().filter(InstanceKind::solo).isPresent()) return false;
         ServerPlayer first = player.server.getPlayerList().getPlayer(opener);
         if (first == null) return squad.contains(player.getUUID());
         boolean with = SquadView.get().sameSquad((Player) first, player);
@@ -166,6 +176,16 @@ public final class Instance {
         if (building == null) return Optional.empty();
         return kind().stream().flatMap(kind -> kind.deployPoints().stream())
                 .filter(point -> building.marker(point.at()).filter(marker -> building.place(marker, corner()).equals(pos)).isPresent()).findFirst();
+    }
+
+    /** Where the marker {@code name} of its building is; empty if there is none, or the building has not been read. */
+    public Optional<BlockPos> place(String name) {
+        return blueprint().flatMap(building -> building.marker(name).map(marker -> building.place(marker, corner())));
+    }
+
+    /** The way one faces at the marker {@code name}, as commands have it; south for one that does not say. */
+    public Vec2 facing(String name) {
+        return new Vec2(0, blueprint().flatMap(building -> building.marker(name)).map(Marker::yaw).orElse(0F));
     }
 
     /** The chunk its building begins at. */

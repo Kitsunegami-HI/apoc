@@ -1,6 +1,7 @@
 {
   "blocks": [
-    "apoc_facility:army_truck[part=58]"
+    "apoc_facility:army_truck[part=58]",
+    "apoc_facility:rail_tank_car[part=31]"
   ],
   "type": "apoc_raid:large_crate",
   "parts": [
@@ -9,6 +10,13 @@
     { "block": "apoc_facility:army_truck[part=55]", "main": "apoc_facility:army_truck[part=58]", "side": "up" },
     { "block": "apoc_facility:army_truck[part=61]", "main": "apoc_facility:army_truck[part=58]", "side": "down" },
     { "block": "apoc_facility:army_truck[part=49]", "main": "apoc_facility:army_truck[part=58]", "side": "back" },
-    { "block": "apoc_facility:army_truck", "main": "apoc_facility:army_truck[part=58]", "side": "down" }
+    { "block": "apoc_facility:army_truck", "main": "apoc_facility:army_truck[part=58]", "side": "down" },
+    { "block": "apoc_facility:rail_tank_car[part=30]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "left" },
+    { "block": "apoc_facility:rail_tank_car[part=32]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "right" },
+    { "block": "apoc_facility:rail_tank_car[part=28]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "up" },
+    { "block": "apoc_facility:rail_tank_car[part=34]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "down" },
+    { "block": "apoc_facility:rail_tank_car[part=22]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "back" },
+    { "block": "apoc_facility:rail_tank_car[part=40]", "main": "apoc_facility:rail_tank_car[part=31]", "side": "front" },
+    { "block": "apoc_facility:rail_tank_car", "main": "apoc_facility:rail_tank_car[part=31]", "side": "down" }
   ]
 }

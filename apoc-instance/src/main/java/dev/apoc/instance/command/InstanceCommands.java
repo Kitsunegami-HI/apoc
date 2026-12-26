@@ -13,6 +13,7 @@ import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
 import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.check.Check;
+import dev.apoc.instance.story.Telling;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -39,11 +40,16 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code open <kind>}: puts one up, and says so once it stands. It closes by itself with nobody in it.</li>
  *   <li>{@code list}: those there are, how far each has got and who is in it.</li>
  *   <li>{@code enter <number> [marker]}: goes in, by the gate or to any marker of the building.</li>
+ *   <li>{@code step <number> [step]}: which step of its story one has got to, counted from 1; or goes to that one, which
+ *   begins. What would have happened on the way there does not.</li>
  *   <li>{@code close <number>}: ends one: everybody out, everything gone.</li>
+ *   <li>{@code prologue}: puts the prologue up for whoever says it and takes them in, or back into theirs. To try it out: no
+ *   new player goes there by themselves yet.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class InstanceCommands {
+    private static final ResourceLocation PROLOGUE = ApocInstance.id("prologue");
     private static final SuggestionProvider<CommandSourceStack> KINDS = (context, builder) -> SharedSuggestionProvider.suggestResource(InstanceKinds.ids(), builder);
     private static final SuggestionProvider<CommandSourceStack> NUMBERS = (context, builder) ->
             SharedSuggestionProvider.suggest(Instances.of(context.getSource().getServer()).all().stream().map(i -> Integer.toString(i.id())), builder);
@@ -58,10 +64,14 @@ public final class InstanceCommands {
         event.getDispatcher().register(Commands.literal(ApocInstance.MODID).requires(source -> source.hasPermission(2))
                 .then(Commands.literal("check").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::check)))
                 .then(Commands.literal("open").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::open)))
+                .then(Commands.literal("prologue").executes(InstanceCommands::prologue))
                 .then(Commands.literal("list").executes(InstanceCommands::list))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
                         .then(Commands.argument("marker", StringArgumentType.word()).suggests(MARKERS).executes(context -> enter(context, StringArgumentType.getString(context, "marker"))))))
+                .then(Commands.literal("step").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
+                        .executes(context -> step(context, 0))
+                        .then(Commands.argument("step", IntegerArgumentType.integer(1)).executes(context -> step(context, IntegerArgumentType.getInteger(context, "step"))))))
                 .then(Commands.literal("close").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS).executes(InstanceCommands::close))));
     }
 
@@ -97,6 +107,28 @@ public final class InstanceCommands {
         return instance.id();
     }
 
+    private static int prologue(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Instances instances = Instances.of(source.getServer());
+        Instance instance = instances.of(player, PROLOGUE).orElse(null);
+        if (instance != null && Instances.around(player).filter(instance::equals).isPresent()) return fail(source, "prologue.in_it");
+        if (instance == null) {
+            Instances.Opened opened = instances.open(PROLOGUE, player);
+            instance = opened.instance();
+            if (instance == null) {
+                source.sendFailure(opened.why());
+                return 0;
+            }
+            source.sendSuccess(() -> Component.translatable("apoc_instance.prologue.begun"), false);
+        }
+        Instance his = instance;
+        instances.whenOpen(his, () -> {
+            if (!player.hasDisconnected() && player.isAlive()) Visits.enter(player, his, his.kind().map(InstanceKind::gate).orElse(""));
+        });
+        return his.id();
+    }
+
     private static int list(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Instances instances = Instances.of(source.getServer());
@@ -122,6 +154,22 @@ public final class InstanceCommands {
         if (!Visits.enter(player, instance.get(), at)) return fail(source, "enter.not", number, at);
         source.sendSuccess(() -> Component.translatable("apoc_instance.enter.in", number, at), true);
         return 1;
+    }
+
+    /** @param to the step to go to, from 1 on; 0 to say only which is on */
+    private static int step(CommandContext<CommandSourceStack> context, int to) {
+        CommandSourceStack source = context.getSource();
+        int number = IntegerArgumentType.getInteger(context, "number");
+        Instance instance = Instances.of(source.getServer()).get(number).orElse(null);
+        if (instance == null) return fail(source, "no_such", number);
+        int steps = instance.story().map(story -> story.steps().size()).orElse(0);
+        ServerLevel level = instance.setting().level(source.getServer());
+        if (steps == 0 || level == null) return fail(source, "step.none", number);
+        if (to > steps) return fail(source, "step.few", number, steps);
+        if (to > 0) Telling.go(level, instance, to - 1);
+        int at = Telling.at(level, instance);
+        source.sendSuccess(() -> at < steps ? Component.translatable("apoc_instance.step.on", number, at + 1, steps) : Component.translatable("apoc_instance.step.over", number, steps), to > 0);
+        return at + 1;
     }
 
     private static int close(CommandContext<CommandSourceStack> context) {

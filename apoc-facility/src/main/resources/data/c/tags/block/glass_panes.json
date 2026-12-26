@@ -4,6 +4,7 @@
     "apoc_facility:window_ribbon",
     "apoc_facility:window_frosted",
     "apoc_facility:shopfront_glass",
-    "apoc_facility:shop_door_glass"
+    "apoc_facility:shop_door_glass",
+    "apoc_facility:sawtooth_skylight"
   ]
 }

@@ -48,9 +48,33 @@ public final class BlastGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
             float lost = prey.getMaxHealth() - prey.getHealth();
-            h.assertTrue(lost > 8 && lost <= 12, "beside it, the blast of 12 took " + lost);
+            h.assertTrue(lost > 43 && lost <= 85, "beside it, the charged blast took " + lost);
             h.assertTrue(prey.getLastDamageSource() != null && prey.getLastDamageSource().is(Blast.DAMAGE), "it struck with " + prey.getLastDamageSource());
         });
+    }
+
+    /** Vanilla power 6 and 3, at ground zero, halfway to the edge and beyond it. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "charged-blast")
+    public static void aLungerHitsLikeAChargedCreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.LUNGER, 6, 85, 32.5F);
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ordinary-blast")
+    public static void aFestererHitsLikeACreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.FESTERER, 3, 43, 16.75F);
+    }
+
+    private static void checkBlast(GameTestHelper h, Archetype kind, int power, float full, float half) {
+        Vec3 at = new Vec3(2.5, 1, 8.5);
+        Infected t = h.spawn(InfectedTypes.of(kind), at);
+        IronGolem on = golem(h, at);
+        IronGolem midway = golem(h, at.add(power, 0, 0));
+        IronGolem out = golem(h, at.add(2 * power + 0.5, 0, 0));
+        Blast.ALL.of(t.getType()).goOff(h.getLevel(), t, t.getBoundingBox().getCenter());
+        h.assertTrue(on.getHealth() == on.getMaxHealth() - full, "at its feet: " + on.getHealth());
+        h.assertTrue(midway.getHealth() == midway.getMaxHealth() - half, "halfway out: " + midway.getHealth());
+        h.assertTrue(out.getHealth() == out.getMaxHealth(), "the blast reached too far");
+        h.succeed();
     }
 
     /** Killed before it has reached anyone, a lunger just dies. */

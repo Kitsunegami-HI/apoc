@@ -7,6 +7,7 @@ import dev.apoc.medical.Preset;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -38,14 +39,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|revive|stabilize|operate|injure|sever|fit|infect|cure|preset}, for operators: show a player's body (parts,
- * their state, wounds, pain, the lethal wound, the infection), down them, get them up, do a surgery kit's work (stop the
- * lethal wound's drain) or a surgery bed's (end it), give a part an injury, take off an arm or a leg, fit a prosthetic in the place of one, infect them (or put the infection so many
+ * {@code /apoc_medical body|down|faint|revive|stabilize|operate|injure|sever|fit|infect|cure|preset}, for operators: show a player's body (parts,
+ * their state, wounds, pain, the lethal wound, the infection), down them, have them (or whoever else has a body: a companion)
+ * out cold for so many seconds or until they are woken, get them up, do a surgery kit's work (stop the
+ * lethal wound's drain) or a surgery bed's (end it), give a part an injury ({@code lasting}: one that does not go by itself), take off an arm or a leg, fit a prosthetic in the place of one, infect them (or put the infection so many
  * seconds along), take every wound and the infection off (and give lost limbs back), change the difficulty preset.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -63,6 +67,9 @@ public final class MedicalCommand {
                 .then(Commands.literal("down")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> down(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
+                .then(Commands.literal("faint")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 1_000_000)).executes(MedicalCommand::faint))))
                 .then(Commands.literal("revive")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> revive(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
@@ -70,9 +77,10 @@ public final class MedicalCommand {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("part", StringArgumentType.word()).suggests(PARTS)
                                         .then(Commands.argument("injury", ResourceLocationArgument.id()).suggests(INJURIES)
-                                                .executes(c -> injure(c, 1))
+                                                .executes(c -> injure(c, 1, false))
                                                 .then(Commands.argument("severity", FloatArgumentType.floatArg(0, 1))
-                                                        .executes(c -> injure(c, FloatArgumentType.getFloat(c, "severity"))))))))
+                                                        .executes(c -> injure(c, FloatArgumentType.getFloat(c, "severity"), false))
+                                                        .then(Commands.literal("lasting").executes(c -> injure(c, FloatArgumentType.getFloat(c, "severity"), true))))))))
                 .then(Commands.literal("sever")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("part", StringArgumentType.word()).suggests(LIMBS)
@@ -131,13 +139,16 @@ public final class MedicalCommand {
     private static final DynamicCommandExceptionType NO_PART =
             new DynamicCommandExceptionType(id -> Component.translatable("commands.apoc_medical.no_part", id));
 
-    private static int injure(CommandContext<CommandSourceStack> c, float severity) throws CommandSyntaxException {
+    private static int injure(CommandContext<CommandSourceStack> c, float severity, boolean lasting) throws CommandSyntaxException {
         String partId = StringArgumentType.getString(c, "part");
         Part part = Part.byId(partId);
         if (part == null) throw NO_PART.create(partId);
         ResourceLocation injury = ResourceLocationArgument.getId(c, "injury");
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(c, "targets");
-        for (ServerPlayer player : targets) Bodies.of(player).addWound(part, injury, severity);
+        for (ServerPlayer player : targets) {
+            Wound wound = Bodies.of(player).addWound(part, injury, severity);
+            if (lasting) wound.last();
+        }
         c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical.injure", injury.toString(), targets.size()), true);
         return targets.size();
     }
@@ -251,6 +262,18 @@ public final class MedicalCommand {
         }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.down", targets.size()), true);
         return targets.size();
+    }
+
+    private static int faint(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        int ticks = 20 * IntegerArgumentType.getInteger(c, "seconds"), fainted = 0;
+        for (Entity target : EntityArgument.getEntities(c, "targets")) {
+            if (!(target instanceof LivingEntity one) || !Bodies.has(one)) continue;
+            Downed.faint(one, Bodies.of(one), ticks);
+            fainted++;
+        }
+        int many = fainted;
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical.faint", many), true);
+        return fainted;
     }
 
     private static int revive(CommandSourceStack source, Collection<ServerPlayer> targets) {

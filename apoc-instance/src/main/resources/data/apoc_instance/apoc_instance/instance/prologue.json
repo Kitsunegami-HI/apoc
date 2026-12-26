@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}],
+  "name": {"translate": "apoc_instance.instance.prologue"},
+  "building": "apoc_instance:prologue/street",
+  "setting": "open_air",
+  "tier": 1,
+  "most_players": 1,
+  "gate": "gate",
+  "deploy_points": [{"at": "clinic", "name": {"translate": "apoc_instance.instance.prologue.clinic"}}],
+  "solo": true,
+  "respawn_inside": true,
+  "requires": [
+    {"condition": {"type": "apoc_instance:empty_handed"}, "else": {"translate": "apoc_instance.prologue.not_empty_handed"}},
+    {"condition": {"type": "apoc:not", "condition": {"type": "apoc_companion:companion", "who": "apoc_companion:kotoba"}}, "else": {"translate": "apoc_instance.prologue.has_kotoba"}}
+  ],
+  "story": "apoc_instance:prologue"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "The house, with a story",
+  "building": "apoc_instance:gametest/house_west",
+  "setting": "open_air",
+  "tier": 1,
+  "most_players": 2,
+  "gate": "gate",
+  "deploy_points": [{"at": "yard", "name": "The yard"}],
+  "empty_minutes": 1,
+  "solo": true,
+  "respawn_inside": true,
+  "story": "apoc_instance:gametest/tale"
+}

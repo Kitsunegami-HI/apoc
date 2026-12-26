@@ -1,0 +1,18 @@
+{
+  "values": [
+    {"id": "apoc_facility:asphalt_road", "required": false},
+    {"id": "apoc_facility:asphalt_yellow_line", "required": false},
+    {"id": "apoc_facility:road_cracked", "required": false},
+    {"id": "apoc_facility:road_patched", "required": false},
+    {"id": "apoc_facility:road_manhole", "required": false},
+    {"id": "apoc_facility:road_line_white", "required": false},
+    {"id": "apoc_facility:road_line_dashed", "required": false},
+    {"id": "apoc_facility:road_line_edge", "required": false},
+    {"id": "apoc_facility:road_line_yellow", "required": false},
+    {"id": "apoc_facility:road_stop_line", "required": false},
+    {"id": "apoc_facility:road_crossing", "required": false},
+    {"id": "apoc_facility:snowed_road", "required": false},
+    {"id": "apoc_facility:snowed_road_bare", "required": false},
+    {"id": "#apoc_mobs:gametest/mimic_roads", "required": false}
+  ]
+}

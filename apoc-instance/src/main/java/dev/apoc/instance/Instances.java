@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Drawing;
+import dev.apoc.instance.story.Telling;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.PlotGenerator;
 import dev.apoc.instance.world.SavedChunks;
@@ -134,6 +135,12 @@ public final class Instances {
         return state.all().stream().filter(i -> i.holds(level, pos)).findFirst();
     }
 
+    /** The open one that {@code player} went into and is in, wherever the server is in its life. */
+    public static Optional<Instance> around(ServerPlayer player) {
+        return Setting.of(player.level()).isEmpty() || !running(player.server) ? Optional.empty()
+                : of(player.server).at(player.serverLevel(), player.blockPosition()).filter(i -> i.id() == player.getData(Visits.IN) && i.phase() == Phase.OPEN);
+    }
+
     /** The one of {@code kind} that is {@code player}'s squad's; of several the last. */
     public Optional<Instance> of(ServerPlayer player, ResourceLocation kind) {
         return state.all().stream().filter(i -> i.kindId().equals(kind) && !i.over() && i.admits(player)).max(Comparator.comparingInt(Instance::id));
@@ -175,6 +182,7 @@ public final class Instances {
     public Opened open(ResourceLocation id, @Nullable ServerPlayer opener) {
         InstanceKind kind = InstanceKinds.of(id).orElse(null);
         if (kind == null) return Opened.no("unknown", id.toString());
+        for (InstanceKind.Need need : kind.requires()) if (opener != null && !need.condition().test(opener)) return new Opened(null, need.otherwise());
         if (state.all().stream().filter(i -> !i.over()).count() >= InstanceConfig.mostOpen()) return Opened.no("full", InstanceConfig.mostOpen());
         ServerLevel level = kind.setting().level(server);
         if (level == null) return Opened.no("no_dimension", kind.setting().dimension().location().toString());
@@ -262,6 +270,8 @@ public final class Instances {
                 case OPEN -> go(instance, Phase.CLOSING);
                 case CLOSING -> go(instance, Phase.STRIKING);
                 case STRIKING -> {
+                    ServerLevel level = instance.setting().level(server);
+                    if (level != null) Telling.forget(level, instance);
                     state.remove(instance);
                     state.saveNow(server);
                     LOG.info("Instance {} is gone, and plot {} of {} free", instance, instance.plot(), instance.setting().getSerializedName());
@@ -332,9 +342,16 @@ public final class Instances {
     }
 
     private final class Open implements Instance.Work {
+        private final ServerLevel level;
         private final Instance instance;
+        /**
+         * Whether who is in there is known. In the tick it opens in, and for some after a restart, it is not: neither those
+         * who are read in nor those who are added can be found.
+         */
+        private boolean peopled;
 
         Open(ServerLevel level, Instance instance) {
+            this.level = level;
             this.instance = instance;
             hold(level, instance);
         }
@@ -347,6 +364,8 @@ public final class Instances {
             if (!inside(instance).isEmpty()) instance.empty = 0;
             else if (++instance.empty >= kind.emptyMinutes() * 60 * server.tickRateManager().tickrate()) return true;
             state.setDirty();
+            if (!peopled) peopled = instance.blueprint().isPresent() && instance.chunks().allMatch(pos -> level.areEntitiesLoaded(pos.toLong()));
+            if (peopled) Telling.tick(level, instance);
             return false;
         }
     }
@@ -476,6 +495,7 @@ public final class Instances {
             generator(level).clear(instance.plot());
             instance.chunks().forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos));
         }
+        for (Setting setting : Setting.values()) if (setting.level(server) instanceof ServerLevel level) Telling.reload(level);
         running = new Instances(server, was.state.reloaded(server));
         running.begin();
     }

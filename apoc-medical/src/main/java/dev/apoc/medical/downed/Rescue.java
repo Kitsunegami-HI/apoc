@@ -60,7 +60,12 @@ public final class Rescue {
     /** How long after their last interaction a rescuer still counts as at it, in ticks: three of the four-tick gaps. */
     static final int GRACE = 12;
     /** How far a rescuer may be from the downed player, in blocks (vanilla's entity reach, plus a little). */
-    static final double REACH = 4.5;
+    private static final double REACH = 4.5;
+
+    /** How far off {@code downed} may be helped up, or picked up, from. */
+    static double reach(LivingEntity downed) {
+        return REACH + Downed.laidOff(downed);
+    }
 
     /**
      * Per downed one: who is helping and the server tick of their last interaction, and the ticks done so far. For one
@@ -76,6 +81,11 @@ public final class Rescue {
 
     private static final Map<LivingEntity, Effort> EFFORTS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Whom a player has just got up, and the server tick his use key was last on them. */
+    private record GotUp(LivingEntity who, int seen) {}
+
+    private static final Map<Player, GotUp> GOT_UP = Collections.synchronizedMap(new WeakHashMap<>());
+
     private Rescue() {}
 
     /**
@@ -84,8 +94,14 @@ public final class Rescue {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void interact(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof LivingEntity target) || !Bodies.has(target) || !(Downed.is(target) || Downed.fainted(target))) return;
+        if (!(event.getTarget() instanceof LivingEntity target) || !Bodies.has(target)) return;
         Player rescuer = event.getEntity();
+        if (!Downed.is(target) && !Downed.fainted(target)) {
+            if (!stillHeld(rescuer, target)) return;
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
@@ -101,6 +117,27 @@ public final class Rescue {
             }
             EFFORTS.computeIfAbsent(target, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
+    }
+
+    /**
+     * Whether {@code rescuer}'s use key on {@code target}, who is up, is still the one he got them up with: until he lets it go
+     * it does nothing else (it would open a companion's screen the moment she is on her feet). On the server.
+     */
+    private static boolean stillHeld(Player rescuer, LivingEntity target) {
+        GotUp last = GOT_UP.get(rescuer);
+        if (last == null || last.who != target || target.level().isClientSide) return false;
+        int now = target.getServer().getTickCount();
+        if (now - last.seen > GRACE) {
+            GOT_UP.remove(rescuer);
+            return false;
+        }
+        GOT_UP.put(rescuer, new GotUp(target, now));
+        return true;
+    }
+
+    /** {@code rescuers} have got {@code target} up. */
+    private static void gotUp(LivingEntity target, java.util.Collection<LivingEntity> rescuers) {
+        for (LivingEntity rescuer : rescuers) if (rescuer instanceof Player player) GOT_UP.put(player, new GotUp(target, target.getServer().getTickCount()));
     }
 
     /**
@@ -157,7 +194,7 @@ public final class Rescue {
      * sight; the kit is kept as the one of hers to spend a charge of, should she be the first. Whether it counts.
      */
     public static boolean rescue(LivingEntity rescuer, LivingEntity held, ItemStack kit) {
-        if (planHeld(rescuer, held, kit) == null || rescuer.level() != held.level() || rescuer.distanceTo(held) > REACH
+        if (planHeld(rescuer, held, kit) == null || rescuer.level() != held.level() || rescuer.distanceTo(held) > reach(held)
                 || !rescuer.hasLineOfSight(held)) return false;
         Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
         if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = Drugs.useTicks(kitTicks(kit), rescuer, held);
@@ -178,7 +215,7 @@ public final class Rescue {
      */
     public static boolean help(LivingEntity rescuer, LivingEntity downed) {
         if (rescuer instanceof Player || !Bodies.has(downed) || !(Downed.is(downed) || Downed.fainted(downed)) || Downed.held(downed)) return false;
-        if (!may(rescuer, downed) || rescuer.distanceTo(downed) > REACH || !rescuer.hasLineOfSight(downed)) return false;
+        if (!may(rescuer, downed) || rescuer.distanceTo(downed) > reach(downed) || !rescuer.hasLineOfSight(downed)) return false;
         EFFORTS.computeIfAbsent(downed, p -> new Effort()).rescuers.put(rescuer, downed.getServer().getTickCount());
         return true;
     }
@@ -229,6 +266,7 @@ public final class Rescue {
         effort.progress += effort.rescuers.size();
         if (effort.progress >= MedicalConfig.rescueTicks()) {
             List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
+            gotUp(downed, rescuers);
             Downed.revive(downed, rescuers.getFirst());
             // The revive event names the first alone.
             for (LivingEntity rescuer : rescuers) if (rescuer instanceof ServerPlayer player) Milestones.grant(player, Firsts.HELP_UP);
@@ -248,6 +286,7 @@ public final class Rescue {
         }
         effort.progress += effort.rescuers.size();
         if (effort.progress >= wakeTicks()) {
+            gotUp(fainted, effort.rescuers.keySet());
             Downed.wake(fainted, dev.apoc.medical.body.Bodies.of(fainted));
         }
         return true;
@@ -275,6 +314,7 @@ public final class Rescue {
         List<LivingEntity> rescuers = List.copyOf(effort.rescuers.keySet());
         LivingEntity first = rescuers.getFirst();
         ItemStack kit = kitOf(first, effort);
+        gotUp(held, rescuers);
         Downed.rescueHeld(held, first);
         Skills.get().did(first, Skills.SURGERY, 1);
         if (first instanceof ServerPlayer player) {
@@ -297,7 +337,7 @@ public final class Rescue {
     /** Whether a rescuer last seen at {@code seen} is still at it. */
     private static boolean active(LivingEntity rescuer, int seen, LivingEntity downed, int now) {
         return now - seen <= GRACE && may(rescuer, downed) && !rescuer.isRemoved() && rescuer.level() == downed.level()
-                && rescuer.distanceTo(downed) <= REACH && rescuer.hasLineOfSight(downed);
+                && rescuer.distanceTo(downed) <= reach(downed) && rescuer.hasLineOfSight(downed);
     }
 
     /** A downed one who dies or leaves takes their rescue with them, and a rescuer who leaves lets go. */

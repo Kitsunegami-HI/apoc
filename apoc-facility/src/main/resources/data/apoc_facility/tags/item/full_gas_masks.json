@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "apoc_gear:gas_mask", "required": false },
+    { "id": "apoc_gear:gp5_gas_mask", "required": false },
+    { "id": "apoc_gear:m50_gas_mask", "required": false }
+  ]
+}

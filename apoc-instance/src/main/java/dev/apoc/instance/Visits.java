@@ -8,6 +8,7 @@ import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.service.ArkQuery;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -80,6 +82,30 @@ public final class Visits {
         if (event.isForced() || event.getNewSpawn() == null || Arrays.stream(Setting.values()).noneMatch(setting -> setting.dimension() == event.getSpawnLevel())) return;
         event.setCanceled(true);
         event.getEntity().displayClientMessage(Component.translatable("apoc_instance.no_respawn"), true);
+    }
+
+    /**
+     * Whoever died in one where one comes back inside ({@link InstanceKind#respawn}) does so, while it is open: by the deploy
+     * point that is on and nearest to where they lie, or, with none on, by the gate. Before apoc-ark has its say, which
+     * leaves a respawn somebody has moved alone.
+     */
+    @SubscribeEvent
+    static void onRespawnPosition(PlayerRespawnPositionEvent event) {
+        if (event.isFromEndFight() || !(event.getEntity() instanceof ServerPlayer dead)) return;
+        Instance instance = Instances.around(dead).filter(i -> i.kind().filter(InstanceKind::respawn).isPresent()).orElse(null);
+        String at = instance == null ? null : instance.active().stream().filter(point -> instance.place(point).isPresent())
+                .min(Comparator.comparingDouble(point -> instance.place(point).get().distSqr(dead.blockPosition()))).orElse(instance.kind().get().gate());
+        BlockPos marker = at == null ? null : instance.place(at).orElse(null);
+        if (marker == null) return;
+        ServerLevel level = dead.serverLevel();
+        event.setDimensionTransition(new DimensionTransition(level, Vec3.atBottomCenterOf(Places.by(level, marker, Places.stood(level.players(), dead))), Vec3.ZERO,
+                instance.facing(at).y, 0, event.getOriginalDimensionTransition().postDimensionTransition()));
+    }
+
+    /** Whoever comes back in an instance's dimension comes back in the instance they died in. */
+    @SubscribeEvent
+    static void onClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath() && Setting.of(event.getEntity().level()).isPresent()) event.getEntity().setData(IN, event.getOriginal().getData(IN));
     }
 
     /** Takes {@code player} out: aboard the ark, as from any sortie; without it to their bed, else the world spawn. */

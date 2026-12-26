@@ -17,9 +17,11 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -64,7 +66,7 @@ public final class Ballistics {
     }
 
     private static void hits(EntityHurtByGunEvent.Pre event) {
-        if (event.getLogicalSide().isClient() || !(event.getHurtEntity() instanceof LivingEntity target) || !(event.getBullet() instanceof EntityKineticBullet bullet)) return;
+        if (event.getLogicalSide().isClient() || !(whole(event.getHurtEntity()) instanceof LivingEntity target) || !(event.getBullet() instanceof EntityKineticBullet bullet)) return;
         DamageSource plain = event.getDamageSource(GunDamageSourcePart.NON_ARMOR_PIERCING);
         // TaCZ makes some hits something else (magic on endermen, that they do not dodge): those are not bullets to armour.
         if (!plain.is(BULLETS)) return;
@@ -83,6 +85,11 @@ public final class Ballistics {
         }
         DamageSource first = event.getDamageSource(GunDamageSourcePart.NON_ARMOR_PIERCING), second = event.getDamageSource(GunDamageSourcePart.ARMOR_PIERCING);
         last = new Pending(target, cover.get(), damage, stopped, first, second);
+    }
+
+    /** Whose {@code struck} is, struck in a piece of its body (an infected lying there: it wears its armour, not its leg); else {@code struck}. */
+    private static Entity whole(Entity struck) {
+        return struck instanceof PartEntity<?> part ? part.getParent() : struck;
     }
 
     /** The armour value takes nothing off a bullet: its class has been asked instead. Vanilla armour still wears as vanilla's does. */

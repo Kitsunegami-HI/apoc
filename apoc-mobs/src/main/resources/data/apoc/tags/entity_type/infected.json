@@ -1,3 +1,3 @@
 {
-  "values": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:shambler_elite", "apoc_mobs:runner_elite", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher", "apoc_mobs:screamer", "apoc_mobs:resonator", "apoc_mobs:breaker"]
+  "values": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:shambler_elite", "apoc_mobs:runner_elite", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher", "apoc_mobs:screamer", "apoc_mobs:resonator", "apoc_mobs:breaker", "apoc_mobs:wreck_mimic"]
 }

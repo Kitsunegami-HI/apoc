@@ -478,6 +478,24 @@ public final class MobsScenes {
                 spawning.set(false, level.getServer());
             }));
         }
+        for (boolean awake : new boolean[] {false, true}) {
+            SCENES.add(new Scene(awake ? "wreck_awake" : "wreck_parked", 38,
+                    new Vec3(3.8, GROUND + 1, 0.5), 39, awake ? 9 : 15, level -> {
+                int y = (int) GROUND;
+                for (int x = -6; x <= 7; x++) {
+                    for (int z = -4; z <= 22; z++) {
+                        Block road = x == 3 && Math.floorMod(z, 7) < 4 ? Blocks.WHITE_CONCRETE : Blocks.GRAY_CONCRETE;
+                        level.setBlockAndUpdate(new BlockPos(x, y - 1, z), road.defaultBlockState());
+                        if (x == -6 || x == 7 || z == 22) {
+                            level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                            level.setBlockAndUpdate(new BlockPos(x, y + 1, z), Blocks.IRON_BARS.defaultBlockState());
+                        }
+                    }
+                }
+                var car = still(level, InfectedTypes.WRECK_MIMIC.get(), 0.5, 4.5, 180);
+                if (awake) car.hurt(level.damageSources().generic(), 1);
+            }));
+        }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }
 
