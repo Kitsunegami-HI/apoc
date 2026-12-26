@@ -106,6 +106,7 @@ public final class SidearmGameTests {
         Bandit spent = sidearmed(h, new Vec3(3.5, 0, 1.5));
         StackGun.setRounds(dry.getMainHandItem(), 0);
         dry.setLoads(0);
+        ServerPlayer[] near = new ServerPlayer[1];
         h.startSequence()
                 .thenIdle(3)
                 .thenExecute(() -> {
@@ -117,21 +118,24 @@ public final class SidearmGameTests {
                 .thenExecute(() -> h.assertTrue(dry.sidearmOut() && StackGun.name(dry.getMainHandItem()).equals("short"), "both dry, it has " + dry.getMainHandItem()))
                 .thenExecute(() -> {
                     // The other: its second taken up near, then dry.
-                    ServerPlayer p = TestPlayers.fighter(h, new Vec3(3.5, 0, 4.5));
-                    spent.setTarget(p);
-                    h.runAfterDelay(3, () -> {
-                        h.assertTrue(spent.sidearmOut(), "with them near it did not take up its second");
-                        StackGun.setRounds(spent.getMainHandItem(), 0);
-                        spent.setLoads(0);
-                    });
-                    h.runAfterDelay(15, () -> {
-                        h.assertTrue(!spent.sidearmOut() && StackGun.name(spent.getMainHandItem()).equals("long"),
-                                "its second dry, it has " + spent.getMainHandItem() + " though its first has rounds");
-                        TestPlayers.leave(p);
-                        SquadBossGameTests.gone(dry, spent);
-                        h.succeed();
-                    });
-                });
+                    near[0] = TestPlayers.fighter(h, new Vec3(3.5, 0, 4.5));
+                    spent.setTarget(near[0]);
+                })
+                // Not within so many ticks: once in a dozen runs of the whole suite it took longer than three, nobody knows why.
+                .thenWaitUntil(() -> h.assertTrue(spent.sidearmOut(), "with them near it did not take up its second: it is after " + spent.getTarget()
+                        + ", knows " + spent.awareness().of(near[0]) + ", is " + spent.tickCount + " ticks old, its place ticks " + h.getLevel().isPositionEntityTicking(spent.blockPosition())))
+                .thenExecute(() -> {
+                    StackGun.setRounds(spent.getMainHandItem(), 0);
+                    spent.setLoads(0);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    h.assertTrue(!spent.sidearmOut() && StackGun.name(spent.getMainHandItem()).equals("long"),
+                            "its second dry, it has " + spent.getMainHandItem() + " though its first has rounds");
+                    TestPlayers.leave(near[0]);
+                    SquadBossGameTests.gone(dry, spent);
+                })
+                .thenSucceed();
     }
 
     /** It keeps how many reloads are left for each: the second's are its own, by its own count of magazines. */
