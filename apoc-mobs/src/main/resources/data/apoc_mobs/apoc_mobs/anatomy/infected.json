@@ -1,5 +1,5 @@
 {
-  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen"],
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer"],
   "core": {
     "health": 16,
     "multiplier": 2.0,

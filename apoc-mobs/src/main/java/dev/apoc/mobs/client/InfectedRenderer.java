@@ -7,6 +7,7 @@ import dev.apoc.mobs.entity.Infected;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -35,6 +36,23 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
         addLayer(new OuterLayer(this, context.getModelSet(), textures.outer()));
         addLayer(new CoreGlowLayer(this, textures.glow(), textures.flash()));
         addLayer(new Cuts.Layer<>(this, context.bakeLayer(Cuts.LAYER)));
+        Growth growth = Growth.of(type, context::bakeLayer);
+        if (growth != null) addLayer(new GrowthLayer(this, growth));
+    }
+
+    /** What grows on one about to go off flashes, as a creeper does, and does not redden with a body that is dead already. */
+    static int overlay(Infected entity, float partialTick) {
+        float flash = flash(entity, partialTick);
+        return flash > 0 ? OverlayTexture.pack(OverlayTexture.u(flash), OverlayTexture.v(false)) : getOverlayCoords(entity, 0);
+    }
+
+    private static float flash(Infected entity, float partialTick) {
+        return entity.act() > 0 && entity.archetype().goesOff() ? 0.5F * GrowthLayer.throb(entity.actProgress(partialTick)) : 0;
+    }
+
+    @Override
+    protected float getWhiteOverlayProgress(Infected entity, float partialTick) {
+        return flash(entity, partialTick);
     }
 
     /** One that has burst is ash and splinters already. */

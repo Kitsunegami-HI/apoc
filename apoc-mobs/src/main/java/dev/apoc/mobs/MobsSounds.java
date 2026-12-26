@@ -26,6 +26,9 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER = sound("entity.infected.sever");
     /** A head, a limb or the whole body blown to ash and splinters. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BURST = sound("entity.infected.burst");
+    /** A fuse burning in one that is about to go off, and it going off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FUSE = sound("entity.infected.fuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLAST = sound("entity.infected.blast");
     /** An elite arriving: apoc-raid's director plays it where one spawns (its spawn pool entry's {@code sound}). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_ARRIVE = sound("entity.infected_elite.arrive");
     /** An elite calling for help. */
