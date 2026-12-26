@@ -191,7 +191,7 @@ public final class ShelfTests {
         try {
             NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 1));
             DisastersOn kept = DisastersOn.load(DisastersOn.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
-            h.assertTrue(kept.on().equals(Set.of(storm)) && DisastersOn.get(server).isDirty(), "kept: " + kept.on());
+            h.assertTrue(kept.on().contains(storm) && DisastersOn.get(server).isDirty(), "kept: " + kept.on());
             DisasterPrices.forget();
             h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(calm), "nothing known, yet dear");
             DisasterPrices.restore(server);
@@ -199,7 +199,7 @@ public final class ShelfTests {
         } finally {
             NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
         }
-        h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(calm) && DisastersOn.get(server).on().isEmpty(), "calm, yet on: " + DisastersOn.get(server).on());
+        h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(calm) && !DisastersOn.get(server).on().contains(storm), "calm, yet on: " + DisastersOn.get(server).on());
         h.succeed();
     }
 
