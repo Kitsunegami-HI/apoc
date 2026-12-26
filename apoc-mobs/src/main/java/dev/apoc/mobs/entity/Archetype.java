@@ -13,9 +13,9 @@ import net.minecraft.world.entity.monster.Monster;
  */
 public enum Archetype {
     /** The mainstay: slow, in numbers. From threat 0. (Breaking doors is an ability, drawn by threat level.) */
-    SHAMBLER("shambler", 30, 0.20, 3.0, Trait.HAS_ELITE),
+    SHAMBLER("shambler", 30, 0.20, 3.0, Trait.HAS_ELITE, Trait.CLIMBS),
     /** Fast and light: sprints at what it sees and leaps the last stretch. From threat 20. */
-    RUNNER("runner", 20, 0.26, 2.5, Trait.HAS_ELITE, Trait.SPRINTS, Trait.LEAPS),
+    RUNNER("runner", 20, 0.26, 2.5, Trait.HAS_ELITE, Trait.SPRINTS, Trait.LEAPS, Trait.CLIMBS),
     /** Runs up to whom it is after and goes off. From threat 15. */
     LUNGER("lunger", 16, 0.27, 2.0, Trait.SPRINTS, Trait.GOES_OFF),
     /** Fat and slow: goes off once it has lost half its health, unless what took that killed it. From threat 30. */
@@ -40,6 +40,8 @@ public enum Archetype {
         SPRINTS,
         /** It leaps at a target a few blocks off. */
         LEAPS,
+        /** It climbs ladders, and over walls on the others' backs. */
+        CLIMBS,
         /** What it winds up to is going off (when is data, {@link dev.apoc.mobs.kind.Blast}): its sacs swell and flicker. */
         GOES_OFF,
         /** It never claws. */
@@ -87,6 +89,10 @@ public enum Archetype {
 
     public boolean leaps() {
         return traits.contains(Trait.LEAPS);
+    }
+
+    public boolean climbs() {
+        return traits.contains(Trait.CLIMBS);
     }
 
     public boolean goesOff() {

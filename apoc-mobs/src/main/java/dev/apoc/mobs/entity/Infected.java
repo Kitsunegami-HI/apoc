@@ -7,6 +7,7 @@ import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.BreathGoal;
+import dev.apoc.mobs.ai.ClimbGoal;
 import dev.apoc.mobs.ai.DormantGoal;
 import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.HuntGoal;
@@ -14,6 +15,7 @@ import dev.apoc.mobs.ai.InvestigateGoal;
 import dev.apoc.mobs.ai.KeepAwayGoal;
 import dev.apoc.mobs.ai.PlayerSide;
 import dev.apoc.mobs.ai.RepelledGoal;
+import dev.apoc.mobs.ai.ScaleGoal;
 import dev.apoc.mobs.ai.ScreamGoal;
 import dev.apoc.mobs.ai.SmashGoal;
 import dev.apoc.mobs.ai.SpitGoal;
@@ -133,6 +135,8 @@ public class Infected extends Monster {
     public static final byte LYING = 2;
     /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
+    /** Whether it is on its way up something: clients draw it reaching. */
+    private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     /** The id of its {@link Strain}; empty for the common kind. */
     private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
     /** How near a player wakes a dormant one, and how near one who creeps. */
@@ -177,6 +181,7 @@ public class Infected extends Monster {
     private long repelledUntil;
     /** For how many ticks it has been at what {@link #act()} says. */
     private int actTicks;
+    private boolean scaling;
     /** Struck in the head or the core. Not saved. */
     private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
@@ -217,6 +222,7 @@ public class Infected extends Monster {
         builder.define(DATA_SHATTERED, false);
         builder.define(DATA_ACT, 0);
         builder.define(DATA_STRAIN, "");
+        builder.define(DATA_CLIMBING, false);
     }
 
     @Override
@@ -224,6 +230,7 @@ public class Infected extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new RepelledGoal(this, 1.2));
         goalSelector.addGoal(0, new SwellGoal(this));
+        goalSelector.addGoal(1, new ClimbGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
         goalSelector.addGoal(2, new ScreamGoal(this));
@@ -236,6 +243,7 @@ public class Infected extends Monster {
                 return canLeap() && super.canUse();
             }
         });
+        goalSelector.addGoal(3, new ScaleGoal(this));
         goalSelector.addGoal(3, new KeepAwayGoal(this, 1.15));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false) {
             @Override
@@ -367,6 +375,36 @@ public class Infected extends Monster {
                 level().addParticle(i == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, out.x, out.y, out.z);
             }
         }
+    }
+
+    // --- climbing
+
+    /** On its way up a ladder or the others' backs, or held there. */
+    public boolean isClimbing() {
+        return entityData.get(DATA_CLIMBING);
+    }
+
+    public void setClimbing(boolean climbing) {
+        entityData.set(DATA_CLIMBING, climbing);
+    }
+
+    /** Whether it crowds at a wall with the others to get over it ({@link ScaleGoal}): then they do not shove each other off. */
+    public boolean scaling() {
+        return scaling;
+    }
+
+    public void setScaling(boolean scaling) {
+        this.scaling = scaling;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !scaling && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!scaling) super.doPush(other);
     }
 
     // --- going off
@@ -639,6 +677,11 @@ public class Infected extends Monster {
     /** Leaps at a target a few blocks off: runners always, others from T35 by the ladder; never on its belly. */
     public boolean canLeap() {
         return !isLying() && (archetype().leaps() || has(Ability.LEAP));
+    }
+
+    /** Goes up ladders and up others' backs: the common ones do, on their feet and with an arm left. */
+    public boolean canClimb() {
+        return archetype().climbs() && !isLying() && !isArmless();
     }
 
     /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */

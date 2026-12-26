@@ -149,6 +149,7 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
             head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
             head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
         }
+        if (entity.isClimbing()) play(InfectedAnimations.CLIMB, (long) (ageInTicks * 50), 1.0F);
         if (entity.act() != 0 && !entity.isDeadOrDying()) act(entity, ageInTicks);
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
