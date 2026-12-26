@@ -141,6 +141,16 @@ public final class InfectedAnimations {
             .addAnimation("left_arm", rot(linearV(0, 24, 0, -20), linearV(0.12F, 40, 0, -26), linearV(0.5F, 0, 0, 0)))
             .build();
 
+    /** Going up something: one hand over the other, the head thrown back to see where. */
+    public static final AnimationDefinition CLIMB = AnimationDefinition.Builder.withLength(0.8F).looping()
+            .addAnimation("body", rot(smoothV(0, 4, 0, -5), smoothV(0.4F, 4, 0, 5), smoothV(0.8F, 4, 0, -5)))
+            .addAnimation("head", rot(smooth(0, -34), smooth(0.4F, -38), smooth(0.8F, -34)))
+            .addAnimation("right_arm", rot(smooth(0, -175), smooth(0.4F, -115), smooth(0.8F, -175)))
+            .addAnimation("left_arm", rot(smooth(0, -115), smooth(0.4F, -175), smooth(0.8F, -115)))
+            .addAnimation("right_leg", rot(smooth(0, 6), smooth(0.4F, -52), smooth(0.8F, 6)))
+            .addAnimation("left_leg", rot(smooth(0, -52), smooth(0.4F, 6), smooth(0.8F, -52)))
+            .build();
+
     /** A bite: the head drops and snaps forward with the trunk behind it. */
     public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
             .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))

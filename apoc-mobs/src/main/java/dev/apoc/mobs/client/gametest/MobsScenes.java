@@ -438,14 +438,50 @@ public final class MobsScenes {
                 dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
         }));
-        // Last: it changes the ground.
+        // From here on they change the ground, and so come last.
         SCENES.add(new Scene("kinds_spit_puddles", 40, new Vec3(0.5, GROUND + 1, -1.5), 0, 28, level -> {
             for (int x = -4; x <= 0; x++) for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(x, GROUND - 1, z), x < -2 ? Blocks.STONE.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
             for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(3, GROUND, z), Blocks.STONE_SLAB.defaultBlockState());
             Puddle.spill(level, Spit.ALL.of(InfectedTypes.SPITTER.get()).puddle(), new Vec3(2.2, GROUND, 4.2), null);
             Puddle.spill(level, Breath.ALL.of(InfectedTypes.SCORCHER.get()).puddle(), new Vec3(-1.6, GROUND, 4.2), null);
         }));
+        // Up a ladder to someone on a roof, and over a wall on each other's backs, at several moments.
+        for (int t : new int[] {50, 70}) {
+            SCENES.add(new Scene("climb_ladder_" + t, t, new Vec3(5.2, GROUND + 1, 3.0), 50, -8, level -> {
+                build(level, -2, 8, 2, 11, 4, false);
+                for (int y = 0; y < 4; y++) level.setBlockAndUpdate(new BlockPos(0, (int) GROUND + y, 7), Blocks.LADDER.defaultBlockState());
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, 10.5, 180);
+                prey.moveTo(0.5, GROUND + 4, 10.5);
+                hunt(level, prey, InfectedTypes.SHAMBLER.get(), 0.5, 5.5);
+                hunt(level, prey, InfectedTypes.RUNNER.get(), 1.6, 3.5);
+                hunt(level, prey, InfectedTypes.SHAMBLER.get(), -1.2, 3.5);
+            }));
+        }
+        for (int t : new int[] {55, 70, 85, 110}) {
+            SCENES.add(new Scene("climb_wall_" + t, t, new Vec3(3.2, GROUND + 1, 3.6), 45, 2, level -> {
+                build(level, -4, 8, 5, 16, 3, true);
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, 12.5, 180);
+                for (int i = 0; i < 9; i++) hunt(level, prey, i % 3 == 2 ? InfectedTypes.RUNNER.get() : InfectedTypes.SHAMBLER.get(), -2 + i % 5, 4.5 - i / 5 * 1.5);
+            }));
+        }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
+    }
+
+    /** A block of stone bricks {@code high} high from {@code x0, z0} to {@code x1, z1}, or only its outer wall, on ground cleared first. */
+    private static void build(ServerLevel level, int x0, int z0, int x1, int z1, int high, boolean hollow) {
+        int gy = (int) GROUND;
+        for (BlockPos pos : BlockPos.betweenClosed(-8, gy, 1, 8, gy + 6, 18)) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        for (BlockPos pos : BlockPos.betweenClosed(x0, gy, z0, x1, gy + high - 1, z1)) {
+            boolean edge = pos.getX() == x0 || pos.getX() == x1 || pos.getZ() == z0 || pos.getZ() == z1;
+            if (edge || !hollow) level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /** An infected that acts, after {@code prey}. */
+    private static void hunt(ServerLevel level, Mob prey, EntityType<Infected> type, double x, double z) {
+        Infected t = still(level, type, x, z, 0);
+        t.setNoAi(false);
+        t.setTarget(prey);
     }
 
     private static void clearRailStage(ServerLevel level) {
