@@ -8,6 +8,7 @@ import dev.apoc.companion.body.Throws;
 import dev.apoc.companion.brain.*;
 import dev.apoc.companion.squad.*;
 import dev.apoc.gear.ordnance.Ordnance;
+import dev.apoc.lib.service.Skills;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -110,7 +111,11 @@ public final class FieldGameTests {
         float before=foe.getHealth();
         h.startSequence().thenWaitUntil(()->h.assertTrue(foe.getHealth()<before-1 && c.getMainHandItem().is(Items.IRON_AXE)
                     && c.getMainHandItem().getDamageValue()>0 && c.shots()==0,"No axe strike"))
-          .thenExecute(()->{discard(c,foe);leave(p);}).thenSucceed();
+          .thenExecute(()->{
+              h.assertTrue(TestSkills.done(c,Skills.MELEE)>=1,"Her blow is no practice: "+TestSkills.done(c,Skills.MELEE));
+              discard(c,foe);
+              leave(p);
+          }).thenSucceed();
     }
 
     @GameTest(template = FIELD, batch = "field_spent", timeoutTicks = 160)

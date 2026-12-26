@@ -66,6 +66,11 @@ final class CloseDefense {
 
     boolean cooling(long now) { return now < next; }
 
+    /** What her skill multiplies the time from one blow to the next by, as it does a player's. */
+    private double quicker() {
+        return Skills.get().times(her, Skills.MELEE, Skills.CHARGE_TIME);
+    }
+
     void start(LivingEntity target, long now) {
         slot = weapon(her.getMainHandItem()) ? Sidearms.NONE : find();
         her.body().holster().defending(true);
@@ -74,7 +79,7 @@ final class CloseDefense {
         blade = her.getMainHandItem();
         order = Squads.orders(her.getOwnerUUID()).standing(her.getUUID());
         swung = false;
-        strikeAt = now + (slot == Sidearms.NONE ? 0 : 5) + Math.max(1, Math.round(WIND_UP * Skills.get().times(her, Skills.MELEE, Skills.CHARGE_TIME)));
+        strikeAt = now + (slot == Sidearms.NONE ? 0 : 5) + Math.max(1, Math.round(WIND_UP * quicker()));
         her.getNavigation().stop();
         her.getLookControl().setLookAt(target, 60, 60);
         TacticalDirective.clear(her.getUUID());
@@ -105,8 +110,8 @@ final class CloseDefense {
         next = now + 5;
         if (!her.enemy(target, SquadBrains.of(her), now) || dangerous(target) || !clear(target)
                 || !her.isWithinMeleeAttackRange(target)) return;
-        int ticks = (int) Math.ceil(20 / Math.max(.25, her.getAttributeValue(Attributes.ATTACK_SPEED)));
-        next = now + Math.max(6, ticks - 5);
+        int ticks = (int) Math.ceil(20 * quicker() / Math.max(.25, her.getAttributeValue(Attributes.ATTACK_SPEED)));
+        next = now + Math.max(6, ticks - WIND_UP);
         her.swing(InteractionHand.MAIN_HAND);
         her.act("apoc:melee:unarmed", Math.min(ticks, 12));
         float health = target.getHealth();

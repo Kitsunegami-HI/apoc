@@ -5,5 +5,12 @@
     "times": {
       "apoc:search_time": 0.6
     }
+  },
+  "companion": {
+    "practice": [8, 12, 20, 35, 50, 70, 100, 130, 170, 220],
+    "tires": 40,
+    "times": {
+      "apoc:search_time": 0.6
+    }
   }
 }
