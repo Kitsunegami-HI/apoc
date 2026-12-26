@@ -816,6 +816,12 @@
       "category": "medical"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "cautery_iron",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:cautery_iron"}},
+      "category": "medical"
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
       "id": "supply_flare_green",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:supply_flare_green"}},
