@@ -5,8 +5,13 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
+import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.SpawnMarkerBlockEntity;
+import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.director.SpawnPools;
 import dev.apoc.raid.disaster.Disasters;
+import dev.apoc.raid.nest.Nest;
+import dev.apoc.raid.nest.Nests;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.supply.Supplies;
@@ -17,10 +22,14 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -76,6 +85,52 @@ public final class NoRegionsGameTests {
             RaidTestPlayers.leave(player);
         }
         h.succeed();
+    }
+
+    /** A spawn marker there brings its own, though the director is not on there; not with the director switched off. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void aMarkerWorksThere(GameTestHelper h) {
+        ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        BlockPos at = new BlockPos(308, 201, 308);
+        ChunkPos chunk = new ChunkPos(at);
+        ServerPlayer player = ExtractionGameTests.onSortie(h, h.absolutePos(BlockPos.ZERO), 1, 0, 1);
+        nether.setChunkForced(chunk.x, chunk.z, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(nether.isPositionEntityTicking(at), "its chunk does not run")).thenExecute(() -> {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, -1, 3))) nether.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+            nether.setBlockAndUpdate(at, SpawnMarkers.BLOCK.get().defaultBlockState());
+            SpawnMarkerBlockEntity marker = (SpawnMarkerBlockEntity) nether.getBlockEntity(at);
+            CompoundTag data = new CompoundTag();
+            data.putString("pool", "apoc_raid:gametest/marker");
+            data.putInt("count", 2);
+            data.putInt("radius", 2);
+            marker.loadCustomOnly(data, nether.registryAccess());
+            // Ten blocks off, his back to it.
+            player.teleportTo(nether, at.getX() + 10.5, at.getY(), at.getZ() + 0.5, -90, 0);
+            DirectorSettings settings = DirectorSettings.DEFAULT.withDistances(3, 64);
+            h.assertFalse(settings.dimensions().contains(Level.NETHER.location()), "the director is on there: the test shows nothing");
+            h.assertTrue(SpawnMarkers.look(marker, settings.withSwitches(false, settings.dimensions())).isEmpty(), "with the director off, some came");
+            List<Mob> came = SpawnMarkers.look(marker, settings);
+            nether.removeBlock(at, false);
+            nether.setChunkForced(chunk.x, chunk.z, false);
+            came.forEach(Mob::discard);
+            RaidTestPlayers.leave(player);
+            h.assertTrue(came.size() == 2, "of its two came " + came.size());
+        }).thenSucceed();
+    }
+
+    /** A nest in a building that goes, ground and all, goes with it at once, though nothing of it is loaded: the next there does not find it. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aNestGoesWithTheBuilding(GameTestHelper h) {
+        ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        BoundingBox box = new BoundingBox(200, 180, 200, 210, 190, 210);
+        BlockPos at = box.getCenter();
+        nether.getChunk(at);
+        StandInBuildings.standOfTier(box, 4);
+        Nest nest = Nests.get(nether).come(nether, ApocRaid.id("gametest/small"), at).orElseThrow();
+        h.startSequence().thenIdle(30).thenExecute(() -> {
+            h.assertTrue(Nests.get(nether).all().contains(nest), "it went with the building there");
+            StandInBuildings.clear(nether, box);
+        }).thenIdle(3).thenExecute(() -> h.assertFalse(Nests.get(nether).all().contains(nest), "it is on the list still")).thenSucceed();
     }
 
     /** Its time is that of the building that says its tier: another one there, or none, is another epoch. All else is neutral. */
