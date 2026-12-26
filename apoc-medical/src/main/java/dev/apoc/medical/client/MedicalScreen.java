@@ -2,7 +2,6 @@ package dev.apoc.medical.client;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalClientConfig;
-import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
@@ -505,7 +504,7 @@ public final class MedicalScreen extends UiScreen {
     @Override
     public void tick() {
         if (patient != player && (patient.isRemoved() || !patient.isAlive()
-                || player.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE))) onClose();
+                || !MedicalKeys.near(player, patient))) onClose();
         boolean bed = Lying.is(patient);
         boolean down = patient == player && Downed.is(player);
         boolean out = Downed.is(player) || Downed.out(player);

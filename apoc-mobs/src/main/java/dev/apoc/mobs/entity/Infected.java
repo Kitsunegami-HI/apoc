@@ -52,6 +52,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
@@ -89,6 +90,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
@@ -189,10 +191,18 @@ public class Infected extends Monster {
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
     private @Nullable Vec3 dropped;
     private long droppedUntil;
+    /** The pieces of its body while it lies; null before it first has. Their ids are the next after its own. */
+    private @Nullable LyingPart[] parts;
+    /** The piece being struck now; null for its own box. And what last struck it, when, and on which. */
+    private @Nullable LyingPart on, lastOn;
+    private int lastBy;
+    private long lastAt;
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
         this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
+        // As the dragon does: ids kept for the parts, so that they are the same on the client as on the server.
+        setId(ENTITY_COUNTER.getAndAdd(LyingPart.PIECES.size() + 1) + 1);
     }
 
     /** What kind of infected it is, from its entity type. */
@@ -279,6 +289,94 @@ public class Infected extends Monster {
         Anatomy anatomy = Anatomies.of(getType());
         if (anatomy != null && hasData(Anatomies.STATE)) applyBody(anatomy, Anatomies.state(this));
         updatePose();
+        findParts();
+    }
+
+    // --- the body, lying
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    /** Only while it lies ({@link LyingPart}). */
+    @Override
+    public boolean isMultipartEntity() {
+        return parts != null && getPose() == Pose.SWIMMING;
+    }
+
+    @Override
+    public @Nullable PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    /** Down on the ground, or up again: the pieces of its body are there to be struck, or not any more. Either side. */
+    private void findParts() {
+        boolean lies = getPose() == Pose.SWIMMING;
+        if (lies && parts == null) {
+            parts = LyingPart.PIECES.stream().map(piece -> new LyingPart(this, piece)).toArray(LyingPart[]::new);
+            setId(getId());
+        }
+        if (parts == null) return;
+        if (lies) for (LyingPart part : parts) part.follow();
+        // Before it has joined the level, that asks for itself.
+        if (isAddedToLevel()) LyingPart.find(level(), parts, lies);
+    }
+
+    /**
+     * The piece of its body, lying, that the line from {@code from} to {@code to} of what strikes it now meets first; null for
+     * its own box. By the boxes as they are: the game lets arrows reach a little past one, so that what it says is struck may
+     * be the leg beside. Where it meets none of them, what the game says.
+     */
+    public @Nullable LyingPart met(Vec3 from, Vec3 to) {
+        if (!isMultipartEntity()) return on;
+        double own = met(getBoundingBox(), from, to), first = Double.MAX_VALUE, off = 0;
+        LyingPart met = null;
+        for (LyingPart part : parts) {
+            double at = part.isPickable() ? met(part.getBoundingBox(), from, to) : Double.MAX_VALUE;
+            if (at == Double.MAX_VALUE) continue;
+            // Side by side they overlap a little: then the one whose middle is nearer.
+            Vec3 there = from.add(to.subtract(from).normalize().scale(at));
+            double aside = there.vectorTo(part.position()).horizontalDistanceSqr();
+            if (at < first - 1e-3 || at < first + 1e-3 && aside < off) {
+                met = part;
+                first = at;
+                off = aside;
+            }
+        }
+        return met == null && own == Double.MAX_VALUE ? on : first < own ? met : null;
+    }
+
+    /** How far along it is that the line meets {@code box}; the most there is if it does not. */
+    private static double met(AABB box, Vec3 from, Vec3 to) {
+        return box.contains(from) ? 0 : box.clip(from, to).map(from::distanceTo).orElse(Double.MAX_VALUE);
+    }
+
+    /** {@code source} strikes it on {@code part}. Not a blast, nor what comes from nowhere in particular: those find the whole of it. */
+    boolean struckOn(LyingPart part, DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.IS_EXPLOSION) || source.getDirectEntity() == null) return false;
+        on = part;
+        try {
+            return hurt(source, amount);
+        } finally {
+            on = null;
+        }
+    }
+
+    /**
+     * Whether {@code source} has just struck it in another place: a round that goes on through it, or a sweep, meets several
+     * of its boxes, and counts once. Not the blast of a round that struck it: that is another blow.
+     */
+    private boolean struckElsewhere(DamageSource source) {
+        if (parts == null || source.getDirectEntity() == null || source.is(DamageTypeTags.IS_EXPLOSION) || level().isClientSide()) return false;
+        int by = source.getDirectEntity().getId();
+        long now = level().getGameTime();
+        if (by == lastBy && now == lastAt) return on != lastOn;
+        lastBy = by;
+        lastAt = now;
+        lastOn = on;
+        return false;
     }
 
     @Override
@@ -294,6 +392,7 @@ public class Infected extends Monster {
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
+        if (isMultipartEntity()) for (LyingPart part : parts) part.follow();
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -352,6 +451,7 @@ public class Infected extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_ACT.equals(key)) actTicks = 0;
+        if (DATA_POSE.equals(key)) findParts();
     }
 
     /** Clients: what comes off it while it is at it. */
@@ -527,6 +627,7 @@ public class Infected extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (struckElsewhere(source)) return false;
         if (isDeadOrDying()) AnatomyEvents.struckDead(this, source, amount);
         boolean hurt = super.hurt(source, amount);
         // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
