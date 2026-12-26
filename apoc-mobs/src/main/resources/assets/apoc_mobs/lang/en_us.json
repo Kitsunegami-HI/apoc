@@ -67,6 +67,8 @@
   "subtitles.apoc_mobs.entity.infected_elite.arrive": "Something corroded arrives",
   "subtitles.apoc_mobs.entity.infected_elite.call": "Corroded one roars for help",
   "commands.apoc_mobs.threat": "Threat level here: %s (%s); capped at %s by the players' difficulty, so the infected spawn at %s",
+  "commands.apoc_mobs.horde": "A horde of %s is coming",
+  "commands.apoc_mobs.horde.none": "No horde came: monsters may not spawn here, or there is no spot for them to come up",
   "commands.apoc_mobs.threat.region": "the region's miasma",
   "commands.apoc_mobs.threat.local": "the world's age and time spent in this chunk",
   "entity.apoc_mobs.bandit": "Bandit",

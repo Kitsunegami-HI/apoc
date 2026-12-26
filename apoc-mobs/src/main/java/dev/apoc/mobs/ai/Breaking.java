@@ -27,7 +27,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * What the infected may break, and the budget they break it from (design doc, mobs: breaching; the data is apoc-mobs'
- * own). Only blocks in {@code #apoc:breakable}, and for one that takes down walls ({@link #wall}) common blocks too; never in a safe zone; the mobGriefing rule unless the pack turned that
+ * own). Only while a player is within {@link #PLAYER_RANGE} blocks (decision 37: a camp's chunks may be kept loaded with
+ * nobody there); only blocks in {@code #apoc:breakable}, and for one that takes down walls ({@link #wall}) common blocks too; never in a safe zone; the mobGriefing rule unless the pack turned that
  * off for its own budget; protection always asked ({@code LivingDestroyBlockEvent}, which the ark's hull and claim mods
  * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk.
  * The budget lives in memory: a restart starts it afresh, and so does a server stopping (single player changing worlds).
@@ -39,6 +40,9 @@ public final class Breaking {
     /** Walls that not even a breaker takes down. */
     public static final TagKey<Block> SPARED = TagKey.create(Registries.BLOCK, ApocMobs.id("spared_by_breakers"));
 
+    /** With no player this near nothing is broken, in blocks. */
+    public static final double PLAYER_RANGE = 64;
+
     private static long second = -1;
     private static int brokenThisSecond;
     private static final Map<ResourceKey<Level>, Map<Long, ArrayDeque<Long>>> BY_CHUNK = new HashMap<>();
@@ -46,10 +50,11 @@ public final class Breaking {
 
     private Breaking() {}
 
-    /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, safe zones, griefing and protection. */
+    /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, a player near, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
         if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)
                 && !(mob instanceof Infected infected && infected.hasSmashingArm() && wall(level, pos, state))) return false;
+        if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, PLAYER_RANGE, e -> !e.isSpectator()) == null) return false;
         if (regions.get().at(level, pos).safeZone()) return false;
         if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
         return EventHooks.onEntityDestroyBlock(mob, pos, state);
@@ -104,6 +109,11 @@ public final class Breaking {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
         resetBudget();
+    }
+
+    /** Where safe zones are: the provider, or a test's. */
+    public static RegionQuery regions() {
+        return regions.get();
     }
 
     /** For tests: where safe zones are, in place of the region provider; null puts the provider back. */
