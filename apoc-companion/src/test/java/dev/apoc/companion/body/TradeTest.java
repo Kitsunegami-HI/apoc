@@ -36,8 +36,8 @@ class TradeTest {
         return 1 + (full.get(what.toString()).getAsDouble() - 1) * level / 10;
     }
 
-    private static Hand now(ResourceLocation skill, int level) throws Exception {
-        JsonObject plain = json(HERS.resolve("data/apoc_companion/apoc_mobs/marksmanship/companion.json"));
+    private static Hand now(String specialty, ResourceLocation skill, int level) throws Exception {
+        JsonObject plain = json(HERS.resolve("data/apoc_companion/apoc_mobs/marksmanship/" + (specialty.equals("marksman") ? "companion_marksman" : "companion") + ".json"));
         return new Hand(plain.get("spread").getAsDouble() * times(skill, level, Skills.SPREAD), plain.get("first").getAsDouble() * times(skill, level, Skills.FIRST_SPREAD),
                 plain.get("settle").getAsDouble() * times(skill, level, Skills.SETTLE_TIME), plain.get("burst_climb").getAsDouble() * times(skill, level, Skills.BURST_CLIMB));
     }
@@ -70,7 +70,7 @@ class TradeTest {
     }
 
     private static void asGood(String specialty, ResourceLocation skill, Hand was, int every, List<Integer> off, double least, double most) throws Exception {
-        Hand is = now(skill, start(specialty, skill));
+        Hand is = now(specialty, skill, start(specialty, skill));
         for (int blocks : off) for (double seconds : every > 10 ? new double[] {4, 8} : new double[] {1, 2, 4, 8}) {
             double before = hits(was, every, blocks, seconds), after = hits(is, every, blocks, seconds);
             assertTrue(after >= before * least && after <= before * most, specialty + " at " + blocks + " blocks for " + seconds + " s: " + after + " of her rounds hit, and " + before + " did");
