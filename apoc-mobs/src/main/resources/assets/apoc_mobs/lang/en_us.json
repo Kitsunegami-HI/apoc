@@ -1,4 +1,6 @@
 {
+  "entity.apoc_mobs.wreck_mimic": "Wreck Mimic",
+  "item.apoc_mobs.wreck_mimic_spawn_egg": "Wreck Mimic Spawn Egg",
   "entity.apoc_mobs.shambler": "Shambler",
   "entity.apoc_mobs.runner": "Runner",
   "item.apoc_mobs.shambler_spawn_egg": "Shambler Spawn Egg",
