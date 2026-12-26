@@ -8,6 +8,8 @@ import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.lib.event.DisasterEvent;
+import dev.apoc.lib.event.SurgeEvent;
+import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -20,6 +22,7 @@ import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.trade.value.DisasterPrices;
+import dev.apoc.trade.value.DisastersOn;
 import dev.apoc.trade.wallet.TradeRewards;
 import dev.apoc.ui.Skins;
 import io.netty.buffer.Unpooled;
@@ -133,7 +136,6 @@ public final class ShelfTests {
         h.succeed();
     }
 
-    /** As data: an offer of {@code count} of {@code item}, and {@code more}. */
     /**
      * While a disaster is on (warned of, on, or clearing) what it makes wanted costs more: the GameTest data doubles iron
      * for a storm of its own. Calm again, as before; other disasters and other goods are left alone. A batch of its own:
@@ -180,6 +182,50 @@ public final class ShelfTests {
         h.succeed();
     }
 
+    /** What is on outlasts a restart: the server comes back at the prices it went down at, and calm brings them down. */
+    @GameTest(template = EMPTY, batch = "trade_disaster_prices")
+    public static void disasterPricesOutlastARestart(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ResourceLocation storm = ApocTrade.id("gametest/storm");
+        List<Cost> calm = List.of(new Costs.Money(18)), dear = List.of(new Costs.Money(36));
+        try {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 1));
+            DisastersOn kept = DisastersOn.load(DisastersOn.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+            h.assertTrue(kept.on().equals(Set.of(storm)) && DisastersOn.get(server).isDirty(), "kept: " + kept.on());
+            DisasterPrices.forget();
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(calm), "nothing known, yet dear");
+            DisasterPrices.restore(server);
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(dear), "after a restart: " + give(h, "", "minecraft:iron_ingot", 3).price());
+        } finally {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+        }
+        h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(calm) && DisastersOn.get(server).on().isEmpty(), "calm, yet on: " + DisastersOn.get(server).on());
+        h.succeed();
+    }
+
+    /** The surge has events of its own: on from its warning until it has ebbed. The GameTest data doubles gold for it; what ships makes medicine dearer. */
+    @GameTest(template = EMPTY, batch = "trade_disaster_prices")
+    public static void theSurgeRaisesPrices(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        List<Cost> calm = give(h, "", "minecraft:gold_ingot", 1).price();
+        SurgePhase last = SurgePhase.CALM;
+        try {
+            for (SurgePhase phase : List.of(SurgePhase.WARNING, SurgePhase.WAVE, SurgePhase.EBB, SurgePhase.AFTERMATH, SurgePhase.CALM)) {
+                NeoForge.EVENT_BUS.post(new SurgeEvent.PhaseChanged(server, last, phase, 1));
+                last = phase;
+                double factor = DisasterPrices.factor(new ItemStack(Items.GOLD_INGOT));
+                boolean on = phase != SurgePhase.AFTERMATH && phase != SurgePhase.CALM;
+                h.assertTrue(factor == (on ? 2 : 1) && give(h, "", "minecraft:gold_ingot", 1).price().equals(calm) != on, "gold in the " + phase + ": " + factor);
+            }
+        } finally {
+            NeoForge.EVENT_BUS.post(new SurgeEvent.PhaseChanged(server, last, SurgePhase.CALM, 1));
+        }
+        DisasterPrices.Rise medicine = DisasterPrices.LOADER.get(ApocTrade.id("surge")).orElseThrow();
+        h.assertTrue(medicine.disaster().equals(DisasterPrices.SURGE) && medicine.factor() == 1.5, "for medicine: " + medicine);
+        h.succeed();
+    }
+
+    /** As data: an offer of {@code count} of {@code item}, and {@code more}. */
     private static Shelf.Offer give(GameTestHelper h, String more, String item, int count) {
         return TestPlayers.parse(h, Shelf.Offer.CODEC, "{" + more + "\"reward\": {\"type\": \"apoc:item\", \"item\": {\"id\": \"" + item + "\", \"count\": " + count + "}}}");
     }
