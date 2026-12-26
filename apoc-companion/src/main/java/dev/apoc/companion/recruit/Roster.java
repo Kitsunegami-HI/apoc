@@ -152,7 +152,9 @@ public final class Roster {
         return Hires.of(level.getServer()).snapshot(id).map(tag -> {
             CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
             try {
-                if (her != null) her.load(tag);
+                if (her == null) return null;
+                her.load(tag);
+                dev.apoc.companion.character.Aptitudes.endow(her);
                 return her;
             } catch (RuntimeException e) {
                 LOG.error("Could not read companion {} in the roster", id, e);

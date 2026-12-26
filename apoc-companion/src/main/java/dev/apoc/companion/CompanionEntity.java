@@ -727,6 +727,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void setCharacter(net.minecraft.resources.ResourceLocation character) {
         this.character = character;
         entityData.set(CHARACTER, character.toString());
+        dev.apoc.companion.character.Aptitudes.endow(this);
     }
 
     /** Her model in the outfit she wears now ({@link Outfit#model(ResourceLocation)}), on clients as on the server. */
