@@ -69,7 +69,7 @@ public class MobCorpse extends Corpse {
         List<ItemEntity> taken = drops.stream().limit(SearchState.MAX_SLOTS).toList();
         List<ItemStack> loot = new ArrayList<>(taken.stream().map(ItemEntity::getItem).toList());
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            int tier = RegionQuery.get().at(level, corpse.blockPosition()).tier();
+            int tier = Regions.ofItsBuilding(level, corpse.blockPosition()).tier();
             CorpseLoot.roll(level, corpse.blockPosition(), dead.getType(), tier, level.getRandom()).stream().limit(SearchState.MAX_SLOTS - loot.size()).forEach(loot::add);
         }
         while (loot.isEmpty() || loot.size() % 9 != 0) loot.add(ItemStack.EMPTY);

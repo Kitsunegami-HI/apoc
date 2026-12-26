@@ -7,6 +7,7 @@ import dev.apoc.raid.renewal.Renewals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +27,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocRaid.MODID, bus = EventBusSubscriber.Bus.MOD)
 final class StandInBuildings implements BuildingQuery {
-    private record Standing(BoundingBox box, Building building) {}
+    private record Standing(BoundingBox box, Building building, OptionalInt tier) {}
 
     private static final List<Standing> STANDING = new ArrayList<>();
     private static int regions;
@@ -47,9 +48,14 @@ final class StandInBuildings implements BuildingQuery {
     /** The same of another {@code type}. */
     static BlockPos stand(ServerLevel level, BoundingBox box, ResourceLocation type, boolean renewed) {
         BlockPos home = new BlockPos(20_000 + 512 * regions++, 0, 20_000);
-        STANDING.add(new Standing(box, new Building(type, home, home.asLong(), renewed)));
+        STANDING.add(new Standing(box, new Building(type, home, home.asLong(), renewed), OptionalInt.empty()));
         look(level, box);
         return home;
+    }
+
+    /** One stands in {@code box}, never renewed, that says what is in it goes by {@code tier}. */
+    static void standOfTier(BoundingBox box, int tier) {
+        STANDING.add(new Standing(box, new Building(ApocRaid.id("gametest/building"), box.getCenter(), box.getCenter().asLong(), false), OptionalInt.of(tier)));
     }
 
     /** None stands in {@code box} any more, and the chunks there are as any other. */
@@ -70,6 +76,11 @@ final class StandInBuildings implements BuildingQuery {
     @Override
     public Optional<Building> at(ServerLevel level, BlockPos pos) {
         return STANDING.stream().filter(s -> s.box.isInside(pos)).map(Standing::building).findFirst();
+    }
+
+    @Override
+    public OptionalInt tierAt(ServerLevel level, BlockPos pos) {
+        return STANDING.stream().filter(s -> s.box.isInside(pos)).map(Standing::tier).findFirst().orElse(OptionalInt.empty());
     }
 
     @Override
