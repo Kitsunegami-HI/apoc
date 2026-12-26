@@ -245,6 +245,14 @@ public final class Speech {
         return take(her, key, Line.shown(key), fills, quiet(her), new Rule(again, 60, Weight.NORMAL), now, () -> {});
     }
 
+    /**
+     * She says {@code key} (a translation key), a line of a story and not of her table, shown for {@code ticks}: at once, as an
+     * answer to an order is said, for the story has its own time for each.
+     */
+    public static void tell(CompanionEntity her, String key, int ticks) {
+        if (her.level() instanceof ServerLevel level) take(her, key, Line.shown(key), Map.of(), quiet(her), new Rule(0, ticks, Weight.ORDER), level.getGameTime(), () -> {});
+    }
+
     private static boolean take(CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long now,
                                 Runnable picked) {
         Channel channel = CHANNELS.computeIfAbsent(channelOf(her), k -> new Channel());

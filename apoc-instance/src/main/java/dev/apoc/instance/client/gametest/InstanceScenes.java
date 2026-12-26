@@ -5,6 +5,7 @@ import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.InstanceKind;
+import dev.apoc.instance.InstanceKinds;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
 import dev.apoc.instance.blueprint.Blueprint;
@@ -84,7 +85,8 @@ public final class InstanceScenes {
             case LOADING -> {
                 if (mc.player == null || server == null || ++ticks < 100) return;
                 mc.getTutorial().setStep(TutorialSteps.NONE);
-                mc.options.hideGui = true;
+                // But for one with a story, which puts things on the screen.
+                mc.options.hideGui = InstanceKinds.of(KIND).flatMap(InstanceKind::story).isEmpty();
                 begin(server);
             }
             case BUILDING -> {
