@@ -2,7 +2,9 @@
   "card": "apoc_facility:industrial_customs_card",
   "structures": [
     "apoc_facility:cargo_wharf",
-    "apoc_facility:container_port"
+    "apoc_facility:container_port",
+    "apoc_facility:assembly_plant",
+    "apoc_facility:chemical_plant"
   ],
   "behind": [
     "apoc_facility:industrial_ops"
