@@ -1,0 +1,57 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// Reassemble the sixteen cells of the existing white kei car. Keep the body, plates, wheels and wipers.
+// The glass sits behind cutouts in the bodywork. Give those faces an opaque skin, including the broken pane.
+def kit = rootProject.file('apoc-facility/src/main/resources/assets/apoc_facility')
+def pieces = new File(kit, 'models/block/kei_car_0')
+def paint = new File(kit, 'textures/block/kei_car_0.png')
+def destination = layout.buildDirectory.dir('generated/wreck')
+def shell = tasks.register('generateWreckShell') {
+    inputs.dir(pieces)
+    inputs.file(paint)
+    outputs.dir(destination)
+    doLast {
+        def assets = new File(destination.get().asFile, 'assets/apoc_mobs')
+        def model = new File(assets, 'models/block/wreck_mimic.json')
+        def texture = new File(assets, 'textures/block/wreck_mimic.png')
+        model.parentFile.mkdirs()
+        texture.parentFile.mkdirs()
+        texture.bytes = paint.bytes
+        def quads = []
+        int panes = 0
+        for (int part = 0; part < 16; part++) {
+            def cell = new JsonSlurper().parse(new File(pieces, "part_${part}.json"))
+            for (def face : cell.quads ?: []) {
+                if (face.shade == false) continue // grass and patches of silt belong on the ground
+                def points = face.points
+                for (def point : points) {
+                    point[0] += 16 * (part % 2)
+                    point[1] += 16 * (part.intdiv(2) % 2)
+                    point[2] += 16 * part.intdiv(4)
+                }
+                // pane3 in tools/art/apoc_art/kits/vehicles.py recesses the side, front and rear glass.
+                def bottom = points.collect { it[1] }.min()
+                def top = points.collect { it[1] }.max()
+                if (bottom > 16.25 && bottom < 16.75 && top > 25 && top < 25.65) {
+                    face.texture = '#membrane'
+                    def xs = points.collect { it[0] }
+                    def horizontal = xs.max() - xs.min() < 2 ? 2 : 0
+                    def along = points.collect { it[horizontal] }
+                    def mid = (along.min() + along.max()) / 2
+                    for (def p : points) {
+                        p[3] = p[horizontal] < mid ? 0 : 16
+                        p[4] = p[1] < 20 ? 16 : 0
+                    }
+                    panes++
+                }
+                quads.add(face)
+            }
+        }
+        if (panes != 9) throw new GradleException("Expected 8 windows and one reverse face in kei_car_0, got $panes")
+        model.setText(JsonOutput.toJson([parent: 'minecraft:block/block', loader: 'apoc_fx:kit',
+                textures: [particle: 'apoc_mobs:block/wreck_mimic', all: 'apoc_mobs:block/wreck_mimic',
+                           membrane: 'apoc_mobs:block/wreck_membrane'], quads: quads]), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir shell

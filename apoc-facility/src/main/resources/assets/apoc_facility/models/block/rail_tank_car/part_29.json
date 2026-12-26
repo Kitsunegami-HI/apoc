@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/rail_tank_car", "all": "apoc_facility:block/rail_tank_car"},
+  "elements": [
+    {"from": [0, 10, 0], "to": [9.8, 13.8, 16], "faces": {"east": {"uv": [2.1406, 8.9688, 2.8906, 9.1469], "texture": "#all"}, "up": {"uv": [1.2406, 2.1406, 1.7, 2.8906], "texture": "#all"}, "down": {"uv": [2.9906, 2.1406, 3.45, 2.8906], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [0, 13.8, 5.4], "to": [7.5, 16, 10.6], "faces": {"north": {"uv": [8.0938, 7.6875, 8.4453, 7.7906], "texture": "#all"}, "south": {"uv": [10.7266, 7.6875, 11.0781, 7.7906], "texture": "#all"}, "east": {"uv": [15.1562, 7.6875, 15.4, 7.7906], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

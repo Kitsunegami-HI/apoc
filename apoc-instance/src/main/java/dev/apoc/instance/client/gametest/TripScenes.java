@@ -6,27 +6,21 @@ import dev.apoc.instance.DeployPoints;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.client.DoorScreen;
+import dev.apoc.instance.client.gametest.Script.Step;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.ui.client.ScrollList;
 import dev.apoc.ui.client.UiButton;
 import dev.apoc.ui.client.UiSkin;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -55,16 +49,7 @@ public final class TripScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ON = System.getProperty("apoc.instance.scenes", "").equals("trip");
     private static final ResourceLocation PORT = ApocInstance.id("gametest/port"), ARK = ResourceLocation.fromNamespaceAndPath("apoc_ark", "ark");
-    private static final int GIVE_UP = 900;
     private static final Minecraft MC = Minecraft.getInstance();
-
-    /**
-     * @param act    what is done, on the server
-     * @param client and on the client, right after
-     * @param until  when it has come about, as the client sees it
-     * @param settle ticks to wait then, before the picture
-     */
-    private record Step(String name, Consumer<ServerPlayer> act, Runnable client, BooleanSupplier until, int settle) {}
 
     private static final Runnable NOTHING = () -> {};
     private static final List<Step> STEPS = List.of(
@@ -111,11 +96,7 @@ public final class TripScenes {
             }, () -> MC.screen instanceof DoorScreen, 10),
             new Step("closed", p -> {}, () -> press("apoc_instance.door.close"), () -> TripScenes.open == 0, 20));
 
-    private enum Stage { TITLE, LOADING, STEPS, DONE }
-
-    private static Stage stage = Stage.TITLE;
-    private static int ticks, waited, index;
-    private static boolean begun, happened;
+    private static final Script SCRIPT = new Script("trip", STEPS, server -> TripScenes.open = Instances.of(server).all().size());
     /** How many instances there are, as the server had it last. */
     private static volatile int open;
 
@@ -123,69 +104,10 @@ public final class TripScenes {
 
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
-        if (!ON) return;
-        MinecraftServer server = MC.getSingleplayerServer();
-        switch (stage) {
-            case TITLE -> {
-                if (MC.screen instanceof AccessibilityOnboardingScreen) {
-                    MC.options.onboardAccessibility = false;
-                    MC.options.save();
-                    MC.setScreen(new TitleScreen());
-                } else if (MC.screen instanceof TitleScreen) {
-                    InstanceScenes.createWorld(MC);
-                    stage = Stage.LOADING;
-                }
-            }
-            case LOADING -> {
-                if (MC.player == null || server == null || ++ticks < 100) return;
-                MC.getTutorial().setStep(TutorialSteps.NONE);
-                stage = Stage.STEPS;
-            }
-            case STEPS -> step(server, STEPS.get(index));
-            default -> {}
-        }
-    }
-
-    private static void step(MinecraftServer server, Step step) {
-        if (MC.player == null || MC.level == null) return;
-        server.execute(() -> open = Instances.of(server).all().size());
-        if (!begun) {
-            begun = true;
-            happened = false;
-            ticks = waited = 0;
-            server.execute(() -> {
-                step.act.accept(player(server));
-                MC.execute(step.client);
-            });
-            return;
-        }
-        // Some ticks for it to get to the server and back before looking whether it has come about.
-        if (!happened && ++waited > 4 && (step.until.getAsBoolean() || waited > GIVE_UP)) {
-            happened = true;
-            LOG.info("TRIP {} {} after {} ticks", step.name, waited > GIVE_UP ? "DID NOT HAPPEN" : "happened", waited);
-        }
-        if (!happened || ++ticks < step.settle) return;
-        Screenshot.grab(MC.gameDirectory, String.format("trip-%02d-%s.png", index, step.name), MC.getMainRenderTarget(), said -> {});
-        server.execute(() -> {
-            ServerPlayer p = player(server);
-            LOG.info("TRIP {}: he is in {} at {}, with {}; instances {}", step.name, p.level().dimension().location(), p.blockPosition().toShortString(),
-                    p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(12), e -> e != p && of(e, "apoc_companion")).stream().map(e -> e.getName().getString()).toList(),
-                    Instances.of(server).all().stream().map(i -> i + " " + i.phase().getSerializedName() + " " + i.active()).toList());
-        });
-        begun = false;
-        // What has not come about would only have the rest wait for it in vain.
-        boolean lost = waited > GIVE_UP;
-        if (++index < STEPS.size() && !lost) return;
-        stage = Stage.DONE;
-        LOG.info("TRIP {}", lost ? "BROKEN OFF" : "done");
-        server.execute(() -> MC.execute(MC::stop));
+        if (ON) SCRIPT.tick();
     }
 
     // ---- On the server.
-
-    private static ServerPlayer player(MinecraftServer server) {
-        return server.getPlayerList().getPlayers().getFirst();
-    }
 
     private static void run(ServerPlayer player, String command) {
         player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), command);

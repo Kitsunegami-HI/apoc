@@ -182,6 +182,7 @@ public final class Instances {
     public Opened open(ResourceLocation id, @Nullable ServerPlayer opener) {
         InstanceKind kind = InstanceKinds.of(id).orElse(null);
         if (kind == null) return Opened.no("unknown", id.toString());
+        for (InstanceKind.Need need : kind.requires()) if (opener != null && !need.condition().test(opener)) return new Opened(null, need.otherwise());
         if (state.all().stream().filter(i -> !i.over()).count() >= InstanceConfig.mostOpen()) return Opened.no("full", InstanceConfig.mostOpen());
         ServerLevel level = kind.setting().level(server);
         if (level == null) return Opened.no("no_dimension", kind.setting().dimension().location().toString());

@@ -24,7 +24,7 @@ _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persi
           "distance": set("1234567"), "level": set("012345678"), "age": {str(i) for i in range(26)},
           "live": {"true", "false"}, "occupied": {"true", "false"}, "triggered": {"true", "false"}}
 TALL = {"pachinko_machine", "gas_lamp", "vending_machine", "display_cooler", "tall_dry_grass", "dead_reeds"}      # two high, a `half` each: the canvas sets the upper one by itself
-OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass"}
+OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass", "sawtooth_skylight"}
 LEAVES = {"town_leaves", "town_leaves_pine", "town_leaves_withered", "garden_hedge"}
 CROSS = {"up", "down"}
 

@@ -619,11 +619,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return wounds[p.ordinal()].get(injury);
     }
 
-    /** Adds an injury to a part, or makes the one there worse (the worse severity, untreated again). */
-    public void addWound(Part p, ResourceLocation injury, float severity) {
+    /** Adds an injury to a part, or makes the one there worse (the worse severity, untreated again); the wound it is. */
+    public Wound addWound(Part p, ResourceLocation injury, float severity) {
         Wound wound = wounds[p.ordinal()].get(injury);
-        if (wound == null) wounds[p.ordinal()].put(injury, new Wound(severity));
+        if (wound == null) wounds[p.ordinal()].put(injury, wound = new Wound(severity));
         else wound.worsen(severity);
+        return wound;
     }
 
     /**

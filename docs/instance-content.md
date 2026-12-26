@@ -63,6 +63,7 @@
 | `solo` | | `true` 就一人一份：只有开门的本人能进，队友也不行。默认 `false` |
 | `respawn_inside` | | `true` 就死在里面的人也在里面复活：从离尸体最近的、激活过的部署点；一个都没激活就从大门。尸体留在原地。默认 `false`，照平常复活 |
 | `story` | | 用哪一份剧情，见[剧情](#剧情) |
+| `requires` | | 开新的一份以前要满足什么，列表里全都要：`{"condition": { … }, "else": "不满足时告诉他的话"}`，条件的写法见[等什么](#等什么until)。只看开门的那个人，已经开着的不再查 |
 
 字段名写错会报错，整份不加载：看日志里的 `Skipping …`。
 
@@ -180,8 +181,17 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
 | `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
+| `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
 | `apoc_companion:say` | 玩家的同伴说一句，马上说，打断正在说的。她不在、倒着就不说 | `who` 谁，如 `apoc_companion:kotoba`；`line` 语言文件的键；`seconds` 留几秒，默认 4 |
 | [委托的奖励](quest-content.md#奖励)里的种类 | 给东西、给钱、给经验、跑函数 | 写法一样 |
+
+常用的几条命令：
+
+- 给一处伤：`apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting`。`lasting` 是不会自己好，要等人治；不写就和平常一样，小出血 25 秒自己止住。
+- 让谁昏过去：`apoc_medical faint <谁> <多少秒>`，同伴也行。要人扶才醒的，秒数写得很大就行；醒来没有别的伤。
+- 给他一名同伴：先 `summon apoc_companion:companion ~ ~ ~ {character: "apoc_companion:kotoba", outfit: "field", CustomName: '{"translate": "apoc_companion.kotoba"}', Tags: ["…"]}`，再 `apoc_companion recruit @e[tag=…,sort=nearest,limit=1] @s bare`。`bare` 是空着手来，不写就带枪、子弹和药。
+- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 4 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
+- 箱子里要有固定的东西，不用命令：在建筑里摆 `apoc_raid:loot_container`，`type` 写自己的一种，在 `data/<命名空间>/apoc_raid/container_type/` 里给它一张战利品表，照 `prologue_bandages.json` 抄。
 
 ### 等什么：until
 
@@ -190,6 +200,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:near` | 走到一个标记附近 | `at` 标记；`within` 几格以内，默认 3 |
 | `apoc_instance:gone` | 副本里没有带这个标签的活物了：打死了，或者没放出来 | `tag`，放怪的命令里写的 `Tags` |
 | `apoc_instance:carries` | 身上有这样东西，胸挂和背包里的也算 | `item` 原版配料写法；`count` 几个，默认 1 |
+| `apoc_instance:empty_handed` | 身上什么都没有，穿的、挂的也没有 | |
 | `apoc_instance:switched_on` | 一个部署点激活了 | `at` 部署点的标记 |
 | `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算 |
 | `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |
@@ -199,6 +210,12 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 反过来等（伤**没有**了、人**不**在了）套一层 `{"type": "apoc:not", "condition": { … }}`；几样里有一样就行用 `apoc:any_of`。
 
 **要的种类没有**：能用命令做的先用 `apoc_instance:command`。别的在管那件事的模块里加：做公共库 `Reward`、`Condition` 的一种，在自己的注册表里登记，和 `apoc_medical` 的 `InjuryConditions`、`apoc_companion` 的 `StoryTypes` 一样。不用动公共库，也不用动这个模块。
+
+### 现成的例子：序章
+
+`story/prologue.json` 是新玩家序章的前五步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
+
+从头再试一遍：`/clear`，把琴葉请走 `/kill @e[type=apoc_companion:companion]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去。
 
 ## 自己检查
 
@@ -211,6 +228,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `/apoc_instance enter <编号> [标记]` | 进去，默认从大门，也可以直接到任何一个标记 |
 | `/apoc_instance list` | 现在有哪些、到了哪一步、谁在里面 |
 | `/apoc_instance step <编号> [第几步]` | 剧情走到第几步了；写了第几步，就直接跳过去从头开始这一步，跳过的那些事不会补上 |
+| `/apoc_instance prologue` | 进自己那份序章，没有就搭一份。身上有东西、已经有琴葉的进不去 |
 | `/apoc_instance close <编号>` | 关掉：里面的人送出去，东西全没了 |
 
 同时最多开几份写在 `apoc_instance-server.toml` 的 `mostOpen`，默认 8，满了就开不了。

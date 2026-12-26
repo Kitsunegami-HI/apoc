@@ -11,6 +11,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // GameTests; apoc_instance:gametest/port with apoc-facility there. -PinstanceTimes=<n>: so many times over, three if not said.
 // -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
 // to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
+// -PinstanceScenes=prologue with the same mods: the prologue's first steps, walked through (PrologueScenes).
 neoForge {
     runs {
         client {

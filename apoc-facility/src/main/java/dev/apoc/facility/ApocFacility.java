@@ -3,6 +3,7 @@ package dev.apoc.facility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.crossing.Crossings;
+import dev.apoc.facility.gas.GasProtection;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.land.LandBlocks;
@@ -69,6 +70,7 @@ public final class ApocFacility {
         LevelGroundStructure.register(modBus);
         SunkPoolElement.register(modBus);
         SiteKeys.register(modBus);
+        GasProtection.register(modBus);
         CeilingRailNetwork.register();
     }
 

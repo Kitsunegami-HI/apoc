@@ -52,7 +52,7 @@ PAGES = [
             cleanroom_airlock_door hermetic_blast_door heavy_bulkhead_door safehouse_gate"""),
         ("卷帘门", "", "roller_shutter security_shutter security_shutter_top"),
         ("窗和玻璃", "", """window_sliding window_ribbon window_frosted shopfront_glass boarded_window shoji_screen mall_storefront_glass reinforced_security_glass*3x2x1 reinforced_viewport*2x1x1
-            porthole rusted_iron_grate"""),
+            porthole rusted_iron_grate sawtooth_skylight"""),
         ("帘", "", "noren ward_curtain quarantine_strip_curtain"),
     ]),
     ("signs", "招牌、路牌、写字的", [
@@ -63,7 +63,7 @@ PAGES = [
         ("路牌", "", "road_sign bus_stop_sign price_sign checkpoint_sign gantry_sign_green gantry_sign_blue"),
         ("墙面旧广告、楼号、喷漆", "", "wall_advert_soy wall_advert_ramune wall_number stencil_decal"),
         ("屋里的牌子", "", """exit_sign mall_wayfinding_sign hospital_wayfinding_sign port_wayfinding_sign military_sign briefing_board military_bulletin_board quarantine_notice_board
-            caution_a_frame"""),
+            caution_a_frame factory_safety_sign"""),
     ]),
     ("street", "街上的东西", [
         ("电线杆、路灯、红绿灯", "", """utility_pole_base utility_pole utility_pole_arms utility_pole_transformer overhead_wires service_drop street_lamp_head village_speaker signal_arm traffic_light"""),
@@ -155,7 +155,7 @@ PAGES = [
             barracks_washbasin barracks_toilet sleeping_bag"""),
         ("指挥和通讯", "", "tactical_map_table radio_station rugged_terminal comms_antenna broadcast_speaker bunker_wall_clock"),
         ("箱子和发电机", "", "equipment_crate transit_case field_generator trailer_generator safehouse_generator"),
-        ("门禁、监控、消防", "", "keycard_reader emergency_exit_button security_camera infrared_sensor fire_extinguisher radiation_source"),
+        ("门禁、监控、消防", "", "keycard_reader emergency_exit_button security_camera infrared_sensor fire_extinguisher radiation_source toxic_gas_source"),
     ]),
     ("industry", "港口、船、机房", [
         ("集装箱和货", "", """shipping_container_red*3x3x1 shipping_container_blue*3x3x1 shipping_container_green*3x3x1 shipping_container_yellow*3x3x1 shipping_container_roof*3x1x3 reefer_wall*3x3x1
@@ -164,6 +164,7 @@ PAGES = [
         ("船", "", "hull_plating*3x3x1 ship_console helm_wheel engine_control_panel marine_engine marine_junction_cabinet crew_locker crane_seat"),
         ("机房和管道", "", """transformer_unit switchgear_cabinet electric_breaker soviet_gauge_panel sump_pump pipe_large pipe_large_elbow pipe_valve fuel_pipe_manifold tank_shell*3x3x1 vent_duct
             vent_grate reinforced_vent_seal blast_vent_cluster bunker_wall_pipes bunker_cable_tray*1x1x3 magitech_conduit exhaust_fan chain_hoist ceiling_rail rail_motor warning_block*2x2x1"""),
+        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate*3x1x1 rail_tank_car"),
     ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
@@ -226,7 +227,7 @@ SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30
 # Drawn by a renderer of their own in the game: the models that takes, at rest.
 DRAWN = {**{b: [f"{b}_gun"] for b in ("heavy_machine_gun", "grenade_launcher", "recoilless_rifle")}, "mortar": ["mortar_tube"],
          **{f"ark_aa_turret{u}": [f"ark_aa_turret{u}_base", f"ark_aa_turret{u}_ball", "ark_aa_turret_trunnion", "ark_aa_turret_barrel_l", "ark_aa_turret_barrel_r"] for u in ("", "_underslung")}}
-UNSEEN = {"ark_aa_turret_part": "炮台占的其余各格，看不见", "light_point": "只有光，看不见", "radiation_source": "看不见；创造模式拿着它才有黄框"}
+UNSEEN = {"ark_aa_turret_part": "炮台占的其余各格，看不见", "light_point": "只有光，看不见", "radiation_source": "看不见；创造模式拿着它才有黄框", "toxic_gas_source": "看不见；创造模式拿着它才有灰绿框；发低矮毒雾"}
 # What is written on them.
 SAYS = {
     "shop_sign_cleaning": "クリーニング", "shop_sign_izakaya": "居酒屋　炭火　焼鳥", "shop_sign_books": "本屋　新刊・文庫・雑誌", "shop_sign_pharmacy": "くすり", "shop_sign_ramen": "ラーメン",

@@ -3,5 +3,5 @@
   "trigger": "death",
   "fuse": 40,
   "radius": 3.5,
-  "damage": 12
+  "creeper_power": 3
 }

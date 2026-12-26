@@ -43,10 +43,13 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code step <number> [step]}: which step of its story one has got to, counted from 1; or goes to that one, which
  *   begins. What would have happened on the way there does not.</li>
  *   <li>{@code close <number>}: ends one: everybody out, everything gone.</li>
+ *   <li>{@code prologue}: puts the prologue up for whoever says it and takes them in, or back into theirs. To try it out: no
+ *   new player goes there by themselves yet.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class InstanceCommands {
+    private static final ResourceLocation PROLOGUE = ApocInstance.id("prologue");
     private static final SuggestionProvider<CommandSourceStack> KINDS = (context, builder) -> SharedSuggestionProvider.suggestResource(InstanceKinds.ids(), builder);
     private static final SuggestionProvider<CommandSourceStack> NUMBERS = (context, builder) ->
             SharedSuggestionProvider.suggest(Instances.of(context.getSource().getServer()).all().stream().map(i -> Integer.toString(i.id())), builder);
@@ -61,6 +64,7 @@ public final class InstanceCommands {
         event.getDispatcher().register(Commands.literal(ApocInstance.MODID).requires(source -> source.hasPermission(2))
                 .then(Commands.literal("check").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::check)))
                 .then(Commands.literal("open").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::open)))
+                .then(Commands.literal("prologue").executes(InstanceCommands::prologue))
                 .then(Commands.literal("list").executes(InstanceCommands::list))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
@@ -101,6 +105,28 @@ public final class InstanceCommands {
         instances.whenOpen(instance, () -> source.sendSystemMessage(Component.translatable("apoc_instance.open.stands", instance.id(),
                 String.format("%.1f", (System.nanoTime() - began) / 1e9))));
         return instance.id();
+    }
+
+    private static int prologue(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        Instances instances = Instances.of(source.getServer());
+        Instance instance = instances.of(player, PROLOGUE).orElse(null);
+        if (instance != null && Instances.around(player).filter(instance::equals).isPresent()) return fail(source, "prologue.in_it");
+        if (instance == null) {
+            Instances.Opened opened = instances.open(PROLOGUE, player);
+            instance = opened.instance();
+            if (instance == null) {
+                source.sendFailure(opened.why());
+                return 0;
+            }
+            source.sendSuccess(() -> Component.translatable("apoc_instance.prologue.begun"), false);
+        }
+        Instance his = instance;
+        instances.whenOpen(his, () -> {
+            if (!player.hasDisconnected() && player.isAlive()) Visits.enter(player, his, his.kind().map(InstanceKind::gate).orElse(""));
+        });
+        return his.id();
     }
 
     private static int list(CommandContext<CommandSourceStack> context) {
