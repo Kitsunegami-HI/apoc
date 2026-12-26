@@ -25,6 +25,7 @@ import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.FerryDestinations;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -244,7 +245,7 @@ public final class FerryBerthTests {
     }
 
     /** The ferry desk by berth {@code index + 1}. */
-    private static BlockPos desk(GameTestHelper h, int index) {
+    static BlockPos desk(GameTestHelper h, int index) {
         BlockPos berth = berth(h, index).pos();
         ServerLevel ark = h.getLevel().getServer().getLevel(Level.NETHER);
         return BlockPos.betweenClosedStream(berth.offset(-6, 0, -6), berth.offset(6, 2, 6)).filter(p -> ark.getBlockState(p).is(ArkBlocks.FERRY_DESK.get()))
@@ -290,20 +291,24 @@ public final class FerryBerthTests {
         }
     }
 
-    /** What has been sent to {@code player} since the last call: the berth each ferry screen showed, and the keys of the lines on their action bar. */
-    record Sent(List<Integer> screens, List<String> lines) {}
+    /** What has been sent to {@code player} since the last call: the berth each ferry screen showed and where other mods have it go, and the keys of the lines on their action bar. */
+    record Sent(List<Integer> screens, List<List<FerryDestinations.Destination>> more, List<String> lines) {}
 
     static Sent sent(ServerPlayer player) {
         // While the server ticks it holds back what it sends to those who were there before.
         player.connection.resumeFlushing();
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
         List<Integer> screens = new ArrayList<>();
+        List<List<FerryDestinations.Destination>> more = new ArrayList<>();
         List<String> lines = new ArrayList<>();
         for (Object message; (message = channel.readOutbound()) != null; ) {
-            if (message instanceof ClientboundCustomPayloadPacket packet && packet.payload() instanceof FerryPayloads.OpenFerryScreen screen) screens.add(screen.berth());
+            if (message instanceof ClientboundCustomPayloadPacket packet && packet.payload() instanceof FerryPayloads.OpenFerryScreen screen) {
+                screens.add(screen.berth());
+                more.add(screen.more());
+            }
             if (message instanceof ClientboundSystemChatPacket chat && chat.overlay() && chat.content().getContents() instanceof TranslatableContents line) lines.add(line.getKey());
         }
-        return new Sent(screens, lines);
+        return new Sent(screens, more, lines);
     }
 
     static void landedAt(GameTestHelper h, ServerPlayer player, ResourceLocation to) {
@@ -623,8 +628,10 @@ public final class FerryBerthTests {
         try {
             sent(player);
             for (BlockPos desk : List.of(deskOne, deskTwo, halfway)) FerryDesks.open(player, desk);
-            List<Integer> screens = sent(player).screens();
+            Sent opened = sent(player);
+            List<Integer> screens = opened.screens();
             h.assertTrue(screens.equals(List.of(1, 2, 1)), "the screens show berths " + screens + ", not [1, 2, 1]");
+            h.assertTrue(opened.more().stream().allMatch(List::isEmpty), "with nobody else having it go anywhere, the screens list " + opened.more());
             player.teleportTo(beyond.getX() + 0.5, beyond.getY(), beyond.getZ() + 1.5);
             FerryDesks.open(player, beyond);
             h.assertFalse(FerryDesks.choose(player, new FerryPayloads.FerryChoice(beyond, PodLaunches.CAMP, BlockPos.ZERO)), "the desk with no berth in reach sent a ferry off");

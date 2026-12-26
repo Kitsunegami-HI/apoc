@@ -1,0 +1,7 @@
+{
+  "type": "apoc_instance:open_air",
+  "generator": {
+    "type": "apoc_instance:plots",
+    "biome": "apoc_instance:open_air"
+  }
+}

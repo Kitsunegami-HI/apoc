@@ -121,6 +121,14 @@ public final class MedicalConfig {
             .comment("How many times as fast parts recover by themselves while lying on a surgery bed, for the same food.")
             .defineInRange("bedRegenFactor", 3.0, 1.0, 100.0);
 
+    public static final ModConfigSpec.DoubleValue BED_USE = BUILDER
+            .comment("How long a medical item takes, of the usual, on whoever lies on a surgery bed, whoever uses it: surgery too.")
+            .defineInRange("bedUseFactor", 0.5, 0.01, 1.0);
+
+    public static final ModConfigSpec.DoubleValue FOLDING_BED_USE = BUILDER
+            .comment("The same of a folding surgery bed.")
+            .defineInRange("foldingBedUseFactor", 0.667, 0.01, 1.0);
+
     public static final ModConfigSpec.DoubleValue CARRY_SPEED = BUILDER
             .comment("Carrying someone on the shoulder (sneak and use on one down), a player walks at this share of his walking",
                     "speed: no sprinting, jumping or climbing ladders either. A first guess.")

@@ -8,7 +8,16 @@ import java.util.Locale;
  * is decided on the server ({@link Mood}) and synced; her clients play it on the face layer.
  */
 public enum Face {
-    DEFAULT, HAPPY, CONTENT, SMUG, GREEDY, FOCUS, ALERT, ANGRY, PAIN, FLASHED, WORRIED, SAD, FLUSTERED, SLEEPY, OUT, PUZZLED;
+    DEFAULT, HAPPY, CONTENT, SMUG, GREEDY, FOCUS, ALERT, ANGRY, PAIN, FLASHED, WORRIED, SAD, FLUSTERED, SLEEPY, OUT, PUZZLED,
+    LISTEN(PUZZLED), PRAISE(HAPPY), STARTLED(ALERT), WELCOME(HAPPY), WAIT(SAD);
+
+    private final Face fallback;
+
+    Face() { this.fallback = this; }
+    Face(Face fallback) { this.fallback = fallback; }
+
+    /** Expressive variants can be absent on earlier models. */
+    public Face fallback() { return fallback; }
 
     /**
      * The clip that is always on, under everything: it scales every part of her face that is hidden by default to nothing

@@ -1205,7 +1205,7 @@ public final class SquadBrain {
                 : new Job(Job.Kind.TREAT, "treat|" + down.getUUID(), null, at, 0, down.getUUID(), null, false, Halt.MOVING, true);
         specs.add(new Spec(helping, c -> (bound == null || bound.contains(c)) && c != down && (ordered || !seen || !holdsFire(c))
                 && (staunch.isEmpty() || staunch.contains(c))
-                ? weight + Casualties.fit(medic(c), c.position().distanceTo(at), wounds(c, true)) - pinned(c, helping) : Assign.CANNOT, ordered, null));
+                ? weight + Casualties.rescueFit(c.persona().specialty(), false, c.position().distanceTo(at), wounds(c, true)) - pinned(c, helping) : Assign.CANNOT, ordered, null));
         float out = enemies != null ? yawOf(at, enemies) : yawOf(players.isEmpty() ? at : players.getFirst().position(), at);
         cover(specs, down, weight, bound, at.add(Formation.travel(out).scale(2.5)), out, seen && !ordered);
     }
@@ -1442,7 +1442,7 @@ public final class SquadBrain {
     private void drag(List<Spec> specs, LivingEntity down, Vec3 to, double weight, double leash, boolean must) {
         Job dragging = new Job(Job.Kind.DRAG, "drag|" + down.getUUID(), null, to, 0, down.getUUID(), null, false, Halt.MOVING, true, leash);
         specs.add(new Spec(dragging, c -> c != down
-                ? weight + Casualties.fit(medic(c), c.position().distanceTo(down.position()), wounds(c, true)) - pinned(c, dragging) : Assign.CANNOT, must, null));
+                ? weight + Casualties.rescueFit(c.persona().specialty(), true, c.position().distanceTo(down.position()), wounds(c, true)) - pinned(c, dragging) : Assign.CANNOT, must, null));
     }
 
     /** One treated by another, holding still for it where she is, watching her way. */
@@ -1538,9 +1538,16 @@ public final class SquadBrain {
         }
         playersDown.clear();
         for (CompanionEntity c : members) {
-            if (!wasDown.contains(c.getUUID()) || calledFor.contains(c.getUUID())) continue;
+            if (!wasDown.contains(c.getUUID()) || carried(c)) continue;
             CompanionEntity who = goingTo(able, jobs, c.getUUID());
-            if (who == null) continue;
+            for (CompanionEntity scout : able) {
+                if (Persona.HARU.equals(scout.character()) && scout.rapport().sight(c, now)
+                        && !calledFor.contains(c.getUUID()) && who == null
+                        && !holdsFire(scout) && Speech.say(scout, Lines.TRAIL, Map.of())) {
+                    calledFor.add(c.getUUID());
+                }
+            }
+            if (calledFor.contains(c.getUUID()) || who == null) continue;
             calledFor.add(c.getUUID());
             lines.add(new Scheduled(who, Lines.REVIVING, Speech.name(c.getDisplayName()), now + who.persona().reactionTicks(who.getRandom())));
         }
@@ -1655,6 +1662,11 @@ public final class SquadBrain {
                 List<UUID> following = members.stream().filter(m -> p.getUUID().equals(m.getOwnerUUID()) && Duty.free(m)
                         && orders.standing(m.getUUID()).kind() == OrderKind.FOLLOW).map(CompanionEntity::getUUID).sorted().toList();
                 seat = dev.apoc.companion.squad.Downtime.seat(centre, travel, following.indexOf(c.getUUID()), following.size());
+                if (Persona.HARU.equals(c.character())) {
+                    // Preserve the reserved sector in a group. A sole companion can sit at her captain's elbow.
+                    Vec3 way = following.size() == 1 ? Formation.travel(travel + 88) : seat.subtract(centre).normalize();
+                    seat = centre.add(way.scale(c.rapport().close() ? 1.35 : 1.8));
+                }
             }
             String key = (meal == null ? "relax|" : "table|" + meal.invited() + "|") + c.getUUID();
             return new Job(Job.Kind.SOCIAL, key, p.getUUID(), seat, yawOf(seat, centre), null, null, false, Halt.REST, false);

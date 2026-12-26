@@ -167,7 +167,7 @@ final class Breaching {
         face(Vec3.atCenterOf(w.door()));
         if (workSince == Long.MIN_VALUE / 2) {
             workSince = now;
-            her.act("act_place_charge", PLACE_TICKS);
+            her.act(her.character().equals(dev.apoc.companion.character.Persona.AKARI) ? "act_knock_twice" : "act_place_charge", PLACE_TICKS);
         }
         if (now - workSince < PLACE_TICKS) return;
         ServerLevel level = (ServerLevel) her.level();

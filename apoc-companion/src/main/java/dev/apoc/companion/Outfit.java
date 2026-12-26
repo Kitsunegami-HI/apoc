@@ -8,12 +8,12 @@ import net.minecraft.resources.ResourceLocation;
  * What she wears under everything else, each its own model on the same skeleton: the light field clothes she joins a
  * player in (tight, so armour goes on over them), the clothes she wears before (千两's: the trader's clothes she keeps
  * shop in; design doc: the trader), and her swimwear, for the beach (with something loose over it) and for the water.
- * Each character has her own model for each ({@link #model(ResourceLocation)}); what an outfit is called is hers too
+ * Each character has her own model for each available outfit ({@link #model(ResourceLocation)}); what an outfit is called is hers too
  * ({@link #label(String)}). Which she wears is her owner's choice alone: the water changes nothing.
  *
  * <p>Their order is what her clients are sent ({@link #byOrdinal}); her save has their names.
  */
-public enum Outfit {
+public enum Outfit implements net.minecraft.util.StringRepresentable {
     FIELD("field", "senryou_field", true, Lines.OUTFIT_FIELD),
     SHOP("shop", "senryou_shop", false, Lines.OUTFIT_SHOP),
     BEACH("beach", "senryou_beach", true, null),
@@ -30,6 +30,9 @@ public enum Outfit {
         this.showsGear = showsGear;
         this.line = line;
     }
+
+    @Override
+    public String getSerializedName() { return serialName; }
 
     public String serialName() {
         return serialName;

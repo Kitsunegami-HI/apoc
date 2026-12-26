@@ -161,7 +161,7 @@ public final class Treatments {
         Component lacks = drug.lacks(user, stack);
         if (lacks != null) return refuse(user, lacks);
         Surgery.Site surgery = choice instanceof Drugs.On on && on.surgery() ? on.site() : Surgery.Site.NONE;
-        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), surgery));
+        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), user, patient), surgery));
         return null;
     }
 

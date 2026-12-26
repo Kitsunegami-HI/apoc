@@ -27,7 +27,8 @@ import org.joml.Vector3f;
  * hanging out from under the rim stays, even where it touches the rim. A mask or goggles hide no hair. Hair under a bone
  * named {@code HelmetFit…} is her model's own to tuck in ({@link #HELMET_FIT}), and left alone here.</li>
  * <li>Her chest and top (the cubes of {@code UpperBody}'s children, not her arms' or head's), under what is worn on the
- * body: a cube that lies across a painted face of it.</li>
+ * body: a cube that lies across a painted face of it. A child bone named {@code ChestFit…} holds trim such as a bow
+ * sitting entirely in front of the plate. Its cubes go with the top when any of the parent's own cubes is covered.</li>
  * <li>Her animal ears (a bone {@code Ear} or {@code Ears} and theirs): whenever something is drawn in her head slot.</li>
  * </ul>
  * Faces are taken in the slices a limb's faces are cut into, and count only where their texture is painted (armour models
@@ -55,6 +56,7 @@ public final class Covers {
     private record Cube(GeoCube cube, Vector3f[] corners, Vector3f middle, Kind kind) {}
 
     private final List<Cube> cubes = new ArrayList<>();
+    private final List<GeoBone> chestTrim = new ArrayList<>();
     private final Matrix4f[] rest;
     private final Set<GeoCube> ears = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -80,6 +82,7 @@ public final class Covers {
         else if (name.equals("UpperBody")) { chest = true; own = null; }
         else if (chest && kind == null) own = Kind.CHEST;
         if (chest && !name.equals("UpperBody") && kind == null) kind = Kind.CHEST;
+        if (own == Kind.CHEST && name.startsWith("ChestFit") && bone.getParent() != null) chestTrim.add(bone);
         Matrix4f m = rest.get(name);
         for (GeoCube cube : bone.getCubes()) {
             if (ear) ears.add(cube);
@@ -142,6 +145,9 @@ public final class Covers {
                     if (across && within && mostlyInside) out.add(cube.cube());
                 }
             }
+        }
+        for (GeoBone trim : chestTrim) {
+            if (trim.getParent().getCubes().stream().anyMatch(out::contains)) out.addAll(trim.getCubes());
         }
         return out;
     }

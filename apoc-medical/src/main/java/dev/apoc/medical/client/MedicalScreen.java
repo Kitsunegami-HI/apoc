@@ -61,7 +61,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
  *
  * <p>An overdose, an infection and the like show as symptoms only, never by name or number (design doc, medical), unless
- * a health scanner opened it: then what it found ({@link Scan}) leads the whole body's lines, as it was when scanned.
+ * a health scanner opened it: then what it found ({@link Scan}) leads the whole body's lines, as it was when scanned. A viewer
+ * who has dressed many wounds is told a little more ({@link Advice}).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalScreen extends UiScreen {
@@ -390,13 +391,18 @@ public final class MedicalScreen extends UiScreen {
     /** The picked part: its wounds, and what a disabled limb cannot do. */
     private List<TextBlock.Line> details(BodyState body) {
         BodyState.PartState part = body.parts().get(picked.ordinal());
+        boolean advised = Advice.from(Advice.DRUGS, player);
         List<TextBlock.Line> lines = new ArrayList<>();
         for (BodyState.WoundState w : part.wounds()) {
             Component name = Component.translatable(BodyHud.key(w.injury()));
             lines.add(w.treated() ? TextBlock.Line.of(mark(w.injury(), true), Component.translatable("apoc_medical.screen.treated", name), UiSkin.MUTED)
                     : TextBlock.Line.of(mark(w.injury(), false), name));
+            if (advised && !w.treated()) advise(lines, w.injury());
         }
-        if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+        if (lines.isEmpty()) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+            if (advised && !part.disabled() && part.hp() < part.max()) advise(lines, null);
+        }
         if (part.prosthetic()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.prosthetic"), UiSkin.MUTED));
         if (part.reduced()) {
             lines.add(TextBlock.Line.gap());
@@ -416,8 +422,14 @@ public final class MedicalScreen extends UiScreen {
         return lines;
     }
 
+    /** What to use on a wound of the picked part, or for the health it lacks. */
+    private void advise(List<TextBlock.Line> lines, @Nullable ResourceLocation injury) {
+        Component use = Advice.on(picked, injury, player);
+        if (use != null) lines.add(TextBlock.Line.of(use, UiSkin.POSITIVE));
+    }
+
     /** The whole body, as the HUD says it: down, the lethal wound, pain, breath, and symptoms without their cause. */
-    private static List<TextBlock.Line> whole(BodyState body) {
+    private List<TextBlock.Line> whole(BodyState body) {
         List<TextBlock.Line> lines = new ArrayList<>();
         BodyState.DownState down = body.down();
         if (down.downed()) {
@@ -431,6 +443,9 @@ public final class MedicalScreen extends UiScreen {
         }
         int pain = HudMath.painLevel(body.pain());
         if (pain > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.pain." + pain)));
+        if (body.feel().nearOverdose() && Advice.from(Advice.OVERDOSE, player)) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.near_overdose"), UiSkin.WARNING));
+        }
         if (body.breathless()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.breathless")));
         for (Component line : HudMath.symptomLines(body.feel().symptoms())) lines.add(TextBlock.Line.of(line));
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_symptoms"), UiSkin.MUTED));

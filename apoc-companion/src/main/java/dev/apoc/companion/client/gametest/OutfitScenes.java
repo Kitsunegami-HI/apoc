@@ -53,27 +53,34 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): the four companions in their swimwear, photographed ({@code ./gradlew
+ * Development only (not in the jar): the companions in their swimwear, photographed ({@code ./gradlew
  * :apoc-companion:runClient -PcompanionScenes=outfits -PcompanionWith=apoc-guns,apoc-medical}, for the guns and armour, and
- * for lying down). Each picture is the four side by side (千两, 猫屋敷, 琴葉, 狐坂 茜) in one outfit: bare, in armour, with a rig
+ * for lying down). Each picture is the companions side by side in one outfit: bare, in armour, with a rig
  * and backpack, in all of it, holding, aiming and reloading a gun, bandaging, seated, swimming, walking, running and down;
  * then the list of outfits on her equipment screen and on the companions tab, before and after one is picked, and where it
  * opens in a small window and a large one ({@code -PcompanionScenes=outfit_list}: these alone). Pictures go to
- * {@code screenshots/apoc-companion_outfits_<shot>.png}; the client quits after the last.
+ * {@code screenshots/apoc-companion_outfits_<shot>.png}; the client quits after the last. Use
+ * {@code -PcompanionScenes=helmets -PcompanionWith=apoc-guns} to compare bangs with and without helmets.
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean HARU = "haru".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean HELMETS = "helmets".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU;
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final double GROUND = -60, SPACING = 1.25, OFF = 3.6;
+    private static final double GROUND = -60, SPACING = 1.17, OFF = 4.25;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
-    private static final int ROWS = 10, WALL = 4, COLUMNS = 24;
-    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane");
+    private static final int ROWS = 12, WALL = 5, COLUMNS = 24;
+    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari");
 
-    /** What the four do in a row, its views ({@code front}, {@code side}, {@code back}, {@code top}), and what they wear. */
+    private static double offset(int index) {
+        return (index - (WHO.size() - 1) / 2.0) * SPACING;
+    }
+
+    /** What the companions do in a row, its views ({@code front}, {@code side}, {@code back}, {@code top}), and what they wear. */
     private record Pose(String name, List<String> views, Map<Object, String> gear, Consumer<CompanionEntity> set) {}
 
     /**
@@ -226,6 +233,36 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (HARU) {
+            String who = "makino_haru";
+            helmets(level, who, Outfit.FIELD, ROWS);
+            for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-6, -60, 4), new BlockPos(6, -54, 4)))
+                level.setBlockAndUpdate(pos, Blocks.GRAY_CONCRETE.defaultBlockState());
+            var shop = spawn(level, who, .94, GROUND, .5, Outfit.SHOP);
+            var field = spawn(level, who, -.94, GROUND, .5, Outfit.FIELD);
+            SHOTS.add(new Shot("haru_pair", 0, GROUND + .84, -1.96, 0, 0, p -> {}, () -> {}, 1, 28, false));
+            SHOTS.add(new Shot("haru_listen", 0, GROUND + .84, -1.96, 0, 0, p -> {
+                shop.act("act_listen", 52);
+                field.act("act_welcome", 48);
+            }, () -> {}, 1, 20, false));
+            SHOTS.add(new Shot("haru_praise", 0, GROUND + .84, -1.96, 0, 0, p -> {
+                shop.act("act_wait_captain", 64);
+                field.act("act_thanks", 44);
+            }, () -> {}, 1, 30, false));
+            SHOTS.add(new Shot("haru_back", 0, GROUND + .84, 3.1, 180, 0, p -> {}, () -> {}, 1, 43, false));
+            return;
+        }
+        if (HELMETS) {
+            int z = 0;
+            for (String who : WHO) {
+                for (Outfit outfit : Outfit.values()) {
+                    if (!outfit.showsGear()) continue;
+                    helmets(level, who, outfit, z);
+                    z += ROWS;
+                }
+            }
+            return;
+        }
         if (WET) {
             wetRow(level, Outfit.SWIM, 0);
             wetRow(level, Outfit.BEACH, COLUMNS);
@@ -239,33 +276,54 @@ public final class OutfitScenes {
         screens(level, -40);
     }
 
-    /** The same four before and after real immersion, with a close view of each on shore. */
+    private static void helmets(ServerLevel level, String who, Outfit outfit, int z) {
+        int y = (int) GROUND;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-13, y, z + 3), new BlockPos(6, y + 4, z + 3)))
+            level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
+        spawn(level, who, .92, GROUND, z + .5, outfit);
+        var iron = spawn(level, who, 0, GROUND, z + .5, outfit);
+        iron.setCustomName(null);
+        iron.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        iron.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+        BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("apoc_guns:6b47_helmet")).ifPresent(hat -> {
+            var soldier = spawn(level, who, -.92, GROUND, z + .5, outfit);
+            soldier.setCustomName(null);
+            soldier.setItemSlot(EquipmentSlot.HEAD, new ItemStack(hat));
+            BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("apoc_guns:plate_carrier"))
+                    .ifPresent(vest -> soldier.setItemSlot(EquipmentSlot.CHEST, new ItemStack(vest)));
+        });
+        String name = "helmets_" + who + "_" + outfit.serialName();
+        SHOTS.add(new Shot(name, 0, GROUND + .94, z - 1.78, 0, 0, p -> {}, () -> {}, 1, 25, false));
+        SHOTS.add(new Shot(name + "_side", .78, GROUND + 1.27, z - 1.25, 36, 0, p -> {}, () -> {}, 1, 12, false));
+    }
+
+    /** The same companions before and after real immersion, with a close view of each on shore. */
     private static void wetRow(ServerLevel level, Outfit outfit, int x) {
         String prefix = "wet_" + outfit.serialName();
         int y = (int) GROUND;
-        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 6, y, 4), new BlockPos(x + 6, y + 5, 4)))
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 10, y, WALL), new BlockPos(x + 10, y + 5, WALL)))
             level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 5, y - 3, 7), new BlockPos(x + 5, y - 1, 12)))
             level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
-        List<CompanionEntity> four = new ArrayList<>();
+        List<CompanionEntity> group = new ArrayList<>();
         for (int i = 0; i < WHO.size(); i++) {
-            CompanionEntity her = spawn(level, WHO.get(i), x + (i - 1.5) * SPACING, GROUND, .5, outfit);
+            CompanionEntity her = spawn(level, WHO.get(i), x + offset(i), GROUND, .5, outfit);
             her.setNoGravity(true);
-            four.add(her);
+            group.add(her);
         }
         SHOTS.add(new Shot(prefix + "_dry", x, GROUND + .85, .5 - OFF, 0, 0, p -> {}, () -> {}, 1, 25, false));
         SHOTS.add(new Shot(prefix + "_pool", x, GROUND + .55, 5, 0, 18,
-                p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
+                p -> group.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
         SHOTS.add(new Shot(prefix + "_shore", x, GROUND + .85, .5 - OFF, 0, 0,
-                p -> four.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 18, false));
+                p -> group.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 18, false));
         for (int beat = 1; beat <= 6; beat++) {
             SHOTS.add(new Shot(prefix + "_beat_" + beat, x, GROUND + .85, .5 - OFF, 0, 0,
                     p -> {}, () -> {}, 1, 11, false));
         }
         for (int i = 0; i < WHO.size(); i++)
-            SHOTS.add(new Shot(prefix + "_" + WHO.get(i), x + (i - 1.5) * SPACING, GROUND + .84, -1.67,
+            SHOTS.add(new Shot(prefix + "_" + WHO.get(i), x + offset(i), GROUND + .84, -1.67,
                     0, 0, p -> {}, () -> {}, 1, 14, false));
-        SHOTS.add(new Shot(prefix + "_back", x, GROUND + .85, 3.98, 180, 0, p -> {}, () -> {}, 1, 15, false));
+        SHOTS.add(new Shot(prefix + "_back", x, GROUND + .85, .5 + OFF, 180, 0, p -> {}, () -> {}, 1, 15, false));
     }
 
     private static void row(ServerLevel level, Outfit outfit, Pose pose, int x, int z) {
@@ -278,30 +336,30 @@ public final class OutfitScenes {
                 level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
             }
         }
-        List<CompanionEntity> four = new ArrayList<>();
+        List<CompanionEntity> group = new ArrayList<>();
         for (int i = 0; i < WHO.size(); i++) {
-            CompanionEntity c = spawn(level, WHO.get(i), x + (i - 1.5) * SPACING, water ? GROUND - 1.3 : GROUND, z + 0.5, outfit);
+            CompanionEntity c = spawn(level, WHO.get(i), x + offset(i), water ? GROUND - 1.3 : GROUND, z + 0.5, outfit);
             pose.gear().forEach((slot, id) -> BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).ifPresent(item -> {
                 if (slot instanceof EquipmentSlot s) c.setItemSlot(s, new ItemStack(item));
                 else Gear.of(c).set((GearSlot) slot, new ItemStack(item));
             }));
             pose.set().accept(c);
-            four.add(c);
+            group.add(c);
         }
         for (String view : pose.views()) {
             String name = outfit.serialName() + "_" + pose.name() + "_" + view;
             double y = GROUND + (water ? -0.7 : 0.75), mid = z + 0.5;
             Consumer<ServerPlayer> before = p -> {
                 switch (pose.name()) {
-                    case "reload" -> four.forEach(c -> c.reloading(40, false));
-                    case "medkit" -> four.forEach(c -> c.act("act_med_kit", 40));
+                    case "reload" -> group.forEach(c -> c.reloading(40, false));
+                    case "medkit" -> group.forEach(c -> c.act("act_med_kit", 40));
                     // Where the camera looks by the time it is taken.
-                    case "walk", "run" -> four.forEach(c -> {
+                    case "walk", "run" -> group.forEach(c -> {
                         double by = pose.name().equals("walk") ? 0.11 : 0.24;
                         c.setPos(c.getX(), c.getY(), mid + by * 11);
                         GOING.put(c, by);
                     });
-                    case "down" -> four.forEach(c -> c.hurt(p.serverLevel().damageSources().magic(), 100));
+                    case "down" -> group.forEach(c -> c.hurt(p.serverLevel().damageSources().magic(), 100));
                     default -> {}
                 }
             };
@@ -310,8 +368,8 @@ public final class OutfitScenes {
                 case "front" -> new Shot(name, x, y, mid - OFF, 0, 4, before, () -> {}, 1, at, false);
                 case "back" -> new Shot(name, x, y, mid + OFF, 180, 4, before, () -> {}, 1, at, false);
                 // From ahead and to her side, so none hides the next.
-                case "side" -> new Shot(name, x + 3.2, y + 0.4, mid - 3, 47, 10, before, () -> {}, 1, at, false);
-                default -> new Shot(name, x, GROUND + 3.8, mid - 0.6, 0, 80, before, () -> {}, 1, at, false);
+                case "side" -> new Shot(name, x + 3.8, y + 0.4, mid - 3.6, 47, 10, before, () -> {}, 1, at, false);
+                default -> new Shot(name, x, GROUND + OFF, mid - 0.6, 0, 80, before, () -> {}, 1, at, false);
             });
         }
     }
@@ -329,12 +387,12 @@ public final class OutfitScenes {
         return c;
     }
 
-    /** Her equipment screen and the companions tab: the list open, and once one of it is picked; for each of the four, his. */
+    /** Her equipment screen and the companions tab: the list open, and once one of it is picked; for each companion. */
     private static void screens(ServerLevel level, int z) {
         List<CompanionEntity> his = new ArrayList<>();
-        for (int i = 0; i < WHO.size(); i++) his.add(spawn(level, WHO.get(i), (i - 1.5) * SPACING, GROUND, z + 0.5, Outfit.FIELD));
+        for (int i = 0; i < WHO.size(); i++) his.add(spawn(level, WHO.get(i), offset(i), GROUND, z + 0.5, Outfit.FIELD));
         // His client has yet to be sent them.
-        SHOTS.add(new Shot("four", 0, GROUND + 0.75, z + 0.5 - OFF, 0, 4, p -> {}, () -> {}, 1, 40, false));
+        SHOTS.add(new Shot("group", 0, GROUND + 0.75, z + 0.5 - OFF, 0, 4, p -> {}, () -> {}, 1, 40, false));
         for (int i = 0; i < WHO.size(); i++) {
             CompanionEntity her = his.get(i);
             String who = WHO.get(i);

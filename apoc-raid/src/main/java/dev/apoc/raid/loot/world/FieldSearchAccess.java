@@ -3,7 +3,6 @@ package dev.apoc.raid.loot.world;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.FieldSearch;
-import dev.apoc.lib.service.FieldSkills;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
 import dev.apoc.raid.loot.SearchContainerBlock;
@@ -99,11 +98,7 @@ public final class FieldSearchAccess implements FieldSearch {
 
             @Override public Step step() {
                 if (!current()) { close(); return Step.INTERRUPTED; }
-                int rank = Math.clamp(FieldSkills.get().level(worker, FieldSkills.Skill.SEARCH), 0, 12);
-                if (state.advance(level.getGameTime(), List.of(player), 1 + rank * .04)) {
-                    target.searchChanged();
-                    if (state.searchedFor(player)) FieldSkills.get().practiced(worker, FieldSkills.Skill.SEARCH);
-                }
+                if (state.advance(level.getGameTime(), List.of(player), List.of(worker))) target.searchChanged();
                 ready = state.searchedFor(player);
                 return ready ? Step.READY : Step.SEARCHING;
             }

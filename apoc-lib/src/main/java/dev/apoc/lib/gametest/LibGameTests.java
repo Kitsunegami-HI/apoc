@@ -31,6 +31,7 @@ import dev.apoc.lib.service.Wallet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -167,8 +168,35 @@ public final class LibGameTests {
         h.succeed();
     }
 
-    /** A building at one place, for the test above. */
-    private record Stands(BlockPos at, BuildingQuery.Building building) implements BuildingQuery {
+    /** What is found in a building goes by the tier it says, whichever source knows it; where none says any, nothing is said (lib 1.56.0). */
+    @GameTest(template = EMPTY)
+    public static void aBuildingSaysItsTier(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos in = h.absolutePos(BlockPos.ZERO), beside = in.above(), plain = beside.above();
+        BuildingQuery.Building building = new BuildingQuery.Building(ApocLib.id("gametest/tiered"), in, 1, false);
+        try {
+            BUILDINGS.addAll(List.of(new Stands(plain, building), new Stands(in, building, OptionalInt.of(4))));
+            h.assertTrue(BuildingQuery.get().tierAt(level, in).equals(OptionalInt.of(4)), "the second source's tier is " + BuildingQuery.get().tierAt(level, in));
+            h.assertTrue(BuildingQuery.get().tierAt(level, plain).isEmpty() && BuildingQuery.get().tierAt(level, beside).isEmpty(), "a tier nobody says");
+            BUILDINGS.set(0, new Stands(in, building, OptionalInt.of(2)));
+            h.assertTrue(BuildingQuery.get().tierAt(level, in).equals(OptionalInt.of(2)), "not the first source's: " + BuildingQuery.get().tierAt(level, in));
+        } finally {
+            BUILDINGS.clear();
+        }
+        h.succeed();
+    }
+
+    /** A building at one place, for the tests above. */
+    private record Stands(BlockPos at, BuildingQuery.Building building, OptionalInt tier) implements BuildingQuery {
+        Stands(BlockPos at, BuildingQuery.Building building) {
+            this(at, building, OptionalInt.empty());
+        }
+
+        @Override
+        public OptionalInt tierAt(ServerLevel level, BlockPos pos) {
+            return pos.equals(at) ? tier : OptionalInt.empty();
+        }
+
         @Override
         public Optional<Building> at(ServerLevel level, BlockPos pos) {
             return pos.equals(at) ? Optional.of(building) : Optional.empty();
@@ -194,6 +222,11 @@ public final class LibGameTests {
                 @Override
                 public boolean renewedIn(ServerLevel level, ChunkAccess chunk) {
                     return one < BUILDINGS.size() && BUILDINGS.get(one).renewedIn(level, chunk);
+                }
+
+                @Override
+                public OptionalInt tierAt(ServerLevel level, BlockPos pos) {
+                    return one < BUILDINGS.size() ? BUILDINGS.get(one).tierAt(level, pos) : OptionalInt.empty();
                 }
             });
         }

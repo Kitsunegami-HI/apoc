@@ -77,6 +77,7 @@ public final class HubActions {
         CompanionEntity her = his(player, target);
         if (her == null) return no("apoc_companion.duty.not_yours");
         if (!Duty.canAct(her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.cannot_act", her.getDisplayName()));
+        if (!her.persona().outfits().contains(outfit)) return no("apoc_companion.hub.refused");
         outfit.putOn(her);
         return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed", her.getDisplayName(), outfit.label(her.character().getPath())));
     }

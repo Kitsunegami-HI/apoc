@@ -1,7 +1,7 @@
 {
   "item": "apoc_medical:splint",
   "tier": "standard",
-  "use_ticks": 160,
+  "use_ticks": 100,
   "target": "part",
   "animation": "splint",
   "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],

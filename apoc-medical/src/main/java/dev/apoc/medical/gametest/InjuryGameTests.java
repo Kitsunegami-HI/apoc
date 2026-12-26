@@ -71,6 +71,24 @@ public final class InjuryGameTests {
         h.succeed();
     }
 
+    /** A light bleed stops by itself after 25 seconds; struck again meanwhile it begins anew. A heavy one never does. */
+    @GameTest(template = EMPTY)
+    public static void aLightBleedStopsByItself(GameTestHelper h) {
+        Body body = new Body();
+        for (Part part : List.of(Part.LEFT_ARM, Part.RIGHT_ARM)) body.addWound(part, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.LEFT_ARM, Injuries.HEAVY_BLEED, 1);
+        for (int i = 0; i < 499; i++) Injuries.age(body);
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) != null && body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) != null, "one stopped too soon: " + body);
+        body.addWound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED, 0.5f);
+        Injuries.age(body);
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "it bleeds on: " + body);
+        h.assertTrue(body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) != null, "struck again it stopped all the same: " + body);
+        for (int i = 0; i < 499; i++) Injuries.age(body);
+        h.assertTrue(body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) == null, "the second bleeds on: " + body);
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.HEAVY_BLEED) != null, "the heavy bleed stopped by itself: " + body);
+        h.succeed();
+    }
+
     /** The chance the light bleed's data gives {@code cause} (a damage type or tag) that deals {@code damage}. */
     private static float lightBleedChance(String cause, float damage) {
         return Injuries.get(Injuries.LIGHT_BLEED).causes().stream().filter(c -> c.damage().id().equals(ResourceLocation.parse(cause)))
@@ -342,10 +360,10 @@ public final class InjuryGameTests {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.addWound(Part.CHEST, Injuries.PAIN, 1);
-        body.addWound(Part.CHEST, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.CHEST, Injuries.HEAVY_BLEED, 1);
         for (int i = 0; i < Injuries.get(Injuries.PAIN).duration(); i++) Injuries.age(body);
         h.assertTrue(body.wound(Part.CHEST, Injuries.PAIN) == null, "pain outlasted its duration");
-        h.assertTrue(body.wound(Part.CHEST, Injuries.LIGHT_BLEED) != null, "a bleed went by itself");
+        h.assertTrue(body.wound(Part.CHEST, Injuries.HEAVY_BLEED) != null, "a heavy bleed went by itself");
         leave(player);
         h.succeed();
     }
