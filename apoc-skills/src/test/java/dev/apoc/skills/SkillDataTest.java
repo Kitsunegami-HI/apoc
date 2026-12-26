@@ -72,7 +72,9 @@ class SkillDataTest {
             assertEquals(0.5, 1.7 * skill(gun).companion().orElseThrow().times(12, Skills.SPREAD), 1e-3);
         }
         full(Skills.DRESSING, false, Skills.USE_TIME, 0.75);
-        for (ResourceLocation none : List.of(Skills.MELEE, Skills.SEARCHING, Skills.RUNNING, Skills.SNEAKING)) assertTrue(skill(none).companion().isEmpty(), none + "");
+        // As the players do (the lead, 2026-12-27).
+        for (ResourceLocation same : List.of(Skills.MELEE, Skills.SEARCHING)) assertEquals(skill(same).player(), skill(same).companion(), same + "");
+        for (ResourceLocation none : List.of(Skills.RUNNING, Skills.SNEAKING)) assertTrue(skill(none).companion().isEmpty(), none + "");
     }
 
     @Test
