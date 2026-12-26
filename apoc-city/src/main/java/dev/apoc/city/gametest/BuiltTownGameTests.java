@@ -229,17 +229,21 @@ public final class BuiltTownGameTests {
         h.succeed();
     }
 
-    /** In the snow nothing green is left of a town: its roofs and streets are white, deeper beside a wall than in the middle of a street, and ice hangs from its eaves. */
+    /**
+     * In the snow nothing green is left of a town: its roofs and streets are white, deeper beside a wall than in the middle of a street, and ice hangs from its eaves, not in its rooms. One gets
+     * in at every door and every low passage over the snow before it, and on a good part of the streets it is so thin that something can come up there.
+     */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void aTownInTheSnowLiesUnderIt(GameTestHelper h) {
         ServerLevel level = TestTown.level(h.getLevel().getServer());
         List<ChunkPos> town = TownQuery.get().towns(level, ChunkPos.ZERO, 400).stream().map(t -> t.centre())
                 .map(c -> ChunkPos.rangeClosed(c, SNOWED).filter(o -> TownQuery.get().isTown(level, o)).toList()).filter(its -> its.size() * 2 > (2 * SNOWED + 1) * (2 * SNOWED + 1) && its.stream().allMatch(c -> snowy(level, c))).findFirst().orElse(null);
         if (town == null) throw new GameTestAssertException("no town lies in the snow");
-        Set<Block> summer = Stream.concat(LITTER.stream(), Stream.of(IVY, plant("ivy_hanging"), plant("town_leaves"), plant("town_leaves_withered"), plant("garden_hedge"), plant("roof_tile_grey_stairs"), plant("roof_tin_red_stairs"))).collect(Collectors.toUnmodifiableSet());
+        Set<Block> summer = Stream.concat(LITTER.stream(), Stream.of(IVY, plant("ivy_hanging"), plant("town_leaves"), plant("town_leaves_withered"), plant("town_leaves_pine"), plant("garden_hedge"), plant("town_turf"), plant("roof_tile_grey"), plant("roof_tile_grey_stairs"), plant("roof_tin_red"),
+                plant("roof_tin_red_stairs"))).collect(Collectors.toUnmodifiableSet());
         Block drift = plant("snow_drift"), ice = plant("icicles");
-        List<String> green = new ArrayList<>();
-        int open = 0, white = 0, icicles = 0;
+        List<String> green = new ArrayList<>(), shut = new ArrayList<>(), indoors = new ArrayList<>();
+        int open = 0, white = 0, icicles = 0, streets = 0, thin = 0;
         double[] deep = new double[2];
         int[] of = new int[2];
         for (ChunkPos c : town) ChunkPos.rangeClosed(c, 1).forEach(n -> level.getChunk(n.x, n.z));
@@ -248,28 +252,43 @@ public final class BuiltTownGameTests {
             for (int y = LOW; y <= top; y++) {
                 BlockState state = level.getBlockState(new BlockPos(x, y, z));
                 if (summer.contains(state.getBlock())) green.add(state.getBlock() + " at " + x + ", " + y + ", " + z);
-                if (state.is(ice)) icicles++;
+                if (!state.is(ice)) continue;
+                icicles++;
+                BlockPos hangs = new BlockPos(x, y, z);
+                if (Direction.Plane.HORIZONTAL.stream().noneMatch(side -> level.getHeight(Heightmap.Types.MOTION_BLOCKING, hangs.getX() + side.getStepX(), hangs.getZ() + side.getStepZ()) <= hangs.getY())) indoors.add(hangs.toShortString());
             }
             BlockPos at = new BlockPos(x, top - 1, z);
             BlockState lies = level.getBlockState(at);
             boolean snow = lies.is(drift);
-            if (!snow && !lies.isFaceSturdy(level, at, Direction.UP)) continue;
+            // One layer of the game's own is snow that we did not lay.
+            if (!snow && !lies.is(Blocks.SNOW) && !lies.isFaceSturdy(level, at, Direction.UP)) continue;
             open++;
             if (!snow) continue;
             white++;
+            int layers = lies.getValue(BlockStateProperties.LAYERS);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos in = at.relative(side);
+                boolean low = !level.getBlockState(in).blocksMotion() && !level.getBlockState(in.above()).blocksMotion() && level.getBlockState(in.above(2)).blocksMotion();
+                if (layers > 2 && (low || level.getBlockState(in).is(BlockTags.DOORS))) shut.add(layers + " layers at " + at.toShortString());
+            }
             Lot lot = Lot.of(level, Towns.of(level), c);
             if (lot.building() || top > lot.ground() + 3) continue;
+            streets++;
+            if (layers == 1) thin++;
             int wall = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())) ? 1 : 0;
             // In the middle of a street nothing stands within two blocks.
             if (wall == 0 && BlockPos.betweenClosedStream(at.offset(-2, 0, -2), at.offset(2, 0, 2)).anyMatch(p -> !level.getBlockState(p).is(drift))) continue;
             of[wall]++;
-            deep[wall] += lies.getValue(BlockStateProperties.LAYERS);
+            deep[wall] += layers;
         }
-        LOG.info("In the snow: {} chunks round {}, {} of {} columns under it, {} layers beside a wall and {} elsewhere on its streets, {} icicles; of the summer {}: {}", town.size(), town.getFirst(), white, open, deep[1] / of[1], deep[0] / of[0], icicles, green.size(), green.stream().limit(12).toList());
+        LOG.info("In the snow: {} chunks round {}, {} of {} columns under it, {} layers beside a wall and {} elsewhere on its streets, {} icicles, {} of them indoors {}; {} of {} columns of the streets under one layer; {} doorsteps too deep {}; of the summer {}: {}", town.size(), town.getFirst(), white, open, deep[1] / of[1], deep[0] / of[0], icicles, indoors.size(), indoors.stream().limit(5).toList(), thin, streets, shut.size(), shut.stream().limit(5).toList(), green.size(), green.stream().limit(12).toList());
         h.assertTrue(green.isEmpty(), green.size() + " blocks of the summer: " + green.stream().limit(12).toList());
         h.assertTrue(white * 10 > open * 8, "snow on " + white + " of " + open + " columns");
         h.assertTrue(deep[1] / of[1] > deep[0] / of[0] + 1, "as deep beside a wall as elsewhere");
         h.assertTrue(icicles > 60, icicles + " icicles");
+        h.assertTrue(indoors.isEmpty(), indoors.size() + " icicles indoors: " + indoors.stream().limit(12).toList());
+        h.assertTrue(shut.isEmpty(), "one does not get in over " + shut.size() + " doorsteps: " + shut.stream().limit(12).toList());
+        h.assertTrue(thin * 10 > streets * 3, "the snow is thin on " + thin + " of " + streets + " columns of the streets");
         h.succeed();
     }
 

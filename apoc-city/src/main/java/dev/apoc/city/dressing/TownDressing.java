@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -38,10 +39,14 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 public final class TownDressing extends Feature<Dressing> {
     /** What nothing grows up, though it is a wall by its shape: the ground, a tree. */
     static final TagKey<Block> NO_WALL = TagKey.create(Registries.BLOCK, ApocCity.id("no_wall"));
+    /** How far a highway goes up or down within a chunk. */
+    private static final int RAMP = 7;
     /** How far from a building that has come down its rubble lies; and the furthest that a column is looked round from. */
     private static final int RUBBLE = 3;
     /** The lowest and the highest that something may jut out over the ground to have anything hang from it. */
     private static final int LEAST_ROOM = 3, MOST_ROOM = 24;
+    /** The most layers of snow before a door or a low passage: whoever stands on more than two does not fit under its lintel. */
+    private static final int DOORSTEP = 2;
     private static final ResourceLocation IVY = ResourceLocation.fromNamespaceAndPath("apoc_facility", "ivy");
 
     public TownDressing() {
@@ -52,9 +57,10 @@ public final class TownDressing extends Feature<Dressing> {
     public boolean place(FeaturePlaceContext<Dressing> context) {
         ChunkPos here = new ChunkPos(context.origin());
         Work work = new Work(context.level(), context.config(), here);
-        if (!work.town()) return false;
+        boolean any = work.carried();
+        if (!work.town()) return any;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        boolean any = work.vines();
+        any |= work.vines();
         for (int x = here.getMinBlockX() - RUBBLE; x <= here.getMaxBlockX() + RUBBLE; x++) for (int z = here.getMinBlockZ() - RUBBLE; z <= here.getMaxBlockZ() + RUBBLE; z++) if (work.mine(x, z)) any |= work.dress(at.set(x, 0, z));
         if (context.config().loudspeakers().isPresent()) any |= context.config().loudspeakers().get().raise(context.level(), work.of, here);
         return any;
@@ -114,6 +120,15 @@ public final class TownDressing extends Feature<Dressing> {
             return any;
         }
 
+        /** A street's bridge and a highway outside the town are drawn with the same weeds as its streets: in the snow they go there too. */
+        boolean carried() {
+            if (dressing.snow().isEmpty() || of == null || lot(here).town() || !dressing.snow().get().lies(level, here.getBlockAt(8, level.getSeaLevel(), 8))) return false;
+            int deck = Lot.carried(level, of, here);
+            boolean any = false;
+            if (deck != Lot.NO_DECK) for (BlockPos column : BlockPos.betweenClosed(here.getBlockAt(0, 0, 0), here.getBlockAt(15, 0, 15))) any |= dressing.snow().get().turn(level, column, deck);
+            return any;
+        }
+
         /** Clears away the ivy of a building that has no wall in the end: the next chunk has none there, or it has come down. */
         private boolean loose(BlockPos column, int ground) {
             boolean any = false;
@@ -133,7 +148,10 @@ public final class TownDressing extends Feature<Dressing> {
             Lot lot = lot(column);
             boolean cleared = loose(column, lot.ground()), white = dressing.snow().isPresent() && dressing.snow().get().lies(level, column.atY(lot.ground()));
             if (white) cleared |= dressing.snow().get().turn(level, column, lot.ground());
-            BlockPos foot = foot(column, lot.ground()), top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+            // The game has laid its one layer of snow already: ours comes instead.
+            if (white && level.getBlockState(top).is(Blocks.SNOW)) cleared |= level.setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            BlockPos foot = foot(column, lot.ground());
             // Under a street there may be a cellar, and one finds that first.
             if (white && top.getY() <= lot.ground() + 2) foot = top;
             if (white) cleared |= roof(dressing.snow().get(), column, foot);
@@ -161,34 +179,47 @@ public final class TownDressing extends Feature<Dressing> {
             return any;
         }
 
-        /** What lies on top of a house, or of anything over the street: smooth, and less at its edges, where the wind takes it; so there is hardly any on a wall or a crate. */
+        /** What lies on top of a house, or of anything over the street: smooth, and less at its edges, where the wind takes it; so there is hardly any on a wall or a crate. On a highway it is as on a street. */
         private boolean roof(Snowfall snow, BlockPos column, BlockPos foot) {
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
-            if (level.getBlockState(top.below()).is(Blocks.SNOW)) top = top.below();
             if (foot != null && top.getY() <= foot.getY()) return false;
-            float deep = 3 + 4 * Patches.waves(level.getSeed() + 71, top.getX(), top.getZ(), 6);
+            int deck = lot(column).deck();
+            float deep = deck != Lot.NO_DECK && Math.abs(top.getY() - deck) <= RAMP ? street(top) : 3 + 4 * Patches.waves(level.getSeed() + 71, top.getX(), top.getZ(), 6);
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 int next = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX() + side.getStepX(), top.getZ() + side.getStepZ());
                 if (next < top.getY()) deep -= 1.6f;
                 else if (next > top.getY() + 1) deep += 1.5f;
             }
-            return snow.lay(level, top, deep);
+            return lay(snow, top, deep);
+        }
+
+        /** Where one walks and drives: a layer, or two. Nothing can come up out of the ground where it lies deeper. */
+        private float street(BlockPos at) {
+            return 0.2f + 1.9f * Patches.waves(level.getSeed() + 73, at.getX(), at.getZ(), 7);
+        }
+
+        private boolean lay(Snowfall snow, BlockPos at, float deep) {
+            return snow.lay(level, at, Direction.Plane.HORIZONTAL.stream().anyMatch(side -> low(at.relative(side))) ? Math.min(deep, DOORSTEP) : deep);
+        }
+
+        /** Whether one goes in there and has just room to stand: by a door, or under something two blocks up. */
+        private boolean low(BlockPos at) {
+            return level.getBlockState(at).is(BlockTags.DOORS) || !level.getBlockState(at).blocksMotion() && !level.getBlockState(at.above()).blocksMotion() && level.getBlockState(at.above(2)).blocksMotion();
         }
 
         /** On the ground under the open sky: thin where one drives, deep along the walls and in the corners, and round what stands about. */
         private boolean heap(Snowfall snow, BlockPos foot, Set<Direction> walls) {
             if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY() + 1) return false;
-            float deep = 1 + 1.8f * Patches.waves(level.getSeed() + 73, foot.getX(), foot.getZ(), 7);
-            float near = 0;
+            float deep = street(foot), near = 0;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 if (walls.contains(side)) near += 3.2f;
-                else if (wall(foot.relative(side), side) || wall(foot.relative(side), side.getClockWise())) near += 0.9f;
+                else if (wall(foot.relative(side), side) || wall(foot.relative(side), side.getClockWise())) near += 0.6f;
                 BlockState next = level.getBlockState(foot.relative(side));
                 if (!walls.contains(side) && next.blocksMotion() && !next.is(Blocks.SNOW)) near += 2.6f;
             }
             long dice = Patches.dice(level.getSeed() + 89, foot.getX(), 13, foot.getZ());
-            if (near == 0 && deep < 2.4f && Patches.roll(dice, 0) < snow.thin() && snow.sticks().place(level, foot, null, dice)) return true;
-            return snow.lay(level, foot, deep + Math.min(near, 5) * (0.55f + 0.9f * Patches.waves(level.getSeed() + 79, foot.getX(), foot.getZ(), 4)));
+            if (near == 0 && foot.getY() <= lot(foot).ground() + 1 && level.getBlockState(foot.below()).isFaceSturdy(level, foot.below(), Direction.UP) && Patches.roll(dice, 0) < snow.thin() && snow.sticks().place(level, foot, null, dice)) return true;
+            return lay(snow, foot, deep + Math.min(near, 5) * (0.55f + 0.9f * Patches.waves(level.getSeed() + 79, foot.getX(), foot.getZ(), 4)));
         }
 
         /** Ice under the eave of the highest roof in the column, where it ends, and under what juts out lower down. */
@@ -215,7 +246,8 @@ public final class TownDressing extends Feature<Dressing> {
             long dice = Patches.dice(level.getSeed() + 83, under.getX(), under.getY(), under.getZ());
             if (Patches.roll(dice, 0) >= snow.frozen()) return false;
             for (Direction side : Direction.Plane.HORIZONTAL) {
-                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX() + side.getStepX(), under.getZ() + side.getStepZ()) > under.getY()) continue;
+                // Beside the ice itself there is the open sky: under a roof that goes down in steps the next step is there, and that is the loft.
+                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX() + side.getStepX(), under.getZ() + side.getStepZ()) >= under.getY()) continue;
                 int all = snow.ice().stream().mapToInt(Growth::weight).sum(), at = (int) (Patches.roll(dice, 1) * all);
                 for (Growth ice : snow.ice()) if ((at -= ice.weight()) < 0) return ice.place(level, under.below(), side.getOpposite(), dice);
             }
