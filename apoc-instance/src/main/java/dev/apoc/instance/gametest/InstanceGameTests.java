@@ -70,6 +70,8 @@ public final class InstanceGameTests {
     private static final String GROUND = "gametest/ground";
     private static final String ALONE = "apoc_instance.alone_";
     private static final ResourceLocation HOUSE = ApocInstance.id("gametest/house"), CELLAR = ApocInstance.id("gametest/cellar"), SHED = ApocInstance.id("gametest/shed");
+    /** What of the house the level keeps a list of: four beds, and a smithing, a cartography and a fletching table and a barrel, which villagers work at. */
+    private static final long LISTED = 8;
     /** Those who changed to one of the instances' dimensions with leave to. */
     private static final Set<Entity> PERMITTED = new HashSet<>();
 
@@ -222,7 +224,7 @@ public final class InstanceGameTests {
             SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(at(house, 16, 3, 1));
             h.assertTrue(sign != null && sign.getFrontText().getMessage(0, false).getString().equals("way out"), "the sign says nothing");
             h.assertTrue(level.getBlockEntity(at(house, 3, 2, 8)) != null, "the bed has no block entity");
-            h.assertValueEqual(listed(level, house), 7L, "beds and benches on the level's list");
+            h.assertValueEqual(listed(level, house), LISTED, "beds and benches on the level's list");
         }), h, house).thenSucceed();
     }
 
@@ -359,7 +361,7 @@ public final class InstanceGameTests {
                 ServerLevel level = level(h, house);
                 if (before[0] != null) h.assertValueEqual(house.plot(), before[0].plot(), "the ground");
                 h.assertValueEqual(different(level, house), 0, "blocks that are not as drawn");
-                h.assertValueEqual(listed(level, house), 7L, "beds and benches on the level's list");
+                h.assertValueEqual(listed(level, house), LISTED, "beds and benches on the level's list");
                 h.assertTrue(level.getEntitiesOfClass(Entity.class, box(house)).size() <= 2, "somebody is left from before: " + level.getEntitiesOfClass(Entity.class, box(house)));
                 level.setBlock(at(house, 10, 5, 10), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
                 ((ChestBlockEntity) level.getBlockEntity(at(house, 10, 5, 10))).setItem(3, new ItemStack(Items.DIAMOND, 9));
@@ -383,10 +385,10 @@ public final class InstanceGameTests {
     public static void anEmptyChunkFromBeforeIsNoHole(GameTestHelper h) {
         ServerLevel level = Setting.OPEN_AIR.level(h.getLevel().getServer());
         SavedChunks saved = new SavedChunks(level);
-        ChunkPos in = new Plot(0, 0, 1, 1).corner(3, 2);
-        level.getChunk(in.x + 1, in.z).setUnsaved(true);
+        ChunkPos in = new Plot(0, 0, 1, 1).corner(3, 2), empty = new ChunkPos(in.x + 1, in.z);
+        level.getChunk(empty.x, empty.z).setUnsaved(true);
         Instance[] house = new Instance[1];
-        h.startSequence().thenWaitUntil(eachTick(() -> h.assertTrue(!saved.held(new ChunkPos(in.x + 1, in.z)) && saved.saved(new ChunkPos(in.x + 1, in.z)).join(), "the empty chunk is not saved")))
+        h.startSequence().thenWaitUntil(eachTick(() -> h.assertTrue(ChunkPos.rangeClosed(in, new ChunkPos(in.x + 2, in.z + 1)).noneMatch(saved::held) && saved.saved(empty).join(), "the empty chunk is not saved")))
                 .thenExecute(() -> house[0] = open(h, HOUSE)).thenWaitUntil(open(h, house)).thenExecute(() -> {
                     h.assertValueEqual(house[0].corner(), in, "where it stands");
                     h.assertValueEqual(different(level, house[0]), 0, "blocks that are not as drawn");
