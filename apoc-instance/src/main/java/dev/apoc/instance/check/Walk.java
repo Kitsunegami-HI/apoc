@@ -1,6 +1,5 @@
 package dev.apoc.instance.check;
 
-import dev.apoc.instance.build.Drawing;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import java.util.BitSet;
 import java.util.Optional;
@@ -13,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -21,19 +21,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * each place is one block, and one stands in the middle of it.
  */
 final class Walk {
-    private static final double JUMP = 1.25, FALL = 3, TALL = 1.8, HALF = 0.3, NOWHERE = Double.NaN;
+    private static final double JUMP = 1.25, TALL = 1.8, HALF = 0.3, NOWHERE = Double.NaN;
+    private static final int FALL = 3;
 
-    private final Drawing drawing;
+    private final Inside inside;
     private final int wide, high, deep;
     private final BitSet reached;
-    /** The first place from which one walks off the building's edge or falls out under it, from its lowest corner. */
+    /** The first place where one walks off the building's edge, or falls with nothing at all below. */
     private BlockPos out;
 
-    Walk(Drawing drawing, BlockPos from) {
-        this.drawing = drawing;
-        wide = drawing.wide();
-        high = drawing.high() + 3;
-        deep = drawing.deep();
+    Walk(Inside inside, BlockPos from) {
+        this.inside = inside;
+        wide = inside.wide();
+        // On its roof, too.
+        high = inside.high() + 3;
+        deep = inside.deep();
         reached = new BitSet(wide * high * deep);
         IntArrayFIFOQueue queue = new IntArrayFIFOQueue();
         footing(from).ifPresent(at -> add(queue, at.getX(), at.getY(), at.getZ()));
@@ -74,18 +76,17 @@ final class Walk {
                 if (out == null) out = new BlockPos(x, y, z);
                 continue;
             }
-            for (int ny = y + 2; ny >= y - FALL - 1; ny--) {
-                if (ny < 0) {
-                    if (out == null && free(nx, nz, 0, here + TALL)) out = new BlockPos(nx, 0, nz);
-                    break;
-                }
+            boolean on = false;
+            for (int ny = y + 2; ny >= Math.max(0, y - FALL - 1) && !on; ny--) {
                 double there = stand(nx, ny, nz);
                 if (Double.isNaN(there) || there > here + JUMP || there < here - FALL) continue;
                 // Up: one jumps where one is. Down: one steps over, then falls.
                 if (there > here ? !free(x, z, here, there + TALL) : !free(nx, nz, there, here + TALL)) continue;
                 add(queue, nx, ny, nz);
-                break;
+                on = true;
             }
+            // Over the edge, with nothing at all below.
+            if (!on && out == null && free(nx, nz, 0, here + TALL)) out = new BlockPos(nx, y, nz);
         }
         if (holds(x, y, z)) for (int ny = y - 1; ny <= y + 1; ny += 2) if (ny >= 0 && ny < high && !Double.isNaN(stand(x, ny, z))) add(queue, x, ny, z);
         // Up to a ladder that begins over one's head, down onto one under one's feet.
@@ -107,21 +108,21 @@ final class Walk {
 
     /** Whether one keeps oneself up in that block: on a ladder, in water. */
     private boolean holds(int x, int y, int z) {
-        BlockState state = state(x, y, z);
+        BlockState state = inside.state(x, y, z);
         return state.is(BlockTags.CLIMBABLE) || !state.getFluidState().isEmpty();
     }
 
     /** The top of what one would stand on in the middle of that block; below it all if there is nothing. */
     private double top(int x, int y, int z) {
         double top = -1;
-        for (AABB box : shape(state(x, y, z), x, y, z).toAabbs()) if (inWay(box)) top = Math.max(top, y + box.maxY);
+        for (AABB box : shape(inside.state(x, y, z), x, y, z).toAabbs()) if (inWay(box)) top = Math.max(top, y + box.maxY);
         return top;
     }
 
     /** Whether nothing is in the way of someone in the middle of that column between those heights. A door is not. */
     private boolean free(int x, int z, double from, double to) {
         for (int y = (int) Math.floor(from) - 1; y < to; y++) {
-            BlockState state = state(x, y, z);
+            BlockState state = inside.state(x, y, z);
             if (state.hasProperty(BlockStateProperties.OPEN)) state = state.setValue(BlockStateProperties.OPEN, true);
             // One is let through a trap door, and it lets one stand on it.
             if (state.getBlock() instanceof TrapDoorBlock) continue;
@@ -135,14 +136,6 @@ final class Walk {
     }
 
     private VoxelShape shape(BlockState state, int x, int y, int z) {
-        return state.isAir() ? net.minecraft.world.phys.shapes.Shapes.empty() : state.getCollisionShape(EmptyBlockGetter.INSTANCE, at(x, y, z), CollisionContext.empty());
-    }
-
-    private BlockState state(int x, int y, int z) {
-        return drawing.canvas().getBlockState(at(x, y, z));
-    }
-
-    private BlockPos at(int x, int y, int z) {
-        return new BlockPos(x, y + drawing.foot(), z);
+        return state.isAir() ? Shapes.empty() : state.getCollisionShape(EmptyBlockGetter.INSTANCE, inside.at(x, y, z), CollisionContext.empty());
     }
 }

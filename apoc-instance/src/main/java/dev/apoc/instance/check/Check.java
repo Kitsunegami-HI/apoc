@@ -54,13 +54,14 @@ public final class Check {
         Optional<Marker> gate = building.marker(kind.gate());
         if (gate.isPresent()) {
             BlockPos from = gate.get().pos();
-            Walk walk = new Walk(drawing, from);
+            Inside inside = new Inside(drawing.canvas(), drawing.foot(), drawing.wide(), drawing.high(), drawing.deep());
+            Walk walk = new Walk(inside, from);
             for (String name : new TreeSet<>(kind.marked())) building.marker(name).ifPresent(marker -> {
                 if (walk.footing(marker.pos()).isEmpty()) lines.add(new Line(true, "no_footing", name, at(marker.pos())));
                 else if (!walk.reaches(marker.pos())) lines.add(new Line(true, "out_of_reach", name, at(marker.pos())));
             });
             walk.out().ifPresent(pos -> lines.add(new Line(true, "walks_out", at(pos))));
-            new Dig(drawing, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->
+            new Dig(inside, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->
                     lines.add(new Line(true, "digs_out", Component.translatable("apoc_instance.side." + side.getSerializedName()), at(pos))));
         }
         if (lines.stream().noneMatch(Line::wrong)) lines.add(new Line(false, "good"));

@@ -1,6 +1,5 @@
 package dev.apoc.instance.check;
 
-import dev.apoc.instance.build.Drawing;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import java.util.BitSet;
 import java.util.EnumMap;
@@ -18,8 +17,8 @@ final class Dig {
     /** The hole nearest to where it began, by side. */
     final Map<Direction, BlockPos> holes = new EnumMap<>(Direction.class);
 
-    Dig(Drawing drawing, BlockPos from, boolean sky) {
-        int wide = drawing.wide(), high = drawing.high(), deep = drawing.deep();
+    Dig(Inside inside, BlockPos from, boolean sky) {
+        int wide = inside.wide(), high = inside.high(), deep = inside.deep();
         BitSet reached = new BitSet(wide * high * deep);
         IntArrayFIFOQueue queue = new IntArrayFIFOQueue();
         int start = (from.getY() * deep + from.getZ()) * wide + from.getX();
@@ -36,9 +35,9 @@ final class Dig {
                 }
                 int next = (ny * deep + nz) * wide + nx;
                 if (reached.get(next)) continue;
-                at.set(nx, ny + drawing.foot(), nz);
-                BlockState state = drawing.canvas().getBlockState(at);
-                if (!state.isAir() && state.getDestroySpeed(drawing.canvas(), at) < 0 && state.isCollisionShapeFullBlock(drawing.canvas(), at)) continue;
+                at.set(nx, ny + inside.foot(), nz);
+                BlockState state = inside.blocks().getBlockState(at);
+                if (!state.isAir() && state.getDestroySpeed(inside.blocks(), at) < 0 && state.isCollisionShapeFullBlock(inside.blocks(), at)) continue;
                 reached.set(next);
                 queue.enqueue(next);
             }
