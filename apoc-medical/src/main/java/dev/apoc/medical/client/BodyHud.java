@@ -269,7 +269,7 @@ public final class BodyHud {
             g.drawCenteredString(font, Component.translatable("apoc_medical.hud.give_up_hint", MedicalKeys.OPEN.getTranslatedKeyMessage()),
                     cx, hintY, 0xFF808080);
         } else if (down.faintSeconds() > 0) {
-            Component text = Component.translatable("apoc_medical.hud.fainted", HudMath.clock(down.faintSeconds()));
+            Component text = HudMath.fainted(down.faintSeconds());
             g.drawCenteredString(font, text, cx, y, 0xFFE0A040);
             if (down.rescue() > 0) bar(g, cx, y + 11, down.rescue(), Component.translatable("apoc_medical.hud.being_rescued"));
         } else if (state.rescuing() > 0) {

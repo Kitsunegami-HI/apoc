@@ -1,5 +1,5 @@
 {
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}],
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
   "name": {"translate": "apoc_instance.instance.prologue"},
   "building": "apoc_instance:prologue/street",
   "setting": "open_air",

@@ -1,11 +1,12 @@
-"""A rough sketch of the prologue's street, to walk its first five steps in; the real one comes later. From the repository's root:
+"""A rough sketch of the prologue's street, to walk its first eight steps in; the real one comes later. From the repository's root:
 
     uv run --no-project --python 3.14 python -B -X utf8 apoc-instance/tools/prologue_street.py
 
 A road from west to east in a hollow whose banks hide that there is nothing beyond. On it, from the west: the lorry on its side
 one wakes in; a shut row of shops with one asleep against it; the quarantined building of apoc-facility, by whose upper floor
-one gets round a wall across the road; and its roadside clinic. The buildings are the scripts' of tools/structures, block for
-block, but for what is changed below. One template, larger than a structure block saves: the game reads it all the same.
+one gets round a wall across the road; its roadside clinic, with a surgery bed; and over the road from that a guard's room
+with a yard behind it. The buildings are the scripts' of tools/structures, block for block, but for what is changed below.
+One template, larger than a structure block saves: the game reads it all the same.
 
 Heights: the ground is block y = 3, so one stands at 4, and both buildings' y = 0 is 3. Bedrock under it, barriers round it.
 """
@@ -178,6 +179,52 @@ def clinic(b: Street) -> None:
     mark(b, *at(16, 2, 12), "lobby north")
     mark(b, *at(18, 3, 14), "window south")
     box(b, *at(16, 2, 10), "south", "supply", "dressings")
+    # What is for her when she is burnt, on the wall by the window to the pharmacy; she lies on the porch then.
+    box(b, *at(19, 3, 10), "south", "first_aid", "burn_dressings")
+    mark(b, *at(16, 2, 17), "porch south")
+    # In the bay a surgery bed in place of the field table, and a kit in the corner by its foot.
+    b.set(*at(24, 2, 12), "apoc_medical:surgery_bed", {"facing": "west", "part": "head"})
+    b.set(*at(25, 2, 12), "apoc_medical:surgery_bed", {"facing": "west", "part": "foot"})
+    box(b, *at(27, 2, 14), "north", "supply", "surgery_kit")
+    mark(b, *at(23, 2, 11), "bay south")
+
+
+def guard_room(b: Street) -> None:
+    """Over the road from the clinic: a room with its door gone, and behind it a yard, walled, that they come in to at the far end."""
+    x0, x1, z0, z1, wall, block = 119, 127, 51, 57, F + "town_plaster_grey", F + "town_block_wall"
+    end = 150
+    # Level ground for both, cut into the bank.
+    b.fill(x0, GROUND, z0, end, GROUND, z1, F + "town_soil")
+    b.clear_air(x0, WALK, z0, end, WALK + 7, z1)
+    b.fill(x0, WALK, z0, x1, WALK + 2, z1, wall)
+    b.fill(x0, WALK + 3, z0, x1, WALK + 3, z1, F + "weathered_concrete")
+    b.clear_air(x0 + 1, WALK, z0 + 1, x1 - 1, WALK + 2, z1 - 1)
+    b.fill(x0 + 1, GROUND, z0 + 1, x1 - 1, GROUND, z1 - 1, F + "weathered_concrete")
+    b.clear_air(122, WALK, z0, 122, WALK + 1, z0)
+    b.clear_air(x1, WALK, 54, x1, WALK + 1, 54)
+    b.fill(124, WALK + 1, z0, 125, WALK + 1, z0, F + "mall_storefront_glass")
+    b.set(123, WALK + 2, 54, F + "industrial_lamp", {"facing": "south", "state": "on"})
+    b.set(125, WALK, 56, F + "office_desk", {"facing": "north"})
+    b.set(125, WALK + 1, 56, F + "crt_monitor", {"facing": "north"})
+    b.set(125, WALK, 55, F + "swivel_chair", {"facing": "south"})
+    b.set(120, WALK, 52, F + "crew_locker", {"facing": "south"})
+    b.set(124, WALK, 56, F + "scattered_papers", {"facing": "north"})
+    for x, z, amount in ((121, 55, "3"), (122, 54, "1")):
+        b.set(x, WALK, z, F + "blood_decal", {"amount": amount})
+    mark(b, 121, WALK, 54, "guard west")
+    # The yard: walls either side of it, and one across that has a gap in it; past that is where they come from.
+    for z in (z0, z1):
+        b.fill(x1 + 1, WALK, z, end, WALK + 2, z, block)
+    b.fill(end, WALK, z0, end, WALK + 2, z1, block)
+    b.fill(137, WALK, z0, 137, WALK + 2, z1, block)
+    b.clear_air(137, WALK, 53, 137, WALK + 2, 55)
+    b.set(137, WALK + 2, 53, block)
+    b.set(136, WALK, 52, F + "concrete_rubble", {"facing": "west", "size": "medium"})
+    b.set(131, WALK, 56, F + "crate_stack")
+    b.set(133, WALK, 52, F + "oil_drum", {"facing": "south"})
+    mark(b, 141, WALK, 54, "yard west")
+    # Down the road from the porch, for the one that runs up to it.
+    mark(b, 146, WALK, 46, "far_road west")
 
 
 def main() -> None:
@@ -187,6 +234,7 @@ def main() -> None:
     shops(b)
     house(b)
     clinic(b)
+    guard_room(b)
     wall_across(b)
     # It is put up in nothing: the air need not be said.
     for pos, (name, _, _) in b.cells.items():

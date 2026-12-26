@@ -20,6 +20,7 @@ import dev.apoc.companion.speech.LineSpoken;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
 import dev.apoc.companion.story.HandsOff;
+import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.data.Condition;
@@ -29,7 +30,9 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -131,6 +134,65 @@ public final class StoryGameTests {
                 discard(bare, kitted);
             }
         }).thenSucceed();
+    }
+
+    /** What she had still to say when she was knocked out cold is not said by her lying there; one who is not says it in her turn. */
+    @GameTest(template = Squaddies.FIELD, batch = "story", timeoutTicks = 400)
+    public static void outColdSheSaysNothingMore(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity her = companion(h, 20.5, 7.5, owner, "kotoba", WeaponClass.RIFLE);
+        Hires.of(h.getLevel().getServer()).note(her.getUUID(), owner.getUUID(), "kotoba");
+        h.startSequence().thenIdle(5).thenExecute(() -> {
+            say(owner, "kotoba", "gametest.one", ", \"seconds\": 2");
+            h.assertTrue(dev.apoc.companion.speech.Speech.say(her, Lines.LOW_AMMO, Map.of()), "her line is not taken");
+            SpeechLog.forget(her);
+        }).thenWaitUntil(() -> h.assertTrue(saidLow(her), "up, she has not said it in her turn")).thenIdle(60).thenExecute(() -> {
+            say(owner, "kotoba", "gametest.two", ", \"seconds\": 2");
+            h.assertTrue(dev.apoc.companion.speech.Speech.say(her, Lines.LOW_MEDS, Map.of()), "her line is not taken");
+            SpeechLog.forget(her);
+            TestMedical.out(her, true);
+        }).thenIdle(100).thenExecute(() -> {
+            try {
+                List<LineSpoken> said = SpeechLog.take(her);
+                h.assertTrue(said.isEmpty(), "out cold she says " + said.stream().map(LineSpoken::key).toList());
+            } finally {
+                TestMedical.out(her, false);
+                Hires.of(h.getLevel().getServer()).forget(her.getUUID());
+                leave(owner);
+                discard(her);
+            }
+        }).thenSucceed();
+    }
+
+    private static boolean saidLow(CompanionEntity her) {
+        return SpeechLog.take(her).stream().anyMatch(line -> line.event().equals(Lines.LOW_AMMO));
+    }
+
+    /** What a story gives her goes where she keeps such a thing: the rig on her, the bow in her empty hand, the rest in the rig, and a second bow with it; what there is no room for lies at her feet. */
+    @GameTest(template = Squaddies.FIELD, batch = "story", timeoutTicks = 200)
+    public static void sheIsGivenThings(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 10.5, 0);
+        CompanionEntity her = companion(h, 20.5, 7.5, owner, "kotoba", WeaponClass.NONE);
+        h.startSequence().thenIdle(2).thenExecute(() -> {
+            Hires.of(h.getLevel().getServer()).note(her.getUUID(), owner.getUUID(), "kotoba");
+            try {
+                give(owner, "nekoyashiki", "{\"id\": \"minecraft:apple\"}");
+                h.assertTrue(Belongings.of(her).isEmpty(), "what was for another she has");
+                give(owner, "kotoba", "{\"id\": \"apoc_gear:police_rig\"}, {\"id\": \"minecraft:crossbow\"}, {\"id\": \"minecraft:crossbow\"}, {\"id\": \"minecraft:arrow\", \"count\": 20}");
+                h.assertTrue(Gear.of(her).get(GearSlot.RIG).is(ApocGear.POLICE_RIG.get()) && her.getMainHandItem().is(Items.CROSSBOW), "she wears " + Gear.of(her).get(GearSlot.RIG) + " and holds " + her.getMainHandItem());
+                h.assertTrue(Carried.count(her, new ItemStack(Items.ARROW)) == 20 && Carried.count(her, new ItemStack(Items.CROSSBOW)) == 1, "in the rig are " + Belongings.of(her));
+                give(owner, "kotoba", String.join(", ", java.util.Collections.nCopies(Carried.of(her).getSlots(), "{\"id\": \"minecraft:apple\", \"count\": 64}")));
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, her.getBoundingBox().inflate(2), e -> e.getItem().is(Items.APPLE)).size() == 2, "what there was no room for does not lie there");
+            } finally {
+                Hires.of(h.getLevel().getServer()).forget(her.getUUID());
+                leave(owner);
+                discard(her);
+            }
+        }).thenSucceed();
+    }
+
+    private static void give(ServerPlayer player, String who, String items) {
+        Reward.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, player.registryAccess()), JsonParser.parseString("{\"type\": \"apoc_companion:give\", \"who\": \"apoc_companion:" + who + "\", \"items\": [" + items + "]}")).getOrThrow().grant(player);
     }
 
     /** She says the story's line at once, over what she was saying, for as long as it says; out cold she says nothing. */

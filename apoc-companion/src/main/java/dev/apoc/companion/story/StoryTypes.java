@@ -4,17 +4,24 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.brain.Guns;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.speech.Speech;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.service.CompanionQuery;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -31,6 +38,7 @@ public final class StoryTypes {
         CONDITIONS.register("companion", () -> With.CODEC);
         REWARDS.register("say", () -> Say.CODEC);
         REWARDS.register("hands_off", () -> LeaveHim.CODEC);
+        REWARDS.register("give", () -> Give.CODEC);
     }
 
     private StoryTypes() {}
@@ -99,6 +107,43 @@ public final class StoryTypes {
         @Override
         public void grant(ServerPlayer player) {
             here(player, who).filter(Duty::canAct).ifPresent(her -> Speech.tell(her, line, Math.round(seconds * 20)));
+        }
+    }
+
+    /**
+     * {@code apoc_companion:give}: the player's companion {@code who} has these from now on, each where she keeps such a thing:
+     * a rig or a backpack on her, if she wears none; a gun in her hand, if that is empty; the rest in the rig and the backpack,
+     * and what there is no room for at her feet. Nothing if she is not there.
+     */
+    public record Give(ResourceLocation who, List<ItemStack> items) implements Reward {
+        static final MapCodec<Give> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("who").forGetter(Give::who),
+                ItemStack.STRICT_CODEC.listOf().fieldOf("items").forGetter(Give::items)
+        ).apply(i, Give::new));
+
+        @Override
+        public MapCodec<Give> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            here(player, who).ifPresent(her -> items.forEach(stack -> give(her, stack.copy())));
+        }
+
+        private static void give(CompanionEntity her, ItemStack stack) {
+            Gear gear = Gear.of(her);
+            for (GearSlot slot : List.of(GearSlot.RIG, GearSlot.BACKPACK)) {
+                if (!slot.accepts(stack) || !gear.get(slot).isEmpty()) continue;
+                gear.set(slot, stack);
+                return;
+            }
+            if (her.getMainHandItem().isEmpty() && Guns.firearm(stack) != null) {
+                her.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                return;
+            }
+            ItemStack left = Carried.put(her, stack);
+            if (!left.isEmpty()) her.spawnAtLocation(left);
         }
     }
 

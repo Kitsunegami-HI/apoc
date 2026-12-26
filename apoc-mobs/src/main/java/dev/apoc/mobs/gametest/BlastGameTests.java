@@ -7,6 +7,7 @@ import static dev.apoc.mobs.gametest.AnatomyGameTests.target;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
+import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
@@ -16,6 +17,7 @@ import dev.apoc.mobs.kind.Blast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -78,6 +80,25 @@ public final class BlastGameTests {
         h.assertTrue(midway.getHealth() == midway.getMaxHealth() - half, "halfway out: " + midway.getHealth());
         h.assertTrue(out.getHealth() == out.getMaxHealth(), "the blast reached too far");
         h.succeed();
+    }
+
+    /** One a story sends ({@code Harmless}) goes off as any other does, and shoves whom it goes off at, but hurts nobody; read back, it is one still. */
+    @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 160)
+    public static void aHarmlessOneOnlyLooksIt(GameTestHelper h) {
+        Infected t = h.spawn(InfectedTypes.LUNGER.get(), new Vec3(8.5, 1, 13.5));
+        CompoundTag said = t.saveWithoutId(new CompoundTag());
+        h.assertFalse(said.contains("Harmless"), "an ordinary one says it is harmless");
+        said.putBoolean("Harmless", true);
+        t.load(said);
+        h.assertTrue(t.harmless() && t.saveWithoutId(new CompoundTag()).getBoolean("Harmless"), "it does not stay harmless");
+        Villager prey = h.spawn(EntityType.VILLAGER, new Vec3(8.5, 1, 3.5));
+        prey.setNoAi(true);
+        h.assertTrue(Targets.best(t) == null, "of itself it is after " + Targets.best(t));
+        t.setTarget(prey);
+        h.succeedWhen(() -> {
+            h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
+            h.assertTrue(prey.isAlive() && prey.getHealth() == prey.getMaxHealth() && prey.getLastDamageSource() == null, "it hurt him: " + prey.getHealth() + ", " + prey.getLastDamageSource());
+        });
     }
 
     /** Killed before it has reached anyone, a lunger just dies. */

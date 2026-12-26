@@ -6,6 +6,7 @@ import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Squads;
+import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -330,7 +331,7 @@ public final class Speech {
         return channel != null && (her.level().getGameTime() < channel.busyUntil || !channel.waiting.isEmpty());
     }
 
-    /** Lines waiting their turn take it as it comes; those waited too long are dropped. */
+    /** Lines waiting their turn take it as it comes; those waited too long are dropped, and those of one who is out cold by then. */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         if (CHANNELS.isEmpty()) return;
@@ -341,7 +342,7 @@ public final class Speech {
                 long now = next.her().level().getGameTime();
                 if (now < channel.busyUntil) break;
                 channel.waiting.poll();
-                if (now > next.until() || next.her().isRemoved() || !next.her().isAlive()) continue;
+                if (now > next.until() || next.her().isRemoved() || !next.her().isAlive() || MedicalApi.get().isOut(next.her())) continue;
                 show(channel, next.her(), next.event(), next.line(), next.fills(), next.quiet(), next.rule(), now);
                 break;
             }
