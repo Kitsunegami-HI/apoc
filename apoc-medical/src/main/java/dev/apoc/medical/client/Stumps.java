@@ -123,7 +123,7 @@ public final class Stumps extends RenderLayer<AbstractClientPlayer, PlayerModel<
         box.render(pose, buffers.getBuffer(type), light, overlay);
     }
 
-    private static ModelPart limb(HumanoidModel<?> model, Part part) {
+    static ModelPart limb(HumanoidModel<?> model, Part part) {
         return switch (part) {
             case LEFT_ARM -> model.leftArm;
             case RIGHT_ARM -> model.rightArm;

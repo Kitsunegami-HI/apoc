@@ -309,6 +309,9 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         /** Once at full strength, on a part whose hemorrhage it treats: the burn of it, and pain of {@code level} besides (a cautery iron). */
         public static final ResourceLocation CAUTERIZE = ApocMedical.id("cauterize");
 
+        /** Takes the place of an arm or a leg that came off, fitted lying on a surgery bed ({@link Surgery}): a mechanical arm or leg. */
+        public static final ResourceLocation PROSTHETIC = ApocMedical.id("prosthetic");
+
         /** Once at full strength, ends an infection still in its window (a disinfectant, an antibiotic). */
         public static final ResourceLocation CLEAN_INFECTION = ApocMedical.id("clean_infection");
         /** Once at full strength, stops an infection at any stage and leaves a carrier (an inhibitor). */
@@ -330,7 +333,7 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         public static final ResourceLocation PURGE_MIASMA = ApocMedical.id("purge_miasma");
 
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
-                STABILIZE, CAUTERIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
+                STABILIZE, CAUTERIZE, PROSTHETIC, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
                 BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION, PURGE_MIASMA);
         /**
          * The kinds an aftermath can be ({@link Aftermath}): each tick while it lasts ({@code heal}, {@code drain}), once

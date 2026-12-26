@@ -125,6 +125,8 @@
     "apoc_medical:geiger_counter": 20,
     "apoc_medical:purifying_lamp": 90,
     "apoc_medical:surgery_kit": 50,
+    "apoc_medical:mechanical_arm": 80,
+    "apoc_medical:mechanical_leg": 80,
     "apoc_medical:civilian_kit": 12,
     "apoc_medical:suture_kit": 15,
     "apoc_medical:hemostatic_gel": 36,

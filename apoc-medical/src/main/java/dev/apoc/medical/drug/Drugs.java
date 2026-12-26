@@ -264,8 +264,12 @@ public final class Drugs {
                 site != Surgery.Site.NONE && Surgery.kit(drug.item()), site == Surgery.Site.BED);
     }
 
-    /** Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, a use that may operate, and the part needing it there. */
+    /**
+     * Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, a use that may operate, and the part needing it
+     * there; or a prosthetic, on a bed, where the limb is off.
+     */
     private static boolean operates(Body body, Drug drug, @Nullable Part part, Surgery.Site site) {
+        if (drug.has(Drug.EffectTypes.PROSTHETIC)) return site == Surgery.Site.BED && part != null && body.severed(part);
         return site != Surgery.Site.NONE && part != null && Surgery.kit(drug.item())
                 && Surgery.needed(part, BodySync.part(body, part), body.lethal(), site == Surgery.Site.BED);
     }

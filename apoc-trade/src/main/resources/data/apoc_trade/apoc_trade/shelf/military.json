@@ -804,6 +804,18 @@
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "mechanical_arm",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_arm"}},
+      "category": "medical"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "mechanical_leg",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_leg"}},
+      "category": "medical"
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
       "id": "supply_flare_green",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:supply_flare_green"}},

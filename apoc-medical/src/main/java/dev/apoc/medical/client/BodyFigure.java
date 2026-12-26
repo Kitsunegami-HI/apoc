@@ -129,11 +129,27 @@ public final class BodyFigure extends AbstractWidget {
         face(g, t, 4, 20, 4, left(body, Part.LEFT_LEG), 20, 52);
         face(g, t, 8, 20, 4, left(body, Part.RIGHT_LEG), 4, 20);
         if (shown(PlayerModelPart.HAT)) face(g, t, 4, 0, 8, 8, 40, 8);
+        for (Part p : Part.ALL) if (prosthetic(body, p)) metal(g, rectOf(p));
         if (shown(PlayerModelPart.JACKET)) face(g, t, 4, 8, 8, 12, 20, 36);
-        if (shown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, left(body, Part.LEFT_ARM), 52, 52);
-        if (shown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, left(body, Part.RIGHT_ARM), 44, 36);
-        if (shown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, left(body, Part.LEFT_LEG), 4, 52);
-        if (shown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, left(body, Part.RIGHT_LEG), 4, 36);
+        if (shown(PlayerModelPart.LEFT_SLEEVE) && !prosthetic(body, Part.LEFT_ARM)) face(g, t, 4 - arm, 8, arm, left(body, Part.LEFT_ARM), 52, 52);
+        if (shown(PlayerModelPart.RIGHT_SLEEVE) && !prosthetic(body, Part.RIGHT_ARM)) face(g, t, 12, 8, arm, left(body, Part.RIGHT_ARM), 44, 36);
+        if (shown(PlayerModelPart.LEFT_PANTS_LEG) && !prosthetic(body, Part.LEFT_LEG)) face(g, t, 4, 20, 4, left(body, Part.LEFT_LEG), 4, 52);
+        if (shown(PlayerModelPart.RIGHT_PANTS_LEG) && !prosthetic(body, Part.RIGHT_LEG)) face(g, t, 8, 20, 4, left(body, Part.RIGHT_LEG), 4, 36);
+    }
+
+    private static boolean prosthetic(@Nullable BodyState body, Part limb) {
+        return body != null && body.parts().get(limb.ordinal()).prosthetic();
+    }
+
+    /** A mechanical limb: a plate at either end, and rods and a joint between. */
+    private void metal(GuiGraphics g, Rect r) {
+        UiDraw.fill(g, r, 0xFF17181B);
+        UiDraw.fill(g, r.top(3 * scale), 0xFF646A50);
+        UiDraw.fill(g, r.top(3 * scale).top(1), 0xFF989E80);
+        UiDraw.fill(g, r.inset(scale, 3 * scale, scale, 4 * scale), 0xFF7E848A);
+        UiDraw.fill(g, new Rect(r.x(), r.y() + 5 * scale, r.width(), 2 * scale), 0xFF4B5056);
+        UiDraw.fill(g, r.bottom(4 * scale), 0xFF4E533E);
+        UiDraw.fill(g, r.bottom(4 * scale).top(scale), 0xFFBD9A52);
     }
 
     /** How long a limb is, in pixels of the skin: all of it, or its stump. */
