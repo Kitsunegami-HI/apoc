@@ -484,7 +484,7 @@ public final class Fight {
     /** Common moving, stationary and emergency fire. Gun timers, not policy frames, govern cycling. */
     private void engage(LivingEntity target, Firearm gun, SquadBrain brain, Job j, long now,
                         @Nullable TacticalDirective directive, boolean defend) {
-        Marksmanship m = GunSkill.with(her, CombatProfile.shooting(her.persona().specialty()));
+        Marksmanship m = GunSkill.with(her, CombatProfile.shooting());
         // A stale contact should not monopolize the gun when another known enemy is in plain sight.
         if (!defend && (directive == null || directive.targetId() == null) && !her.getSensing().hasLineOfSight(target)) {
             for (Blackboard.Known contact : brain.board().known()) {
@@ -651,8 +651,7 @@ public final class Fight {
             if (use == null) continue;
             rlMedSlot = i;
             rlMedItem = s.copy();
-            double pace = her.persona().specialty() == dev.apoc.companion.character.Specialty.MEDIC ? Care.MEDIC_PACE : 1.0;
-            int ticks = Math.max(1, (int) Math.round(use.ticks() * pace));
+            int ticks = Math.max(1, use.ticks());
             rlMedDone = now + ticks;
             her.act("act_med_" + use.motion(), ticks);
             return;
