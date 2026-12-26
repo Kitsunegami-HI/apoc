@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.Infected;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +34,13 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
         this.textures = Textures.of(type);
         addLayer(new OuterLayer(this, context.getModelSet(), textures.outer()));
         addLayer(new CoreGlowLayer(this, textures.glow(), textures.flash()));
+        addLayer(new Cuts.Layer<>(this, context.bakeLayer(Cuts.LAYER)));
+    }
+
+    /** One that has burst is ash and splinters already. */
+    @Override
+    public boolean shouldRender(Infected entity, Frustum frustum, double x, double y, double z) {
+        return !entity.isBurst() && super.shouldRender(entity, frustum, x, y, z);
     }
 
     /**

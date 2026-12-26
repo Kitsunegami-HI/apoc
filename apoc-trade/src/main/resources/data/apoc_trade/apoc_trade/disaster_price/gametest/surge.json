@@ -1,0 +1,5 @@
+{
+  "disaster": "apoc:surge",
+  "factor": 2,
+  "goods": {"item": "minecraft:gold_ingot"}
+}

@@ -1,6 +1,7 @@
 package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.FallenPart;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -47,6 +48,11 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build(ApocMobs.MODID + ":risen"));
+
+    /** What came off one: a head, an arm, a leg ({@link FallenPart}). Never saved: it is ash within seconds. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FallenPart>> FALLEN_PART = TYPES.register("fallen_part", () ->
+            EntityType.Builder.<FallenPart>of(FallenPart::new, MobCategory.MISC).sized(0.25F, 0.25F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(4).updateInterval(20).build(ApocMobs.MODID + ":fallen_part"));
 
     /** An infected entity type's archetype, and whether it is that archetype's elite. */
     public record Kind(Archetype archetype, boolean elite) {}

@@ -76,7 +76,7 @@ public final class EliteGameTests {
                     "experience: elite " + elite.getExperienceReward(h.getLevel(), null) + ", plain " + plain.getExperienceReward(h.getLevel(), null));
             Anatomy anatomy = anatomy(elite), plainAnatomy = anatomy(plain);
             h.assertTrue(anatomy.core().health() == 24 && plainAnatomy.core().health() == 16, id + "'s core is " + anatomy.core().health());
-            h.assertTrue(anatomy.limbs().orElseThrow().arm() == 12 && anatomy.limbs().orElseThrow().leg() == 12, id + "'s limbs are not 12");
+            h.assertTrue(anatomy.limbs().orElseThrow().arm().health() == 12 && anatomy.limbs().orElseThrow().leg().health() == 12, id + "'s limbs are not 12");
         }
         h.succeed();
     }

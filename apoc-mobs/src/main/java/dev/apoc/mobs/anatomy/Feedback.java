@@ -1,23 +1,46 @@
 package dev.apoc.mobs.anatomy;
 
+import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.entity.Infected;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.joml.Vector3f;
 
 /**
  * What a hit on the core or a limb sounds and looks like (design doc, mobs: no health bar; the core's glow, the sound of
  * the hit and crystal splinters at the cut tell the player how it is going). The glow is the renderer's, from the synced
- * share of the core left; this is the sound and the splinters, for every entity with an anatomy.
+ * share of the core left; this is the sound, the splinters and the ash, for every entity with an anatomy, and the parts
+ * that fall off this mod's own ({@link FallenPart}). There is no blood and no flesh: they are ash and crystal inside.
+ *
+ * <p>What came off a body is shown as the tick ends, when all of a shot has landed: a leg that the first pellet took off
+ * and the last one burst has burst.
  */
-final class Feedback {
+@EventBusSubscriber(modid = ApocMobs.MODID)
+public final class Feedback {
     private static final ItemParticleOption SPLINTER = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.AMETHYST_SHARD));
+    private static final BlockParticleOption CLINKER = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.LIGHT_GRAY_CONCRETE_POWDER.defaultBlockState());
+    private static final DustParticleOptions ASH = new DustParticleOptions(new Vector3f(0.62F, 0.61F, 0.59F), 2.2F);
+
+    /** Those who lost something this tick, and their limbs before it ({@link AnatomyState#limbBits()}). */
+    private static final Map<LivingEntity, Integer> LOST = new LinkedHashMap<>();
 
     private Feedback() {}
 
@@ -36,14 +59,66 @@ final class Feedback {
         }
     }
 
-    /** A limb cut off: a snap, and splinters where it was. */
-    static void severed(LivingEntity target, Limb limb) {
-        if (!(target.level() instanceof ServerLevel level)) return;
-        AABB box = target.getBoundingBox();
-        double side = (limb == Limb.RIGHT_ARM || limb == Limb.RIGHT_LEG ? 1 : -1) * box.getXsize() * (limb.isArm() ? 0.5 : 0.2);
-        double up = box.getYsize() * (limb.isArm() ? 0.6 : 0.2);
-        Vec3 at = target.position().add(HitLocator.alongBody(target.yBodyRot, new Vec3(side, up, 0)));
-        level.playSound(null, at.x, at.y, at.z, MobsSounds.SEVER.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
-        level.sendParticles(SPLINTER, at.x, at.y, at.z, 10, 0.1, 0.15, 0.1, 0.1);
+    /** {@code target}'s limbs are no longer as {@code before}. */
+    static void lost(LivingEntity target, int before) {
+        LOST.putIfAbsent(target, before);
+    }
+
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        if (LOST.isEmpty()) return;
+        Map<LivingEntity, Integer> now = new LinkedHashMap<>(LOST);
+        LOST.clear();
+        now.forEach(Feedback::show);
+    }
+
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        LOST.clear();
+    }
+
+    private static void show(LivingEntity target, int before) {
+        Anatomy anatomy = Anatomies.of(target.getType());
+        if (anatomy == null || !(target.level() instanceof ServerLevel level)) return;
+        AnatomyState state = Anatomies.state(target);
+        boolean burst = state.burst();
+        if (burst) {
+            // All of it goes up at once; what was still on it is flung off.
+            Vec3 middle = target.getBoundingBox().getCenter();
+            sound(level, middle, MobsSounds.BURST.get(), 1.6F, 0.75F);
+            cloud(level, middle, target.getBbWidth() * 0.45, target.getBbHeight() * 0.28, 4);
+        }
+        for (Limb limb : Limb.ALL) {
+            Limb.State now = state.limb(limb);
+            if (AnatomyState.limbFromBits(before, limb).gone() || !now.gone() && !burst) continue;
+            Vec3 at = HitLocator.centre(target, anatomy, limb);
+            if (now == Limb.State.BURST) {
+                if (!burst) sound(level, at, MobsSounds.BURST.get(), 1.0F, 1.0F);
+                cloud(level, at, 0.12, limb == Limb.HEAD ? 0.12 : 0.2, 1);
+                continue;
+            }
+            if (!burst) {
+                sound(level, at, MobsSounds.SEVER.get(), 1.0F, 0.9F);
+                level.sendParticles(SPLINTER, at.x, at.y, at.z, 10, 0.1, 0.15, 0.1, 0.1);
+            }
+            if (target instanceof Infected infected) FallenPart.drop(level, infected, limb, at, burst);
+        }
+    }
+
+    /** A puff of ash that hangs, clinkers and splinters that fall: {@code size} times as much as one limb gives. */
+    private static void cloud(ServerLevel level, Vec3 at, double wide, double high, int size) {
+        send(level, ASH, at, 14 * size, wide, high, 0.02);
+        send(level, ParticleTypes.WHITE_ASH, at, 20 * size, wide * 1.5, high, 0.02);
+        send(level, ParticleTypes.POOF, at, 3 * size, wide, high, 0.03);
+        send(level, CLINKER, at, 12 * size, wide, high, 0.15);
+        send(level, SPLINTER, at, 9 * size, wide, high, 0.18);
+    }
+
+    private static void send(ServerLevel level, ParticleOptions what, Vec3 at, int count, double wide, double high, double speed) {
+        level.sendParticles(what, at.x, at.y, at.z, count, wide, high, wide, speed);
+    }
+
+    private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
     }
 }
