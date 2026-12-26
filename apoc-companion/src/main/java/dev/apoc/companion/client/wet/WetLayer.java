@@ -52,8 +52,11 @@ public final class WetLayer {
     public void shape(PoseStack stack, GeoBone b) {
         if (detail > 0) {
             int i = switch (b.getName()) {
-                case "RightSideHair" -> 0;
-                case "LeftSideHair" -> 1;
+                case "RightSideHair" -> profile.response == WetProfile.Response.LOP ? -1 : 0;
+                case "LeftSideHair" -> profile.response == WetProfile.Response.LOP ? -1 : 1;
+                case "RightVelvet" -> 0;
+                case "LeftVelvet" -> 1;
+                case "Tail5" -> profile.response == WetProfile.Response.LOP ? 3 : -1;
                 case "RightHand" -> 2;
                 case "Tail10" -> 3;
                 case "LeftHand" -> 4;
@@ -61,6 +64,11 @@ public final class WetLayer {
             };
             if (i >= 0) {
                 Vector3f tip = new Vector3f(b.getPivotX(), b.getPivotY() - (i < 2 ? 8 : i == 2 || i == 4 ? 2 : 0), b.getPivotZ()).div(16);
+                if (profile.response == WetProfile.Response.LOP && i < 2) {
+                    // The last pivot is at the fold. Sample the rounded end of each lop instead.
+                    tip.set(b.getPivotX() + (i == 0 ? 1.09F : -1.70F),
+                            b.getPivotY() - (i == 0 ? 4.93F : 4.76F), b.getPivotZ() - .20F).div(16);
+                }
                 stack.last().pose().transformPosition(tip);
                 world.tip(i, tick, toFeet.transformPosition(tip));
             }

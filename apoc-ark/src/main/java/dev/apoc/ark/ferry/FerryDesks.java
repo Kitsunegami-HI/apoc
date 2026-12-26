@@ -2,14 +2,17 @@ package dev.apoc.ark.ferry;
 
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.ark.voyage.Voyages;
+import dev.apoc.lib.service.FerryDestinations;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -19,7 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The ferry desk: using one aboard opens the ferry screen, with a button for each place the ferry flies to, and the
  * choice sends it there ({@link FerryBerth#depart}). Each desk sends off the ferry at the berth nearest it
  * ({@link FerryBerth#deskBerth}); one with no berth near enough says so. The panel in a ferry's cockpit ({@link FerryHull})
- * opens the same screen for that ferry, while it stands at its berth; elsewhere it has nowhere to go but home.
+ * opens the same screen for that ferry, while it stands at its berth; elsewhere it has nowhere to go but home. Where other
+ * mods have it go ({@link FerryDestinations}) is listed below the ark's own places, and theirs to go on with once chosen.
  */
 public final class FerryDesks {
     private FerryDesks() {}
@@ -57,7 +61,8 @@ public final class FerryDesks {
         }
         if (player.connection == null || !player.connection.hasChannel(FerryPayloads.OpenFerryScreen.TYPE)) return;
         int number = FerryBerth.berths(server).size() > 1 ? berth.getAsInt() + 1 : 0;
-        PacketDistributor.sendToPlayer(player, new FerryPayloads.OpenFerryScreen(desk, number, area.get(), Safehouses.underTheArk(server)));
+        PacketDistributor.sendToPlayer(player, new FerryPayloads.OpenFerryScreen(desk, number, area.get(), Safehouses.underTheArk(server),
+                FerryDestinations.all().stream().flatMap(more -> more.list(player).stream()).toList()));
     }
 
     /**
@@ -66,16 +71,38 @@ public final class FerryDesks {
      */
     public static boolean choose(ServerPlayer player, FerryPayloads.FerryChoice choice) {
         BlockPos desk = choice.desk();
+        ResourceLocation to = choice.to();
+        OptionalInt berth = berthBy(player, desk);
+        if (berth.isEmpty()) return false;
+        if (to.equals(PodLaunches.CAMP) || to.equals(FerryBerth.SAFEHOUSE)) return FerryBerth.depart(player, berth.getAsInt(), to, choice.target());
+        Optional<FerryDestinations> more = FerryDestinations.all().stream().filter(m -> m.list(player).stream().anyMatch(d -> d.id().equals(to))).findFirst();
+        if (more.isEmpty()) {
+            player.displayClientMessage(Component.translatable("apoc_ark.ferry.no_longer"), true);
+            return false;
+        }
+        // They may take their time over it: where they are is looked at again as it leaves.
+        more.get().chosen(player, to, (who, trip) -> {
+            OptionalInt from = berthBy(who, desk);
+            return from.isPresent() && FerryBerth.depart(who, from.getAsInt(), trip);
+        });
+        return true;
+    }
+
+    /**
+     * The berth whose ferry {@code player} is in, or whose desk they stand by, at {@code desk}: -1 for a desk with none.
+     * Empty, and they are told, if they are at neither.
+     */
+    private static OptionalInt berthBy(ServerPlayer player, BlockPos desk) {
         OptionalInt aboard = berthAboard(player, desk);
-        if (aboard.isPresent()) return FerryBerth.depart(player, aboard.getAsInt(), choice.to(), choice.target());
+        if (aboard.isPresent()) return aboard;
         Level level = player.level();
         if (!level.dimension().equals(ArkDimension.key())
                 || !desk.getCenter().closerThan(player.position(), PodScreens.REACH)
                 || !level.isLoaded(desk)
                 || !level.getBlockState(desk).is(ArkBlocks.FERRY_DESK.get())) {
             player.displayClientMessage(Component.translatable("apoc_ark.ferry.too_far"), true);
-            return false;
+            return OptionalInt.empty();
         }
-        return FerryBerth.depart(player, FerryBerth.deskBerth(player.server, desk).orElse(-1), choice.to(), choice.target());
+        return OptionalInt.of(FerryBerth.deskBerth(player.server, desk).orElse(-1));
     }
 }

@@ -4,12 +4,16 @@ import dev.apoc.lib.event.RegionImpactEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.ContainerTypes;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
+import dev.apoc.raid.loot.world.SearchableBlocks;
+import dev.apoc.raid.loot.world.WorldContainers;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.Quality;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
@@ -26,6 +30,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -40,7 +47,12 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -466,6 +478,47 @@ public final class LootGameTests {
         h.succeed();
     }
 
+    /**
+     * What stands in a building that says its tier goes by that, whatever region it is in: a container, a block of the
+     * world's that is searched, and any loot table that asks for a tier. The rest of the region stays as it is.
+     */
+    @GameTest(template = EMPTY)
+    public static void aBuildingsOwnTierCounts(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(AT), barrel = h.absolutePos(AT.east());
+        RegionQuery.Info here = RegionQuery.get().at(level, at);
+        // The diamond is there from tier 3 on: the building is on the other side of that from its region, whichever that is.
+        int own = here.tier() < 3 ? 3 : 1, theirs = own == 3 ? 1 : 0;
+        BoundingBox box = BoundingBox.fromCorners(at, barrel);
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            h.assertTrue(diamonds(level, at) == 1 - theirs, "with no building there, it does not go by its region");
+            StandInBuildings.standOfTier(box, own);
+            RegionQuery.Info found = Regions.forLoot(level, at);
+            h.assertTrue(found.equals(new RegionQuery.Info(here.miasma(), here.depletion(), own, here.regionType(), here.surge(), here.safeZone(), here.epoch())), "in the building it is " + found);
+            h.assertTrue(Regions.forLoot(level, at.above()).tier() == here.tier(), "over the building it is of its tier too");
+            LootContainerBlockEntity container = container(h, FIXED);
+            container.open(player);
+            h.assertTrue(count(container.search(), Items.DIAMOND) == theirs, "a container in it goes by its region");
+            h.setBlock(AT.east(), Blocks.BARREL);
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(barrel), Direction.UP, barrel, false));
+            WorldContainers.Pile pile = level.getChunkAt(barrel).getData(SearchableBlocks.DATA).pile(barrel, level.getBlockState(barrel));
+            h.assertTrue(pile != null && count(pile.search(), Items.DIAMOND) == theirs, "a barrel in it goes by its region");
+            h.assertTrue(diamonds(level, at) == theirs, "a loot table rolled in it goes by its region");
+        } finally {
+            StandInBuildings.clear(level, box);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** How many diamonds {@link #FIXED}'s loot table gives at {@code pos}, rolled by itself. */
+    private static int diamonds(ServerLevel level, BlockPos pos) {
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.CHEST);
+        return level.getServer().reloadableRegistries().getLootTable(ContainerTypes.get(FIXED).orElseThrow().lootTable()).getRandomItems(params).stream()
+                .filter(stack -> stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+    }
+
     /** A roll adds to its region's depletion by the value of what it gave. */
     @GameTest(template = EMPTY)
     public static void rollDepletesTheRegion(GameTestHelper h) {
@@ -645,21 +698,26 @@ public final class LootGameTests {
         h.succeed();
     }
 
+    /** A follower searches for her player at her own skill, one at a time and one step a tick, and a refill ends it. */
     @GameTest(template = EMPTY)
     public static void searchClaimsAndSkillUseTheSameCursor(GameTestHelper h) {
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        Mob worker = h.spawnWithNoFreeWill(EntityType.PIG, AT);
         try {
             SearchState state = new SearchState();
             var items = List.of(new ItemStack(Items.STONE));
             state.fill(items, 1);
             Object first = new Object(), second = new Object();
             h.assertTrue(state.claim(first) && !state.claim(second), "A second worker claimed the same container");
-            int duration = Math.max(1, (int) Math.round(state.ticksToReveal(0) / 1.4));
+            int plain = state.ticksToReveal(0), duration = Math.round(plain * 0.6F);
+            StandInSkills.give(worker, Skills.SEARCHING, Skills.SEARCH_TIME, 0.6);
+            h.assertTrue(duration < plain, "Too short a search to tell");
             for (int tick = 1; tick <= duration; tick++) {
-                h.assertTrue(state.advance(tick, List.of(player), 1.4) == (tick == duration), "Unexpected reveal tick");
+                h.assertTrue(state.advance(tick, List.of(player), List.of(worker)) == (tick == duration), "Unexpected reveal tick");
                 h.assertFalse(state.advance(tick, List.of(player)), "A second update advanced the same tick");
             }
             h.assertTrue(state.revealed(0), "Slot not revealed");
+            h.assertTrue(StandInSkills.done(worker, Skills.SEARCHING) == 1 && StandInSkills.done(player, Skills.SEARCHING) == 0, "It is not her who practised it");
             state.fill(items, 1);
             h.assertTrue(!state.owns(first) && state.claim(second), "A refill kept the old session");
             state.release(first);

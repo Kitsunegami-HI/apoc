@@ -15,6 +15,7 @@ import dev.apoc.ark.travel.Companions;
 import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.lib.service.FerryDestinations;
 import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -65,6 +66,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * room elsewhere. The berth's ferry flies off meanwhile, and comes back; nobody leaves from there while it is away.
  *
  * <p>Each berth goes its own way: one trip at a time from each, whatever the others do.
+ *
+ * <p>Another mod may have it go somewhere else ({@link FerryDestinations}): the same countdown and take-off, but it
+ * waits for the place to be there instead of for the ground, and each is set down where that mod says, with no pad and no
+ * ferry there.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class FerryBerth {
@@ -79,6 +84,8 @@ public final class FerryBerth {
     /** How far a ferry desk may be from the middle of the berth it sends off, in blocks, straight: it sends off the nearest. */
     public static final int DESK_REACH = 24;
     private static final int RADIUS = 3, SIDE = 2 * RADIUS + 1;
+    /** How far round where it sets someone down elsewhere it holds the ground loaded. */
+    private static final int ELSEWHERE_NEAR = 16;
     /** How much longer it waits for the ground to load there before it gives up. */
     private static final int MAX_WAIT = 600;
     /** Ticks the ferry stands on the pad it has brought people to, once they have their controls back, and takes to come down to its berth again. */
@@ -117,17 +124,19 @@ public final class FerryBerth {
 
     /**
      * Going to the camp ({@link PodLaunches#CAMP}) or to the safehouse ({@link #SAFEHOUSE}) whose generator stands at
-     * {@code target}, on {@code surface}: the dimension under the ark when it was called, where it holds its chunks.
+     * {@code target}, on {@code surface}: the dimension under the ark when it was called. Or {@code elsewhere}, where
+     * another mod has it go: then there is no {@code surface}, and {@code target} says nothing.
      */
     private static final class Trip {
         final long number = ++trips;
-        final ResourceKey<Level> surface;
+        final @Nullable ResourceKey<Level> surface;
         final ResourceLocation to;
         final BlockPos target;
+        final @Nullable FerryDestinations.Trip elsewhere;
         final Component name;
         final long leavesAt;
-        /** The surface chunks it holds loaded. */
-        final Set<ChunkPos> held = new HashSet<>();
+        /** The chunks it holds loaded. */
+        final Set<Held> held = new HashSet<>();
         /** Once it has left: who is aboard, and since when. */
         final List<UUID> aboard = new ArrayList<>();
         long leftAt = -1;
@@ -145,7 +154,17 @@ public final class FerryBerth {
             this.surface = surface;
             this.to = to;
             this.target = target;
+            this.elsewhere = null;
             this.name = name;
+            this.leavesAt = leavesAt;
+        }
+
+        Trip(FerryDestinations.Trip elsewhere, long leavesAt) {
+            this.surface = null;
+            this.to = elsewhere.id();
+            this.target = BlockPos.ZERO;
+            this.elsewhere = elsewhere;
+            this.name = elsewhere.name();
             this.leavesAt = leavesAt;
         }
 
@@ -157,6 +176,8 @@ public final class FerryBerth {
             return safehouse() ? SAFEHOUSE_NEAR : PodLaunches.CAMP_NEAR;
         }
     }
+
+    private record Held(ResourceKey<Level> dimension, ChunkPos chunk) {}
 
     // ---- The berths, and the ferries at them.
 
@@ -253,10 +274,7 @@ public final class FerryBerth {
         Component no = from == null ? Component.translatable("apoc_ark.ferry.no_berth")
                 : surface == null || area == null ? Component.translatable("apoc_ark.pod.no_surface")
                 : name == null ? Component.translatable("apoc_ark.pod.safehouse_down")
-                : podBayDown(server, to) ? Component.translatable("apoc_ark.module.pod_bay_down_ferry")
-                : from.trip != null ? Component.translatable("apoc_ark.ferry.busy")
-                : !there(server, from) ? Component.translatable("apoc_ark.ferry.away")
-                : PodLaunches.refusal(player);
+                : refusal(player, from, to);
         if (no != null) {
             player.displayClientMessage(no, true);
             return false;
@@ -269,9 +287,33 @@ public final class FerryBerth {
         return true;
     }
 
+    /** The same, to where another mod has it go: it waits there, up to {@link #MAX_WAIT} ticks more, until the place is ready. */
+    static boolean depart(ServerPlayer player, int berth, FerryDestinations.Trip to) {
+        MinecraftServer server = player.server;
+        List<Berth> berths = sync(server);
+        Berth from = berth >= 0 && berth < berths.size() ? berths.get(berth) : null;
+        Component no = from == null ? Component.translatable("apoc_ark.ferry.no_berth") : refusal(player, from, to.id());
+        if (no == null) no = to.refusal(player).orElse(null);
+        if (no != null) {
+            player.displayClientMessage(no, true);
+            return false;
+        }
+        from.trip = new Trip(to, server.getTickCount() + COUNTDOWN);
+        player.displayClientMessage(leavingIn(from.trip, COUNTDOWN), true);
+        return true;
+    }
+
+    /** Why {@code player} may not send the ferry at {@code from} to {@code to} now, wherever that is; null if they may. */
+    private static @Nullable Component refusal(ServerPlayer player, Berth from, ResourceLocation to) {
+        return podBayDown(player.server, to) ? Component.translatable("apoc_ark.module.pod_bay_down_ferry")
+                : from.trip != null ? Component.translatable("apoc_ark.ferry.busy")
+                : !there(player.server, from) ? Component.translatable("apoc_ark.ferry.away")
+                : PodLaunches.refusal(player);
+    }
+
     /** Whether going to {@code to} is refused because the pod bay is out of action: with it down, the ferry goes only to the camp. */
     private static boolean podBayDown(MinecraftServer server, ResourceLocation to) {
-        return to.equals(SAFEHOUSE) && !HullModules.working(server, HullModule.POD_BAY);
+        return !to.equals(PodLaunches.CAMP) && !HullModules.working(server, HullModule.POD_BAY);
     }
 
     /** What the place is called; null for a safehouse that is not on, or not under the ark. */
@@ -308,11 +350,12 @@ public final class FerryBerth {
         }
     }
 
-    /** The countdown is over: takes everyone on the berth, once the ground there has loaded. */
+    /** The countdown is over: takes everyone on the berth, once the ground there has loaded, or the place is ready. */
     private static void leave(MinecraftServer server, Berth berth, Trip trip, long now) {
+        FerryDestinations.Trip elsewhere = trip.elsewhere;
         ServerLevel surface = surface(server, trip);
         LandingArea area = LandingArea.current(server).orElse(null);
-        if (surface == null || area == null || name(server, trip.to, trip.target) == null) {
+        if (elsewhere == null && (surface == null || area == null || name(server, trip.to, trip.target) == null)) {
             callOff(server, berth, Component.translatable("apoc_ark.pod.safehouse_down"));
             return;
         }
@@ -320,7 +363,8 @@ public final class FerryBerth {
             callOff(server, berth, Component.translatable("apoc_ark.module.pod_bay_down_ferry"));
             return;
         }
-        boolean waits = trip.held.stream().anyMatch(c -> surface.getChunkSource().getChunkNow(c.x, c.z) == null);
+        boolean waits = elsewhere != null ? !elsewhere.ready()
+                : trip.held.stream().anyMatch(h -> surface.getChunkSource().getChunkNow(h.chunk.x, h.chunk.z) == null);
         if (waits && now - trip.leavesAt <= MAX_WAIT) return;
         List<ServerPlayer> going = new ArrayList<>();
         for (ServerPlayer player : onBerth(server, berth)) {
@@ -328,11 +372,13 @@ public final class FerryBerth {
             if (BERTHS.stream().anyMatch(b -> b != berth && b.trip != null && b.trip.leftAt >= 0 && b.trip.aboard.contains(player.getUUID())
                     && aboard(b, player, (int) (now - b.trip.leftAt)))) continue;
             Component refused = PodLaunches.refusal(player);
+            if (refused == null && elsewhere != null) refused = elsewhere.refusal(player).orElse(null);
             if (refused != null) player.displayClientMessage(refused, true);
-            else going.add(player);
+            // One after the other: whoever has been given a place there counts as the next is asked about.
+            else if (elsewhere == null || waits || awaited(server, trip, player)) going.add(player);
         }
         if (!going.isEmpty()) trip.facing = going.getFirst().getDirection();
-        if (waits || going.isEmpty() || places(surface, area, trip, going.size()).isEmpty()) {
+        if (waits || going.isEmpty() || elsewhere == null && places(surface, area, trip, going.size()).isEmpty()) {
             callOff(server, berth, going.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
             return;
         }
@@ -343,6 +389,18 @@ public final class FerryBerth {
         Ferries.ferry(berth.ferry).ifPresent(ferry -> FerrySeat.bind(ferry, Companions.withThem(going)));
         Ferries.takeOff(berth.ferry, time, time + FerryTakeOff.LIFTS_OFF);
         berth.away = true;
+    }
+
+    /** Holds the ground loaded where {@code trip} sets {@code player} down elsewhere. False, and they are told, if that is nowhere. */
+    private static boolean awaited(MinecraftServer server, Trip trip, ServerPlayer player) {
+        FerryDestinations.Spot spot = trip.elsewhere.spot(player).orElse(null);
+        ServerLevel there = spot == null ? null : server.getLevel(spot.pos().dimension());
+        if (there == null) {
+            player.displayClientMessage(Component.translatable("apoc_ark.ferry.no_site"), true);
+            return false;
+        }
+        hold(there, trip, spot.pos().pos(), ELSEWHERE_NEAR);
+        return true;
     }
 
     /** Those of its trip still aboard the ferry from {@code berth}, {@code tick} ticks after it has left. */
@@ -363,6 +421,10 @@ public final class FerryBerth {
 
     /** The passengers' screens are white: down they go, and a ferry stands on the pad there. */
     private static void setDown(MinecraftServer server, Berth berth, Trip trip) {
+        if (trip.elsewhere != null) {
+            setDownElsewhere(server, berth, trip);
+            return;
+        }
         ServerLevel surface = surface(server, trip);
         LandingArea area = LandingArea.current(server).orElse(null);
         List<ServerPlayer> passengers = passengers(server, berth, trip, FerryTakeOff.OVER);
@@ -396,6 +458,23 @@ public final class FerryBerth {
         end(server, berth);
     }
 
+    /** The same, elsewhere: each where that mod says. One it has nowhere for any more stays, and is told; so do all if the ark has set off. */
+    private static void setDownElsewhere(MinecraftServer server, Berth berth, Trip trip) {
+        boolean underWay = Voyages.underWay(server);
+        for (ServerPlayer player : passengers(server, berth, trip, FerryTakeOff.OVER)) {
+            FerryDestinations.Spot spot = underWay ? null : trip.elsewhere.spot(player).orElse(null);
+            ServerLevel there = spot == null ? null : server.getLevel(spot.pos().dimension());
+            if (there == null) {
+                player.displayClientMessage(Component.translatable(underWay ? "apoc_ark.voyage.no_deploy" : "apoc_ark.ferry.no_site"), true);
+                continue;
+            }
+            player.setYRot(spot.yaw());
+            if (PodLaunches.bringDown(player, there, spot.pos().pos())) NeoForge.EVENT_BUS.post(new LandingEvent(player, spot.pos().pos(), trip.to));
+        }
+        Ferries.ferry(berth.ferry).ifPresent(FerrySeat::clear);
+        end(server, berth);
+    }
+
     private static void callOff(MinecraftServer server, Berth berth, @Nullable Component why) {
         if (why != null) onBerth(server, berth).forEach(p -> p.displayClientMessage(why, true));
         end(server, berth);
@@ -404,8 +483,10 @@ public final class FerryBerth {
     /** Lets go of the chunks {@code berth}'s trip holds, where it holds them, and forgets it. */
     private static void end(MinecraftServer server, Berth berth) {
         Trip trip = berth.trip;
-        ServerLevel held = trip == null ? null : server.getLevel(trip.surface);
-        if (held != null) trip.held.forEach(c -> held.getChunkSource().removeRegionTicket(TICKET, c, 0, trip.number));
+        if (trip != null) for (Held held : trip.held) {
+            ServerLevel in = server.getLevel(held.dimension);
+            if (in != null) in.getChunkSource().removeRegionTicket(TICKET, held.chunk, 0, trip.number);
+        }
         berth.trip = null;
     }
 
@@ -415,10 +496,10 @@ public final class FerryBerth {
         return surface != null && surface.dimension().equals(trip.surface) ? surface : null;
     }
 
-    /** Holds the chunks round {@code round} loaded on {@code surface}, which is {@code trip}'s. */
-    private static void hold(ServerLevel surface, Trip trip, BlockPos round, int reach) {
+    /** Holds the chunks round {@code round} loaded in {@code in}, where {@code trip} goes. */
+    private static void hold(ServerLevel in, Trip trip, BlockPos round, int reach) {
         ChunkPos from = new ChunkPos(round.offset(-reach, 0, -reach)), to = new ChunkPos(round.offset(reach, 0, reach));
-        ChunkPos.rangeClosed(from, to).filter(trip.held::add).forEach(c -> surface.getChunkSource().addRegionTicket(TICKET, c, 0, trip.number));
+        ChunkPos.rangeClosed(from, to).filter(c -> trip.held.add(new Held(in.dimension(), c))).forEach(c -> in.getChunkSource().addRegionTicket(TICKET, c, 0, trip.number));
     }
 
     // ---- Where they are set down.

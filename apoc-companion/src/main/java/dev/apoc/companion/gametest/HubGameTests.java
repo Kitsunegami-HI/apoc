@@ -322,6 +322,11 @@ public final class HubGameTests {
         try {
             h.assertFalse(HubActions.act(stranger, HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SWIM)).done() || her.outfit() != Outfit.FIELD, "a stranger changed her look");
             h.assertFalse(HubActions.act(owner, HubActions.Kind.OUTFIT, she).done() || her.outfit() != Outfit.FIELD, "no outfit picked, her look changed");
+            var character = her.character();
+            her.setCharacter(ApocCompanion.id("gametest/breacher"));
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SWIM)).done(), "unavailable outfit accepted");
+            h.assertTrue(her.outfit() == Outfit.FIELD, "unavailable outfit changed the model");
+            her.setCharacter(character);
             String said = her.lastLine();
             h.assertTrue(HubActions.act(owner, HubActions.Kind.OUTFIT, she, Optional.of(Outfit.SWIM)).done() && her.outfit() == Outfit.SWIM,
                     "her owner could not pick her swimwear");

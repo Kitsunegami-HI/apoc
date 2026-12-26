@@ -1,0 +1,23 @@
+{
+  "apoc_skills.up": "%s is now level %s",
+  "apoc_skills.up.other": "%s: %s is now level %s",
+  "apoc_skills.panel.title": "Skills",
+  "apoc_skills.panel.level": "%s Lv. %s",
+  "apoc_skills.panel.highest": "Highest level",
+  "apoc_skills.panel.gives": "%s %s",
+  "apoc_skills.left.apoc.pistol": "%s more damage",
+  "apoc_skills.left.apoc.smg": "%s more damage",
+  "apoc_skills.left.apoc.rifle": "%s more damage",
+  "apoc_skills.left.apoc.sniper": "%s more damage",
+  "apoc_skills.left.apoc.shotgun": "%s more damage",
+  "apoc_skills.left.apoc.machine_gun": "%s more damage",
+  "apoc_skills.left.apoc.melee": "%s more damage",
+  "apoc_skills.left.apoc.searching": "%s more containers",
+  "apoc_skills.left.apoc.dressing": "%s more wounds",
+  "apoc_skills.left.apoc.surgery": "%s more operations",
+  "apoc_skills.left.apoc.repairing": "%s more points repaired",
+  "apoc_skills.left.apoc.running": "%s more metres",
+  "apoc_skills.left.apoc.sneaking": "%s more enemies passed",
+  "commands.apoc_skills.set": "%s: %s is now level %s",
+  "commands.apoc_skills.nobody": "Nobody here learns that"
+}

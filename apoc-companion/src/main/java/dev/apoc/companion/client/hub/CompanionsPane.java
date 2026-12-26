@@ -29,7 +29,8 @@ import net.minecraft.world.entity.Entity;
  * (with him, so far that way, in another dimension, or where she was last seen), her order and what she wears; waiting to
  * be rescued, what that means; in the infirmary, her revival fee; resting, how long is left. Buttons: her outfits, to pick
  * one from, on or off duty, her equipment screen when she is near; giving up her rescue (while she waits for it) and paying her revival
- * fee (while she lies in the infirmary for it, and he can pay), each greyed with why otherwise.
+ * fee (while she lies in the infirmary for it, and he can pay), each greyed with why otherwise. Under the list, her journal
+ * ({@link BondPage}) and her skills ({@link SkillPage}).
  */
 final class CompanionsPane {
     private static final int LINE = 10;
@@ -42,6 +43,9 @@ final class CompanionsPane {
     private final RecallQuestion recall = new RecallQuestion();
     private boolean journal;
     private @Nullable BondPage page;
+    /** Her skills in the place of her figure and the rest, as the journal is (one of them at a time). */
+    private boolean skills;
+    private @Nullable SkillPage skillPage;
 
     CompanionsPane(HubScreen screen) {
         this.screen = screen;
@@ -53,6 +57,7 @@ final class CompanionsPane {
         HubView v = HubClient.view();
         list = null;
         page = null;
+        skillPage = null;
         outfit = duty = equipment = giveUp = revive = null;
         figure = info = null;
         recall.drop();
@@ -67,6 +72,16 @@ final class CompanionsPane {
         if (HubClient.book() != null) {
             screen.add(new UiButton(left.bottom(bh), Component.translatable(journal ? "apoc_companion.bond.back" : "apoc_companion.bond.open"), b -> {
                 journal = !journal;
+                skills = false;
+                screen.outfits().shut();
+                screen.relayout();
+            }));
+            left = left.withoutBottom(bh + gap);
+        }
+        if (HubClient.skills() != null) {
+            screen.add(new UiButton(left.bottom(bh), Component.translatable(skills ? "apoc_companion.bond.back" : "apoc_companion.skills.open"), b -> {
+                skills = !skills;
+                journal = false;
                 screen.outfits().shut();
                 screen.relayout();
             }));
@@ -106,6 +121,7 @@ final class CompanionsPane {
         revive = screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> act(HubActions.Kind.REVIVE))
                 .tooltip(Component.translatable("apoc_companion.hub.revive.desc")));
         if (journal && HubClient.book() != null) page = new BondPage(screen, top);
+        else if (skills && HubClient.skills() != null) skillPage = new SkillPage(screen, top);
         else screen.draw(this::drawDetail);
         update();
     }
@@ -153,6 +169,7 @@ final class CompanionsPane {
         HubView v = HubClient.view();
         if (m == null || v == null || outfit == null || duty == null || equipment == null || giveUp == null || revive == null) return;
         if (page != null) page.update(m);
+        if (skillPage != null) skillPage.update(m);
         Component cannot = m.state() == HubView.State.RESTING ? Component.translatable("apoc_companion.duty.resting", m.name(), HubText.clock(m.restLeft()))
                 : !m.canAct() ? Component.translatable(m.state() == HubView.State.AWAY ? "apoc_companion.duty.away" : "apoc_companion.duty.cannot_act", m.name())
                 : null;

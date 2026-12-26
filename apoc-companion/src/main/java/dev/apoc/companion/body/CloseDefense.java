@@ -9,7 +9,7 @@ import dev.apoc.companion.brain.Sidearms;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.TacticalDirective;
 import dev.apoc.companion.squad.Squads;
-import dev.apoc.lib.service.FieldSkills;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.mobs.kind.Blast;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Local defence, never a pursuit. The real weapon occupies her hand through the entire wind-up. */
 final class CloseDefense {
+    /** How long she draws back before she strikes, unpractised (ticks). */
+    private static final int WIND_UP = 5;
     private final CompanionEntity her;
     private int slot = Sidearms.NONE;
     private ItemStack blade = ItemStack.EMPTY, stowed = ItemStack.EMPTY;
@@ -72,8 +74,7 @@ final class CloseDefense {
         blade = her.getMainHandItem();
         order = Squads.orders(her.getOwnerUUID()).standing(her.getUUID());
         swung = false;
-        int rank = Math.clamp(FieldSkills.get().level(her, FieldSkills.Skill.MELEE), 0, 12);
-        strikeAt = now + (slot == Sidearms.NONE ? 0 : 5) + Math.round(5 / (1 + rank * .015));
+        strikeAt = now + (slot == Sidearms.NONE ? 0 : 5) + Math.max(1, Math.round(WIND_UP * Skills.get().times(her, Skills.MELEE, Skills.CHARGE_TIME)));
         her.getNavigation().stop();
         her.getLookControl().setLookAt(target, 60, 60);
         TacticalDirective.clear(her.getUUID());
@@ -108,9 +109,12 @@ final class CloseDefense {
         next = now + Math.max(6, ticks - 5);
         her.swing(InteractionHand.MAIN_HAND);
         her.act("apoc:melee:unarmed", Math.min(ticks, 12));
+        float health = target.getHealth();
         if (her.doHurtTarget(target)) {
             blade.hurtAndBreak(1, her, EquipmentSlot.MAINHAND);
-            FieldSkills.get().practiced(her, FieldSkills.Skill.MELEE);
+            // As a player's blows are: by the damage done.
+            float done = health - target.getHealth();
+            if (done > 0) Skills.get().did(her, Skills.MELEE, done);
         }
     }
 

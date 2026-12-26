@@ -3,8 +3,13 @@ package dev.apoc.companion.bond;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.Lines;
+import dev.apoc.companion.brain.SquadBrain;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.bond.Bond.Event;
 import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.face.Face;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.recruit.Hires;
@@ -13,6 +18,9 @@ import dev.apoc.companion.squad.Ping;
 import dev.apoc.companion.squad.PingKind;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.event.DownedEvent;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
@@ -32,6 +40,11 @@ public final class BondAI {
     private @Nullable Face face;
     private @Nullable Ping watching;
     private int company, attention;
+    private final Map<UUID, Long> spotted = new HashMap<>();
+    private int apart;
+    private long nextWelcome, greetingDeadline;
+    private boolean returning;
+    private long waitedFor = Long.MIN_VALUE;
     private int watchTicks = 80;
     private long glanceAt;
     private float glance;
@@ -42,6 +55,29 @@ public final class BondAI {
     private Bond bond() {
         return her.getServer() == null || her.getOwnerUUID() == null ? Bond.NEW
                 : Hires.of(her.getServer()).bond(her.getOwnerUUID(), her.getUUID());
+    }
+
+    public boolean close() { return bond().close(); }
+
+    /** Only a real sighting of another fallen hire of this captain can be recalled as a joint rescue. */
+    public boolean sight(CompanionEntity patient, long now) {
+        if (!Persona.HARU.equals(her.character()) || patient == her || her.getOwnerUUID() == null
+                || !her.getOwnerUUID().equals(patient.getOwnerUUID()) || patient.level() != her.level()
+                || !Duty.free(her) || !SquadBrain.down(patient) || her.distanceToSqr(patient) > 24 * 24
+                || !her.hasLineOfSight(patient)) return false;
+        spotted.put(patient.getUUID(), now);
+        return true;
+    }
+
+    private void rescuedTogether(ServerPlayer owner, CompanionEntity patient, boolean byScout) {
+        Long at = spotted.remove(patient.getUUID());
+        long now = her.level().getGameTime();
+        if (!Persona.HARU.equals(her.character()) || her == patient || !Duty.free(her)
+                || !owner.getUUID().equals(patient.getOwnerUUID()) || patient.level() != her.level()
+                || owner.distanceToSqr(patient) > 16 * 16 || her.distanceToSqr(patient) > 24 * 24
+                || (!byScout && (at == null || now < at || now - at > 600))
+                || patient.rapport().bond().recent(Event.HIT, now, 2400)) return;
+        record(owner, Event.JOINT_RESCUE);
     }
 
     public @Nullable Face expression(long now) { return now < faceUntil ? face : null; }
@@ -63,13 +99,22 @@ public final class BondAI {
         var profile = Disposition.LOADER.get(her.character()).orElse(null);
         if (profile == null) return false;
         var response = profile.to(event);
+        if (response == null) return false;
+        boolean haru = Persona.HARU.equals(her.character());
+        boolean familiar = (haru || Persona.AKARI.equals(her.character())) && bond().close();
         if (!Hires.of(owner.server).remember(her, owner.getUUID(), event, response)) return false;
         // No combat barks or gestures on top of a casualty, an order, a warning or treatment.
+        if (event == Event.BREACH || event == Event.JOINT_RESCUE) return true; // Recall this at rest, never over a live entry.
         if (her.calm() && Duty.free(her) && her.distanceToSqr(owner) <= 64) {
-            face = response.face();
+            face = familiar && event == Event.COMPANY ? Face.PRAISE : response.face();
             faceUntil = her.level().getGameTime() + 76;
             if (event == Event.FOOD || event == Event.MEAL || event == Event.COMPANY || event == Event.POINT) {
-                Speech.aside(her, Disposition.words(her.character(), event.key()));
+                Speech.aside(her, Disposition.words(her.character(), event.key() + (familiar ? "_close" : "")));
+                if ((haru || Persona.AKARI.equals(her.character())) && her.relaxed() && her.stance() == Doing.Stance.SIT
+                        && her.meal().isEmpty() && her.body().job().kind() == Job.Kind.SOCIAL) {
+                    if (event == Event.POINT) her.act("act_listen", 52);
+                    else if (event == Event.COMPANY && familiar) her.act("act_thanks", 44);
+                }
             }
         }
         return true;
@@ -77,6 +122,7 @@ public final class BondAI {
 
     /** Called after Meals has checked idle state, orders, aim, terrain, threats and interruptions. */
     public void tick() {
+        if (Persona.HARU.equals(her.character())) reunion();
         if (!her.relaxed() || her.body().job().kind() != Job.Kind.SOCIAL || her.stance() != Doing.Stance.SIT
                 || !her.meal().isEmpty() || !(her.getOwner() instanceof ServerPlayer owner)
                 || !Squads.orders(owner).downtime().relaxed() || her.distanceToSqr(owner) > 25) {
@@ -114,6 +160,7 @@ public final class BondAI {
         if (++company == 80 && her.hasLineOfSight(owner) && record(owner, Event.COMPANY)) {
             glanceAt = now;
             glance = Disposition.LOADER.get(her.character()).orElseThrow().to(Event.COMPANY).glance();
+            if (Persona.AKARI.equals(her.character()) && bond().close()) glance = 0;
         }
     }
 
@@ -129,6 +176,54 @@ public final class BondAI {
 
     public boolean stillLooking(Ping mark, long now) {
         return now - mark.givenAt() < 80 && (watching != mark || attention < watchTicks);
+    }
+
+    /** A greeting may decorate an existing reunion, never replace an order, a rescue or a meal. */
+    private void reunion() {
+        long now = her.level().getGameTime();
+        if (now % 40 == 0) spotted.values().removeIf(t -> now - t > 600);
+        if (!(her.getOwner() instanceof ServerPlayer owner) || owner.level() != her.level()
+                || !Duty.free(her) || !her.calm() || !Squads.orders(owner).downtime().relaxed()
+                || Squads.orders(owner).engagement().quiet() || SquadBrain.down(owner)) {
+            apart = 0;
+            returning = false;
+            return;
+        }
+        double distance = owner.distanceToSqr(her);
+        if (distance >= 100) {
+            if (apart < 60 && ++apart == 60) returning = true;
+            if (returning) {
+                greetingDeadline = now + 160;
+                var order = Squads.orders(owner).standing(her.getUUID());
+                if (order.kind() == OrderKind.HOLD && order.givenAt() != waitedFor && her.body().job().kind() == Job.Kind.HOLD
+                        && !her.talking() && her.meal().isEmpty() && safeToGreet(now)) {
+                    her.act("act_wait_captain", 64);
+                    waitedFor = order.givenAt();
+                }
+            }
+            return;
+        }
+        apart = 0;
+        if (!returning || distance > 12.25) return;
+        // Allow a short order acknowledgement to finish as the captain arrives.
+        if (Speech.busy(her) && now < greetingDeadline) return;
+        returning = false;
+        if (now < nextWelcome || !her.hasLineOfSight(owner) || !her.meal().isEmpty()
+                || Squads.orders(owner).standing(her.getUUID()).kind() != OrderKind.FOLLOW
+                || Squads.orders(owner).downtime().place(owner, her.getUUID(), now) != null
+                || her.stance() == Doing.Stance.LIE || her.body().job().urgent()
+                || her.body().job().kind() != Job.Kind.SOCIAL && her.body().job().kind() != Job.Kind.FORMATION
+                || bond().mood(now) < 0 || Speech.busy(her) || !safeToGreet(now)) return;
+        nextWelcome = now + 1200;
+        if (her.stance() != Doing.Stance.SIT) her.act("act_welcome", 48);
+        face = Face.WELCOME;
+        faceUntil = now + 56;
+        her.say(Lines.HOMECOMING);
+    }
+
+    private boolean safeToGreet(long now) {
+        SquadBrain brain = SquadBrains.of(her);
+        return brain != null && brain.quietFor(her, now);
     }
 
     private void reset() {
@@ -157,7 +252,7 @@ public final class BondAI {
             for (var memory : b.recent()) {
                 Event event = memory.event();
                 if (event == told || now - memory.last() < 180 || now - memory.last() > 48000) continue;
-                if (event == Event.RESCUE || event == Event.AID || event == Event.COVER) {
+                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH || event == Event.JOINT_RESCUE)) {
                     line = event.key();
                     recalled = event;
                     break;
@@ -175,8 +270,16 @@ public final class BondAI {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void helped(DownedEvent.Revive event) {
-        if (event.entity() instanceof CompanionEntity her && event.rescuer() instanceof ServerPlayer owner)
-            her.rapport().record(owner, Event.RESCUE);
+        if (event.entity() instanceof CompanionEntity patient && event.rescuer() instanceof ServerPlayer owner) {
+            patient.rapport().record(owner, Event.RESCUE);
+            for (var e : Squads.recipients(owner)) {
+                if (e instanceof CompanionEntity scout) scout.rapport().rescuedTogether(owner, patient, false);
+            }
+        }
+        if (event.entity() instanceof CompanionEntity patient && event.rescuer() instanceof CompanionEntity scout
+                && scout.getOwner() instanceof ServerPlayer owner) {
+            scout.rapport().rescuedTogether(owner, patient, true);
+        }
         if (event.entity() instanceof ServerPlayer owner && event.rescuer() instanceof CompanionEntity her)
             her.rapport().record(owner, Event.AID);
     }

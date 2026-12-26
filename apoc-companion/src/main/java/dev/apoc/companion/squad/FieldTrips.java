@@ -13,8 +13,8 @@ import dev.apoc.companion.hub.Duty;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.FieldSearch;
 import dev.apoc.lib.service.FieldSearch.Site;
-import dev.apoc.lib.service.FieldSkills;
 import dev.apoc.lib.service.ItemValues;
+import dev.apoc.lib.service.Skills;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -290,7 +290,7 @@ public final class FieldTrips {
         boolean danger = owner.hurtTime > 0 || group.stream().anyMatch(c -> !brain.quietFor(c, now));
         // Keep a working searcher when an alert starts. The other member takes up the watch.
         group.sort(Comparator.comparingInt((CompanionEntity c) -> (trips.containsKey(c.getUUID()) ? 20 : 0)
-                + FieldSkills.get().level(c, FieldSkills.Skill.SEARCH)).reversed());
+                + Skills.get().level(c, Skills.SEARCHING)).reversed());
         var partners = group;
         CompanionEntity guard = null;
         if (danger) {

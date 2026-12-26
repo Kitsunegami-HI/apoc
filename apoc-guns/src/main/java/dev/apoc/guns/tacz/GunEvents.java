@@ -17,6 +17,7 @@ import dev.apoc.guns.calibre.Calibres;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
+import dev.apoc.guns.skill.GunSkills;
 import dev.apoc.guns.armour.Ballistics;
 import dev.apoc.guns.wear.Wears;
 import java.util.Optional;
@@ -69,6 +70,7 @@ public final class GunEvents {
         Tacz.listen(EventPriority.NORMAL, ItemStackedOnOtherEvent.class, GunEvents::stacked);
         Wears.listen();
         Ballistics.listen();
+        GunSkills.listen();
     }
 
     /**

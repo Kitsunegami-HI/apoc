@@ -504,6 +504,8 @@ public final class Body {
         }
         if (hurry) return run(leader);
         boolean sneaks = leader != null && leader.sneaking();
+        if (!sneaks && job != null && job.kind() == Job.Kind.SOCIAL && lag > 3
+                && dev.apoc.companion.character.Persona.HARU.equals(her.character())) return JOG_PACE;
         if (!following) return sneaks ? CREEP_PACE : d > WELL_BEHIND ? JOG_PACE : STROLL_PACE;
         Vec3 me = her.position(), travel = leader.travel();
         double behind = (place.x - me.x) * travel.x + (place.z - me.z) * travel.z, off = flat(me, place);

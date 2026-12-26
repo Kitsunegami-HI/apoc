@@ -687,7 +687,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     public void saying(String event, int ticks) {
         long now = level().getGameTime();
-        mood.said(event, ticks, now);
+        if (Persona.AKARI.equals(character)) mood.akariSaid(event, ticks, now);
+        else if (Persona.HARU.equals(character)) mood.haruSaid(event, ticks, now);
+        else mood.said(event, ticks, now);
         talkingUntil = now + ticks;
         entityData.set(TALKING, true);
         updateFace();
@@ -731,6 +733,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void setCharacter(net.minecraft.resources.ResourceLocation character) {
         this.character = character;
         entityData.set(CHARACTER, character.toString());
+        if (!level().isClientSide() && !persona().outfits().contains(outfit())) setOutfit(Outfit.FIELD);
+        dev.apoc.companion.character.Aptitudes.endow(this);
     }
 
     /** Her model in the outfit she wears now ({@link Outfit#model(ResourceLocation)}), on clients as on the server. */
@@ -798,6 +802,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     }
 
     public void setOutfit(Outfit outfit) {
+        if (!level().isClientSide() && !persona().outfits().contains(outfit)) outfit = Outfit.FIELD;
         entityData.set(OUTFIT, outfit.ordinal());
     }
 
@@ -966,7 +971,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (player instanceof ServerPlayer server) {
                 Recruiting.open(server, this);
                 getLookControl().setLookAt(player, 30, 30);
-                act("act_greet", 30);
+                if (Persona.AKARI.equals(character) || Persona.HARU.equals(character)) act("act_welcome", 48);
+                else act("act_greet", 30);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -1048,7 +1054,6 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setOutfit(Outfit.byName(tag.getString("outfit")));
         setSatiety(tag.contains("satiety") ? tag.getInt("satiety") : 70);
         meals.restore(tag.getInt("satietyTicks"));
         setKeepsShop(tag.getBoolean("shop"));
@@ -1059,6 +1064,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         setOwnerUUID(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
         setCharacter(who != null ? who : Persona.SENRYOU);
+        setOutfit(Outfit.byName(tag.getString("outfit")));
         candidate = tag.getBoolean("candidate");
         if (candidate) {
             net.minecraft.core.BlockPos home = tag.contains("candidate_at") ? net.minecraft.core.BlockPos.of(tag.getLong("candidate_at")) : blockPosition();
