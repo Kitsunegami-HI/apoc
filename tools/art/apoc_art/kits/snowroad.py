@@ -707,7 +707,10 @@ def _fence(variant: int) -> Solid:
 @makes('snow_fence')
 def snow_fence(k):
     """Two blocks of the fences up there along every open road: steel slats on a post in their middle; as many side by side as one likes. 1: two slats torn off."""
-    k.big('snow_fence', (2, 3, 1), None, states={f'variant={v}': _fence(v) for v in (0, 1)}, shape=[(0, 5, 1, 32, 48, 12), (0, 0, 0, 32, 3, 16), (14, 0, 5, 18, 31, 16)])
+    # Each slat for itself, leaning as they do: one shoots through between them, and where two are gone.
+    slats = [(0, 8.5 + 6 * i - 2, 2.5 + .4 * i, 32, 8.5 + 6 * i + 2, 5.5 + .4 * i) for i in range(7)]
+    rest = [(0, 0, 0, 32, 3, 16), (14, 0, 5, 18, 48, 10), (15, 3, 10, 17, 31, 15)]
+    k.big('snow_fence', (2, 3, 1), None, states={f'variant={v}': _fence(v) for v in (0, 1)}, shape={'': slats + rest, 'variant=1': [s for i, s in enumerate(slats) if i not in (2, 5)] + rest})
     k.show('snow_fence row', *[(f'snow_fence[facing=north,variant={int(x == 2)},part={n}]', 2 * x + n % 2, n // 2, 0) for x in range(4) for n in range(6)])
 
 

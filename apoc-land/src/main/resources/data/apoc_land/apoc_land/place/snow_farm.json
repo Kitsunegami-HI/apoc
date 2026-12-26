@@ -6,8 +6,7 @@
   ],
   "size": "middle",
   "weights": {
-    "#apoc_land:snow_field": 5,
-    "#apoc_land:snow_wood": 1
+    "#apoc_land:snow_field": 2
   },
   "site": {
     "type": "level",

@@ -15,7 +15,7 @@ from .wild_kit import *
 
 PLACE = {
     "size": "middle",
-    "weights": {"#apoc_land:snow_field": 5, "#apoc_land:snow_wood": 1},
+    "weights": {"#apoc_land:snow_field": 2},
     "site": {"type": "level", "slope": 5},
     "parts": [{}],
     "lead": [{"way": "apoc_land:snow_road", "from": [0, 42], "side": "west", "straight": 8, "turn": "west", "long": [40, 72], "beside": "apoc_land:road_poles"},

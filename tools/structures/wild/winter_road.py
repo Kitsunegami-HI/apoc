@@ -13,7 +13,7 @@ from .wild_kit import *
 
 PLACE = {
     "size": "middle",
-    "weights": {"#apoc_land:snow_field": 3, "#apoc_land:snow_wood": 3},
+    "weights": {"#apoc_land:snow_field": 2, "#apoc_land:snow_wood": 1},
     "site": {"type": "level", "slope": 4},
     "parts": [{}],
     "lead": [{"way": "apoc_land:snow_road", "from": [45, 10], "side": "east", "straight": 8, "turn": "east", "long": [40, 72], "beside": "apoc_land:road_poles"},
@@ -116,8 +116,7 @@ def things(b: Wild, n: int) -> None:
         b.set(24, 1, 12, "burnt_drum[facing=north]")
         b.set(25, 1, 12, "left_behind[facing=north,thing=blanket]")
         b.set(25, 1, 11, "left_behind[facing=north,thing=flask]")
-    else:
-        b.find(25, 12, 1, "left_suitcase", "suitcase", 15, "south", "too heavy to carry on")
+    b.find(*((26, 12) if n == 2 else (25, 12)), 1, "left_suitcase", "suitcase", 15, "south", "too heavy to carry on")
     # The way they went: what they lost lies on top of the snow
     for x, z, thing, way in ((11, 12, "glove", "west"), (4, 9, "yellow_cap", "west")):
         y = max(y for y in range(0, 5) if not b.free(x, y, z))

@@ -487,6 +487,7 @@
     "apoc_facility:winter_sign",
     "apoc_facility:cow_name",
     "apoc_facility:halter",
+    "apoc_facility:loose_hay",
     "apoc_facility:milk_can",
     "apoc_facility:pasture_fence",
     "apoc_facility:snowed_road_line"

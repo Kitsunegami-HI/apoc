@@ -57,6 +57,8 @@ public final class Plan {
     /** How many points of the net are worked out at a time, and which of them is asked on the true ground; and the sea so deep is not asked how deep. */
     private static final int TILE = 16, TRUE = 4, DEEP = 12;
 
+    /** Of two spots whose leads do not all go as far as one is to go, the better one. */
+    private static final Comparator<Placed> LED = Comparator.comparingInt(Placed::shortest).thenComparingInt(Placed::longest);
     private static final Map<RandomState, Plan> PLANS = new ConcurrentHashMap<>();
 
     /** One kind of place there is. */
@@ -93,6 +95,11 @@ public final class Plan {
         /** How long the longest of its leads is. */
         int longest() {
             return ways.stream().mapToInt(Track.Walked::length).max().orElse(0);
+        }
+
+        /** How long the shortest is: a road that goes on at one end alone ends at a wall of its own. */
+        int shortest() {
+            return ways.stream().mapToInt(Track.Walked::length).min().orElse(0);
         }
 
         /** Whether each of its leads goes as far as one is to go. */
@@ -348,7 +355,7 @@ public final class Plan {
                 Placed found = here(kind, good.frame(), size, cx, cz, ground, draw.dice);
                 if (found == null) continue;
                 if (found.led()) return Optional.of(found);
-                if (best == null || found.longest() > best.longest()) best = found;
+                if (best == null || LED.compare(found, best) > 0) best = found;
                 if (++spots >= SPOTS && best.longest() > 0) break;
             }
             // Where no way leads to it, it is not.

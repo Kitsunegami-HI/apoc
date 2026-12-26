@@ -993,7 +993,9 @@ def stall(shut: bool):
 def cattle_stall(k):
     """A cow's place: a frame of tubes with two bars between which she put her neck, in a row with those of the others. Its front is where they were fed; she stood behind it. {@code open}:
     the bar leans aside, somebody has let them go."""
-    k.big('cattle_stall', (2, 2, 1), None, states={'bars=open': stall(False), 'bars=shut': stall(True)}, shape=[(0, 0, 0, 32, 30, 4), (29, 0, 4, 32, 24, 16)])
+    k.big('cattle_stall', (2, 2, 1), None, states={'bars=open': stall(False), 'bars=shut': stall(True)}, 
+          shape=[(0, 26, .5, 32, 29, 3), (0, 4, .5, 32, 7, 3), (0, 0, 0, 3, 31, 4), (29, 0, 0, 32, 31, 4), (5.5, 7, .5, 7.5, 26, 3), (18.5, 7, .5, 20.5, 26, 3), (24, 7, .5, 26, 26, 3),
+                 (24, 14, 2, 29.5, 17, 7), (29, 20, 4, 32, 24, 14), (29, 0, 12.5, 32, 20, 16)])      # its bars alone: one shoots through between them
     row = ('shut', 'open', 'open')
     k.show('cattle_stall row', *[(f'cattle_stall[bars={row[n]},facing=north,part={x + 2 * y}]', 2 * n + x, y, 0) for n in range(3) for x in range(2) for y in range(2)])
 

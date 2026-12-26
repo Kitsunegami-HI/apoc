@@ -90,7 +90,8 @@ PAGES = [
         ("街上", "", "chain_post gas_lamp gas_lamp_post*1x2x1 ice_fall*4x4x1"),
     ]),
     ("farm", "牧场和雪国公路", [
-        ("谷仓和筒仓", "3x3x1", "barn_boards barn_boards_gaps silo_brick barn_door silo_dome"),
+        ("谷仓和筒仓", "3x3x1", "barn_boards barn_boards_gaps silo_brick"),
+        ("大门和塔顶", "", "barn_door silo_dome"),
         ("牛栏里", "", "cattle_stall*2x1x1 cow_name halter milk_can loose_hay*2x1x2"),
         ("院子里", "", "hay_roll pasture_fence*3x1x1 farm_tractor"),
         ("路面", "4x1x4", "snowed_road snowed_road_bare snowed_road_line"),

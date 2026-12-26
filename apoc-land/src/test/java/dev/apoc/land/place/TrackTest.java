@@ -1,6 +1,7 @@
 package dev.apoc.land.place;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -29,10 +30,10 @@ import org.junit.jupiter.api.Test;
 
 /** Where leads and the ways between houses run, on ground made up as a function. */
 class TrackTest {
-    private static final ResourceLocation WAY = ResourceLocation.parse("test:way"), STAIRS = ResourceLocation.parse("test:stairs"), STONES = ResourceLocation.parse("test:stones");
+    private static final ResourceLocation WAY = ResourceLocation.parse("test:way"), STAIRS = ResourceLocation.parse("test:stairs"), STONES = ResourceLocation.parse("test:stones"), EDGED = ResourceLocation.parse("test:edged");
     /** Two wide, of the land's own ground; and stones beside it that count to three. */
     private static final Way PATH = new Way(List.of(new Way.Ring(Optional.empty(), 1, Optional.empty())), Optional.empty(), Optional.empty(), 0, List.of(), List.of());
-    private static Way stairs;
+    private static Way stairs, edged;
     private static final Way COUNT = new Way(List.of(), Optional.empty(), Optional.empty(), 0, List.of(new Way.Beside(List.of(), 2.5f, Way.Side.HIGH, 8, 16, 1, Map.of("says", List.of("one", "two", "three")))), List.of());
 
     private static final class Land implements Track.Land {
@@ -55,7 +56,7 @@ class TrackTest {
 
         @Override
         public Way way(ResourceLocation id) {
-            return id.equals(WAY) ? PATH : id.equals(STAIRS) ? stairs : COUNT;
+            return id.equals(WAY) ? PATH : id.equals(STAIRS) ? stairs : id.equals(EDGED) ? edged : COUNT;
         }
 
         @Override
@@ -73,6 +74,7 @@ class TrackTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         stairs = new Way(PATH.across(), Optional.of(Blocks.STONE_STAIRS.defaultBlockState()), Optional.empty(), 0, List.of(), List.of());
+        edged = new Way(List.of(new Way.Ring(Optional.of(Blocks.STONE.defaultBlockState()), 3.5f, Optional.empty())), Optional.empty(), Optional.of(Blocks.SNOW_BLOCK.defaultBlockState()), 0.5f, List.of(), List.of());
     }
 
     /** A house 20 by 20 with its door in the south, and a lead that turns east there. */
@@ -151,6 +153,34 @@ class TrackTest {
             climbs += here;
         }
         assertTrue(climbs > 20, "only " + climbs + " climbs in all");
+    }
+
+    /** One without stairs, whose steps are edged: the edge lies wherever one sees the side of a column, though the way be worn away there, and nowhere on the level. */
+    @Test
+    void aBareStepIsEdged() {
+        int edged = 0, level = 0;
+        for (Rotation turn : Rotation.values()) for (int lie = 0; lie < 3; lie++) {
+            int l = lie;
+            IntBinaryOperator land = l == 0 ? slope(turn) : l == 1 ? (x, z) -> 100 + Math.floorDiv(x + z, 6) : (x, z) -> 100 + (int) Math.floor(6 * Math.sin(x * 0.07 + turn.ordinal()) + 6 * Math.cos(z * 0.06));
+            Track.Walked its = lead(EDGED, turn, land, new Land(null), box -> true);
+            for (int x = -80; x < 100; x++) for (int z = -80; z < 100; z++) {
+                int y = its.height(x, z), px = x, pz = z;
+                BlockState on = its.on(x, z, 1);
+                if (y == Contour.NONE) {
+                    assertNull(on, turn + ": something lies beside it at " + x + ", " + z);
+                    continue;
+                }
+                assertTrue(on.is(Blocks.STONE) || on.is(Blocks.SNOW_BLOCK), turn + ": " + on);
+                if (Direction.Plane.HORIZONTAL.stream().map(side -> its.height(px + side.getStepX(), pz + side.getStepZ())).anyMatch(next -> next != Contour.NONE && next < y)) {
+                    edged++;
+                    assertTrue(on.is(Blocks.SNOW_BLOCK) && its.on(x, z, 0).is(Blocks.SNOW_BLOCK), turn + ", land " + lie + ": one sees the side of " + on + " at " + x + ", " + z);
+                } else if (BlockPos.betweenClosedStream(x - 3, 0, z - 3, x + 3, 0, z + 3).mapToInt(p -> its.height(p.getX(), p.getZ())).allMatch(next -> next == Contour.NONE || next == y)) {
+                    level++;
+                    assertTrue(on.is(Blocks.STONE), turn + ", land " + lie + ": an edge on the level at " + x + ", " + z);
+                }
+            }
+        }
+        assertTrue(edged > 40 && level > 40, edged + " columns on an edge, " + level + " on the level");
     }
 
     /** Each column of it, and of the land that is made to meet it, is built once, in a piece whose box it lies in. */

@@ -156,10 +156,15 @@ public final class Track {
             return Math.clamp(was, y - off, y + off);
         }
 
+        /** Whether one sees the side of a column of it from the next one: in a bend a step is not one row across. */
+        private boolean shows(int x, int z, int y) {
+            return Direction.Plane.HORIZONTAL.stream().mapToInt(side -> height(x + side.getStepX(), z + side.getStepZ())).anyMatch(next -> next != Contour.NONE && next < y);
+        }
+
         /** What of it lies there, where {@code roll} (0 to 1) says how soon it wears away. */
         BlockState on(int x, int z, float roll) {
             double[] spot = spot(x, z, way.half());
-            if (spot != null && way.sill().isPresent() && step(point(spot[0]))) return way.sill().get();
+            if (spot != null && way.sill().isPresent() && (step(point(spot[0])) || shows(x, z, height(spot[0])))) return way.sill().get();
             if (spot == null || roll < way.worn() * spot[0] / length() && !stair(point(spot[0]) - 1) && !stair(point(spot[0]) + 1)) return null;
             return way.across().stream().filter(r -> spot[1] < r.half()).findFirst().flatMap(Way.Ring::block).orElse(null);
         }
