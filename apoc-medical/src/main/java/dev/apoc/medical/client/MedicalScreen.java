@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -54,7 +55,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
  * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. While the patient lies on a surgery bed a surgery kit
  * operates on the part as well, dragged there or by the surgery button, which uses one from the viewer's inventory
- * ({@link Surgery}).
+ * ({@link Surgery}). What a drug costs, if its data says so, is told by the item and over the inventory while it is dragged.
  *
  * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
@@ -170,7 +171,11 @@ public final class MedicalScreen extends UiScreen {
         addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
         addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
                 .draggable(!wasOut)
-                .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null));
+                .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null)
+                .extraTooltip(slot -> {
+                    Component note = note(player.getInventory().getItem(slot));
+                    return note == null ? List.of() : List.of(note.copy().withStyle(ChatFormatting.GRAY));
+                }));
         whole = addRenderableWidget(new TextBlock(rest.withoutTop(HEADING).withoutBottom(MONITOR + gap)));
         addDrawn((g, x, y, t) -> draw(g));
     }
@@ -186,12 +191,19 @@ public final class MedicalScreen extends UiScreen {
         return stack.isEmpty() ? null : DrugSync.info(stack.getItem());
     }
 
+    /** What a drug costs, in a line ({@code Drug#note}); null for one with nothing to say. */
+    private static @Nullable Component note(ItemStack stack) {
+        DrugSync.Info drug = drug(stack);
+        return drug == null ? null : drug.note().orElse(null);
+    }
+
     private DropCheck check(ItemStack stack, Part part) {
         DrugSync.Info drug = drug(stack);
         BodyState body = state();
         if (drug == null || body == null) return DropCheck.IGNORE;
         Component why = drug.rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized(),
                 Surgery.kit(stack), Lying.is(patient));
+        if (why == null) why = drug.lacks(player, stack);
         return why == null ? DropCheck.OK : DropCheck.deny(why);
     }
 
@@ -331,7 +343,10 @@ public final class MedicalScreen extends UiScreen {
             return;
         }
         UiDraw.fill(g, bar.withoutTop(2).top(1), skin.colour(UiSkin.DIVIDER));
-        if (notice != null && Util.getMillis() - noticed < NOTICE) {
+        Component note = ui().isDragging() ? note(ui().drag().stack()) : null;
+        if (note != null) {
+            UiDraw.textIn(g, note, said, skin.colour(UiSkin.BODY), UiDraw.Align.RIGHT);
+        } else if (notice != null && Util.getMillis() - noticed < NOTICE) {
             UiDraw.textIn(g, notice, said, skin.colour(UiSkin.NEGATIVE), UiDraw.Align.RIGHT);
         } else if (!Downed.is(player) && !Downed.out(player)) {
             UiDraw.textIn(g, Component.translatable("apoc_medical.screen.hint"), said, skin.colour(UiSkin.MUTED), UiDraw.Align.RIGHT);

@@ -49,8 +49,9 @@ public final class BodySync {
      * 10: two more symptoms, chills and drowsiness (body temperature, M3b). 12: a part's maximum with nothing taken off
      * it (surgery off a surgery bed), and no more whether a drug's use is interrupted by being hurt. 13: whether a limb is
      * off, and the motion of a cautery iron. 14: whether a limb is a prosthetic, and which drugs are.
+     * 15: how many of a drug a use takes, what it needs besides, and what is said of it (desperate measures).
      */
-    static final String VERSION = "14";
+    static final String VERSION = "15";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

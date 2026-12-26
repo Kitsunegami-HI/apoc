@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_raid:medical_alcohol", "required": false},
+    {"id": "apoc_raid:moonshine", "required": false}
+  ]
+}
