@@ -6,6 +6,7 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.recruit.Recruiting;
@@ -72,6 +73,9 @@ public final class DowntimeGameTests {
                 .thenIdle(50).thenExecute(() -> {
                     h.assertTrue(a.stance() == Doing.Stance.SIT && b.stance() == Doing.Stance.SIT && a.distanceTo(b) > 1, "not seated apart");
                     h.assertTrue(bread(a) == 1 && bread(b) == 1, "not one meal each");
+                    var journal = dev.apoc.companion.hub.BondReport.of(p).entries();
+                    h.assertTrue(journal.get(a.getUUID()).memories().containsKey(Bond.Event.MEAL)
+                            && journal.get(b.getUUID()).memories().containsKey(Bond.Event.MEAL), "missing shared meal");
                     Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
                     h.assertTrue(Squads.orders(p).engagement() == Engagement.HOLD_FIRE, "changed engagement");
                 }).thenWaitUntil(() -> h.assertTrue(!a.relaxed() && job(a).kind() == Job.Kind.FORMATION, "did not resume"))
@@ -114,6 +118,7 @@ public final class DowntimeGameTests {
                 }).thenWaitUntil(() -> h.assertTrue(c.meal().isEmpty() && !c.relaxed(), "not responding to danger"))
                 .thenExecute(() -> {
                     h.assertTrue(c.satiety() == 55 && bread(c) == 1, "interruption spent food");
+                    h.assertTrue(dev.apoc.companion.hub.BondReport.of(p).entries().get(c.getUUID()).memories().isEmpty(), "interrupted meal counted");
                     end(h, p, c);
                 }).thenSucceed();
     }
@@ -133,6 +138,8 @@ public final class DowntimeGameTests {
         }).thenWaitUntil(() -> h.assertTrue(a.satiety() == 80, "selected follower not fed"))
                 .thenExecute(() -> {
                     h.assertTrue(b.satiety() == 55 && bread(b) == 1, "unselected companion spent food");
+                    var journal = dev.apoc.companion.hub.BondReport.of(p).entries();
+                    h.assertTrue(journal.get(a.getUUID()).affection() > 0 && journal.get(b.getUUID()).equals(Bond.NEW), "wrong guest remembers");
                     var saved = new net.minecraft.nbt.CompoundTag();
                     a.addAdditionalSaveData(saved);
                     var copy = ApocCompanion.COMPANION.get().create(h.getLevel());

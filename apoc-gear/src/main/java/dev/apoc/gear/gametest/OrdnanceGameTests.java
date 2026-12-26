@@ -30,6 +30,7 @@ import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -59,9 +60,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileItem;
@@ -1798,6 +1801,45 @@ public final class OrdnanceGameTests {
     }
 
     // ---- Hazard zones.
+
+    /** A whole gas suit (chainmail here) lets none in, mask or no mask; with a piece missing or worn through it is as good as none. */
+    @GameTest(template = ARENA, batch = "ordnance_cs_suit", timeoutTicks = 80)
+    public static void aWholeSuitKeepsTearGasOut(GameTestHelper h) {
+        prepareArena(h);
+        List<Husk> husks = new ArrayList<>();
+        List<Item> suit = List.of(Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS);
+        List<EquipmentSlot> slots = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+        h.runAtTickTime(2, () -> {
+            for (int k = 0; k < 4; k++) {
+                Husk husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6 + k % 2 * 2, 1, 6 + k / 2 * 2));
+                for (int i = 0; i < 4; i++) husk.setItemSlot(slots.get(i), new ItemStack(suit.get(i)));
+                husks.add(husk);
+            }
+            ItemStack worn = husks.get(1).getItemBySlot(EquipmentSlot.LEGS);
+            worn.setDamageValue(worn.getMaxDamage() - 1);
+            husks.get(2).setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            ItemStack mask = new ItemStack(ApocGear.GAS_MASK.get());
+            mask.setDamageValue(mask.getMaxDamage());
+            Gear.of(husks.get(3)).set(GearSlot.FACE, mask);
+            husks.get(3).setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            h.getLevel().addFreshEntity(HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(7.5, 1.0, 7.5)), null, HazardZoneEntity.Kind.CS_GAS, 4.5, 60));
+        });
+        h.runAtTickTime(50, () -> {
+            try {
+                Husk whole = husks.get(0);
+                h.assertTrue(whole.getHealth() == whole.getMaxHealth() && !whole.hasEffect(MobEffects.WEAKNESS) && !whole.hasEffect(MobEffects.BLINDNESS),
+                        "gas got into a whole suit: " + whole.getHealth() + ", " + whole.getActiveEffects());
+                String[] leaks = {"", "a piece worn through", "a piece of something else", "no chest piece and a spent mask"};
+                for (int k = 1; k < 4; k++) {
+                    h.assertTrue(husks.get(k).getHealth() < husks.get(k).getMaxHealth() && husks.get(k).hasEffect(MobEffects.WEAKNESS), "gas kept out with " + leaks[k]);
+                }
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
 
     @GameTest(template = ARENA, batch = "ordnance_cs_floor", timeoutTicks = 80)
     public static void tearGasNeverTakesATargetBelowTwoHealth(GameTestHelper h) {
