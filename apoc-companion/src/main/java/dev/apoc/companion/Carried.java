@@ -25,7 +25,7 @@ public final class Carried {
         Gear gear = Gear.of(her);
         CarrierInventory rig = gear.carrier(Carrier.Kind.RIG), backpack = gear.carrier(Carrier.Kind.BACKPACK);
         IItemHandlerModifiable none = (IItemHandlerModifiable) EmptyItemHandler.INSTANCE;
-        return new CombinedInvWrapper(rig != null ? rig : none, backpack != null ? backpack : none);
+        return new CombinedInvWrapper(rig != null ? rig : none, backpack == null ? none : her instanceof CompanionEntity c ? c.cargo().supplies(backpack) : backpack);
     }
 
     /** Writes back what was changed in place in them (an ammunition box TaCZ took rounds out of). */

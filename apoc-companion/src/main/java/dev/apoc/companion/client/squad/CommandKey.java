@@ -255,6 +255,7 @@ public final class CommandKey {
                 && on.aim().face().getAxis().isHorizontal() && mc.level != null) {
             wall = !mc.level.getBlockState(on.aim().block()).getCollisionShape(mc.level, on.aim().block()).isEmpty();
         }
+        if (!staged && mc.options.keyShift.isDown()) return Wheel.field(on.kind());
         return Wheel.slots(on.kind(), wall, SquadClient.ordered(on));
     }
 

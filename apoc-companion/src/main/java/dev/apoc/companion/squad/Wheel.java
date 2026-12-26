@@ -26,6 +26,17 @@ import javax.annotation.Nullable;
  */
 public final class Wheel {
     public static final int SLOTS = 13;
+    /** Hold the sneak key after opening the wheel to access field orders. */
+    public static WheelEntry[] field(PingKind kind) {
+        var result = slots(kind);
+        result[MAIN] = kind == PingKind.GROUND ? WheelEntry.SEARCH_AREA : null;
+        result[SECOND] = WheelEntry.SEARCH_FOLLOW;
+        result[THIRD] = WheelEntry.SEARCH_STOP;
+        result[FOURTH] = WheelEntry.SEARCH_VALUE;
+        result[FIFTH] = WheelEntry.SILENT;
+        return result;
+    }
+
     /** The five sectors about the target. */
     public static final int MAIN = 0, SECOND = 1, THIRD = 12, FOURTH = 2, FIFTH = 11;
     private static final List<Integer> CONTEXT = List.of(MAIN, SECOND, THIRD, FOURTH, FIFTH);
@@ -96,6 +107,9 @@ public final class Wheel {
      * made of the rest (the server sees for itself whether it is a wall, and what was ordered).
      */
     public static boolean offers(PingKind kind, WheelEntry entry) {
+        if (entry == WheelEntry.SEARCH_AREA) return kind == PingKind.GROUND;
+        if (entry == WheelEntry.SILENT || entry == WheelEntry.SEARCH_FOLLOW
+                || entry == WheelEntry.SEARCH_STOP || entry == WheelEntry.SEARCH_VALUE) return true;
         if (!entry.enabled()) return false;
         for (boolean wall : new boolean[] {false, true}) {
             for (boolean ordered : new boolean[] {false, true}) {

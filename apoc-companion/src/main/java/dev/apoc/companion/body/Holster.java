@@ -110,8 +110,12 @@ public final class Holster {
         primaryAt = Sidearms.NONE;
     }
 
+    private boolean defending;
+    void defending(boolean active) { defending = active; }
+
     /** A tick of hers (on her server, able to act): her clips run their time, and she sees to her guns as the class says. */
     public void tick(long now) {
+        if (defending) return;
         if (step != Step.NONE) {
             if (now < until) return;
             if (step == Step.HOLSTER) {
@@ -159,7 +163,7 @@ public final class Holster {
     }
 
     /** The gun in her hand and what is at {@code at} change places; her fighting body hears of it. */
-    private void swap(int at) {
+    void swap(int at) {
         ItemStack held = her.getMainHandItem(), there = Sidearms.at(her, at);
         her.setItemSlot(EquipmentSlot.MAINHAND, there);
         Sidearms.put(her, at, held);

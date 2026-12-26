@@ -9,7 +9,11 @@ public enum Engagement {
     /** The default: they do not fire first; when the player fires, they are spotted or shot at, they do, at his target first. */
     ON_MY_LEAD,
     /** Sneak, and fire only to save their lives. */
-    HOLD_FIRE;
+    HOLD_FIRE,
+    /** No shooting, even in a breach or at point blank. */
+    SILENT;
+
+    public boolean quiet() { return this == HOLD_FIRE || this == SILENT; }
 
     public static final Engagement DEFAULT = ON_MY_LEAD;
 

@@ -75,11 +75,13 @@ public final class Lines {
      * dev.apoc.companion.character.Recruitment#ASK}): shown in her screen, not spoken; {@link #GREETINGS} of them. Only the characters
      * who join when asked have them.
      */
+    public static final String FOUND_LOOT = "found_loot", PACK_FULL = "pack_full";
     public static final String GREETING = "greeting";
     public static final int GREETINGS = 2;
 
     /** How many lines each event has, in every character's table. */
     static final Map<String, Integer> COUNT = Map.ofEntries(
+            Map.entry(FOUND_LOOT, 1), Map.entry(PACK_FULL, 1),
             Map.entry(RECRUITED, 4), Map.entry(LOW_AMMO, 4), Map.entry(OUT_OF_AMMO, 4), Map.entry(LOW_MEDS, 4), Map.entry(OUTFIT_SHOP, 4),
             Map.entry(OUTFIT_FIELD, 4), Map.entry(ACK_MOVE, 4), Map.entry(ACK_FOLLOW, 4), Map.entry(ACK_HOLD, 4), Map.entry(ACK_REGROUP, 4),
             Map.entry(ACK_RETREAT, 4), Map.entry(ACK_FOCUS, 4), Map.entry(ACK_ROE_FREE, 4), Map.entry(ACK_ROE_LEAD, 4), Map.entry(ACK_ROE_HOLD, 4),

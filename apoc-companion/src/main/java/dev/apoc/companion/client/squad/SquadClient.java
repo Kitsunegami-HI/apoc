@@ -44,6 +44,7 @@ public final class SquadClient {
     private static final List<Note> NOTES = new ArrayList<>();
     private static Engagement engagement = Engagement.DEFAULT;
     private static boolean downtime;
+    static int searching, valueMode = 1;
     private static int selected = -1;
     private static @Nullable Component selectedName;
     /** When the player's rule or selection last changed (milliseconds). */
@@ -81,6 +82,8 @@ public final class SquadClient {
         if (p.downtime() != downtime || p.engagement() != engagement || p.selected() != selected) changed = Util.getMillis();
         if (p.selected() != selected) sound(p.selected() >= 0 ? 1.8f : 1.0f, 0.3f);
         downtime = p.downtime();
+        searching = p.searching();
+        valueMode = p.valueMode();
         engagement = p.engagement();
         selected = p.selected();
         selectedName = p.selectedName().orElse(null);
@@ -146,6 +149,8 @@ public final class SquadClient {
         MARKS.clear();
         NOTES.clear();
         downtime = false;
+        searching = 0;
+        valueMode = 1;
         engagement = Engagement.DEFAULT;
         selected = -1;
         selectedName = null;

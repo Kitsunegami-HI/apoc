@@ -46,7 +46,8 @@ public final class ReflexGoal extends Goal {
     static final double AFAR = 6;
     static final int HIT_FRESH = 10, COVER_AGAIN = 100;
 
-    enum Kind { FLEE, SHOVE, COVER }
+    enum Kind { FLEE, SHOVE, COVER, STRIKE }
+    private final CloseDefense defense;
 
     private final CompanionEntity her;
     private @Nullable Kind kind;
@@ -58,6 +59,7 @@ public final class ReflexGoal extends Goal {
 
     public ReflexGoal(CompanionEntity her) {
         this.her = her;
+        defense = new CloseDefense(her);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -71,10 +73,16 @@ public final class ReflexGoal extends Goal {
             from = danger;
             return true;
         }
-        if (now - lastShove >= SHOVE_EVERY) {
+        if (dev.apoc.companion.brain.WorkCover.protectedWork(her)) return false;
+        if (now - lastShove >= SHOVE_EVERY && !defense.cooling(now)) {
             shoved = atArmsLength(now);
             if (shoved != null) {
-                kind = Kind.SHOVE;
+                if (CloseDefense.dangerous(shoved)) {
+                    kind = Kind.FLEE;
+                    from = shoved.position();
+                    return true;
+                }
+                kind = defense.available() ? Kind.STRIKE : Kind.SHOVE;
                 return true;
             }
         }
@@ -101,6 +109,7 @@ public final class ReflexGoal extends Goal {
                 if (still != null) from = still;
                 yield still != null;
             }
+            case STRIKE -> danger() == null && defense.active(shoved);
             case SHOVE -> false;
             case COVER -> her.level().getGameTime() < coverUntil && her.hitBy() != null && her.hitBy().isAlive();
         };
@@ -116,6 +125,7 @@ public final class ReflexGoal extends Goal {
         her.setStance(Doing.Stance.STAND);
         switch (kind) {
             case FLEE -> run();
+            case STRIKE -> defense.start(shoved, her.level().getGameTime());
             case SHOVE -> shove();
             case COVER -> her.getNavigation().moveTo(to.x, to.y, to.z, Fight.RUN);
         }
@@ -123,12 +133,14 @@ public final class ReflexGoal extends Goal {
 
     @Override
     public void tick() {
+        if (kind == Kind.STRIKE) defense.tick(shoved, her.level().getGameTime());
         if (kind == Kind.FLEE && (her.getNavigation().isDone() || her.tickCount % 10 == 0)) run();
         if (kind == Kind.COVER && her.hitBy() != null) her.getLookControl().setLookAt(her.hitBy(), 30, 30);
     }
 
     @Override
     public void stop() {
+        if (kind == Kind.STRIKE) defense.stop();
         if (kind != Kind.COVER) her.getNavigation().stop();
         kind = null;
         shoved = null;
@@ -158,6 +170,11 @@ public final class ReflexGoal extends Goal {
             if ((zone.kind() == HazardZoneEntity.Kind.FIRE || zone.kind() == HazardZoneEntity.Kind.CS_GAS) && zone.position().distanceTo(at) < zone.radius() + 1) {
                 return zone.position();
             }
+        }
+        // An explosive infected is not a melee target. Keep moving until out of reach.
+        for (LivingEntity e : her.level().getEntitiesOfClass(LivingEntity.class, her.getBoundingBox().inflate(4), CloseDefense::dangerous)) {
+            if (e.isAlive() && her.distanceToSqr(e) < 16 && her.hasLineOfSight(e)
+                    && her.enemy(e, SquadBrains.of(her), her.level().getGameTime())) return e.position();
         }
         BlockPos feet = her.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 0, 1))) {
@@ -237,7 +254,7 @@ public final class ReflexGoal extends Goal {
         for (LivingEntity e : her.level().getEntitiesOfClass(LivingEntity.class, her.getBoundingBox().inflate(ARM))) {
             if (e == her || !her.enemy(e, brain, now)) continue;
             double d = her.distanceToSqr(e);
-            if (d < best) {
+            if (d < best && her.hasLineOfSight(e)) {
                 best = d;
                 near = e;
             }

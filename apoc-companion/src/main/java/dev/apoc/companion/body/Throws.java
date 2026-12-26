@@ -140,6 +140,7 @@ public final class Throws {
      * where it would come down catches none of her squad. What she threw; null if she did not throw.
      */
     public static @Nullable Projectile throwAt(CompanionEntity her, SquadBrain brain, Kind kind, Vec3 at, long now) {
+        if (dev.apoc.companion.brain.FireControl.silent(her)) return null;
         IItemHandler carried = Carried.of(her);
         int slot = slot(carried, kind);
         if (slot < 0) return null;
@@ -153,6 +154,7 @@ public final class Throws {
      * {@code safe} lets it come down where it would. What she threw; null if she did not throw.
      */
     public static @Nullable Projectile throwAt(CompanionEntity her, SquadBrain brain, Kind kind, Vec3 at, long now, java.util.function.Predicate<Vec3> safe) {
+        if (dev.apoc.companion.brain.FireControl.silent(her)) return null;
         IItemHandler carried = Carried.of(her);
         int slot = slot(carried, kind);
         if (slot < 0) return null;

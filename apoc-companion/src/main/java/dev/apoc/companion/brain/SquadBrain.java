@@ -600,6 +600,52 @@ public final class SquadBrain {
                 && !c.body().fight().pinned() && c.body().fight().sinceShot(now) >= FIGHT_OVER;
     }
 
+    private final Map<UUID, CompanionEntity> workGuards = new HashMap<>();
+    private final Map<UUID, CompanionEntity> continuingCare = new HashMap<>();
+
+    // Keep a treatment already in progress when a teammate can take the shot. A new patient
+    // still needs a safe place. A new order and a close threat both invalidate the hand-off.
+    private void keepCare(List<CompanionEntity> able, long now) {
+        continuingCare.clear();
+        if (!fighting()) return;
+        for (var c : able) {
+            if (!c.body().tending() || c.getOwnerUUID() == null) continue;
+            var a = assigned.get(c.getUUID());
+            if (a == null) continue;
+            var job = a.now(now);
+            if (!caring(job) || job.about() == null || FireControl.pointBlank(c, this, now) != null) continue;
+            var orders = Squads.orders(c.getOwnerUUID());
+            if (orders.focus(c.getUUID()) != null || !orders.standing(c.getUUID()).equals(lastStanding.get(c.getUUID()))
+                    || !java.util.Objects.equals(orders.help(c.getUUID()), lastHelp.get(c.getUUID()))) continue;
+            for (var g : able) {
+                if (!c.getOwnerUUID().equals(g.getOwnerUUID()) || orders.help(g.getUUID()) != null
+                        || orders.bed(g.getUUID()) != null || orders.standing(g.getUUID()).kind().breach()) continue;
+                if (WorkCover.covers(g, c, this, now)) {
+                    continuingCare.put(job.about(), c);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean playerRedirected(CompanionEntity c, long now) {
+        if (c.getOwnerUUID() == null) return false;
+        Orders orders = Squads.orders(c.getOwnerUUID());
+        UUID id = c.getUUID();
+        var standing = orders.standing(id);
+        if (orders.focus(id) != null || orders.bed(id) != null) return true;
+        if (standing == Order.START) return false;
+        if (now - standing.givenAt() < 20) return true;
+        if (standing.kind() == OrderKind.REGROUP) {
+            var leader = player(c.getOwnerUUID());
+            return leader != null && c.distanceToSqr(leader) > LEASH_REGROUP * LEASH_REGROUP;
+        }
+        return standing.kind() == OrderKind.MOVE_TO && standing.target() != null
+                && standing.target().pos().distanceToSqr(c.position()) > LEASH_HOLD * LEASH_HOLD;
+    }
+
+    @Nullable CompanionEntity guardOf(UUID member) { return workGuards.get(member); }
+
     private void plan(long now) {
         heldNow.clear();
         kitsFor.clear();
@@ -655,6 +701,7 @@ public final class SquadBrain {
         // The players' flashbangs once gone off (else they pile up between ways in).
         playerFlashes.removeIf(f -> f.isRemoved());
         // Those of the squad down or hurt: one job for each, and one to cover it (玩家倒地最优先); those held, after them.
+        keepCare(able, now);
         casualties(specs, able, now);
         // Each her own worn armour, at a quiet moment (修护甲): after every casualty, before her place.
         mends(specs, able);
@@ -672,6 +719,7 @@ public final class SquadBrain {
         for (int m = 0; m < able.size(); m++) {
             CompanionEntity c = able.get(m);
             Assignment a = assigned.get(c.getUUID());
+            boolean redirected = playerRedirected(c, now);
             kept[m] = -1;
             for (int j = 0; j < specs.size(); j++) {
                 Spec s = specs.get(j);
@@ -680,7 +728,13 @@ public final class SquadBrain {
                 if (s.job().kind() == Job.Kind.FORMATION && !s.job().halt().halted()) unreachable.remove(way);
                 Long until = unreachable.get(way);
                 score[m][j] = until != null && until > now ? Assign.CANNOT : s.score().applyAsDouble(c);
-                if (a != null && a.job.key().equals(s.job().key())) kept[m] = j;
+                if (redirected && !s.must() && (caring(s.job()) || s.job().kind() == Job.Kind.COVER
+                        || s.job().kind() == Job.Kind.REPAIR || s.job().kind() == Job.Kind.RELOAD))
+                    score[m][j] = Assign.CANNOT;
+                if (a != null && a.job.key().equals(s.job().key())) {
+                    kept[m] = j;
+                    if (caring(s.job()) && continuingCare.get(s.job().about()) == c) score[m][j] += Casualties.PINNED + 1;
+                }
             }
         }
         int[] chosen = Assign.best(score, kept, KEEP);
@@ -702,6 +756,16 @@ public final class SquadBrain {
         for (int m = 0; m < able.size(); m++) {
             CompanionEntity c = able.get(m);
             Job job = chosen[m] < 0 ? Job.stay(c.position(), c.getYRot()) : laid(c, specs.get(chosen[m]), halts, now);
+            jobs.put(c.getUUID(), job);
+        }
+        // Decide work and overwatch before the actor can defer a rescue to take its combat slot.
+        for (var e : byLeader.entrySet()) {
+            var p = player(e.getKey());
+            if (p != null) Squads.orders(p).search().plan(p, e.getValue(), this, jobs, now);
+        }
+        WorkCover.assign(this, able, jobs, workGuards, now);
+        for (CompanionEntity c : able) {
+            Job job = jobs.get(c.getUUID());
             ruled.put(c.getUUID(), job);
             DeferKind dk = deferKind(c, job);
             Job instead = dk != null ? fightingJob(c, specs) : null;
@@ -756,7 +820,7 @@ public final class SquadBrain {
                     a.before = null;
                 }
                 // Seeing to a casualty she leaves at once: another may be at it already.
-                if (a.before != null && caring(a.before) && !a.before.key().equals(job.key())) a.before = null;
+                if (a.before != null && (caring(a.before) || a.before.kind() == Job.Kind.SEARCH) && !a.before.key().equals(job.key())) a.before = null;
                 a.job = job;
             }
             if (standing != null) lastStanding.put(c.getUUID(), standing);
@@ -1165,7 +1229,7 @@ public final class SquadBrain {
                 drag(specs, d, to, weight, Bounding.THERE, true);
                 continue;
             }
-            Vec3 haul = haul(d, able, known, now);
+            Vec3 haul = continuingCare.containsKey(d.getUUID()) ? null : haul(d, able, known, now);
             if (haul != null) {
                 drag(specs, d, haul, weight, 1, false);
                 Vec3 enemies = board.enemies();
@@ -1282,9 +1346,11 @@ public final class SquadBrain {
      * another covers it: by one treating herself, watching the way she watched (her sector, handed over).
      */
     private void treat(List<Spec> specs, LivingEntity w, List<CompanionEntity> able, List<Blackboard.Known> known) {
-        if (Casualties.seen(level, w.position(), w.getBbHeight(), known, false)) return;
+        boolean exposed = Casualties.seen(level, w.position(), w.getBbHeight(), known, false);
+        CompanionEntity current = continuingCare.get(w.getUUID());
+        if (exposed && current == null) return;
         java.util.Set<CompanionEntity> can = new java.util.HashSet<>();
-        for (CompanionEntity c : able) if (carriesFor(c, w)) can.add(c);
+        for (CompanionEntity c : able) if ((!exposed || current == c) && carriesFor(c, w)) can.add(c);
         if (can.isEmpty()) return;
         double weight = Casualties.weight(w instanceof Player, false, w.getHealth() / w.getMaxHealth());
         float sector = w instanceof CompanionEntity ? board.watched.getOrDefault(w.getUUID(), w.getYRot()) : w.getYHeadRot();
@@ -1408,7 +1474,7 @@ public final class SquadBrain {
      */
     private @Nullable Vec3 haul(LivingEntity d, List<CompanionEntity> able, List<Blackboard.Known> known, long now) {
         UUID id = d.getUUID();
-        if (rule(d) == Engagement.HOLD_FIRE || smokedFor.contains(id) || hauled.contains(id) || !Casualties.seen(level, d.position(), d.getBbHeight(), known, true)) {
+        if (rule(d).quiet() || smokedFor.contains(id) || hauled.contains(id) || !Casualties.seen(level, d.position(), d.getBbHeight(), known, true)) {
             hauls.remove(id);
             return null;
         }
@@ -1459,7 +1525,7 @@ public final class SquadBrain {
 
     /** Whether {@code c}'s player has her hold fire. */
     private boolean holdsFire(CompanionEntity c) {
-        return rule(c) == Engagement.HOLD_FIRE;
+        return rule(c).quiet();
     }
 
     private static boolean medic(CompanionEntity c) {
@@ -1726,7 +1792,7 @@ public final class SquadBrain {
                 if (e.getKey().equals(c.getOwnerUUID()) && a != null && a.job.kind() == Job.Kind.FORMATION) his.add(c);
             }
             if (Squads.orders(e.getKey()).downtime().relaxed() && l.still(now) > 180 && now >= l.chatAt
-                    && Squads.orders(e.getKey()).engagement() != Engagement.HOLD_FIRE) {
+                    && !Squads.orders(e.getKey()).engagement().quiet()) {
                 var companions = able.stream().filter(c -> e.getKey().equals(c.getOwnerUUID()) && c.relaxed()
                         && c.stance() == dev.apoc.companion.Doing.Stance.SIT && c.meal().isEmpty()
                         && quietFor(c, now)).toList();
@@ -1854,7 +1920,7 @@ public final class SquadBrain {
                 event = switch (answer.engagement()) {
                     case FREE_FIRE -> Lines.ACK_ROE_FREE;
                     case ON_MY_LEAD -> Lines.ACK_ROE_LEAD;
-                    case HOLD_FIRE -> Lines.ACK_ROE_HOLD;
+                    case HOLD_FIRE, SILENT -> Lines.ACK_ROE_HOLD;
                 };
                 who = first(his, now);
             } else {
@@ -2065,6 +2131,8 @@ public final class SquadBrain {
      * whose gun is jammed) ({@link DeferKind#SUPPORT}).
      */
     private @Nullable DeferKind deferKind(CompanionEntity c, Job job) {
+        if (workGuards.containsValue(c) || workGuards.containsKey(c.getUUID()) && (c.body().tending()
+                || job.kind() != Job.Kind.HELP_UP && job.kind() != Job.Kind.DRAG)) return null;
         if (!board.anyKnown() || rule(c) != Engagement.FREE_FIRE || bounding() || c.getOwnerUUID() == null) return null;
         UUID about = job.about();
         if (about == null) return null;
