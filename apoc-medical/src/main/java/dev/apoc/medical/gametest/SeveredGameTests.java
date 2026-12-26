@@ -267,8 +267,9 @@ public final class SeveredGameTests {
         without(player, Part.LEFT_ARM);
         h.assertTrue(player.getMainArm() == HumanoidArm.RIGHT, "without the left arm the main hand is the left");
         net.minecraft.server.level.ClientInformation now = player.clientInformation();
-        player.updateOptions(new net.minecraft.server.level.ClientInformation(now.language(), now.viewDistance(), now.chatVisibility(), now.chatColors(),
-                now.modelCustomisation(), HumanoidArm.LEFT, now.textFilteringEnabled(), now.allowsListing()));
+        player.connection.handleClientInformation(new net.minecraft.network.protocol.common.ServerboundClientInformationPacket(
+                new net.minecraft.server.level.ClientInformation(now.language(), now.viewDistance(), now.chatVisibility(), now.chatColors(),
+                        now.modelCustomisation(), HumanoidArm.LEFT, now.textFilteringEnabled(), now.allowsListing())));
         Conditions.applyDebuffs(player);
         h.assertTrue(player.getMainArm() == HumanoidArm.RIGHT, "the player chose the hand that is not there, and has it");
         body.regrow(Part.LEFT_ARM);
