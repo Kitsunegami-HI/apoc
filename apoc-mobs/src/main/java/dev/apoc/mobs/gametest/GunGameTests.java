@@ -115,11 +115,13 @@ public final class GunGameTests {
     public static void theRestOfARoundLandsWhereTheFirstDid(GameTestHelper h) {
         Infected t = target(h, Archetype.SHAMBLER);
         t.fallDormant();
-        h.assertTrue(t.isLying(), "it does not lie");
-        fire(h, t, core(t).add(0, 0, -15), core(t), 2, 2);
-        h.assertTrue(!t.isLying(), "the round did not wake it");
-        h.assertTrue(state(t).core(anatomy(t)) == 4, "2 and 2 should take (2 + 2) × 2 × 1.5 off the core's 16, left " + state(t).core(anatomy(t)));
-        h.succeed();
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(t.isLying() && t.getBbHeight() < 1, "it does not lie");
+            fire(h, t, core(t).add(0, 0, -15), core(t), 2, 2);
+            h.assertTrue(!t.isLying(), "the round did not wake it");
+            h.assertTrue(state(t).core(anatomy(t)) == 4, "2 and 2 should take (2 + 2) × 2 × 1.5 off the core's 16, left " + state(t).core(anatomy(t)));
+            h.succeed();
+        });
     }
 
     /** One that comes in aslant lands where it meets the body, not where it came within a hand's breadth of it. */

@@ -1,5 +1,6 @@
 package dev.apoc.mobs.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
@@ -43,7 +44,7 @@ import org.joml.Vector3f;
  * pixel, the rest by a quarter) and without the core, posed by the same animations. Its texture leaves the hood clear in
  * front of the core ({@link #CORE_WINDOW}).
  */
-public class InfectedModel extends HierarchicalModel<Infected> {
+public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.Joints {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocMobs.id("infected"), "main");
     public static final ModelLayerLocation OUTER = new ModelLayerLocation(ApocMobs.id("infected"), "outer");
     /**
@@ -69,6 +70,7 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         limbs.put(Limb.LEFT_ARM, body.getChild("left_arm"));
         limbs.put(Limb.RIGHT_LEG, root.getChild("right_leg"));
         limbs.put(Limb.LEFT_LEG, root.getChild("left_leg"));
+        limbs.put(Limb.HEAD, head);
         ModelPart rightArm = limbs.get(Limb.RIGHT_ARM);
         this.crystals = rightArm.hasChild("crystals") ? rightArm.getChild("crystals") : null;
     }
@@ -123,9 +125,9 @@ public class InfectedModel extends HierarchicalModel<Infected> {
     @Override
     public void setupAnim(Infected entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        // A severed limb is not drawn.
-        limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
-        if (crystals != null) crystals.visible = entity.isElite();
+        // What came off is not drawn.
+        limbs.forEach((limb, part) -> part.visible = !entity.limb(limb).gone());
+        showCrystals(entity.isElite());
         if (entity.dormancy() == Infected.LYING) {
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
@@ -150,6 +152,22 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         }
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
+    }
+
+    /** The head, an arm or a leg, with all that hangs on it. */
+    ModelPart part(Limb limb) {
+        return limbs.get(limb);
+    }
+
+    /** Whether to draw an elite's shoulder crystals. */
+    void showCrystals(boolean show) {
+        if (crystals != null) crystals.visible = show;
+    }
+
+    @Override
+    public void toJoint(Limb limb, PoseStack pose) {
+        if (!limb.isLeg()) body.translateAndRotate(pose);
+        limbs.get(limb).translateAndRotate(pose);
     }
 
     private void play(AnimationDefinition animation, long millis, float scale) {

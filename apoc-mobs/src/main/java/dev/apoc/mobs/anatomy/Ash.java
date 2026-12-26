@@ -18,8 +18,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Death to ash (design doc, mobs and art: a shattered core crumbles from head to foot; a body that dies otherwise falls,
  * then turns to ash) with apoc-fx's entity dissolve (design decision 23), a front sweeping down the body. All within
  * vanilla's dying time, so drops and kill statistics are untouched: a shattered core dissolves over the whole
- * {@link #DYING_TICKS}; a body that dies otherwise falls for {@link #FALL_TICKS} and dissolves over what is left. For
- * every entity with an {@link Anatomy}.
+ * {@link #DYING_TICKS}; a body that dies otherwise falls for {@link #FALL_TICKS} and dissolves over what is left. One that
+ * burst is ash already. For every entity with an {@link Anatomy}.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Ash {
@@ -63,9 +63,14 @@ public final class Ash {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (event.isCanceled() || entity.level().isClientSide() || Anatomies.of(entity.getType()) == null) return;
+        if (event.isCanceled() || entity.level().isClientSide() || Anatomies.of(entity.getType()) == null || burst(entity)) return;
         boolean shattered = entity.hasData(Anatomies.STATE) && Anatomies.state(entity).shattered();
         crumble(entity, shattered);
+    }
+
+    /** Whether its body burst: there is nothing left of it to crumble. */
+    private static boolean burst(LivingEntity entity) {
+        return entity.hasData(Anatomies.STATE) && Anatomies.state(entity).burst();
     }
 
     @SubscribeEvent
@@ -75,6 +80,7 @@ public final class Ash {
         FALLING.removeIf(f -> {
             if (f.entity().isRemoved()) return true;
             if (now < f.at()) return false;
+            if (burst(f.entity())) return true; // by the last pellets of the shot that killed it
             Dissolving.entity(f.entity(), DOWNWARD, DYING_TICKS - FALL_TICKS, ASH_COLOUR);
             return true;
         });

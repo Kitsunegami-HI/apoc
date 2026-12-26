@@ -7,6 +7,7 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.fx.ScreenStun;
+import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.FilterItem;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
@@ -25,12 +26,14 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,6 +42,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -72,6 +76,9 @@ public final class OrdnanceBlast {
             return uuid == null ? null : level.getEntity(uuid);
         }
     }
+
+    /** {@code #apoc_gear:gas_suits}: suits that let no gas in, the four pieces worn together ({@link #wearsGasSuit}); apoc-medical's hazmat suit is one. */
+    public static final TagKey<Item> GAS_SUITS = TagKey.create(Registries.ITEM, ApocGear.id("gas_suits"));
 
     private OrdnanceBlast() {}
 
@@ -323,6 +330,19 @@ public final class OrdnanceBlast {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Whether {@code target} wears a whole {@code #apoc_gear:gas_suits}, a piece on each of head, chest, legs and feet. One
+     * piece missing or worn through, and the gas gets in; a piece at its last point of durability is worn through, as the
+     * hazmat suit, which does not break, stays.
+     */
+    public static boolean wearsGasSuit(LivingEntity target) {
+        for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+            ItemStack piece = target.getItemBySlot(slot);
+            if (!piece.is(GAS_SUITS) || piece.isDamageableItem() && piece.getDamageValue() >= piece.getMaxDamage() - 1) return false;
+        }
+        return true;
     }
 
     private static boolean hasUsableFilter(ItemStack stack) {

@@ -31,6 +31,10 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.sever",
     "sounds": [{"name": "minecraft:block.amethyst_cluster.break", "type": "event"}]
   },
+  "entity.infected.burst": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.burst",
+    "sounds": [{"name": "minecraft:block.decorated_pot.shatter", "type": "event", "pitch": 0.7}]
+  },
   "entity.infected_elite.arrive": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.arrive",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6}]
