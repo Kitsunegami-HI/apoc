@@ -9,8 +9,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 /**
  * The GameTests with other apoc mods installed. They are a group of their own ({@link #NAMESPACE}), which the standalone
  * check leaves out: {@code ./gradlew :apoc-trade:runGameTestServer -PcompatTests -PtradeWith=apoc-facility,apoc-land} looks at
- * every spot of the places there; {@code -PtradeWith=apoc-mobs} at the bounties on its bosses;
- * {@code -PtradeWith=apoc-facility,apoc-land,apoc-gear,apoc-guns,apoc-mobs} does the samples too.
+ * every spot of the places there; {@code -PtradeWith=apoc-facility,apoc-land,apoc-gear,apoc-guns,apoc-mobs} does the
+ * samples too.
  */
 @SuppressWarnings("removal") // Bus.MOD: a mod-bus event
 @EventBusSubscriber(modid = ApocTrade.MODID, bus = EventBusSubscriber.Bus.MOD)
@@ -21,8 +21,8 @@ final class CompatTests {
 
     @SubscribeEvent
     static void register(RegisterGameTestsEvent event) {
-        if (ModList.get().isLoaded("apoc_facility") || ModList.get().isLoaded("apoc_land")) event.register(SpotGameTests.class);
         if (ModList.get().isLoaded("apoc_mobs")) event.register(BossBountyGameTests.class);
+        if (ModList.get().isLoaded("apoc_facility") || ModList.get().isLoaded("apoc_land")) event.register(SpotGameTests.class);
         for (String mod : new String[] {"apoc_facility", "apoc_guns", "apoc_mobs", "apoc_gear", "tacz"}) if (!ModList.get().isLoaded(mod)) return;
         event.register(SampleGameTests.class);
     }
