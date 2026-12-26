@@ -11,7 +11,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -46,6 +48,13 @@ public final class LyingPart extends PartEntity<Infected> {
     LyingPart(Infected of, Piece piece) {
         super(of);
         this.piece = piece;
+        refreshDimensions();
+    }
+
+    /** No eyes in it, but well over it: TaCZ takes a round that strikes anything within a quarter block of its eyes for one in the head. */
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return EntityDimensions.fixed(0, 0).withEyeHeight(3);
     }
 
     /** How many there are of one that lies. */

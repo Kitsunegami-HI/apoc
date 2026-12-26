@@ -110,7 +110,10 @@ public final class LyingGameTests {
         });
     }
 
-    /** One round that meets several of its boxes counts once, as does a blast; the next round counts again. */
+    /**
+     * One round that meets several of its boxes counts once, as does a blast; the next round counts again, and so does the
+     * blast of a round that struck it. No piece is struck near where its eyes would be: TaCZ would call that a headshot.
+     */
     @GameTest(template = MobsGameTests.ARENA)
     public static void aRoundCountsOnce(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, PLAYER);
@@ -127,7 +130,12 @@ public final class LyingGameTests {
                 h.assertFalse(parts.getLast().hurt(first, 1) || t.hurt(first, 1), "the same round hurts it in another place too");
                 h.assertTrue(parts.getLast().hurt(second, 1), "another round does not");
                 t.invulnerableTime = 0;
-                h.assertFalse(parts.getFirst().hurt(h.getLevel().damageSources().explosion(one, p), 1), "a blast hurts a piece of it");
+                DamageSource blast = h.getLevel().damageSources().explosion(two, p);
+                h.assertFalse(parts.getFirst().hurt(blast, 1), "a blast hurts a piece of it");
+                h.assertTrue(t.hurt(blast, 1), "the blast of the round that struck it does not hurt it");
+                for (Entity part : parts) {
+                    h.assertTrue(part.getY() + part.getEyeHeight() - 0.25 > part.getBoundingBox().maxY, "struck in " + ((LyingPart) part).limb() + ", TaCZ would call it a headshot: its eyes are " + part.getEyeHeight() + " up");
+                }
             } finally {
                 TestPlayers.leave(p);
             }

@@ -364,9 +364,12 @@ public class Infected extends Monster {
         }
     }
 
-    /** Whether {@code source} has just struck it in another place: a round that goes on through it, or a sweep, meets several of its boxes, and counts once. */
+    /**
+     * Whether {@code source} has just struck it in another place: a round that goes on through it, or a sweep, meets several
+     * of its boxes, and counts once. Not the blast of a round that struck it: that is another blow.
+     */
     private boolean struckElsewhere(DamageSource source) {
-        if (parts == null || source.getDirectEntity() == null || level().isClientSide()) return false;
+        if (parts == null || source.getDirectEntity() == null || source.is(DamageTypeTags.IS_EXPLOSION) || level().isClientSide()) return false;
         int by = source.getDirectEntity().getId();
         long now = level().getGameTime();
         if (by == lastBy && now == lastAt) return on != lastOn;
