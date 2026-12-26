@@ -156,7 +156,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
+        if (j.kind() == Job.Kind.SEARCH || j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
                 || j.kind() == Job.Kind.PIE || j.kind() == Job.Kind.BED) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
@@ -173,6 +173,8 @@ public final class Body {
     }
 
     public void stop() {
+        if (job != null && job.kind() == Job.Kind.SEARCH && her.getOwnerUUID() != null)
+            Squads.orders(her.getOwnerUUID()).search().pause(her.getUUID());
         her.getNavigation().stop();
         her.meals().interrupt();
         care.cancel();
@@ -244,6 +246,12 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (j.kind() == Job.Kind.SEARCH) {
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            if (her.getOwner() instanceof ServerPlayer owner)
+                Squads.orders(owner).search().work(owner, her, j, now);
+            return;
+        }
         if (j.kind() == Job.Kind.RESUPPLY && her.getOwner() instanceof ServerPlayer owner
                 && Squads.orders(owner).supplies().collect(owner, her, j, brain)) {
             her.getNavigation().stop();

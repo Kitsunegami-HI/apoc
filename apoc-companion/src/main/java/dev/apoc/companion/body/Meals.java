@@ -7,7 +7,6 @@ import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.speech.Speech;
-import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.brain.Aiming;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrains;
@@ -191,7 +190,7 @@ public final class Meals {
                 && her.rapport().record(owner, Bond.Event.MEAL);
         if (!shared) her.enjoyedMeal();
         if (invited && !shared && !Speech.busy(her)
-                && orders.engagement() != Engagement.HOLD_FIRE)
+                && !orders.engagement().quiet())
             her.say(Lines.AFTER_MEAL);
         if (invited) lastInvitation = table.invited();
         missing = false;

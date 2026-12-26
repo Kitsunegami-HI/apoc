@@ -175,6 +175,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private boolean candidate;
     /** Her body at her job; whom she aims at this tick (worked out once a tick), and when. */
     private final Body body = new Body(this);
+    private final Cargo cargo = new Cargo();
+    public Cargo cargo() { return cargo; }
     private @Nullable LivingEntity aimedAt;
     private long aimedTick = Long.MIN_VALUE;
     /** Her weapon's class, and the tick it was read on. */
@@ -204,6 +206,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public static AttributeSupplier.Builder attributes() {
         return PathfinderMob.createMobAttributes()
+                .add(Attributes.ATTACK_DAMAGE, 1)
+                .add(Attributes.ATTACK_SPEED, 4)
                 .add(Attributes.MAX_HEALTH, 20)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
                 // How far her ways reach: across a field to where she is sent (vanilla's villagers' reach).
@@ -887,6 +891,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 dev.apoc.companion.recruit.Candidates.returnToPost(this);
                 if (isRemoved()) return;
             }
+            cargo.reconcile(this);
             meals.tick();
             rapport.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
@@ -1043,6 +1048,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
         body.holster().save(tag);
+        cargo.save(this, tag);
     }
 
     @Override
@@ -1068,6 +1074,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
         body.holster().load(tag);
+        cargo.load(this, tag);
     }
 
     @Override

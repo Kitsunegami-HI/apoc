@@ -67,6 +67,10 @@ public enum OrderKind {
         return slot;
     }
 
+    public boolean explosive() {
+        return this == FLASH_GO || this == CHARGE_GO || this == WALL_CHARGE;
+    }
+
     /** Whether it is a way in through a door or wall: they stack on it and wait for the word ({@link #STACK} too). */
     public boolean breach() {
         return this == STACK || this == OPEN_GO || this == FLASH_GO || this == CHARGE_GO || this == WALL_CHARGE;

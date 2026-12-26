@@ -205,6 +205,8 @@ public final class Fight {
         brain.board().line(her.getUUID(), null, null);
         if (!j.key().equals(jobKey)) {
             jobKey = j.key();
+            rlMedDone = -1;
+            rlMedItem = null;
             fails = 0;
             blind = 0;
             held = 0;
@@ -238,6 +240,14 @@ public final class Fight {
 
         pinned(now);
         LivingEntity close = FireControl.pointBlank(her, brain, now);
+        if (rlMedDone >= 0 && close == null && j.kind() == Job.Kind.FIGHT
+                && dev.apoc.companion.brain.WorkCover.protectedWork(her)) {
+            // A tactical self-treatment has its own timer, outside the normal Care job.
+            her.getNavigation().stop();
+            her.setGun(Doing.Gun.LOWERED);
+            tickRlMed(now);
+            return;
+        }
         Holster holster = her.body().holster();
         if (directive == null) {
             // Her gun empty or jammed with them on her, or empty with nothing to load it with: her sidearm, if she has one (副武器).
@@ -323,7 +333,7 @@ public final class Fight {
                 considerThrow(brain, now);
             }
         }
-        boolean defend = close != null && gun != null && !busy && !jammed && gun.loaded(her) && reloadUntil < 0;
+        boolean defend = !FireControl.silent(her) && close != null && gun != null && !busy && !jammed && gun.loaded(her) && reloadUntil < 0;
         if (defend) {
             rlMedDone = -1;
             rlMedItem = null;
@@ -391,7 +401,7 @@ public final class Fight {
     private void repick(Job j, SquadBrain brain, @Nullable LivingEntity target, Engagement rule, long now) {
         BlockPos was = pick == null ? null : pick.spot();
         noWay.values().removeIf(until -> until <= now);
-        Positions.Pick next = Positions.pick(her, brain, j, target, was, rule == Engagement.HOLD_FIRE, noWay::containsKey);
+        Positions.Pick next = Positions.pick(her, brain, j, target, was, rule.quiet(), noWay::containsKey);
         why = Positions.last;
         pickedAt = now;
         pickFor = target == null ? null : target.getUUID();
@@ -484,6 +494,7 @@ public final class Fight {
     /** Common moving, stationary and emergency fire. Gun timers, not policy frames, govern cycling. */
     private void engage(LivingEntity target, Firearm gun, SquadBrain brain, Job j, long now,
                         @Nullable TacticalDirective directive, boolean defend) {
+        if (FireControl.silent(her)) return;
         Marksmanship m = GunSkill.with(her, CombatProfile.shooting(her.persona().specialty()));
         // A stale contact should not monopolize the gun when another known enemy is in plain sight.
         if (!defend && (directive == null || directive.targetId() == null) && !her.getSensing().hasLineOfSight(target)) {
@@ -578,6 +589,16 @@ public final class Fight {
         return part == null ? null : Gunhand.point(target, part);
     }
 
+    /** A clean potential shot. Do not sample a body part or wait for ADS before deciding how to aim. */
+    public boolean firingLane(SquadBrain brain, LivingEntity target) {
+        Vec3 eye = her.getEyePosition();
+        for (Marksmanship.Part part : Marksmanship.Part.values()) {
+            Vec3 point = Gunhand.point(target, part);
+            if (sees(eye, point) && clearOfFriends(brain, target, eye, point)) return true;
+        }
+        return false;
+    }
+
     private boolean sees(Vec3 eye, Vec3 point) {
         return her.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, her)).getType() == HitResult.Type.MISS
                 && (!(her.level() instanceof ServerLevel level) || Smoke.through(level, eye, point));
@@ -615,9 +636,11 @@ public final class Fight {
         reloadUntil = now + ticks;
         her.reloading(ticks, true);
         // She calls it when she has emptied it at them (not loading up before a shot, not sneaking about holding fire).
-        if (firedSinceReload && brain.fighting() && Squads.orders(her.getOwnerUUID()).engagement() != Engagement.HOLD_FIRE) her.say(Lines.RELOADING);
+        if (firedSinceReload && brain.fighting() && !Squads.orders(her.getOwnerUUID()).engagement().quiet()) her.say(Lines.RELOADING);
         firedSinceReload = false;
     }
+
+    public boolean medicating() { return rlMedDone >= 0; }
 
     private void tickRlMed(long now) {
         net.neoforged.neoforge.items.IItemHandlerModifiable carried = Carried.of(her);

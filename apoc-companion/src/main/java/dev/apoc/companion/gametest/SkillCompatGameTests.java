@@ -26,11 +26,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Companions with apoc-skills there ({@link CompatTests}): when she learns, that it stays hers whatever becomes of her body, and what the data makes of her aim. */
-@GameTestHolder(CompatTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public final class SkillCompatGameTests {
     private static final String ARENA = "gametest/arena";
@@ -43,7 +41,7 @@ public final class SkillCompatGameTests {
     }
 
     /** She learns while her owner is out on a sortie, and only then; and keeps it in other clothes, in another world, in the roster and out of it. */
-    @GameTest(template = ARENA, batch = "skills")
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = ARENA, batch = "skills")
     public static void sheLearnsOnSortiesAndKeepsIt(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer owner = RecruitGameTests.player(h, 8.5, 10.5);
@@ -96,7 +94,7 @@ public final class SkillCompatGameTests {
     }
 
     /** A marksman comes with what her specialty gives her with a sniper's rifle, and with nothing with a pistol; recalled and called out again too; and it shows on his screen. */
-    @GameTest(template = ARENA, batch = "skills")
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = ARENA, batch = "skills")
     public static void herTradeIsWhereSheStarts(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer owner = RecruitGameTests.player(h, 8.5, 10.5);
@@ -124,7 +122,7 @@ public final class SkillCompatGameTests {
     }
 
     /** By apoc-skills' data an ordinary one at the highest level strays 0.7° for 1.7°, reloads in four fifths of the time and aims at the head one time in four. */
-    @GameTest(template = ARENA, batch = "skills")
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = ARENA, batch = "skills")
     public static void theHighestIsAsDecided(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer owner = RecruitGameTests.player(h, 8.5, 10.5);

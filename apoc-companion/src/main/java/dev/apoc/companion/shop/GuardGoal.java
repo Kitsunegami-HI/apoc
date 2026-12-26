@@ -151,7 +151,7 @@ public class GuardGoal extends Goal {
         Vec3 aim = Gunhand.aim(eye, point, skilled(SPREAD, Skills.SPREAD), her.getRandom());
         // Only what she faces: her body turns to it first; and not through a friend.
         if (her.getViewVector(1).dot(point.subtract(eye).normalize()) < 0.9 || !clearShot(target, eye, point)) return;
-        if (gun.fire(her, aim, eye.distanceTo(point))) {
+        if (!dev.apoc.companion.brain.FireControl.silent(her) && gun.fire(her, aim, eye.distanceTo(point))) {
             her.fired();
             if (--burstLeft <= 0) {
                 burstLeft = BURST + her.getRandom().nextInt(3);

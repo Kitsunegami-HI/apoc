@@ -6,7 +6,6 @@ import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
-import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.bond.Bond.Event;
 import dev.apoc.companion.brain.Job;
@@ -185,7 +184,7 @@ public final class BondAI {
         if (now % 40 == 0) spotted.values().removeIf(t -> now - t > 600);
         if (!(her.getOwner() instanceof ServerPlayer owner) || owner.level() != her.level()
                 || !Duty.free(her) || !her.calm() || !Squads.orders(owner).downtime().relaxed()
-                || Squads.orders(owner).engagement() == Engagement.HOLD_FIRE || SquadBrain.down(owner)) {
+                || Squads.orders(owner).engagement().quiet() || SquadBrain.down(owner)) {
             apart = 0;
             returning = false;
             return;

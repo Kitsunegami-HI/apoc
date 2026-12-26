@@ -33,6 +33,7 @@ final class Palette {
             case FREE_FIRE -> 0xFFFF6A4B;
             case ON_MY_LEAD -> 0xFFFFD040;
             case HOLD_FIRE -> 0xFF7FB2FF;
+            case SILENT -> 0xFF83DACA;
         };
     }
 }
