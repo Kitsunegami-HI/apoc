@@ -11,6 +11,9 @@ import net.minecraft.util.GsonHelper;
 /** A one-shot gesture shared by a character's outfits. Facial cues refer to the current outfit's own parts. */
 public record ShoreAction(Clip body, List<Expression> faces, List<Spray> sprays) {
     public record Expression(float time, Clip clip) {}
+    // Existing cue numbers 0..4 are ears/hair, right hand, tail and left hand. Keep them stable.
+    static final int PONY = 5;
+    static final int TIP_COUNT = PONY + 1;
     public record Spray(int tick, int tip) {}
 
     public static ShoreAction read(JsonObject data, Rig rig, Map<String, Clip> clips) {
@@ -37,7 +40,8 @@ public record ShoreAction(Clip body, List<Expression> faces, List<Spray> sprays)
             var cue = entry.getAsJsonObject();
             int tick = GsonHelper.getAsInt(cue, "tick");
             int tip = GsonHelper.getAsInt(cue, "tip");
-            if (tip < 0 || tip > 4 || tick < 0 || tick >= body.length() * 20)
+            if (tip < 0 || tip >= TIP_COUNT || tick < 0 || tick >= body.length() * 20
+                    || (tip == PONY && rig.bone("Pony6") == null))
                 throw new IllegalArgumentException("invalid shore spray");
             sprays.add(new Spray(tick, tip));
         }

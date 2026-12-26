@@ -89,6 +89,25 @@ class ShoreActionTest {
     }
 
     @Test
+    void haruShakesHerEarsBeforeHerPonytailAndFinishesWithAWag() throws Exception {
+        for (String outfit : List.of("shop", "field", "beach", "swim")) {
+            var m = model("makino_haru_" + outfit);
+            var action = m.action;
+            assertTrue(action.body().tracks().keySet().containsAll(List.of("RightVelvet", "LeftVelvet", "Pony6", "Tail10")));
+            var first = new java.util.HashMap<Integer, Integer>();
+            for (var cue : action.sprays()) first.merge(cue.tip(), cue.tick(), Math::min);
+            int hair = first.get(ShoreAction.PONY);
+            assertTrue(first.get(0) < hair && first.get(1) < hair && hair < first.get(3));
+            assertTrue(action.faces().stream().anyMatch(f -> f.clip().name().equals("face_praise")));
+            float[] right = new float[3], left = new float[3];
+            var head = action.body().tracks().get("Head").rotation();
+            head.sample(.50F, right);
+            head.sample(.68F, left);
+            assertTrue(right[1] * left[1] < 0 && Math.abs(right[1] - left[1]) > 30, "no side-to-side shake");
+        }
+    }
+
+    @Test
     void allOutfitsSampleAllFacialAndBodyCuesAndReturnToIdle() throws Exception {
         for (String name : dev.apoc.companion.ModelFiles.all()) {
             Model m = model(name);

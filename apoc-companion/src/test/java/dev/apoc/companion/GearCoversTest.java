@@ -67,7 +67,9 @@ class GearCoversTest {
 
     /** apoc-gear's piece {@code name}, worn on her body, as drawn on her: its mesh, its texture's mask, and whether it covers. */
     private static ArmourFits.Piece piece(Rig rig, Map<String, Integer> index, String name, GearSlot slot) throws Exception {
-        FittedMesh mesh = ArmourFits.gearMesh(GearModels.createLayer(name).bakeRoot(), true, BodyFit.of(rig), index);
+        BodyFit fit = BodyFit.of(rig);
+        FittedMesh mesh = ArmourFits.gearMesh(GearModels.createLayer(name).bakeRoot(), true,
+                slot == GearSlot.BACKPACK ? fit.forBackpack(rig) : fit, index);
         return new ArmourFits.Piece(mesh, List.of(), List.of(mask(name)), ArmourFits.covers(slot));
     }
 
@@ -194,6 +196,52 @@ class GearCoversTest {
             assertTrue(all(rig, name).stream().noneMatch(armour::contains), name);
         }
         assertTrue(covers.hidden(List.of(), true).containsAll(all(rig, "Ear")));
+    }
+
+    @Test
+    void haruCanSwimInGearWithoutLosingHerPonytailOrTail() throws Exception {
+        for (String model : List.of("makino_haru_beach", "makino_haru_swim")) {
+            Rig rig = rig(model);
+            var index = index(rig);
+            var covers = new Covers(rig, index);
+            var pack = piece(rig, index, "hiking_pack_over", GearSlot.BACKPACK);
+            var packOnly = covers.hidden(ArmourFits.coverings(List.of(pack)), false);
+            var armour = covers.hidden(ArmourFits.coverings(List.of(chestArmour(rig, index), pack)), false);
+            var trims = model.endsWith("_beach") ? List.of("ChestFitEdge", "ChestFitVest", "ChestFitLeftWing",
+                    "ChestFitRightWing", "ChestFitWhistle", "VestBack", "DryPouch") : List.of("ChestFitEdge");
+            for (String trim : trims) {
+                assertFalse(all(rig, trim).isEmpty());
+                assertTrue(all(rig, trim).stream().noneMatch(packOnly::contains), model + " " + trim);
+                assertTrue(armour.containsAll(all(rig, trim)), model + " " + trim);
+            }
+            for (String name : List.of("Tail", "Ear", "Pony1"))
+                assertTrue(all(rig, name).stream().noneMatch(armour::contains), name);
+            var helmet = covers.hidden(List.of(), true);
+            assertTrue(helmet.containsAll(all(rig, "Ear")));
+            assertTrue(all(rig, "Tail").stream().noneMatch(helmet::contains));
+        }
+    }
+
+    @Test
+    void packsClearHarusTailRootInEveryArmourFit() throws Exception {
+        for (String model : List.of("makino_haru_beach", "makino_haru_swim", "makino_haru_field")) {
+            Rig rig = rig(model);
+            var index = index(rig);
+            var rest = new org.joml.Matrix4f[index.size()];
+            Covers.restMatrices(rig).forEach((name, pose) -> rest[index.get(name)] = pose);
+            float tail = rig.bone("Tail").getPivotY();
+            var point = new org.joml.Vector3f();
+            for (String pack : BACKPACKS) for (String fit : FITS) {
+                var mesh = piece(rig, index, pack + fit, GearSlot.BACKPACK).mesh();
+                assertTrue(mesh.quads() > 0);
+                float lowest = Float.MAX_VALUE;
+                for (int q = 0; q < mesh.quads(); q++) for (int corner = 0; corner < 4; corner++) {
+                    mesh.restCorner(q, corner, rest, point);
+                    lowest = Math.min(lowest, point.y);
+                }
+                assertTrue(lowest > tail + 1, model + " " + pack + fit + " at " + lowest);
+            }
+        }
     }
 
     private static List<GeoCube> all(Rig rig, String bone) {

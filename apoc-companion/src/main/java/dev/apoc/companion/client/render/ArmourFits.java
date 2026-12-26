@@ -184,7 +184,8 @@ public final class ArmourFits {
             String name = item.getPath() + (onBody ? bodyFit : "");
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
             FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent("gear:" + name,
-                    k -> gearMesh(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)), onBody, body.fit(), body.boneIndex()));
+                    k -> gearMesh(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)), onBody,
+                            slot == GearSlot.BACKPACK ? body.fit().forBackpack(rig) : body.fit(), body.boneIndex()));
             key.add(mesh);
             String pattern = stack.get(ApocGear.PATTERN);
             String sheet = pattern != null && exists(ApocGear.id("textures/models/gear/" + item.getPath() + "__" + pattern + ".png"))
