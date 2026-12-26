@@ -1,0 +1,73 @@
+package dev.apoc.instance.check;
+
+import dev.apoc.instance.InstanceKind;
+import dev.apoc.instance.build.Blueprint;
+import dev.apoc.instance.build.Drawing;
+import dev.apoc.instance.build.Marker;
+import dev.apoc.instance.world.Plot;
+import dev.apoc.instance.world.Setting;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeSet;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * Looks an instance's kind over without putting it up ({@code /apoc_instance check}): whether its markers are all there,
+ * whether one gets on foot from the gate to each, and whether its outside holds. Places are given from the building's
+ * lowest corner on, as the script that builds it counts them. On any thread.
+ */
+public final class Check {
+    /** @param wrong whether something has to be done about it */
+    public record Line(boolean wrong, String what, Object... args) {
+        public Component text() {
+            return Component.translatable("apoc_instance.check." + what, args).withStyle(wrong ? ChatFormatting.RED : ChatFormatting.GRAY);
+        }
+    }
+
+    private Check() {}
+
+    public static List<Line> of(ServerLevel level, InstanceKind kind) {
+        List<Line> lines = new ArrayList<>();
+        Drawing drawing;
+        Blueprint building;
+        try {
+            drawing = Drawing.of(level, kind.building());
+            building = Blueprint.of(drawing);
+        } catch (Drawing.Unfit e) {
+            lines.add(new Line(true, "unfit", e.getMessage()));
+            return lines;
+        }
+        lines.add(new Line(false, "size", building.wide(), building.high(), building.deep(), building.chunksWide() * building.chunksDeep(), building.blocks(),
+                building.blockEntities(), building.entities(), Plot.squares(building.chunksWide()) * Plot.squares(building.chunksDeep())));
+
+        for (String name : new TreeSet<>(kind.marked())) {
+            List<Marker> found = building.markers().stream().filter(m -> m.name().equals(name)).toList();
+            if (found.isEmpty()) lines.add(new Line(true, "marker_missing", name));
+            if (found.size() > 1) lines.add(new Line(true, "marker_twice", name, found.size()));
+        }
+        building.markers().stream().map(Marker::name).filter(name -> !kind.marked().contains(name)).distinct().sorted().forEach(name -> lines.add(new Line(false, "marker_unused", name)));
+
+        Optional<Marker> gate = building.marker(kind.gate());
+        if (gate.isPresent()) {
+            BlockPos from = gate.get().pos();
+            Walk walk = new Walk(drawing, from);
+            for (String name : new TreeSet<>(kind.marked())) building.marker(name).ifPresent(marker -> {
+                if (walk.footing(marker.pos()).isEmpty()) lines.add(new Line(true, "no_footing", name, at(marker.pos())));
+                else if (!walk.reaches(marker.pos())) lines.add(new Line(true, "out_of_reach", name, at(marker.pos())));
+            });
+            walk.out().ifPresent(pos -> lines.add(new Line(true, "walks_out", at(pos))));
+            new Dig(drawing, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->
+                    lines.add(new Line(true, "digs_out", Component.translatable("apoc_instance.side." + side.getSerializedName()), at(pos))));
+        }
+        if (lines.stream().noneMatch(Line::wrong)) lines.add(new Line(false, "good"));
+        return lines;
+    }
+
+    private static String at(BlockPos pos) {
+        return pos.toShortString();
+    }
+}

@@ -1,0 +1,120 @@
+package dev.apoc.instance;
+
+import dev.apoc.instance.Instance.Phase;
+import dev.apoc.instance.build.Blueprint;
+import dev.apoc.instance.build.Marker;
+import dev.apoc.instance.world.Setting;
+import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.service.ArkQuery;
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+/**
+ * Players going into instances and coming out. Each keeps which one they went into ({@link #IN}): ground is used again, so
+ * whoever was offline in one that is over since must not find himself in the next.
+ */
+@EventBusSubscriber(modid = ApocInstance.MODID)
+public final class Visits {
+    /** Who issues the permits for the trips, so that the ark's gate lets them through. */
+    public static final ResourceLocation ISSUER = ApocInstance.id("instance");
+    private static final int PERMIT_TICKS = 100;
+    /** How often those in the instances' dimensions are looked at, in ticks. */
+    private static final int LOOK_EVERY = 20;
+
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocInstance.MODID);
+    /** On players: the number of the instance they went into last; 0 for none. Not kept through death. */
+    public static final Supplier<AttachmentType<Integer>> IN = ATTACHMENTS.register("in",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+
+    private Visits() {}
+
+    static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+    }
+
+    /** Puts {@code player} at the marker {@code at} of {@code instance}. False if it does not stand, or has no such marker. */
+    public static boolean enter(ServerPlayer player, Instance instance, String at) {
+        ServerLevel level = instance.setting().level(player.server);
+        Blueprint building = instance.blueprint().orElse(null);
+        Marker marker = building == null ? null : building.marker(at).orElse(null);
+        if (level == null || marker == null || instance.phase() != Phase.OPEN) return false;
+        Vec3 to = Vec3.atBottomCenterOf(building.place(marker, instance.corner()));
+        if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
+        player.setData(IN, instance.id());
+        player.teleportTo(level, to.x, to.y, to.z, marker.facing() == null ? player.getYRot() : marker.yaw(), 0);
+        return player.level() == level;
+    }
+
+    /** Takes {@code player} out: aboard the ark, as from any sortie; without it to their bed, else the world spawn. */
+    public static void sendOut(ServerPlayer player) {
+        ServerLevel level = null;
+        Vec3 to = null;
+        float yaw = player.getYRot();
+        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        if (ark.isPresent()) {
+            level = player.server.getLevel(ark.get().dimension());
+            to = Vec3.atBottomCenterOf(ark.get().pos());
+        }
+        if (level == null) {
+            DimensionTransition respawn = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+            level = respawn.newLevel();
+            to = respawn.pos();
+            yaw = respawn.yRot();
+        }
+        player.removeData(IN);
+        if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
+        player.teleportTo(level, to.x, to.y, to.z, yaw, player.getXRot());
+    }
+
+    /** Takes {@code companion}, one left behind in an instance, aboard on her own; to the world spawn without the ark. False if she does not get there. */
+    static boolean sendOut(Entity companion) {
+        MinecraftServer server = companion.getServer();
+        GlobalPos to = ArkQuery.get().returnPoint(server, ArkQuery.Return.EXTRACTED).orElseGet(() -> GlobalPos.of(Level.OVERWORLD, server.overworld().getSharedSpawnPos()));
+        ServerLevel level = server.getLevel(to.dimension());
+        if (level == null) return false;
+        level.getChunk(to.pos());
+        TravelPermit.grant(companion, to.dimension(), PERMIT_TICKS, ISSUER);
+        return companion.changeDimension(new DimensionTransition(level, Vec3.atBottomCenterOf(to.pos()), Vec3.ZERO, companion.getYRot(), 0, DimensionTransition.DO_NOTHING)) != null;
+    }
+
+    /** One who is in the instances' dimensions but not in the instance they went into is sent out: it is over, or they logged in to nothing. */
+    private static void look(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (Setting.of(level).isEmpty() || !player.isAlive() || player.isSpectator() || player.isCreative()) return;
+        BlockPos pos = player.blockPosition();
+        boolean in = Instances.of(player.server).at(level, pos).filter(i -> i.id() == player.getData(IN) && i.phase().compareTo(Phase.CLOSING) < 0).isPresent();
+        if (!in) sendOut(player);
+    }
+
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) look(player);
+    }
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % LOOK_EVERY != 0) return;
+        for (Setting setting : Setting.values()) {
+            ServerLevel level = setting.level(event.getServer());
+            if (level != null) java.util.List.copyOf(level.players()).forEach(Visits::look);
+        }
+    }
+}
