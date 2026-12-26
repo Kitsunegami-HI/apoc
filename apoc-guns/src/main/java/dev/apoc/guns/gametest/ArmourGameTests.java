@@ -2,6 +2,7 @@ package dev.apoc.guns.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.tacz.guns.entity.EntityKineticBullet;
+import com.tacz.guns.init.ModDamageTypes;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
@@ -9,9 +10,11 @@ import dev.apoc.guns.armour.Ballistics;
 import dev.apoc.guns.armour.Pattern;
 import dev.apoc.guns.armour.Penetrations;
 import dev.apoc.guns.round.RoundTypes;
+import dev.apoc.guns.severing.Severings;
 import dev.apoc.guns.wear.Repairs;
 import dev.apoc.guns.wear.Wear;
 import dev.apoc.guns.wear.Wears;
+import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.EnumMap;
@@ -62,8 +65,8 @@ public final class ArmourGameTests {
 
     private ArmourGameTests() {}
 
-    /** What one bullet did. */
-    private record Hit(float lost, Set<ResourceLocation> kinds) {
+    /** What one bullet did, and what each blow it came as is worth against a limb. */
+    private record Hit(float lost, Set<ResourceLocation> kinds, Set<Float> severing) {
         boolean only(ResourceLocation kind) {
             return kinds.equals(Set.of(kind));
         }
@@ -116,9 +119,11 @@ public final class ArmourGameTests {
         husk.yBodyRotO = yaw;
         husk.setYHeadRot(yaw);
         Set<ResourceLocation> kinds = new HashSet<>();
+        Set<Float> severing = new HashSet<>();
         Consumer<LivingIncomingDamageEvent> hear = event -> {
             if (event.getEntity() != husk) return;
             kinds.add(event.getSource().typeHolder().unwrapKey().orElseThrow().location());
+            severing.add(Severing.of(event.getSource()));
             if (refused) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, hear);
@@ -131,7 +136,7 @@ public final class ArmourGameTests {
         float lost = 1000 - husk.getHealth();
         husk.discard(); // or the next shot here strikes this one
         h.assertTrue(!kinds.isEmpty(), "the bullet missed");
-        return new Hit(lost, kinds);
+        return new Hit(lost, kinds, severing);
     }
 
     private static Map<EquipmentSlot, ItemStack> wearing(EquipmentSlot slot, ItemStack stack) {
@@ -333,6 +338,68 @@ public final class ArmourGameTests {
         near(h, "buckshot", Penetrations.of(gauge, Optional.empty()), 5);
         near(h, "a slug", Penetrations.of(gauge, RoundTypes.get(ApocGuns.id("slug"))), 25);
         near(h, "one not in the data", Penetrations.of(ResourceLocation.fromNamespaceAndPath("nowhere", "x"), Optional.empty()), 25);
+        h.succeed();
+    }
+
+    /** What a bullet is worth against a limb goes by its calibre, a sword's where the data has nothing; its round changes it. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void severing(GameTestHelper h) {
+        ResourceLocation nine = ResourceLocation.fromNamespaceAndPath("tacz", "9mm"), gauge = ResourceLocation.fromNamespaceAndPath("tacz", "12g");
+        near(h, "9 mm", Severings.of(nine, Optional.empty()), 0.5);
+        near(h, "9 mm hollow-point", Severings.of(nine, RoundTypes.get(ApocGuns.id("hollow_point"))), 0.65);
+        near(h, "9 mm armour-piercing", Severings.of(nine, RoundTypes.get(ApocGuns.id("armor_piercing"))), 0.35);
+        near(h, "9 mm subsonic", Severings.of(nine, RoundTypes.get(ApocGuns.id("subsonic"))), 0.4);
+        near(h, "buckshot", Severings.of(gauge, Optional.empty()), 1);
+        near(h, "a slug", Severings.of(gauge, RoundTypes.get(ApocGuns.id("slug"))), 1.5);
+        near(h, ".50 BMG", Severings.of(ResourceLocation.fromNamespaceAndPath("tacz", "50bmg"), Optional.empty()), 3);
+        near(h, "one not in the data", Severings.of(ResourceLocation.fromNamespaceAndPath("nowhere", "x"), Optional.empty()), 1);
+        h.succeed();
+    }
+
+    /**
+     * Both halves of a bullet are worth what its calibre is, asked of the lib as apoc-medical and apoc-mobs ask; one that
+     * armour stopped takes nothing off.
+     */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void aBulletSeversByItsCalibre(GameTestHelper h) {
+        Hit pistol = shoot(h, NINE, CHEST, ARM, BARE), magnum = shoot(h, "deagle", CHEST, ARM, BARE), rifle = shoot(h, "m95", CHEST, ARM, BARE);
+        h.assertTrue(pistol.severing().equals(Set.of(0.5F)), "9 mm: " + pistol.severing());
+        h.assertTrue(magnum.severing().equals(Set.of(1.2F)), ".50 AE: " + magnum.severing());
+        h.assertTrue(rifle.severing().equals(Set.of(3F)), ".50 BMG: " + rifle.severing());
+        Hit stopped = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, piece("plate_carrier")));
+        h.assertTrue(stopped.only(Ballistics.BLUNT.location()) && stopped.severing().equals(Set.of(0F)), "stopped: " + stopped.kinds() + stopped.severing());
+        h.succeed();
+    }
+
+    /** A special round's bullet is worth what the round makes of its calibre; the blast of an explosive one is no bullet. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void aRoundSeversByWhatItIs(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m1014", 0, true);
+        s.carry(s.ammo(ApocGuns.id("slug"), 1), s.ammo(ApocGuns.id("explosive"), 1));
+        s.load(2);
+        s.fire(3); // the ordinary one in the chamber first
+        Set<String> rounds = new HashSet<>();
+        for (EntityKineticBullet bullet : s.bullets) {
+            String round = bullet.getPersistentData().getString("apoc_guns:round");
+            rounds.add(round);
+            near(h, "a bullet of " + round, Severing.of(ModDamageTypes.Sources.bullet(h.getLevel().registryAccess(), bullet, s.player, false)), round.isEmpty() ? 1 : 1.5);
+            near(h, "the blast of " + round, Severing.of(h.getLevel().damageSources().explosion(bullet, s.player)), 0);
+        }
+        h.assertTrue(rounds.equals(Set.of("", "apoc_guns:slug", "apoc_guns:explosive")), "it fired " + rounds);
+        s.leave();
+    }
+
+    /** What is struck with: a sword is the measure, an axe is worth more, a point or a blunt thing less, a gun's butt least. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void weaponsSeverByWhatTheyAre(GameTestHelper h) {
+        FakePlayer someone = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "someone"));
+        Shooter s = new Shooter(h, NINE, 0, false);
+        Map<ItemStack, Double> worth = Map.of(new ItemStack(Items.IRON_SWORD), 1.0, new ItemStack(Items.NETHERITE_AXE), 1.2, new ItemStack(Items.TRIDENT), 0.5,
+                new ItemStack(Items.IRON_SHOVEL), 0.5, new ItemStack(Items.MACE), 0.4, s.gun, 0.3, ItemStack.EMPTY, 1.0);
+        worth.forEach((weapon, factor) -> {
+            someone.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+            near(h, weapon.toString(), Severing.of(h.getLevel().damageSources().playerAttack(someone)), factor);
+        });
         h.succeed();
     }
 

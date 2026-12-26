@@ -1,0 +1,10 @@
+{
+  "values": {
+    "#minecraft:swords": 1,
+    "#minecraft:axes": 1.2,
+    "minecraft:trident": 0.5,
+    "#minecraft:shovels": 0.5,
+    "minecraft:mace": 0.4,
+    "tacz:modern_kinetic_gun": 0.3
+  }
+}
