@@ -213,7 +213,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 ### 现成的例子：序章
 
-`story/prologue.json` 是新玩家序章的前五步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
+`story/prologue.json` 是新玩家序章的前五步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。正式的街先做了第一截，见 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md)，用 `/apoc_instance prologue street` 进，剧情只有前三步。
 
 从头再试一遍：`/clear`，把琴葉请走 `/kill @e[type=apoc_companion:companion]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去。
 

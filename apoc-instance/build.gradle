@@ -12,6 +12,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
 // to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
 // -PinstanceScenes=prologue with the same mods: the prologue's first steps, walked through (PrologueScenes).
+// -PinstanceScenes=street with the same mods: the sample of the prologue's street, from the places its script draws it from (StreetScenes);
+// -PinstanceScenes=street_walk: gone through on foot (StreetWalk).
 neoForge {
     runs {
         client {
@@ -31,6 +33,16 @@ if (with) {
     def seedWith = tasks.register('seedWith', Sync) {
         from(with.collect { project(":${it}").tasks.named('jar') })
         into file('run/with/mods')
+    }
+    // -PinstanceSeed=<dir>, as apoc-fx's -PfxSeed (README): the mods and shader packs of <dir> too, its config over run/with/config, to photograph it over Sodium and Iris.
+    if (project.hasProperty('instanceSeed')) {
+        def seed = file(project.property('instanceSeed'))
+        seedWith.configure { from(new File(seed, 'mods')) }
+        def seedShaders = tasks.register('seedShaders', Copy) {
+            from(seed) { include 'shaderpacks/**', 'config/**' }
+            into file('run/with')
+        }
+        tasks.matching { it.name == 'runClient' }.configureEach { dependsOn seedShaders }
     }
     ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
     ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
