@@ -14,12 +14,14 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class CombatProfile {
     public static final ResourceLocation SENSES = ApocCompanion.id("companion"), SENSES_MARKSMAN = ApocCompanion.id("companion_marksman");
+    public static final ResourceLocation SENSES_SCOUT = ApocCompanion.id("companion_scout");
     public static final ResourceLocation SHOOTING = ApocCompanion.id("companion"), SHOOTING_MARKSMAN = ApocCompanion.id("companion_marksman"),
             SHOOTING_SUPPORT = ApocCompanion.id("companion_support"), SHOOTING_ASSAULT = ApocCompanion.id("companion_assault");
 
     private CombatProfile() {}
 
     public static ResourceLocation sensesId(Specialty specialty) {
+        if (specialty == Specialty.SCOUT) return SENSES_SCOUT;
         return specialty == Specialty.MARKSMAN ? SENSES_MARKSMAN : SENSES;
     }
 

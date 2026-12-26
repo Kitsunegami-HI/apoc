@@ -31,6 +31,23 @@ class MoodTest {
     }
 
     @Test
+    void haruLetsHerEarsFallThenListensAndCelebratesOnlyAfterTheFight() {
+        Mood mood = new Mood();
+        mood.haruSaid(Lines.ACK_HOLD, 60, 0);
+        assertEquals(Face.WAIT, mood.cue(1));
+        assertEquals(Face.LISTEN, mood.cue(Mood.FIRST));
+        mood.haruSaid(Lines.TRAIL, 60, 61);
+        assertEquals(Face.ALERT, mood.cue(61));
+        assertEquals(Face.FOCUS, mood.cue(61 + Mood.FIRST));
+        mood.haruSaid(Lines.FIGHT_OVER, 60, 131);
+        assertEquals(Face.PRAISE, mood.cue(131 + Mood.FIRST));
+        mood.haruSaid(Lines.HOMECOMING, 60, 220);
+        assertEquals(Face.WELCOME, mood.cue(220));
+        assertEquals(Face.HAPPY, Face.WELCOME.fallback());
+        assertEquals(Face.SAD, Face.WAIT.fallback());
+    }
+
+    @Test
     void theFirstThatHoldsWins() {
         // Everything at once: out cold comes first, and each after it once those before it are gone.
         assertEquals(Face.OUT, Mood.choose(seen(true, true, true, true, Face.HAPPY, true, true, true, Face.CONTENT)));

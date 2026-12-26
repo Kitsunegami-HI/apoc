@@ -241,7 +241,7 @@ public final class HubScenes {
     /** A staged journal, using the real owner-only hub packets and the same button as the player. */
     private static void journal(ServerPlayer player, ServerLevel level) {
         int index = 0;
-        for (String who : List.of("nekoyashiki", "senryou", "kotoba", "kosaka_akane", "uzuki_akari")) {
+        for (String who : List.of("nekoyashiki", "senryou", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru")) {
             CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
             her.moveTo(index++ * 2.0 - 3, GROUND, -3, 0, 0);
             her.setCharacter(ApocCompanion.id(who));

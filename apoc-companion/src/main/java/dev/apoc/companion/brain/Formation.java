@@ -142,6 +142,7 @@ public final class Formation {
         put(BY_SPECIALTY, Specialty.SUPPORT, 0.4, 1.0, 0.0, 0.0, 0.3);
         put(BY_SPECIALTY, Specialty.MEDIC, 0.0, 0.1, 1.0, 0.0, 0.3);
         // No part of the formation is a breacher's own (she stands by the door when stacked): her gun decides.
+        put(BY_SPECIALTY, Specialty.SCOUT, 0.72, 1.0, 0.46, 0.12, 0.35);
         put(BY_SPECIALTY, Specialty.BREACHER, 0.2, 0.2, 0.2, 0.2, 0.3);
         put(BY_WEAPON, WeaponClass.SHOTGUN, 1.0, 0.3, 0.6, 0.0, 0.0);
         put(BY_WEAPON, WeaponClass.SMG, 1.0, 0.3, 0.7, 0.0, 0.0);

@@ -66,9 +66,10 @@ import org.slf4j.Logger;
 public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean HARU = "haru".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HELMETS = "helmets".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU;
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60, SPACING = 1.17, OFF = 4.25;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
@@ -232,6 +233,25 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (HARU) {
+            String who = "makino_haru";
+            helmets(level, who, Outfit.FIELD, ROWS);
+            for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-6, -60, 4), new BlockPos(6, -54, 4)))
+                level.setBlockAndUpdate(pos, Blocks.GRAY_CONCRETE.defaultBlockState());
+            var shop = spawn(level, who, .94, GROUND, .5, Outfit.SHOP);
+            var field = spawn(level, who, -.94, GROUND, .5, Outfit.FIELD);
+            SHOTS.add(new Shot("haru_pair", 0, GROUND + .84, -1.96, 0, 0, p -> {}, () -> {}, 1, 28, false));
+            SHOTS.add(new Shot("haru_listen", 0, GROUND + .84, -1.96, 0, 0, p -> {
+                shop.act("act_listen", 52);
+                field.act("act_welcome", 48);
+            }, () -> {}, 1, 20, false));
+            SHOTS.add(new Shot("haru_praise", 0, GROUND + .84, -1.96, 0, 0, p -> {
+                shop.act("act_wait_captain", 64);
+                field.act("act_thanks", 44);
+            }, () -> {}, 1, 30, false));
+            SHOTS.add(new Shot("haru_back", 0, GROUND + .84, 3.1, 180, 0, p -> {}, () -> {}, 1, 43, false));
+            return;
+        }
         if (HELMETS) {
             int z = 0;
             for (String who : WHO) {

@@ -55,6 +55,12 @@ class FaceClipsTest {
         return out;
     }
 
+    // The first five never had the two dog expressions. Their own variants still have to be present.
+    private static boolean optional(String model, Face face) {
+        if (face == face.fallback() || model.startsWith("makino_haru_")) return false;
+        return !model.startsWith("uzuki_akari_") || face == Face.WELCOME || face == Face.WAIT;
+    }
+
     private static void collect(GeoBone b, Set<String> out) {
         out.add(b.getName());
         for (GeoBone c : b.getChildBones()) collect(c, out);
@@ -76,6 +82,21 @@ class FaceClipsTest {
     }
 
     @Test
+    void haruAlwaysHasEyesOrClosedLidsDuringABlink() throws Exception {
+        for (String outfit : java.util.List.of("makino_haru_shop", "makino_haru_field")) {
+            var blink = model(outfit).clips().get("act_blink");
+            for (String side : java.util.List.of("Right", "Left")) {
+                float[] eye = new float[3], lid = new float[3];
+                for (int ms = 0; ms <= 210; ms++) {
+                    blink.tracks().get(side + "Eye").position().sample(ms / 1000f, eye);
+                    blink.tracks().get(side + "Lid").position().sample(ms / 1000f, lid);
+                    assertTrue((eye[2] < .03f) != (lid[2] < -1.16f), outfit + " at " + ms + "ms");
+                }
+            }
+        }
+    }
+
+    @Test
     void everyFaceIsThereAndKeysOnlyHerHead() throws Exception {
         for (String outfit : ModelFiles.all()) {
             Model m = model(outfit);
@@ -84,7 +105,7 @@ class FaceClipsTest {
             assertNotNull(m.clips().get(Face.REST), outfit + " has no " + Face.REST);
             for (Face f : Face.values()) {
                 Clip c = m.clips().get(f.clip());
-                if (c == null && f != f.fallback() && !outfit.startsWith("uzuki_akari_")) {
+                if (c == null && optional(outfit, f)) {
                     assertNotNull(m.clips().get(f.fallback().clip()));
                     continue;
                 }
@@ -136,7 +157,7 @@ class FaceClipsTest {
             Model m = model(outfit);
             for (Face f : Face.values()) {
                 Clip c = m.clips().get(f.clip());
-                if (c == null && f != f.fallback() && !outfit.startsWith("uzuki_akari_")) {
+                if (c == null && optional(outfit, f)) {
                     assertNotNull(m.clips().get(f.fallback().clip()));
                     continue;
                 }

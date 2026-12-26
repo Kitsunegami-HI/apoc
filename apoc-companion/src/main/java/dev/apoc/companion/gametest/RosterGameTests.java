@@ -447,14 +447,14 @@ public final class RosterGameTests {
         try {
             BlockPos pos = h.absolutePos(new BlockPos(8, 1, 8));
             List<CompanionEntity> posts = Candidates.stand(h.getLevel(), pos);
-            h.assertTrue(posts.size() == 4, "missing posts");
+            h.assertTrue(posts.size() == 5, "missing posts");
             for (CompanionEntity post : posts) {
                 for (ServerPlayer player : List.of(a, b)) {
-                    // The test squad has four places including the player. Keep all four hires, three deployed.
+                    // The test squad has four places including the player. Keep all five hires, three deployed.
                     var roster = hires.companionsOf(player.getUUID());
-                    if (roster.size() == TestSquads.CAP - 1) {
+                    if (roster.stream().filter(hires::onDuty).count() == TestSquads.CAP - 1) {
                         h.assertTrue(Recruiting.checkAsk(player, post) == Recruiting.Outcome.SQUAD_FULL, "did not respect squad cap");
-                        h.assertTrue(Duty.set(player, roster.getFirst(), false).done(), "could not make room");
+                        h.assertTrue(Duty.set(player, roster.stream().filter(hires::onDuty).findFirst().orElseThrow(), false).done(), "could not make room");
                     }
                     h.assertTrue(Recruiting.enlist(player, post).ok(), "could not recruit " + post.character());
                     h.assertTrue(Recruiting.enlist(player, post) == Recruiting.Outcome.HAS_ONE, "repeat click accepted");
@@ -466,7 +466,7 @@ public final class RosterGameTests {
             h.assertFalse(Duty.set(b, first.getFirst(), false).done(), "another player recalled her");
             RecruitGameTests.leave(a);
             h.assertTrue(first.stream().allMatch(id -> hires.parked(id) && Whereabouts.find(b.server, id) == null), "offline entities left behind");
-            h.assertTrue(second.stream().filter(hires::parked).count() == 1
+            h.assertTrue(second.stream().filter(hires::parked).count() == posts.size() - (TestSquads.CAP - 1)
                     && second.stream().allMatch(id -> (Whereabouts.find(b.server, id) == null) == hires.parked(id)), "wrong owner affected");
             h.assertTrue(Candidates.stand(h.getLevel(), pos).isEmpty(), "posts multiplied");
         } finally {
