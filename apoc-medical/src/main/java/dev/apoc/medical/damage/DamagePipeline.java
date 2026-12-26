@@ -12,6 +12,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.injury.Severed;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -91,7 +92,8 @@ public final class DamagePipeline {
     }
 
     /**
-     * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, and settles what it
+     * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, takes off a limb it is enough
+     * for ({@link Severed}), and settles what it
      * leads to (design doc, medical: downed and lethal wounds):
      *
      * <ul>
@@ -123,10 +125,14 @@ public final class DamagePipeline {
             if (shares[i] > shares[most]) most = i;
         }
         body.setLastHit(Part.ALL[most]);
+        boolean[] spent = Severed.spent(body);
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
         float[] sameShot = Gunfire.already(player, source, perPart);
-        if (!(player instanceof Player p && (p.isCreative() || p.isSpectator()))) Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
+        if (!(player instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+            Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
+            Severed.struck(player, body, source, spent, perPart);
+        }
         if (body.dead() && (wasDowned || wasLethal || !Subsystem.DOWNED.on())) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);

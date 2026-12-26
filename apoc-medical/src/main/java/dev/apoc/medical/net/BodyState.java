@@ -25,20 +25,27 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
 
     /**
      * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
-     * a share), whether it is heavily hurt, and its wounds.
+     * a share), whether it is heavily hurt, whether it is a limb that has come off, and its wounds.
      */
-    public record PartState(float hp, float max, float full, boolean heavy, List<WoundState> wounds) {
+    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, List<WoundState> wounds) {
         static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, PartState::hp,
                 ByteBufCodecs.FLOAT, PartState::max,
                 ByteBufCodecs.FLOAT, PartState::full,
                 ByteBufCodecs.BOOL, PartState::heavy,
+                ByteBufCodecs.BOOL, PartState::severed,
                 WoundState.STREAM_CODEC.apply(ByteBufCodecs.list()), PartState::wounds,
                 PartState::new);
 
         /** A part none of whose maximum is taken off. */
         public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
-            this(hp, max, max, heavy, wounds);
+            this(hp, max, max, heavy, false, wounds);
+        }
+
+        /** Whether it has the wound {@code injury}. */
+        public boolean has(ResourceLocation injury) {
+            for (WoundState w : wounds) if (w.injury().equals(injury)) return true;
+            return false;
         }
 
         public boolean disabled() {

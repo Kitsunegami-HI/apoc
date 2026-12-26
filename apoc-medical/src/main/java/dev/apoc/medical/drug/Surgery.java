@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,10 +52,12 @@ public final class Surgery {
 
     /**
      * Whether there is anything to operate on there. On a surgery bed ({@code bed}): a part at zero (not the head), the
-     * chest of a lethal wound, or a part that lost some of its maximum to surgery off a bed. Off one: an arm, a leg or the
-     * abdomen at zero.
+     * chest of a lethal wound, a part that lost some of its maximum to surgery off a bed, or the bleeding stump of a limb
+     * that came off. Off one: an arm, a leg or the abdomen at zero.
      */
     public static boolean needed(Part part, BodyState.PartState state, boolean lethal, boolean bed) {
+        // A limb that is off is not brought back: a bed stops its stump bleeding.
+        if (state.severed()) return bed && state.has(Injuries.HEMORRHAGE);
         if (bed) return part == Part.CHEST && lethal || part != Part.HEAD && (state.disabled() || state.reduced());
         return (part.limb() || part == Part.ABDOMEN) && state.disabled();
     }
@@ -76,6 +79,12 @@ public final class Surgery {
         boolean bed = site == Site.BED;
         if (bed && part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
+        if (body.severed(part)) {
+            // Closed as it should be: no burn, no more pain than there was.
+            body.removeWound(part, Injuries.HEMORRHAGE);
+            if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);
+            return;
+        }
         if (bed) body.restore(part);
         else if (body.disabled(part)) body.reduce(part, drug.maxLoss());
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));

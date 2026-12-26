@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Radiation;
 import dev.apoc.medical.net.TreatPackets;
@@ -153,6 +154,7 @@ public final class Treatments {
 
     /** Checks that the drug can go on the part now, and begins its use; why it did not, or null. */
     private static @Nullable Component start(ServerPlayer user, LivingEntity patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
+        if (Severed.noHand(user)) return refuse(user, Component.translatable("apoc_medical.severed.no_hand"));
         Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Surgery.Site.of(Lying.is(patient)));
         if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
         if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));

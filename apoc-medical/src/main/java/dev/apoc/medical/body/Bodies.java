@@ -51,9 +51,10 @@ public final class Bodies {
     /**
      * On players, and on the non-players that have a body. Not kept through a player's death: the parts and the downed
      * mark start over on respawn (design doc, data ownership); saved with a non-player as the rest of it is. Clients get
-     * the downed mark, being out cold or fainted, and whether the entity can stand only, for a player themselves and
-     * everyone who can see the entity: a client uses them to refuse what a downed player may not do before asking the
-     * server, to hold the crawl, and to draw a downed companion lying down. Call {@link #sync} when any changes.
+     * the downed mark, being out cold or fainted, whether the entity can stand and which limbs it has lost only, for a player
+     * themselves and everyone who can see the entity: a client uses them to refuse what a downed player, or one without
+     * that hand, may not do before asking the server, to hold the crawl, to draw a downed companion lying down and a player
+     * short of a limb so. Call {@link #sync} when any changes.
      */
     public static final Supplier<AttachmentType<Body>> BODY = TYPES.register("body", () -> AttachmentType.serializable(Body::new)
             .sync(new AttachmentSyncHandler<>() {
@@ -69,6 +70,7 @@ public final class Bodies {
                     buf.writeBoolean(body.unconscious());
                     buf.writeBoolean(body.fainted());
                     buf.writeBoolean(body.cannotStand());
+                    buf.writeVarInt(body.stumps());
                 }
 
                 @Override
@@ -78,6 +80,7 @@ public final class Bodies {
                     body.setUnconscious(buf.readBoolean());
                     body.setFaintTicks(buf.readBoolean() ? 1 : 0);
                     body.setCannotStand(buf.readBoolean());
+                    body.setStumps(buf.readVarInt());
                     return body;
                 }
             })
@@ -157,7 +160,7 @@ public final class Bodies {
         if (entity.getHealth() != health) HealthWrites.asMedical(() -> entity.setHealth(health));
     }
 
-    /** Sends the entity's synced marks (downed, out cold, fainted, cannot stand) to a player's own client and to everyone tracking it. */
+    /** Sends the entity's synced marks (downed, out cold, fainted, cannot stand, the limbs lost) to a player's own client and to everyone tracking it. */
     public static void sync(LivingEntity entity) {
         entity.syncData(BODY);
     }
