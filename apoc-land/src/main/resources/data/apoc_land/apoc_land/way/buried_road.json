@@ -1,9 +1,6 @@
 {
   "across": [
     {
-      "block": {
-        "Name": "apoc_facility:snow_ground"
-      },
       "half": 3.5
     }
   ]

@@ -33,6 +33,7 @@ LOOK = "snow_field"
 LEAD = [[(x, 10) for x in range(46, 72)], [(x, 10) for x in range(-24, 0)]]
 
 W, D, LOW, TOP_ = 46, 21, -3, 14
+SNOW = F + "snow_ground"                                                # what is heaped; the ground itself is the land's own
 ROAD, BLADE = 10, 14                                                    # the row of its middle; where the plough's blade stands
 
 
@@ -50,7 +51,7 @@ def ground(b: Wild) -> None:
     for x in range(W):
         for z in range(D):
             off = abs(z - ROAD)
-            if x >= BLADE - 1 and off <= 3:                             # what he has opened: the road with what blew in since
+            if BLADE - 1 <= x < W - 1 and off <= 3:                             # what he has opened: the road with what blew in since
                 again = waves(62, x, z, 5) + (.25 if x > 36 else 0)
                 b.set(x, 0, z, "snowed_road" if off == 3 or off == 2 and again > .35 or again > .72 else "snowed_road_line[axis=x]" if off == 0 else "snowed_road_bare")
                 continue
@@ -59,7 +60,7 @@ def ground(b: Wild) -> None:
             if left == 8:
                 whole, left = whole + 1, 0
             for y in range(1, whole + 1):
-                b.set(x, y, z, TOP)
+                b.set(x, y, z, SNOW)
             if left:
                 b.set(x, whole + 1, z, "snow_drift", {"layers": left})
     for x in range(BLADE + 8, W):                                       # along the foot of both walls, loose
@@ -121,7 +122,7 @@ def things(b: Wild, n: int) -> None:
     for x, z, thing, way in ((11, 12, "glove", "west"), (4, 9, "yellow_cap", "west")):
         y = max(y for y in range(0, 5) if not b.free(x, y, z))
         if b.get(x, y, z)[0].endswith("snow_drift"):
-            b.set(x, y, z, TOP if int(b.get(x, y, z)[1]["layers"]) > 4 else AIR)
+            b.set(x, y, z, SNOW if int(b.get(x, y, z)[1]["layers"]) > 4 else AIR)
             y = max(y for y in range(0, 5) if not b.free(x, y, z))
         b.set(x, y + 1, z, "left_behind", {"facing": way, "thing": thing})
 
@@ -129,7 +130,7 @@ def things(b: Wild, n: int) -> None:
 def beside(b: Wild, n: int) -> None:
     top = lambda x, z: max(y for y in range(0, 5) if not b.free(x, y, z)) + 1
     for x, z, way in ((3, 5, "south"), (10, 15, "north"), (16, 5, "south"), (29, 5, "south"), (23, 15, "north"), (36, 15, "north")):
-        foot = 1 + sum(b.get(x, y, z)[0] == TOP for y in range(1, 4))    # on the snow: whoever stands in a hole of it is as dark as the hole
+        foot = 1 + sum(b.get(x, y, z)[0] == SNOW for y in range(1, 4))    # on the snow: whoever stands in a hole of it is as dark as the hole
         for i in range(4):
             b.set(x, foot + i, z, "snow_pole", {"facing": way, "part": i})
     for x in range(8, 34, 2):                                           # the fence that was to keep the snow off the road
@@ -144,7 +145,7 @@ def beside(b: Wild, n: int) -> None:
 
 def clear(b: Wild, x: int, z: int) -> None:
     for y in range(1, 5):
-        if b.get(x, y, z)[0].endswith("snow_drift") or b.get(x, y, z)[0] == TOP:
+        if b.get(x, y, z)[0].endswith("snow_drift") or b.get(x, y, z)[0] == SNOW:
             b.set(x, y, z, AIR)
 
 

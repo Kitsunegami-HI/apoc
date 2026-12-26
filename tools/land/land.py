@@ -276,7 +276,7 @@ WAYS = {
     # A road seven wide that was shut in winter: more snow than asphalt, and further out no asphalt at all; and one the plough never got to, where only its poles say that it is there.
     "snow_road": {"across": [{"block": state("snowed_road"), "half": 3.5}], "sill": state("snow_ground"), "worn": .7,
                   "beside": [{"things": [grow("snow_drift", layers=str(n)) for n in (3, 4, 5, 6)], "off": 4, "side": "both", "first": 1, "every": 1, "chance": .85}]},
-    "buried_road": {"across": [{"block": state("snow_ground"), "half": 3.5}]},
+    "buried_road": {"across": [{"half": 3.5}]},
     "road_poles": {"beside": [{"things": [grow("snow_pole", cells=[{"part": str(k)} for k in range(4)])], "off": 5, "side": "both", "first": 6, "every": 13}]},
 }
 

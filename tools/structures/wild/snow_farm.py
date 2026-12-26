@@ -65,7 +65,9 @@ def road(b: Wild) -> None:
     for x in range(W):
         for z in range(ROAD - 5, D):
             off, blown = abs(z - ROAD), waves(31, x, z, 6)
-            if off <= 3:
+            if off <= 3 and x in (0, W - 1):                            # blown across it where it leaves, for the land may lie a step lower there
+                b.set(x, 0, z, "snow_ground")
+            elif off <= 3:
                 b.set(x, 0, z, "snowed_road" if off == 3 or off == 2 and blown > .3 or blown > .74 else "snowed_road_line[axis=x]" if off == 0 else "snowed_road_bare")
             elif not (z < ROAD and 26 <= x <= 31) and b.free(x, 1, z):
                 b.set(x, 1, z, "snow_drift", {"layers": max(1, min(7, round((5.2 if off == 4 else 2.6) + 2.4 * waves(32, x, z, 4) - .8)))})
@@ -254,7 +256,7 @@ def snow(b: Wild, n: int) -> None:
         high = max(0, 2.3 * waves(50, x, z, 5) + 1.1 - .26 * max(0, z - 9))
         whole = int(high)
         for y in range(1, whole + 1):
-            b.set(x, y, z, TOP)
+            b.set(x, y, z, "snow_ground")
         left = int(8 * (high - whole))
         if b.free(x, whole + 1, z) and left:
             b.set(x, whole + 1, z, "snow_drift", {"layers": min(7, left)})
