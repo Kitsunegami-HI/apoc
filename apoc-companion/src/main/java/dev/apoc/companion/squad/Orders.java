@@ -24,6 +24,10 @@ public final class Orders {
 
     public Downtime downtime() { return downtime; }
 
+    private final FieldTrips search = new FieldTrips();
+
+    public FieldTrips search() { return search; }
+
     private final Resupply supplies = new Resupply();
 
     public Resupply supplies() { return supplies; }
@@ -40,6 +44,15 @@ public final class Orders {
     public boolean engage(Engagement engagement) {
         boolean changed = this.engagement != engagement;
         this.engagement = engagement;
+        if (engagement == Engagement.SILENT) {
+            // Do not leave a priming or throwing order waiting to resume when silence is lifted.
+            var slot = OrderKind.Slot.STANDING;
+            if (squad.get(slot).kind().explosive()) squad.put(slot, Order.START);
+            for (var personal : own.values()) {
+                var order = personal.get(slot);
+                if (order != null && order.kind().explosive()) personal.put(slot, Order.START);
+            }
+        }
         return changed;
     }
 
@@ -55,6 +68,7 @@ public final class Orders {
     public void give(Order order) {
         OrderKind.Slot slot = order.kind().slot();
         downtime.cancel(order.to());
+        search.cancel(order.to(), false);
         if (slot == OrderKind.Slot.STANDING || slot == OrderKind.Slot.BED || slot == OrderKind.Slot.HELP)
             supplies.cancel(order.to());
         // Any other order that reaches her ends one to lie down she has not yet carried out.

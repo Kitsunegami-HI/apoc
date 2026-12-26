@@ -18,7 +18,9 @@ public record Bond(int affection, int trust, int feeling, long changed, Map<Even
 
     /** Minimum game ticks between two meaningful occurrences, including across recall and logout. */
     public enum Event {
-        FOOD(12000), MEAL(8000), COMPANY(12000), POINT(6000), COVER(3600), RESCUE(18000), AID(12000), HIT(1200);
+        FOOD(12000), MEAL(8000), COMPANY(12000), POINT(6000), COVER(3600), RESCUE(18000), AID(12000), HIT(1200),
+        // Optional specialty memory, appended to keep all previous wire ordinals stable.
+        BREACH(12000), JOINT_RESCUE(12000);
 
         final int interval;
         Event(int interval) { this.interval = interval; }

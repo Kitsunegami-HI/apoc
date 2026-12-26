@@ -1,5 +1,6 @@
 package dev.apoc.companion.brain;
 
+import dev.apoc.companion.character.Specialty;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -48,6 +49,16 @@ public final class Casualties {
     static final double SIGHT = 64, ON_HER = 2;
 
     private Casualties() {}
+
+    /** Scouts have the advantage on a haul, medics at the patient's side. Keep distance and injury penalties. */
+    public static double rescueFit(Specialty role, boolean hauling, double distance, double wounds) {
+        double bonus = switch (role) {
+            case SCOUT -> hauling ? 0.65 : 0.22;
+            case MEDIC -> MEDIC;
+            default -> 0;
+        };
+        return fit(false, distance, wounds) + bonus;
+    }
 
     /** How much a casualty's job weighs: a player down, a companion down, else by the health left ({@code health}, 0–1). */
     public static double weight(boolean player, boolean down, float health) {

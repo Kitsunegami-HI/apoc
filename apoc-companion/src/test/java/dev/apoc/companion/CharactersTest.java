@@ -80,14 +80,51 @@ class CharactersTest {
     void theCharactersAreThere() throws Exception {
         Map<ResourceLocation, Persona> all = characters();
         assertEquals(Recruitment.HIRE, all.get(Persona.SENRYOU).recruit(), "千两 is not hired");
-        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane")) {
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru")) {
             Persona p = all.get(ApocCompanion.id(who));
             assertNotNull(p, who + " is not in the data");
             assertEquals(Recruitment.ASK, p.recruit(), who + " does not join when asked");
         }
+        assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
+        assertEquals("scout", all.get(Persona.HARU).specialty().getSerializedName());
+        all.forEach((id, persona) -> assertEquals(Persona.HARU.equals(id) ? List.of(Outfit.FIELD, Outfit.SHOP)
+                : List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
         assertEquals("marksman", all.get(ApocCompanion.id("nekoyashiki")).specialty().getSerializedName());
         assertEquals("assault", all.get(ApocCompanion.id("kosaka_akane")).specialty().getSerializedName());
+    }
+
+    @Test
+    void newcomersHaveEverySpokenAndQuietVariant() throws Exception {
+        for (String actor : List.of("uzuki_akari", "makino_haru")) checkLines(actor);
+    }
+
+    private void checkLines(String actor) throws Exception {
+        for (String language : List.of("zh_cn", "en_us")) {
+            var words = lang(language);
+            String prefix = "apoc_companion.line." + actor + ".";
+            for (boolean whisper : List.of(true, false)) {
+                for (var entry : (whisper ? Lines.QUIET : Lines.COUNT).entrySet()) {
+                    for (int n = 1; n <= entry.getValue(); n++) {
+                        String k = prefix + entry.getKey() + (whisper ? ".quiet." : ".") + n;
+                        assertFalse(words.getOrDefault(k, "").isBlank(), k);
+                        String example = words.get(k.replace(actor, "senryou"));
+                        if (example != null) assertEquals(placeholders(example), placeholders(words.get(k)), k);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aRestrictedWardrobeStillNeedsBothBaseOutfitsAndNoDuplicates() throws Exception {
+        JsonObject raw = json(CHARACTERS.resolve("uzuki_akari.json"));
+        raw.add("outfits", com.google.gson.JsonParser.parseString("[\"field\",\"shop\"]"));
+        assertEquals(List.of(Outfit.FIELD, Outfit.SHOP), Persona.CODEC.parse(JsonOps.INSTANCE, raw).getOrThrow().outfits());
+        for (String bad : List.of("[\"field\"]", "[\"field\",\"shop\",\"shop\"]", "[\"field\",\"shop\",\"other\"]")) {
+            raw.add("outfits", com.google.gson.JsonParser.parseString(bad));
+            assertTrue(Persona.CODEC.parse(JsonOps.INSTANCE, raw).error().isPresent(), bad);
+        }
     }
 
     @Test
@@ -95,7 +132,7 @@ class CharactersTest {
         Map<String, String> zh = lang("zh_cn"), en = lang("en_us");
         for (Map.Entry<ResourceLocation, Persona> e : characters().entrySet()) {
             List<String> keys = new ArrayList<>(List.of(e.getValue().name()));
-            for (Outfit o : Outfit.values()) keys.add("apoc_companion." + e.getKey().getPath() + ".outfit." + o.serialName());
+            for (Outfit o : e.getValue().outfits()) keys.add("apoc_companion." + e.getKey().getPath() + ".outfit." + o.serialName());
             for (String key : keys) assertTrue(zh.containsKey(key) && en.containsKey(key), e.getKey() + ": " + key + " is not in both languages");
         }
     }
@@ -103,11 +140,13 @@ class CharactersTest {
     @Test
     void eachOutfitHasHerModelOnTheSkeleton() throws Exception {
         Path assets = RESOURCES.resolve("assets/apoc_companion");
-        for (ResourceLocation who : characters().keySet()) {
-            for (Outfit outfit : Outfit.values()) {
+        for (var entry : characters().entrySet()) {
+            ResourceLocation who = entry.getKey();
+            for (Outfit outfit : entry.getValue().outfits()) {
                 String model = outfit.model(who).getPath();
                 for (String file : List.of("geo/" + model + ".geo.json", "animations/" + model + ".animation.json", "textures/entity/" + model + ".png",
-                        "ragdoll/" + model + ".json", "ragdoll/skeleton/" + model + ".json")) {
+                        "ragdoll/" + model + ".json", "ragdoll/skeleton/" + model + ".json",
+                        "secondary_motion/" + model + ".json", "wetness/" + model + ".json")) {
                     assertTrue(Files.exists(assets.resolve(file)), who + " has no " + file);
                 }
                 Rig rig = new Rig(GeoJson.bake(json(assets.resolve("geo/" + model + ".geo.json"))));

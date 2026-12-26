@@ -3,6 +3,7 @@ package dev.apoc.companion.shop;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.mobs.bandit.Gunhand;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.npc.Marksmanship;
@@ -52,6 +53,11 @@ public class GuardGoal extends Goal {
     /** Whether her rounds are without end (keeping shop, she restocks); else they are only what she carries. */
     protected boolean endless() {
         return true;
+    }
+
+    /** {@code plain}, how long she raises her gun or reloads it, or how far her rounds stray, by her skill with it: keeping shop, as it is. */
+    protected double skilled(double plain, net.minecraft.resources.ResourceLocation what) {
+        return plain;
     }
 
     /** Whether nothing she must not hit is in the way of a shot from {@code eye} at {@code point} on {@code target}. */
@@ -135,17 +141,17 @@ public class GuardGoal extends Goal {
         }
         if (!gun.loaded(her)) {
             if (!endless() && !gun.hasRounds(her, Carried.of(her))) return; // nothing to load: she stops (canUse)
-            int ticks = Math.max(1, gun.reload(her));
+            int ticks = Math.max(1, (int) Math.round(skilled(gun.reload(her), Skills.RELOAD_TIME)));
             her.reloading(ticks, true);
             reloadUntil = now + ticks;
             return;
         }
-        if (++raised < RAISE || now < pauseUntil) return;
+        if (++raised < Math.round(skilled(RAISE, Skills.RAISE_TIME)) || now < pauseUntil) return;
         Vec3 eye = her.getEyePosition(), point = Gunhand.point(target, Marksmanship.Part.CHEST);
-        Vec3 aim = Gunhand.aim(eye, point, SPREAD, her.getRandom());
+        Vec3 aim = Gunhand.aim(eye, point, skilled(SPREAD, Skills.SPREAD), her.getRandom());
         // Only what she faces: her body turns to it first; and not through a friend.
         if (her.getViewVector(1).dot(point.subtract(eye).normalize()) < 0.9 || !clearShot(target, eye, point)) return;
-        if (gun.fire(her, aim, eye.distanceTo(point))) {
+        if (!dev.apoc.companion.brain.FireControl.silent(her) && gun.fire(her, aim, eye.distanceTo(point))) {
             her.fired();
             if (--burstLeft <= 0) {
                 burstLeft = BURST + her.getRandom().nextInt(3);

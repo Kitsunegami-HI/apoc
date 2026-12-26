@@ -122,6 +122,7 @@ public final class Wears implements GunWear {
         if (plan == null) return 0;
         double given = repair(piece, plan.gives(), Repairs.loss(by));
         if (given <= 0) return 0;
+        Repairs.did(by, given);
         if (with.getItem() instanceof ArmourKitItem) ArmourKitItem.spend(by, with, given);
         else with.shrink(1);
         return given;

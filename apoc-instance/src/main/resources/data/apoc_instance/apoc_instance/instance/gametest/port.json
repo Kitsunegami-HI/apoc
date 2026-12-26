@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "name": "The container port",
+  "building": "apoc_instance:gametest/port",
+  "setting": "open_air",
+  "tier": 3,
+  "entrances": [{"type": "ferry"}],
+  "gate": "gate",
+  "deploy_points": [{"at": "yard", "name": "The yard"}],
+  "extracts": ["pad"]
+}

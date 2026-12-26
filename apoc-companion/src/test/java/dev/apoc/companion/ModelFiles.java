@@ -7,13 +7,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /** The companion models in the mod's resources: {@code geo/<character>_<outfit>.geo.json} ({@link Outfit#model(net.minecraft.resources.ResourceLocation)}). */
-final class ModelFiles {
+public final class ModelFiles {
     static final Path RESOURCES = Path.of(System.getProperty("apoc.resources"));
 
     private ModelFiles() {}
 
     /** Every model, by name ({@code senryou_field}, {@code kotoba_shop}, ...), sorted. */
-    static List<String> all() throws IOException {
+    public static List<String> all() throws IOException {
         try (Stream<Path> files = Files.list(RESOURCES.resolve("assets/apoc_companion/geo"))) {
             return files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".geo.json"))
                     .map(n -> n.substring(0, n.length() - ".geo.json".length()))

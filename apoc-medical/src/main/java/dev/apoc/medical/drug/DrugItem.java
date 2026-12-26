@@ -2,7 +2,6 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Part;
-import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Collections;
 import java.util.List;
@@ -77,7 +76,7 @@ public class DrugItem extends Item {
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         DrugSync.Info info = DrugSync.info(this);
         if (info == null) return 0;
-        return Drugs.useTicks(Math.max(1, info.useTicks()), entity instanceof Player p && Downed.is(p));
+        return Drugs.useTicks(Math.max(1, info.useTicks()), entity, entity);
     }
 
     @Override

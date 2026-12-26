@@ -439,7 +439,7 @@ public final class RosterGameTests {
     }
 
     @GameTest(template = ARENA, batch = "roster_shared")
-    public static void bothPlayersCanAskAllThreeAtOnePost(GameTestHelper h) {
+    public static void bothPlayersCanAskAllFourAtOnePost(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer a = RecruitGameTests.player(h, 8.5, 8.5);
         ServerPlayer b = RecruitGameTests.player(h, 9.5, 8.5);
@@ -447,20 +447,27 @@ public final class RosterGameTests {
         try {
             BlockPos pos = h.absolutePos(new BlockPos(8, 1, 8));
             List<CompanionEntity> posts = Candidates.stand(h.getLevel(), pos);
-            h.assertTrue(posts.size() == 3, "missing posts");
+            h.assertTrue(posts.size() == 5, "missing posts");
             for (CompanionEntity post : posts) {
                 for (ServerPlayer player : List.of(a, b)) {
+                    // The test squad has four places including the player. Keep all five hires, three deployed.
+                    var roster = hires.companionsOf(player.getUUID());
+                    if (roster.stream().filter(hires::onDuty).count() == TestSquads.CAP - 1) {
+                        h.assertTrue(Recruiting.checkAsk(player, post) == Recruiting.Outcome.SQUAD_FULL, "did not respect squad cap");
+                        h.assertTrue(Duty.set(player, roster.stream().filter(hires::onDuty).findFirst().orElseThrow(), false).done(), "could not make room");
+                    }
                     h.assertTrue(Recruiting.enlist(player, post).ok(), "could not recruit " + post.character());
                     h.assertTrue(Recruiting.enlist(player, post) == Recruiting.Outcome.HAS_ONE, "repeat click accepted");
                 }
                 h.assertTrue(post.candidate() && post.getOwnerUUID() == null, "recruitment took a post");
             }
             List<UUID> first = hires.companionsOf(a.getUUID()), second = hires.companionsOf(b.getUUID());
-            h.assertTrue(first.size() == 3 && second.size() == 3 && java.util.Collections.disjoint(first, second), "shared roster");
+            h.assertTrue(first.size() == posts.size() && second.size() == posts.size() && java.util.Collections.disjoint(first, second), "shared roster");
             h.assertFalse(Duty.set(b, first.getFirst(), false).done(), "another player recalled her");
             RecruitGameTests.leave(a);
             h.assertTrue(first.stream().allMatch(id -> hires.parked(id) && Whereabouts.find(b.server, id) == null), "offline entities left behind");
-            h.assertTrue(second.stream().allMatch(id -> Whereabouts.find(b.server, id) != null), "wrong owner affected");
+            h.assertTrue(second.stream().filter(hires::parked).count() == posts.size() - (TestSquads.CAP - 1)
+                    && second.stream().allMatch(id -> (Whereabouts.find(b.server, id) == null) == hires.parked(id)), "wrong owner affected");
             h.assertTrue(Candidates.stand(h.getLevel(), pos).isEmpty(), "posts multiplied");
         } finally {
             RecruitGameTests.leave(a);

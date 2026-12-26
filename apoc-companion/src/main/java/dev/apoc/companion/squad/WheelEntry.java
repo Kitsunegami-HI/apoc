@@ -52,7 +52,7 @@ public enum WheelEntry {
     RESUPPLY,
     DOWNTIME,
     MEAL,
-    OFFER_FOOD;
+    OFFER_FOOD, SILENT, SEARCH_AREA, SEARCH_FOLLOW, SEARCH_STOP, SEARCH_VALUE;
 
     /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */
     public boolean enabled() {
@@ -65,6 +65,7 @@ public enum WheelEntry {
             case FREE_FIRE -> Engagement.FREE_FIRE;
             case ON_MY_LEAD -> Engagement.ON_MY_LEAD;
             case HOLD_FIRE -> Engagement.HOLD_FIRE;
+            case SILENT -> Engagement.SILENT;
             default -> null;
         };
     }

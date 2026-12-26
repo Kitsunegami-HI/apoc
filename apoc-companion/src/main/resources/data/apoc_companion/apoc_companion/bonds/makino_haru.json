@@ -1,0 +1,11 @@
+{
+  "food": {"affection": 5, "trust": 1, "mood": 12, "face": "happy"},
+  "meal": {"affection": 6, "trust": 3, "mood": 16, "face": "content"},
+  "company": {"affection": 7, "trust": 4, "mood": 15, "face": "welcome"},
+  "point": {"affection": 3, "trust": 5, "mood": 9, "face": "listen", "watch_ticks": 80},
+  "cover": {"affection": 4, "trust": 8, "mood": 11, "face": "happy"},
+  "rescue": {"affection": 6, "trust": 12, "mood": 13, "face": "content"},
+  "aid": {"affection": 5, "trust": 9, "mood": 10, "face": "praise"},
+  "hit": {"affection": -4, "trust": -7, "mood": -21, "face": "wait"},
+  "joint_rescue": {"affection": 5, "trust": 12, "mood": 18, "face": "praise"}
+}

@@ -11,7 +11,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
  * standalone check leaves out: {@code ./gradlew :apoc-companion:runGameTestServer -PcompatTests -PcompanionWith=apoc-trade}
  * runs those with apoc-trade alone, {@code -PcompanionWith=apoc-ark,apoc-map} those with apoc-ark, {@code
  * -PcompanionWith=apoc-anomaly} those with apoc-anomaly, {@code -PcompanionWith=apoc-raid} those with apoc-raid, {@code
- * -PcompanionWith=apoc-medical,apoc-raid} those with both.
+ * -PcompanionWith=apoc-medical,apoc-raid} those with both, {@code -PcompanionWith=apoc-raid,apoc-trade} the field searches,
+ * {@code -PcompanionWith=apoc-skills} those with apoc-skills, {@code -PcompanionWith=apoc-medical,apoc-skills} those with both.
  */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: a mod-bus event
 @EventBusSubscriber(modid = ApocCompanion.MODID, bus = EventBusSubscriber.Bus.MOD)
@@ -24,6 +25,9 @@ final class CompatTests {
     static void register(RegisterGameTestsEvent event) {
         if (ModList.get().isLoaded("apoc_raid")) event.register(ResupplyGameTests.class);
         if (ModList.get().isLoaded("apoc_raid") && ModList.get().isLoaded("apoc_medical")) event.register(RoughMedicineGameTests.class);
+        if (ModList.get().isLoaded("apoc_raid") && ModList.get().isLoaded("apoc_trade")) event.register(FieldSearchGameTests.class);
+        if (ModList.get().isLoaded("apoc_skills")) event.register(SkillCompatGameTests.class);
+        if (ModList.get().isLoaded("apoc_skills") && ModList.get().isLoaded("apoc_medical")) event.register(MedicSkillGameTests.class);
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) event.register(FerryGameTests.class);
         if (ModList.get().isLoaded("apoc_anomaly")) event.register(RelicGameTests.class);

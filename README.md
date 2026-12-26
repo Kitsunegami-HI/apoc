@@ -19,14 +19,17 @@
 | `apoc-facility` | `apoc_facility` | 设施：搭军事基地用的方块，锁着的房间的墙、门、钥匙和磁卡 |
 | `apoc-city` | `apoc_city` | 城镇：The Lost Cities 的附属，废弃的镇子在哪、叫什么、朝哪边、长什么草 |
 | `apoc-land` | `apoc_land` | 荒野：城镇以外的地，主世界自己的群系换上末世的样子，地面、草木、天色 |
+| `apoc-instance` | `apoc_instance` | 副本：单独的维度里现搭现删的建筑，用完整块删掉 |
 | `apoc-guns` | `apoc_guns` | 枪：TaCZ 的附属，弹匣、特种弹、复装台、耐久 |
 | `apoc-optics` | `apoc_optics` | 夜：真的黑，和手电、头灯、夜视仪、热成像 |
 | `apoc-meme` | `apoc_meme` | 抽象：社区和互联网的梗都收在这一个模块里。现在有浴缸和洗澡水 |
+| `apoc-skills` | `apoc_skills` | 技能：做什么就练什么。记谁练到几级、一级给多少，别的模块来问 |
 | `testmods/jijtest` | — | 只做测试：几个 mod 内嵌不同版本的 lib 时，NeoForge 加载哪一份 |
 | `testmods/viewtuner` | `apoc_viewtuner` | 给负责人调样子用，不进整合包：在游戏里按 F6 拉滑条，调 apoc-fx 的黑夜、手电、夜视仪（策划案 apoc-fx 段“视野”） |
 | `gradle/apoc-mod.gradle` | — | 所有 mod 共用的构建：NeoForge、运行配置、mods.toml、内嵌库、测试 |
 | `docs/design` | — | 策划案和相关规格 |
 | [`docs/scene-content.md`](docs/scene-content.md) | — | 场景美术规范：城镇、建筑、屋里、方块做成什么样算好，按什么顺序做，怎么评 |
+| [`docs/instance-content.md`](docs/instance-content.md) | — | 副本内容规范：一份副本要写哪些文件，建筑里怎么标位置，怎么检查 |
 
 公开名都是暂名，modid 在 M1 前冻结（lib 的 `apoc` 已定）。
 

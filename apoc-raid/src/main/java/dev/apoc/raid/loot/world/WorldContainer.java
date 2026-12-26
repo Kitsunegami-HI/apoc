@@ -25,6 +25,8 @@ final class WorldContainer implements Searchable {
         this.search = search;
     }
 
+    BlockPos position() { return pos; }
+
     @Override
     public SearchState search() {
         return search;

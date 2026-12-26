@@ -7,7 +7,6 @@ import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
-import dev.apoc.companion.character.Specialty;
 import dev.apoc.lib.service.MedicalApi;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +20,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * squad AI, 实际做法：救治): herself where she is (the brain gives her the job only where no enemy it knows of sees her), or
  * another, whom she goes to first. She uses what she carries and nothing else ({@link Carried}): whichever thing apoc-medical
  * says has something to treat on them now (lib's {@code MedicalApi#plan}), crouched, her gun down, its motion on her, for
- * as long as it takes (a medic three quarters as long), and then it is used (lib's {@code MedicalApi#use}) and one of it
+ * as long as it takes her (the more she has done it, the less), and then it is used (lib's {@code MedicalApi#use}) and one of it
  * is gone; when it was the last of its kind, she says her medicine runs low. Cut short (her job taken from her, the patient
  * moving off), nothing is spent; a hit does not cut it short (the lead, 2026-12-19). While she is at another she tends them
  * (lib 1.38.0 {@code MedicalApi#tend}): one down holds on, their clock standing still, as while helped up. One down she
@@ -34,8 +33,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 final class Care {
     /** How near another she must be to treat them (blocks; apoc-medical's own reach is 3). */
     static final double REACH = 2.2;
-    /** How long a medic takes, of what it takes anyone else. */
-    static final double MEDIC_PACE = 0.75;
     /** Between one use and the next (ticks). */
     static final int BETWEEN = 10;
     /** How fast she goes to another she is to treat (times her own speed); ticks between new ways there; tries before she gives up. */
@@ -220,7 +217,7 @@ final class Care {
             using = s.copyWithCount(1);
             slot = i;
             on = patient;
-            int ticks = Math.max(1, (int) Math.round(use.ticks() * (her.persona().specialty() == Specialty.MEDIC ? MEDIC_PACE : 1)));
+            int ticks = Math.max(1, use.ticks());
             doneAt = now + ticks;
             her.act("act_med_" + use.motion(), ticks);
             if (patient != her) her.say(Lines.HEALING_OTHER);

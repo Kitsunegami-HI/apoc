@@ -2,6 +2,7 @@ package dev.apoc.medical.downed;
 
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
@@ -118,7 +119,7 @@ public final class Rescue {
             return;
         }
         Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
-        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks;
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = Drugs.useTicks(kitTicks, rescuer, held);
         effort.rescuers.put(rescuer, rescuer.server.getTickCount());
     }
 
@@ -147,7 +148,7 @@ public final class Rescue {
         int ticks = kitTicks(kit);
         if (ticks <= 0) return null;
         Drug drug = Drugs.get(Drugs.idOf(kit.getItem()));
-        return new dev.apoc.lib.service.MedicalApi.Use(ticks, drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(Drugs.useTicks(ticks, rescuer, held), drug.animation().getSerializedName());
     }
 
     /**
@@ -159,7 +160,7 @@ public final class Rescue {
         if (planHeld(rescuer, held, kit) == null || rescuer.level() != held.level() || rescuer.distanceTo(held) > REACH
                 || !rescuer.hasLineOfSight(held)) return false;
         Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
-        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks(kit);
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = Drugs.useTicks(kitTicks(kit), rescuer, held);
         effort.rescuers.put(rescuer, held.getServer().getTickCount());
         effort.kits.put(rescuer, kit);
         return true;
@@ -275,6 +276,7 @@ public final class Rescue {
         LivingEntity first = rescuers.getFirst();
         ItemStack kit = kitOf(first, effort);
         Downed.rescueHeld(held, first);
+        Skills.get().did(first, Skills.SURGERY, 1);
         if (first instanceof ServerPlayer player) {
             if (!player.getAbilities().instabuild) {
                 if (kit.isDamageableItem()) kit.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
