@@ -25,21 +25,26 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
 
     /**
      * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
-     * a share), whether it is heavily hurt, whether it is a limb that has come off, and its wounds.
+     * a share), whether it is heavily hurt, whether it is a limb that has come off or a prosthetic in the place of one, and
+     * its wounds.
      */
-    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, List<WoundState> wounds) {
-        static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.FLOAT, PartState::hp,
-                ByteBufCodecs.FLOAT, PartState::max,
-                ByteBufCodecs.FLOAT, PartState::full,
-                ByteBufCodecs.BOOL, PartState::heavy,
-                ByteBufCodecs.BOOL, PartState::severed,
-                WoundState.STREAM_CODEC.apply(ByteBufCodecs.list()), PartState::wounds,
-                PartState::new);
+    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic, List<WoundState> wounds) {
+        private static final StreamCodec<RegistryFriendlyByteBuf, List<WoundState>> WOUNDS = WoundState.STREAM_CODEC.apply(ByteBufCodecs.list());
+        static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.of(
+                (buf, s) -> {
+                    buf.writeFloat(s.hp);
+                    buf.writeFloat(s.max);
+                    buf.writeFloat(s.full);
+                    buf.writeBoolean(s.heavy);
+                    buf.writeBoolean(s.severed);
+                    buf.writeBoolean(s.prosthetic);
+                    WOUNDS.encode(buf, s.wounds);
+                },
+                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
 
         /** A part none of whose maximum is taken off. */
         public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
-            this(hp, max, max, heavy, false, wounds);
+            this(hp, max, max, heavy, false, false, wounds);
         }
 
         /** Whether it has the wound {@code injury}. */

@@ -125,7 +125,8 @@ public class DrugItem extends Item {
         DrugSync.Info info = DrugSync.info(this);
         if (info == null) return;
         tooltip.add(Component.translatable("apoc_medical.drug.tier." + info.tier().getSerializedName()).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("apoc_medical.drug.target." + info.target().getSerializedName()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(info.rule().prosthetic() ? "apoc_medical.drug.target.prosthetic"
+                : "apoc_medical.drug.target." + info.target().getSerializedName()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("apoc_medical.drug.use_time", String.format(java.util.Locale.ROOT, "%.1f", info.useTicks() / 20f))
                 .withStyle(ChatFormatting.DARK_GRAY));
     }

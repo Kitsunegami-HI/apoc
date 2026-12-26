@@ -48,9 +48,9 @@ public final class BodySync {
      * 6: symptoms by name (M2.5). 7: two more of them. 8: three more. 9: unconscious coma and temporary faint.
      * 10: two more symptoms, chills and drowsiness (body temperature, M3b). 12: a part's maximum with nothing taken off
      * it (surgery off a surgery bed), and no more whether a drug's use is interrupted by being hurt. 13: whether a limb is
-     * off, and the motion of a cautery iron.
+     * off, and the motion of a cautery iron. 14: whether a limb is a prosthetic, and which drugs are.
      */
-    static final String VERSION = "13";
+    static final String VERSION = "14";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -101,7 +101,7 @@ public final class BodySync {
             wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
         }
         float hp = Subsystem.PARTS.on() ? body.hp(part) : body.max(part) * body.health() / body.maxHealth();
-        return new BodyState.PartState(round(hp), round(body.max(part)), round(body.fullMax(part)), body.heavy(part), body.severed(part), List.copyOf(wounds));
+        return new BodyState.PartState(round(hp), round(body.max(part)), round(body.fullMax(part)), body.heavy(part), body.severed(part), body.prosthetic(part), List.copyOf(wounds));
     }
 
     private static int seconds(int ticks) {

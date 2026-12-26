@@ -74,11 +74,19 @@ public final class Surgery {
     /**
      * The part is an ordinary heavily hurt one again, with at least a tenth back. On a bed the lethal wound ends (on the
      * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first.
+     * A prosthetic takes the place of the limb that is off, whole.
      */
     static void operate(LivingEntity patient, Part part, Site site, Drug drug) {
         boolean bed = site == Site.BED;
         if (bed && part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
+        if (drug.has(Drug.EffectTypes.PROSTHETIC)) {
+            body.fit(part);
+            Bodies.apply(patient, body);
+            Bodies.sync(patient);
+            if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);
+            return;
+        }
         if (body.severed(part)) {
             // Closed as it should be: no burn, no more pain than there was.
             body.removeWound(part, Injuries.HEMORRHAGE);

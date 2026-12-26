@@ -382,6 +382,7 @@ public final class MedicalScreen extends UiScreen {
                     : TextBlock.Line.of(mark(w.injury(), false), name));
         }
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
+        if (part.prosthetic()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.prosthetic"), UiSkin.MUTED));
         if (part.reduced()) {
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.reduced", number(part.max()), number(part.full())), UiSkin.NEGATIVE));
@@ -427,6 +428,7 @@ public final class MedicalScreen extends UiScreen {
         lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan"), UiSkin.HEADER));
         boolean whole = true;
         if (body != null) for (Part p : Part.ALL) {
+            if (body.parts().get(p.ordinal()).prosthetic()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.prosthetic", BodyFigure.name(p))));
             if (!body.parts().get(p.ordinal()).severed()) continue;
             whole = false;
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.severed", BodyFigure.name(p)), UiSkin.NEGATIVE));
