@@ -86,7 +86,7 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
             body.part(limb).render(pose, buffers.getBuffer(RenderType.eyes(t.glow())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     CoreGlowLayer.grey(CoreGlowLayer.WHOLE));
             Growth growth = growths.get(part.of());
-            if (growth != null) growth.render(growth.part(limb), pose, buffers, light, OverlayTexture.NO_OVERLAY, GrowthLayer.REST);
+            if (growth != null) growth.render(limb, pose, buffers, light);
         }
         Cuts.draw(cut, limb, true, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();

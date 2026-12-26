@@ -149,9 +149,37 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
             head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
             head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
         }
-        if (entity.act() > 0 && entity.archetype().goesOff() && !entity.isDeadOrDying()) play(InfectedAnimations.SWELL, (long) (ageInTicks * 50), 1.0F);
+        if (entity.act() != 0 && !entity.isDeadOrDying()) act(entity, ageInTicks);
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
+    }
+
+    /** What it is at: winding up played out over as long as that takes, going at it over and over. */
+    private void act(Infected entity, float ageInTicks) {
+        long now = (long) (ageInTicks * 50);
+        boolean windingUp = entity.act() > 0;
+        switch (entity.archetype()) {
+            case LUNGER, BLOATER, FESTERER -> play(InfectedAnimations.SWELL, now, 1);
+            case SPITTER -> play(InfectedAnimations.RETCH, through(entity, ageInTicks, InfectedAnimations.RETCH), 1);
+            case SCORCHER -> {
+                if (windingUp) play(InfectedAnimations.INHALE, through(entity, ageInTicks, InfectedAnimations.INHALE), 1);
+                else play(InfectedAnimations.BREATHE, now, 1);
+            }
+            case SCREAMER, RESONATOR -> {
+                if (windingUp) play(InfectedAnimations.DRAW_BREATH, through(entity, ageInTicks, InfectedAnimations.DRAW_BREATH), 1);
+                else play(InfectedAnimations.SCREAM, now, 1);
+            }
+            case BREAKER -> {
+                AnimationDefinition swing = windingUp ? InfectedAnimations.HEAVE : InfectedAnimations.SMASH;
+                play(swing, through(entity, ageInTicks, swing), 1);
+            }
+            default -> {}
+        }
+    }
+
+    /** As far into {@code animation}, in milliseconds, as the entity is through what it is at. */
+    private static long through(Infected entity, float ageInTicks, AnimationDefinition animation) {
+        return (long) (entity.actProgress(ageInTicks - entity.tickCount) * animation.lengthInSeconds() * 1000);
     }
 
     /** The head, an arm or a leg, with all that hangs on it. */

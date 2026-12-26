@@ -135,6 +135,15 @@ public final class MobsConfig {
     }
 
     static {
+        BUILDER.comment("What the special infected leave behind them.").push("kinds");
+    }
+
+    static final ModConfigSpec.IntValue PUDDLES = BUILDER
+            .comment("At most this many puddles of acid and fire on the ground in one dimension; one more takes the oldest away.")
+            .defineInRange("puddles", 8, 0, 256);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("What the infected and bandits see.").push("sight");
     }
 
@@ -283,6 +292,17 @@ public final class MobsConfig {
 
     public static int callSize() {
         return SPEC.isLoaded() ? CALL_SIZE.getAsInt() : CALL_SIZE.getDefault();
+    }
+
+    public static int puddles() {
+        return SPEC.isLoaded() ? PUDDLES.getAsInt() : PUDDLES.getDefault();
+    }
+
+    /** For tests: sets how many puddles may lie, returning the old value. Only while the config is loaded. */
+    public static int setPuddlesForTests(int most) {
+        int was = puddles();
+        PUDDLES.set(most);
+        return was;
     }
 
     public static double lampRange() {

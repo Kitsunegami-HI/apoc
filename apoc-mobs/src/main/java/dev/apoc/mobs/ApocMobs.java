@@ -8,6 +8,10 @@ import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.kind.Blast;
+import dev.apoc.mobs.kind.Breath;
+import dev.apoc.mobs.kind.Scream;
+import dev.apoc.mobs.kind.Smash;
+import dev.apoc.mobs.kind.Spit;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -35,6 +39,10 @@ public final class ApocMobs {
         Anatomies.register(modBus);
         AbilityLadder.register();
         Blast.ALL.register();
+        Spit.ALL.register();
+        Breath.ALL.register();
+        Scream.ALL.register();
+        Smash.ALL.register();
         GunMods.init();
     }
 

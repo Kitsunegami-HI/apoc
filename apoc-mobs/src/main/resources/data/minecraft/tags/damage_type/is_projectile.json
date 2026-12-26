@@ -1,5 +1,3 @@
 {
-  "values": [
-    "apoc_mobs:sniper_round"
-  ]
+  "values": ["apoc_mobs:acid"]
 }
