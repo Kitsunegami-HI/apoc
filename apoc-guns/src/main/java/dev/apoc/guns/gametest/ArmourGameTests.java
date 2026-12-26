@@ -1,6 +1,7 @@
 package dev.apoc.guns.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.init.ModDamageTypes;
 import dev.apoc.guns.ApocGuns;
@@ -341,7 +342,7 @@ public final class ArmourGameTests {
         h.succeed();
     }
 
-    /** What a bullet is worth against a limb goes by its calibre, a sword's where the data has nothing; its round changes it. */
+    /** What a bullet is worth against a limb goes by its calibre, and is nothing where the data has nothing; its round changes it. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void severing(GameTestHelper h) {
         ResourceLocation nine = ResourceLocation.fromNamespaceAndPath("tacz", "9mm"), gauge = ResourceLocation.fromNamespaceAndPath("tacz", "12g");
@@ -352,7 +353,13 @@ public final class ArmourGameTests {
         near(h, "buckshot", Severings.of(gauge, Optional.empty()), 1);
         near(h, "a slug", Severings.of(gauge, RoundTypes.get(ApocGuns.id("slug"))), 1.5);
         near(h, ".50 BMG", Severings.of(ResourceLocation.fromNamespaceAndPath("tacz", "50bmg"), Optional.empty()), 3);
-        near(h, "one not in the data", Severings.of(ResourceLocation.fromNamespaceAndPath("nowhere", "x"), Optional.empty()), 1);
+        near(h, "one not in the data", Severings.of(ResourceLocation.fromNamespaceAndPath("nowhere", "x"), Optional.empty()), 0);
+        // None of TaCZ's own is forgotten: all but what does its work by blowing up.
+        Set<String> without = new HashSet<>();
+        TimelessAPI.getAllCommonAmmoIndex().forEach(e -> {
+            if (e.getKey().getNamespace().equals("tacz") && !(Severings.of(e.getKey(), Optional.empty()) > 0)) without.add(e.getKey().getPath());
+        });
+        h.assertTrue(without.equals(Set.of("40mm", "rpg_rocket")), "of TaCZ's ammunition these take nothing off: " + without);
         h.succeed();
     }
 

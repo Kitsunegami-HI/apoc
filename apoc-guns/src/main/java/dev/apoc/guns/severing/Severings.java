@@ -21,7 +21,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 /**
  * How well a bullet takes a limb off for the damage it does, by its calibre (lib 1.54.0's {@link Severing}): data,
  * {@code data/<namespace>/apoc_guns/severing/<name>.json}, {@code {"tacz:50ae": 1.2}}, as a share of a sword's. A calibre
- * that is not in it is worth what a sword is. A special round changes it by its {@code severing} (a slug more,
+ * that is not in it takes nothing off, as nothing does that is no blow by hand and nobody has spoken for (the lead,
+ * 2026-12-26). A special round changes it by its {@code severing} (a slug more,
  * armour-piercing less). Each pellet of a shot is worth this: whoever books the hits adds them up.
  *
  * <p>Only the bullet itself is a shot: not the blast of an explosive one, nor the blow of one that armour stopped
@@ -49,9 +50,9 @@ public final class Severings implements Severing.Shot {
                 ? OptionalDouble.of(of(bullet.getAmmoId(), GunEvents.round(bullet))) : OptionalDouble.empty();
     }
 
-    /** What a bullet of {@code ammo} is worth, of {@code round} if it is a special one. */
+    /** What a bullet of {@code ammo} is worth, of {@code round} if it is a special one; 0 if the data has nothing of {@code ammo}. */
     public static double of(ResourceLocation ammo, Optional<RoundType> round) {
-        double base = now.getOrDefault(ammo, (double) Severing.BY_HAND);
+        double base = now.getOrDefault(ammo, 0.0);
         return round.map(type -> type.change(KEY, ammo, base)).orElse(base);
     }
 
