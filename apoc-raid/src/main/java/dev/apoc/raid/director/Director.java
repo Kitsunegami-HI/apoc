@@ -263,7 +263,7 @@ public final class Director {
     }
 
     /** The vetoes that are switches, whatever the place. */
-    static Veto switches(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category) {
+    private static Veto switches(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category) {
         if (!serverSpawnsMonsters && category == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
         if (!settings.enabled()) return Veto.DIRECTOR_OFF;
         return settings.dimensions().contains(level.dimension().location()) ? Veto.NONE : Veto.DIMENSION_OFF;

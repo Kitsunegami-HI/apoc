@@ -197,12 +197,12 @@ public final class Supplies {
         return send(server, all, around(outside.get(random.nextInt(outside.size())), rules), Optional.empty(), random);
     }
 
-    /** Those a drop may be for: on a sortie; without sorties, anywhere the map has regions and it is not safe. */
+    /** Those a drop may be for, where the map has regions, so in no instance: on a sortie; without sorties, anywhere it is not safe. */
     public static List<ServerPlayer> outside(MinecraftServer server) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (!p.isAlive() || p.isSpectator()) continue;
-            if (RaidConfig.sortieEnabled() ? Sorties.current(p).active() : Regions.tracks(p.serverLevel()) && !SpawnSquads.keptFree(p.serverLevel(), p.blockPosition())) out.add(p);
+            if (!p.isAlive() || p.isSpectator() || !Regions.tracks(p.serverLevel())) continue;
+            if (RaidConfig.sortieEnabled() ? Sorties.current(p).active() : !SpawnSquads.keptFree(p.serverLevel(), p.blockPosition())) out.add(p);
         }
         return out;
     }
@@ -253,7 +253,7 @@ public final class Supplies {
     /** Whether {@code player} may fire a flare now; tells them if not. */
     private static boolean mayFire(ServerPlayer player, ResourceLocation what) {
         if (!outside(player.server).contains(player)) {
-            tell(player, "no_sortie");
+            tell(player, Regions.tracks(player.serverLevel()) ? "no_sortie" : "not_here");
             return false;
         }
         PlayerActionEvent action = PlayerActionEvent.check(player, what);

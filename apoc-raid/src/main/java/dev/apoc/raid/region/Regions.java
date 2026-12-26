@@ -64,15 +64,25 @@ public final class Regions {
 
     private Regions() {}
 
-    /** {@link RegionQuery}: the region {@code pos} is in, now. Neutral outside the dimensions cut into regions. */
+    /** {@link RegionQuery}: the region {@code pos} is in, now. Neutral outside the dimensions cut into regions, but for {@link #standing}. */
     public static RegionQuery.Info info(ServerLevel level, BlockPos pos) {
         RegionRules rules = RaidConfig.regions();
-        if (!tracks(level, rules)) return RegionQuery.Info.NEUTRAL;
+        if (!tracks(level, rules)) return RegionQuery.Info.NEUTRAL.withEpoch(standing(level, pos));
         RegionPos region = RegionPos.of(pos);
         Optional<RegionProfile> profile = RegionProfiles.of(level, region);
         RegionState s = stateAt(level, region, now(level.getServer()), rules);
         return new RegionQuery.Info(s.miasma(), s.depletion(), tier(region, rules, profile), profile.map(RegionProfile::regionType),
                 Surges.phase(level.getServer()), profile.map(RegionProfile::safeZone).orElse(false), epoch(level.getServer(), s));
+    }
+
+    /**
+     * The epoch of a place where there are no regions: that of the building there which says its own tier, one put up for a
+     * while (an instance), and 0 where none is. So one that is over, or another on the same ground, is a new epoch: whoever
+     * lies there waiting to be rescued is not saved, and what was brought or searched there is brought and searched anew.
+     */
+    private static long standing(ServerLevel level, BlockPos pos) {
+        BuildingQuery buildings = BuildingQuery.get();
+        return buildings.tierAt(level, pos).isEmpty() ? 0 : buildings.at(level, pos).map(BuildingQuery.Building::key).orElse(0L);
     }
 
     /**

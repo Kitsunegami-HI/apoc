@@ -31,6 +31,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -57,8 +58,9 @@ import org.slf4j.Logger;
  * ({@link RegionQuery#epochAt}), as someone on a sortie comes within its reach ({@link #REACH} blocks, unless it says
  * otherwise), each brings a few out of a spawn pool, on floors round it that nobody sees or is near; one that says how
  * likely it is to, as likely as that, drawn once in the epoch; one of a side, only while its side holds the building ({@link Occupations}), and
- * while another does, it takes those it brought away as nobody sees them. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
- * switches and what stops all spawning do.
+ * while another does, it takes those it brought away as nobody sees them. It is a spawn zone of its own: no-spawn zones do not stop it, nor
+ * does it matter in which dimensions the director brings its own (in an instance it does not); switching the director off
+ * and what stops all spawning do.
  *
  * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
  * stay: they do not despawn and are not reclaimed, and they count to the server's cap alone, not to what the director
@@ -240,7 +242,7 @@ public final class SpawnMarkers {
         Pressure.Strength strength = Pressure.strengthAt(level, at, pressure.groupD(), RaidConfig.difficulty());
         List<SpawnPool.Entry> entries = pools(level, marker, region).stream().flatMap(pool -> pool.entries().stream())
                 .filter(e -> e.matches(night, strength.region(), strength.miasma()) && e.type()
-                        .filter(type -> Director.switches(monsters, settings, level, type.getCategory()) == Director.Veto.NONE).isPresent())
+                        .filter(type -> monsters || type.getCategory() != MobCategory.MONSTER).isPresent())
                 .toList();
         DirectorRoles roles = RaidConfig.roles();
         ToDoubleFunction<Player> sight = Director.sightOf(level);

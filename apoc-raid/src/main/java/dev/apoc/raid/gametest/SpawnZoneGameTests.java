@@ -349,7 +349,9 @@ public final class SpawnZoneGameTests {
             h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "with nobody on a sortie, some came");
             Sorties.start(player, player.blockPosition());
             h.assertTrue(SpawnMarkers.look(marker, settings(30, 60, DirectorIndex.total(), 96)).isEmpty(), "past the server's cap, some came");
-            List<Mob> first = SpawnMarkers.look(marker, settings());
+            h.assertTrue(SpawnMarkers.look(marker, settings().withSwitches(false, settings().dimensions())).isEmpty(), "with the director off, some came");
+            // In no dimension of the director's, as in an instance: a marker asks only for someone on a sortie.
+            List<Mob> first = SpawnMarkers.look(marker, settings().withSwitches(true, List.of()));
             spawned.addAll(first);
             h.assertTrue(first.size() == 3, "a marker for 3 brought " + first.size());
             for (Mob mob : first) {
