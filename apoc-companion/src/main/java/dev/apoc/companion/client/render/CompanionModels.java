@@ -47,15 +47,16 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
         return loaded.get(model);
     }
 
-    /** Her model in what she wears; 千两's in that outfit if hers was not read (a character without models of her own). */
+    /** Keep her own field model if the selected outfit is missing; only then fall back to the trader. */
     public static @Nullable Loaded of(CompanionEntity her) {
-        Loaded own = loaded.get(her.model());
-        return own != null ? own : loaded.get(her.outfit().model(Persona.SENRYOU));
+        return loaded.get(drawn(her));
     }
 
     /** The model {@code her} is drawn as ({@link #of(CompanionEntity)}'s): for her texture. */
     public static ResourceLocation drawn(CompanionEntity her) {
-        return loaded.containsKey(her.model()) ? her.model() : her.outfit().model(Persona.SENRYOU);
+        if (loaded.containsKey(her.model())) return her.model();
+        ResourceLocation field = Outfit.FIELD.model(her.character());
+        return loaded.containsKey(field) ? field : her.outfit().model(Persona.SENRYOU);
     }
 
     /** The outfits {@code character} has: those with a model of hers; 千两's for one with no models of her own, who is drawn as her. */

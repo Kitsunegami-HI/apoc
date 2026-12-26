@@ -84,6 +84,10 @@ class FaceClipsTest {
             assertNotNull(m.clips().get(Face.REST), outfit + " has no " + Face.REST);
             for (Face f : Face.values()) {
                 Clip c = m.clips().get(f.clip());
+                if (c == null && f != f.fallback() && !outfit.startsWith("uzuki_akari_")) {
+                    assertNotNull(m.clips().get(f.fallback().clip()));
+                    continue;
+                }
                 assertNotNull(c, outfit + " has no " + f.clip());
                 assertEquals(Clip.Loop.LOOP, c.loop(), f.clip() + " does not loop");
                 assertTrue(c.length() > 0 && c.length() <= 10, f.clip() + " is " + c.length() + " s long");
@@ -132,6 +136,10 @@ class FaceClipsTest {
             Model m = model(outfit);
             for (Face f : Face.values()) {
                 Clip c = m.clips().get(f.clip());
+                if (c == null && f != f.fallback() && !outfit.startsWith("uzuki_akari_")) {
+                    assertNotNull(m.clips().get(f.fallback().clip()));
+                    continue;
+                }
                 pose(m, f.clip(), 0.01F);
                 float[] v = new float[3];
                 for (Map.Entry<String, Clip.Track> e : c.tracks().entrySet()) {

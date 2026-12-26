@@ -103,6 +103,20 @@ public final class Mood {
         if (f != null) cue(f, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
     }
 
+    /** A sudden report startles Akari. Once the task is clear, her attention is on it. */
+    public void akariSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.CONTACT, Lines.PLAYER_DOWNED -> faces(Face.STARTLED, Face.FOCUS);
+            case Lines.ACK_STACK, Lines.HALT_WATCH -> faces(Face.LISTEN);
+            case Lines.CHARGE_SET, Lines.BREACH_COUNTDOWN, Lines.BREACH_GO, Lines.REVIVING -> faces(Face.FOCUS);
+            case Lines.ROOM_CLEAR, Lines.FIGHT_OVER -> faces(Face.CONTENT, Face.HAPPY);
+            case Lines.RECRUITED -> faces(Face.FLUSTERED, Face.HAPPY);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
     /** She does {@code clip} (an action), taking {@code ticks}: its face, a little longer than it. */
     public void acted(String clip, int ticks, long now) {
         Face f = ACTIONS.get(clip);

@@ -431,7 +431,7 @@ public final class CompanionScenes {
                 LOG.info("apoc-companion scenes: {} stands at {} in {}", c.character(), c.blockPosition(), p.serverLevel().dimension().location());
             }
         }));
-        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane")) {
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari")) {
             SHOTS.add(new Shot("ask_" + who, ax, ay + 1.62, az, 0, 0, p -> facing(p, at, who, OFF, EYE)));
         }
         SHOTS.add(new Shot("ask_screen", ax, ay + 1.62, az, 0, 0, p -> {

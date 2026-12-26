@@ -145,6 +145,7 @@ public final class Moves {
             Map.entry("sit", List.of("crouch_idle", "idle")), Map.entry("act_rest", List.of("sit", "crouch_idle", "idle")),
             // The fourth batch (proposed): going in through doors, and hand signals.
             Map.entry("act_door_push", List.of("act_pickup")), Map.entry("act_place_charge", List.of("act_pickup")),
+            Map.entry("act_knock_twice", List.of("act_place_charge")),
             Map.entry("act_throw_crouch", List.of("act_throw")), Map.entry("act_sign_stop", List.of("act_welcome")),
             Map.entry("act_sign_come", List.of("act_welcome")), Map.entry("act_sign_enemy", List.of("act_welcome")),
             Map.entry("act_sign_regroup", List.of("act_welcome")), Map.entry("act_sign_point", List.of("act_welcome")),

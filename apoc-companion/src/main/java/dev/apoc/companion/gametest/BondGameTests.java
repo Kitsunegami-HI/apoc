@@ -150,6 +150,30 @@ public final class BondGameTests {
                 }).thenSucceed();
     }
 
+    @GameTest(template = FIELD, batch = "akari_company", timeoutTicks = 500)
+    public static void akariWarmsUpAndListensToAPoint(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, "uzuki_akari", 18);
+        c.setSatiety(95);
+        h.assertTrue(c.rapport().record(p, Event.FOOD) && c.rapport().record(p, Event.MEAL)
+                && c.rapport().record(p, Event.RESCUE) && bond(p, c).close(), "not familiar");
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.DOWNTIME))
+                .thenWaitUntil(() -> h.assertTrue(c.relaxed() && c.stance() == Doing.Stance.SIT, "not seated"))
+                .thenExecuteFor(95, () -> {
+                    p.setShiftKeyDown(true);
+                    face(p, c.getEyePosition());
+                }).thenExecute(() -> {
+                    h.assertTrue(bond(p, c).memories().containsKey(Event.COMPANY) && c.action().equals("act_thanks"), "no shy thanks");
+                    p.setShiftKeyDown(false);
+                }).thenIdle(50).thenExecute(() -> Squads.wheel(p, ground(h, 20, 14), WheelEntry.MARK))
+                .thenWaitUntil(() -> h.assertTrue(bond(p, c).memories().containsKey(Event.POINT), "did not listen"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.action().equals("act_listen") && bond(p, c).trust() == 26, "wrong response to mark");
+                    discard(c);
+                    end(h, p);
+                }).thenSucceed();
+    }
+
     private static boolean heard(ServerPlayer player, String key) {
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
         channel.runPendingTasks();

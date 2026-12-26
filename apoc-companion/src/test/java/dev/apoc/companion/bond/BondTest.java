@@ -81,6 +81,23 @@ final class BondTest {
         return profile;
     }
 
+    @Test void breachingIsAnOptionalMemoryAndSurvivesRecall() throws Exception {
+        var profile = load("uzuki_akari");
+        var opened = profile.to(Event.BREACH);
+        assertTrue(opened.trust() > opened.affection());
+        assertEquals(Face.LISTEN, profile.to(Event.POINT).face());
+        assertEquals(Face.FLUSTERED, profile.to(Event.COMPANY).face());
+        assertTrue(profile.to(Event.COVER).trust() > profile.to(Event.MEAL).trust());
+        var first = Bond.NEW.remember(Event.BREACH, opened, 100, WORLD, BlockPos.ZERO);
+        var restored = Bond.load(first.save());
+        assertEquals(first, restored);
+        assertSame(restored, restored.remember(Event.BREACH, opened, 12099, WORLD, BlockPos.ZERO));
+        var second = restored.remember(Event.BREACH, opened, 12100, WORLD, BlockPos.ZERO);
+        assertTrue(second.confides());
+        assertEquals(2, second.memories().get(Event.BREACH).times());
+        assertNull(load("kotoba").to(Event.BREACH));
+    }
+
     @Test void allPersonalitiesHaveUniquePrioritiesAndTranslations() throws Exception {
         assertTrue(load("nekoyashiki").to(Event.COMPANY).affection() > load("senryou").to(Event.COMPANY).affection());
         assertTrue(load("senryou").to(Event.FOOD).affection() > load("nekoyashiki").to(Event.FOOD).affection());
@@ -88,9 +105,14 @@ final class BondTest {
         assertTrue(load("kotoba").to(Event.AID).affection() > load("kosaka_akane").to(Event.AID).affection());
         for (String lang : List.of("zh_cn", "en_us")) {
             var text = GsonHelper.parse(Files.readString(ROOT.resolve("assets/apoc_companion/lang/" + lang + ".json")));
-            for (String who : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane")) {
+            for (String who : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari")) {
                 var id = ResourceLocation.parse("apoc_companion:" + who);
+                Disposition profile = load(who);
+                assertEquals(who.equals("uzuki_akari"), profile.to(Event.BREACH) != null);
                 for (var e : Event.values()) {
+                    if (e == Event.BREACH && profile.to(e) == null) continue;
+                    if (who.equals("uzuki_akari") && List.of(Event.MEAL, Event.FOOD, Event.POINT, Event.COMPANY).contains(e))
+                        assertTrue(text.has(Disposition.words(id, e.key() + "_close")));
                     assertTrue(text.has(Disposition.words(id, e.key())));
                     assertTrue(text.has("apoc_companion.bond.event." + e.key()));
                 }

@@ -14,6 +14,23 @@ class MoodTest {
     }
 
     @Test
+    void akariRecoversFromSurpriseButIsAlreadyFocusedAtTheDoor() {
+        Mood g = new Mood();
+        g.akariSaid(Lines.CONTACT, 60, 10);
+        assertEquals(Face.STARTLED, g.cue(10));
+        assertEquals(Face.FOCUS, g.cue(10 + Mood.FIRST));
+        g.akariSaid(Lines.ACK_STACK, 50, 80);
+        assertEquals(Face.LISTEN, g.cue(80));
+        g.akariSaid(Lines.CHARGE_SET, 50, 89);
+        assertEquals(Face.FOCUS, g.cue(89));
+        g.akariSaid(Lines.ROOM_CLEAR, 50, 150);
+        assertEquals(Face.CONTENT, g.cue(150));
+        assertEquals(Face.HAPPY, g.cue(150 + Mood.FIRST));
+        g.said(Lines.CONTACT, 60, 300);
+        assertEquals(Face.ALERT, g.cue(300));
+    }
+
+    @Test
     void theFirstThatHoldsWins() {
         // Everything at once: out cold comes first, and each after it once those before it are gone.
         assertEquals(Face.OUT, Mood.choose(seen(true, true, true, true, Face.HAPPY, true, true, true, Face.CONTENT)));

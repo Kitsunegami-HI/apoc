@@ -5,6 +5,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.bond.Bond.Event;
 import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.face.Face;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.recruit.Hires;
@@ -63,13 +64,21 @@ public final class BondAI {
         var profile = Disposition.LOADER.get(her.character()).orElse(null);
         if (profile == null) return false;
         var response = profile.to(event);
+        if (response == null) return false;
+        boolean familiar = Persona.AKARI.equals(her.character()) && bond().close();
         if (!Hires.of(owner.server).remember(her, owner.getUUID(), event, response)) return false;
         // No combat barks or gestures on top of a casualty, an order, a warning or treatment.
+        if (event == Event.BREACH) return true; // Recall this at rest, never over a live entry.
         if (her.calm() && Duty.free(her) && her.distanceToSqr(owner) <= 64) {
-            face = response.face();
+            face = familiar && event == Event.COMPANY ? Face.PRAISE : response.face();
             faceUntil = her.level().getGameTime() + 76;
             if (event == Event.FOOD || event == Event.MEAL || event == Event.COMPANY || event == Event.POINT) {
-                Speech.aside(her, Disposition.words(her.character(), event.key()));
+                Speech.aside(her, Disposition.words(her.character(), event.key() + (familiar ? "_close" : "")));
+                if (Persona.AKARI.equals(her.character()) && her.relaxed() && her.stance() == Doing.Stance.SIT
+                        && her.meal().isEmpty() && her.body().job().kind() == Job.Kind.SOCIAL) {
+                    if (event == Event.POINT) her.act("act_listen", 52);
+                    else if (event == Event.COMPANY && familiar) her.act("act_thanks", 44);
+                }
             }
         }
         return true;
@@ -114,6 +123,7 @@ public final class BondAI {
         if (++company == 80 && her.hasLineOfSight(owner) && record(owner, Event.COMPANY)) {
             glanceAt = now;
             glance = Disposition.LOADER.get(her.character()).orElseThrow().to(Event.COMPANY).glance();
+            if (Persona.AKARI.equals(her.character()) && bond().close()) glance = 0;
         }
     }
 
@@ -157,7 +167,7 @@ public final class BondAI {
             for (var memory : b.recent()) {
                 Event event = memory.event();
                 if (event == told || now - memory.last() < 180 || now - memory.last() > 48000) continue;
-                if (event == Event.RESCUE || event == Event.AID || event == Event.COVER) {
+                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH)) {
                     line = event.key();
                     recalled = event;
                     break;
