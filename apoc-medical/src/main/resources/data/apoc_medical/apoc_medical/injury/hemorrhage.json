@@ -1,0 +1,5 @@
+{
+  "bleed": 0.45,
+  "pain": 3,
+  "parts": ["left_arm", "right_arm", "left_leg", "right_leg"]
+}

@@ -60,6 +60,9 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> SURGERY_KIT = ITEMS.registerItem("surgery_kit", DrugItem::new, new Item.Properties().durability(4));
     public static final DeferredItem<DrugItem> TRAUMA_KIT = ITEMS.registerItem("trauma_kit", DrugItem::new, new Item.Properties().durability(10));
 
+    /** Sears the stump of a limb that came off shut; used again and again. */
+    public static final DeferredItem<DrugItem> CAUTERY_IRON = ITEMS.registerItem("cautery_iron", DrugItem::new, new Item.Properties().durability(8));
+
     public static final DeferredItem<DrugItem> COLD_MEDICINE = drug("cold_medicine", 16);
     public static final DeferredItem<DrugItem> STOMACH_MEDICINE = drug("stomach_medicine", 16);
 
@@ -81,7 +84,7 @@ public final class MedicalItems {
 
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
             HEMOSTATIC_GEL, SPLINT, WOODEN_SPLINT, BURN_DRESSING, CIVILIAN_KIT, TACTICAL_KIT, FIELD_KIT, MEDIC_BAG, FIRST_AID_CASE,
-            PAINKILLER, SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
+            PAINKILLER, SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, CAUTERY_IRON, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
             RADIATION_MEDICINE, CHELATING_INJECTOR, IV_BAG, MIASMA_MEDICINE, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     /** The hazmat suit, head to foot. */

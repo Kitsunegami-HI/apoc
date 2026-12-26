@@ -6,6 +6,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.drug.SurgeryBedSeat;
+import dev.apoc.medical.injury.Severed;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -142,12 +143,12 @@ public final class Carry {
 
     /**
      * {@code carrier} picks {@code target} up: one down he could get up ({@link Rescue#canRescue}), or his own companion up
-     * ({@link #own}), within reach, not on someone else's shoulder, while he is up, carries nobody and rides nothing. Off a
+     * ({@link #own}), within reach, not on someone else's shoulder, while he is up, has an arm, carries nobody and rides nothing. Off a
      * bed too (a surgery bed, or an ordinary one she lies in). Whether he did.
      */
     public static boolean pickUp(ServerPlayer carrier, LivingEntity target) {
         if (carrier.level().isClientSide() || target == carrier || !Bodies.has(target) || !target.isAlive()) return false;
-        if (!Downed.is(target) && !own(carrier, target)) return false;
+        if (!Downed.is(target) && !own(carrier, target) || Severed.lostArms(carrier) == 2) return false;
         if (carried(carrier) != null || carrier.isPassenger() || target.isVehicle() || carrier(target) != null) return false;
         if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.REACH) return false;
         PlayerActionEvent action = PlayerActionEvent.check(carrier, PICK_UP);

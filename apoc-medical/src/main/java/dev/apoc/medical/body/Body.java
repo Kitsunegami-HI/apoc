@@ -33,7 +33,8 @@ import org.jetbrains.annotations.UnmodifiableView;
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
  * it is when the max changes, as vanilla health does. Surgery off a surgery bed takes a share of a part's maximum away
- * ({@link #reduce}; the lead, 2026-12-19), which surgery on a bed, the nun's treatment and death give back. Pure
+ * ({@link #reduce}; the lead, 2026-12-19), which surgery on a bed, the nun's treatment and death give back. An arm or a
+ * leg can come off ({@link #sever}): it is at zero, and nothing brings it back but a new body. Pure
  * bookkeeping: what to book where is decided by the damage pipeline.
  */
 public final class Body implements INBTSerializable<CompoundTag> {
@@ -63,6 +64,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private final float[] kept = new float[Part.COUNT];
     /** Dropped below {@link #HEAVY} and not above it again since. */
     private final boolean[] heavy = new boolean[Part.COUNT];
+    /** Come off: an arm or a leg that is no longer there. */
+    private final boolean[] severed = new boolean[Part.COUNT];
     @SuppressWarnings("unchecked")
     private final Map<ResourceLocation, Wound>[] wounds = new Map[Part.COUNT];
     private float maxHealth = BASE_HEALTH;
@@ -121,6 +124,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
      * (#112). Worked out on the server every tick and sent to clients with the downed mark. Not saved.
      */
     private boolean cannotStand;
+    /** Which stumps still bleed, by part: what clients draw them by, sent with which limbs are off. Not saved. */
+    private int rawStumps;
 
     public Body() {
         for (Part p : Part.ALL) {
@@ -187,7 +192,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void set(Part p, float value) {
         int i = p.ordinal();
-        hp[i] = Math.max(0, Math.min(value, max(p)));
+        hp[i] = severed[i] ? 0 : Math.max(0, Math.min(value, max(p)));
         settle(i);
     }
 
@@ -199,6 +204,56 @@ public final class Body implements INBTSerializable<CompoundTag> {
     /** Disabled: an arm, a leg, the abdomen or the chest at zero. Only surgery brings it back. */
     public boolean disabled(Part p) {
         return p != Part.HEAD && hp[p.ordinal()] <= 0 && Subsystem.PARTS.on();
+    }
+
+    /** Whether the limb has come off. It counts as {@link #disabled} too, and more. */
+    public boolean severed(Part p) {
+        return severed[p.ordinal()] && Subsystem.PARTS.on();
+    }
+
+    /**
+     * The arm or leg comes off: at zero for good, and the wounds and what was put on it go with it. Its maximum is its
+     * whole one again, as nothing is left of what surgery took from it.
+     */
+    public void sever(Part p) {
+        if (!p.limb()) return;
+        int i = p.ordinal();
+        severed[i] = true;
+        hp[i] = 0;
+        kept[i] = 1;
+        settle(i);
+        wounds[i].clear();
+        drugs.removeIf(d -> d.part() == p);
+    }
+
+    /** The limb is there again, at zero: what fills it is the caller's. */
+    public void regrow(Part p) {
+        severed[p.ordinal()] = false;
+    }
+
+    /** Which limbs are off (the low byte, a bit to a part) and which of the stumps still bleed (the next). */
+    public int stumps() {
+        int off = 0;
+        for (int i = 0; i < Part.COUNT; i++) if (severed[i]) off |= 1 << i;
+        return off | (rawStumps & off) << 8;
+    }
+
+    /** On a client, what the server sent ({@link #stumps}). */
+    public void setStumps(int stumps) {
+        for (Part p : Part.ALL) severed[p.ordinal()] = p.limb() && (stumps >> p.ordinal() & 1) != 0;
+        rawStumps = stumps >> 8;
+    }
+
+    /** Notes which stumps still bleed, a bit to a part; whether that is news. */
+    public boolean noteRaw(int raw) {
+        boolean changed = raw != rawStumps;
+        rawStumps = raw;
+        return changed;
+    }
+
+    /** Whether the limb is off and its stump still bleeds. Either side. */
+    public boolean raw(Part p) {
+        return severed(p) && (rawStumps >> p.ordinal() & 1) != 0;
     }
 
     /**
@@ -455,7 +510,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public float treat(Part p, float amount, boolean pastCap) {
         int i = p.ordinal();
         // A lethally wounded chest is the wound itself: no treatment fills it either (only surgery ends it).
-        if (!(amount > 0) || disabled(p) || p == Part.CHEST && lethal) return 0;
+        if (!(amount > 0) || disabled(p) || severed[i] || p == Part.CHEST && lethal) return 0;
         float top = pastCap ? max(p) : cap(p);
         float gained = Math.max(0, Math.min(amount, top - hp[i]));
         hp[i] += gained;
@@ -500,6 +555,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         }
         float f = Math.min(1, health / maxHealth);
         for (Part p : Part.ALL) {
+            if (severed[p.ordinal()]) continue;
             hp[p.ordinal()] = Math.max(hp[p.ordinal()], f * max(p));
             settle(p.ordinal());
         }
@@ -520,6 +576,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         float f = Math.min(1, health / maxHealth);
         for (Part p : Part.ALL) {
             int i = p.ordinal();
+            if (severed[i]) continue;
             hp[i] = Math.max(hp[i], Math.min(cap(p), f * max(p)));
             settle(i);
         }
@@ -705,7 +762,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         CompoundTag heavyTag = new CompoundTag();
         CompoundTag woundsTag = new CompoundTag();
         CompoundTag keptTag = new CompoundTag();
+        CompoundTag severedTag = new CompoundTag();
         for (Part p : Part.ALL) {
+            if (severed[p.ordinal()]) severedTag.putBoolean(p.id(), true);
             if (reduced(p)) keptTag.putFloat(p.id(), kept[p.ordinal()]);
             if (heavy[p.ordinal()]) heavyTag.putBoolean(p.id(), true);
             if (wounds[p.ordinal()].isEmpty()) continue;
@@ -715,6 +774,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         }
         tag.put("heavy", heavyTag);
         if (!keptTag.isEmpty()) tag.put("kept", keptTag);
+        if (!severedTag.isEmpty()) tag.put("severed", severedTag);
         tag.put("wounds", woundsTag);
         tag.put("doses", write(doses));
         CompoundTag illnessTag = new CompoundTag();
@@ -737,10 +797,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
         if (tag.contains("max_health", Tag.TAG_FLOAT)) maxHealth = Math.max(1, tag.getFloat("max_health"));
-        CompoundTag parts = tag.getCompound("parts"), keptTag = tag.getCompound("kept");
+        CompoundTag parts = tag.getCompound("parts"), keptTag = tag.getCompound("kept"), severedTag = tag.getCompound("severed");
         for (Part p : Part.ALL) {
+            severed[p.ordinal()] = p.limb() && severedTag.getBoolean(p.id());
             kept[p.ordinal()] = keptTag.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(MIN_KEPT, Math.min(1, keptTag.getFloat(p.id()))) : 1;
             hp[p.ordinal()] = parts.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(0, Math.min(parts.getFloat(p.id()), max(p))) : max(p);
+            if (severed[p.ordinal()]) hp[p.ordinal()] = 0;
         }
         downed = tag.getBoolean("downed");
         unconscious = tag.getBoolean("unconscious");
@@ -816,7 +878,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
             int i = p.ordinal();
             s.append(p.id()).append('=').append(hp[i]);
             if (kept[i] < 1) s.append("/max*").append(kept[i]);
-            if (heavy[i]) s.append('!');
+            if (severed[i]) s.append(" off");
+            else if (heavy[i]) s.append('!');
             if (!wounds[i].isEmpty()) s.append(wounds[i]);
             s.append(' ');
         }

@@ -224,7 +224,7 @@ public final class MedicalScreen extends UiScreen {
         if (operate != null) operate.enabledUnless(operable(picked) ? null : Component.translatable("apoc_medical.surgery.nothing_here"));
         details.lines(body == null ? List.of() : details(body));
         List<TextBlock.Line> lines = new ArrayList<>();
-        if (scan != null) lines.addAll(found(scan));
+        if (scan != null) lines.addAll(found(scan, body));
         if (body != null) lines.addAll(whole(body));
         whole.lines(lines);
         super.render(g, mouseX, mouseY, partialTick);
@@ -368,7 +368,7 @@ public final class MedicalScreen extends UiScreen {
     }
 
     private static Component condition(BodyState.PartState part, boolean lethal) {
-        return Component.translatable("apoc_medical.screen.condition." + (lethal ? "lethal" : part.disabled() ? "disabled" : part.heavy() ? "heavy"
+        return Component.translatable("apoc_medical.screen.condition." + (lethal ? "lethal" : part.severed() ? "severed" : part.disabled() ? "disabled" : part.heavy() ? "heavy"
                 : part.hp() < part.max() ? "light" : "whole"));
     }
 
@@ -386,9 +386,13 @@ public final class MedicalScreen extends UiScreen {
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.reduced", number(part.max()), number(part.full())), UiSkin.NEGATIVE));
         }
-        if (picked.limb() && part.disabled()) {
+        boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;
+        if (part.severed()) {
             lines.add(TextBlock.Line.gap());
-            boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;
+            if (part.has(Injuries.HEMORRHAGE)) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.severed.raw"), UiSkin.NEGATIVE));
+            lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.severed.leg" : "apoc_medical.screen.severed.arm"), UiSkin.NEGATIVE));
+        } else if (picked.limb() && part.disabled()) {
+            lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.limp" : "apoc_medical.screen.tremor"), UiSkin.NEGATIVE));
             boolean loose = part.wounds().stream().anyMatch(w -> w.injury().equals(Injuries.FRACTURE) && !w.treated());
             if (loose) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.loose_fracture"), UiSkin.NEGATIVE));
@@ -417,10 +421,16 @@ public final class MedicalScreen extends UiScreen {
         return lines;
     }
 
-    /** What a health scanner found, under its own heading. */
-    private static List<TextBlock.Line> found(Scan scan) {
+    /** What a health scanner found, under its own heading: the limbs that are off, as {@code body} has them, first. */
+    private static List<TextBlock.Line> found(Scan scan, @Nullable BodyState body) {
         List<TextBlock.Line> lines = new ArrayList<>();
         lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan"), UiSkin.HEADER));
+        boolean whole = true;
+        if (body != null) for (Part p : Part.ALL) {
+            if (!body.parts().get(p.ordinal()).severed()) continue;
+            whole = false;
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.severed", BodyFigure.name(p)), UiSkin.NEGATIVE));
+        }
         String core = String.format(Locale.ROOT, "%.1f", scan.core());
         Component temperature = Float.isFinite(scan.felt())
                 ? Component.translatable("apoc_medical.scan.temperature.felt", core, Math.round(scan.felt()))
@@ -442,7 +452,7 @@ public final class MedicalScreen extends UiScreen {
         if (scan.miasma() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.miasma", scan.miasma()), UiSkin.NEGATIVE));
         for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
         if (scan.cold() > 0) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(Temperature.HYPOTHERMIA)), UiSkin.NEGATIVE));
-        if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
+        if (scan.clear() && whole) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
         lines.add(TextBlock.Line.gap());
         return lines;
     }
