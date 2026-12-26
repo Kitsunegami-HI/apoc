@@ -96,8 +96,7 @@
   "apoc_instance.prologue.kotoba.clinic.1": "诊所到了。门口那根部署点还亮着，先按一下吧。",
   "apoc_instance.prologue.kotoba.clinic.2": "万一……也能从这儿再来。",
   "apoc_instance.prologue.kotoba.glass.1": "队长！玻璃划到手臂了——快按住！",
-  "apoc_instance.prologue.kotoba.glass.2": "我盯着窗户，你自己来。止血带勒在伤口上面，越紧越好！",
-  "apoc_instance.prologue.kotoba.glass.3": "血缓下来了。再把止血敷料压上去，止血带不能一直勒着。",
+  "apoc_instance.prologue.kotoba.glass.2": "我盯着窗户，你自己来。止血敷料压在伤口上，按紧，别松手！",
   "apoc_instance.prologue.kotoba.end.1": "呼……总算都包好了，吓我一跳。",
   "apoc_instance.prologue.kotoba.end.2": "歇一会儿吧。天黑透以前，我们再动身。",
   "apoc_instance.prologue.hint.kit": "对着墙上的急救箱按 %s，把绷带拿出来",
@@ -114,10 +113,9 @@
   "apoc_instance.prologue.hint.clinic": "从墙上的破口出去，顺着路去诊所",
   "apoc_instance.prologue.hint.post": "对着部署点按 %s：以后倒下了，就从这里再来",
   "apoc_instance.prologue.hint.inside": "进诊所找药",
-  "apoc_instance.prologue.hint.tourniquet": "柜台边的箱子里有药。按 %s，把止血带拖到流血的右臂上",
-  "apoc_instance.prologue.hint.dressing": "再把止血敷料拖到同一条手臂上",
+  "apoc_instance.prologue.hint.dressing": "柜台边的箱子里有药。按 %s，把止血敷料拖到流血的右臂上",
   "apoc_instance.prologue.hint.end": "先到这里，后面的还在做",
   "apoc_raid.container_type.apoc_instance.prologue_bandages": "急救箱",
   "apoc_raid.container_type.apoc_instance.prologue_splints": "急救物资",
-  "apoc_raid.container_type.apoc_instance.prologue_tourniquets": "急救物资"
+  "apoc_raid.container_type.apoc_instance.prologue_dressings": "急救物资"
 }

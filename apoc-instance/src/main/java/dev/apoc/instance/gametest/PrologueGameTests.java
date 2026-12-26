@@ -185,11 +185,8 @@ public final class PrologueGameTests {
         }).thenWaitUntil(step(h, his, 15)).thenExecute(() -> go(player, his[0], "lobby")).thenWaitUntil(step(h, his, 16)).thenIdle(5).thenExecute(() -> {
             h.assertTrue(hurt(player, "heavy_bleed"), "the glass has not cut him");
             h.assertTrue(level(h, his[0]).getBlockState(his[0].place("window").orElseThrow().south()).isAir(), "the window is whole");
-            uses(player, "tourniquet");
-        }).thenWaitUntil(step(h, his, 17)).thenExecute(() -> {
-            h.assertTrue(hurt(player, "heavy_bleed"), "the tourniquet has healed it");
             uses(player, "hemostatic_dressing");
-        }).thenWaitUntil(step(h, his, 18)).thenWaitUntil(gone(h, his)).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 17)).thenWaitUntil(gone(h, his)).thenExecute(() -> {
             h.assertTrue(player.level() == h.getLevel() && her(player).level() == h.getLevel(), "he is in " + player.level().dimension() + ", she in " + her(player).level().dimension());
             h.assertTrue(asks(player) == 0, "he may begin it again with her at his side");
             her(player).kill();
@@ -260,7 +257,7 @@ public final class PrologueGameTests {
         if (absent(h)) return;
         List<Check.Line> lines = Check.of(Setting.OPEN_AIR.level(h.getLevel().getServer()), InstanceKinds.of(PROLOGUE).orElseThrow());
         h.assertTrue(lines.stream().noneMatch(Check.Line::wrong), "wrong with it is " + lines.stream().filter(Check.Line::wrong).map(line -> line.what() + List.of(line.args())).toList());
-        new TreeMap<>(java.util.Map.of("bandages", List.of("bandage"), "splints", List.of("splint"), "tourniquets", List.of("tourniquet", "hemostatic_dressing"))).forEach((box, wanted) -> {
+        new TreeMap<>(java.util.Map.of("bandages", List.of("bandage"), "splints", List.of("splint"), "dressings", List.of("hemostatic_dressing"))).forEach((box, wanted) -> {
             var table = h.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ApocInstance.id("prologue/" + box)));
             List<String> found = table.getRandomItems(new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST)).stream()
                     .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()).toList();

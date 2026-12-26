@@ -156,14 +156,7 @@
         {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.1", "seconds": 2.5},
         {"after": 2.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.2", "seconds": 5}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.tourniquet", "with": [{"keybind": "key.apoc_medical.wounds"}]},
-      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc:not", "condition": {"type": "apoc_medical:bleeding"}}, {"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:heavy_bleed", "part": "right_arm"}}]}]
-    },
-    {
-      "do": [
-        {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.glass.3", "seconds": 5}
-      ],
-      "hint": {"translate": "apoc_instance.prologue.hint.dressing"},
+      "hint": {"translate": "apoc_instance.prologue.hint.dressing", "with": [{"keybind": "key.apoc_medical.wounds"}]},
       "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:injured", "injury": "apoc_medical:heavy_bleed", "part": "right_arm"}}]
     },
     {

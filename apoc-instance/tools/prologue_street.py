@@ -177,7 +177,7 @@ def clinic(b: Street) -> None:
     b.set(*at(16, 2, 12), "minecraft:air")
     mark(b, *at(16, 2, 12), "lobby north")
     mark(b, *at(18, 3, 14), "window south")
-    box(b, *at(16, 2, 10), "south", "supply", "tourniquets")
+    box(b, *at(16, 2, 10), "south", "supply", "dressings")
 
 
 def main() -> None:
