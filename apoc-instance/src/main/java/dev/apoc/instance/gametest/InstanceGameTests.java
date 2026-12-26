@@ -1,5 +1,6 @@
 package dev.apoc.instance.gametest;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.math.OctahedralGroup;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
@@ -20,6 +21,7 @@ import dev.apoc.instance.world.SavedChunks;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.attach.TravelPermit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,7 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 
 /**
  * Instances put up in the real dimensions ({@link TestLevels}) and gone from the real save again. The house and the shed are
@@ -73,6 +76,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class InstanceGameTests {
+    private static final Logger LOG = LogUtils.getLogger();
     private static final String GROUND = "gametest/ground";
     private static final String ALONE = "apoc_instance.alone_";
     private static final ResourceLocation HOUSE = ApocInstance.id("gametest/house"), CELLAR = ApocInstance.id("gametest/cellar"), SHED = ApocInstance.id("gametest/shed");
@@ -484,9 +488,21 @@ public final class InstanceGameTests {
         h.succeed();
     }
 
+    /** apoc-facility's container port, if it is there: an ordinary building, so its outside does not hold, but one gets about in it. */
+    @GameTest(template = GROUND)
+    public static void thePortIsOpenToAllSides(GameTestHelper h) {
+        InstanceKinds.of(ApocInstance.id("gametest/port")).ifPresent(port -> {
+            List<Check.Line> lines = Check.of(Setting.OPEN_AIR.level(h.getLevel().getServer()), port);
+            lines.forEach(line -> LOG.info("The port: {} {}", line.what(), Arrays.toString(line.args())));
+            Set<String> wrong = wrong(lines).stream().map(line -> line.split(" ")[0]).collect(Collectors.toCollection(TreeSet::new));
+            h.assertValueEqual(wrong, new TreeSet<>(Set.of("digs_out", "walks_out")), "what is wrong with it");
+        });
+        h.succeed();
+    }
+
     // ---- Those of the mods that are there.
 
-    /** Every kind there is, whoever's: it stands, one can go in by its gate, and it leaves nothing behind. */
+    /** Every kind there is, whoever's: nothing is wrong with it (but with those of the tests), it stands, one can go in by its gate, and it leaves nothing behind. */
     @GameTest(template = GROUND, batch = ALONE + "every_kind", timeoutTicks = 20000)
     public static void everyKindStandsAndGoes(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h.getLevel().getServer());
@@ -494,6 +510,7 @@ public final class InstanceGameTests {
         for (ResourceLocation id : InstanceKinds.ids()) {
             InstanceKind kind = InstanceKinds.of(id).orElseThrow();
             Instance[] now = new Instance[1];
+            if (!id.getPath().startsWith("gametest/")) sequence.thenExecute(() -> h.assertValueEqual(wrong(Check.of(kind.setting().level(h.getLevel().getServer()), kind)), Set.of(), "what is wrong with " + id));
             sequence.thenExecute(() -> now[0] = open(h, id)).thenWaitUntil(open(h, now)).thenExecute(() -> {
                 h.assertTrue(Visits.enter(player, now[0], kind.gate()), "cannot go into " + id);
                 h.assertValueEqual(different(level(h, now[0]), now[0]), 0, id + ": blocks that are not as drawn");

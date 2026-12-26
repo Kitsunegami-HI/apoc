@@ -154,7 +154,7 @@ def port_marks() -> Piece:
     p = Piece(32, 38, 32)
     p.mark(4, 8, 13, "gate east")
     p.mark(22, 8, 14, "yard")
-    p.mark(10, 8, 3, "pad")
+    p.mark(26, 8, 10, "pad")
     return p
 
 
