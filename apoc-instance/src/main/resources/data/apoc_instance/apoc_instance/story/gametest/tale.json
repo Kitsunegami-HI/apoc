@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "do": [
+        {"type": "apoc:item", "item": {"id": "minecraft:apple"}},
+        {"type": "apoc_instance:say", "who": "Radio", "line": "Two apples for you, one after the other. Bring me two diamonds.", "seconds": 6},
+        {"after": 1, "type": "apoc:item", "item": {"id": "minecraft:apple"}}
+      ],
+      "hint": {"text": "Press ", "extra": [{"keybind": "key.sneak"}]},
+      "until": [{"type": "apoc_instance:carries", "item": {"item": "minecraft:diamond"}, "count": 2}]
+    },
+    {
+      "do": [
+        {"type": "apoc:item", "item": {"id": "minecraft:emerald"}},
+        {"type": "apoc_instance:command", "at": "yard", "run": [
+          "setblock ~ ~3 ~ minecraft:gold_block",
+          "summon minecraft:pig ~1 ~ ~ {NoAI: 1b, Tags: [\"apoc_instance.sleeper\"]}"
+        ]}
+      ],
+      "until": [{"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}]
+    },
+    {
+      "hint": "Get to the yard",
+      "until": [{"type": "apoc_instance:near", "at": "yard", "within": 4}],
+      "safe_fall": true
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:say", "who": "Radio", "line": "That is all.", "seconds": 1},
+        {"after": 1, "type": "apoc_instance:close"}
+      ]
+    }
+  ]
+}

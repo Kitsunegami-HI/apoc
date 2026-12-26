@@ -67,6 +67,7 @@ public final class ApocCompanion {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
+        dev.apoc.companion.story.StoryTypes.register(modBus);
         modBus.addListener(ApocCompanion::attributes);
         modBus.addListener(ApocCompanion::tabs);
         // The companions' characters and the scopes' powers, as data (the squad brain's).

@@ -4,6 +4,8 @@ import dev.apoc.instance.InstanceKind;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Drawing;
 import dev.apoc.instance.blueprint.Marker;
+import dev.apoc.instance.story.Stories;
+import dev.apoc.instance.story.Story;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.Setting;
 import java.util.ArrayList;
@@ -20,7 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * Looks an instance's kind over without putting it up ({@code /apoc_instance check}): whether its markers are all there,
- * whether one gets on foot from the gate to each, and whether its outside holds. Places are given from the building's
+ * its story's too, whether one gets on foot from the gate to each, and whether its outside holds. Places are given from the building's
  * lowest corner on, as the script that builds it counts them. On any thread.
  */
 public final class Check {
@@ -47,12 +49,17 @@ public final class Check {
         lines.add(new Line(false, "size", building.wide(), building.high(), building.deep(), building.chunksWide() * building.chunksDeep(), building.blocks(),
                 building.blockEntities(), building.entities(), Plot.squares(building.chunksWide()) * Plot.squares(building.chunksDeep())));
 
-        for (String name : new TreeSet<>(kind.marked())) {
+        // Its story goes by markers too; those need not be anywhere one can walk to.
+        Optional<Story> story = kind.story().flatMap(Stories::of);
+        if (kind.story().isPresent() && story.isEmpty()) lines.add(new Line(true, "story_unknown", kind.story().get().toString()));
+        Set<String> used = new TreeSet<>(kind.marked());
+        story.ifPresent(one -> used.addAll(one.marked()));
+        for (String name : used) {
             List<Marker> found = building.markers().stream().filter(m -> m.name().equals(name)).toList();
             if (found.isEmpty()) lines.add(new Line(true, "marker_missing", name));
             if (found.size() > 1) lines.add(new Line(true, "marker_twice", name, found.size()));
         }
-        building.markers().stream().map(Marker::name).filter(name -> !kind.marked().contains(name)).distinct().sorted().forEach(name -> lines.add(new Line(false, "marker_unused", name)));
+        building.markers().stream().map(Marker::name).filter(name -> !used.contains(name)).distinct().sorted().forEach(name -> lines.add(new Line(false, "marker_unused", name)));
 
         Optional<Marker> gate = building.marker(kind.gate());
         if (gate.isPresent()) {

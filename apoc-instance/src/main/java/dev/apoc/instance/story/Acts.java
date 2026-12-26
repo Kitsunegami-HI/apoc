@@ -1,0 +1,108 @@
+package dev.apoc.instance.story;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.Instance;
+import dev.apoc.instance.Instances;
+import dev.apoc.lib.data.ApocRegistries;
+import dev.apoc.lib.data.Reward;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** What a {@link Story} can have happen that has to do with the instance itself. For a player who is in none, nothing does. */
+public final class Acts {
+    private static final DeferredRegister<MapCodec<? extends Reward>> TYPES = DeferredRegister.create(ApocRegistries.REWARD_TYPE, ApocInstance.MODID);
+
+    static {
+        TYPES.register("command", () -> Run.CODEC);
+        TYPES.register("say", () -> Say.CODEC);
+        TYPES.register("close", () -> Close.CODEC);
+    }
+
+    private Acts() {}
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+    }
+
+    /**
+     * {@code apoc_instance:command}: runs commands as the player, at permission level 2 and without a word.
+     *
+     * @param at  the marker they run at, facing as it does; with none, where the player is
+     * @param run the commands, without the slash
+     */
+    public record Run(Optional<String> at, List<String> run) implements Reward {
+        static final MapCodec<Run> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.STRING.optionalFieldOf("at").forGetter(Run::at),
+                Codec.withAlternative(Codec.STRING.listOf(), Codec.STRING, List::of).fieldOf("run").forGetter(Run::run)
+        ).apply(i, Run::new));
+
+        @Override
+        public MapCodec<Run> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            Instance instance = Instances.around(player).orElse(null);
+            if (instance == null) return;
+            CommandSourceStack source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+            if (at.isPresent()) {
+                BlockPos pos = instance.place(at.get()).orElse(null);
+                if (pos == null) return;
+                source = source.withPosition(Vec3.atBottomCenterOf(pos)).withRotation(instance.facing(at.get()));
+            }
+            for (String command : run) player.server.getCommands().performPrefixedCommand(source, command);
+        }
+    }
+
+    /**
+     * {@code apoc_instance:say}: a line at the bottom of the screen of everybody inside, said by nobody who is there: a
+     * radio, a loudspeaker. A companion's are apoc-companion's {@code apoc_companion:say}.
+     *
+     * @param seconds how long it stands there
+     */
+    public record Say(Component who, Component line, float seconds) implements Reward {
+        static final MapCodec<Say> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                ComponentSerialization.CODEC.fieldOf("who").forGetter(Say::who),
+                ComponentSerialization.CODEC.fieldOf("line").forGetter(Say::line),
+                Codec.floatRange(0.5F, 60).optionalFieldOf("seconds", 4F).forGetter(Say::seconds)
+        ).apply(i, Say::new));
+
+        @Override
+        public MapCodec<Say> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            Instances.around(player).ifPresent(instance -> Instances.of(player.server).inside(instance)
+                    .forEach(one -> Shown.send(one, new Shown.Line(who, line, Math.round(seconds * 20)))));
+        }
+    }
+
+    /** {@code apoc_instance:close}: closes the instance, as its button does: everybody is sent out, and everything in it is gone. */
+    public record Close() implements Reward {
+        static final MapCodec<Close> CODEC = MapCodec.unit(new Close());
+
+        @Override
+        public MapCodec<Close> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            Instances.around(player).ifPresent(Instances.of(player.server)::close);
+        }
+    }
+}

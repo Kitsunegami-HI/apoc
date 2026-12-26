@@ -15,7 +15,8 @@ import net.minecraft.world.level.storage.LevelResource;
 /**
  * The instances there are, with the world ({@code data/apoc_instance.dat} beside the overworld), and with them which ground
  * is taken. Written at once whenever one goes on to its next phase ({@link #saveNow}), not only with the world: a server
- * that dies while one is being struck out goes on with it when it starts again.
+ * that dies while one is being struck out goes on with it when it starts again. How far their stories have got is not in
+ * here ({@code story.Telling}).
  */
 final class InstanceState extends SavedData {
     private static final String NAME = "apoc_instance";

@@ -58,5 +58,11 @@
   "apoc_instance.over": "这份副本已经关了",
   "apoc_instance.over.closed": "%s 关掉了%s",
   "apoc_instance.over.out": "副本关了，你被送了出来",
-  "apoc_instance.no_respawn": "副本里不能设重生点"
+  "apoc_instance.no_respawn": "副本里不能设重生点",
+  "apoc_instance.check.story_unknown": "没有叫 %s 的剧情，或者它写错了，没有加载",
+  "apoc_instance.step.on": "%s 号副本的剧情在第 %s 步，一共 %s 步",
+  "apoc_instance.step.over": "%s 号副本的剧情走完了，一共 %s 步",
+  "apoc_instance.step.none": "%s 号副本没有剧情",
+  "apoc_instance.step.few": "%s 号副本的剧情只有 %s 步",
+  "apoc_instance.story.said": "："
 }
