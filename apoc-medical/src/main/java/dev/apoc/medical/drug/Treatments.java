@@ -266,10 +266,20 @@ public final class Treatments {
         return valid ? user.getInventory().getItem(slot) : ItemStack.EMPTY;
     }
 
-    /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange}. */
+    /** How much further off one lying there who is no player may be treated from: a companion's body may be drawn a block from where she is, and it is that one steps up to. */
+    private static final double LAID_OFF = 1.5;
+
+    /** How far off {@code patient} may be treated from: {@code treatRange}, and for one lying there who is no player {@link #LAID_OFF} more. */
+    public static double range(LivingEntity patient) {
+        boolean lies = !(patient instanceof net.minecraft.world.entity.player.Player)
+                && (dev.apoc.medical.downed.Downed.is(patient) || dev.apoc.medical.downed.Downed.out(patient) || dev.apoc.medical.downed.Downed.held(patient));
+        return MedicalConfig.value(MedicalConfig.TREAT_RANGE) + (lies ? LAID_OFF : 0);
+    }
+
+    /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@link #range}. */
     public static boolean near(ServerPlayer user, LivingEntity patient) {
         if (!user.isAlive() || user.isSpectator() || !patient.isAlive() || patient.isSpectator()) return false;
-        return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+        return patient.level() == user.level() && user.distanceTo(patient) <= range(patient);
     }
 
     private static Component refuse(ServerPlayer user, Component reason) {

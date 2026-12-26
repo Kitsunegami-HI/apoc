@@ -548,6 +548,25 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return limp() || isPassenger() || isSleeping() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
     }
 
+    /** On a client: the box of her body where it is drawn, while that is not where she stands; null for her own. */
+    private @Nullable net.minecraft.world.phys.AABB drawn;
+
+    /**
+     * On a client: her body is drawn in {@code box} (her ragdoll, or lying down), so that is what is looked at and clicked
+     * (the lead, 2026-12-27: a ragdoll lies up to a block off, and she could hardly be picked up). As with anything clicked,
+     * the server only looks whether she is near enough. Null: she is drawn where she stands.
+     */
+    public void drawnAt(@Nullable net.minecraft.world.phys.AABB box) {
+        if (box == null && drawn == null) return;
+        drawn = box;
+        setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+        return drawn != null ? drawn : super.makeBoundingBox();
+    }
+
     /** Who last hurt her (not one of her squad); null for none. */
     public @Nullable LivingEntity hitBy() {
         return hitBy;
