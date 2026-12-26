@@ -14,6 +14,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PinstanceScenes=prologue with those and apoc-guns: the prologue's first steps, walked through (PrologueScenes);
 // -PinstanceFrom=<step>: from there, by /apoc_instance step; -PinstanceDetour: he finds the surgery kit too soon, and leaves
 // the game and comes back while she lies there burnt.
+// -PinstanceScenes=street with the same mods: the sample of the prologue's street, from the places its script draws it from (StreetScenes);
+// -PinstanceScenes=street_walk: gone through on foot (StreetWalk).
 neoForge {
     runs {
         client {
@@ -44,6 +46,16 @@ if (with) {
         from(with.collect { project(":${it}").tasks.named('jar') })
         from(configurations.theirs)
         into file('run/with/mods')
+    }
+    // -PinstanceSeed=<dir>, as apoc-fx's -PfxSeed (README): the mods and shader packs of <dir> too, its config over run/with/config, to photograph it over Sodium and Iris.
+    if (project.hasProperty('instanceSeed')) {
+        def seed = file(project.property('instanceSeed'))
+        seedWith.configure { from(new File(seed, 'mods')) }
+        def seedShaders = tasks.register('seedShaders', Copy) {
+            from(seed) { include 'shaderpacks/**', 'config/**' }
+            into file('run/with')
+        }
+        tasks.matching { it.name == 'runClient' }.configureEach { dependsOn seedShaders }
     }
     ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
     // The lib's GameTests log in players TaCZ cannot send its guns to (TestPlayers): those run without it.

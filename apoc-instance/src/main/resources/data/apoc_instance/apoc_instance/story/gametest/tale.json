@@ -1,4 +1,5 @@
 {
+  "atmosphere": "apoc_instance:gametest/air",
   "steps": [
     {
       "do": [

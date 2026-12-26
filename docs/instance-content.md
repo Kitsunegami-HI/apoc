@@ -52,7 +52,7 @@
 | --- | --- | --- |
 | `name` | 是 | 叫什么 |
 | `building` | 是 | 建筑起始那一块的模板池，如 `apoc_facility:container_port/start` |
-| `setting` | 是 | 放在哪个维度：`open_air` 露天，永远是傍晚（时刻 12800）；`indoors` 室内，没有天空，灯照不到的地方全黑，搭得也快一点。两个都不下雨、不打雷 |
+| `setting` | 是 | 放在哪个维度：`open_air` 露天，永远是傍晚（时刻 12500，太阳还没碰到地平线）；`indoors` 室内，没有天空，灯照不到的地方全黑，搭得也快一点。两个都不下雨、不打雷 |
 | `tier` | 是 | 里面的东西算几级，1 到 5：搜刮箱、能搜的方块、怪的尸体都照它出货 |
 | `most_players` | | 同时最多进几个人，默认 6；同伴不算 |
 | `entrances` | | 从哪里进，见[从哪里进](#从哪里进entrances)；不写就只能由别的东西开 |
@@ -157,6 +157,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 }
 ```
 
+顶层除了 `steps`，还可以写 `"atmosphere": "<命名空间>:<名字>"`：这个地方的空气，雾、天色、调色都在里面，是 `assets/<命名空间>/apoc_fx/atmosphere/` 里的一份大气。人在里面就有，从第一步到剧情走完以后都在，重进游戏、死了再来也在；出去就没了。不用在每一步里写命令。
+
 每一步：
 
 | 字段 | 写什么 |
@@ -225,7 +227,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 ### 现成的例子：序章
 
-`story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
+`story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。正式的街先做了第一截，见 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md)，用 `/apoc_instance prologue street` 进，剧情只有前三步。
 
 从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
 
