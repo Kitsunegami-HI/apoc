@@ -28,7 +28,8 @@ import org.joml.Vector3f;
  * named {@code HelmetFit…} is her model's own to tuck in ({@link #HELMET_FIT}), and left alone here.</li>
  * <li>Her chest and top (the cubes of {@code UpperBody}'s children, not her arms' or head's), under what is worn on the
  * body: a cube that lies across a painted face of it. A child bone named {@code ChestFit…} holds trim such as a bow
- * sitting entirely in front of the plate. Its cubes go with the top when any of the parent's own cubes is covered.</li>
+ * sitting entirely in front of the plate. Its cubes go with the top when any of the parent's own cubes is covered.
+ * A {@code TopTrim…} subtree can instead move with another joint while sharing {@code FieldTop}'s coverage.</li>
  * <li>Her animal ears (a bone {@code Ear} or {@code Ears} and theirs): whenever something is drawn in her head slot.</li>
  * </ul>
  * Faces are taken in the slices a limb's faces are cut into, and count only where their texture is painted (armour models
@@ -57,11 +58,14 @@ public final class Covers {
 
     private final List<Cube> cubes = new ArrayList<>();
     private final List<GeoBone> chestTrim = new ArrayList<>();
+    private final List<GeoCube> linkedTrim = new ArrayList<>();
+    private final @Nullable GeoBone fieldTop;
     private final Matrix4f[] rest;
     private final Set<GeoCube> ears = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /** Her cubes at rest, ready to be tested against pieces. */
     public Covers(Rig rig, Map<String, Integer> boneIndex) {
+        fieldTop = rig.bone("FieldTop");
         Map<String, Matrix4f> rest = restMatrices(rig);
         this.rest = new Matrix4f[boneIndex.size()];
         for (Map.Entry<String, Integer> e : boneIndex.entrySet()) this.rest[e.getValue()] = rest.getOrDefault(e.getKey(), new Matrix4f());
@@ -74,6 +78,7 @@ public final class Covers {
      */
     private void collect(GeoBone bone, Map<String, Matrix4f> rest, @Nullable Kind kind, boolean chest, boolean face, boolean ear) {
         String name = bone.getName();
+        if (name.startsWith("TopTrim")) includeTrim(bone);
         face |= FACE.contains(name);
         ear |= EARS.contains(name);
         Kind own = kind;
@@ -103,6 +108,11 @@ public final class Covers {
             cubes.add(new Cube(cube, corners.toArray(Vector3f[]::new), middle, own));
         }
         for (GeoBone child : bone.getChildBones()) collect(child, rest, kind, chest, face, ear);
+    }
+
+    private void includeTrim(GeoBone bone) {
+        linkedTrim.addAll(bone.getCubes());
+        for (GeoBone child : bone.getChildBones()) includeTrim(child);
     }
 
     /** Her cubes to leave out under {@code worn}, and her ears if {@code headGear}. */
@@ -146,6 +156,7 @@ public final class Covers {
                 }
             }
         }
+        if (!linkedTrim.isEmpty() && fieldTop != null && fieldTop.getCubes().stream().anyMatch(out::contains)) out.addAll(linkedTrim);
         for (GeoBone trim : chestTrim) {
             if (trim.getParent().getCubes().stream().anyMatch(out::contains)) out.addAll(trim.getCubes());
         }

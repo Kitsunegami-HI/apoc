@@ -87,8 +87,7 @@ class CharactersTest {
         }
         assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
         assertEquals("scout", all.get(Persona.HARU).specialty().getSerializedName());
-        all.forEach((id, persona) -> assertEquals(Persona.HARU.equals(id) ? List.of(Outfit.FIELD, Outfit.SHOP)
-                : List.of(Outfit.values()), persona.outfits(), id.toString()));
+        all.forEach((id, persona) -> assertEquals(List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
         assertEquals("marksman", all.get(ApocCompanion.id("nekoyashiki")).specialty().getSerializedName());
         assertEquals("assault", all.get(ApocCompanion.id("kosaka_akane")).specialty().getSerializedName());

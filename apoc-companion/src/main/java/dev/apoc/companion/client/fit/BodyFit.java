@@ -80,6 +80,21 @@ public final class BodyFit {
         return fit;
     }
 
+    /** Optional lower edge for a worn pack. Shorten its fit at the waist, leaving the tail rig intact. */
+    public BodyFit forBackpack(Rig rig) {
+        GeoBone floor = rig.bone("BackpackFloor");
+        if (floor == null) return this;
+        Segment upper = parts.get(PlayerPart.BODY).getFirst();
+        float y = floor.getPivotY();
+        if (!(y > parts.get(PlayerPart.BODY).getLast().yBottom() && y < upper.yTop() - 1)) return this;
+        BodyFit pack = new BodyFit();
+        pack.parts.putAll(parts);
+        pack.eyes = eyes;
+        pack.parts.put(PlayerPart.BODY, List.of(new Segment(upper.bone(), 0, 1, upper.yTop(), y,
+                upper.cx(), upper.cz(), upper.hx(), upper.hz())));
+        return pack;
+    }
+
     public List<Segment> segments(PlayerPart part) {
         return parts.get(part);
     }

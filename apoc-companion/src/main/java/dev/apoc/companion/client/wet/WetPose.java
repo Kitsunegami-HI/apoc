@@ -15,6 +15,13 @@ public final class WetPose {
             float left = flick(t, 6), right = flick(t, 6);
             float ears = .12F, sweep = 0;
             switch (profile.response) {
+                case RETRIEVER -> {
+                    // Let the ear tips hang just forward. The shore clip owns the larger shake.
+                    ears = -.012F;
+                    left = right = 0;
+                    rotate(rig, "Pony3", fur, .022F, 0, 0);
+                    rotate(rig, "Pony5", fur, .033F, 0, 0);
+                }
                 case LOP -> {
                     // A small change at the base moves the tip of a long ear a long way.
                     ears = -.019F;
@@ -39,10 +46,11 @@ public final class WetPose {
                     sweep = -.12F * pulse(t, 4, 14);
                 }
             }
-            float pitch = profile.response == WetProfile.Response.LOP ? .015F : .09F;
+            boolean floppy = profile.response == WetProfile.Response.LOP || profile.response == WetProfile.Response.RETRIEVER;
+            float pitch = floppy ? .015F : .09F;
             rotate(rig, "Right_ear", fur, pitch, 0, -ears - .39F * right);
             rotate(rig, "Left_ear", fur, pitch, 0, ears + .39F * left);
-            if (profile.response != WetProfile.Response.LOP) {
+            if (!floppy) {
                 rotate(rig, "RightSideHair", fur, .045F, 0, -.053F + sweep);
                 rotate(rig, "LeftSideHair", fur, .045F, 0, .053F + sweep * .7F);
             }
@@ -50,6 +58,7 @@ public final class WetPose {
         }
         float flick = switch (profile.response) {
             case LOP -> .09F * flick(t, 18);
+            case RETRIEVER -> .15F * flick(t, 21);
             case CURL -> .30F * flick(t, 10);
             case TWINS -> .16F * flick(t, 14);
             case BREEZE -> .14F * pulse(t, 12, 21);

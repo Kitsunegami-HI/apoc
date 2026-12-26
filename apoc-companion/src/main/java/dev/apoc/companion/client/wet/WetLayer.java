@@ -51,26 +51,34 @@ public final class WetLayer {
     /** The caller restores the pose before visiting children. Never scale down an entire chain. */
     public void shape(PoseStack stack, GeoBone b) {
         if (detail > 0) {
+            boolean retriever = profile.response == WetProfile.Response.RETRIEVER;
+            boolean floppy = retriever || profile.response == WetProfile.Response.LOP;
             int i = switch (b.getName()) {
-                case "RightSideHair" -> profile.response == WetProfile.Response.LOP ? -1 : 0;
-                case "LeftSideHair" -> profile.response == WetProfile.Response.LOP ? -1 : 1;
+                case "RightSideHair" -> floppy ? -1 : 0;
+                case "LeftSideHair" -> floppy ? -1 : 1;
                 case "RightVelvet" -> 0;
                 case "LeftVelvet" -> 1;
                 case "Tail5" -> profile.response == WetProfile.Response.LOP ? 3 : -1;
                 case "RightHand" -> 2;
                 case "Tail10" -> 3;
+                case "Pony6" -> retriever ? ShoreAction.PONY : -1;
                 case "LeftHand" -> 4;
                 default -> -1;
             };
             if (i >= 0) {
-                Vector3f tip = new Vector3f(b.getPivotX(), b.getPivotY() - (i < 2 ? 8 : i == 2 || i == 4 ? 2 : 0), b.getPivotZ()).div(16);
-                if (profile.response == WetProfile.Response.LOP && i < 2) {
-                    // The last pivot is at the fold. Sample the rounded end of each lop instead.
-                    tip.set(b.getPivotX() + (i == 0 ? 1.09F : -1.70F),
-                            b.getPivotY() - (i == 0 ? 4.93F : 4.76F), b.getPivotZ() - .20F).div(16);
-                }
+                Vector3f tip = new Vector3f(b.getPivotX(), b.getPivotY(), b.getPivotZ());
+                if (i == 2 || i == 4) tip.y -= 2;
+                // Offsets from the last moving joint to the end of each tuft, in model units.
+                if (retriever) {
+                    if (i < 2) tip.add(i == 0 ? .4F : -.4F, -3.14F, -.45F);
+                    if (i == 3) tip.add(1.46F, 1.6F, .01F);
+                    if (i == ShoreAction.PONY) tip.add(.19F, -.57F, 1.01F);
+                } else if (floppy && i < 2) {
+                    tip.add(i == 0 ? 1.09F : -1.70F, i == 0 ? -4.93F : -4.76F, -.20F);
+                } else if (i < 2) tip.y -= 8;
+                tip.div(16);
                 stack.last().pose().transformPosition(tip);
-                world.tip(i, tick, toFeet.transformPosition(tip));
+                world.tip(i, tick, toFeet.transformPosition(tip), retriever);
             }
         }
         var section = profile.sections.get(b);
