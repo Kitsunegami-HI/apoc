@@ -11,6 +11,11 @@ import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.gametest.TestSevering;
+import dev.apoc.mobs.kind.Breath;
+import dev.apoc.mobs.kind.Gob;
+import dev.apoc.mobs.kind.Puddle;
+import dev.apoc.mobs.kind.Scream;
+import dev.apoc.mobs.kind.Spit;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -205,6 +210,59 @@ public final class MobsScenes {
             shoot(level, still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, 185), 0.29, 1.1, 16, 1);
             shoot(level, still(level, InfectedTypes.FESTERER.get(), -0.8, 3.5, 170), 0, 1.55, 30, 1);
         }));
+        // Those that spit and breathe fire: at rest, winding up, at it, and what is left on the ground, over a step too.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_spit_" + (yaw == 0 ? "back" : "front"), 20, front, 0, 12, level -> {
+                still(level, InfectedTypes.SPITTER.get(), 1.5, 3.5, yaw + 15);
+                still(level, InfectedTypes.SCORCHER.get(), -0.5, 3.5, yaw - 15);
+            }));
+        }
+        SCENES.add(new Scene("kinds_spit_wind_up", 13, new Vec3(0.5, GROUND, 0.4), 0, 8, level -> {
+            still(level, InfectedTypes.SPITTER.get(), 1.7, 3.5, 150).setAct(16);
+            still(level, InfectedTypes.SCORCHER.get(), -0.7, 3.5, 210).setAct(18);
+        }));
+        SCENES.add(new Scene("kinds_spit_gobs", 12, new Vec3(5.5, GROUND, 6.5), 90, 6, level -> {
+            Infected spitter = still(level, InfectedTypes.SPITTER.get(), 0.5, 11.5, 180);
+            Gob.spit(level, spitter, new Vec3(0.5, GROUND, 0.5), Spit.ALL.of(spitter.getType()));
+        }));
+        SCENES.add(new Scene("kinds_spit_fire", 24, new Vec3(6.5, GROUND, 4.5), 90, 10, level -> still(level, InfectedTypes.SCORCHER.get(), 0.5, 7.5, 180).setAct(-40)));
+        SCENES.add(new Scene("kinds_spit_puddles", 40, new Vec3(0.5, GROUND + 1, -1.5), 0, 28, level -> {
+            for (int x = -4; x <= 0; x++) for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(x, GROUND - 1, z), x < -2 ? Blocks.STONE.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
+            for (int z = 3; z <= 6; z++) level.setBlockAndUpdate(BlockPos.containing(3, GROUND, z), Blocks.STONE_SLAB.defaultBlockState());
+            Puddle.spill(level, Spit.ALL.of(InfectedTypes.SPITTER.get()).puddle(), new Vec3(2.2, GROUND, 4.2), null);
+            Puddle.spill(level, Breath.ALL.of(InfectedTypes.SCORCHER.get()).puddle(), new Vec3(-1.6, GROUND, 4.2), null);
+        }));
+        // Those with a voice and the breaker: at rest, winding up, at it; the strike from the side; and all the kinds in the dark, far off and near.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_voice_" + (yaw == 0 ? "back" : "front"), 20, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+                still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, yaw + 15);
+                still(level, InfectedTypes.RESONATOR.get(), 0.5, 3.5, yaw);
+                still(level, InfectedTypes.BREAKER.get(), -1.8, 3.5, yaw - 15);
+            }));
+        }
+        SCENES.add(new Scene("kinds_voice_wind_up", 16, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+            still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, 160).setAct(24);
+            still(level, InfectedTypes.RESONATOR.get(), 0.5, 3.5, 200).setAct(18);
+            still(level, InfectedTypes.BREAKER.get(), -1.8, 3.5, 200).setAct(18);
+        }));
+        SCENES.add(new Scene("kinds_voice_at_it", 5, new Vec3(0.5, GROUND, -0.6), 0, 8, level -> {
+            still(level, InfectedTypes.SCREAMER.get(), 2.6, 3.5, 160).setAct(-20);
+            still(level, InfectedTypes.BREAKER.get(), -1.2, 3.5, 220).setAct(-10);
+        }));
+        SCENES.add(new Scene("kinds_voice_strike", 4, new Vec3(8.5, GROUND, 6.5), 90, 4, level -> {
+            Infected resonator = still(level, InfectedTypes.RESONATOR.get(), 0.5, 12.5, 180);
+            resonator.setAct(-20);
+            still(level, EntityType.VILLAGER, 0.5, 2.5, 0);
+            Scream.ALL.of(resonator.getType()).strike().orElseThrow().strike(level, resonator, resonator.getEyePosition().add(0, -0.15, 0), new Vec3(0, -0.03, -1));
+        }));
+        for (double z : new double[] {4.5, 26}) {
+            SCENES.add(new Scene("kinds_night_" + (z > 10 ? "far" : "near"), 20, new Vec3(0.5, GROUND, -4.5), 0, z > 10 ? 0 : 4, level -> {
+                level.setDayTime(18000);
+                List<EntityType<Infected>> kinds = List.of(InfectedTypes.SHAMBLER.get(), InfectedTypes.LUNGER.get(), InfectedTypes.BLOATER.get(), InfectedTypes.FESTERER.get(),
+                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(), InfectedTypes.BREAKER.get());
+                for (int i = 0; i < kinds.size(); i++) still(level, kinds.get(i), 0.5 + (kinds.size() / 2 - i) * (z > 10 ? 2.6 : 1.55), z, 180);
+            }));
+        }
         // Parts falling, lying and turning to ash: a sword's work on an arm, a leg and a head.
         for (int t : new int[] {5, 26, 46}) {
             SCENES.add(new Scene("fallen_" + t, t, new Vec3(0.8, GROUND, 0.6), 0, 22, level -> {

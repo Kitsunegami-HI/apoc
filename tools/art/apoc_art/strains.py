@@ -22,7 +22,7 @@ from .palette import Ramp, ramp
 from .partmodel import BOTTOM, TOP, Lit, Model, Texel, euler
 from .partmodel import Part as Bone
 from .px import Canvas, h01, mix
-from .skin import BODY, HEAD, LEFT_ARM, RIGHT_ARM, Part
+from .skin import BODY, HEAD, LEFT_ARM, RIGHT_ARM, Cube, Part
 
 # --- Colours: what each kind has in it ------------------------------------------------------------------------------------
 
@@ -197,8 +197,193 @@ def festerer():
     return recolour(infected.shambler(look(P.ASH)), P.WORK, P.TEAL), infected.glow(A), g
 
 
-KINDS = (Kind('lunger', lunger), Kind('bloater', bloater, 128), Kind('festerer', festerer))
+# --- The ones that spit: acid green, fire red ---------------------------------------------------------------------------------
+
+def spitter():
+    """A great green sac at its throat, cheeks full of the same, more of it on its back."""
+    glow = infected.glow(A)
+    shine(glow, HEAD, ACID, [(x, 6, 4) for x in range(2, 6)] + [(2, 7, 5), (3, 7, 5), (4, 7, 5)])
+    shine(glow, BODY, ACID, [(x, y, 3) for x, y in ((3, 2), (3, 3), (4, 4), (4, 5), (5, 6), (2, 4))])
+    g = Growth()
+    g.bone('throat', 'body', (0, 21.9, 1))
+    g.box('throat', (9, 7, 7), (-4.5, 18.4, 0.6), sac(P.ASH_WARM, ACID, 'throat'))
+    g.box('head', (3, 4, 4), (-6.6, 24, -1), sac(P.ASH_WARM, ACID, 'cheek r'))
+    g.box('head', (3, 4, 4), (3.6, 24, -1), sac(P.ASH_WARM, ACID, 'cheek l'))
+    g.box('head', (1, 4, 1), (-1.5, 21, 4.2), flat(ACID[5], True))
+    g.box('head', (1, 6, 1), (0.8, 19, 4.2), flat(ACID[4], True))
+    g.box('body', (6, 8, 4), (-3, 13, -5.6), sac(P.OLIVE, ACID, 'back'))
+    return recolour(infected.shambler(look(P.ASH_WARM)), P.WORK, P.OLIVE), glow, g
+
+
+def ribs(t: Texel):
+    """Charred ribs with the fire between them, hottest in the middle."""
+    if t.face not in ('NORTH', 'WEST', 'EAST') or t.j % 2 == 0:
+        return CHAR[4 if t.j % 2 == 0 else 1]
+    c = EMBER[5 - int(abs(2.5 - t.i)) if t.face == 'NORTH' else 3]
+    return Lit(c, c)
+
+
+def scorcher():
+    """A burnt fireman: the fire in his chest shows between the ribs, two flues smoke on his back."""
+    body = recolour(recolour(infected.shambler(look(CHAR)), P.WORK, FIRECOAT), P.CALCITE, YELLOW)
+    glow = infected.glow(A)
+    shine(glow, HEAD, EMBER, [(x, 6, 5) for x in range(2, 6)] + [(3, 7, 4), (4, 7, 4), (2, 4, 4), (5, 4, 4)])
+    for arm in (RIGHT_ARM, LEFT_ARM):
+        shine(glow, arm, EMBER, [(1, 8, 3), (2, 9, 3), (1, 10, 3), (2, 11, 3)])
+    g = Growth()
+    g.box('body', (6, 8, 1), (-3, 15, 1.3), ribs)
+    g.box('head', (10, 3, 10), (-5, 30.6, -5), lump(HELMET, 4, 'crown', rough=0.2))
+    g.box('head', (12, 1, 14), (-6, 30, -8), lump(HELMET, 3, 'brim', rough=0.15))
+    g.box('head', (2, 2, 11), (-1, 33.4, -5.4), lump(HELMET, 5, 'ridge', rough=0.1))
+    g.box('head', (4, 3, 1), (-2, 31, 5), gem(YELLOW, 3))
+    for x in (-4.4, 1.4):
+        tilt = [('x', (0, 16, -4), -16)]
+        g.box('body', (3, 13, 3), (x, 16, -5.6), lump(CHAR, 3, f'flue {x}', EMBER, 0.12), tilt)
+        g.box('body', (3, 1, 3), (x, 29, -5.6), flat(EMBER[5], True), tilt)
+    return body, glow, g
+
+
+# --- Those with a voice: cyan calls, magenta strikes ----------------------------------------------------------------------------
+
+def torn_throat(c: Canvas, glow: Canvas, voice: Ramp, down: int) -> None:
+    """The mouth torn open, and the throat below it ``down`` rows into the chest, the voice's light at the bottom of it."""
+    h, b = Part(c, HEAD), Part(c, BODY)
+    for x in range(1, 7):
+        h.front(x, 5, P.LINEN[4] if x % 2 else P.FISSURE[1])
+        for y in (6, 7):
+            h.front(x, y, P.FISSURE[0])
+    for x in range(2, 6):
+        for y in range(down):
+            b.front(x, y, P.LINEN[3] if x in (2, 5) and y % 2 else P.FISSURE[0 if x in (3, 4) else 1])
+    shine(glow, BODY, voice, [(x, y, 5 - y // 2) for x in (3, 4) for y in range(down - 1)])
+    shine(glow, HEAD, voice, [(x, 6 + r, 4 + r) for x in range(2, 6) for r in (0, 1)])
+
+
+def pipes(g: Growth, voice: Ramp, heights, step: float, width: int, back: float, foot: float = 20) -> None:
+    """Organ pipes of crystal in a fan behind the head, in three ranks from foot to tip, for the light to climb."""
+    for rank in (1, 2, 3):
+        g.bone(f'rank_{rank}', 'body', (0, 18, -4))
+    middle = (len(heights) - 1) / 2
+    for i, h in enumerate(heights):
+        fan = [('z', (0, 18, -4), (i - middle) * -step), ('x', (0, 18, -4), back)]
+        third = h // 3
+        for rank, (at, high) in enumerate(((0, third), (third, third), (2 * third, h - 2 * third)), 1):
+            g.box(f'rank_{rank}', (width, high, width), (-width / 2, foot + at, -4 - width / 2), gem(voice, rank, True), fan)
+
+
+def screamer():
+    """Its throat torn open to the chest, and a fan of crystal pipes behind its head, taller than it is."""
+    c, glow = recolour(infected.shambler(look(P.ASH_BLUE)), P.WORK, P.LINEN), infected.glow(A)
+    torn_throat(c, glow, VOICE, 8)
+    g = Growth()
+    pipes(g, VOICE, (12, 17, 21, 23, 21, 17, 12), 17, 2, -10)
+    jaw(g, P.ASH_BLUE, VOICE)
+    return c, glow, g
+
+
+def jaw(g: Growth, skin: Ramp, voice: Ramp) -> None:
+    """The lower jaw, hanging on the breast with its teeth up, and the light in the throat."""
+    g.box('body', (8, 2, 7), (-4, 19.6, -1.2), lump(skin, 4, 'jaw'))
+    g.box('body', (8, 1, 1), (-4, 21.6, 4.8), flat(P.LINEN[5]))
+    g.box('body', (1, 1, 5), (-4, 21.6, 0), flat(P.LINEN[4]))
+    g.box('body', (1, 1, 5), (3, 21.6, 0), flat(P.LINEN[4]))
+    g.box('body', (4, 6, 1), (-2, 13.6, 1.5), gem(voice, 2, True))
+
+
+def resonator():
+    """The screamer gone further: the pipes few, thick and far taller, magenta;
+    crystal over its eyes and through its shoulders, the throat open to the belt."""
+    c, glow = recolour(infected.shambler(look(P.ASH_BLUE)), P.WORK, P.CHARCOAL), infected.glow(A)
+    torn_throat(c, glow, WRATH, 11)
+    g = Growth()
+    pipes(g, WRATH, (15, 21, 27, 21, 15), 27, 3, -4)
+    jaw(g, P.ASH_BLUE, WRATH)
+    g.box('head', (8, 2, 1), (-4, 26.6, 3.7), gem(WRATH, 1))                           # blind: crystal over the eyes
+    for x, h, a in ((-3.2, 4, 24), (0.4, 5, 4), (3.4, 4, -26)):                          # a jagged crown on the brow
+        g.box('head', (2, h, 2), (x - 1, 31.5, 0.5), gem(WRATH, 2), [('z', (x, 31.5, 0), a)])
+    for on, x, a in (('right_arm', -7.6, 34), ('left_arm', 5.6, -34)):                   # and points through the shoulders
+        g.box(on, (2, 6, 2), (x, 23, -1), gem(WRATH, 1), [('z', (x + 1, 23, 0), a)])
+        g.box(on, (1, 4, 1), (x + 0.5, 20, 1), gem(WRATH, 2), [('z', (x + 1, 20, 0), a * 1.8)])
+    return c, glow, g
+
+
+# --- The one that breaks walls ----------------------------------------------------------------------------------------------------
+
+def breaker():
+    """A demolition man in a yellow hard hat, his right arm grown into a lump of concrete and crystal."""
+    hard = P.TUFF
+    g = Growth()
+    g.box('head', (9, 3, 9), (-4.5, 30.6, -4.5), lump(YELLOW, 4, 'hat', rough=0.2))
+    g.box('head', (9, 1, 3), (-4.5, 30.2, 4.2), lump(YELLOW, 3, 'peak', rough=0.1))
+    g.box('head', (2, 1, 9), (-1, 33.4, -4.5), lump(YELLOW, 5, 'rib', rough=0.1))
+    g.box('body', (14, 8, 8), (-7.6, 19, -5), lump(P.WORK, 3, 'shoulders', P.CRYSTAL, 0.06))
+    g.box('right_arm', (7, 7, 7), (-12, 17, -3.5), lump(hard, 3, 'upper', P.CRYSTAL, 0.10))
+    g.box('right_arm', (9, 12, 9), (-13.4, 6, -4.5), lump(hard, 4, 'fist', P.CRYSTAL, 0.14))
+    g.box('right_arm', (10, 4, 10), (-13.9, 5, -5), lump(P.IRON, 4, 'knuckles', P.CRYSTAL, 0.10))
+    g.box('right_arm', (2, 4, 2), (-13.5, 17, -4), gem(P.CRYSTAL))
+    g.box('right_arm', (2, 3, 2), (-14, 13, 2), gem(P.CRYSTAL))
+    g.box('left_arm', (5, 6, 5), (4.6, 17, -2.5), lump(P.WORK, 3, 'sleeve'))
+    return recolour(infected.shambler(look(P.ASH)), P.CALCITE, YELLOW), infected.glow(A), g
+
+
+KINDS = (Kind('lunger', lunger), Kind('bloater', bloater, 128), Kind('festerer', festerer), Kind('spitter', spitter), Kind('scorcher', scorcher, 128),
+         Kind('screamer', screamer, 128), Kind('resonator', resonator, 128), Kind('breaker', breaker, 128))
 SHIPPED = tuple(k.id for k in KINDS)
+
+
+# --- What they spit, and what is left of it on the ground -------------------------------------------------------------------------
+
+def gob() -> Canvas:
+    """A lump of acid, six texels to a side: lit through, with darker drops running in it."""
+    c = Canvas(32, 16)
+    p = Part(c, Cube('gob', 0, 0, 6, 6, 6))
+
+    def tex(face, x, y):
+        n = h01('gob', face, x, y)
+        return ACID[min(6, 3 + min(x, y, 5 - x, 5 - y) + (n > 0.7) - (n < 0.15))]
+    for y in range(6):
+        for x in range(6):
+            for face in ('front', 'back', 'left', 'right', 'top', 'bottom'):
+                getattr(p, face)(x, y, tex(face, x, y))
+    return c
+
+
+def puddle(size: int, tag: str, edge: float, texel) -> Canvas:
+    """A blot ``size`` texels across with a ragged rim, painted by ``texel(depth from the rim 0-1, noise, x, y)``."""
+    c, middle = Canvas(size, size), size / 2
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - middle, y + 0.5 - middle
+            around = math.atan2(dy, dx)
+            rim = middle - 1 - edge * (0.5 + 0.28 * math.sin(3 * around + 1) + 0.22 * math.sin(7 * around + 2.3)) - h01(tag, 'rim', int(around * 8)) * 1.6
+            deep = 1 - math.hypot(dx, dy) / rim
+            if deep > 0:
+                c.put(x, y, texel(deep, h01(tag, x, y), x, y))
+    return c
+
+
+def acid_puddle() -> Canvas:
+    """Sixteen texels to a block, a block and a half to every side: a dark rim, bright inside, with bubbles."""
+    bubbles = [(int(8 + h01('bx', i) * 32), int(8 + h01('by', i) * 32)) for i in range(11)]
+
+    def texel(deep, n, x, y):
+        for bx, by in bubbles:
+            if (x, y) == (bx, by):
+                return ACID[6]
+            if abs(x - bx) + abs(y - by) == 1:
+                return ACID[5]
+        i = 1 if deep < 0.07 else 2 if deep < 0.16 else 3 if deep < 0.42 else 4
+        return (*ACID[i + (n > 0.88) - (n < 0.1)][:3], 235 if deep > 0.07 else 210)
+    return puddle(48, 'acid', 5, texel)
+
+
+def scorched() -> Canvas:
+    """A block to every side: burnt ground, embers in it."""
+    def texel(deep, n, x, y):
+        if n > 0.86 and deep > 0.12:
+            return EMBER[3 + (n > 0.95)]
+        return (*CHAR[1 + int(n * 3)][:3], 120 if deep < 0.12 else 225)
+    return puddle(32, 'fire', 4, texel)
 
 
 # --- Into the mod ----------------------------------------------------------------------------------------------------------------
@@ -249,6 +434,7 @@ def export(root) -> list:
         built[kind.id] = growth, kind.size
         files += [c.save(out / f'{kind.id}{suffix}.png') for suffix, c in
                   (('', body), ('_glow', glow), ('_glow_flash', whiten(glow)), ('_outer', Canvas(64, 64)), ('_growth', sheet), ('_growth_glow', lit))]
+    files += [gob().save(out.parent / 'gob.png'), acid_puddle().save(out.parent / 'puddle/acid.png'), scorched().save(out.parent / 'puddle/fire.png')]
     path = root / 'apoc-mobs/src/main/java/dev/apoc/mobs/client/Growths.java'
     path.write_text(java(built), encoding='utf-8', newline='\n')
     return [*files, path]

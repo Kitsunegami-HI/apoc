@@ -21,7 +21,17 @@ public enum Archetype {
     /** Fat and slow: goes off once it has lost half its health, unless what took that killed it. From threat 30. */
     BLOATER("bloater", 50, 0.16, 3.0, Trait.GOES_OFF),
     /** A common one until it is dead; then the sacs on its back go off. From threat 45. */
-    FESTERER("festerer", 30, 0.20, 3.0, Trait.GOES_OFF);
+    FESTERER("festerer", 30, 0.20, 3.0, Trait.GOES_OFF),
+    /** Spits acid from a way off, and only bites up close. From threat 25. */
+    SPITTER("spitter", 22, 0.20, 2.0, Trait.ONLY_BITES),
+    /** Breathes fire up close, and does not burn. From threat 45. */
+    SCORCHER("scorcher", 28, 0.20, 3.0, Trait.FIRE_PROOF),
+    /** Wakes and calls all about at the sight of anyone, and keeps away from them. From threat 30. */
+    SCREAMER("screamer", 24, 0.23, 2.0),
+    /** A screamer gone further: its scream strikes, too. From threat 45. */
+    RESONATOR("resonator", 28, 0.22, 2.0),
+    /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
+    BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE);
 
     private enum Trait {
         /** It has an elite of its own. */
@@ -31,7 +41,12 @@ public enum Archetype {
         /** It leaps at a target a few blocks off. */
         LEAPS,
         /** What it winds up to is going off (when is data, {@link dev.apoc.mobs.kind.Blast}): its sacs swell and flicker. */
-        GOES_OFF
+        GOES_OFF,
+        /** It never claws. */
+        ONLY_BITES,
+        FIRE_PROOF,
+        /** Broader than the rest, though not than a door. */
+        WIDE
     }
 
     private final String id;
@@ -76,6 +91,19 @@ public enum Archetype {
 
     public boolean goesOff() {
         return traits.contains(Trait.GOES_OFF);
+    }
+
+    public boolean onlyBites() {
+        return traits.contains(Trait.ONLY_BITES);
+    }
+
+    public boolean fireProof() {
+        return traits.contains(Trait.FIRE_PROOF);
+    }
+
+    /** How wide it is; all are a zombie's height, or two-high doors would stop them. */
+    public float width() {
+        return traits.contains(Trait.WIDE) ? 0.9F : 0.6F;
     }
 
     /** The id of this archetype's entity type, or of its elite's. */

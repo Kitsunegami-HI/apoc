@@ -8,8 +8,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
 
 /**
- * The growth over the body, carried by its limbs as they were just posed, gone with those it has lost. Before one goes off
- * its sacs swell and flicker, faster and faster.
+ * The growth over the body, carried by its limbs as they were just posed, gone with those it has lost. It brightens as the
+ * body winds up to something, and what is full swells; the sacs of one about to go off flicker, faster and faster.
  */
 public class GrowthLayer extends RenderLayer<Infected, InfectedModel> {
     /** How bright it is at rest, of full. */
@@ -29,9 +29,11 @@ public class GrowthLayer extends RenderLayer<Infected, InfectedModel> {
                        float ageInTicks, float netHeadYaw, float headPitch) {
         if (entity.isInvisible()) return;
         getParentModel().carry(growth);
-        float fuse = entity.act() > 0 && entity.archetype().goesOff() ? entity.actProgress(partialTick) : 0, throb = throb(fuse);
-        growth.swell(1 + SWOLLEN * fuse * (0.7F + 0.3F * throb));
-        growth.render(growth.root, pose, buffers, light, InfectedRenderer.overlay(entity, partialTick), fuse > 0 ? 0.6F + 0.4F * throb : REST);
+        // Winding up to something it brightens and swells, and keeps so while it is at it.
+        float act = entity.act() > 0 ? entity.actProgress(partialTick) : entity.act() < 0 ? 1 : 0;
+        float throb = entity.archetype().goesOff() ? throb(act) : act;
+        growth.swell(1 + SWOLLEN * act * (0.7F + 0.3F * throb));
+        growth.render(pose, buffers, light, InfectedRenderer.overlay(entity, partialTick), act > 0 ? 0.6F + 0.4F * throb : REST, act);
     }
 
     /** 0–1 and back, over and over, the faster the nearer {@code fuse} is to 1. */

@@ -1,0 +1,20 @@
+{
+  "entities": ["apoc_mobs:resonator"],
+  "range": 24,
+  "keep_away": 6,
+  "wind_up": 30,
+  "cooldown": 400,
+  "radius": 40,
+  "reinforcements": 4,
+  "strike": {
+    "min": 4,
+    "max": 15,
+    "wind_up": 34,
+    "damage": 6,
+    "width": 0.5,
+    "stun": 0.6,
+    "hold": 22,
+    "fade": 44,
+    "daze": 60
+  }
+}
