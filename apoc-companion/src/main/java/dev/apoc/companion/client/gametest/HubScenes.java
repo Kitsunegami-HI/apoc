@@ -259,10 +259,10 @@ public final class HubScenes {
         };
         for (boolean small : new boolean[] {false, true}) {
             String size = small ? "_small" : "";
-            SHOTS.add(new Shot("skills_status_none" + size, p -> set.accept(p.getStringUUID(), "rifle 0,searching 0,dressing 0,running 0,surgery 0,melee 0"), HubScreen.Tab.STATUS, s -> down(s, small ? 60 : 30), small));
-            SHOTS.add(new Shot("skills_status" + size, p -> set.accept(p.getStringUUID(), "rifle 3,searching 7,dressing 10,running 2,surgery 1,melee 4"), HubScreen.Tab.STATUS, s -> down(s, small ? 60 : 30), small));
-            SHOTS.add(new Shot("skills_companion_none" + size, p -> set.accept(her.getStringUUID(), "rifle 0,dressing 0,smg 0"), HubScreen.Tab.COMPANIONS, s -> press(s, small ? "" : "apoc_companion.skills.open"), small));
-            SHOTS.add(new Shot("skills_companion" + size, p -> set.accept(her.getStringUUID(), "rifle 6,dressing 3,smg 10"), HubScreen.Tab.COMPANIONS, s -> {}, small));
+            SHOTS.add(new Shot("skills_status_none" + size, p -> set.accept(p.getStringUUID(), "rifle 0,searching 0,dressing 0,running 0,surgery 0,melee 0"), HubScreen.Tab.STATUS, s -> down(s, small ? 6 : 0), small));
+            SHOTS.add(new Shot("skills_status" + size, p -> set.accept(p.getStringUUID(), "rifle 3,searching 7,dressing 10,running 2,surgery 1,melee 4"), HubScreen.Tab.STATUS, s -> down(s, small ? 6 : 0), small));
+            SHOTS.add(new Shot("skills_companion_none" + size, p -> set.accept(her.getStringUUID(), "rifle 0,dressing 0,smg 0"), HubScreen.Tab.COMPANIONS, s -> press(s, "apoc_companion.skills.open"), small));
+            SHOTS.add(new Shot("skills_companion" + size, p -> set.accept(her.getStringUUID(), "rifle 6,dressing 3,smg 10"), HubScreen.Tab.COMPANIONS, s -> press(s, "apoc_companion.skills.open"), small));
         }
     }
 

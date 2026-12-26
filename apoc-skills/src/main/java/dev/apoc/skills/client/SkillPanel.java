@@ -28,8 +28,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
  */
 @EventBusSubscriber(modid = ApocSkills.MODID, value = Dist.CLIENT)
 public final class SkillPanel implements StatusPanel {
-    /** The last of the panels: it is the tallest. */
-    static final int ORDER = 500;
+    /** Right after the body (medical's): the two tallest side by side, where there are two columns, and the short ones under them. */
+    static final int ORDER = 150;
     private static final int LINE = 10, INDENT = 6, GAP = 8;
 
     @SubscribeEvent

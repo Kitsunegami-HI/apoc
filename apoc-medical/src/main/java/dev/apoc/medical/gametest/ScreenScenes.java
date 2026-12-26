@@ -288,7 +288,7 @@ public final class ScreenScenes {
         }
         Step now = STEPS.get(step);
         if (++ticks > PATIENCE) {
-            LOG.error("apoc-medical screen scenes gave up at step {}", step);
+            LOG.error("apoc-medical screen scenes gave up at step {}, on {}", step, mc.screen);
             step = STEPS.size();
             mc.stop();
         } else if (ticks >= SETTLE && now.ready().test(mc)) {

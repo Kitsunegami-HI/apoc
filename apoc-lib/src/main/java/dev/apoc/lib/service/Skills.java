@@ -41,8 +41,8 @@ public interface Skills {
             MAX_LOSS = ApocLib.id("max_loss"), REPAIR_LOSS = ApocLib.id("repair_loss"), RUN_HUNGER = ApocLib.id("run_hunger"), FOOTSTEPS = ApocLib.id("footsteps");
 
     /** Every number they change, in the order they are shown. */
-    List<ResourceLocation> WHAT = List.of(RELOAD_TIME, RECOIL, SPREAD, FIRST_SPREAD, SETTLE_TIME, RAISE_TIME, REACTION_TIME, MOVING_SPREAD, BURST_CLIMB,
-            HEAD_AIM, HEAD_RANGE, CHARGE_TIME, SEARCH_TIME, USE_TIME, MAX_LOSS, REPAIR_LOSS, RUN_HUNGER, FOOTSTEPS);
+    List<ResourceLocation> WHAT = List.of(SPREAD, RELOAD_TIME, RECOIL, HEAD_AIM, HEAD_RANGE, REACTION_TIME, SETTLE_TIME, RAISE_TIME, FIRST_SPREAD, MOVING_SPREAD,
+            BURST_CLIMB, CHARGE_TIME, SEARCH_TIME, USE_TIME, MAX_LOSS, REPAIR_LOSS, RUN_HUNGER, FOOTSTEPS);
 
     /**
      * What someone is born with in a skill.

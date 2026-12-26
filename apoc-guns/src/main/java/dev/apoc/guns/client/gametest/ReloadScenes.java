@@ -56,7 +56,7 @@ public final class ReloadScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = "reload".equals(System.getProperty("apoc.guns.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final List<String> GUNS = List.of("m4a1", "ak47", "m870");
+    private static final List<String> GUNS = List.of("m4a1", "ump45", "m870");
     private static final double[] TIMES = {1, 0.8};
     private static final double[] PARTS = {0.3, 0.6};
 
