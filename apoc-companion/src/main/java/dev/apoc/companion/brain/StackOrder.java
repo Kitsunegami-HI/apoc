@@ -32,6 +32,7 @@ public final class StackOrder {
         double by = switch (specialty) {
             case ASSAULT -> 1.0;
             case BREACHER -> 0.9;
+            case SCOUT -> 0.7;
             case SUPPORT -> 0.5;
             case MARKSMAN -> 0.3;
             case MEDIC -> 0.15;

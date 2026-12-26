@@ -178,6 +178,24 @@ class GearCoversTest {
         }
     }
 
+    @Test
+    void haruTucksInTheWhistleUnderArmourButKeepsHerTailAndEarsWithAPack() throws Exception {
+        Rig rig = rig("makino_haru_field");
+        var index = index(rig);
+        var covers = new Covers(rig, index);
+        var pack = piece(rig, index, "hiking_pack_over", GearSlot.BACKPACK);
+        var packOnly = covers.hidden(ArmourFits.coverings(List.of(pack)), false);
+        var armour = covers.hidden(ArmourFits.coverings(List.of(chestArmour(rig, index), pack)), false);
+        for (String name : List.of("ChestFitLanyard", "ChestFitWhistle", "ChestFitEdge")) {
+            assertTrue(all(rig, name).stream().noneMatch(packOnly::contains), name);
+            assertTrue(armour.containsAll(all(rig, name)), name);
+        }
+        for (String name : List.of("Tail", "Ear", "Pony1")) {
+            assertTrue(all(rig, name).stream().noneMatch(armour::contains), name);
+        }
+        assertTrue(covers.hidden(List.of(), true).containsAll(all(rig, "Ear")));
+    }
+
     private static List<GeoCube> all(Rig rig, String bone) {
         List<GeoCube> out = new ArrayList<>();
         collect(rig.bone(bone), out);

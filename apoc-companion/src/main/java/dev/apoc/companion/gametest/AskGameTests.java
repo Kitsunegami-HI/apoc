@@ -50,6 +50,34 @@ public final class AskGameTests {
         return her;
     }
 
+    @GameTest(template = ARENA, batch = "ask_haru")
+    public static void haruJoinsWithOnlyHerTwoReadyOutfits(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        CompanionEntity post = candidate(h, "makino_haru", 8.5, 8.5);
+        ServerPlayer player = RecruitGameTests.player(h, 8.5, 11.5);
+        try {
+            h.assertTrue(post.model().equals(ApocCompanion.id("makino_haru_shop")), "wrong post");
+            h.assertTrue(Recruiting.enlist(player, post).ok(), "failed to recruit Haru");
+            CompanionEntity her = RecruitGameTests.follower(player);
+            h.assertTrue(her.model().equals(ApocCompanion.id("makino_haru_field")) && her.action().equals("act_thanks"), "wrong arrival");
+            h.assertTrue(her.persona().specialty() == dev.apoc.companion.character.Specialty.SCOUT, "not a scout");
+            h.assertTrue(her.senses().hearing() > 1.1 && her.senses().fov() > 150, "scout senses not loaded");
+            var id = her.getUUID();
+            for (Outfit unavailable : List.of(Outfit.BEACH, Outfit.SWIM)) {
+                h.assertFalse(HubActions.act(player, HubActions.Kind.OUTFIT, java.util.Optional.of(id),
+                        java.util.Optional.of(unavailable)).done(), "accepted an unsupported outfit");
+            }
+            h.assertTrue(Duty.set(player, id, false).done() && Duty.set(player, id, true).done(), "recall");
+            h.assertTrue(RecruitGameTests.follower(player).model().equals(ApocCompanion.id("makino_haru_field")), "wrong return outfit");
+            h.assertTrue(post.candidate() && post.getOwnerUUID() == null, "took the post");
+        } finally {
+            RecruitGameTests.leave(player);
+            post.discard();
+            RecruitGameTests.noHires(h);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = ARENA, batch = "ask_akari")
     public static void akariJoinsOnceWithHerKitAndOwnWardrobe(GameTestHelper h) {
         RecruitGameTests.noHires(h);
@@ -164,7 +192,7 @@ public final class AskGameTests {
         ServerPlayer player = RecruitGameTests.player(h, 8.5, 12.5);
         try {
             List<ResourceLocation> who = Candidates.characters();
-            h.assertTrue(who.size() == 4 && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
+            h.assertTrue(who.size() == 5 && who.contains(ApocCompanion.id("makino_haru")) && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
             List<CompanionEntity> stood = Candidates.stand(h.getLevel(), at);
             h.assertTrue(stood.size() == who.size(), "not each stood: " + stood.size());
             Set<ResourceLocation> seen = new HashSet<>();

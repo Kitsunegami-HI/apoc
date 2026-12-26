@@ -1,0 +1,10 @@
+{
+  "name": "apoc_companion.makino_haru",
+  "lines": "apoc_companion.line.makino_haru",
+  "specialty": "scout",
+  "bravery": 0.72,
+  "chattiness": 0.83,
+  "reaction": [0.1, 0.32],
+  "recruit": "ask",
+  "outfits": ["field", "shop"]
+}

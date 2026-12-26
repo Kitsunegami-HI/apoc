@@ -117,7 +117,22 @@ public final class Mood {
         else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
     }
 
-    /** She does {@code clip} (an action), taking {@code ticks}: its face, a little longer than it. */
+    public void haruSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.RECRUITED, Lines.ACK_FOLLOW, Lines.ACK_REGROUP, Lines.HOMECOMING -> faces(Face.WELCOME, Face.HAPPY);
+            case Lines.ACK_HOLD -> faces(Face.WAIT, Face.LISTEN);
+            case Lines.HALT_WATCH, Lines.ACK_MOVE, Lines.ACK_STACK -> faces(Face.LISTEN);
+            case Lines.TRAIL, Lines.CONTACT, Lines.PLAYER_DOWNED -> faces(Face.ALERT, Face.FOCUS);
+            case Lines.REVIVING, Lines.HEALING_OTHER, Lines.COVERING -> faces(Face.FOCUS);
+            case Lines.FIGHT_OVER, Lines.ROOM_CLEAR -> faces(Face.CONTENT, Face.PRAISE);
+            case Lines.AFTER_MEAL -> faces(Face.HAPPY, Face.CONTENT);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
+    /** Her expression outlasts a one-off action by a short beat. */
     public void acted(String clip, int ticks, long now) {
         Face f = ACTIONS.get(clip);
         if (f == null) return;

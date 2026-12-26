@@ -80,29 +80,35 @@ class CharactersTest {
     void theCharactersAreThere() throws Exception {
         Map<ResourceLocation, Persona> all = characters();
         assertEquals(Recruitment.HIRE, all.get(Persona.SENRYOU).recruit(), "千两 is not hired");
-        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari")) {
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru")) {
             Persona p = all.get(ApocCompanion.id(who));
             assertNotNull(p, who + " is not in the data");
             assertEquals(Recruitment.ASK, p.recruit(), who + " does not join when asked");
         }
         assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
-        all.forEach((id, persona) -> assertEquals(List.of(Outfit.values()), persona.outfits(), id.toString()));
+        assertEquals("scout", all.get(Persona.HARU).specialty().getSerializedName());
+        all.forEach((id, persona) -> assertEquals(Persona.HARU.equals(id) ? List.of(Outfit.FIELD, Outfit.SHOP)
+                : List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
         assertEquals("marksman", all.get(ApocCompanion.id("nekoyashiki")).specialty().getSerializedName());
         assertEquals("assault", all.get(ApocCompanion.id("kosaka_akane")).specialty().getSerializedName());
     }
 
     @Test
-    void akariHasEverySpokenAndQuietVariant() throws Exception {
+    void newcomersHaveEverySpokenAndQuietVariant() throws Exception {
+        for (String actor : List.of("uzuki_akari", "makino_haru")) checkLines(actor);
+    }
+
+    private void checkLines(String actor) throws Exception {
         for (String language : List.of("zh_cn", "en_us")) {
             var words = lang(language);
-            String prefix = "apoc_companion.line.uzuki_akari.";
+            String prefix = "apoc_companion.line." + actor + ".";
             for (boolean whisper : List.of(true, false)) {
                 for (var entry : (whisper ? Lines.QUIET : Lines.COUNT).entrySet()) {
                     for (int n = 1; n <= entry.getValue(); n++) {
                         String k = prefix + entry.getKey() + (whisper ? ".quiet." : ".") + n;
                         assertFalse(words.getOrDefault(k, "").isBlank(), k);
-                        String example = words.get(k.replace("uzuki_akari", "senryou"));
+                        String example = words.get(k.replace(actor, "senryou"));
                         if (example != null) assertEquals(placeholders(example), placeholders(words.get(k)), k);
                     }
                 }
