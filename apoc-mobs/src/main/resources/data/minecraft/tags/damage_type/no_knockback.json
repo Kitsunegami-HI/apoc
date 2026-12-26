@@ -1,3 +1,7 @@
 {
-  "values": ["apoc_mobs:acid_puddle", "apoc_mobs:flame"]
+  "values": [
+    "apoc_mobs:sniper_round",
+    "apoc_mobs:acid_puddle",
+    "apoc_mobs:flame"
+  ]
 }
