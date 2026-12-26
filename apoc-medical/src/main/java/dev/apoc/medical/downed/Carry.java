@@ -150,7 +150,7 @@ public final class Carry {
         if (carrier.level().isClientSide() || target == carrier || !Bodies.has(target) || !target.isAlive()) return false;
         if (!Downed.is(target) && !own(carrier, target) || Severed.lostArms(carrier) == 2) return false;
         if (carried(carrier) != null || carrier.isPassenger() || target.isVehicle() || carrier(target) != null) return false;
-        if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.REACH) return false;
+        if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.reach(target)) return false;
         PlayerActionEvent action = PlayerActionEvent.check(carrier, PICK_UP);
         if (action.isCanceled()) {
             if (action.reason() != null) carrier.displayClientMessage(action.reason(), true);
