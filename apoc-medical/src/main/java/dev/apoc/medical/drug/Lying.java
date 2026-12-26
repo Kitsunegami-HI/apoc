@@ -1,6 +1,7 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.downed.Downed;
 import java.util.Collections;
 import java.util.Set;
@@ -34,6 +35,13 @@ public final class Lying {
     /** Whether {@code player} is. Either side. */
     public static boolean is(Entity player) {
         return SurgeryBedSeat.of(player) != null;
+    }
+
+    /** How long a medical item takes on {@code patient}, of the usual: less on a surgery bed, by which bed it is; 1 off one. Either side. */
+    static double pace(Entity patient) {
+        SurgeryBedSeat seat = SurgeryBedSeat.of(patient);
+        if (seat == null) return 1;
+        return MedicalConfig.value(seat.level().getBlockState(seat.blockPosition()).is(MedicalItems.FOLDING_SURGERY_BED.get()) ? MedicalConfig.FOLDING_BED_USE : MedicalConfig.BED_USE);
     }
 
     @SubscribeEvent

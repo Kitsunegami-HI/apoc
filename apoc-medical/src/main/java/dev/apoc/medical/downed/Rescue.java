@@ -118,7 +118,7 @@ public final class Rescue {
             return;
         }
         Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
-        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks;
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = Drugs.useTicks(kitTicks, rescuer, held);
         effort.rescuers.put(rescuer, rescuer.server.getTickCount());
     }
 
@@ -147,7 +147,7 @@ public final class Rescue {
         int ticks = kitTicks(kit);
         if (ticks <= 0) return null;
         Drug drug = Drugs.get(Drugs.idOf(kit.getItem()));
-        return new dev.apoc.lib.service.MedicalApi.Use(ticks, drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(Drugs.useTicks(ticks, rescuer, held), drug.animation().getSerializedName());
     }
 
     /**
@@ -159,7 +159,7 @@ public final class Rescue {
         if (planHeld(rescuer, held, kit) == null || rescuer.level() != held.level() || rescuer.distanceTo(held) > REACH
                 || !rescuer.hasLineOfSight(held)) return false;
         Effort effort = EFFORTS.computeIfAbsent(held, p -> new Effort());
-        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = kitTicks(kit);
+        if (effort.rescuers.isEmpty() && effort.progress <= 0) effort.needed = Drugs.useTicks(kitTicks(kit), rescuer, held);
         effort.rescuers.put(rescuer, held.getServer().getTickCount());
         effort.kits.put(rescuer, kit);
         return true;

@@ -134,7 +134,7 @@ public final class Drugs {
         Drug drug = id == null ? null : byId.get(id);
         Body body = drug == null || !unaided(drug) || user instanceof Player || !Bodies.has(user) ? null : Bodies.peek(user);
         if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(user))) instanceof On on) || on.takeOff() || Radiation.needsBed(user, drug)) return null;
-        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), user, user), drug.animation().getSerializedName());
     }
 
     /**
@@ -169,7 +169,7 @@ public final class Drugs {
         if (drug == null || !unaided(drug) || user instanceof Player || user == patient || !Bodies.has(patient)) return null;
         Body body = Bodies.peek(patient);
         if (body == null || !(choose(body, id, drug, Surgery.Site.of(Lying.is(patient))) instanceof On on) || on.takeOff() || Radiation.needsBed(patient, drug)) return null;
-        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), drug.animation().getSerializedName());
+        return new dev.apoc.lib.service.MedicalApi.Use(useTicks(Math.max(1, drug.useTicks()), user, patient), drug.animation().getSerializedName());
     }
 
     /**
@@ -683,9 +683,10 @@ public final class Drugs {
         return level(body, Drug.EffectTypes.PAIN, null);
     }
 
-    /** How long using an item takes for {@code player}: longer while downed. */
-    public static int useTicks(int ticks, boolean downed) {
-        return downed ? Math.round(ticks * (float) (double) MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR)) : ticks;
+    /** How long an item that takes {@code ticks} takes {@code user} on {@code patient}: longer for one who is down, less on a surgery bed. Either side. */
+    public static int useTicks(int ticks, LivingEntity user, LivingEntity patient) {
+        double times = (Downed.is(user) ? MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR) : 1) * Lying.pace(patient);
+        return times == 1 ? ticks : Math.max(1, (int) Math.round(ticks * times));
     }
 
     static DamageSource source(LivingEntity player, ResourceKey<DamageType> type) {
