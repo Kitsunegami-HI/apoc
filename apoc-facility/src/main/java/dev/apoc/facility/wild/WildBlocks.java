@@ -16,6 +16,7 @@ import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.town.SlidingDoorBlock;
 import dev.apoc.facility.town.TownGroundBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -148,6 +149,33 @@ public final class WildBlocks {
     public static final DeferredBlock<PropBlock> GAS_LAMP_POST = WILD.prop("gas_lamp_post", Stuff.STEEL, MapColor.COLOR_BLACK);
     /** A waterfall as the winter left it. No ice of the game's: nothing melts it, and none of its water comes free. */
     public static final DeferredBlock<Block> ICE_FALL = WILD.cube("ice_fall", Stuff.GLASS, MapColor.ICE);
+
+    // --- farm: a dairy farm in the snow (13): painter farm ---
+    public static final DeferredBlock<Block> BARN_BOARDS = WILD.cube("barn_boards", Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY);
+    /** The same where boards have come off: one looks through. */
+    public static final DeferredBlock<Block> BARN_BOARDS_GAPS = WILD.add("barn_boards_gaps", () -> new Block(BlockSet.thing(Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY)));
+    public static final DeferredBlock<BigBlock> BARN_DOOR = WILD.big("barn_door", 3, 4, 1, Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY, Look.VARIANT2);
+    public static final DeferredBlock<Block> SILO_BRICK = WILD.cube("silo_brick", Stuff.WALL, MapColor.TERRACOTTA_RED);
+    public static final DeferredBlock<BigBlock> SILO_DOME = WILD.big("silo_dome", 7, 4, 7, Stuff.TIN, MapColor.TERRACOTTA_BROWN, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> HAY_ROLL = WILD.big("hay_roll", 2, 2, 2, Stuff.STRAW, MapColor.SNOW, FarmLooks.HAY);
+    public static final DeferredBlock<PlantBlock> LOOSE_HAY = WILD.add("loose_hay", () -> new PlantBlock("loose_hay", false, null, BlockSet.plant().mapColor(MapColor.COLOR_YELLOW)));
+    public static final DeferredBlock<BigBlock> CATTLE_STALL = WILD.big("cattle_stall", 2, 2, 1, Stuff.STEEL, MapColor.METAL, FarmLooks.STALL);
+    public static final DeferredBlock<PropBlock> COW_NAME = WILD.loose("cow_name", true, Stuff.WOOD, MapColor.NONE, FarmLooks.COW);
+    public static final DeferredBlock<PropBlock> HALTER = WILD.loose("halter", true, Stuff.CLOTH, MapColor.NONE);
+    public static final DeferredBlock<PropBlock> MILK_CAN = WILD.prop("milk_can", Stuff.TIN, MapColor.METAL, FarmLooks.CAN);
+    public static final DeferredBlock<PropBlock> PASTURE_FENCE = WILD.prop("pasture_fence", Stuff.WOOD, MapColor.WOOD, FarmLooks.PASTURE);
+    public static final DeferredBlock<BigBlock> FARM_TRACTOR = WILD.big("farm_tractor", 2, 2, 3, Stuff.HULK, MapColor.TERRACOTTA_RED);
+
+    // --- snowroad: the road that is shut in winter, and what was left on it (7): painter snowroad ---
+    public static final DeferredBlock<Block> SNOWED_ROAD = WILD.cube("snowed_road", Stuff.ROAD, MapColor.SNOW);
+    public static final DeferredBlock<Block> SNOWED_ROAD_BARE = WILD.cube("snowed_road_bare", Stuff.ROAD, MapColor.COLOR_BLACK);
+    /** With the stroke in the middle of the road, along {@code axis}. */
+    public static final DeferredBlock<RotatedPillarBlock> SNOWED_ROAD_LINE = WILD.add("snowed_road_line", () -> new RotatedPillarBlock(BlockSet.material(Stuff.ROAD, MapColor.COLOR_BLACK)));
+    /** The one that never came: its cab is searched. */
+    public static final DeferredBlock<BigContainerBlock> SNOWPLOUGH = WILD.bigContainer("snowplough", 3, 4, 8, 40, Stuff.HULK, MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<BigContainerBlock> SNOWED_CAR = WILD.bigContainer("snowed_car", 2, 2, 4, 12, Stuff.HULK, MapColor.SNOW, FarmLooks.BURIED);
+    public static final DeferredBlock<BigBlock> SNOW_FENCE = WILD.big("snow_fence", 2, 3, 1, Stuff.STEEL, MapColor.METAL, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> WINTER_SIGN = WILD.big("winter_sign", 3, 3, 1, Stuff.STEEL, MapColor.COLOR_BLUE, FarmLooks.WINTER);
 
     private WildBlocks() {}
 }

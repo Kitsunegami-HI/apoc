@@ -91,6 +91,10 @@
     "apoc_facility:low_table",
     "apoc_facility:tv_old",
     "apoc_facility:bar_stool",
-    "apoc_facility:cargo_net"
+    "apoc_facility:cargo_net",
+    "apoc_facility:barn_boards",
+    "apoc_facility:barn_boards_gaps",
+    "apoc_facility:barn_door",
+    "apoc_facility:pasture_fence"
   ]
 }

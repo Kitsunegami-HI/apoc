@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    "apoc_facility:snowplough[part=40]",
+    "apoc_facility:snowed_car[part=12]"
+  ],
+  "type": "apoc_raid:vehicle",
+  "parts": [
+    { "block": "apoc_facility:snowplough[part=39]", "main": "apoc_facility:snowplough[part=40]", "side": "left" },
+    { "block": "apoc_facility:snowplough[part=41]", "main": "apoc_facility:snowplough[part=40]", "side": "right" },
+    { "block": "apoc_facility:snowplough[part=37]", "main": "apoc_facility:snowplough[part=40]", "side": "up" },
+    { "block": "apoc_facility:snowplough[part=43]", "main": "apoc_facility:snowplough[part=40]", "side": "down" },
+    { "block": "apoc_facility:snowplough[part=28]", "main": "apoc_facility:snowplough[part=40]", "side": "back" },
+    { "block": "apoc_facility:snowplough[part=52]", "main": "apoc_facility:snowplough[part=40]", "side": "front" },
+    { "block": "apoc_facility:snowplough", "main": "apoc_facility:snowplough[part=40]", "side": "down" },
+    { "block": "apoc_facility:snowed_car[part=13]", "main": "apoc_facility:snowed_car[part=12]", "side": "right" },
+    { "block": "apoc_facility:snowed_car[part=14]", "main": "apoc_facility:snowed_car[part=12]", "side": "down" },
+    { "block": "apoc_facility:snowed_car[part=8]", "main": "apoc_facility:snowed_car[part=12]", "side": "back" },
+    { "block": "apoc_facility:snowed_car", "main": "apoc_facility:snowed_car[part=12]", "side": "down" }
+  ]
+}

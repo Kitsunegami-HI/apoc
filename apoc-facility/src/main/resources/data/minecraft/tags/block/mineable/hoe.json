@@ -9,6 +9,7 @@
     "apoc_facility:tatami",
     "apoc_facility:bark_roof",
     "apoc_facility:bark_roof_stairs",
-    "apoc_facility:bark_roof_slab"
+    "apoc_facility:bark_roof_slab",
+    "apoc_facility:hay_roll"
   ]
 }
