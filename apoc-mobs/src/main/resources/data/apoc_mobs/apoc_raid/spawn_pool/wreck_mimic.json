@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "apoc_raid"},
+    {"type": "neoforge:mod_loaded", "modid": "apoc_facility"}
+  ],
+  "dimensions": ["minecraft:overworld"],
+  "entries": [
+    {"entity": "apoc_mobs:wreck_mimic", "weight": 4, "min_miasma": 25, "indoor": "outdoors"}
+  ]
+}

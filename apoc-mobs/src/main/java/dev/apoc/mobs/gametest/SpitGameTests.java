@@ -2,6 +2,7 @@ package dev.apoc.mobs.gametest;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedDamage;
 import dev.apoc.mobs.entity.InfectedTypes;
@@ -13,12 +14,15 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -68,6 +72,40 @@ public final class SpitGameTests {
                 h.assertTrue(!puddles(h, at, 0.8).isEmpty(), "none within 0.8 of " + aim + "; they lie at "
                         + puddles(h, h.absoluteVec(new Vec3(8.5, 0, 8.5)), 14).stream().map(p -> h.relativeVec(p.position())).toList());
             }
+            h.succeed();
+        });
+    }
+
+    /** Dying spills exactly one gob's worth at the spitter's feet, without a projectile. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "spit-death")
+    public static void aDeadSpitterLeavesAcid(GameTestHelper h) {
+        Infected t = AnatomyGameTests.target(h, Archetype.SPITTER);
+        Vec3 at = t.position();
+        t.hurt(h.getLevel().damageSources().generic(), 100);
+        h.runAfterDelay(5, () -> {
+            List<Puddle> left = puddles(h, at, 0.1);
+            h.assertTrue(t.isDeadOrDying() && left.size() == 1, "left " + left.size() + " puddles");
+            Puddle puddle = left.getFirst();
+            Puddle.Spec spit = Spit.ALL.of(t.getType()).puddle();
+            h.assertTrue(puddle.of() == Puddle.Of.ACID && puddle.radius() == spit.radius(), "not its usual acid");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "spit-death")
+    public static void aShatteredSpitterLeavesNoAcid(GameTestHelper h) {
+        Infected t = AnatomyGameTests.target(h, Archetype.SPITTER);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 1, 4.5));
+        try {
+            TestPlayers.wield(p, new ItemStack(Items.IRON_SWORD));
+            AnatomyGameTests.strike(h, p, t, AnatomyGameTests::core, true);
+            AnatomyGameTests.strike(h, p, t, AnatomyGameTests::core, true);
+        } finally {
+            TestPlayers.leave(p);
+        }
+        h.assertTrue(t.isDeadOrDying() && AnatomyGameTests.state(t).shattered(), "its core did not shatter");
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(puddles(h, t.position(), 2).isEmpty(), "it spilled acid without its core");
             h.succeed();
         });
     }

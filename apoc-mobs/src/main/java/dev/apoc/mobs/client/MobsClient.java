@@ -13,12 +13,18 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Client registration: the infected's model layers and renderer. */
 @EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
 public final class MobsClient {
     private MobsClient() {}
+
+    @SubscribeEvent
+    static void models(ModelEvent.RegisterAdditional event) {
+        event.register(WreckMimicRenderer.SHELL);
+    }
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -37,6 +43,7 @@ public final class MobsClient {
             event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
         }
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.WRECK_MIMIC.get(), WreckMimicRenderer::new);
         event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);
         event.registerEntityRenderer(InfectedTypes.GOB.get(), GobRenderer::new);
         event.registerEntityRenderer(InfectedTypes.PUDDLE.get(), PuddleRenderer::new);

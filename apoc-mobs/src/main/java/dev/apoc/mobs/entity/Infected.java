@@ -29,7 +29,9 @@ import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
+import dev.apoc.mobs.kind.Puddle;
 import dev.apoc.mobs.kind.Smash;
+import dev.apoc.mobs.kind.Spit;
 import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
@@ -560,7 +562,13 @@ public class Infected extends Monster {
     @Override
     public void die(DamageSource source) {
         if (lights(Blast.Trigger.DEATH)) light();
+        boolean alreadyDead = dead;
         super.die(source);
+        // Only a death accepted by the server spills acid. Losing the head is distinct from shattering the core.
+        if (!alreadyDead && dead && level() instanceof ServerLevel server) {
+            Spit spit = Spit.ALL.of(getType());
+            if (spit != null && !Anatomies.state(this).shattered()) Puddle.spill(server, spit.puddle(), position(), this);
+        }
     }
 
     /** While its fuse burns a dead one lies where it fell. */

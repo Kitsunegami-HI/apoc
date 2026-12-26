@@ -1,0 +1,8 @@
+{
+  "values": [
+    { "id": "apoc_gear:face_cloth", "required": false },
+    { "id": "apoc_gear:balaclava", "required": false },
+    { "id": "apoc_gear:shemagh", "required": false },
+    { "id": "apoc_gear:neoprene_mask", "required": false }
+  ]
+}

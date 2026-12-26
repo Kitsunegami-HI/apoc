@@ -58,6 +58,12 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<WreckMimic>> WRECK_MIMIC = TYPES.register("wreck_mimic", () ->
+            EntityType.Builder.<WreckMimic>of(WreckMimic::new, MobCategory.MONSTER).sized(1.95F, 2.35F).eyeHeight(1.35F)
+                    .clientTrackingRange(8).build(ApocMobs.MODID + ":wreck_mimic"));
+    private static final DeferredItem<Item> WRECK_EGG = ITEMS.register("wreck_mimic_spawn_egg", () ->
+            new DeferredSpawnEggItem(WRECK_MIMIC, 0xBFB9A9, 0x812F46, new Item.Properties()));
+
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
@@ -140,6 +146,7 @@ public final class InfectedTypes {
     private static void attributes(EntityAttributeCreationEvent event) {
         KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
         event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
+        event.put(WRECK_MIMIC.get(), WreckMimic.attributes().build());
     }
 
     /**
@@ -147,11 +154,16 @@ public final class InfectedTypes {
      * director checks only the placement, not the rules, so its spawns ignore light (design decision 17).
      */
     private static void placements(RegisterSpawnPlacementsEvent event) {
+        event.register(WRECK_MIMIC.get(), WreckMimic.ROAD, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         KINDS.keySet().forEach(type -> event.register(type.get(), SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) EGGS.forEach(event::accept);
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            EGGS.forEach(event::accept);
+            event.accept(WRECK_EGG);
+        }
     }
 }

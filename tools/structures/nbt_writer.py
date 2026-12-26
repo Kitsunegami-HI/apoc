@@ -53,6 +53,7 @@ WILD_BLOCKS = {name for made in WILD.values() for name in made}
 
 INDESTRUCTIBLE_BLOCKS = {
     "apoc_facility:radiation_source",
+    "apoc_facility:toxic_gas_source",
     "apoc_facility:reinforced_bunker_concrete",
     "apoc_facility:reinforced_armor_lining",
     "apoc_facility:reinforced_floor_plate",
@@ -123,6 +124,8 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:service_drop",
     "apoc_facility:noren",
     "apoc_facility:rebar_burst",
+    "apoc_facility:toxic_gas_source",
+    "apoc_facility:factory_safety_sign",
 }
 
 NON_COLLIDING_PASSABLE.update(*(WILD.get(made, {}) for made in ("loose", "plant", "decal", "PlantBlock", "DecalBlock")))
@@ -352,6 +355,7 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:mailbox_bank",
     "apoc_facility:window_box_ac",
     "apoc_facility:caged_ladder",
+    "apoc_facility:factory_safety_sign",
 }
 
 # Drawn higher than their block: no full block over them.
@@ -474,6 +478,7 @@ BIG_SPECS = {
         "silver_grass": (1, 2, 1), "broken_slab": (3, 2, 3), "futon": (1, 1, 2), "home_fridge": (1, 2, 1),
         "xray_tunnel": (3, 3, 3), "transformer_unit": (2, 2, 1), "switchgear_cabinet": (1, 2, 1), "reefer_unit": (3, 3, 1),
         "marine_engine": (3, 3, 6), "ct_scanner": (3, 3, 3),
+        "industrial_lathe": (2, 2, 1), "stamping_press": (2, 3, 2), "chemical_reactor": (2, 3, 2), "rail_tank_car": (3, 3, 7),
     }.items()},
     **{name: size[:3] for made in ("big", "bigContainer", "BigBlock", "BigContainerBlock") for name, size in WILD.get(made, {}).items()},
 }
@@ -488,6 +493,7 @@ BIG_MAIN = {
     "apoc_facility:kei_truck": 12,
     "apoc_facility:army_truck": 58,
     "apoc_facility:bus_wreck": 40,
+    "apoc_facility:rail_tank_car": 31,
     **{name: size[3] for name, size in WILD.get("bigContainer", {}).items()},
 }
 
@@ -558,6 +564,7 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:crew_locker",
     "apoc_facility:customs_file_cabinet",
     "apoc_facility:contraband_case",
+    "apoc_facility:rail_tank_car",
     # the town's and the rooms'
     "apoc_facility:mailbox_bank",
     "apoc_facility:trash_bags",

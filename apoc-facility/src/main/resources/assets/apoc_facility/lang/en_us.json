@@ -747,5 +747,16 @@
   "subtitles.apoc_facility.fire_bell": "Fire bell rings",
   "subtitles.apoc_facility.rail_motor.shutoff": "Rail motor shut off",
   "subtitles.apoc_facility.rail_motor.break": "Rail motor destroyed",
-  "subtitles.apoc_facility.ceiling_rail.break": "Ceiling rail blown apart"
+  "subtitles.apoc_facility.ceiling_rail.break": "Ceiling rail blown apart",
+  "block.apoc_facility.toxic_gas_source": "Toxic Gas Source",
+  "block.apoc_facility.industrial_lathe": "Industrial Lathe",
+  "block.apoc_facility.stamping_press": "Heavy Stamping Press",
+  "block.apoc_facility.insulator_frame": "High-Voltage Insulator Busbar",
+  "block.apoc_facility.cable_trench_grate": "Cable Trench Grate",
+  "block.apoc_facility.chemical_reactor": "Chemical Synthesis Reactor",
+  "block.apoc_facility.rail_tank_car": "Chemical Rail Tank Car",
+  "block.apoc_facility.sawtooth_skylight": "Sawtooth Factory Skylight",
+  "block.apoc_facility.factory_safety_sign": "Factory Safety Sign",
+  "death.attack.apoc_facility.toxic_gas": "%1$s suffocated in toxic chemical gas",
+  "death.attack.apoc_facility.toxic_gas.player": "%1$s suffocated in toxic chemical gas whilst fighting %2$s"
 }
