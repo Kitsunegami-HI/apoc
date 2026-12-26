@@ -3,6 +3,9 @@ package dev.apoc.companion.recruit;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.bond.Bond;
+import dev.apoc.companion.bond.Disposition;
 import dev.apoc.companion.rescue.Plight;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -120,6 +123,7 @@ public final class Hires extends SavedData {
     // reject the older chunk copy even after a successful summon in a different dimension.
     private record Body(CompoundTag tag, boolean parked) {}
 
+    private final Map<UUID, Bond> bonds = new LinkedHashMap<>();
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     private final Map<UUID, Long> generations = new LinkedHashMap<>();
 
@@ -155,6 +159,7 @@ public final class Hires extends SavedData {
         CompoundTag saved = tag.getCompound("roster");
         for (UUID id : data.hires.keySet()) {
             CompoundTag entry = saved.getCompound(id.toString());
+            if (entry.contains("bond", net.minecraft.nbt.Tag.TAG_COMPOUND)) data.bonds.put(id, Bond.load(entry.getCompound("bond")));
             if (entry.contains("generation")) data.generations.put(id, entry.getLong("generation"));
             if (entry.contains("body", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                 data.bodies.put(id, new Body(entry.getCompound("body").copy(), entry.getBoolean("parked")));
@@ -169,6 +174,7 @@ public final class Hires extends SavedData {
         CompoundTag saved = new CompoundTag();
         for (UUID id : hires.keySet()) {
             CompoundTag entry = new CompoundTag();
+            if (bonds.containsKey(id)) entry.put("bond", bonds.get(id).save());
             if (generations.containsKey(id)) entry.putLong("generation", generation(id));
             Body body = bodies.get(id);
             if (body != null) {
@@ -184,6 +190,7 @@ public final class Hires extends SavedData {
     /** {@code companion}, who is {@code who}, is {@code owner}'s from now on, on duty and well. */
     public void note(UUID companion, UUID owner, String who) {
         Hire was = hires.get(companion);
+        if (was != null && (!was.owner().equals(owner) || !was.who().equals(who))) bonds.remove(companion);
         if (was != null) unindex(was);
         Hire hire = new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty());
         hires.put(companion, hire);
@@ -256,6 +263,7 @@ public final class Hires extends SavedData {
 
     /** {@code companion} is nobody's any more. */
     public void forget(UUID companion) {
+        bonds.remove(companion);
         bodies.remove(companion);
         generations.remove(companion);
         reconcile.remove(companion);
@@ -265,6 +273,25 @@ public final class Hires extends SavedData {
             unindex(old);
             setDirty();
         }
+    }
+
+    /** Only this hire's owner can read her history. A body snapshot never rolls back a memory. */
+    public Bond bond(UUID owner, UUID id) {
+        Hire hire = hires.get(id);
+        return hire != null && hire.owner().equals(owner) ? bonds.getOrDefault(id, Bond.NEW) : Bond.NEW;
+    }
+
+    public boolean remember(CompanionEntity her, UUID owner, Bond.Event event, Disposition.Response response) {
+        UUID id = her.getUUID();
+        Hire hire = hires.get(id);
+        if (hire == null || !hire.owner().equals(owner) || !owner.equals(her.getOwnerUUID())
+                || !hire.who().equals(Recruiting.who(her)) || her.isRemoved() || Roster.leftover(her)) return false;
+        Bond before = bonds.getOrDefault(id, Bond.NEW);
+        Bond after = before.remember(event, response, her.level().getGameTime(), her.level().dimension().location(), her.blockPosition());
+        if (after == before) return false;
+        bonds.put(id, after);
+        setDirty();
+        return true;
     }
 
     public boolean parked(UUID id) {
