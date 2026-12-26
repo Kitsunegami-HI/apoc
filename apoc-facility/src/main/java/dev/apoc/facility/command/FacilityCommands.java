@@ -343,7 +343,7 @@ public final class FacilityCommands {
         }
         List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
         for (ServerPlayer player : targets) {
-            ItemStack stack = new ItemStack(item);
+            ItemStack stack = new ItemStack(item.get());
             if (facilityId.isPresent() || !cats.isEmpty()) {
                 FacilityItems.setCredential(stack, facilityId, cats);
             }
