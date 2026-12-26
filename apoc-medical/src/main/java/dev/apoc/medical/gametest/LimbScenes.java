@@ -1,5 +1,6 @@
 package dev.apoc.medical.gametest;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Bodies;
@@ -23,6 +24,7 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,7 +45,7 @@ import org.slf4j.Logger;
 /**
  * Screenshots of players short of an arm or a leg ({@link Severed}), dev only:
  * {@code ./gradlew :apoc-medical:runClient -PmedicalScenes=limbs} saves {@code run/screenshots/apoc-medical-limbs-<shot>.png}
- * and quits: a row of others, bare and in armour, bleeding and seared; oneself in first person with one hand and none; the
+ * and quits: others short of an arm, both, or a leg, bare and in armour, bleeding and seared; oneself in first person with one hand and none; the
  * HUD and the medical screen, a health scanner's too.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
@@ -60,12 +62,15 @@ public final class LimbScenes {
 
     private static final List<ServerPlayer> OTHERS = new ArrayList<>();
     private static final List<Shot> SHOTS = List.of(
-            new Shot("others-front", p -> {
+            new Shot("others-arms-front", p -> {
                 row(p);
-                stand(p, 0.5, 5.2, 180, 8);
+                stand(p, 0.5, 5, 180, 12);
             }, CameraType.FIRST_PERSON),
-            new Shot("others-back", p -> stand(p, 0.5, -4.2, 0, 8), CameraType.FIRST_PERSON),
-            new Shot("others-near", p -> stand(p, -1.6, 2.6, 180, 12), CameraType.FIRST_PERSON),
+            new Shot("others-arms-back", p -> stand(p, 0.5, -4, 0, 12), CameraType.FIRST_PERSON),
+            new Shot("others-arms-near", p -> stand(p, -0.4, 3, 180, 14), CameraType.FIRST_PERSON),
+            new Shot("others-legs-front", p -> stand(p, 0.5, 8.6, 180, 35), CameraType.FIRST_PERSON),
+            new Shot("others-legs-side", p -> stand(p, 4.4, 6.2, 90, 28), CameraType.FIRST_PERSON),
+            new Shot("others-legs-bleeding", p -> stand(p, -3.2, 5.4, 270, 32), CameraType.FIRST_PERSON),
             new Shot("own-right-arm", p -> {
                 gone(p);
                 lose(p, false, Part.RIGHT_ARM);
@@ -123,28 +128,40 @@ public final class LimbScenes {
 
     private LimbScenes() {}
 
-    /** Five others in a row, facing the camera's first place: bare, in iron, in leather, a leg each way, and one whole. */
+    /**
+     * Others to look at, by what they have lost: four on their feet, the right arm off and bleeding, seared, seared and in
+     * armour, and both; and before them two crawling, a leg off and bleeding, and seared, in armour. Not with TaCZ there,
+     * which does not let them in.
+     */
     private static void row(ServerPlayer player) {
-        MinecraftServer server = player.server;
-        for (int i = 0; i < 5; i++) {
-            ServerPlayer other = HudScenes.mockPlayer(server, "Other" + i);
-            OTHERS.add(other);
-            if (i == 1 || i == 3) {
-                other.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                other.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-                other.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-            }
-            other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        other(player, "ArmBleeds", 0, 0.5, false, false, Part.RIGHT_ARM);
+        other(player, "ArmSeared", 1, 0.5, true, false, Part.RIGHT_ARM);
+        other(player, "ArmArmoured", 2, 0.5, true, true, Part.RIGHT_ARM);
+        other(player, "NoArms", 3, 0.5, true, false, Part.LEFT_ARM, Part.RIGHT_ARM);
+        other(player, "LegBleeds", 0.6, 6.2, false, false, Part.RIGHT_LEG);
+        other(player, "LegSeared", 2.4, 6.2, true, true, Part.LEFT_LEG);
+    }
+
+    private static void other(ServerPlayer player, String name, double place, double z, boolean seared, boolean armoured, Part... limbs) {
+        ServerPlayer other = HudScenes.mockPlayer(player.server, name);
+        OTHERS.add(other);
+        lose(other, seared, limbs);
+        if (armoured) {
+            other.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            other.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+            other.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
         }
-        lose(OTHERS.get(0), false, Part.RIGHT_ARM);
-        lose(OTHERS.get(1), true, Part.LEFT_ARM);
-        lose(OTHERS.get(2), true, Part.LEFT_ARM, Part.RIGHT_ARM);
-        lose(OTHERS.get(3), false, Part.RIGHT_LEG);
-        for (int i = 0; i < 5; i++) {
-            ServerPlayer other = OTHERS.get(i);
-            other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
-            other.teleportTo(player.serverLevel(), -2.7 + i * 1.6, GROUND, 0.5, 0, 0);
-            other.yBodyRot = other.yHeadRot = 0;
+        if (Severed.lostArms(other) < 2) other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        other.teleportTo(player.serverLevel(), -2 + place * 1.6, GROUND, z, 0, 0);
+        other.yBodyRot = other.yHeadRot = 0;
+    }
+
+    /** Nobody ticks the others, so nobody tells the client what they wear and hold. */
+    private static void dress(ServerPlayer player) {
+        for (ServerPlayer other : OTHERS) {
+            List<Pair<EquipmentSlot, ItemStack>> worn = new ArrayList<>();
+            for (EquipmentSlot slot : EquipmentSlot.values()) if (slot != EquipmentSlot.BODY) worn.add(Pair.of(slot, other.getItemBySlot(slot).copy()));
+            player.connection.send(new ClientboundSetEquipmentPacket(other.getId(), worn));
         }
     }
 
@@ -227,8 +244,15 @@ public final class LimbScenes {
             }
             case WAITING -> {
                 if (++ticks == 30) SHOTS.get(index).open().accept(mc);
+                if (ticks == 20 && !OTHERS.isEmpty()) {
+                    // Once more, for those the client had not met yet.
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    java.util.UUID self = mc.player.getUUID();
+                    server.execute(() -> dress(server.getPlayerList().getPlayer(self)));
+                }
                 if (ticks >= 45) {
                     mc.getToasts().clear();
+                    mc.gui.getChat().clearMessages(false);
                     stage = Stage.SHOOT;
                 }
             }
@@ -259,7 +283,11 @@ public final class LimbScenes {
         mc.options.setCameraType(shot.camera());
         MinecraftServer server = mc.getSingleplayerServer();
         java.util.UUID self = mc.player.getUUID();
-        server.execute(() -> shot.setup().accept(server.getPlayerList().getPlayer(self)));
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(self);
+            shot.setup().accept(player);
+            dress(player);
+        });
         stage = Stage.WAITING;
     }
 }

@@ -13,7 +13,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
@@ -40,7 +42,9 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ClientInformationUpdatedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.joml.Vector3f;
 
@@ -75,8 +79,11 @@ public final class Severed {
     private record Blow(Object by, long launched, int tick, boolean[] spent, float[] force) {}
 
     private static final Map<LivingEntity, List<Blow>> BLOWS = Collections.synchronizedMap(new WeakHashMap<>());
-    /** The main arm those chose whose main hand is the one they have left instead. */
-    private static final Map<ServerPlayer, HumanoidArm> CHOSEN = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * The main arm those chose whose main hand is the one they have left instead. By who they are, not by the entity: one who
+     * dies comes back as another, in a whole body, whose main arm vanilla copies from the dead one's.
+     */
+    private static final Map<UUID, HumanoidArm> CHOSEN = new ConcurrentHashMap<>();
 
     private Severed() {}
 
@@ -212,11 +219,11 @@ public final class Severed {
             HumanoidArm main = left ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
             // Every tick: his client may tell the server his choice anew (chosen).
             if (player.getMainArm() != main) {
-                CHOSEN.putIfAbsent(player, player.getMainArm());
+                CHOSEN.putIfAbsent(player.getUUID(), player.getMainArm());
                 player.setMainArm(main);
             }
         } else {
-            HumanoidArm chosen = CHOSEN.remove(player);
+            HumanoidArm chosen = CHOSEN.remove(player.getUUID());
             if (chosen != null) player.setMainArm(chosen);
         }
         ItemStack off = player.getOffhandItem();
@@ -228,7 +235,18 @@ public final class Severed {
     /** A new choice of main hand while he has not that one to use: for when he has. */
     @SubscribeEvent
     static void chosen(ClientInformationUpdatedEvent event) {
-        CHOSEN.computeIfPresent(event.getEntity(), (player, was) -> event.getUpdatedInformation().mainHand());
+        CHOSEN.computeIfPresent(event.getEntity().getUUID(), (player, was) -> event.getUpdatedInformation().mainHand());
+    }
+
+    /** Whoever leaves says his choice anew when he comes back. */
+    @SubscribeEvent
+    static void left(PlayerEvent.PlayerLoggedOutEvent event) {
+        CHOSEN.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        CHOSEN.clear();
     }
 
     @SubscribeEvent
