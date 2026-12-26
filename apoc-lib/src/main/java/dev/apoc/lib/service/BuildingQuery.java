@@ -3,6 +3,7 @@ package dev.apoc.lib.service;
 import dev.apoc.lib.ApocLib;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -46,6 +47,15 @@ public interface BuildingQuery {
     /** Where the time of the building {@code pos} is in is told; {@code pos} itself in none. */
     default BlockPos home(ServerLevel level, BlockPos pos) {
         return at(level, pos).map(Building::home).orElse(pos);
+    }
+
+    /**
+     * The tier (1 to 5) what is to be found at {@code pos} goes by, if the building there has one of its own; else that of
+     * the region it is in ({@link RegionQuery.Info#tier}). For loot alone: apoc-raid's containers, what is searched and
+     * the corpses of monsters. The first source that says so counts. Lib 1.56.0.
+     */
+    default OptionalInt tierAt(ServerLevel level, BlockPos pos) {
+        return OptionalInt.empty();
     }
 
     BuildingQuery ABSENT = (level, pos) -> Optional.empty();
@@ -106,6 +116,16 @@ public interface BuildingQuery {
         @Override
         public boolean renewedIn(ServerLevel level, ChunkAccess chunk) {
             return structures.renewedIn(level, chunk) || ADDED.stream().anyMatch(source -> source.renewedIn(level, chunk));
+        }
+
+        @Override
+        public OptionalInt tierAt(ServerLevel level, BlockPos pos) {
+            OptionalInt found = structures.tierAt(level, pos);
+            for (BuildingQuery source : ADDED) {
+                if (found.isPresent()) break;
+                found = source.tierAt(level, pos);
+            }
+            return found;
         }
     }
 }
