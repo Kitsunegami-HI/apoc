@@ -96,15 +96,22 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      * @param canSprint not both legs disabled, not out of breath, not downed
      * @param rescuing  how far along getting someone else up is, 0–1; 0 when not helping anyone
      * @param symptoms  of what they are not told about
+     * @param nearOverdose whether what they have taken is near too much, or past it: for those who know what to look for
      */
-    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms) {
+    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms, boolean nearOverdose) {
         static final StreamCodec<RegistryFriendlyByteBuf, Feel> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, Feel::pain,
                 ByteBufCodecs.BOOL, Feel::canSprint,
                 ByteBufCodecs.BOOL, Feel::breathless,
                 ByteBufCodecs.FLOAT, Feel::rescuing,
                 Symptoms.STREAM_CODEC, Feel::symptoms,
+                ByteBufCodecs.BOOL, Feel::nearOverdose,
                 Feel::new);
+
+        /** Of one who has not taken too much. */
+        public Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms) {
+            this(pain, canSprint, breathless, rescuing, symptoms, false);
+        }
     }
 
     /**
