@@ -2,6 +2,7 @@ package dev.apoc.mobs.anatomy;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.LyingPart;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.DamageTypeTags;
@@ -85,13 +86,15 @@ public final class HitLocator {
      */
     static Hit onLine(LivingEntity target, Anatomy anatomy, AnatomyState state, DamageSource source, DamageCategory category,
                       Vec3 from, Vec3 to, boolean coreAllowed, boolean nearestIfMissed) {
-        AABB box = target.getBoundingBox();
+        LyingPart on = target instanceof Infected infected ? infected.met(from, to) : null;
+        AABB box = on != null ? on.getBoundingBox() : target.getBoundingBox();
         if (coreAllowed && reachesCore(coreBox(target, anatomy.core()), box, from, to)) {
             return new Hit(source, Hit.Where.CORE, anatomy.limbs().isPresent() ? Limb.HEAD : null, category);
         }
         if (anatomy.limbs().isEmpty()) return new Hit(source, Hit.Where.TRUNK, null, category);
+        if (on != null) return part(state, source, category, on.limb());
         if (lying(target)) {
-            // Its box is only as long as it is wide, round the head: the limbs trail out of it.
+            // Its own box is only as long as it is wide, round the head; what trails out of it has boxes of its own (LyingPart).
             AABB skull = headBox(target, anatomy.core());
             boolean head = skull.contains(from) || skull.clip(from, to).isPresent();
             return part(state, source, category, head ? Limb.HEAD : null);
