@@ -127,6 +127,22 @@
     {
       "structure": "apoc_facility:container_port",
       "weight": 600
+    },
+    {
+      "structure": "apoc_facility:town_workshop",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:relay_substation",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:assembly_plant",
+      "weight": 5
+    },
+    {
+      "structure": "apoc_facility:chemical_plant",
+      "weight": 280
     }
   ],
   "placement": {

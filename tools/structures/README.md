@@ -67,6 +67,10 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
+| `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
+| `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
+| `assembly_plant` 精密机械装配厂 | 64×24×64 | 4 | `assembly_plant_rooms.py` | room_kit | 40 + 6 | 脚本、测试、磁卡测试 | 查 |
+| `chemical_plant` 大型化工合成厂 | 128×44×128 | 16 | `chemical_plant_rooms.py` | room_kit | 108 + 20 | 脚本、测试、磁卡测试 | 查 |
 
 - “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
 - 海岸四座只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
@@ -411,6 +415,10 @@ bash tools/preview/preview.sh build/preview/camp.json
 | `container_port` | `[64, -7, 64]` | 地面 1，楼上 6、11、16，地下 -5，船舱 -3，船上 2、7、12、17 |
 | `cargo_wharf` | `[0, -6, 0]` | 岸上 1，码头和甲板 2，货舱 -2 |
 | `coastal_lighthouse`、`fishing_pier` | `[0, -6, 0]` | 岸上 1，码头 2 |
+| `town_workshop` | `[0, 0, 0]` | 地面 1 |
+| `relay_substation` | `[0, -2, 0]` | 一楼 1，二楼 6 |
+| `assembly_plant` | `[0, -2, 0]` | 一楼 1，二楼夹层与办公区 7 |
+| `chemical_plant` | `[64, -6, 64]` | 地下管廊 -5，反应釜坑 -1，储罐围堰 0，一楼 1，二楼 7，三楼总控 12 |
 
 - 沙漠版把名字换成 `apoc_facility:<建筑>_desert`，`at` 不变。
 - 单块的八座直接写 `{"template": "apoc_facility:clinic/woodland"}`，坐标就是脚本里的，`at` 不用写。屋里脚下的 y：诊所、路卡 2，隔离楼 2、8，安全屋、据点和帐篷里 1，哨塔的瞭望间 7。

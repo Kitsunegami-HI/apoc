@@ -1,0 +1,8 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [23, 7, 4], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "west", "part": "head"}}},
+      {"at": [24, 7, 4], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "west", "part": "foot"}}}
+    ]}
+  ]
+}
