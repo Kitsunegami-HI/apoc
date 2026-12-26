@@ -45,6 +45,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -53,6 +55,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -88,14 +91,17 @@ public final class LibGameTests {
         h.succeed();
     }
 
-    /** Whatever says nothing of itself takes a limb off as a sword does: a fist, a fall, a weapon nobody has put in the data map (lib 1.54.0). */
+    /** Of what says nothing of itself, a blow struck by hand takes a limb off as a sword does, and nothing else takes any off (lib 1.54.0). */
     @GameTest(template = EMPTY)
-    public static void whatSaysNothingOfItselfSeversAsASword(GameTestHelper h) {
+    public static void whatSaysNothingOfItselfSeversByHandAlone(GameTestHelper h) {
+        DamageSources sources = h.getLevel().damageSources();
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-        h.assertTrue(Severing.of(h.getLevel().damageSources().mobAttack(zombie)) == Severing.DEFAULT, "a fist");
-        h.assertTrue(Severing.of(h.getLevel().damageSources().fall()) == Severing.DEFAULT, "a fall");
+        h.assertTrue(Severing.of(sources.mobAttack(zombie)) == Severing.BY_HAND, "a fist");
         zombie.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-        h.assertTrue(Severing.of(h.getLevel().damageSources().mobAttack(zombie)) == Severing.DEFAULT, "a stick");
+        h.assertTrue(Severing.of(sources.mobAttack(zombie)) == Severing.BY_HAND, "a stick");
+        Arrow arrow = new Arrow(h.getLevel(), zombie, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+        for (DamageSource other : List.of(sources.fall(), sources.arrow(arrow, zombie), sources.explosion(zombie, zombie), sources.thorns(zombie), sources.sonicBoom(zombie), sources.indirectMagic(arrow, zombie), sources.magic()))
+            h.assertTrue(Severing.of(other) == 0, other + " takes a limb off: " + Severing.of(other));
         // Both maps are known to the game: what a data pack puts there is read, and not left out as a map of nobody's.
         h.assertTrue(RegistryManager.getDataMap(Registries.ITEM, ApocLib.id("severing")) == Severing.ITEMS && RegistryManager.getDataMap(Registries.DAMAGE_TYPE, ApocLib.id("severing")) == Severing.DAMAGE_TYPES, "the data maps");
         h.succeed();
