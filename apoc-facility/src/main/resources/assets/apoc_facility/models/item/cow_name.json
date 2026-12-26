@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/cow_name_hana",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [5.37, -2.27, 0], "scale": [1.0, 1.0, 1.0]},
+    "ground": {"rotation": [0, 0, 0], "translation": [-0.14, 3.05, -2.53], "scale": [0.35, 0.35, 0.35]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.29, 0.1, -5.05], "scale": [0.7, 0.7, 0.7]}
+  }
+}

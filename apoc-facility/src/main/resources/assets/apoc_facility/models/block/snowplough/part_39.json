@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/snowplough", "all": "apoc_facility:block/snowplough"},
+  "quads": [
+    {"texture": "#all", "points": [[11, 2.6, 10, 11.9375, 6.3017], [11, 2.6, 16, 12.3125, 6.3017], [3.4, 11, 16, 12.3125, 5.5938], [3.4, 11, 10, 11.9375, 5.5938]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.5, 10.4, 10.9, 11.875, 14.3438], [2.5, 10.4, 9.8, 11.875, 14.4125], [3.9, 10.4, 9.8, 11.9625, 14.4125], [3.9, 10.4, 10.9, 11.9625, 14.3438]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[15.2, 1, 11.8, 0.7188, 14.2188], [15.2, -0.4, 11.8, 0.7188, 14.3063], [5.8, -0.4, 11.8, 1.3062, 14.3063], [5.8, 1, 11.8, 1.3062, 14.2188]], "shade": false, "ambientocclusion": false}
+  ]
+}

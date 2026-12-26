@@ -31,9 +31,9 @@ import org.junit.jupiter.api.Test;
 class TrackTest {
     private static final ResourceLocation WAY = ResourceLocation.parse("test:way"), STAIRS = ResourceLocation.parse("test:stairs"), STONES = ResourceLocation.parse("test:stones");
     /** Two wide, of the land's own ground; and stones beside it that count to three. */
-    private static final Way PATH = new Way(List.of(new Way.Ring(Optional.empty(), 1, Optional.empty())), Optional.empty(), 0, List.of(), List.of());
+    private static final Way PATH = new Way(List.of(new Way.Ring(Optional.empty(), 1, Optional.empty())), Optional.empty(), Optional.empty(), 0, List.of(), List.of());
     private static Way stairs;
-    private static final Way COUNT = new Way(List.of(), Optional.empty(), 0, List.of(new Way.Beside(List.of(), 2.5f, Way.Side.HIGH, 8, 16, 1, Map.of("says", List.of("one", "two", "three")))), List.of());
+    private static final Way COUNT = new Way(List.of(), Optional.empty(), Optional.empty(), 0, List.of(new Way.Beside(List.of(), 2.5f, Way.Side.HIGH, 8, 16, 1, Map.of("says", List.of("one", "two", "three")))), List.of());
 
     private static final class Land implements Track.Land {
         private final IntBinaryOperator path;
@@ -72,7 +72,7 @@ class TrackTest {
     static void blocks() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        stairs = new Way(PATH.across(), Optional.of(Blocks.STONE_STAIRS.defaultBlockState()), 0, List.of(), List.of());
+        stairs = new Way(PATH.across(), Optional.of(Blocks.STONE_STAIRS.defaultBlockState()), Optional.empty(), 0, List.of(), List.of());
     }
 
     /** A house 20 by 20 with its door in the south, and a lead that turns east there. */

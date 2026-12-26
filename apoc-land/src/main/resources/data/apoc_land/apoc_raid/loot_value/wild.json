@@ -40,6 +40,14 @@
     "apoc_land:onsen_street": {
       "value": 1.2,
       "theme": "apoc_raid:civil"
+    },
+    "apoc_land:snow_farm": {
+      "value": 0.9,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_land:winter_road": {
+      "value": 1,
+      "theme": "apoc_raid:civil"
     }
   }
 }

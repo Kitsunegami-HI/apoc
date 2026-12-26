@@ -1,0 +1,13 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/snowed_road_line_x",
+    "up": "apoc_facility:block/snowed_road_line_x",
+    "side": "apoc_facility:block/asphalt_road"
+  },
+  "sheets": {"up": [16, 16], "side": [8, 8]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}, "down": {"texture": "#side", "cullface": "down"}, "up": {"texture": "#up", "cullface": "up"}}}
+  ]
+}

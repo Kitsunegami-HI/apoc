@@ -16,8 +16,8 @@ PLACE = {
     "weights": {"#apoc_land:snow_field": 3, "#apoc_land:snow_wood": 3},
     "site": {"type": "level", "slope": 4},
     "parts": [{}],
-    "lead": [{"way": "apoc_land:snow_road", "from": [45, 10], "side": "east", "straight": 24, "turn": "east", "long": [48, 72], "beside": "apoc_land:road_poles"},
-             {"way": "apoc_land:buried_road", "from": [0, 10], "side": "west", "straight": 24, "turn": "west", "long": [32, 72], "beside": "apoc_land:road_poles"}],
+    "lead": [{"way": "apoc_land:snow_road", "from": [45, 10], "side": "east", "straight": 8, "turn": "east", "long": [40, 72], "beside": "apoc_land:road_poles"},
+             {"way": "apoc_land:buried_road", "from": [0, 10], "side": "west", "straight": 8, "turn": "west", "long": [40, 72], "beside": "apoc_land:road_poles"}],
     "heralds": [{"piece": "apoc_land:pieces/umbrella_in_snow", "side": "west", "off": [24, 40]}],
     "quiet": True,
 }
@@ -26,7 +26,7 @@ SHOTS = {"behind": {"eye": (44, 2.6, 10.5), "look": (20, 2.6, 10.5), "wide": 24,
          "before": {"eye": (6, 4.2, 12.5), "look": (17, 2.6, 10.4), "fov": 70},
          "on": {"eye": (14, 4.4, 10.5), "look": (-20, 2, 10.5), "wide": 30, "fov": 65},
          "cars": {"eye": (25.6, 2.6, 8), "look": (34, 1.6, 11), "fov": 78},
-         "sign": {"eye": (45, 2.6, 13), "look": (39, 2.6, 6), "fov": 70}}
+         "sign": {"eye": (52, 2.6, 11.5), "look": (40, 2.4, 9), "wide": 14, "fov": 70}}
 WAY_IN = [(44, 1, 10)]
 DRESSINGS = 3
 LOOK = "snow_field"
@@ -41,7 +41,7 @@ def depth(x: int, z: int) -> float:
     rim = min(x, W - 1 - x, z, D - 1 - z)
     bank = 1.75 - .16 * max(0, abs(z - ROAD) - 4)
     ahead = 1.95 if x < BLADE else bank
-    fade = min(1, .22 + rim / 7) if x > 6 or rim < x else min(1, .1 + x / 12)
+    fade = min(1, .22 + rim / 7, (W + 1 - x) / 8) if x > 6 or rim < x else min(1, .1 + x / 12)
     return max(0, ahead * fade + .5 * (waves(61, x, z, 5) - .5)) if rim else 0
 
 
@@ -87,7 +87,8 @@ def convoy(b: Wild, n: int) -> None:
             for k in range(-1, d + 1):
                 at = x + i, 1, z + k
                 if b.free(*at) and b.inside(x + i, z + k) and b.roll(x + i, z + k, 4) < .8 and abs(z + k - ROAD) <= 3:
-                    b.set(*at, "snow_drift", {"layers": 2 + int(3 * b.roll(x + i, z + k, 5)) + (2 if deep == "roof" else 0)})
+                    beside = (0 <= i < w) + (0 <= k < d)
+                    b.set(*at, "snow_drift", {"layers": 1 + int(2 * b.roll(x + i, z + k, 5)) + (2 if beside else 0)})
 
 
 def mark(b: Wild, x: int, z: int, w: int, d: int, note: str) -> None:
@@ -128,18 +129,17 @@ def things(b: Wild, n: int) -> None:
 def beside(b: Wild, n: int) -> None:
     top = lambda x, z: max(y for y in range(0, 5) if not b.free(x, y, z)) + 1
     for x, z, way in ((3, 5, "south"), (10, 15, "north"), (16, 5, "south"), (29, 5, "south"), (23, 15, "north"), (36, 15, "north")):
-        clear(b, x, z)
+        foot = 1 + sum(b.get(x, y, z)[0] == TOP for y in range(1, 4))    # on the snow: whoever stands in a hole of it is as dark as the hole
         for i in range(4):
-            b.set(x, 1 + i, z, "snow_pole", {"facing": way, "part": i})
+            b.set(x, foot + i, z, "snow_pole", {"facing": way, "part": i})
     for x in range(8, 34, 2):                                           # the fence that was to keep the snow off the road
         for i in (0, 1):
             clear(b, x + i, 1)
         b.thing("snow_fence", x, 1, 1, "south", variant=1 if b.roll(x, 1, 6) < .2 else 0)
-    for x, says, way in ((40, "closed", "east"), (40, "route", "east")):
-        z = 4 if says == "closed" else 14
+    for z, says in ((4, "closed"), (14, "route")):                      # at the beginning, where the snow beside the road is not deep yet
         for k in range(3):
-            clear(b, x, z + k)
-        b.thing("winter_sign", x, 1, z, way, says=says)
+            clear(b, 44, z + k)
+        b.thing("winter_sign", 44, 1, z, "east", says=says)
 
 
 def clear(b: Wild, x: int, z: int) -> None:

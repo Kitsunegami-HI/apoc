@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/snowed_car_roof", "all": "apoc_facility:block/snowed_car_roof"},
+  "quads": [
+    {"texture": "#all", "points": [[0.5998, 2, 8.0198, 8.3804, 5.4779], [-0.5562, 6, 18.3946, 7.9375, 4.9375], [-0.5562, 6, 18.3946, 7.9375, 4.9375], [5.0128, 0, 7.2613, 8.2357, 5.7481]], "shade": false, "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.0128, 0, 7.2613, 11.5926, 6.5555], [-0.5562, 6, 18.3946, 11.1522, 5.8125], [-0.5562, 6, 18.3946, 11.1522, 5.8125], [4.2142, 3.6, 18.5382, 11, 6.1097]], "shade": false, "ambientocclusion": false}
+  ]
+}

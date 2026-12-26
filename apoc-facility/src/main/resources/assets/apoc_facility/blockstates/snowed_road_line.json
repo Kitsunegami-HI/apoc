@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": {"model": "apoc_facility:block/snowed_road_line_x"},
+    "axis=y": {"model": "apoc_facility:block/snowed_road_line"},
+    "axis=z": {"model": "apoc_facility:block/snowed_road_line"}
+  }
+}

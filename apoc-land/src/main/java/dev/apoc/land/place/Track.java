@@ -106,7 +106,11 @@ public final class Track {
 
         /** Whether that is the upper row at a step: there the stair goes, in place of the ground. */
         private boolean stair(int point) {
-            return way.steps().isPresent() && (high(point - 1) < high(point) || high(point + 1) < high(point));
+            return way.steps().isPresent() && step(point);
+        }
+
+        private boolean step(int point) {
+            return high(point - 1) < high(point) || high(point + 1) < high(point);
         }
 
         /** The stair that is there, climbing along the way or back; null if none is. */
@@ -155,6 +159,7 @@ public final class Track {
         /** What of it lies there, where {@code roll} (0 to 1) says how soon it wears away. */
         BlockState on(int x, int z, float roll) {
             double[] spot = spot(x, z, way.half());
+            if (spot != null && way.sill().isPresent() && step(point(spot[0]))) return way.sill().get();
             if (spot == null || roll < way.worn() * spot[0] / length() && !stair(point(spot[0]) - 1) && !stair(point(spot[0]) + 1)) return null;
             return way.across().stream().filter(r -> spot[1] < r.half()).findFirst().flatMap(Way.Ring::block).orElse(null);
         }
@@ -269,7 +274,7 @@ public final class Track {
         }
 
         private Walked none() {
-            return new Walked(way == null ? new Way(List.of(), Optional.empty(), 0, List.of(), List.of()) : way, List.of(), List.of(), List.of());
+            return new Walked(way == null ? new Way(List.of(), Optional.empty(), Optional.empty(), 0, List.of(), List.of()) : way, List.of(), List.of(), List.of());
         }
 
         private int length() {

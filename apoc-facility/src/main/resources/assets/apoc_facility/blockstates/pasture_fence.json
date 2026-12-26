@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "facing=north,piece=post": [
+      {"model": "apoc_facility:block/pasture_fence_post_0"},
+      {"model": "apoc_facility:block/pasture_fence_post_1"}
+    ],
+    "facing=east,piece=post": [
+      {"model": "apoc_facility:block/pasture_fence_post_0", "y": 90},
+      {"model": "apoc_facility:block/pasture_fence_post_1", "y": 90}
+    ],
+    "facing=south,piece=post": [
+      {"model": "apoc_facility:block/pasture_fence_post_0", "y": 180},
+      {"model": "apoc_facility:block/pasture_fence_post_1", "y": 180}
+    ],
+    "facing=west,piece=post": [
+      {"model": "apoc_facility:block/pasture_fence_post_0", "y": 270},
+      {"model": "apoc_facility:block/pasture_fence_post_1", "y": 270}
+    ],
+    "facing=north,piece=wire": {"model": "apoc_facility:block/pasture_fence_wire"},
+    "facing=east,piece=wire": {"model": "apoc_facility:block/pasture_fence_wire", "y": 90},
+    "facing=south,piece=wire": {"model": "apoc_facility:block/pasture_fence_wire", "y": 180},
+    "facing=west,piece=wire": {"model": "apoc_facility:block/pasture_fence_wire", "y": 270}
+  }
+}

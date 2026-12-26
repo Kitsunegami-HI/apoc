@@ -18,8 +18,8 @@ PLACE = {
     "weights": {"#apoc_land:snow_field": 5, "#apoc_land:snow_wood": 1},
     "site": {"type": "level", "slope": 5},
     "parts": [{}],
-    "lead": [{"way": "apoc_land:snow_road", "from": [0, 42], "side": "west", "straight": 24, "turn": "west", "long": [48, 72], "beside": "apoc_land:road_poles"},
-             {"way": "apoc_land:snow_road", "from": [47, 42], "side": "east", "straight": 24, "turn": "east", "long": [48, 72], "beside": "apoc_land:road_poles"}],
+    "lead": [{"way": "apoc_land:snow_road", "from": [0, 42], "side": "west", "straight": 8, "turn": "west", "long": [40, 72], "beside": "apoc_land:road_poles"},
+             {"way": "apoc_land:snow_road", "from": [47, 42], "side": "east", "straight": 8, "turn": "east", "long": [40, 72], "beside": "apoc_land:road_poles"}],
     "quiet": True,
 }
 SHOTS = {"road": {"eye": (3, 2.6, 42.5), "look": (30, 5, 26), "wide": 30, "fov": 72},
@@ -162,7 +162,7 @@ def stalls(b: Wild, n: int) -> None:
                 if b.free(u, 1, z + k) and b.roll(u, z + k, 23) < (1 if i == 11 else .45):
                     b.set(u, 1, z + k, "loose_hay")
         b.thing("cattle_stall", x, 1, z, way, bars="open")
-        b.set(inner, 3, z, "cow_name", {"facing": way, "of": NAMES[i]})
+        b.set(inner, 2, z, "cow_name", {"facing": way, "of": NAMES[i]})      # on the bars themselves
         if NAMES[i] != "granny":
             b.set(inner, 3, z + 1, "halter", {"facing": way})
     for x in (26, 31):                                                  # posts at both ends of each row
