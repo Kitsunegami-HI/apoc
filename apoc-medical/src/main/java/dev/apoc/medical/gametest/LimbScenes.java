@@ -90,6 +90,14 @@ public final class LimbScenes {
             }, CameraType.FIRST_PERSON),
             new Shot("own-pistol-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-rifle-front", p -> p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:ak47")), CameraType.THIRD_PERSON_FRONT),
+            new Shot("own-left-handed-pistol", p -> {
+                lose(p, true, Part.RIGHT_ARM);
+                p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:glock_17"));
+            }, CameraType.FIRST_PERSON),
+            new Shot("own-left-handed-pistol-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
+            new Shot("own-left-handed-pistol-back", p -> {}, CameraType.THIRD_PERSON_BACK),
+            new Shot("own-left-handed-smg", p -> p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:hk_mp5a5")), CameraType.FIRST_PERSON),
+            new Shot("own-left-handed-smg-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-leg-crawl", p -> lose(p, true, Part.LEFT_LEG), CameraType.THIRD_PERSON_BACK),
             new Shot("own-leg-crawl-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-no-arms", p -> {

@@ -39,6 +39,7 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.ClientInformationUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.joml.Vector3f;
@@ -209,9 +210,9 @@ public final class Severed {
         boolean left = body.severed(Part.LEFT_ARM), right = body.severed(Part.RIGHT_ARM);
         if (left != right) {
             HumanoidArm main = left ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
-            // Every tick: his client may tell the server his choice anew.
+            // Every tick: his client may tell the server his choice anew (chosen).
             if (player.getMainArm() != main) {
-                CHOSEN.put(player, player.getMainArm());
+                CHOSEN.putIfAbsent(player, player.getMainArm());
                 player.setMainArm(main);
             }
         } else {
@@ -222,6 +223,12 @@ public final class Severed {
         if (!left && !right || off.isEmpty()) return;
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (!player.getInventory().add(off)) player.drop(off, false);
+    }
+
+    /** A new choice of main hand while he has not that one to use: for when he has. */
+    @SubscribeEvent
+    static void chosen(ClientInformationUpdatedEvent event) {
+        CHOSEN.computeIfPresent(event.getEntity(), (player, was) -> event.getUpdatedInformation().mainHand());
     }
 
     @SubscribeEvent
