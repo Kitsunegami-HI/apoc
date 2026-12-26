@@ -35,6 +35,14 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.burst",
     "sounds": [{"name": "minecraft:block.decorated_pot.shatter", "type": "event", "pitch": 0.7}]
   },
+  "entity.infected.fuse": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.fuse",
+    "sounds": [{"name": "minecraft:entity.creeper.primed", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected.blast": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.blast",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.2}]
+  },
   "entity.infected_elite.arrive": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.arrive",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6}]

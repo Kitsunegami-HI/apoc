@@ -177,6 +177,34 @@ public final class MobsScenes {
             Infected risen = still(level, InfectedTypes.RISEN.get(), -1.5, 4.5, 200);
             body(risen, 2, 0, 2, 0);
         }));
+        // Those that go off: from in front and from behind, walking up, about to, and doing it; one of each kind's lost heads and arms.
+        for (float yaw : new float[] {180, 0}) {
+            SCENES.add(new Scene("kinds_blast_" + (yaw == 0 ? "back" : "front"), 20, front, 0, 12, level -> {
+                still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, yaw + 15);
+                still(level, InfectedTypes.BLOATER.get(), 0.5, 3.5, yaw);
+                still(level, InfectedTypes.FESTERER.get(), -1.0, 3.5, yaw - 15);
+            }));
+        }
+        SCENES.add(new Scene("kinds_blast_run", 34, new Vec3(6.5, GROUND, 17.5), 90, 8, level -> {
+            Infected r = still(level, InfectedTypes.LUNGER.get(), 0.5, 22.5, 180);
+            r.setNoAi(false);
+            r.setTarget(still(level, EntityType.VILLAGER, 0.5, -10.5, 0));
+        }));
+        SCENES.add(new Scene("kinds_blast_lit", 27, front, 0, 12, level -> {
+            still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, 195).setAct(32);
+            still(level, InfectedTypes.BLOATER.get(), 0.5, 3.5, 180).setAct(32);
+            still(level, InfectedTypes.FESTERER.get(), -1.6, 3.5, 100).hurt(level.damageSources().generic(), 100);
+        }));
+        for (int t : new int[] {14, 26, 31, 34}) {
+            SCENES.add(new Scene("kinds_blast_off_" + t, t, new Vec3(0.5, GROUND, -1.8), 0, 8, level -> {
+                still(level, InfectedTypes.BLOATER.get(), 1.8, 3.5, 170).light();
+                still(level, InfectedTypes.FESTERER.get(), -1.2, 3.5, 180).hurt(level.damageSources().generic(), 100);
+            }));
+        }
+        SCENES.add(new Scene("kinds_blast_cuts", 20, new Vec3(0.6, GROUND, 0.4), 0, 18, level -> {
+            shoot(level, still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, 185), 0.29, 1.1, 16, 1);
+            shoot(level, still(level, InfectedTypes.FESTERER.get(), -0.8, 3.5, 170), 0, 1.55, 30, 1);
+        }));
         // Parts falling, lying and turning to ash: a sword's work on an arm, a leg and a head.
         for (int t : new int[] {5, 26, 46}) {
             SCENES.add(new Scene("fallen_" + t, t, new Vec3(0.8, GROUND, 0.6), 0, 22, level -> {

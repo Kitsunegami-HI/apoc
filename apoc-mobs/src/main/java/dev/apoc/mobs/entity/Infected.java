@@ -12,13 +12,16 @@ import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
 import dev.apoc.mobs.ai.PlayerSide;
 import dev.apoc.mobs.ai.RepelledGoal;
+import dev.apoc.mobs.ai.SwellGoal;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyEvents;
 import dev.apoc.mobs.anatomy.AnatomyState;
+import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
 import dev.apoc.mobs.threat.Threat;
@@ -120,6 +123,8 @@ public class Infected extends Monster {
     public static final byte LEANING = 1;
     /** Dormant, lying face down on the ground, playing dead. */
     public static final byte LYING = 2;
+    /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
+    private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** How near a player wakes a dormant one, and how near one who creeps. */
     static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
@@ -158,6 +163,10 @@ public class Infected extends Monster {
     /** What it runs from, until then ({@link #repel}). */
     private @Nullable Vec3 repelledFrom;
     private long repelledUntil;
+    /** For how many ticks it has been at what {@link #act()} says. */
+    private int actTicks;
+    /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
+    private int fuse;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
     private @Nullable Vec3 dropped;
     private long droppedUntil;
@@ -192,12 +201,14 @@ public class Infected extends Monster {
         builder.define(DATA_CORE, 1.0F);
         builder.define(DATA_DORMANT, AWAKE);
         builder.define(DATA_SHATTERED, false);
+        builder.define(DATA_ACT, 0);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new RepelledGoal(this, 1.2));
+        goalSelector.addGoal(0, new SwellGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
@@ -240,6 +251,12 @@ public class Infected extends Monster {
             // up to its new health (vanilla 1.21.1's leaders kept their old health: design decision 40).
             if (!drawn && level() instanceof ServerLevel server) draw(Threat.forSpawn(server, blockPosition()), getHealth() >= getMaxHealth());
             updatePose();
+            if (fuse > 0) burnFuse();
+        }
+        if (act() != 0) actTicks++;
+        if (level().isClientSide() && act() > 0 && archetype().goesOff() && random.nextFloat() < 0.3F + actProgress(0)) {
+            // Light leaks out of it, more and more: a dead one hides its sacs as it lies.
+            level().addParticle(Blast.GLOW, getRandomX(0.8), getY(0.3 + random.nextDouble() * 0.7), getRandomZ(0.8), 0, 0.1, 0);
         }
         super.tick();
     }
@@ -272,6 +289,96 @@ public class Infected extends Monster {
             LivingEntity other = Targets.best(this);
             if (other != null && other != target && !Targets.downed(other)) setTarget(other);
         }
+    }
+
+    // --- what it is at
+
+    /**
+     * What it is at, as clients and the server both see it: winding up to something, for so many ticks in all (above zero);
+     * doing it, for so many (below zero); or neither.
+     */
+    public int act() {
+        return entityData.get(DATA_ACT);
+    }
+
+    /** Sets what it is {@link #act() at}, from now. */
+    public void setAct(int act) {
+        entityData.set(DATA_ACT, act);
+        actTicks = 0;
+    }
+
+    /** How far through that it is, 0–1; 0 when it is at nothing. */
+    public float actProgress(float partialTick) {
+        int ticks = Math.abs(act());
+        return ticks == 0 ? 0 : Math.clamp((actTicks + partialTick) / ticks, 0F, 1F);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_ACT.equals(key)) actTicks = 0;
+    }
+
+    // --- going off
+
+    private @Nullable Blast blast() {
+        return Blast.ALL.of(getType());
+    }
+
+    private boolean lights(Blast.Trigger on) {
+        Blast blast = blast();
+        return blast != null && blast.trigger() == on;
+    }
+
+    /** Goes off on whoever it reaches, or what stands in between: it never claws. */
+    public boolean goesOffOnTouch() {
+        return lights(Blast.Trigger.TOUCH);
+    }
+
+    /** Lights its fuse, if it has one, it does not burn yet and its core is whole: what goes off is in the core's hold. */
+    public void light() {
+        Blast blast = blast();
+        if (blast == null || fuse > 0 || Anatomies.state(this).coreGone()) return;
+        fuse = blast.fuse();
+        setAct(fuse);
+        playSound(MobsSounds.FUSE.get(), 1.6F, 20F / (10 + fuse));
+    }
+
+    /** Whether it is about to go off, dead or alive. */
+    public boolean fuseBurns() {
+        return fuse > 0 && !Anatomies.state(this).coreGone();
+    }
+
+    private void burnFuse() {
+        if (!(level() instanceof ServerLevel server)) return;
+        if (!fuseBurns()) {
+            // Its core is gone: nothing sets it off any more.
+            fuse = 0;
+            setAct(0);
+            if (isDeadOrDying() && !Ash.crumbling(this)) Ash.crumble(server, this);
+            return;
+        }
+        if (--fuse > 0) return;
+        Blast blast = blast();
+        setAct(0);
+        if (blast == null) return; // the data packs no longer say so
+        // As vanilla's creeper: no death of its own, so it leaves nothing; one that was dead has left it already.
+        Vec3 middle = getBoundingBox().getCenter();
+        AnatomyEvents.burst(this);
+        blast.goOff(server, this, middle);
+        remove(RemovalReason.KILLED);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (lights(Blast.Trigger.DEATH)) light();
+        super.die(source);
+    }
+
+    /** While its fuse burns a dead one lies where it fell. */
+    @Override
+    protected void tickDeath() {
+        if (fuse == 0 || deathTime < 19) super.tickDeath();
     }
 
     // --- dormancy
@@ -337,6 +444,7 @@ public class Infected extends Monster {
         // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
         if (hurt && level() instanceof ServerLevel server && !isDeadOrDying()) {
             wake();
+            if (lights(Blast.Trigger.HALF_HEALTH) && getHealth() <= getMaxHealth() / 2) light();
             // Only the players' side sets it off (the rule its hearing uses), not a skeleton's stray arrow, a golem or a
             // machine: each call spends one of its few, and the director's budget.
             if (isElite() && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof Enemy)
@@ -650,6 +758,10 @@ public class Infected extends Monster {
      */
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (goesOffOnTouch()) {
+            light();
+            return true;
+        }
         boolean bite = isArmless() || random.nextFloat() < MobsConfig.biteChance();
         float damage = blow(bite);
         DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this);

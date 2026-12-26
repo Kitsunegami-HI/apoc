@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -57,6 +58,12 @@ public final class Ash {
     static void died(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (event.isCanceled() || !(entity.level() instanceof ServerLevel level) || Anatomies.of(entity.getType()) == null || burst(entity)) return;
+        if (entity instanceof Infected infected && infected.fuseBurns()) return; // it lies there until it goes off
+        crumble(level, entity);
+    }
+
+    /** {@code entity}, dead, crumbles from now on. */
+    public static void crumble(ServerLevel level, LivingEntity entity) {
         DEAD.add(new Death(entity, level.getServer().getTickCount()));
     }
 

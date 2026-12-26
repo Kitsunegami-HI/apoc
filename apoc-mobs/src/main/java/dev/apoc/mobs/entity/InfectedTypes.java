@@ -28,14 +28,14 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The infected's entity types, one per {@link Archetype} and one per archetype's elite ({@link Elite}), with their
+ * The infected's entity types, one per {@link Archetype} and one per elite ({@link Elite}), with their
  * attributes, spawn placement and spawn eggs. Where and how many spawn is apoc-raid's director's call (its spawn pools,
  * which list these by id); this mod spawns none on its own until standalone spawning comes in M4a.
  */
 public final class InfectedTypes {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMobs.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocMobs.MODID);
-    /** What each type is. In registration order: the plain ones first, then the elites. */
+    /** What each type is, in registration order. */
     private static final Map<DeferredHolder<EntityType<?>, EntityType<Infected>>, Kind> KINDS = new LinkedHashMap<>();
     private static final List<DeferredItem<Item>> EGGS = new ArrayList<>();
 
@@ -43,6 +43,11 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER = type(Archetype.RUNNER, false, 0x7E807A, 0x3A3D42);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER_ELITE = type(Archetype.SHAMBLER, true, 0x5E6A78, 0x7A62D8);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER_ELITE = type(Archetype.RUNNER, true, 0x5E6A78, 0x2E3A52);
+
+    // Those that go off: amber (dev.apoc.mobs.kind.Blast).
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> LUNGER = type(Archetype.LUNGER, false, 0x3A3D42, 0xE79A1E);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BLOATER = type(Archetype.BLOATER, false, 0x8A8078, 0xE79A1E);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FESTERER = type(Archetype.FESTERER, false, 0x345A54, 0xE79A1E);
 
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
@@ -74,7 +79,7 @@ public final class InfectedTypes {
         return type;
     }
 
-    /** Every infected entity type: each archetype, then each archetype's elite. */
+    /** Every infected entity type, the elites too. */
     public static Collection<DeferredHolder<EntityType<?>, EntityType<Infected>>> all() {
         return Collections.unmodifiableCollection(KINDS.keySet());
     }

@@ -3,7 +3,6 @@ package dev.apoc.mobs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
-import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import java.util.EnumMap;
 import java.util.Map;
@@ -143,13 +142,14 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
             // where it stood (the sway stops at the moment of death).
             float swayAt = entity.isShattered() ? ageInTicks - entity.deathTime : ageInTicks;
             play(InfectedAnimations.IDLE, (long) (swayAt * 50), 1.0F);
-            AnimationDefinition gait = entity.archetype() == Archetype.RUNNER && entity.isSprinting()
+            AnimationDefinition gait = entity.archetype().sprints() && entity.isSprinting()
                     ? InfectedAnimations.RUN : InfectedAnimations.SHAMBLE;
             animateWalk(gait, limbSwing, limbSwingAmount, 2.0F, 2.5F);
             // The head turns as the entity looks, less the lean of the trunk it rides on.
             head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
             head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
         }
+        if (entity.act() > 0 && entity.archetype().goesOff() && !entity.isDeadOrDying()) play(InfectedAnimations.SWELL, (long) (ageInTicks * 50), 1.0F);
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
     }
@@ -157,6 +157,16 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
     /** The head, an arm or a leg, with all that hangs on it. */
     ModelPart part(Limb limb) {
         return limbs.get(limb);
+    }
+
+    /** Has {@code growth}'s limbs as this body's are now. */
+    void carry(Growth growth) {
+        growth.body.copyFrom(body);
+        limbs.forEach((limb, part) -> {
+            ModelPart over = growth.part(limb);
+            over.copyFrom(part);
+            over.visible = part.visible;
+        });
     }
 
     /** Whether to draw an elite's shoulder crystals. */
