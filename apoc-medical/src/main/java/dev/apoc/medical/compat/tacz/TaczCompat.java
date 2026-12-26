@@ -89,6 +89,11 @@ public final class TaczCompat {
         return type(stack, "pistol");
     }
 
+    /** Whether {@code stack} is one of TaCZ's guns. */
+    public static boolean gun(ItemStack stack) {
+        return IGun.getIGunOrNull(stack) != null;
+    }
+
     /** Whether the gun in {@code stack} is of one of TaCZ's {@code types}; true of what is no gun. */
     private static boolean type(ItemStack stack, String... types) {
         IGun gun = IGun.getIGunOrNull(stack);

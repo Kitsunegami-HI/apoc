@@ -19,6 +19,8 @@
     "apoc_medical:surgery_kit",
     "apoc_medical:trauma_kit",
     "apoc_medical:cautery_iron",
+    "apoc_medical:mechanical_arm",
+    "apoc_medical:mechanical_leg",
     "apoc_medical:cold_medicine",
     "apoc_medical:stomach_medicine",
     "apoc_medical:iodine_tablets",

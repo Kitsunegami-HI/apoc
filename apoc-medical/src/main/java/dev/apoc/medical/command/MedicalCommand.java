@@ -25,6 +25,7 @@ import dev.apoc.medical.radiation.Radiation;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -42,9 +43,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|revive|stabilize|operate|injure|sever|infect|cure|preset}, for operators: show a player's body (parts,
+ * {@code /apoc_medical body|down|revive|stabilize|operate|injure|sever|fit|infect|cure|preset}, for operators: show a player's body (parts,
  * their state, wounds, pain, the lethal wound, the infection), down them, get them up, do a surgery kit's work (stop the
- * lethal wound's drain) or a surgery bed's (end it), give a part an injury, take off an arm or a leg, infect them (or put the infection so many
+ * lethal wound's drain) or a surgery bed's (end it), give a part an injury, take off an arm or a leg, fit a prosthetic in the place of one, infect them (or put the infection so many
  * seconds along), take every wound and the infection off (and give lost limbs back), change the difficulty preset.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -75,7 +76,11 @@ public final class MedicalCommand {
                 .then(Commands.literal("sever")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("part", StringArgumentType.word()).suggests(LIMBS)
-                                        .executes(MedicalCommand::sever))))
+                                        .executes(c -> limb(c, "sever", (player, part) -> Severed.sever(player, Bodies.of(player), part))))))
+                .then(Commands.literal("fit")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("part", StringArgumentType.word()).suggests(LIMBS)
+                                        .executes(c -> limb(c, "fit", (player, part) -> Bodies.of(player).fit(part))))))
                 .then(Commands.literal("stabilize")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"), Downed::stabilize, "commands.apoc_medical.stabilize"))))
@@ -137,17 +142,19 @@ public final class MedicalCommand {
         return targets.size();
     }
 
-    private static int sever(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    /** Does {@code what} to a limb of the targets. */
+    private static int limb(CommandContext<CommandSourceStack> c, String name, BiConsumer<ServerPlayer, Part> what) throws CommandSyntaxException {
         String partId = StringArgumentType.getString(c, "part");
         Part part = Part.byId(partId);
         if (part == null || !part.limb()) throw NO_PART.create(partId);
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(c, "targets");
         for (ServerPlayer player : targets) {
             Body body = Reconciler.settle(player);
-            Severed.sever(player, body, part);
+            what.accept(player, part);
             Bodies.apply(player, body);
+            Bodies.sync(player);
         }
-        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical.sever", Component.translatable("apoc_medical.part." + part.id()), targets.size()), true);
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical." + name, Component.translatable("apoc_medical.part." + part.id()), targets.size()), true);
         return targets.size();
     }
 
@@ -162,7 +169,7 @@ public final class MedicalCommand {
             Body body = Bodies.of(player);
             body.removeWoundsIf((id, wound) -> true);
             for (Part part : Part.ALL) {
-                if (!body.severed(part)) continue;
+                if (!body.severed(part) && !body.prosthetic(part)) continue;
                 body.regrow(part);
                 body.set(part, body.max(part));
             }
@@ -215,6 +222,7 @@ public final class MedicalCommand {
         for (Part part : Part.ALL) {
             MutableComponent line = Component.translatable("commands.apoc_medical.body.part",
                     Component.translatable("apoc_medical.part." + part.id()), number(body.hp(part)), number(body.max(part)));
+            if (body.prosthetic(part)) line.append(Component.translatable("commands.apoc_medical.body.prosthetic"));
             if (body.severed(part)) line.append(Component.translatable("commands.apoc_medical.body.severed"));
             else if (body.disabled(part)) line.append(Component.translatable("commands.apoc_medical.body.disabled"));
             else if (body.heavy(part)) line.append(Component.translatable("commands.apoc_medical.body.heavy"));

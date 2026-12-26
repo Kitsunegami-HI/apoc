@@ -43,8 +43,9 @@ import org.slf4j.Logger;
 /**
  * Screenshots of players short of an arm or a leg ({@link Severed}), dev only:
  * {@code ./gradlew :apoc-medical:runClient -PmedicalScenes=limbs} saves {@code run/screenshots/apoc-medical-limbs-<shot>.png}
- * and quits: a row of others, bare and in armour, bleeding and seared; oneself in first person with one hand and none; the
- * HUD and the medical screen, a health scanner's too.
+ * and quits: a row of others, bleeding and seared; oneself in first person with one hand and none, in armour, with
+ * mechanical limbs; the HUD and the medical screen, a health scanner's too. With {@code -PmedicalSeed} and TaCZ and apoc-guns
+ * in it, their guns and armour.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class LimbScenes {
@@ -90,6 +91,14 @@ public final class LimbScenes {
             }, CameraType.FIRST_PERSON),
             new Shot("own-pistol-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-rifle-front", p -> p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:ak47")), CameraType.THIRD_PERSON_FRONT),
+            new Shot("own-left-handed-pistol", p -> {
+                lose(p, true, Part.RIGHT_ARM);
+                p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:glock_17"));
+            }, CameraType.FIRST_PERSON),
+            new Shot("own-left-handed-pistol-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
+            new Shot("own-left-handed-pistol-back", p -> {}, CameraType.THIRD_PERSON_BACK),
+            new Shot("own-left-handed-smg", p -> p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:hk_mp5a5")), CameraType.FIRST_PERSON),
+            new Shot("own-left-handed-smg-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-leg-crawl", p -> lose(p, true, Part.LEFT_LEG), CameraType.THIRD_PERSON_BACK),
             new Shot("own-leg-crawl-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
             new Shot("own-no-arms", p -> {
@@ -97,6 +106,23 @@ public final class LimbScenes {
                 p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:glock_17"));
             }, CameraType.FIRST_PERSON),
             new Shot("own-no-arms-front", p -> {}, CameraType.THIRD_PERSON_FRONT),
+            new Shot("mechanical-front", p -> {
+                fit(p, Part.RIGHT_ARM, Part.LEFT_LEG);
+                for (EquipmentSlot slot : EquipmentSlot.values()) if (slot.isArmor()) p.setItemSlot(slot, ItemStack.EMPTY);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            }, CameraType.THIRD_PERSON_FRONT),
+            new Shot("mechanical-back", p -> {}, CameraType.THIRD_PERSON_BACK),
+            new Shot("mechanical-hand", p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY), CameraType.FIRST_PERSON),
+            new Shot("mechanical-armour-front", p -> {
+                fit(p, Part.LEFT_ARM, Part.RIGHT_ARM, Part.RIGHT_LEG);
+                vest(p);
+                p.setItemInHand(InteractionHand.MAIN_HAND, gun("tacz:ak47"));
+            }, CameraType.THIRD_PERSON_FRONT),
+            new Shot("mechanical-gun", p -> {}, CameraType.FIRST_PERSON),
+            new Shot("mechanical-screen", p -> {}, CameraType.FIRST_PERSON, mc -> {
+                MedicalKeys.scanned(Scan.of(mc.player.getId(), new Body()));
+                mc.screen.mouseClicked(358, 111, 0);
+            }),
             new Shot("screen", p -> {
                 lose(p, false, Part.LEFT_ARM);
                 p.getInventory().add(new ItemStack(MedicalItems.CAUTERY_IRON.get()));
@@ -182,6 +208,15 @@ public final class LimbScenes {
         if (seared) for (Part p : limbs) body.removeWound(p, Injuries.HEMORRHAGE);
         Conditions.applyDebuffs(player);
         Bodies.apply(player, body);
+    }
+
+    /** A whole body with prosthetics for {@code limbs}. */
+    private static void fit(ServerPlayer player, Part... limbs) {
+        lose(player, true, limbs);
+        for (Part p : limbs) Bodies.of(player).fit(p);
+        Conditions.applyDebuffs(player);
+        Bodies.apply(player, Bodies.of(player));
+        Bodies.sync(player);
     }
 
     private static void stand(ServerPlayer player, double x, double z, float yaw, float pitch) {

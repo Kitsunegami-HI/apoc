@@ -66,7 +66,7 @@ public final class BodyWatch {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("2")
+        event.registrar(ApocMedical.MODID).versioned("3")
                 .playToServer(Look.TYPE, Look.STREAM_CODEC, (look, context) -> {
                     if (context.player() instanceof ServerPlayer viewer) look(viewer, look.patient());
                 })
