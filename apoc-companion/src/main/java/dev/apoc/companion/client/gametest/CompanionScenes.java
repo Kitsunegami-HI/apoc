@@ -59,7 +59,7 @@ public final class CompanionScenes {
     private static final Logger LOG = LogUtils.getLogger();
     /** {@code squad} is {@link SquadScenes}', {@code hub} {@link HubScenes}', {@code casualty} {@link CasualtyScenes}', {@code rescue} {@link RescueScenes}', {@code outfits} {@link OutfitScenes}'. */
     private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null
-            && !java.util.Set.of("squad", "hub", "skills", "bonds", "casualty", "rescue", "carry", "bed", "voice", "outfits", "outfit_list", "wet", "helmets", "haru", "haru_surf", "hitboxes", "downtime").contains(System.getProperty("apoc.companion.scenes"));
+            && !java.util.Set.of("squad", "hub", "skills", "bonds", "casualty", "rescue", "carry", "bed", "voice", "outfits", "outfit_list", "wet", "helmets", "haru", "haru_surf", "yui", "hitboxes", "downtime").contains(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
     private static final double SPACING = 3.0;
@@ -431,7 +431,7 @@ public final class CompanionScenes {
                 LOG.info("apoc-companion scenes: {} stands at {} in {}", c.character(), c.blockPosition(), p.serverLevel().dimension().location());
             }
         }));
-        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru")) {
+        for (String who : List.of("kotoba", "nekoyashiki", "kosaka_akane", "uzuki_akari", "makino_haru", "haibara_yui")) {
             SHOTS.add(new Shot("ask_" + who, ax, ay + 1.62, az, 0, 0, p -> facing(p, at, who, OFF, EYE)));
         }
         SHOTS.add(new Shot("ask_screen", ax, ay + 1.62, az, 0, 0, p -> {

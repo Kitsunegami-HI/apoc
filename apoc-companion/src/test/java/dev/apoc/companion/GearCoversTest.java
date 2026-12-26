@@ -224,7 +224,7 @@ class GearCoversTest {
 
     @Test
     void packsClearHarusTailRootInEveryArmourFit() throws Exception {
-        for (String model : List.of("makino_haru_beach", "makino_haru_swim", "makino_haru_field")) {
+        for (String model : List.of("makino_haru_beach", "makino_haru_swim", "makino_haru_field", "haibara_yui_beach", "haibara_yui_swim", "haibara_yui_field")) {
             Rig rig = rig(model);
             var index = index(rig);
             var rest = new org.joml.Matrix4f[index.size()];

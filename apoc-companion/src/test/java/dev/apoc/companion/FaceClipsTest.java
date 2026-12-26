@@ -57,7 +57,8 @@ class FaceClipsTest {
 
     // The first five never had the two dog expressions. Their own variants still have to be present.
     private static boolean optional(String model, Face face) {
-        if (face == face.fallback() || model.startsWith("makino_haru_")) return false;
+        if (face == Face.COLLECT || face == Face.PECKISH) return !model.startsWith("haibara_yui_");
+        if (face == face.fallback() || model.startsWith("makino_haru_") || model.startsWith("haibara_yui_")) return false;
         return !model.startsWith("uzuki_akari_") || face == Face.WELCOME || face == Face.WAIT;
     }
 

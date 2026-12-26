@@ -1,0 +1,58 @@
+{
+  "food": {
+    "affection": 6,
+    "trust": 1,
+    "mood": 13,
+    "face": "peckish"
+  },
+  "meal": {
+    "affection": 7,
+    "trust": 4,
+    "mood": 16,
+    "face": "content"
+  },
+  "company": {
+    "affection": 6,
+    "trust": 4,
+    "mood": 14,
+    "face": "content",
+    "glance": 0.19
+  },
+  "point": {
+    "affection": 5,
+    "trust": 6,
+    "mood": 11,
+    "face": "collect",
+    "watch_ticks": 80
+  },
+  "cover": {
+    "affection": 4,
+    "trust": 8,
+    "mood": 12,
+    "face": "happy"
+  },
+  "rescue": {
+    "affection": 6,
+    "trust": 12,
+    "mood": 13,
+    "face": "praise"
+  },
+  "aid": {
+    "affection": 4,
+    "trust": 10,
+    "mood": 12,
+    "face": "happy"
+  },
+  "hit": {
+    "affection": -5,
+    "trust": -7,
+    "mood": -23,
+    "face": "sad"
+  },
+  "shared_find": {
+    "affection": 5,
+    "trust": 9,
+    "mood": 15,
+    "face": "collect"
+  }
+}

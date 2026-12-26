@@ -85,6 +85,41 @@ public final class AskGameTests {
         h.succeed();
     }
 
+    @GameTest(template = ARENA, batch = "ask_yui")
+    public static void yuiKeepsHerSummerOutfitAndArmourOnRecall(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        CompanionEntity post = candidate(h, "haibara_yui", 8.5, 8.5);
+        ServerPlayer player = RecruitGameTests.player(h, 8.5, 11.5);
+        try {
+            h.assertTrue(post.model().equals(ApocCompanion.id("haibara_yui_shop")), "wrong post");
+            h.assertTrue(Recruiting.enlist(player, post).ok(), "failed to recruit Yui");
+            CompanionEntity her = RecruitGameTests.follower(player);
+            h.assertTrue(her.model().equals(ApocCompanion.id("haibara_yui_field")) && her.action().equals("act_thanks"), "wrong arrival");
+            h.assertTrue(her.persona().specialty() == dev.apoc.companion.character.Specialty.RECLAIMER, "not a surveyor");
+            h.assertTrue(dev.apoc.companion.character.Aptitudes.of(her.persona()).get(dev.apoc.lib.service.Skills.SEARCHING).start() == 4, "survey skill");
+            var id = her.getUUID();
+            her.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            her.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            for (Outfit outfit : List.of(Outfit.BEACH, Outfit.SWIM, Outfit.FIELD)) {
+                h.assertTrue(HubActions.act(player, HubActions.Kind.OUTFIT, java.util.Optional.of(id),
+                        java.util.Optional.of(outfit)).done(), "cannot choose " + outfit);
+                h.assertTrue(Duty.set(player, id, false).done() && Duty.set(player, id, true).done(), "recall");
+                her = RecruitGameTests.follower(player);
+                h.assertTrue(her.getUUID().equals(id) && her.model().equals(ApocCompanion.id("haibara_yui_" + outfit.serialName()))
+                        && her.outfit().showsGear(), "wrong return outfit " + outfit);
+                h.assertTrue(her.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                        && her.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "lost armour");
+            }
+            h.assertTrue(post.model().equals(ApocCompanion.id("haibara_yui_shop")), "re-dressed public post");
+            h.assertTrue(post.candidate() && post.getOwnerUUID() == null, "took the post");
+        } finally {
+            RecruitGameTests.leave(player);
+            post.discard();
+            RecruitGameTests.noHires(h);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = ARENA, batch = "ask_akari")
     public static void akariJoinsOnceWithHerKitAndOwnWardrobe(GameTestHelper h) {
         RecruitGameTests.noHires(h);
@@ -199,7 +234,7 @@ public final class AskGameTests {
         ServerPlayer player = RecruitGameTests.player(h, 8.5, 12.5);
         try {
             List<ResourceLocation> who = Candidates.characters();
-            h.assertTrue(who.size() == 5 && who.contains(ApocCompanion.id("makino_haru")) && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
+            h.assertTrue(who.size() == 6 && who.contains(ApocCompanion.id("haibara_yui")) && who.contains(ApocCompanion.id("makino_haru")) && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
             List<CompanionEntity> stood = Candidates.stand(h.getLevel(), at);
             h.assertTrue(stood.size() == who.size(), "not each stood: " + stood.size());
             Set<ResourceLocation> seen = new HashSet<>();

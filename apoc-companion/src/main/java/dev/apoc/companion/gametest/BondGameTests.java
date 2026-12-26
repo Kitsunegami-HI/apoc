@@ -199,6 +199,30 @@ public final class BondGameTests {
                 }).thenSucceed();
     }
 
+    @GameTest(template = FIELD, batch = "yui_company", timeoutTicks = 520)
+    public static void yuiHugsHerTailThenChecksAMark(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, "haibara_yui", 18);
+        c.setSatiety(95);
+        h.assertTrue(c.rapport().record(p, Event.FOOD) && c.rapport().record(p, Event.MEAL)
+                && c.rapport().record(p, Event.RESCUE) && bond(p, c).close(), "not familiar");
+        h.startSequence().thenIdle(25).thenExecute(() -> Squads.wheel(p, sky(), WheelEntry.DOWNTIME))
+                .thenWaitUntil(() -> h.assertTrue(c.relaxed() && c.stance() == Doing.Stance.SIT, "not seated"))
+                .thenExecuteFor(95, () -> {
+                    p.setShiftKeyDown(true);
+                    face(p, c.getEyePosition());
+                }).thenExecute(() -> {
+                    h.assertTrue(bond(p, c).memories().containsKey(Event.COMPANY) && c.action().equals("act_tail_hug"), "missing tail hug");
+                    p.setShiftKeyDown(false);
+                }).thenIdle(110).thenExecute(() -> Squads.wheel(p, ground(h, 20, 14), WheelEntry.MARK))
+                .thenWaitUntil(() -> h.assertTrue(bond(p, c).memories().containsKey(Event.POINT), "did not listen"))
+                .thenExecute(() -> {
+                    h.assertTrue(c.action().equals("act_listen") && bond(p, c).trust() == 27, "wrong response to mark");
+                    discard(c);
+                    end(h, p);
+                }).thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "haru_return", timeoutTicks = 450)
     public static void haruWaitsUntilReleasedThenWelcomesHerCaptain(GameTestHelper h) {
         var p = owner(h);

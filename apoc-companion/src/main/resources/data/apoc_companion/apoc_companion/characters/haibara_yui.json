@@ -1,0 +1,18 @@
+{
+  "name": "apoc_companion.haibara_yui",
+  "lines": "apoc_companion.line.haibara_yui",
+  "specialty": "reclaimer",
+  "bravery": 0.57,
+  "chattiness": 0.69,
+  "reaction": [
+    0.17,
+    0.38
+  ],
+  "recruit": "ask",
+  "outfits": [
+    "field",
+    "shop",
+    "beach",
+    "swim"
+  ]
+}
