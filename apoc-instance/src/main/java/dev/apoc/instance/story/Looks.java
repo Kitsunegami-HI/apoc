@@ -53,10 +53,7 @@ public final class Looks {
         }
     }
 
-    /**
-     * {@code apoc_instance:gone}: nobody with the scoreboard tag {@code tag} is alive in the instance the player is in. Not
-     * while some of it is still being read, as right after a restart: who is in there is not known yet.
-     */
+    /** {@code apoc_instance:gone}: nobody with the scoreboard tag {@code tag} is alive in the instance the player is in. */
     public record Gone(String tag) implements Condition {
         static final MapCodec<Gone> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("tag").forGetter(Gone::tag)
@@ -70,9 +67,8 @@ public final class Looks {
         @Override
         public boolean test(ServerPlayer player) {
             ServerLevel level = player.serverLevel();
-            return Instances.around(player).filter(instance -> instance.chunks().allMatch(pos -> level.areEntitiesLoaded(pos.toLong()))
-                    && StreamSupport.stream(level.getAllEntities().spliterator(), false)
-                            .noneMatch(e -> e instanceof LivingEntity one && one.isAlive() && one.getTags().contains(tag) && instance.holds(level, one.blockPosition()))).isPresent();
+            return Instances.around(player).filter(instance -> StreamSupport.stream(level.getAllEntities().spliterator(), false)
+                    .noneMatch(e -> e instanceof LivingEntity one && one.isAlive() && one.getTags().contains(tag) && instance.holds(level, one.blockPosition()))).isPresent();
         }
     }
 

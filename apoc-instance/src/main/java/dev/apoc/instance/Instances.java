@@ -343,6 +343,11 @@ public final class Instances {
     private final class Open implements Instance.Work {
         private final ServerLevel level;
         private final Instance instance;
+        /**
+         * Whether who is in there is known. In the tick it opens in, and for some after a restart, it is not: neither those
+         * who are read in nor those who are added can be found.
+         */
+        private boolean peopled;
 
         Open(ServerLevel level, Instance instance) {
             this.level = level;
@@ -358,8 +363,8 @@ public final class Instances {
             if (!inside(instance).isEmpty()) instance.empty = 0;
             else if (++instance.empty >= kind.emptyMinutes() * 60 * server.tickRateManager().tickrate()) return true;
             state.setDirty();
-            // Its chunks and what stands where are there from the first tick on, but right after a restart.
-            if (instance.blueprint().isPresent()) Telling.tick(level, instance);
+            if (!peopled) peopled = instance.blueprint().isPresent() && instance.chunks().allMatch(pos -> level.areEntitiesLoaded(pos.toLong()));
+            if (peopled) Telling.tick(level, instance);
             return false;
         }
     }

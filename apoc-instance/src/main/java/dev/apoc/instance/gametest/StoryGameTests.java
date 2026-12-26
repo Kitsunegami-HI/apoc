@@ -81,6 +81,11 @@ public final class StoryGameTests {
         return opened.instance();
     }
 
+    /** Till who is in it is known: before that its story does not begin, and the test server runs on without waiting for the disk. */
+    static Runnable peopled(GameTestHelper h, Instance[] tale) {
+        return eachTick(() -> h.assertTrue(tale[0].phase() == Instance.Phase.OPEN && tale[0].chunks().allMatch(pos -> level(h, tale[0]).areEntitiesLoaded(pos.toLong())), "not read yet"));
+    }
+
     private static int count(ServerPlayer player, Item item) {
         return player.getInventory().countItem(item);
     }
@@ -119,7 +124,7 @@ public final class StoryGameTests {
     public static void aStoryGoesStepByStep(GameTestHelper h) {
         ServerPlayer player = join(h);
         Instance[] tale = {open(h, player)};
-        stands(h, tale[0]).thenIdle(40).thenExecute(() -> {
+        stands(h, tale[0]).thenWaitUntil(peopled(h, tale)).thenIdle(40).thenExecute(() -> {
             h.assertValueEqual(count(player, Items.APPLE), 0, "apples before he is in it");
             h.assertTrue(Visits.enter(player, tale[0], "gate"), "he cannot go in");
             shown(player);
@@ -130,7 +135,7 @@ public final class StoryGameTests {
         }).thenIdle(4).thenExecute(() -> {
             Instances.restart(h.getLevel().getServer());
             tale[0] = instances(h).get(tale[0].id()).orElseThrow();
-        }).thenWaitUntil(InstanceGameTests.open(h, tale)).thenIdle(60).thenExecute(() -> {
+        }).thenWaitUntil(peopled(h, tale)).thenIdle(60).thenExecute(() -> {
             h.assertValueEqual(count(player, Items.APPLE), 2, "apples after the restart");
             h.assertTrue(shown(player).isEmpty(), "the same hint is sent again and again");
             player.getInventory().add(new ItemStack(Items.DIAMOND));
@@ -167,7 +172,7 @@ public final class StoryGameTests {
     public static void itWaitsForThem(GameTestHelper h) {
         ServerPlayer player = join(h);
         Instance tale = open(h, player);
-        closed(stands(h, tale).thenExecute(() -> Visits.enter(player, tale, "gate")).thenIdle(3).thenExecute(() -> {
+        closed(stands(h, tale).thenWaitUntil(peopled(h, new Instance[] {tale})).thenExecute(() -> Visits.enter(player, tale, "gate")).thenIdle(3).thenExecute(() -> {
             h.assertValueEqual(count(player, Items.APPLE), 1, "apples at once");
             TestPlayers.leave(player);
         }).thenIdle(60).thenExecute(() -> {
@@ -192,7 +197,7 @@ public final class StoryGameTests {
             // One each is not two for one of them.
             first.getInventory().add(new ItemStack(Items.DIAMOND));
             other.getInventory().add(new ItemStack(Items.DIAMOND));
-        }).thenIdle(12).thenExecute(() -> {
+        }).thenWaitUntil(peopled(h, tale)).thenIdle(12).thenExecute(() -> {
             h.assertValueEqual(Telling.at(level(h, tale[0]), tale[0]), 0, "the step that is on with a diamond each");
             other.getInventory().add(new ItemStack(Items.DIAMOND));
         }).thenWaitUntil(step(h, tale, 1)).thenIdle(2).thenExecute(() -> {
@@ -201,6 +206,19 @@ public final class StoryGameTests {
             TestPlayers.leave(first);
             TestPlayers.leave(other);
         }).thenSucceed();
+    }
+
+    /** Somebody who goes in the moment it stands: what a command of the first step lets out, the next one finds. */
+    @GameTest(template = GROUND, batch = ALONE + "at_once", timeoutTicks = 20000)
+    public static void itBeginsOnceEverybodyCanBeFound(GameTestHelper h) {
+        ServerPlayer player = join(h);
+        Instance[] tale = {open(h, player)};
+        Telling.go(level(h, tale[0]), tale[0], 1);
+        instances(h).whenOpen(tale[0], () -> Visits.enter(player, tale[0], "gate"));
+        closed(stands(h, tale[0]).thenWaitUntil(eachTick(() -> h.assertValueEqual(count(player, Items.EMERALD), 1, "emeralds"))).thenExecute(() -> {
+            Pig pig = pigs(h, tale[0]).stream().findFirst().orElseThrow(() -> new IllegalStateException("there is no pig yet"));
+            h.assertTrue(pig.getTags().contains("apoc_instance.found"), "the second command did not find it");
+        }), h, tale[0]).thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
     }
 
     /** {@code /apoc_instance step} goes to a step: it begins, and nothing of those before it happens. */
@@ -214,7 +232,7 @@ public final class StoryGameTests {
             h.assertValueEqual(Telling.at(level(h, tale[0]), tale[0]), 0, "the step that is on, asked to go to one there is not");
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "apoc_instance step " + tale[0].id() + " 2");
             Visits.enter(player, tale[0], "gate");
-        }).thenIdle(12).thenExecute(() -> {
+        }).thenWaitUntil(peopled(h, tale)).thenIdle(12).thenExecute(() -> {
             h.assertTrue(count(player, Items.APPLE) == 0 && count(player, Items.EMERALD) == 1 && pigs(h, tale[0]).size() == 1, "in the second step he has " + player.getInventory().items);
         }), h, tale[0]).thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
     }

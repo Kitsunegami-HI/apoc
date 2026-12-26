@@ -14,7 +14,8 @@
         {"type": "apoc:item", "item": {"id": "minecraft:emerald"}},
         {"type": "apoc_instance:command", "at": "yard", "run": [
           "setblock ~ ~3 ~ minecraft:gold_block",
-          "summon minecraft:pig ~1 ~ ~ {NoAI: 1b, Tags: [\"apoc_instance.sleeper\"]}"
+          "summon minecraft:pig ~1 ~ ~ {NoAI: 1b, Tags: [\"apoc_instance.sleeper\"]}",
+          "tag @e[tag=apoc_instance.sleeper, sort=nearest, limit=1] add apoc_instance.found"
         ]}
       ],
       "until": [{"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}]

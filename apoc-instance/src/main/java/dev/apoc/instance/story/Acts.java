@@ -1,5 +1,6 @@
 package dev.apoc.instance.story;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -10,6 +11,7 @@ import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Reward;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -18,9 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.slf4j.Logger;
 
 /** What a {@link Story} can have happen that has to do with the instance itself. For a player who is in none, nothing does. */
 public final class Acts {
+    private static final Logger LOG = LogUtils.getLogger();
     private static final DeferredRegister<MapCodec<? extends Reward>> TYPES = DeferredRegister.create(ApocRegistries.REWARD_TYPE, ApocInstance.MODID);
 
     static {
@@ -36,7 +40,8 @@ public final class Acts {
     }
 
     /**
-     * {@code apoc_instance:command}: runs commands as the player, at permission level 2 and without a word.
+     * {@code apoc_instance:command}: runs commands as the player, at permission level 2. He hears nothing of it; what one that
+     * fails has to say is in the log.
      *
      * @param at  the marker they run at, facing as it does; with none, where the player is
      * @param run the commands, without the slash
@@ -56,13 +61,36 @@ public final class Acts {
         public void grant(ServerPlayer player) {
             Instance instance = Instances.around(player).orElse(null);
             if (instance == null) return;
-            CommandSourceStack source = player.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+            CommandSourceStack source = player.createCommandSourceStack().withPermission(2).withSource(new Failures(instance));
             if (at.isPresent()) {
                 BlockPos pos = instance.place(at.get()).orElse(null);
                 if (pos == null) return;
                 source = source.withPosition(Vec3.atBottomCenterOf(pos)).withRotation(instance.facing(at.get()));
             }
             for (String command : run) player.server.getCommands().performPrefixedCommand(source, command);
+        }
+    }
+
+    /** Whom the commands of {@code instance}'s story talk to: only what goes wrong is taken down. */
+    private record Failures(Instance instance) implements CommandSource {
+        @Override
+        public void sendSystemMessage(Component what) {
+            LOG.warn("In the story of {}: {}", instance, what.getString());
+        }
+
+        @Override
+        public boolean acceptsSuccess() {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsFailure() {
+            return true;
+        }
+
+        @Override
+        public boolean shouldInformAdmins() {
+            return false;
         }
     }
 

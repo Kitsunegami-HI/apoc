@@ -177,7 +177,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 | `type` | 做什么 | 还要写的 |
 | --- | --- | --- |
-| `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
+| `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
 | `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
 | `apoc_companion:say` | 玩家的同伴说一句，马上说，打断正在说的。她不在、倒着就不说 | `who` 谁，如 `apoc_companion:kotoba`；`line` 语言文件的键；`seconds` 留几秒，默认 4 |
