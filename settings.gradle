@@ -25,6 +25,8 @@ include 'apoc-skills'
 include 'apoc-city'
 // The country round them: the overworld's own biomes, dressed anew.
 include 'apoc-land'
+// Dungeons and other places of their own dimension, put up when they are gone into and taken away after.
+include 'apoc-instance'
 
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
 include 'apoc-jijtest'
