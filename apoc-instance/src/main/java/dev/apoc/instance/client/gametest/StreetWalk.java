@@ -13,6 +13,7 @@ import dev.apoc.instance.story.Telling;
 import dev.apoc.instance.world.Setting;
 import java.io.IOException;
 import java.io.Reader;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,9 +41,12 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -75,7 +79,7 @@ public final class StreetWalk {
             new Step("bandaged", p -> uses(p, "bandage"), NOTHING, () -> at == 2, 20),
             new Step("to_her", NOBODY, () -> walk("her"), StreetWalk::arrived, 20),
             new Step("woken", NOBODY, () -> hold = true, () -> at == 3, 40),
-            new Step("wake_2", NOBODY, () -> hold = false, () -> true, 90),
+            new Step("up", NOBODY, () -> hold = false, () -> true, 10),
             new Step("out", NOBODY, () -> walk("out"), () -> at == 4 && arrived(), 5),
             new Step("bend", NOBODY, () -> walk("bend"), StreetWalk::arrived, 5),
             new Step("grocer", NOBODY, () -> walk("grocer"), StreetWalk::arrived, 10),
@@ -111,7 +115,7 @@ public final class StreetWalk {
     static void tick(ClientTickEvent.Post event) {
         if (!ON) return;
         if (MC.player != null && MC.level != null) {
-            clock++;
+            if (clock++ == 0) listen();
             step();
             if (hold) helpUp();
             if (strike) strike();
@@ -127,6 +131,23 @@ public final class StreetWalk {
         if (step != at) LOG.info("STREET_WALK at step {} after {} s", step, clock / 20);
         at = step;
         if (his != null) corner = his.corner().getWorldPosition().atY(64);
+    }
+
+    /** What she says and who hears it goes into the log: a line cut off by the next step shows nowhere else. Her mod is no more than there while this runs. */
+    private static void listen() {
+        try {
+            Class<? extends Event> spoken = Class.forName("dev.apoc.companion.speech.LineSpoken").asSubclass(Event.class);
+            Method key = spoken.getMethod("key"), heard = spoken.getMethod("heard");
+            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, spoken, said -> {
+                try {
+                    LOG.info("STREET_WALK she says {} at step {} after {} s, heard by {}", key.invoke(said), at, clock / 20, ((List<?>) heard.invoke(said)).size());
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void uses(ServerPlayer player, String medicine) {

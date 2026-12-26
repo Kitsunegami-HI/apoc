@@ -154,6 +154,15 @@ def heights():
                 todo.append(n)
             elif out[n] - out[x, z] < 3:
                 out[n] = out[x, z] + 3
+    # What lies along the road comes up to it: nobody sees into the side of the asphalt
+    for x in range(PORTAL + 1, 57):
+        for z in range(DEEP):
+            got = on_road(x, z)
+            if got and abs(got[0]) <= HALF:
+                for n in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+                    beside = on_road(*n)
+                    if n in flat and not (beside and abs(beside[0]) <= HALF) and out[n] < got[1]:
+                        out[n] = math.ceil(got[1])
     return out, far
 
 

@@ -71,6 +71,7 @@
   "apoc_instance.prologue_street.kotoba.road": "The bridge is down, no getting through... Captain, there is still a light at the door of those flats.",
   "apoc_instance.prologue_street.kotoba.door": "Nailed shut from the outside... Let's leave it here, Captain.",
   "apoc_instance.prologue_street.hint.down": "Follow the road down",
+  "apoc_instance.prologue_street.hint.come": "Step out from under the eaves, look at the sky and tap %s to call Kotoba back to you",
   "apoc_instance.prologue_street.hint.road": "Walk on to the door of the flats, where the light is",
   "apoc_instance.prologue.begun": "Putting the prologue up; you go in as soon as it stands",
   "apoc_instance.prologue.in_it": "You are in the prologue already",

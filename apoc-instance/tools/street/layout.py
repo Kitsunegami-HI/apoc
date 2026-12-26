@@ -67,22 +67,21 @@ def lorry(b):
     """On its right side against the guardrail, its wheels to the road, its cab ahead. One wakes in the load space, she is in the cab, and one comes out where the windscreen was."""
     x0, x1, x2 = LORRY
     z0, z1, g = 62, 67, land.HIGH
-    shell, cab = "shipping_container_green", "hull_plating"
-    b.fill(x0, g, z0, x1, g + 4, z1, "apoc_facility:" + shell)
-    b.fill(x1 + 1, g, z0, x2, g + 3, z1 - 1, "apoc_facility:" + cab)
-    for x in range(x0 + 1, x2 + 1):
-        for z in range(z0 + 1, z1):
-            for y in range(UP, UP + 3):
-                inside = x < x1 or x == x1 and z in (64, 65) and y < UP + 2 or x1 < x < x2 and z < z1 - 1 and y < UP + 2 or x == x2 and 63 < z < z1 - 1 and y < UP + 2
-                if inside:
-                    b.put(x, y, z, None)
-    # its front, from its wheels to its roof: bumper, grille and lights, then the frame the windscreen was in
-    for y in range(g + 1, g + 4):
-        b.put(x2 + 1, y, z0, "steel_post[axis=y]")
-    b.put(x2 + 1, UP + 1, 63, "vent_grate[facing=east]"); b.put(x2 + 1, UP, 63, "port_warning_strobe[facing=east,state=off]"); b.put(x2 + 1, UP + 2, 63, "port_warning_strobe[facing=east,state=off]")
-    b.fill(x2, UP, 63, x2, UP + 2, 63, "apoc_facility:" + cab)
-    b.put(x1 + 2, g + 4, 64, "parapet_cap[facing=north]")               # the door on its upper side, sprung; the step of it
-    b.put(x1 + 1, g + 4, 63, "fallen_door[facing=east]")
+    shell, cab = "apoc_facility:shipping_container_green", "apoc_facility:mall_cladding_blue"
+    b.fill(x0, g, z0, x1, g + 4, z1, shell)
+    b.fill(x0 + 1, UP, z0, x1 - 1, UP + 2, z0, "apoc_facility:pier_timber_planks")      # the boards it was loaded on: its floor once, a wall now
+    b.fill(x1 + 1, g, z0, x2, g + 4, z1 - 1, cab)
+    b.fill(x0 + 1, UP, z0 + 1, x1 - 1, UP + 2, z1 - 1, VOID); b.fill(x1, UP, 64, x1, UP + 1, 65, VOID)
+    b.fill(x1 + 1, UP, z0 + 1, x2 - 1, UP + 2, z1 - 2, VOID); b.fill(x2, UP, 64, x2, UP + 1, 65, VOID)
+    # its front, from its wheels to its roof: lights and grille, then the windscreen, of which the upper side has kept some glass
+    for z in (64, 65):
+        b.put(x2, UP + 2, z, "shopfront_glass[facing=east,condition=broken]")
+    for y in (UP, UP + 2):
+        b.put(x2 + 1, y, z0, "port_warning_strobe[facing=east,state=off]")
+    for y in (UP, UP + 1, UP + 2):
+        b.put(x2 + 1, y, z0 + 1, "vent_grate[facing=east]")
+    b.put(x1 + 2, g + 5, 64, "parapet_cap[facing=north]")               # the door on its upper side, sprung; the step of it
+    b.put(x1 + 1, g + 5, 63, "fallen_door[facing=east]")
     # its underside, turned to the road: the frame along it, and a wheel at the foot and at the head of every axle
     for x in range(x0 + 1, x2 + 1):
         b.put(x, UP + 1, z0 - 1, "highway_girder")
@@ -92,14 +91,13 @@ def lorry(b):
     # within
     b.put(12, UP + 2, 64, "industrial_lamp[facing=east,state=on]")
     box(b, 14, UP + 1, 63, "south", "first_aid", "bandages")
-    load = {8: "Cp", 9: "CC", 10: "Cb", 11: "pC", 12: "C", 13: "C", 14: "Cp", 15: "CC", 16: "pb"}
-    look = {"C": "crate_stack", "p": "paper_box_stack[facing=north]", "b": "sleeping_bag[facing=north]"}
-    for x, pile in load.items():                                        # what it carried slid down to what is its floor now, against the side it lies on
-        for k, what in enumerate(pile):
-            b.put(x + (x == 8), UP + k, 66 if x > 8 else 65, look[what])
-    b.big(12, UP + 1, 66, "futon", E, over=False)
-    for x, y, z, what in ((9, UP, 63, "crate_stack"), (9, UP + 1, 63, "paper_box_stack[facing=south]"), (16, UP, 63, "crate_stack"), (11, UP, 65, "scattered_papers[facing=east]"), (13, UP, 65, "scattered_papers[facing=north]"),
-                          (14, UP, 64, "blood_decal[amount=1]"),
+    # what it carried slid down to what is its floor now: heaps against the side it lies on, the rest where it rolled; one gets by along the boards
+    look = {"C": "crate_stack", "p": "paper_box_stack[facing=north]", "q": "paper_box_stack[facing=east]", "b": "sleeping_bag[facing=west]", "w": "water_jerrycan[facing=south]", "s": "scattered_papers[facing=north]", "t": "scattered_papers[facing=east]"}
+    for z, row in ((66, ("CCq", "Cp", "q", "Cb", "C", "", "CC", "Cq")), (65, ("Cq", "p", "s", "", "w", "q", "C", "t")), (64, ("C", "t", "", "", "", "", "s", "")), (63, ("Cq", "", "", "w", "", "", "", ""))):
+        for x, pile in enumerate(row, x0 + 1):
+            for k, what in enumerate(pile):
+                b.put(x, UP + k, z, look[what])
+    for x, y, z, what in ((14, UP, 64, "blood_decal[amount=1]"),
                           (19, UP, 63, "crane_seat[facing=east]"), (20, UP + 1, 63, "soviet_gauge_panel[facing=west,state=off]"), (18, UP, 63, "crate_stack"), (20, UP, 64, "broken_glass_debris[facing=east]"),
                           (19, UP, 64, "broken_glass_debris[facing=north]"), (18, UP + 1, 63, "radio_station[facing=south,state=on]")):
         b.put(x, y, z, what)
@@ -230,8 +228,8 @@ def street(b):
         b.big(x + 1, 4, z, "blade_sign_trade[of=street]", f, over=False)
     # on the road
     b.big(53, 1, 46, "kei_car", W); b.big(66, 1, 45, "kei_van", E); b.big(75, 1, 43, "sedan_wreck", S)
-    b.big(83, 1, 45, "box_truck_wreck", W)
-    b.heap(84, 42, 1, .5); b.heap(60, 43, 1, .2)
+    b.big(82, 1, 43, "box_truck_wreck", W)                                # not by the awnings: one gets from its roof to theirs
+    b.heap(83, 46, 1, .5); b.heap(60, 43, 1, .2)
     b.put(79, 1, 47, "wood_debris[facing=south]", over=False); b.put(81, 1, 47, "oil_drum", over=False)
 
 
@@ -246,13 +244,13 @@ def open_lot(b):
             b.put(x, 0, z, "sidewalk_paver" if r.random() < .8 else "road_gravel_shoulder")
     for x in range(92, 97):                                             # a fence of wire to the street, a wall at the back
         for y in (1, 2):
-            b.put(x, y, 38, "wire_mesh_fence")
+            b.put(x, y, 37, "wire_mesh_fence")
     for x in range(92, 100):
         b.put(x, 1, 22, "town_block_wall"); b.put(x, 2, 22, "town_block_wall")
     b.big(92, 1, 31, "kei_truck", S); b.big(95, 1, 25, "sedan_wreck", N)
     b.big(98, 1, 34, "bicycle", N)
     b.put(92, 1, 28, "washing_machine[facing=east]"); b.put(92, 1, 27, "trash_bags[facing=east]"); b.put(92, 1, 24, "wood_debris[facing=east]"); b.put(93, 1, 23, "shrub"); b.put(98, 1, 24, "shrub"); b.put(97, 1, 23, "shrub")
-    b.put(96, 1, 37, "road_sign[kind=no_parking,facing=south]")
+    b.put(94, 1, 36, "road_sign[kind=no_parking,facing=south]")
     for z in range(22, 26):                                             # and between it and the yard of the flats
         for y in (1, 2):
             b.put(100, y, z, "town_block_wall")
@@ -261,7 +259,7 @@ def open_lot(b):
     for z in (28, 29, 30, 31):
         b.put(99, 4, z, "concrete_canopy[facing=west]")
     b.put(99, 3, 30, "industrial_lamp[facing=north,state=on]")
-    b.put(99, 4, 33, "industrial_lamp[facing=west,state=on]")           # and one at their corner, to be seen from the street
+    b.put(99, 4, 33, "industrial_lamp[facing=west,state=on]"); b.put(99, 5, 33, "concrete_canopy[facing=west]")     # and one at their corner, to be seen from the street
     b.put(99, 2, 27, "mailbox_bank[facing=west]"); b.put(99, 1, 32, "planter[facing=west]"); b.put(99, 3, 27, "electric_meter[facing=west]")
     b.mark(98, 1, 30, "tunnel", "east")
 
@@ -280,13 +278,12 @@ def stump(b, zs, pier, out, broken):
         for z in zs:
             if (z - last) * step > 0:
                 continue
-            b.put(x, DECK, z, "weathered_concrete" if (x * 5 + z * 3) % 7 else "quay_concrete")
+            b.put(x, DECK, z, "weathered_concrete")
             b.put(x, DECK - 1, z, "highway_girder" if i != 1 else "highway_soffit")
             if i != 1 and (last - z) * step > 0:
                 b.put(x, DECK + 1, z, f"catwalk_railing[facing={E if i == 0 else W}]")
         b.put(x, DECK, last + step, f"rebar_burst[facing={out}]")
-        if i != 1:
-            b.put(x, DECK - 1, last + step, "highway_girder")
+        b.put(x, DECK - 1, last + step if i != 1 else last, "highway_girder")
     for x in (SPAN[0], SPAN[2]):
         for y in range(1, DECK - 2):
             b.put(x, y, pier, "weathered_concrete")
@@ -306,34 +303,48 @@ def stump(b, zs, pier, out, broken):
         b.put(SPAN[2] + 7, 1, z, "weathered_concrete_stairs[facing=west]")
 
 
+# The span as it lies: three plates, each level in itself, x from and to, the first of their four rows, how high they lie. The first on the road, the second on a car, the third on the tin.
+PLATES = ((88, 91, 43, 1), (94, 98, 42, 3), (99, 102, 41, 5))
+
+
 def bridge(b):
-    """A footbridge from the flats over to the shops. The span has come off its southern pier: it lies aslant in the road, its foot among the cars and its head still by the iron of the northern
-    stump, broken across once, higher there than one jumps. Under it somebody had shut the road with tin before it fell."""
+    """A footbridge from the flats over to the shops. The span has come off its southern pier and broken in three: it lies aslant in the road, girders and rails still on it, its head by the northern
+    stump. From one plate to the next is higher than one jumps. The stair down to the pavement of the flats hangs on the northern stump, the lower half of it gone: the way to them goes under it. Under
+    the bridge somebody had shut the road with tin before it fell."""
     r, (x0, x1, x2) = random.Random("the bridge"), SPAN
     stump(b, range(35, 41), 38, S, (0, 1, 0)); stump(b, range(48, SOUTH + 1), 48, N, (0, 0, 0))
-    for x in range(90, x2):                                             # its floor half a block higher with every step, and a block and a half where it broke
-        high, z0 = (x - 89) / 2 + (1 if x > 95 else 0), 42 + (x2 - 1 - x) // 3
-        for z in range(z0, z0 + 3):
-            if (x, z) in ((90, z0), (95, z0 + 2), (96, z0), (101, z0 + 2)):     # no break is straight
-                continue
-            floor_(b, x, high, z, z != z0 + 1)
-        if high == int(high):                                           # what blew on to it since, and took root
-            for z in range(z0, z0 + 3):
-                if b.name(x, int(high), z) and b.name(x, int(high) + 1, z) is None and r.random() < .55:
-                    b.put(x, int(high) + 1, z, stone(r, 0) if r.random() < .3 and x != 95 else low(r))         # nothing to step up by before the break
-        if x in (92, 93, 98, 99) and b.name(x, int(high), z0 + 2):  # what is left of the rail
-            b.put(x, int(high + .5) + 1, z0 + 2, "catwalk_railing[facing=north]")
-    # the tin, from wall to wall, pressed down where the span lies on it
+    # the tin, from wall to wall
     for z in range(36, 51):
         for y in (1, 2, 3, 4):
-            if b.name(x1, y, z) in (None, *SOFT) and not (y == 4 and z in (39, 46, 49)):
+            if b.name(x1, y, z) in (None, *SOFT) and not (y == 4 and z in (37, 46, 49)):
                 b.put(x1, y, z, "town_corrugated_rust" if z not in (40, 47, 50) else "town_corrugated_blue")
-    # what broke off it, in heaps at the foot of the tin and under the span
-    b.big(95, 1, 47, "kei_van", W)
-    for x, z, n in ((99, 45, 2), (100, 44, 2), (100, 46, 1), (98, 43, 1), (89, 46, 1)):
+    b.big(94, 1, 43, "sedan_wreck", W)
+    for a, e, z0, y in PLATES:
+        for x in range(a, e + 1):
+            for i, z in enumerate(range(z0, z0 + 4)):                   # girders all round: a girder hides the side of what stands by it without covering it, and at an open end one sees through there
+                b.put(x, y, z, "weathered_concrete" if i in (1, 2) and a < x < e else "highway_girder")
+        for z in (z0 + 1, z0 + 2):
+            b.put(a - 1, y, z, "rebar_burst[facing=west]", over=False)
+            if e < x2:
+                b.put(e + 1, y, z, "rebar_burst[facing=east]", over=False)
+        for z, facing in ((z0, S), (z0 + 3, N)):                        # the rails: on both sides, but where it broke
+            for x in range(a, e + (y > 3)):
+                if b.name(x, y, z) and b.name(x, y + 1, z) is None:
+                    b.put(x, y + 1, z, f"catwalk_railing[facing={facing}]")
+        for x in range(a, e + 1):                                       # what blew on to it since, and took root
+            for z in (z0 + 1, z0 + 2):
+                if b.name(x, y + 1, z) is None and r.random() < .5:
+                    b.put(x, y + 1, z, stone(r, 0) if r.random() < .3 and x < e else low(r))
+    # the stair to the west: its landing and the steps that are left, on their girders
+    for z in (38, 39):
+        b.put(x0, DECK + 1, z, None); b.put(x0 - 1, DECK, z, "weathered_concrete"); b.put(x0 - 1, DECK - 1, z, "highway_girder")
+        for k in range(4):
+            b.put(x0 - 2 - k, DECK - k, z, "weathered_concrete_stairs[facing=east]"); b.put(x0 - 2 - k, DECK - 1 - k, z, "highway_girder")
+        b.put(94, DECK - 3, z, "rebar_burst[facing=west]", over=False)
+    b.put(93, 1, 38, "concrete_rubble[size=large,facing=south]", over=False); b.put(93, 1, 39, "concrete_rubble[size=medium,facing=east]", over=False); b.put(94, 1, 39, "concrete_rubble[size=small,facing=west]", over=False); b.put(92, 1, 39, "concrete_rubble[size=medium,facing=south]", over=False)
+    # what else broke off it, in heaps between the plates and at the foot of the tin
+    for x, z, n in ((100, 44, 2), (99, 45, 1), (93, 44, 1), (92, 45, 1), (87, 46, 1)):
         b.heap(x, z, n, .45)
-    for x, z in ((100, 43), (100, 46), (99, 44)):
-        b.put(x, 1, z, "weathered_concrete", over=x == 100 and z == 43)
     # loose pieces on what is left of the deck
     for x in SPAN:
         for z in (*range(35, 41), 48, 49):
@@ -345,24 +356,11 @@ def bridge(b):
             b.put(x0, y, z, "town_block_wall")
         for y in (3, 4):
             b.put(x0, y, z, "wire_mesh_fence")
-    b.put(x0 - 1, 1, 41, "traffic_barrier[facing=west]", over=False); b.put(x0 - 11, 1, 43, "traffic_cone", over=False)
+    b.put(x0 - 1, 1, 42, "traffic_barrier[facing=west]", over=False); b.put(87, 1, 42, "traffic_cone", over=False)
     # green that got there since: down from both ends and up the piers, all of it over one's head
-    for x, z, long in ((x0 - 1, 36, 3), (x0 - 1, 37, 2), (x0 - 1, 39, 1), (x0 - 1, 40, 3), (x0 - 1, 49, 2), (x0 - 1, 48, 1)):
+    for x, z, long in ((x0 - 1, 36, 3), (x0 - 1, 37, 2), (x0 - 1, 40, 3), (x0 - 1, 49, 2), (x0 - 1, 48, 1)):
         for k in range(long):
             b.put(x, DECK - k, z, "ivy[east=true]" if b.name(x + 1, DECK - k, z) else "ivy_hanging", over=False)
-
-
-def floor_(b, x, high, z, girder):
-    """A cell of the deck where it came to lie, `high` over the street, to half a block."""
-    y = int(high)                                                       # the street's own top is 1: a whole one fills y, a half one lies on it
-    if high != y:
-        b.put(x, y + 1, z, "quay_concrete_slab[type=bottom]")
-    if y > 0:
-        b.put(x, y, z, "quay_concrete")
-    if y == 2:                                                          # no girder on the street itself: it hides the street's own top without covering it
-        b.put(x, 1, z, f"concrete_rubble[size=large,facing={B.SIDES[(x + z) % 4]}]" if (x + z) % 3 else f"rebar_burst[facing={B.SIDES[x % 4]}]")
-    elif y > 2:
-        b.put(x, y - 1, z, "highway_girder" if girder else "highway_soffit")
 
 
 def beyond(b):
@@ -450,7 +448,7 @@ def ivy(b):
                 if y > 4 and b.name(x, y, z) is None and b.name(inner, y, z) and B.is_full(B.join(*b.get(inner, y, z)[:2])):
                     b.put(x, y, z, f"ivy[{side}=true]")
     for x in range(44, 92):                                             # and from the eaves of a few houses
-        for z, facing in ((37, "north"), (48, "south")):
+        for z in (37, 48):
             if land.waves(85, x, z, 5) > .62 and b.name(x, 8, z) is None and b.name(x, 9, z) and r.random() < .8:
                 for y in range(8, 8 - r.randint(1, 3), -1):
                     if b.name(x, y, z) is None:
@@ -459,6 +457,7 @@ def ivy(b):
 
 def tidy(b):
     """What the town hangs on its walls and has no room here goes: a pipe in the rock, a meter in the next house."""
+    gone = []
     for (x, cy, z), (name, props, _) in list(b.cells.items()):
         if name in LOOSE and (f := props.get("facing")) in B.STEP:
             dx, dz = B.STEP[f]
@@ -467,7 +466,12 @@ def tidy(b):
                 full = there[0] not in (VOID, AIR) and B.is_full(B.join(*there[:2]))
                 if full == ((sx, sz) == (dx, dz)):
                     b.cells[x, cy, z] = (VOID, {}, None)
+                    gone.append((x, cy, z, name))
                     break
+    for x, cy, z, name in gone:                                         # of a pipe that lost its foot the rest goes too
+        while name.endswith("downpipe") and b.cells.get((x, cy + 1, z), (VOID,))[0] == name:
+            cy += 1
+            b.cells[x, cy, z] = (VOID, {}, None)
 
 
 LOOSE = {F + n for n in ("downpipe", "wall_vent", "electric_meter", "gas_meter", "electric_breaker", "ivy", "awning_red", "awning_green", "awning_blue", "window_box_ac", "military_bulletin_board")} - {F + "ivy"}
@@ -536,6 +540,7 @@ def build() -> Scene:
     tidy(b)
     age(b)
     clear = {(x, z) for x in range(0, 36) for z in range(50, 57)} | {(x, z) for x in range(26, 38) for z in range(66, 81)} | {(x, z) for x in range(0, 9) for z in range(54, 71)}
+    b.rng = random.Random("the hills")                                  # their own dice: what is changed on the street moves no tree
     land.wood(b, clear)
     land.undergrowth(b, {(x, z) for x, z, _ in land.WAY_UP})
     rooms(b)

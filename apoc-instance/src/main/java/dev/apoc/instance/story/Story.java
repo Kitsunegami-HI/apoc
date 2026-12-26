@@ -13,13 +13,16 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * What happens in an instance, step by step, as data: {@code data/<namespace>/apoc_instance/story/<name>.json}
  * (docs/instance-content.md); an instance's data says which is its. What there is to do and to wait for are the lib's
  * {@link Reward}s and {@link Condition}s, whichever mod's; {@link Telling} goes through it.
+ *
+ * @param atmosphere the air of the place, a profile of apoc-fx: whoever is inside has it, from beginning to end
  */
-public record Story(List<Step> steps) {
+public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere) {
     /**
      * @param acts     what happens as it begins, one after the other
      * @param hint     what stands at the bottom of the screen while it lasts: which key to press
@@ -54,7 +57,8 @@ public record Story(List<Step> steps) {
     }
 
     public static final Codec<Story> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
-            Step.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("steps").forGetter(Story::steps)
+            Step.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("steps").forGetter(Story::steps),
+            ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Story::atmosphere)
     ).apply(i, Story::new)));
 
     /** The names of the building's markers it goes by. */

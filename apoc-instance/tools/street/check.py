@@ -123,9 +123,9 @@ class Walk(Feet):
         return set(came) - safe
 
 
-# In houses of the towns that stand here as they do there
+# What is as it is to be: in houses of the towns that stand here as they do there, and the stair of the footbridge, broken off
 CLIMBED = {"ivy", "ivy_hanging", "caged_ladder", "steel_scaffolding"}
-KNOWN = ("tv_old", "downpipe@(76", "wall_vent@(76")
+KNOWN = ("tv_old", "downpipe@(76", "wall_vent@(76", "Stair@(95, 14")
 
 
 def walked(b):
@@ -151,6 +151,9 @@ def check(b, tell=print):
             x = int(re.search(r"\((\d+), \d+, \d+\)", one)[1])
             if x < 103 and not any(known in one for known in KNOWN):       # what is beyond the bridge is a front with nothing behind it
                 bad.append(one)
+    for (x, y, z), (name, *_) in b.cells.items():
+        if name == "apoc_facility:industrial_lamp" and b.cells.get((x, y + 1, z), (VOID,))[0] in (VOID, AIR):
+            bad.append(f"the lamp at {(x, y + b.low, z)} hangs from nothing")
     got, foot, stuck = walked(b)
     for what, (x, y, z) in THERE.items():
         near = [h for dx in (-1, 0, 1) for dz in (-1, 0, 1) for h in foot.get((x + dx, z + dz), ())]

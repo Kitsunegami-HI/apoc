@@ -1,9 +1,9 @@
 {
   "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}],
+  "atmosphere": "apoc_instance:prologue_street",
   "steps": [
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 6"},
         {"type": "apoc_instance:command", "at": "front_seat", "run": [
           "summon apoc_companion:companion ~ ~ ~ {character:\"apoc_companion:kotoba\",outfit:\"field\",CustomName:'{\"translate\":\"apoc_companion.kotoba\"}',Tags:[\"apoc_instance.prologue_her\"],Rotation:[90f,0f]}",
           "apoc_companion recruit @e[tag=apoc_instance.prologue_her,distance=..200,sort=nearest,limit=1] @s bare",
@@ -22,7 +22,6 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.bandage"}, "seconds": 5}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.bandage", "with": [{"keybind": "key.apoc_medical.wounds"}]},
@@ -30,7 +29,6 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"type": "apoc_companion:hands_off", "on": false}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.wake", "with": [{"keybind": "key.use"}]},
@@ -38,25 +36,22 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
-        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.1"},
-        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.2"},
-        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.3"},
-        {"after": 5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.4"}
+        {"after": 0.4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.1"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.out"},
-      "until": [{"type": "apoc_instance:near", "at": "outside", "within": 3}]
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:near", "at": "outside", "within": 3}, {"type": "apoc_instance:near", "at": "sleeper", "within": 15}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"}
+        {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.4"},
+        {"after": 3.2, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.2"},
+        {"after": 3, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.3"}
       ],
       "hint": {"translate": "apoc_instance.prologue_street.hint.down"},
-      "until": [{"type": "apoc_instance:near", "at": "sleeper", "within": 15}]
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:near", "at": "sleeper", "within": 15}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.1"},
         {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.2"}
       ],
@@ -65,7 +60,6 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.axe"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.axe", "with": [{"keybind": "key.sneak"}]},
@@ -73,7 +67,6 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.head", "seconds": 5}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.kill", "with": [{"keybind": "key.sneak"}, {"keybind": "key.attack"}]},
@@ -81,15 +74,13 @@
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.done"}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.come", "with": [{"keybind": "key.apoc_companion.command"}]},
+      "hint": {"translate": "apoc_instance.prologue_street.hint.come", "with": [{"keybind": "key.apoc_companion.command"}]},
       "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_companion:companion", "who": "apoc_companion:kotoba", "follows": true}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
     },
     {
       "do": [
-        {"type": "apoc_instance:command", "run": "apoc_fx atmosphere set @s apoc_instance:street apoc_instance:prologue_street 1 40"},
         {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue_street.kotoba.road"}
       ],
       "hint": {"translate": "apoc_instance.prologue_street.hint.road"},

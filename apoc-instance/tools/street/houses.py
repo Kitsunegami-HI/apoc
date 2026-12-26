@@ -2,7 +2,7 @@
 the grocer's and the noodle shop one goes into, and the apartment house the next stretch of the prologue leads through."""
 from __future__ import annotations
 
-from scene import B, E, N, S
+from scene import B, E, N, S, W
 
 from kits.shops import House, row
 from places.homes_house import gabled
@@ -17,6 +17,9 @@ from places.shops_mansion import barber
 DOORS = {"shop_door_glass", "sliding_door_wood", "apartment_door"}
 PANE = {"shopfront_glass", "window_sliding", "window_ribbon", "window_frosted"}
 
+# Nailed up, and nothing written on it: a shop window that is nailed up says KEEP OUT every few blocks, and that is for the door of the flats to say
+BOARDED = "window_sliding[facing=south,condition=boarded]"
+
 
 def shut(h, front="", how="=", behind=(), plain=False):
     """The house, its ground floor closed to the street: whatever stood open there or had a door in it has its shutter down (`=`) or is nailed up (`X`), and no glass is out
@@ -30,9 +33,11 @@ def shut(h, front="", how="=", behind=(), plain=False):
             if name is None or name in DOORS or name in ("roller_shutter", "cash_register_counter"):
                 if name is None and y == 3 and h.name(x, 2, z) not in (None, "roller_shutter", "shopfront_glass", *DOORS):
                     continue
-                h.put(x, y, z, "roller_shutter[facing=south,state=closed]" if way == "=" else "shopfront_glass[facing=south,condition=boarded]" if way == "X" else f"{h.wall}")
+                h.put(x, y, z, "roller_shutter[facing=south,state=closed]" if way == "=" else BOARDED if way == "X" else f"{h.wall}")
             elif name in PANE and "broken" in state:
                 h.put(x, y, z, B.join(B.split(state)[0], {**B.split(state)[1], "condition": "whole" if name == "window_frosted" or way != "X" and not (x * 7 + y) % 3 else "boarded"}))
+            if name == "shopfront_glass" and "boarded" in (h.get(x, y, z) or ""):
+                h.put(x, y, z, BOARDED)
             if plain and name == "shopfront_glass" and h.name(x, y, z) == name and "whole" in h.get(x, y, z):
                 h.put(x, y, z, "window_sliding[facing=south,condition=whole]")
     for x in range(h.w):                                                # and what was half up in a high front
@@ -63,6 +68,22 @@ def under_panes(h, level):
                     h.put(x, y, inner - 1, f"broken_glass_debris[facing={B.SIDES[x % 4]}]")
                 if x % 3 == 1 and z == h.front and free(x, inner - 1):
                     h.put(x, y, inner - 1, f"leaf_litter[facing={B.SIDES[(x + 1) % 4]}]")
+
+
+def board(h, x, y, z, facing, on=None):
+    """A shelf on the wall behind it, over what stands on the floor, and what lies on it."""
+    h.put(x, y, z, f"supermarket_shelf[condition=empty,facing={facing}]")
+    if on:
+        h.put(x, y + 1, z, f"{on}[facing={facing}]")
+
+
+def plastered(h, z, wall):
+    """The front from within: its boards are the wall's outer side, so a skin of plaster stands before them, and the windows and the door lie deep in it."""
+    for x in range(1, h.w - 1):
+        for y in range(1, h.floors[-1]):
+            out = h.name(x, y, h.front)
+            if out not in DOORS | PANE | {None} and h.get(x, y, z) is None and y not in h.floors:
+                h.put(x, y, z, wall)
 
 
 def grocer(seed=3):
@@ -101,7 +122,8 @@ m    K
     # high on the walls: what stood on top of the shelves, the clock, the board over the food
     for x, what in ((1, "crate_stack"), (2, "cardboard_boxes[facing=south]"), (3, "paper_box_stack[facing=south]")):
         h.put(x, 2, 8, "supermarket_shelf[condition=empty,facing=south]"); h.put(x, 3, 8, what if x != 2 else "crate_stack")
-    h.pin(0, {(1, 12): "bunker_wall_clock[state=off]@E", (7, 10): "electric_breaker[state=off]@W"})
+    h.pin(0, {(7, 10): "electric_breaker[state=off]@W"})
+    h.put(1, 3, 12, "bunker_wall_clock[state=off,facing=east]"); board(h, 1, 3, 10, E, "paper_box_stack"); board(h, 7, 3, 11, W); board(h, 7, 3, 12, W, "paper_box_stack")
     for x, z, s in ((3, 11, "off"), (6, 9, "off")): h.put(x, 4, z, f"industrial_lamp[facing=south,state={s}]")
     # the back: crates to the ceiling, a way through to the stair; what he had put by for his regulars is the one full shelf in the house
     h.put(1, 1, 6, None); h.put(7, 1, 6, "crate_stack"); h.put(7, 2, 6, "crate_stack"); h.put(7, 2, 5, "paper_box_stack[facing=west]")
@@ -124,7 +146,8 @@ T     v
         h.put(x, 7, 7, "shoji_screen[facing=south]")
     for x in range(1, 8): h.fill(x, 8, 7, x, 9, 7, "town_plaster_white")
     h.put(1, 6, 6, "kitchen_sink[facing=east]"); h.put(1, 6, 5, "kitchen_stove[facing=south]")
-    h.put(1, 8, 5, "exhaust_fan[state=off,facing=south]"); h.put(1, 8, 9, "wall_vent[facing=east]"); h.put(7, 8, 9, "vent_duct[facing=west]")
+    h.put(1, 8, 5, "exhaust_fan[state=off,facing=south]"); h.put(1, 8, 9, "wall_vent[facing=east]"); h.put(7, 8, 9, "vent_duct[facing=west]"); h.put(7, 8, 10, "vent_duct[facing=west]")
+    board(h, 1, 8, 11, E, "offering_set"); board(h, 7, 8, 12, W, "paper_box_stack")      # the household's gods over the chest, and what was not needed every day
     h.put(4, 9, 10, "industrial_lamp[facing=south,state=off]"); h.put(2, 6, 13, "planter[facing=north]"); h.put(1, 6, 12, "cardboard_boxes[facing=east]"); h.put(1, 6, 13, "paper_box_stack[facing=east]")
     h.litter(1, 2, ("scattered_papers",)); under_panes(h, 1)
     h.yard(None, "town_block_wall", {(2, 3): "ac_outdoor_unit", (5, 3): "crate_stack", (6, 3): "crate_stack", (7, 2): "laundry_rack", (3, 1): "shrub"})
@@ -169,9 +192,11 @@ th  t
     h.floor(0, "clinical_tile", 1, 5, 7, 6)
     for x, what in ((2, "exhaust_fan[state=off,facing=south]"), (3, "vent_duct[facing=south]")): h.put(x, 4, 5, what)
     for x in (4, 6): h.put(x, 3, 5, "supermarket_shelf[condition=empty,facing=south]")
-    h.pin(0, {(1, 9): "mall_wayfinding_sign[symbol=food]@E", (1, 7): "fire_extinguisher@E"})
+    h.pin(0, {(1, 7): "fire_extinguisher@E"})
     h.put(3, 4, 7, "lantern_red[facing=south,text=2]"); h.put(5, 4, 7, "lantern_red[facing=south,text=2]"); h.put(4, 4, 10, "industrial_lamp[facing=east,state=off]"); h.put(3, 4, 6, "industrial_lamp[facing=east,state=off]")
     h.put(8, 1, 7, "crate_stack"); h.put(8, 1, 6, "crate_stack"); h.put(8, 2, 6, "paper_box_stack[facing=west]"); h.put(8, 1, 5, "cardboard_boxes[facing=west]"); h.put(8, 1, 12, "planter[facing=west]"); h.put(8, 1, 13, "trash_cage[facing=north]")
+    h.put(1, 3, 9, "bunker_wall_clock[state=off,facing=east]"); board(h, 1, 3, 11, E); board(h, 1, 3, 12, E, "paper_box_stack"); board(h, 8, 3, 12, W, "paper_box_stack"); board(h, 8, 3, 11, W)
+    for z in (5, 6, 7): h.put(1, 4, z, "bunker_wall_pipes[facing=east]")
     h.litter(0, 3, ("scattered_papers",)); under_panes(h, 0)
     # upstairs: two rooms, sacks and boxes in the one at the stair, the cook's own behind paper doors
     h.mats(1, 1, 9, 7, 13)
@@ -183,13 +208,13 @@ pp  c
      v#
       #
        
-f     r
-f    B""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "b": "bathtub_home@S", "p": "supply_pallet", "c": "crate_stack", "v": "tv_old@S", "f": "cardboard_boxes@E",
+     Br""", {"k": "kitchen_stove@S", "S": "kitchen_sink@S", "b": "bathtub_home@S", "p": "supply_pallet", "c": "crate_stack", "v": "tv_old@S",
            "r": "laundry_rack@S", "B": "magazine_rack@N"}, inner="town_plaster_white")
-    h.put(1, 6, 12, None); h.put(1, 6, 13, None); h.big(1, 6, 12, "futon", S); h.put(1, 6, 9, "crate_stack"); h.put(1, 6, 10, "clothes_basket[facing=east]"); h.put(1, 7, 9, "paper_box_stack[facing=east]"); h.put(3, 6, 13, "paper_box_stack[facing=north]")
+    h.big(1, 6, 11, "futon", S); h.put(1, 6, 9, "crate_stack"); h.put(1, 6, 10, "clothes_basket[facing=east]"); h.put(1, 7, 9, "paper_box_stack[facing=east]"); h.put(3, 6, 12, "paper_box_stack[facing=north]"); board(h, 1, 8, 10, E, "paper_box_stack"); board(h, 1, 8, 11, E); board(h, 8, 8, 10, W, "paper_box_stack")
     h.put(5, 6, 5, "crate_stack"); h.put(6, 6, 5, "crate_stack"); h.put(5, 7, 5, "crate_stack"); h.put(6, 6, 7, "crate_stack"); h.put(5, 6, 7, "crate_stack"); h.put(5, 7, 7, "paper_box_stack[facing=south]")
     h.pin(1, {(8, 11): "electric_breaker[state=off]@W"})
     h.put(1, 9, 6, "exhaust_fan[state=off,facing=east]"); h.put(8, 8, 12, "wall_vent[facing=west]"); h.put(4, 9, 11, "industrial_lamp[facing=east,state=off]"); h.put(4, 9, 6, "industrial_lamp[facing=east,state=off]")
+    plastered(h, 13, "town_plaster_white")
     h.litter(1, 3, ("scattered_papers",)); under_panes(h, 1)
     h.yard(None, "town_block_wall", {(3, 3): "oil_drum", (4, 3): "crate_stack", (7, 3): "ac_outdoor_unit", (8, 2): "shrub", (1, 2): "wood_debris"})
     return h
