@@ -36,10 +36,12 @@ public record Disposition(Map<String, Response> responses) {
 
     public static final Codec<Disposition> CODEC = Codec.unboundedMap(Codec.STRING, Response.CODEC)
             .xmap(Disposition::new, Disposition::responses).validate(d -> {
-                if (d.responses.size() != Bond.Event.values().length) return DataResult.error(() -> "Expected one response per event");
+                int known = 0;
                 for (var event : Bond.Event.values()) {
-                    if (!d.responses.containsKey(event.key())) return DataResult.error(() -> "Missing " + event.key());
+                    if (d.responses.containsKey(event.key())) known++;
+                    else if (event != Bond.Event.BREACH) return DataResult.error(() -> "Missing " + event.key());
                 }
+                if (known != d.responses.size()) return DataResult.error(() -> "Unknown memory event");
                 return DataResult.success(d);
             });
     public static final CodecJsonLoader<Disposition> LOADER = new CodecJsonLoader<>("apoc_companion/bonds", CODEC) {};

@@ -15,6 +15,11 @@ public final class WetPose {
             float left = flick(t, 6), right = flick(t, 6);
             float ears = .12F, sweep = 0;
             switch (profile.response) {
+                case LOP -> {
+                    // A small change at the base moves the tip of a long ear a long way.
+                    ears = -.019F;
+                    left = right = 0;
+                }
                 case CURL -> {
                     sweep = .19F * flick(t, 5) - .13F * flick(t, 12);
                     left += .8F * flick(t, 13);
@@ -34,13 +39,17 @@ public final class WetPose {
                     sweep = -.12F * pulse(t, 4, 14);
                 }
             }
-            rotate(rig, "Right_ear", fur, .09F, 0, -ears - .39F * right);
-            rotate(rig, "Left_ear", fur, .09F, 0, ears + .39F * left);
-            rotate(rig, "RightSideHair", fur, .045F, 0, -.053F + sweep);
-            rotate(rig, "LeftSideHair", fur, .045F, 0, .053F + sweep * .7F);
+            float pitch = profile.response == WetProfile.Response.LOP ? .015F : .09F;
+            rotate(rig, "Right_ear", fur, pitch, 0, -ears - .39F * right);
+            rotate(rig, "Left_ear", fur, pitch, 0, ears + .39F * left);
+            if (profile.response != WetProfile.Response.LOP) {
+                rotate(rig, "RightSideHair", fur, .045F, 0, -.053F + sweep);
+                rotate(rig, "LeftSideHair", fur, .045F, 0, .053F + sweep * .7F);
+            }
             rotate(rig, "LongHair", fur, .089F, sweep * .56F, 0);
         }
         float flick = switch (profile.response) {
+            case LOP -> .09F * flick(t, 18);
             case CURL -> .30F * flick(t, 10);
             case TWINS -> .16F * flick(t, 14);
             case BREEZE -> .14F * pulse(t, 12, 21);

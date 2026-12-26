@@ -74,60 +74,61 @@ class WetnessTest {
 
     @Test
     void everyModelHasBoundSurfacesAndLeavesFacialControlsAlone() throws Exception {
-        for (String actor : List.of("senryou", "nekoyashiki", "kosaka_akane", "kotoba")) {
-            for (String outfit : List.of("beach", "swim", "shop", "field")) {
-                String name = actor + "_" + outfit;
-                Rig rig = new Rig(GeoJson.bake(GsonHelper.parse(Files.readString(ROOT.resolve("geo/" + name + ".geo.json")))));
-                var file = GsonHelper.parse(Files.readString(ROOT.resolve("wetness/" + name + ".json")));
-                var image = ImageIO.read(ROOT.resolve("textures/entity/" + name + ".png").toFile());
-                var mask = new WetMask(image.getWidth(), image.getHeight(), image::getRGB);
-                WetProfile p = WetProfile.read(rig, file, mask);
-                int mixed = 0;
-                for (var entry : p.tiles.entrySet()) {
-                    double area = 0;
-                    var tiles = entry.getValue();
-                    if (tiles.length > 1) mixed++;
-                    for (var tile : tiles) {
-                        area += tile.w() * tile.h();
-                        var verts = tile.vertices();
-                        var v = entry.getKey().vertices();
-                        for (var point : verts) {
-                            assertTrue(Math.abs(point.position().distance(v[0].position())) <=
-                                    v[0].position().distance(v[2].position()) + 1e-4);
-                        }
-                    }
-                    assertEquals(1, area, 1e-5);
-                }
-                if (outfit.equals("swim") || outfit.equals("beach")) assertTrue(mixed > 0, name);
-                Set<Integer> tones = Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
-                for (String bone : List.of("UpperBody", "DownBody", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
-                    if (rig.bone(bone) == null) continue;
-                    for (var cube : rig.bone(bone).getCubes()) {
-                        for (var quad : cube.quads()) {
-                            if (quad == null) continue;
-                            var tiles = p.tiles.get(quad);
-                            if (tiles == null) {
-                                verify(name, image, quad.vertices(), p.surfaces.get(cube), tones);
-                            } else {
-                                for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones);
-                            }
-                        }
+        for (String name : dev.apoc.companion.ModelFiles.all()) {
+            String outfit = name.substring(name.lastIndexOf('_') + 1);
+            Rig rig = new Rig(GeoJson.bake(GsonHelper.parse(Files.readString(ROOT.resolve("geo/" + name + ".geo.json")))));
+            var file = GsonHelper.parse(Files.readString(ROOT.resolve("wetness/" + name + ".json")));
+            var image = ImageIO.read(ROOT.resolve("textures/entity/" + name + ".png").toFile());
+            var mask = new WetMask(image.getWidth(), image.getHeight(), image::getRGB);
+            WetProfile p = WetProfile.read(rig, file, mask);
+            int mixed = 0;
+            for (var entry : p.tiles.entrySet()) {
+                double area = 0;
+                var tiles = entry.getValue();
+                if (tiles.length > 1) mixed++;
+                for (var tile : tiles) {
+                    area += tile.w() * tile.h();
+                    var verts = tile.vertices();
+                    var v = entry.getKey().vertices();
+                    for (var point : verts) {
+                        assertTrue(Math.abs(point.position().distance(v[0].position())) <=
+                                v[0].position().distance(v[2].position()) + 1e-4);
                     }
                 }
-                assertTrue(p.sections.size() >= 10, name);
-                assertFalse(p.marks.isEmpty(), name);
-                for (var mark : p.marks.values()) {
-                    assertTrue(mark.u() + mark.width() <= 1 && mark.v() + mark.height() <= 1);
-                }
-                for (var cube : rig.bone("Head").getCubes()) assertFalse(p.surfaces.containsKey(cube));
-                for (Material material : Material.values())
-                    assertTrue(p.surfaces.values().stream().anyMatch(s -> s.material() == material), name);
-                WetPose.apply(rig, p, soaked(), 0, false, true, 1);
-                assertEquals(1, rig.bone("Tail").getScaleX());
-                assertEquals(0, rig.bone("Head").getRotY(), .001);
-                file.addProperty("tailWidth", .1);
-                assertThrows(IllegalArgumentException.class, () -> WetProfile.read(rig, file, mask));
+                assertEquals(1, area, 1e-5);
             }
+            if (outfit.equals("swim") || outfit.equals("beach")) assertTrue(mixed > 0, name);
+            Set<Integer> tones = Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
+            for (String bone : List.of("UpperBody", "DownBody", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg")) {
+                if (rig.bone(bone) == null) continue;
+                for (var cube : rig.bone(bone).getCubes()) {
+                    for (var quad : cube.quads()) {
+                        if (quad == null) continue;
+                        var tiles = p.tiles.get(quad);
+                        if (tiles == null) {
+                            verify(name, image, quad.vertices(), p.surfaces.get(cube), tones);
+                        } else {
+                            for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones);
+                        }
+                    }
+                }
+            }
+            if (name.startsWith("uzuki_akari_")) {
+                assertEquals(2, p.sections.size(), name);
+                assertTrue(p.sections.containsKey(rig.bone("Tail")) && p.sections.containsKey(rig.bone("Tail5")), name);
+            } else assertTrue(p.sections.size() >= 10, name);
+            assertFalse(p.marks.isEmpty(), name);
+            for (var mark : p.marks.values()) {
+                assertTrue(mark.u() + mark.width() <= 1 && mark.v() + mark.height() <= 1);
+            }
+            for (var cube : rig.bone("Head").getCubes()) assertFalse(p.surfaces.containsKey(cube));
+            for (Material material : Material.values())
+                assertTrue(p.surfaces.values().stream().anyMatch(s -> s.material() == material), name);
+            WetPose.apply(rig, p, soaked(), 0, false, true, 1);
+            assertEquals(1, rig.bone("Tail").getScaleX());
+            assertEquals(0, rig.bone("Head").getRotY(), .001);
+            file.addProperty("tailWidth", .1);
+            assertThrows(IllegalArgumentException.class, () -> WetProfile.read(rig, file, mask));
         }
     }
 

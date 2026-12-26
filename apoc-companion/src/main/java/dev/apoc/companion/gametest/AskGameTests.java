@@ -4,6 +4,8 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.character.Recruitment;
+import dev.apoc.companion.hub.HubActions;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.companion.recruit.Candidates;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.recruit.RecruitMenu;
@@ -42,6 +44,31 @@ public final class AskGameTests {
         CompanionEntity her = h.spawn(ApocCompanion.COMPANION.get(), new Vec3(x, 1, z));
         Candidates.dress(her, ApocCompanion.id(who));
         return her;
+    }
+
+    @GameTest(template = ARENA, batch = "ask_akari")
+    public static void akariJoinsOnceWithHerKitAndOwnWardrobe(GameTestHelper h) {
+        RecruitGameTests.noHires(h);
+        CompanionEntity post = candidate(h, "uzuki_akari", 8.5, 8.5);
+        ServerPlayer player = RecruitGameTests.player(h, 8.5, 11.5);
+        try {
+            h.assertTrue(post.model().equals(ApocCompanion.id("uzuki_akari_shop")), "wrong candidate outfit");
+            h.assertTrue(Recruiting.enlist(player, post).ok(), "could not ask Akari");
+            CompanionEntity her = RecruitGameTests.follower(player);
+            h.assertTrue(her.model().equals(ApocCompanion.id("uzuki_akari_field")) && her.action().equals("act_thanks"), "wrong arrival");
+            h.assertTrue(Recruiting.enlist(player, post) == Recruiting.Outcome.HAS_ONE, "repeat recruitment");
+            h.assertTrue(CombatGameTests.carried(her, Ordnance.C2_CHARGE.get()) == 1
+                    && CombatGameTests.carried(her, Ordnance.M57_DETONATOR.get()) == 1, "missing or duplicated kit");
+            var target = java.util.Optional.of(her.getUUID());
+            h.assertFalse(HubActions.act(player, HubActions.Kind.OUTFIT, target, java.util.Optional.of(Outfit.SWIM)).done(), "missing costume accepted");
+            h.assertTrue(her.outfit() == Outfit.FIELD, "missing costume changed model");
+            h.assertTrue(HubActions.act(player, HubActions.Kind.OUTFIT, target, java.util.Optional.of(Outfit.SHOP)).done()
+                    && her.outfit() == Outfit.SHOP, "could not put on her jacket");
+        } finally {
+            RecruitGameTests.leave(player);
+            RecruitGameTests.noHires(h);
+        }
+        h.succeed();
     }
 
     /**
@@ -121,9 +148,9 @@ public final class AskGameTests {
         ServerPlayer player = RecruitGameTests.player(h, 8.5, 12.5);
         try {
             List<ResourceLocation> who = Candidates.characters();
-            h.assertTrue(who.size() == 3, "not three who join when asked: " + who);
+            h.assertTrue(who.size() == 4 && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
             List<CompanionEntity> stood = Candidates.stand(h.getLevel(), at);
-            h.assertTrue(stood.size() == 3, "not each stood: " + stood.size());
+            h.assertTrue(stood.size() == who.size(), "not each stood: " + stood.size());
             Set<ResourceLocation> seen = new HashSet<>();
             for (CompanionEntity c : stood) {
                 seen.add(c.character());
@@ -135,7 +162,7 @@ public final class AskGameTests {
                     if (c != d) h.assertTrue(c.position().distanceTo(d.position()) >= 2 - 0.01, c.character() + " stands on " + d.character());
                 }
             }
-            h.assertTrue(seen.size() == 3, "one stood twice: " + seen);
+            h.assertTrue(seen.equals(new HashSet<>(who)), "one stood twice: " + seen);
             h.assertTrue(Candidates.stand(h.getLevel(), at).isEmpty(), "looked over again, more stood");
             CompanionEntity kotoba = stood.stream().filter(c -> c.character().getPath().equals("kotoba")).findFirst().orElseThrow();
             h.assertTrue(Recruiting.enlist(player, kotoba) == Recruiting.Outcome.HIRED, "kotoba did not join");

@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.uzuki_akari",
+  "lines": "apoc_companion.line.uzuki_akari",
+  "specialty": "breacher",
+  "bravery": 0.36,
+  "chattiness": 0.42,
+  "reaction": [
+    0.15,
+    0.4
+  ],
+  "recruit": "ask",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}
