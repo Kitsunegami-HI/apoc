@@ -157,7 +157,8 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
      *   <li>{@code tighten}: both hands pull apart (a tourniquet);</li>
      *   <li>{@code splint}: both hands press down (a splint);</li>
      *   <li>{@code pill}: the hand goes up to the mouth, once (pills);</li>
-     *   <li>{@code kit}: one hand holds the kit, the other takes from it (field and surgery kits).</li>
+     *   <li>{@code kit}: one hand holds the kit, the other takes from it (field and surgery kits);</li>
+     *   <li>{@code sear}: the hand presses down, hissing (a cautery iron).</li>
      * </ul>
      */
     public enum Animation implements StringRepresentable {
@@ -169,7 +170,8 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         SPLINT(UseAnim.NONE, 3, 0.5f),
         PILL(UseAnim.NONE, 1, 0.45f),
         KIT(UseAnim.NONE, 3, 0.5f),
-        INJECT(UseAnim.NONE, 1, 0.4f);
+        INJECT(UseAnim.NONE, 1, 0.4f),
+        SEAR(UseAnim.NONE, 2, 0.5f);
 
         /** Reads {@code bandage}, the old name of {@code wrap} (before #132), as {@code wrap}, with a warning. */
         static final Codec<Animation> CODEC = Codec.STRING.comapFlatMap(Animation::byName, Animation::getSerializedName);
@@ -304,6 +306,9 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         /** Stops the lethal wound draining once at full strength (a surgery kit); of a part drug, on the chest. */
         public static final ResourceLocation STABILIZE = ApocMedical.id("stabilize");
 
+        /** Once at full strength, on a part whose hemorrhage it treats: the burn of it, and pain of {@code level} besides (a cautery iron). */
+        public static final ResourceLocation CAUTERIZE = ApocMedical.id("cauterize");
+
         /** Once at full strength, ends an infection still in its window (a disinfectant, an antibiotic). */
         public static final ResourceLocation CLEAN_INFECTION = ApocMedical.id("clean_infection");
         /** Once at full strength, stops an infection at any stage and leaves a carrier (an inhibitor). */
@@ -325,7 +330,7 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         public static final ResourceLocation PURGE_MIASMA = ApocMedical.id("purge_miasma");
 
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
-                STABILIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
+                STABILIZE, CAUTERIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
                 BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION, PURGE_MIASMA);
         /**
          * The kinds an aftermath can be ({@link Aftermath}): each tick while it lasts ({@code heal}, {@code drain}), once

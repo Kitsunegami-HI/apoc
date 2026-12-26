@@ -38,6 +38,8 @@ public final class BodyFigure extends AbstractWidget {
     private static final int WASH = 0x70FFFFFF, HURT = 0xA0000000, WHOLE = 0x70000000, EDGE = 0xA022303C;
     /** A mark's size, and how far apart they are. */
     private static final int MARK = 7, MARK_STEP = 8;
+    /** How much of a limb that is off is left, in pixels of the skin. */
+    private static final int STUMP = 4;
 
     private final int scale;
     private final LivingEntity player;
@@ -85,16 +87,17 @@ public final class BodyFigure extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        skin(g);
         BodyState body = state.get();
+        skin(g, body);
         for (Part p : Part.ALL) {
             Rect r = rectOf(p);
             if (body != null) {
                 BodyState.PartState part = body.parts().get(p.ordinal());
                 int colour = HudMath.partColor(part, p == Part.CHEST && body.down().lethal(),
                         MedicalClientConfig.bodyHudColorBlind());
-                UiDraw.fill(g, r, WASH);
-                UiDraw.fill(g, r, colour & 0xFFFFFF | (part.hp() < part.max() ? HURT : WHOLE));
+                Rect there = part.severed() ? r.top(STUMP * scale) : r;
+                UiDraw.fill(g, there, WASH);
+                UiDraw.fill(g, there, colour & 0xFFFFFF | (part.hp() < part.max() ? HURT : WHOLE));
             }
             UiDraw.outline(g, r, EDGE);
         }
@@ -113,24 +116,29 @@ public final class BodyFigure extends AbstractWidget {
         }
     }
 
-    /** The front of the player's skin, then its second layer where they wear it. */
-    private void skin(GuiGraphics g) {
+    /** The front of the player's skin, then its second layer where they wear it; of a limb that is off, what is left. */
+    private void skin(GuiGraphics g, @Nullable BodyState body) {
         PlayerSkin skin = player instanceof AbstractClientPlayer p ? p.getSkin() : DefaultPlayerSkin.get(player.getUUID());
         ResourceLocation t = skin.texture();
         // A slim arm is a pixel narrower, at its outer side.
         int arm = skin.model() == PlayerSkin.Model.SLIM ? 3 : 4;
         face(g, t, 4, 0, 8, 8, 8, 8);
         face(g, t, 4, 8, 8, 12, 20, 20);
-        face(g, t, 4 - arm, 8, arm, 12, 36, 52);
-        face(g, t, 12, 8, arm, 12, 44, 20);
-        face(g, t, 4, 20, 4, 12, 20, 52);
-        face(g, t, 8, 20, 4, 12, 4, 20);
+        face(g, t, 4 - arm, 8, arm, left(body, Part.LEFT_ARM), 36, 52);
+        face(g, t, 12, 8, arm, left(body, Part.RIGHT_ARM), 44, 20);
+        face(g, t, 4, 20, 4, left(body, Part.LEFT_LEG), 20, 52);
+        face(g, t, 8, 20, 4, left(body, Part.RIGHT_LEG), 4, 20);
         if (shown(PlayerModelPart.HAT)) face(g, t, 4, 0, 8, 8, 40, 8);
         if (shown(PlayerModelPart.JACKET)) face(g, t, 4, 8, 8, 12, 20, 36);
-        if (shown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, 12, 52, 52);
-        if (shown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, 12, 44, 36);
-        if (shown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, 12, 4, 52);
-        if (shown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, 12, 4, 36);
+        if (shown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, left(body, Part.LEFT_ARM), 52, 52);
+        if (shown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, left(body, Part.RIGHT_ARM), 44, 36);
+        if (shown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, left(body, Part.LEFT_LEG), 4, 52);
+        if (shown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, left(body, Part.RIGHT_LEG), 4, 36);
+    }
+
+    /** How long a limb is, in pixels of the skin: all of it, or its stump. */
+    private static int left(@Nullable BodyState body, Part limb) {
+        return body != null && body.parts().get(limb.ordinal()).severed() ? STUMP : 12;
     }
 
     /** Whether the skin's second layer is worn there: as the player has it; all of it on a default skin. */

@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * <ul>
  *   <li>top left, a figure of the seven parts on a panel, drawn from the art session's sprites ({@link HudSprites},
  *       laid out by {@link HudLayout}, scaled by the client config): each part tinted by how hurt it is (dark grey:
- *       disabled; dark red: the lethal wound's chest), a mark on a part for each kind of wound on it; beside it the
+ *       disabled; dark red: the lethal wound's chest, and all that is left of a limb that is off), a mark on a part for each kind of wound on it; beside it the
  *       wounds by name with their marks (treated ones grey), each part short of some of its maximum (surgery off a
  *       surgery bed) with what is left of it, the pain in words, being out of breath, an overdose's symptom; under it
  *       the lethal wound's clock;</li>
@@ -114,6 +114,8 @@ public final class BodyHud {
     private static final int CHAT_ROOM = 130;
     /** The lethal clock's line under the panel: a gap and the font's height. */
     private static final int CLOCK_ROOM = 3 + 9;
+    /** How high a wound's mark is. */
+    private static final int MARK_HEIGHT = 7;
     /** The column the wound list's marks take before their text. */
     private static final int MARK_COLUMN = 10;
 
@@ -140,8 +142,10 @@ public final class BodyHud {
         g.blitSprite(HudSprites.PANEL, 0, 0, w + 2 * pad, h + 2 * pad);
         boolean colorBlind = MedicalClientConfig.bodyHudColorBlind();
         for (Part p : Part.ALL) {
-            tint(g, HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal(), colorBlind));
-            g.blitSprite(HudSprites.part(p), pad, pad, w, h);
+            BodyState.PartState part = state.parts().get(p.ordinal());
+            tint(g, HudMath.partColor(part, p == Part.CHEST && state.down().lethal(), colorBlind));
+            if (part.severed()) stump(g, layout, p, pad, w, h);
+            else g.blitSprite(HudSprites.part(p), pad, pad, w, h);
         }
         g.setColor(1, 1, 1, 1);
         g.blitSprite(HudSprites.SHADE, pad, pad, w, h);
@@ -180,6 +184,11 @@ public final class BodyHud {
         RenderSystem.disableBlend();
         for (Part p : Part.ALL) {
             BodyState.PartState part = state.parts().get(p.ordinal());
+            if (part.severed()) {
+                g.drawString(font, Component.translatable("apoc_medical.hud.severed", Component.translatable("apoc_medical.part." + p.id())),
+                        tx + MARK_COLUMN, ty, 0xFFE03030);
+                ty += 10;
+            }
             if (!part.reduced()) continue;
             g.drawString(font, Component.translatable("apoc_medical.hud.reduced", Component.translatable("apoc_medical.part." + p.id()),
                     HudMath.keptPercent(part)), tx + MARK_COLUMN, ty, 0xFFA09890);
@@ -206,6 +215,12 @@ public final class BodyHud {
             int panelBottom = MARGIN + (int) Math.ceil((h + 2 * pad) * scale);
             g.drawString(font, text, MARGIN, Math.max(panelBottom, ty - 1) + 3, 0xFFE03030);
         }
+    }
+
+    /** What is left of a limb that is off: the top of it, as far as its first mark goes; the rest is only the figure's outline. */
+    private static void stump(GuiGraphics g, HudLayout layout, Part limb, int pad, int w, int h) {
+        int down = layout.spots(limb).getFirst().y() + MARK_HEIGHT;
+        g.blitSprite(HudSprites.part(limb), w, h, 0, 0, pad, pad, w, down);
     }
 
     /**

@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:cautery_iron",
+  "tier": "standard",
+  "use_ticks": 80,
+  "target": "part",
+  "animation": "sear",
+  "parts": ["left_arm", "right_arm", "left_leg", "right_leg"],
+  "treats": ["apoc_medical:hemorrhage"],
+  "effects": [{"type": "apoc_medical:cauterize", "level": 3}]
+}

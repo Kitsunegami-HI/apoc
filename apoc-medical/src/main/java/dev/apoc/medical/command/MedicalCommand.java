@@ -19,6 +19,7 @@ import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Arrays;
@@ -41,10 +42,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|revive|stabilize|operate|injure|infect|cure|preset}, for operators: show a player's body (parts,
+ * {@code /apoc_medical body|down|revive|stabilize|operate|injure|sever|infect|cure|preset}, for operators: show a player's body (parts,
  * their state, wounds, pain, the lethal wound, the infection), down them, get them up, do a surgery kit's work (stop the
- * lethal wound's drain) or a surgery bed's (end it), give a part an injury, infect them (or put the infection so many
- * seconds along), take every wound and the infection off, change the difficulty preset.
+ * lethal wound's drain) or a surgery bed's (end it), give a part an injury, take off an arm or a leg, infect them (or put the infection so many
+ * seconds along), take every wound and the infection off (and give lost limbs back), change the difficulty preset.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class MedicalCommand {
@@ -71,6 +72,10 @@ public final class MedicalCommand {
                                                 .executes(c -> injure(c, 1))
                                                 .then(Commands.argument("severity", FloatArgumentType.floatArg(0, 1))
                                                         .executes(c -> injure(c, FloatArgumentType.getFloat(c, "severity"))))))))
+                .then(Commands.literal("sever")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("part", StringArgumentType.word()).suggests(LIMBS)
+                                        .executes(MedicalCommand::sever))))
                 .then(Commands.literal("stabilize")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"), Downed::stabilize, "commands.apoc_medical.stabilize"))))
@@ -110,6 +115,8 @@ public final class MedicalCommand {
 
     private static final SuggestionProvider<CommandSourceStack> PARTS =
             (c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Part.ALL).map(Part::id), b);
+    private static final SuggestionProvider<CommandSourceStack> LIMBS =
+            (c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Part.ALL).filter(Part::limb).map(Part::id), b);
     private static final SuggestionProvider<CommandSourceStack> INJURIES =
             (c, b) -> SharedSuggestionProvider.suggestResource(Injuries.all().keySet(), b);
     private static final SuggestionProvider<CommandSourceStack> ILLNESSES =
@@ -130,6 +137,20 @@ public final class MedicalCommand {
         return targets.size();
     }
 
+    private static int sever(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        String partId = StringArgumentType.getString(c, "part");
+        Part part = Part.byId(partId);
+        if (part == null || !part.limb()) throw NO_PART.create(partId);
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(c, "targets");
+        for (ServerPlayer player : targets) {
+            Body body = Reconciler.settle(player);
+            Severed.sever(player, body, part);
+            Bodies.apply(player, body);
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical.sever", Component.translatable("apoc_medical.part." + part.id()), targets.size()), true);
+        return targets.size();
+    }
+
     private static int each(CommandSourceStack source, Collection<ServerPlayer> targets, Consumer<ServerPlayer> action, String message) {
         targets.forEach(action);
         source.sendSuccess(() -> Component.translatable(message, targets.size()), true);
@@ -140,6 +161,12 @@ public final class MedicalCommand {
         for (ServerPlayer player : targets) {
             Body body = Bodies.of(player);
             body.removeWoundsIf((id, wound) -> true);
+            for (Part part : Part.ALL) {
+                if (!body.severed(part)) continue;
+                body.regrow(part);
+                body.set(part, body.max(part));
+            }
+            Bodies.sync(player);
             Infection.cure(body);
             List.copyOf(body.illnesses().keySet()).forEach(id -> body.setIllness(id, -1));
             body.setDose(Radiation.RADIATION, 0);
@@ -188,7 +215,8 @@ public final class MedicalCommand {
         for (Part part : Part.ALL) {
             MutableComponent line = Component.translatable("commands.apoc_medical.body.part",
                     Component.translatable("apoc_medical.part." + part.id()), number(body.hp(part)), number(body.max(part)));
-            if (body.disabled(part)) line.append(Component.translatable("commands.apoc_medical.body.disabled"));
+            if (body.severed(part)) line.append(Component.translatable("commands.apoc_medical.body.severed"));
+            else if (body.disabled(part)) line.append(Component.translatable("commands.apoc_medical.body.disabled"));
             else if (body.heavy(part)) line.append(Component.translatable("commands.apoc_medical.body.heavy"));
             body.wounds(part).forEach((id, wound) -> line.append(" ").append(Component.translatable(
                     wound.treated() ? "commands.apoc_medical.body.wound.treated" : "commands.apoc_medical.body.wound",

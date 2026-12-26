@@ -197,6 +197,9 @@ public final class MedicalConfig {
             "main one goes by the player's main hand setting.");
     public static final Setting<Double> DROP_BOTH_ARMS = number("dropBothArms", 0.2, 0.4, 0.4, 0.0, 1.0,
             "The same chance with both arms disabled.");
+    public static final Setting<Double> SEVER_AT = number("severAt", 2.0, 1.0, 1.0, 0.0, 100.0,
+            "An arm or a leg already at zero comes off when one blow's damage, after armour, times what the weapon is worth",
+            "against a limb (a sword: 1) comes to this many times the limb's maximum. 0: limbs never come off.");
     public static final ModConfigSpec.DoubleValue FRACTURE_FALL_FACTOR = BUILDER
             .comment("Fall damage multiplier with an untreated leg fracture; a splinted one adds 0.4 of what it adds over 1.")
             .defineInRange("fractureFallFactor", 1.5, 1.0, 5.0);
@@ -248,6 +251,8 @@ public final class MedicalConfig {
             "Chance that a claw infects on a part that bleeds lightly.");
     public static final Setting<Double> HEAVY_BLEED_CHANCE = number("heavyBleedChance", 0.06, 0.12, 0.12, 0.0, 1.0,
             "Chance that a claw infects on a part that bleeds heavily.");
+    public static final Setting<Double> HEMORRHAGE_CHANCE = number("hemorrhageChance", 0.12, 0.25, 0.25, 0.0, 1.0,
+            "Chance that a claw infects at the stump of a limb that came off, while it bleeds (decision 43).");
     public static final Setting<Integer> WINDOW_SECONDS = whole("windowSeconds", 120, 60, 60, 0, 36000,
             "How long after the infecting hit a disinfectant or an antibiotic still helps, in seconds.");
     public static final Setting<Integer> INCUBATION_SECONDS = whole("incubationSeconds", 480, 240, 240, 0, 36000,
@@ -425,6 +430,8 @@ public final class MedicalConfig {
             "Loudness while the worst bleed is a light one.");
     public static final Setting<Double> HEAVY_BLEED_SCENT = number("heavyBleed", 16.0, 32.0, 32.0, 0.0, 256.0,
             "Loudness while any bleed is a heavy one.");
+    public static final Setting<Double> HEMORRHAGE_SCENT = number("hemorrhage", 32.0, 64.0, 64.0, 0.0, 256.0,
+            "Loudness while the stump of a limb that came off bleeds (decision 44).");
     public static final ModConfigSpec.IntValue SCENT_SECONDS = BUILDER
             .comment("How long the scent hangs on once the bleeding stops, in seconds.")
             .defineInRange("lingerSeconds", 30, 0, 3600);
