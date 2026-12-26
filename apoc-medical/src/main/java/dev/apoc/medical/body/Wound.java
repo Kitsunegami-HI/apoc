@@ -12,6 +12,8 @@ public final class Wound {
     private boolean treated;
     /** Ticks since it was inflicted (or last made worse). */
     private int age;
+    /** Whether it waits for treatment whatever its injury's data says ({@link #last}). */
+    private boolean lasting;
 
     public Wound(float severity) {
         this.severity = clamp(severity);
@@ -23,6 +25,16 @@ public final class Wound {
 
     public boolean treated() {
         return treated;
+    }
+
+    /** Whether it stays until it is treated, though its injury goes by itself after a time. */
+    public boolean lasting() {
+        return lasting;
+    }
+
+    /** It stays until it is treated, from now on. */
+    public void last() {
+        lasting = true;
     }
 
     public void setTreated(boolean treated) {
@@ -48,6 +60,7 @@ public final class Wound {
         CompoundTag tag = new CompoundTag();
         tag.putFloat("severity", severity);
         if (treated) tag.putBoolean("treated", true);
+        if (lasting) tag.putBoolean("lasting", true);
         tag.putInt("age", age);
         return tag;
     }
@@ -55,6 +68,7 @@ public final class Wound {
     static Wound load(CompoundTag tag) {
         Wound wound = new Wound(tag.getFloat("severity"));
         wound.treated = tag.getBoolean("treated");
+        wound.lasting = tag.getBoolean("lasting");
         wound.age = Math.max(0, tag.getInt("age"));
         return wound;
     }

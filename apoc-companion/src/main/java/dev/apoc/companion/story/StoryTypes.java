@@ -30,6 +30,7 @@ public final class StoryTypes {
     static {
         CONDITIONS.register("companion", () -> With.CODEC);
         REWARDS.register("say", () -> Say.CODEC);
+        REWARDS.register("hands_off", () -> LeaveHim.CODEC);
     }
 
     private StoryTypes() {}
@@ -37,6 +38,7 @@ public final class StoryTypes {
     public static void register(IEventBus modBus) {
         CONDITIONS.register(modBus);
         REWARDS.register(modBus);
+        HandsOff.register(modBus);
     }
 
     /** {@code player}'s companion who is {@code who}, if she is where he is. */
@@ -97,6 +99,27 @@ public final class StoryTypes {
         @Override
         public void grant(ServerPlayer player) {
             here(player, who).filter(Duty::canAct).ifPresent(her -> Speech.tell(her, line, Math.round(seconds * 20)));
+        }
+    }
+
+    /**
+     * {@code apoc_companion:hands_off}: his companions do not treat the player's wounds from now on ({@link HandsOff}), so that
+     * he does it himself; with {@code on} false they do again. Over in any case once he is in another dimension. Down, he is
+     * helped up all the same.
+     */
+    public record LeaveHim(boolean on) implements Reward {
+        static final MapCodec<LeaveHim> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.BOOL.fieldOf("on").forGetter(LeaveHim::on)
+        ).apply(i, LeaveHim::new));
+
+        @Override
+        public MapCodec<LeaveHim> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            HandsOff.set(player, on);
         }
     }
 }

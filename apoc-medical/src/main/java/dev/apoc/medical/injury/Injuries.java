@@ -151,12 +151,12 @@ public final class Injuries {
         return most;
     }
 
-    /** Ages every wound a tick and takes off those whose injury lasts only so long. */
+    /** Ages every wound a tick and takes off those whose injury lasts only so long, but for a {@link Wound#lasting lasting} one. */
     public static void age(Body body) {
         body.ageWounds();
         body.removeWoundsIf((id, wound) -> {
             Injury injury = byId.get(id);
-            return injury != null && injury.duration() > 0 && wound.age() >= injury.duration();
+            return injury != null && injury.duration() > 0 && !wound.lasting() && wound.age() >= injury.duration();
         });
     }
 

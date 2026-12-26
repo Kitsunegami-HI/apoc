@@ -1239,7 +1239,7 @@ public final class SquadBrain {
             }
             help(specs, able, d, null, weight, false);
         }
-        for (ServerPlayer p : players) if (!down(p)) treat(specs, p, able, known);
+        for (ServerPlayer p : players) if (!down(p) && !dev.apoc.companion.story.HandsOff.on(p)) treat(specs, p, able, known);
         for (CompanionEntity c : able) treat(specs, c, able, known);
         // One lying in a bed awake is seen to there by another (on a surgery bed, a kit brings back a part at zero).
         for (CompanionEntity c : members) if (c.lyingAwake()) treat(specs, c, able, known);

@@ -10,6 +10,7 @@
   "commands.apoc_medical.body.downed": "（倒地）",
   "commands.apoc_medical.body.part": "  %s：%s / %s",
   "commands.apoc_medical.down": "已让 %s 名玩家倒地",
+  "commands.apoc_medical.faint": "已让 %s 个昏过去",
   "commands.apoc_medical.revive": "已扶起 %s 名玩家",
   "apoc_medical.downed.refused": "倒地时不能这样做",
   "death.attack.apoc_medical.bleed_out": "%1$s失血过多而死",
