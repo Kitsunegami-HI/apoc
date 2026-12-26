@@ -3,6 +3,7 @@ package dev.apoc.instance.gametest;
 import com.mojang.logging.LogUtils;
 import com.mojang.math.OctahedralGroup;
 import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.DeployPoints;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.InstanceConfig;
@@ -92,29 +93,29 @@ public final class InstanceGameTests {
 
     // ---- Helpers.
 
-    private static Instances instances(GameTestHelper h) {
+    static Instances instances(GameTestHelper h) {
         return Instances.of(h.getLevel().getServer());
     }
 
-    private static ServerLevel level(GameTestHelper h, Instance instance) {
+    static ServerLevel level(GameTestHelper h, Instance instance) {
         return instance.setting().level(h.getLevel().getServer());
     }
 
-    private static Instance open(GameTestHelper h, ResourceLocation kind) {
-        Instances.Opened opened = instances(h).open(kind);
+    static Instance open(GameTestHelper h, ResourceLocation kind) {
+        Instances.Opened opened = instances(h).open(kind, null);
         if (opened.instance() == null) h.fail("not opened: " + opened.why().getString());
         return opened.instance();
     }
 
     private static Drawing drawing(ServerLevel level, Instance instance) {
-        return Drawing.of(level, instance.kind().orElseThrow().building());
+        return Drawing.of(level, instance.kind().orElseThrow());
     }
 
-    private static BlockPos at(Instance instance, int x, int y, int z) {
+    static BlockPos at(Instance instance, int x, int y, int z) {
         return new BlockPos(instance.corner().getMinBlockX() + x, 64 + y, instance.corner().getMinBlockZ() + z);
     }
 
-    private static AABB box(Instance instance) {
+    static AABB box(Instance instance) {
         return AABB.encapsulatingFullBlocks(at(instance, 0, 0, 0), at(instance, 47, 40, 31));
     }
 
@@ -134,7 +135,7 @@ public final class InstanceGameTests {
      * {@code check}, to wait on, after 5 ms: the GameTest server does not wait between ticks, and chunks are made, saved and
      * struck out by other threads, so a limit in ticks alone may be over before they are.
      */
-    private static Runnable eachTick(Runnable check) {
+    static Runnable eachTick(Runnable check) {
         return () -> {
             long until = System.nanoTime() + 5_000_000L;
             for (long left = 5_000_000L; left > 0; left = until - System.nanoTime()) LockSupport.parkNanos(left);
@@ -157,19 +158,19 @@ public final class InstanceGameTests {
         h.assertTrue(left.isEmpty(), left.size() + " chunks are in the save still: " + left.stream().limit(5).toList());
     }
 
-    private static Runnable open(GameTestHelper h, Instance[] instance) {
+    static Runnable open(GameTestHelper h, Instance[] instance) {
         return eachTick(() -> h.assertTrue(instance[0] != null && instance[0].phase() == Phase.OPEN, "does not stand yet"));
     }
 
-    private static Runnable gone(GameTestHelper h, Instance[] instance) {
+    static Runnable gone(GameTestHelper h, Instance[] instance) {
         return eachTick(() -> h.assertTrue(instance[0] != null && instances(h).get(instance[0].id()).isEmpty(), "not gone yet"));
     }
 
-    private static GameTestSequence closed(GameTestSequence sequence, GameTestHelper h, Instance instance) {
+    static GameTestSequence closed(GameTestSequence sequence, GameTestHelper h, Instance instance) {
         return sequence.thenExecute(() -> instances(h).close(instance)).thenWaitUntil(eachTick(() -> h.assertTrue(instances(h).get(instance.id()).isEmpty(), "not gone yet: " + instance.phase())));
     }
 
-    private static GameTestSequence stands(GameTestHelper h, Instance instance) {
+    static GameTestSequence stands(GameTestHelper h, Instance instance) {
         return h.startSequence().thenWaitUntil(eachTick(() -> h.assertTrue(instance.phase() == Phase.OPEN, "does not stand yet")));
     }
 
@@ -292,9 +293,9 @@ public final class InstanceGameTests {
     public static void fullSaysSo(GameTestHelper h) {
         List<Instance> all = new ArrayList<>();
         while (all.size() < InstanceConfig.mostOpen()) all.add(open(h, SHED));
-        Instances.Opened more = instances(h).open(SHED);
+        Instances.Opened more = instances(h).open(SHED, null);
         h.assertTrue(more.instance() == null && more.why().getString().contains(Integer.toString(InstanceConfig.mostOpen())), "one more was opened");
-        h.assertTrue(instances(h).open(ApocInstance.id("gametest/nothing")).instance() == null, "opened what there is not");
+        h.assertTrue(instances(h).open(ApocInstance.id("gametest/nothing"), null).instance() == null, "opened what there is not");
         GameTestSequence sequence = h.startSequence();
         for (Instance one : all) closed(sequence, h, one);
         sequence.thenSucceed();
@@ -314,7 +315,9 @@ public final class InstanceGameTests {
             h.assertTrue(player.blockPosition().equals(at(house, 4, 2, 4)) && player.getYRot() == 0, "stands at " + player.blockPosition() + ", facing " + player.getYRot());
             h.assertTrue(instances(h).inside(house).equals(List.of(player)), "is not counted as in it");
             h.assertTrue(Visits.enter(player, house, "yard"), "did not get to the yard");
-            h.assertTrue(player.blockPosition().equals(at(house, 32, 2, 6)) && player.getYRot() == 90, "stands at " + player.blockPosition() + ", facing " + player.getYRot());
+            // Where the marker is the post stands: beside it.
+            h.assertTrue(level(h, house).getBlockState(at(house, 32, 2, 6)).is(DeployPoints.BLOCK.get()), "no post stands in the yard");
+            h.assertTrue(player.blockPosition().distManhattan(at(house, 32, 2, 6)) == 1 && player.getYRot() == 90, "stands at " + player.blockPosition() + ", facing " + player.getYRot());
         }).thenIdle(30).thenExecute(() -> h.assertTrue(player.level() == level(h, house), "was thrown out while it was open")), h, house).thenExecute(() -> {
             h.assertTrue(player.level() == h.getLevel(), "is still in " + player.level().dimension());
             nothingSaved(h, house);

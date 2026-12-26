@@ -9,9 +9,12 @@ import dev.apoc.instance.world.Setting;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
@@ -35,7 +38,7 @@ public final class Check {
         Drawing drawing;
         Blueprint building;
         try {
-            drawing = Drawing.of(level, kind.building());
+            drawing = Drawing.of(level, kind);
             building = Blueprint.of(drawing);
         } catch (Drawing.Unfit e) {
             lines.add(new Line(true, "unfit", e.getMessage()));
@@ -56,9 +59,12 @@ public final class Check {
             BlockPos from = gate.get().pos();
             Inside inside = new Inside(drawing.canvas(), drawing.foot(), drawing.wide(), drawing.high(), drawing.deep());
             Walk walk = new Walk(inside, from);
+            // Where a deploy point is, its post stands: one comes down, and gets to it, beside it.
+            Set<String> posts = kind.deployPoints().stream().map(InstanceKind.DeployPoint::at).collect(Collectors.toSet());
             for (String name : new TreeSet<>(kind.marked())) building.marker(name).ifPresent(marker -> {
-                if (walk.footing(marker.pos()).isEmpty()) lines.add(new Line(true, "no_footing", name, at(marker.pos())));
-                else if (!walk.reaches(marker.pos())) lines.add(new Line(true, "out_of_reach", name, at(marker.pos())));
+                List<BlockPos> feet = posts.contains(name) ? Direction.Plane.HORIZONTAL.stream().map(marker.pos()::relative).toList() : List.of(marker.pos());
+                if (feet.stream().allMatch(pos -> walk.footing(pos).isEmpty())) lines.add(new Line(true, "no_footing", name, at(marker.pos())));
+                else if (feet.stream().noneMatch(walk::reaches)) lines.add(new Line(true, "out_of_reach", name, at(marker.pos())));
             });
             walk.out().ifPresent(pos -> lines.add(new Line(true, "walks_out", at(pos))));
             new Dig(inside, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->

@@ -85,7 +85,7 @@ public final class InstanceCommands {
         CommandSourceStack source = context.getSource();
         Instances instances = Instances.of(source.getServer());
         long began = System.nanoTime();
-        Instances.Opened opened = instances.open(ResourceLocationArgument.getId(context, "kind"));
+        Instances.Opened opened = instances.open(ResourceLocationArgument.getId(context, "kind"), null);
         Instance instance = opened.instance();
         if (instance == null) {
             source.sendFailure(opened.why());

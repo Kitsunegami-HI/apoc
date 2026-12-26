@@ -47,7 +47,7 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class InstanceScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ON = Boolean.getBoolean("apoc.instance.scenes");
+    private static final boolean ON = System.getProperty("apoc.instance.scenes", "").equals("show");
     private static final ResourceLocation KIND = ResourceLocation.parse(System.getProperty("apoc.instance.kind", "apoc_instance:gametest/house"));
     private static final int TIMES = Integer.getInteger("apoc.instance.times", 3);
 
@@ -128,18 +128,23 @@ public final class InstanceScenes {
             mc.options.save();
             mc.setScreen(new TitleScreen());
         } else if (mc.screen instanceof TitleScreen) {
-            mc.getWindow().setWindowed(1280, 720);
-            mc.options.renderDistance().set(12);
-            mc.options.pauseOnLostFocus = false;
-            mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
-            mc.resizeDisplay();
-            GameRules rules = new GameRules();
-            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-            LevelSettings settings = new LevelSettings("instances", GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
-            mc.createWorldOpenFlows().createFreshLevel("instances-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), new TitleScreen());
+            createWorld(mc);
             stage = Stage.LOADING;
         }
+    }
+
+    /** A flat world of its own, without a sound. */
+    static void createWorld(Minecraft mc) {
+        mc.getWindow().setWindowed(1280, 720);
+        mc.options.renderDistance().set(12);
+        mc.options.pauseOnLostFocus = false;
+        mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
+        mc.resizeDisplay();
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings("instances", GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel("instances-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), new TitleScreen());
     }
 
     private static void begin(MinecraftServer server) {
@@ -148,7 +153,7 @@ public final class InstanceScenes {
         since = System.nanoTime();
         stage = Stage.BUILDING;
         server.execute(() -> {
-            Instances.Opened opened = Instances.of(server).open(KIND);
+            Instances.Opened opened = Instances.of(server).open(KIND, null);
             if (opened.instance() == null) throw new IllegalStateException(opened.why().getString());
             instance = opened.instance();
         });

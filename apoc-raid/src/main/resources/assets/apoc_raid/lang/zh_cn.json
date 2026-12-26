@@ -666,6 +666,7 @@
   "supply_theme.apoc_raid.materials": "材料",
   "supply_theme.apoc_raid.sundries": "杂货",
   "apoc_raid.supply.flare.no_sortie": "只能在出击中使用",
+  "apoc_raid.supply.flare.not_here": "飞机到不了这里",
   "apoc_raid.supply.flare.no_sky": "头顶被挡住了，到露天处再打",
   "apoc_raid.supply.flare.fired": "信号弹已打出，飞机正在赶来",
   "apoc_raid.supply.flare.ark_fired": "信号弹已打出，补给舱很快就到",

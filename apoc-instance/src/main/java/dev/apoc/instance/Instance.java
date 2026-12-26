@@ -3,17 +3,29 @@ package dev.apoc.instance;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.world.Plot;
 import dev.apoc.instance.world.Setting;
+import dev.apoc.lib.service.SquadView;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 
 /** One instance: which kind, where, and how far it has got. What runs it is {@link Instances}. */
@@ -54,6 +66,12 @@ public final class Instance {
     Phase phase;
     /** How long nobody alive has been in it, in ticks. */
     int empty;
+    /** Who had it opened, whose squad it is for; null for one opened by command, which is nobody's. */
+    private final @Nullable UUID opener;
+    /** Who was in the opener's squad when that was last seen: for while the opener is offline. */
+    private final Set<UUID> squad = new HashSet<>();
+    /** The markers of its deploy points that are switched on. */
+    private final Set<String> active = new HashSet<>();
 
     // Not saved: how far it has got in its phase.
     CompletableFuture<Blueprint> blueprint;
@@ -66,7 +84,7 @@ public final class Instance {
         boolean done();
     }
 
-    Instance(int id, ResourceLocation kind, Setting setting, Plot plot, int chunksWide, int chunksDeep, Phase phase, int empty) {
+    Instance(int id, ResourceLocation kind, Setting setting, Plot plot, int chunksWide, int chunksDeep, Phase phase, int empty, @Nullable UUID opener) {
         this.id = id;
         this.kind = kind;
         this.setting = setting;
@@ -75,6 +93,7 @@ public final class Instance {
         this.chunksDeep = chunksDeep;
         this.phase = phase;
         this.empty = empty;
+        this.opener = opener;
     }
 
     /** Its number: never given again in this world. */
@@ -111,6 +130,44 @@ public final class Instance {
         return empty;
     }
 
+    /** Whether it is over: closing, or being struck out. */
+    public boolean over() {
+        return phase.compareTo(Phase.CLOSING) >= 0;
+    }
+
+    /**
+     * Whether {@code player} may go in: whoever had it opened, and those in a squad with them; while they are offline, those
+     * who were when that was last seen.
+     */
+    public boolean admits(ServerPlayer player) {
+        if (opener == null) return false;
+        if (opener.equals(player.getUUID())) return true;
+        ServerPlayer first = player.server.getPlayerList().getPlayer(opener);
+        if (first == null) return squad.contains(player.getUUID());
+        boolean with = SquadView.get().sameSquad((Player) first, player);
+        if (with) squad.add(player.getUUID());
+        else squad.remove(player.getUUID());
+        return with;
+    }
+
+    /** The markers of its deploy points that are switched on. */
+    public Set<String> active() {
+        return Collections.unmodifiableSet(active);
+    }
+
+    /** Switches the deploy point at the marker {@code at} on, for good. False if it was on. */
+    boolean activate(String at) {
+        return active.add(at);
+    }
+
+    /** Which of its deploy points stands at {@code pos}. */
+    Optional<InstanceKind.DeployPoint> deployPoint(BlockPos pos) {
+        Blueprint building = blueprint().orElse(null);
+        if (building == null) return Optional.empty();
+        return kind().stream().flatMap(kind -> kind.deployPoints().stream())
+                .filter(point -> building.marker(point.at()).filter(marker -> building.place(marker, corner()).equals(pos)).isPresent()).findFirst();
+    }
+
     /** The chunk its building begins at. */
     public ChunkPos corner() {
         return plot.corner(chunksWide, chunksDeep);
@@ -140,6 +197,12 @@ public final class Instance {
         return level.dimension() == setting.dimension() && plot.holds(new ChunkPos(pos));
     }
 
+    /** Whether {@code pos} is in the chunks its building is in, not in the emptiness round them. */
+    boolean stands(BlockPos pos) {
+        int x = (pos.getX() >> 4) - corner().x, z = (pos.getZ() >> 4) - corner().z;
+        return x >= 0 && x < chunksWide && z >= 0 && z < chunksDeep;
+    }
+
     /** Its building, if it has been read. */
     public Optional<Blueprint> blueprint() {
         return blueprint != null && blueprint.isDone() && !blueprint.isCompletedExceptionally() ? Optional.of(blueprint.join()) : Optional.empty();
@@ -154,14 +217,23 @@ public final class Instance {
         tag.putIntArray("chunks", new int[] {chunksWide, chunksDeep});
         tag.putString("phase", phase.getSerializedName());
         tag.putInt("empty", empty);
+        if (opener != null) tag.putUUID("opener", opener);
+        ListTag with = new ListTag(), on = new ListTag();
+        squad.forEach(id -> with.add(NbtUtils.createUUID(id)));
+        active.forEach(at -> on.add(StringTag.valueOf(at)));
+        tag.put("squad", with);
+        tag.put("active", on);
         return tag;
     }
 
     static Instance load(CompoundTag tag) {
         int[] plot = tag.getIntArray("plot"), chunks = tag.getIntArray("chunks");
         Setting setting = tag.getString("setting").equals(Setting.INDOORS.getSerializedName()) ? Setting.INDOORS : Setting.OPEN_AIR;
-        return new Instance(tag.getInt("id"), ResourceLocation.parse(tag.getString("kind")), setting, new Plot(plot[0], plot[1], plot[2], plot[3]), chunks[0], chunks[1],
-                Phase.CODEC.byName(tag.getString("phase"), Phase.STRIKING), tag.getInt("empty"));
+        Instance instance = new Instance(tag.getInt("id"), ResourceLocation.parse(tag.getString("kind")), setting, new Plot(plot[0], plot[1], plot[2], plot[3]), chunks[0], chunks[1],
+                Phase.CODEC.byName(tag.getString("phase"), Phase.STRIKING), tag.getInt("empty"), tag.hasUUID("opener") ? tag.getUUID("opener") : null);
+        tag.getList("squad", Tag.TAG_INT_ARRAY).forEach(id -> instance.squad.add(NbtUtils.loadUUID(id)));
+        tag.getList("active", Tag.TAG_STRING).forEach(at -> instance.active.add(at.getAsString()));
+        return instance;
     }
 
     @Override

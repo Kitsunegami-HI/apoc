@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from . import (anomaly, arkkit, arkstyle, armour, ball_turret, beacon, bench, boss, containers, crossing_lamp, crow, drugs, emplacements,
+from . import (anomaly, arkkit, arkstyle, armour, ball_turret, beacon, bench, boss, containers, crossing_lamp, crow, deploy, drugs, emplacements,
                facility, ferry, gear, goods, hud, infected, live_wire, loot, mags, medical, merchants, nest, nest_kit,
                optics, ordnance, pad, pod, purifier, raid_loot_export, raider, rounds, senryou, strains, suit, supply,
                supply_pod, surgery, trade, ui)
@@ -21,6 +21,7 @@ SOURCES = {
     'ark': (pod, ferry, arkkit, arkstyle, raider),
     'facility': (facility, emplacements, ball_turret, live_wire, crossing_lamp),
     'guns': (bench, rounds, mags, armour),
+    'instance': (deploy,),
     'medical': (medical, drugs, suit, hud, surgery, purifier),
     'mobs': (infected, strains, boss, crow),
     'optics': (optics,),

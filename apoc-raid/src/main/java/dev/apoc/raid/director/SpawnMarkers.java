@@ -9,6 +9,7 @@ import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -31,6 +32,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -58,7 +60,8 @@ import org.slf4j.Logger;
  * otherwise), each brings a few out of a spawn pool, on floors round it that nobody sees or is near; one that says how
  * likely it is to, as likely as that, drawn once in the epoch; one of a side, only while its side holds the building ({@link Occupations}), and
  * while another does, it takes those it brought away as nobody sees them. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
- * switches and what stops all spawning do.
+ * switches and what stops all spawning do. Where there are no regions (an instance) the director brings nothing of its own,
+ * but markers work.
  *
  * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
  * stay: they do not despawn and are not reclaimed, and they count to the server's cap alone, not to what the director
@@ -240,7 +243,7 @@ public final class SpawnMarkers {
         Pressure.Strength strength = Pressure.strengthAt(level, at, pressure.groupD(), RaidConfig.difficulty());
         List<SpawnPool.Entry> entries = pools(level, marker, region).stream().flatMap(pool -> pool.entries().stream())
                 .filter(e -> e.matches(night, strength.region(), strength.miasma()) && e.type()
-                        .filter(type -> Director.switches(monsters, settings, level, type.getCategory()) == Director.Veto.NONE).isPresent())
+                        .filter(type -> works(monsters, settings, level, type.getCategory())).isPresent())
                 .toList();
         DirectorRoles roles = RaidConfig.roles();
         ToDoubleFunction<Player> sight = Director.sightOf(level);
@@ -287,6 +290,12 @@ public final class SpawnMarkers {
             came.addAll(stack);
         }
         return came;
+    }
+
+    /** Whether the switches let anything of {@code category} come ({@link Director#switches}); the director's dimensions count only among those cut into regions. */
+    private static boolean works(boolean monsters, DirectorSettings settings, ServerLevel level, MobCategory category) {
+        Director.Veto off = Director.switches(monsters, settings, level, category);
+        return off == Director.Veto.NONE || off == Director.Veto.DIMENSION_OFF && !Regions.tracks(level);
     }
 
     /** The pools it draws from: the one it names, or those that apply in its region. */

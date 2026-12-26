@@ -9,6 +9,8 @@ import dev.apoc.instance.world.PlotGenerator;
 import dev.apoc.instance.world.SavedChunks;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.service.CompanionQuery;
+import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.service.SquadView;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,6 +23,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -33,6 +37,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.level.ChunkPos;
@@ -57,7 +62,8 @@ import org.slf4j.Logger;
  *   then its chunks are asked for, and {@link PlotGenerator} makes them with the building in them.</li>
  *   <li>Open: its chunks are held in memory, but nothing in them moves while nobody is near. With nobody alive in it for
  *   {@link InstanceKind#emptyMinutes}, or once {@link #close} is called, it is over.</li>
- *   <li>Closing: whoever is in it is sent out ({@link Visits}); every block with a block entity or on the level's list of
+ *   <li>Closing: whoever is in it is sent out ({@link Visits}), and to other mods it is no building any more ({@link Buildings}),
+ *   by which a companion waiting there to be rescued counts as not saved; every block with a block entity or on the level's list of
  *   points of interest is taken away as if broken, so that whoever keeps a list of such blocks strikes it off, and
  *   everything that is not a player goes.</li>
  *   <li>Striking: its chunks are let go of, and once they are out of memory taken out of the save with those round them,
@@ -74,6 +80,8 @@ public final class Instances {
     private static final TicketType<ChunkPos> TICKET = TicketType.create(ApocInstance.MODID, Comparator.comparingLong(ChunkPos::toLong));
     /** What taking blocks off the lists may take of a tick, in nanoseconds. */
     private static final long CLOSING_NANOS = 5_000_000;
+    /** How long it waits at most for the companions lying in it to be fetched, in ticks. */
+    private static final int LAID_OUT = 60;
     /** How many chunks are struck out in a tick. */
     private static final int STRUCK_A_TICK = 512;
     /** How far beyond the chunks someone sees vanilla makes others by halves. */
@@ -86,10 +94,14 @@ public final class Instances {
 
     private final MinecraftServer server;
     private final InstanceState state;
-    /** The buildings read so far, or being read, by start pool and dimension. */
+    /** The buildings read so far, or being read, by all that makes one what it is. */
     private final Map<Drawn, CompletableFuture<Blueprint>> blueprints = new HashMap<>();
 
-    private record Drawn(ResourceKey<StructureTemplatePool> building, Setting setting) {}
+    private record Drawn(ResourceKey<StructureTemplatePool> building, Setting setting, List<String> deployPoints, List<String> extracts) {
+        static Drawn of(InstanceKind kind) {
+            return new Drawn(kind.building(), kind.setting(), kind.deployPoints().stream().map(InstanceKind.DeployPoint::at).toList(), kind.extracts());
+        }
+    }
 
     private Instances(MinecraftServer server, InstanceState state) {
         this.server = server;
@@ -100,6 +112,11 @@ public final class Instances {
     public static Instances of(MinecraftServer server) {
         if (running == null || running.server != server) throw new IllegalStateException("the server has not started, or has stopped");
         return running;
+    }
+
+    /** Whether {@code server} is up, and so has them. */
+    static boolean running(MinecraftServer server) {
+        return running != null && running.server == server;
     }
 
     // ---- What there is.
@@ -115,6 +132,18 @@ public final class Instances {
     /** The one whose ground {@code pos} of {@code level} is on. */
     public Optional<Instance> at(ServerLevel level, BlockPos pos) {
         return state.all().stream().filter(i -> i.holds(level, pos)).findFirst();
+    }
+
+    /** The one of {@code kind} that is {@code player}'s squad's; of several the last. */
+    public Optional<Instance> of(ServerPlayer player, ResourceLocation kind) {
+        return state.all().stream().filter(i -> i.kindId().equals(kind) && !i.over() && i.admits(player)).max(Comparator.comparingInt(Instance::id));
+    }
+
+    /** Tells whoever {@code instance} is for, wherever they are, and whoever is in it. */
+    void tell(Instance instance, Component what) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (instance.admits(player) || instance.holds(player.serverLevel(), player.blockPosition())) player.sendSystemMessage(what);
+        }
     }
 
     /** Who is alive in {@code instance}; those who only watch do not count. */
@@ -140,11 +169,13 @@ public final class Instances {
     /**
      * Begins to put one up: it is {@link Phase#OPEN} some ticks later. The building is read first if it has not been, which
      * holds the server up some tenths of a second for a big one; all of them are read in the background as the server starts.
+     *
+     * @param opener for whose squad it is; null for nobody's, which only a command goes into
      */
-    public Opened open(ResourceLocation id) {
+    public Opened open(ResourceLocation id, @Nullable ServerPlayer opener) {
         InstanceKind kind = InstanceKinds.of(id).orElse(null);
         if (kind == null) return Opened.no("unknown", id.toString());
-        if (state.all().stream().filter(i -> i.phase.compareTo(Phase.CLOSING) < 0).count() >= InstanceConfig.mostOpen()) return Opened.no("full", InstanceConfig.mostOpen());
+        if (state.all().stream().filter(i -> !i.over()).count() >= InstanceConfig.mostOpen()) return Opened.no("full", InstanceConfig.mostOpen());
         ServerLevel level = kind.setting().level(server);
         if (level == null) return Opened.no("no_dimension", kind.setting().dimension().location().toString());
         CompletableFuture<Blueprint> reading = blueprint(kind);
@@ -159,8 +190,10 @@ public final class Instances {
         // Nor where somebody hangs about in the emptiness: the ground cannot be struck out under them.
         Plot plot = Plot.free(wide, deep, wanted -> state.all().stream().anyMatch(i -> i.setting() == kind.setting() && i.plot().overlaps(wanted))
                 || Instance.chunks(wanted.corner(wide, deep), wide, deep, 0).anyMatch(saved::held));
-        Instance instance = new Instance(state.next(), id, kind.setting(), plot, wide, deep, Phase.BUILDING, 0);
+        Instance instance = new Instance(state.next(), id, kind.setting(), plot, wide, deep, Phase.BUILDING, 0, opener == null ? null : opener.getUUID());
         instance.blueprint = reading;
+        // Asked once now, it knows them from here on.
+        if (opener != null) SquadView.get().onlineSquad(opener).forEach(instance::admits);
         state.add(instance);
         go(instance, Phase.BUILDING);
         return new Opened(instance, Component.translatable("apoc_instance.open.begun", instance.id(), kind.name()));
@@ -168,7 +201,7 @@ public final class Instances {
 
     /** Ends {@code instance}: with it goes all that is in it. False if it was over already. */
     public boolean close(Instance instance) {
-        if (instance.phase.compareTo(Phase.CLOSING) >= 0) return false;
+        if (instance.over()) return false;
         go(instance, Phase.CLOSING);
         return true;
     }
@@ -181,13 +214,13 @@ public final class Instances {
 
     /** {@code kind}'s building, read in the background if it has not been. */
     public CompletableFuture<Blueprint> blueprint(InstanceKind kind) {
-        return blueprints.computeIfAbsent(new Drawn(kind.building(), kind.setting()), drawn -> {
-            ServerLevel level = drawn.setting().level(server);
-            if (level == null) return CompletableFuture.failedFuture(new IllegalStateException("no dimension " + drawn.setting().dimension().location()));
+        return blueprints.computeIfAbsent(Drawn.of(kind), drawn -> {
+            ServerLevel level = kind.setting().level(server);
+            if (level == null) return CompletableFuture.failedFuture(new IllegalStateException("no dimension " + kind.setting().dimension().location()));
             return CompletableFuture.supplyAsync(() -> {
                 long began = System.nanoTime();
-                Blueprint made = Blueprint.of(Drawing.of(level, drawn.building()));
-                LOG.info("Read {}: {} by {} by {} blocks, {} of them not air, {} chunks, in {} ms", drawn.building().location(), made.wide(), made.high(), made.deep(),
+                Blueprint made = Blueprint.of(Drawing.of(level, kind));
+                LOG.info("Read {}: {} by {} by {} blocks, {} of them not air, {} chunks, in {} ms", kind.building().location(), made.wide(), made.high(), made.deep(),
                         made.blocks(), made.chunksWide() * made.chunksDeep(), (System.nanoTime() - began) / 1_000_000);
                 return made;
             }, Util.backgroundExecutor());
@@ -322,6 +355,7 @@ public final class Instances {
         private final ServerLevel level;
         private final Instance instance;
         private final List<ChunkPos> left;
+        private int waited;
 
         Closing(ServerLevel level, Instance instance) {
             this.level = level;
@@ -332,7 +366,12 @@ public final class Instances {
 
         @Override
         public boolean done() {
-            there(instance).forEach(Visits::sendOut);
+            there(instance).forEach(player -> {
+                Visits.sendOut(player);
+                player.displayClientMessage(Component.translatable("apoc_instance.over.out"), true);
+            });
+            // A companion lying there waiting to be rescued is not any more, now the place is none: who has her sees to that.
+            if (waited++ < LAID_OUT && companions(level, instance).anyMatch(e -> e instanceof LivingEntity her && MedicalApi.get().isHeld(her))) return false;
             long until = System.nanoTime() + CLOSING_NANOS;
             for (Iterator<ChunkPos> i = left.iterator(); i.hasNext() && System.nanoTime() < until; ) {
                 ChunkPos pos = i.next();
@@ -396,6 +435,11 @@ public final class Instances {
             Clearable.tryClear(chunk.getBlockEntity(pos));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
         }
+    }
+
+    /** The companions somebody has taken on that are on {@code instance}'s ground. */
+    private static Stream<Entity> companions(ServerLevel level, Instance instance) {
+        return StreamSupport.stream(level.getAllEntities().spliterator(), false).filter(e -> CompanionQuery.get().ownerOf(e) != null && instance.holds(level, e.blockPosition()));
     }
 
     /** Everything on {@code instance}'s ground that is not a player goes; a companion somebody has taken on is sent out. */

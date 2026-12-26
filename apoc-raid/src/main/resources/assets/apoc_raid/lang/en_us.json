@@ -666,6 +666,7 @@
   "supply_theme.apoc_raid.materials": "Materials",
   "supply_theme.apoc_raid.sundries": "Sundries",
   "apoc_raid.supply.flare.no_sortie": "Only during a sortie",
+  "apoc_raid.supply.flare.not_here": "No plane gets here",
   "apoc_raid.supply.flare.no_sky": "Something is overhead: fire it under open sky",
   "apoc_raid.supply.flare.fired": "Flare fired: a plane is on its way",
   "apoc_raid.supply.flare.ark_fired": "Flare fired: a supply pod is coming down shortly",
