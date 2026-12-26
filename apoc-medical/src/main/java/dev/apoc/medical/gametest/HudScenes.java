@@ -73,7 +73,7 @@ public final class HudScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String WHICH = System.getProperty("apoc.medical.scenes");
     /** {@code screen} is the medical screen's ({@link ScreenScenes}). */
-    private static final boolean ENABLED = WHICH != null && !WHICH.equals("screen") && !WHICH.equals("lamp") && !WHICH.equals("geiger");
+    private static final boolean ENABLED = WHICH != null && !WHICH.equals("screen") && !WHICH.equals("lamp") && !WHICH.equals("geiger") && !WHICH.equals("limbs") && !WHICH.equals("desperate") && !WHICH.equals("advice");
     /** Feet on the superflat ground. */
     private static final int GROUND = -60;
 

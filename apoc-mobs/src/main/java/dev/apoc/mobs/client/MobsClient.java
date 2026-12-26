@@ -25,6 +25,9 @@ public final class MobsClient {
         event.registerLayerDefinition(InfectedModel.LAYER, InfectedModel::createBodyLayer);
         event.registerLayerDefinition(InfectedModel.OUTER, InfectedModel::createOuterLayer);
         event.registerLayerDefinition(RisenRenderer.CORE, RisenRenderer::createCore);
+        event.registerLayerDefinition(Cuts.LAYER, Cuts::create);
+        event.registerLayerDefinition(GobRenderer.LAYER, GobRenderer::create);
+        Growths.ALL.forEach((id, create) -> event.registerLayerDefinition(Growth.layer(id), create));
         event.registerLayerDefinition(CrowModel.LAYER, CrowModel::createBodyLayer);
     }
 
@@ -34,6 +37,9 @@ public final class MobsClient {
             event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
         }
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.GOB.get(), GobRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.PUDDLE.get(), PuddleRenderer::new);
         event.registerEntityRenderer(Bandits.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(Bandits.BOSS.get(), BanditRenderer::new);
         event.registerEntityRenderer(Crows.CROW.get(), CrowRenderer::new);

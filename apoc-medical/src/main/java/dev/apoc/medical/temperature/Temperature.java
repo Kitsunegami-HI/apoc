@@ -271,6 +271,11 @@ public final class Temperature {
         body.setCore(Math.max((float) (double) MedicalConfig.value(MedicalConfig.LOWEST), Math.min(Body.NORMAL_CORE, core)));
     }
 
+    /** {@code degrees} off the core at once (snow held to a wound), of a player kept at a temperature. */
+    public static void chill(ServerPlayer player, Body body, float degrees) {
+        if (kept(player)) setCore(body, body.core() - degrees);
+    }
+
     /** Before apoc-medical books it (which leaves vanilla's number at what vanilla health loses, nothing for a limb). */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void chilled(LivingDamageEvent.Pre event) {

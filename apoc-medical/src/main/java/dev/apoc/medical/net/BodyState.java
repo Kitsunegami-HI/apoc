@@ -25,20 +25,32 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
 
     /**
      * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
-     * a share), whether it is heavily hurt, and its wounds.
+     * a share), whether it is heavily hurt, whether it is a limb that has come off or a prosthetic in the place of one, and
+     * its wounds.
      */
-    public record PartState(float hp, float max, float full, boolean heavy, List<WoundState> wounds) {
-        static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.FLOAT, PartState::hp,
-                ByteBufCodecs.FLOAT, PartState::max,
-                ByteBufCodecs.FLOAT, PartState::full,
-                ByteBufCodecs.BOOL, PartState::heavy,
-                WoundState.STREAM_CODEC.apply(ByteBufCodecs.list()), PartState::wounds,
-                PartState::new);
+    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic, List<WoundState> wounds) {
+        private static final StreamCodec<RegistryFriendlyByteBuf, List<WoundState>> WOUNDS = WoundState.STREAM_CODEC.apply(ByteBufCodecs.list());
+        static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.of(
+                (buf, s) -> {
+                    buf.writeFloat(s.hp);
+                    buf.writeFloat(s.max);
+                    buf.writeFloat(s.full);
+                    buf.writeBoolean(s.heavy);
+                    buf.writeBoolean(s.severed);
+                    buf.writeBoolean(s.prosthetic);
+                    WOUNDS.encode(buf, s.wounds);
+                },
+                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
 
         /** A part none of whose maximum is taken off. */
         public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
-            this(hp, max, max, heavy, wounds);
+            this(hp, max, max, heavy, false, false, wounds);
+        }
+
+        /** Whether it has the wound {@code injury}. */
+        public boolean has(ResourceLocation injury) {
+            for (WoundState w : wounds) if (w.injury().equals(injury)) return true;
+            return false;
         }
 
         public boolean disabled() {
@@ -84,15 +96,22 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      * @param canSprint not both legs disabled, not out of breath, not downed
      * @param rescuing  how far along getting someone else up is, 0–1; 0 when not helping anyone
      * @param symptoms  of what they are not told about
+     * @param nearOverdose whether what they have taken is near too much, or past it: for those who know what to look for
      */
-    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms) {
+    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms, boolean nearOverdose) {
         static final StreamCodec<RegistryFriendlyByteBuf, Feel> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, Feel::pain,
                 ByteBufCodecs.BOOL, Feel::canSprint,
                 ByteBufCodecs.BOOL, Feel::breathless,
                 ByteBufCodecs.FLOAT, Feel::rescuing,
                 Symptoms.STREAM_CODEC, Feel::symptoms,
+                ByteBufCodecs.BOOL, Feel::nearOverdose,
                 Feel::new);
+
+        /** Of one who has not taken too much. */
+        public Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms) {
+            this(pain, canSprint, breathless, rescuing, symptoms, false);
+        }
     }
 
     /**

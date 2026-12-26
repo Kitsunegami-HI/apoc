@@ -3,6 +3,7 @@ package dev.apoc.companion.body;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.GunSkill;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.Blackboard;
 import dev.apoc.companion.brain.Bounding;
@@ -23,6 +24,7 @@ import dev.apoc.companion.brain.Threats;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Squads;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.mobs.bandit.Gunhand;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.npc.Marksmanship;
@@ -482,7 +484,7 @@ public final class Fight {
     /** Common moving, stationary and emergency fire. Gun timers, not policy frames, govern cycling. */
     private void engage(LivingEntity target, Firearm gun, SquadBrain brain, Job j, long now,
                         @Nullable TacticalDirective directive, boolean defend) {
-        Marksmanship m = CombatProfile.shooting(her.persona().specialty());
+        Marksmanship m = GunSkill.with(her, CombatProfile.shooting(her.persona().specialty()));
         // A stale contact should not monopolize the gun when another known enemy is in plain sight.
         if (!defend && (directive == null || directive.targetId() == null) && !her.getSensing().hasLineOfSight(target)) {
             for (Blackboard.Known contact : brain.board().known()) {
@@ -531,7 +533,7 @@ public final class Fight {
         if (acquire) onSince = now;
         boolean reacted = aim.track(now, target.getId(), her.getYHeadRot(), her.getXRot(),
                 Math.toDegrees(Math.atan2(-delta.x, delta.z)), -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())),
-                acquire ? her.getRandom().nextFloat() : 0);
+                acquire ? her.getRandom().nextFloat() : 0, acquire ? GunSkill.times(her, Skills.REACTION_TIME) : 1);
         Vec3 sight = eye.add(Vec3.directionFromRotation((float) aim.pitch(), (float) aim.yaw()).scale(range));
         face(sight, j.yaw());
         her.footwork().hold();
@@ -608,7 +610,7 @@ public final class Fight {
         if (reloadUntil >= 0 || !gun.hasRounds(her, Carried.of(her))) return;
         if (allowPartial && Guns.full(her)) return;
         if (!brain.mayReload(her, 60, now)) return;
-        int ticks = Math.max(1, gun.reload(her));
+        int ticks = GunSkill.ticks(her, gun.reload(her), Skills.RELOAD_TIME);
         brain.reloadingUntil(her, now + ticks);
         reloadUntil = now + ticks;
         her.reloading(ticks, true);
@@ -649,8 +651,7 @@ public final class Fight {
             if (use == null) continue;
             rlMedSlot = i;
             rlMedItem = s.copy();
-            double pace = her.persona().specialty() == dev.apoc.companion.character.Specialty.MEDIC ? Care.MEDIC_PACE : 1.0;
-            int ticks = Math.max(1, (int) Math.round(use.ticks() * pace));
+            int ticks = Math.max(1, use.ticks());
             rlMedDone = now + ticks;
             her.act("act_med_" + use.motion(), ticks);
             return;

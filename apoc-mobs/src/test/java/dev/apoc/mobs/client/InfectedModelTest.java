@@ -162,8 +162,23 @@ class InfectedModelTest {
             InfectedRenderer.Textures t = InfectedRenderer.Textures.of(type);
             for (ResourceLocation texture : List.of(t.skin(), t.outer(), t.glow(), t.flash())) assertSheet(texture);
         }
+        assertTrue(new File(TEXTURES, "cut.png").isFile(), "the crystal where a limb came off (Cuts) has no texture");
         assertFalse(new File(TEXTURES, "glow.png").exists(), "the shared glow is gone: each type has its own");
         assertFalse(new File(TEXTURES, "glow_flash.png").exists(), "the shared flash is gone: each type has its own");
+    }
+
+    /** Every strain shipped has a body, a glow and a flash for each of those it comes of, named as the renderer names them. */
+    @Test
+    void everyStrainHasItsTextures() throws IOException {
+        File[] files = new File(System.getProperty("apoc.resources"), "data/apoc_mobs/apoc_mobs/strain").listFiles();
+        assertTrue(files != null && files.length > 0, "no strains");
+        for (File file : files) {
+            ResourceLocation strain = ApocMobs.id(file.getName().replace(".json", ""));
+            for (var entity : com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file.toPath())).getAsJsonObject().getAsJsonArray("entities")) {
+                InfectedRenderer.Textures t = InfectedRenderer.Textures.of(ResourceLocation.parse(entity.getAsString()), strain);
+                for (ResourceLocation texture : List.of(t.skin(), t.outer(), t.glow(), t.flash())) assertSheet(texture);
+            }
+        }
     }
 
     private static void assertSheet(ResourceLocation texture) throws IOException {

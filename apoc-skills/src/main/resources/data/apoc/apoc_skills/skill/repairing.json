@@ -1,0 +1,16 @@
+{
+  "player": {
+    "practice": [40, 60, 80, 120, 160, 200, 260, 320, 400, 500],
+    "tires": 200,
+    "times": {
+      "apoc:repair_loss": 0.6
+    }
+  },
+  "companion": {
+    "practice": [40, 60, 80, 120, 160, 200, 260, 320, 400, 500, 600, 700],
+    "tires": 200,
+    "times": {
+      "apoc:repair_loss": 0.6
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "entities": ["minecraft:spider"],
+  "with": [{"entity": "apoc_mobs:runner", "from": 20}],
+  "otherwise": "apoc_mobs:shambler"
+}

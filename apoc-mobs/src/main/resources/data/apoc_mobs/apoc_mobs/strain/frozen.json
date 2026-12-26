@@ -1,0 +1,10 @@
+{
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner"],
+  "biomes": "#apoc_mobs:strain/frozen",
+  "speed": 0.9,
+  "burst": 0.7,
+  "claw": {
+    "damage": "apoc_mobs:frost_claw",
+    "effects": [{"effect": "minecraft:slowness", "ticks": 60}]
+  }
+}

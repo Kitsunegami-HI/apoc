@@ -1,0 +1,4 @@
+{
+  "entities": ["minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"],
+  "with": [{"entity": "apoc_mobs:shambler"}]
+}

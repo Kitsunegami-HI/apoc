@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {"entity": "apoc_mobs:shambler", "weight": 70},
+    {"entity": "apoc_mobs:runner", "weight": 18, "from": 20},
+    {"entity": "apoc_mobs:lunger", "weight": 6, "from": 15, "most": 3},
+    {"entity": "apoc_mobs:spitter", "weight": 6, "from": 25, "most": 2},
+    {"entity": "apoc_mobs:bloater", "weight": 4, "from": 30, "most": 2},
+    {"entity": "apoc_mobs:screamer", "weight": 3, "from": 30, "most": 1},
+    {"entity": "apoc_mobs:breaker", "weight": 4, "from": 40, "most": 2},
+    {"entity": "apoc_mobs:festerer", "weight": 4, "from": 45, "most": 2},
+    {"entity": "apoc_mobs:scorcher", "weight": 3, "from": 45, "most": 1},
+    {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1}
+  ],
+  "elites": [
+    {"entity": "apoc_mobs:shambler_elite", "weight": 3},
+    {"entity": "apoc_mobs:runner_elite", "weight": 1, "from": 40}
+  ]
+}

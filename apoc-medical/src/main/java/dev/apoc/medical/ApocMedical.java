@@ -16,6 +16,7 @@ import dev.apoc.medical.miasma.MiasmaProtection;
 import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
 import dev.apoc.medical.injury.Limbs;
+import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Geiger;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +44,7 @@ public final class ApocMedical {
         DrugSounds.register(modBus);
         Suffering.register(modBus);
         Limbs.register(modBus);
+        Severed.register(modBus);
         Biting.register(modBus);
         UseClock.register(modBus);
         Geiger.register(modBus);

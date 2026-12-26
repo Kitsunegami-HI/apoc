@@ -1,5 +1,6 @@
 package dev.apoc.raid.search;
 
+import dev.apoc.lib.service.Skills;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.squad.Squadmates;
 import java.util.ArrayList;
@@ -47,6 +48,8 @@ public final class SearchState {
 
     private int cursor = -1;
     private int progress;
+    /** What a slot's time is multiplied by for those searching now: the best of them at it (lib 1.55.0 {@link Skills}). */
+    private double pace = 1;
     private long lastAdvance = Long.MIN_VALUE;
     private final Set<SearchMenu> open = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -122,9 +125,9 @@ public final class SearchState {
         return true;
     }
 
-    /** Ticks it takes to search the slot. */
+    /** Ticks it takes to search the slot, those searching now. */
     public int ticksToReveal(int slot) {
-        return Math.max(1, Math.round(Quality.of(items.get(slot)).ticks() * timeScale / (float) RaidConfig.searchSpeed()));
+        return Math.max(1, Math.round(Quality.of(items.get(slot)).ticks() * timeScale * (float) pace / (float) RaidConfig.searchSpeed()));
     }
 
     /**
@@ -147,9 +150,18 @@ public final class SearchState {
             progress = 0;
         }
         progress++;
+        pace = searchers.stream().mapToDouble(p -> Skills.get().times(p, Skills.SEARCHING, Skills.SEARCH_TIME)).min().orElse(1);
         if (progress < ticksToReveal(cursor)) return false;
         revealed.set(cursor);
+        // The last of what the world put in it found: that is one searched, for each of them.
+        if (placedBy[cursor] == null && allFound()) searchers.forEach(p -> Skills.get().did(p, Skills.SEARCHING, 1));
         resetSearch();
+        return true;
+    }
+
+    /** Whether nothing the world put in it is still hidden. */
+    private boolean allFound() {
+        for (int i = 0; i < items.size(); i++) if (!revealed.get(i) && placedBy[i] == null && !items.get(i).isEmpty()) return false;
         return true;
     }
 
@@ -176,6 +188,7 @@ public final class SearchState {
     private void resetSearch() {
         cursor = -1;
         progress = 0;
+        pace = 1;
     }
 
     void opened(SearchMenu menu) {

@@ -1,11 +1,13 @@
 {
   "bleed": 0.03,
   "pain": 0.5,
+  "duration": 500,
   "causes": [
     {"damage": "#apoc:slashing", "min_damage": 1, "chance": 0.15, "per_damage": 0.05},
     {"damage": "#apoc:piercing", "min_damage": 1, "chance": 0.15, "per_damage": 0.05},
     {"damage": "#apoc:bite", "min_damage": 1, "chance": 0.2, "per_damage": 0.05},
     {"damage": "apoc_mobs:claw", "min_damage": 1, "chance": 0.3, "per_damage": 0.05},
+    {"damage": "apoc_mobs:frost_claw", "min_damage": 1, "chance": 0.3, "per_damage": 0.05},
     {"damage": "#minecraft:is_explosion", "min_damage": 0.5, "chance": 0.1, "per_damage": 0.1}
   ]
 }

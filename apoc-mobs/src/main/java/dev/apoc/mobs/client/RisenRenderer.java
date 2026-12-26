@@ -10,6 +10,7 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Risen;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
@@ -27,6 +28,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -42,15 +44,16 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
  * Draws one who has risen: vanilla's player model in the dead player's skin, gone gray, with the arms of a zombie, what
  * they wore and held, and the core in the forehead. The default skin stands in until theirs arrives.
  */
-public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>> {
+public class RisenRenderer extends HumanoidMobRenderer<Risen, RisenRenderer.Body> {
     public static final ModelLayerLocation CORE = new ModelLayerLocation(ApocMobs.id("risen"), "core");
     /** The size vanilla draws players at. */
     private static final float SCALE = 0.9375F;
     /** What the skin's colours are multiplied by. */
-    private static final int GRAY = 0xFF9C9C94;
+    static final int GRAY = 0xFF9C9C94;
 
-    private final PlayerModel<Risen> wide, slim;
-    private final Map<UUID, CompletableFuture<PlayerSkin>> skins = new HashMap<>();
+    private static final Map<UUID, CompletableFuture<PlayerSkin>> SKINS = new HashMap<>();
+
+    private final Body wide, slim;
 
     public RisenRenderer(EntityRendererProvider.Context context) {
         super(context, new Body(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
@@ -59,6 +62,13 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         addLayer(new Core(this, context.bakeLayer(CORE)));
+        addLayer(new Cuts.Layer<>(this, context.bakeLayer(Cuts.LAYER)));
+    }
+
+    /** One that has burst is ash and splinters already. */
+    @Override
+    public boolean shouldRender(Risen entity, Frustum frustum, double x, double y, double z) {
+        return !entity.isBurst() && super.shouldRender(entity, frustum, x, y, z);
     }
 
     /** The core alone: the infected's ({@link InfectedModel}), standing out far enough for a helmet not to cover it. */
@@ -68,9 +78,10 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    private PlayerSkin skin(Risen risen) {
-        UUID owner = risen.owner().orElse(Util.NIL_UUID);
-        return skins.computeIfAbsent(owner, id -> SkullBlockEntity.fetchGameProfile(id)
+    /** The skin of the player {@code of}, or a default one, until theirs arrives or if nobody is known. */
+    static PlayerSkin skin(Optional<UUID> of) {
+        UUID owner = of.orElse(Util.NIL_UUID);
+        return SKINS.computeIfAbsent(owner, id -> SkullBlockEntity.fetchGameProfile(id)
                 .thenCompose(profile -> profile.map(p -> Minecraft.getInstance().getSkinManager().getOrLoad(p))
                         .orElseGet(() -> CompletableFuture.completedFuture(DefaultPlayerSkin.get(id)))))
                 .getNow(DefaultPlayerSkin.get(owner));
@@ -78,13 +89,13 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
 
     @Override
     public void render(Risen entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        model = skin(entity).model() == PlayerSkin.Model.SLIM ? slim : wide;
+        model = skin(entity.owner()).model() == PlayerSkin.Model.SLIM ? slim : wide;
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }
 
     @Override
     public ResourceLocation getTextureLocation(Risen entity) {
-        return skin(entity).texture();
+        return skin(entity.owner()).texture();
     }
 
     @Override
@@ -108,7 +119,7 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
     }
 
     /** The player's model, gray, its arms held out, without the limbs it has lost. */
-    private static final class Body extends PlayerModel<Risen> {
+    static final class Body extends PlayerModel<Risen> implements Cuts.Joints {
         Body(ModelPart root, boolean slim) {
             super(root, slim);
         }
@@ -125,10 +136,22 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
             show(entity, Limb.LEFT_ARM, leftArm, leftSleeve);
             show(entity, Limb.RIGHT_LEG, rightLeg, rightPants);
             show(entity, Limb.LEFT_LEG, leftLeg, leftPants);
+            show(entity, Limb.HEAD, head, hat);
         }
 
         private static void show(Risen entity, Limb limb, ModelPart part, ModelPart sleeve) {
-            part.visible = sleeve.visible = entity.limb(limb) != Limb.State.SEVERED;
+            part.visible = sleeve.visible = !entity.limb(limb).gone();
+        }
+
+        @Override
+        public void toJoint(Limb limb, PoseStack pose) {
+            (switch (limb) {
+                case HEAD -> head;
+                case RIGHT_ARM -> rightArm;
+                case LEFT_ARM -> leftArm;
+                case RIGHT_LEG -> rightLeg;
+                case LEFT_LEG -> leftLeg;
+            }).translateAndRotate(pose);
         }
 
         @Override
@@ -137,9 +160,16 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
         }
     }
 
+    private static final InfectedRenderer.Textures CORE_TEXTURES = InfectedRenderer.Textures.of(InfectedTypes.SHAMBLER.getId());
+
+    /** Draws the {@code core} glowing at {@code brightness}, {@code pose} being at the head's pivot. */
+    static void core(ModelPart core, float brightness, PoseStack pose, MultiBufferSource buffers, int light) {
+        core.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(CORE_TEXTURES.skin())), light, OverlayTexture.NO_OVERLAY);
+        core.render(pose, buffers.getBuffer(RenderType.eyes(CORE_TEXTURES.glow())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, CoreGlowLayer.grey(brightness));
+    }
+
     /** The core in the forehead, and its glow ({@link CoreGlowLayer}), in the shambler's textures. */
-    private static final class Core extends RenderLayer<Risen, PlayerModel<Risen>> {
-        private final InfectedRenderer.Textures textures = InfectedRenderer.Textures.of(InfectedTypes.SHAMBLER.getId());
+    private static final class Core extends RenderLayer<Risen, Body> {
         private final ModelPart core;
 
         Core(RisenRenderer parent, ModelPart core) {
@@ -150,14 +180,14 @@ public class RisenRenderer extends HumanoidMobRenderer<Risen, PlayerModel<Risen>
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Risen entity, float limbSwing, float limbSwingAmount, float partialTick,
                            float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!getParentModel().head.visible) return;
             pose.pushPose();
             getParentModel().head.translateAndRotate(pose);
-            core.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(textures.skin())), light, OverlayTexture.NO_OVERLAY);
             float brightness = entity.isShattered() ? 1 : CoreGlowLayer.WHOLE + (1 - CoreGlowLayer.WHOLE) * (1 - entity.coreLeft());
-            core.render(pose, buffers.getBuffer(RenderType.eyes(textures.glow())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, CoreGlowLayer.grey(brightness));
+            core(core, brightness, pose, buffers, light);
             float flash = entity.isShattered() ? 1 - (entity.deathTime + partialTick) / CoreGlowLayer.FLASH_TICKS : 0;
             if (flash > 0) {
-                core.render(pose, buffers.getBuffer(RenderType.eyes(textures.flash())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, CoreGlowLayer.grey(flash));
+                core.render(pose, buffers.getBuffer(RenderType.eyes(CORE_TEXTURES.flash())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, CoreGlowLayer.grey(flash));
             }
             pose.popPose();
         }

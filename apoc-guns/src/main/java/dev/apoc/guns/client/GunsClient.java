@@ -1,7 +1,10 @@
 package dev.apoc.guns.client;
 
+import com.tacz.guns.api.client.animation.ObjectAnimationRunner;
 import com.tacz.guns.api.event.common.GunFireEvent;
 import com.tacz.guns.client.gameplay.LocalPlayerUnload;
+import com.tacz.guns.client.resource.GunDisplayInstance;
+import com.tacz.guns.client.sound.SoundPlayManager;
 import com.tacz.guns.init.ModItems;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.Armours;
@@ -31,6 +34,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -59,6 +63,10 @@ public final class GunsClient {
             if (item != ModItems.MODERN_KINETIC_GUN.get()) event.register(item, GunsClient::bar);
         }));
         modBus.addListener((FMLClientSetupEvent event) -> Tacz.client(() -> LocalPlayerUnload.class.getDeclaredMethod("unloadAmmo"), "client.LocalPlayerUnloadMixin"));
+        modBus.addListener((FMLClientSetupEvent event) -> {
+            Tacz.client(() -> ObjectAnimationRunner.class.getDeclaredMethod("elapsedSinceLastUpdate"), "client.ObjectAnimationRunnerMixin");
+            Tacz.client(() -> SoundPlayManager.class.getDeclaredMethod("playReloadSound", LivingEntity.class, GunDisplayInstance.class, boolean.class), "client.SoundPlayManagerMixin");
+        });
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> {
