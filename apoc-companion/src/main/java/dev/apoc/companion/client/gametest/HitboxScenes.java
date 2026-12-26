@@ -2,6 +2,7 @@ package dev.apoc.companion.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
+import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
 import dev.apoc.companion.ApocCompanion;
@@ -57,6 +58,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -275,6 +277,9 @@ public final class HitboxScenes {
         it.setYHeadRot(30);
         level.addFreshEntity(it);
         crawler = it.getUUID();
+        NeoForge.EVENT_BUS.addListener((EntityHurtByGunEvent.Pre e) -> {
+            if (e.getLogicalSide().isServer()) LOG.info("hitboxes: a round of {} struck {}, a headshot {}", e.getBaseAmount(), e.getHurtEntity() instanceof LyingPart part ? "its " + part.limb() : e.getHurtEntity(), e.isHeadShot());
+        });
         // Its left leg off.
         CompoundTag tag = new CompoundTag();
         tag.putFloat("core", -1);
