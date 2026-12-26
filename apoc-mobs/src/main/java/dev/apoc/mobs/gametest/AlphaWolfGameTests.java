@@ -1,6 +1,7 @@
 package dev.apoc.mobs.gametest;
 
 import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.event.NearMissEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
@@ -162,6 +163,7 @@ public final class AlphaWolfGameTests {
                 .thenWaitUntil(() -> h.assertTrue(b.sniperShotsOn(p) >= 5, "did not fire 5th shot"))
                 .thenExecute(() -> {
                     h.assertTrue(p.getHealth() < beforeShot5[0], "100% sniper shot did not hit instantly: " + p.getHealth());
+                    h.assertTrue(p.getLastDamageSource() != null && Severing.of(p.getLastDamageSource()) == 2, "against a limb the shot is not worth 2: " + p.getLastDamageSource());
                     h.assertTrue(h.getLevel().getEntitiesOfClass(Arrow.class, box).isEmpty(), "instant shot spawned projectile");
                     p.setHealth(p.getMaxHealth());
                     p.invulnerableTime = 0;
