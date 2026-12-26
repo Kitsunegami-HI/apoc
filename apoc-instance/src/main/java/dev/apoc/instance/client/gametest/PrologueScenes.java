@@ -17,7 +17,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +55,8 @@ import org.slf4j.Logger;
  * searched, the medicines dragged onto the body, she helped up, told to stay and called, the one asleep struck down with the
  * axe, up the stairs and through the floor; the guard's gun, its magazine filled, those in the yard shot; and, blown up, she
  * dressed and he operated on. The log says how long each took. {@code -PinstanceFrom=18}: from the guard's room on, by
- * {@code /apoc_instance step}.
+ * {@code /apoc_instance step}. {@code -PinstanceDetour}: he searches the clinic first and finds the surgery kit too soon, and
+ * leaves the game and comes back while she lies there burnt.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class PrologueScenes {
@@ -156,23 +160,57 @@ public final class PrologueScenes {
             new Step("dressed_her", NOBODY, () -> drag("burn_dressing", "chest", true), () -> at == 26, 15),
             new Step("woken_again", NOBODY, () -> MC.setScreen(null), () -> true, 60),
             new Step("your_leg", NOBODY, NOTHING, () -> true, 80),
-            new Step("the_bed", NOBODY, () -> walk(128.2, 32.7, 128.38, 28.4, 130, 28.3, 133.5, 27.5, 138.4, 27.4, 139.5, 28.6), PrologueScenes::arrived, 10),
-            new Step("surgery_kit_open", NOBODY, () -> use(139, 5, 30), () -> MC.screen != null, 90),
-            new Step("surgery_kit_taken", NOBODY, PrologueScenes::takeAll, () -> at == 27, 10),
-            new Step("on_the_bed", NOBODY, () -> walk(138.6, 27.4, 137.5, 27.3), PrologueScenes::arrived, 10),
+            new Step("the_bed", NOBODY, () -> walk(128.2, 32.7, 128.38, 28.4, 130, 28.3, 133.5, 27.5, 138.4, 27.3), PrologueScenes::arrived, 10),
+            new Step("surgery_kit_open", NOBODY, () -> use(138, 5, 28), () -> MC.screen != null, 90),
+            new Step("surgery_kit_taken", NOBODY, PrologueScenes::takeAll, () -> at == 28, 10),
+            new Step("on_the_bed", NOBODY, () -> walk(137.5, 27.3), PrologueScenes::arrived, 10),
             new Step("lying", NOBODY, () -> use(137, 5, 28), () -> MC.screen != null, 40),
             new Step("operating", NOBODY, () -> operate("right_leg"), () -> true, 50),
-            new Step("operated", NOBODY, NOTHING, () -> at == 28, 50),
+            new Step("operated", NOBODY, NOTHING, () -> at == 29, 50),
             new Step("end", NOBODY, () -> MC.setScreen(null), () -> true, 80),
             new Step("sent_out", NOBODY, NOTHING, () -> !in(), 60));
 
-    /** All of it; or, sent there by the command, from the step {@link #FROM} on. */
     private static List<Step> steps() {
+        List<Step> steps = new ArrayList<>(from());
+        if (!Boolean.getBoolean("apoc.instance.detour")) return steps;
+        steps.addAll(named(steps, "to_guard"), List.of(
+                new Step("kit_too_soon", NOBODY, () -> walk(128.38, 28.4, 130, 28.3, 133.5, 27.5, 138.4, 27.3), PrologueScenes::arrived, 10),
+                new Step("kit_too_soon_open", NOBODY, () -> use(138, 5, 28), () -> MC.screen != null, 90),
+                new Step("kit_too_soon_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
+                new Step("to_hall", NOBODY, () -> walk(133.5, 27.5, 130, 28.3, 128.38, 28.4), PrologueScenes::arrived, 5)));
+        steps.addAll(named(steps, "burn_dressing"), List.of(
+                new Step("come_back", NOBODY, PrologueScenes::leaveAndComeBack, () -> in() && at >= 25, 5),
+                new Step("she_lies_there_still", NOBODY, () -> examine = true, () -> at == 25 && MC.screen != null, 60)));
+        // The kit is on him: from her straight to the bed.
+        steps.removeIf(step -> step.name().startsWith("surgery_kit"));
+        steps.set(named(steps, "the_bed"), new Step("the_bed", NOBODY, () -> walk(128.2, 32.7, 128.38, 28.4, 130, 28.3, 133.5, 27.5, 137.5, 27.3), () -> arrived() && at == 28, 40));
+        return steps;
+    }
+
+    /** Asked whether to back the world up before he goes in again: no. */
+    private static void comeInAllTheSame(BackupConfirmScreen asked) {
+        for (GuiEventListener child : List.copyOf(asked.children())) if (child instanceof Button b && b.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton"))) b.onPress();
+    }
+
+    private static int named(List<Step> steps, String name) {
+        for (int i = 0; i < steps.size(); i++) if (steps.get(i).name().equals(name)) return i;
+        throw new IllegalStateException("no step " + name);
+    }
+
+    /** Out of the world, which shuts its server, and into it again. */
+    private static void leaveAndComeBack() {
+        String world = MC.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
+        at = -1;
+        MC.level.disconnect();
+        MC.disconnect();
+        MC.createWorldOpenFlows().openWorld(world, () -> LOG.error("PROLOGUE: he cannot come back"));
+    }
+
+    /** All of it; or, sent there by the command, from the step {@link #FROM} on. */
+    private static List<Step> from() {
         if (FROM == 0) return ALL;
-        int first = 0;
-        while (!ALL.get(first).name().equals("to_guard")) first++;
         List<Step> some = new ArrayList<>(List.of(ALL.getFirst(), new Step("sent_on", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + FROM), NOTHING, () -> at == FROM - 1, 60)));
-        some.addAll(ALL.subList(first, ALL.size()));
+        some.addAll(ALL.subList(named(ALL, "to_guard"), ALL.size()));
         return some;
     }
 
@@ -188,6 +226,7 @@ public final class PrologueScenes {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         if (!ON) return;
+        if (MC.screen instanceof BackupConfirmScreen asked) comeInAllTheSame(asked);
         if (MC.player != null && MC.level != null) {
             clock++;
             step();

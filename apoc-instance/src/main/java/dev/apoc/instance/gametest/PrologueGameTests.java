@@ -178,6 +178,15 @@ public final class PrologueGameTests {
         });
     }
 
+    /** That it is at that step still. */
+    private static void stays(GameTestHelper h, Instance[] his, int step, String though) {
+        h.assertTrue(Telling.at(level(h, his[0]), his[0]) == step, though + " it goes on to " + Telling.at(level(h, his[0]), his[0]));
+    }
+
+    private static void fill(ServerPlayer player, ItemStack magazine, ItemStack rounds) {
+        if (!magazine.getItem().overrideOtherStackedOnMe(magazine, rounds, new Slot(player.getInventory(), 0, 0, 0), ClickAction.PRIMARY, player, SlotAccess.NULL)) throw new IllegalStateException("the rounds do not go into the magazine");
+    }
+
     private static int seen, simulated;
 
     /** The GameTest server's players see no further than the chunk they are in, and in the others nothing runs: she would never come to. */
@@ -278,7 +287,7 @@ public final class PrologueGameTests {
         }).thenWaitUntil(step(h, his, GUARD + 1)).thenIdle(20).thenExecute(() -> {
             h.assertTrue(Belongings.of(her(player)).isEmpty(), "she has her gun already");
             ItemStack magazine = guns.get(1), rounds = guns.get(3);
-            h.assertTrue(magazine.getItem().overrideOtherStackedOnMe(magazine, rounds, new Slot(player.getInventory(), 0, 0, 0), ClickAction.PRIMARY, player, SlotAccess.NULL), "the rounds do not go into the magazine");
+            fill(player, magazine, rounds);
             h.assertTrue(rounds.getCount() == 23, "of forty are left " + rounds.getCount());
         }).thenWaitUntil(step(h, his, GUARD + 2)).thenExecute(() -> {
             h.assertTrue(tagged(h, his, "yard_1").isEmpty(), "they come before he can fire");
@@ -323,16 +332,17 @@ public final class PrologueGameTests {
             drags(player, "burn_dressing", her, "chest");
         }).thenWaitUntil(step(h, his, GUARD + 9)).thenIdle(30).thenExecute(() -> {
             h.assertTrue(holds(player, KOTOBA.formatted(", \"up\": true, \"within\": 32")), "dressed she is not up");
+        }).thenWaitUntil(step(h, his, GUARD + 10)).thenIdle(30).thenExecute(() -> {
             h.assertTrue(holds(player, "{\"type\": \"apoc_medical:disabled\"}"), "his leg is well by itself");
             player.getInventory().add(medicine("surgery_kit"));
-        }).thenWaitUntil(step(h, his, GUARD + 10)).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, GUARD + 11)).thenExecute(() -> {
             BlockPos bed = his[0].place("lobby").orElseThrow().east(8);
             Vec3 beside = Vec3.atBottomCenterOf(bed.north());
             player.teleportTo(beside.x, beside.y, beside.z);
             player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(bed), Direction.UP, bed, false));
             h.assertTrue(MedicalApi.get().onSurgeryBed(player), "he does not lie on the bed, which is " + player.serverLevel().getBlockState(bed));
             drags(player, "surgery_kit", player, "right_leg");
-        }).thenWaitUntil(step(h, his, GUARD + 11)).thenExecute(() -> h.assertTrue(wrong(player).disabled() == 0 && wrong(player).reduced() == 0, "operated on, he is hurt by " + wrong(player).lines())).thenWaitUntil(gone(h, his)).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, GUARD + 12)).thenExecute(() -> h.assertTrue(wrong(player).disabled() == 0 && wrong(player).reduced() == 0, "operated on, he is hurt by " + wrong(player).lines())).thenWaitUntil(gone(h, his)).thenExecute(() -> {
             h.assertTrue(player.level() == h.getLevel() && her(player).level() == h.getLevel() && !player.isPassenger(), "he is in " + player.level().dimension() + ", she in " + her(player).level().dimension());
             h.assertTrue(player.getInventory().contains(guns.getFirst()) && id(her(player).getMainHandItem()).equals("tacz:modern_kinetic_gun"), "one of them has lost the gun");
             h.assertTrue(asks(player) == 0, "he may begin it again with her at his side");
@@ -361,6 +371,64 @@ public final class PrologueGameTests {
             h.assertTrue(tagged(h, his, "yard_1").size() == 1, "nobody comes");
             strikesDown(player[0], tagged(h, his, "yard_1").getFirst());
         }).thenWaitUntil(step(h, his, GUARD + 4)).thenIdle(2).thenExecute(() -> tagged(h, his, "yard_2").forEach(one -> strikesDown(player[0], one))).thenWaitUntil(step(h, his, GUARD + 5)).thenExecute(() -> {
+            her(player[0]).kill();
+            instances(h).close(his[0]);
+        }).thenWaitUntil(gone(h, his)).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();
+    }
+
+    /** Who has all he needs to fire is told how until he can, though he has gone back to the clinic with it; without his rounds, he is not kept. */
+    @GameTest(template = GROUND, batch = ALONE + "through", timeoutTicks = 8000)
+    public static void withAllForItHeIsToldHowStill(GameTestHelper h) {
+        if (absent(h)) return;
+        ServerPlayer[] player = {TestPlayers.join(h.getLevel().getServer())};
+        Instance[] his = {instances(h).get(asks(player[0])).orElseThrow()};
+        fromTheGuardOn(h, player, his).thenExecute(() -> {
+            go(player[0], his[0], "guard");
+            List<ItemStack> all = onTheGuard(h, his);
+            for (int i = 0; i < all.size(); i++) player[0].getInventory().setItem(i, all.get(i));
+        }).thenWaitUntil(step(h, his, GUARD + 1)).thenExecute(() -> go(player[0], his[0], "lobby")).thenIdle(40).thenExecute(() -> {
+            stays(h, his, GUARD + 1, "with nothing filled");
+            fill(player[0], player[0].getInventory().getItem(1), player[0].getInventory().getItem(3));
+        }).thenWaitUntil(step(h, his, GUARD + 2)).thenIdle(40).thenExecute(() -> {
+            stays(h, his, GUARD + 2, "with the gun empty");
+            // A filled magazine will do without more rounds; an empty one will not.
+            player[0].getInventory().setItem(3, ItemStack.EMPTY);
+        }).thenIdle(40).thenExecute(() -> {
+            stays(h, his, GUARD + 2, "with the gun empty and a magazine for it");
+            player[0].getInventory().setItem(1, ItemStack.EMPTY);
+        }).thenWaitUntil(step(h, his, GUARD + 3)).thenExecute(() -> {
+            her(player[0]).kill();
+            instances(h).close(his[0]);
+        }).thenWaitUntil(gone(h, his)).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();
+    }
+
+    /**
+     * Whoever leaves the game with her lying there burnt finds her so: for a moment she is in no world, and it does not go on
+     * for that. And who has found the surgery kit before is not spared what she has to say as she comes to.
+     */
+    @GameTest(template = GROUND, batch = ALONE + "through", timeoutTicks = 8000)
+    public static void heComesBackToHerBurnt(GameTestHelper h) {
+        if (absent(h)) return;
+        ServerPlayer[] player = {TestPlayers.join(h.getLevel().getServer())};
+        Instance[] his = {instances(h).get(asks(player[0])).orElseThrow()};
+        fromTheGuardOn(h, player, his).thenExecute(() -> {
+            go(player[0], his[0], "porch");
+            player[0].server.getCommands().performPrefixedCommand(player[0].createCommandSourceStack().withPermission(2), "apoc_instance step " + his[0].id() + " " + (GUARD + 7));
+        }).thenWaitUntil(step(h, his, GUARD + 8)).thenIdle(20).thenExecute(() -> {
+            h.assertTrue(MedicalApi.get().isOut(her(player[0])) && wrong(her(player[0])).wounds() == 1, "she does not lie there burnt");
+            player[0].getInventory().add(medicine("surgery_kit"));
+            TestPlayers.leave(player[0]);
+            // Right after she would have been fetched: the longest she can be away.
+        }).thenIdle(100).thenWaitUntil(eachTick(() -> h.assertTrue(player[0].server.getTickCount() % 20 == 1, "not yet"))).thenExecute(() -> player[0] = TestPlayers.rejoin(player[0])).thenIdle(100).thenExecute(() -> {
+            stays(h, his, GUARD + 8, "left and come back to,");
+            LivingEntity her = her(player[0]);
+            h.assertTrue(her.level() == level(h, his[0]) && MedicalApi.get().isOut(her) && holds(player[0], "{\"type\": \"apoc_medical:injured\", \"injury\": \"apoc_medical:burn\", \"companion\": true}"), "she is hurt by " + wrong(her).lines() + ", out " + MedicalApi.get().isOut(her));
+            player[0].teleportTo(her.getX(), her.getY(), her.getZ() - 1);
+            drags(player[0], "burn_dressing", her, "chest");
+        }).thenWaitUntil(step(h, his, GUARD + 9)).thenIdle(80).thenExecute(() -> {
+            stays(h, his, GUARD + 9, "with the kit on him, before she has said what she has to,");
+            h.assertFalse(MedicalApi.get().isOut(her(player[0])), "dressed she has not come to");
+        }).thenWaitUntil(step(h, his, GUARD + 11)).thenExecute(() -> {
             her(player[0]).kill();
             instances(h).close(his[0]);
         }).thenWaitUntil(gone(h, his)).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();

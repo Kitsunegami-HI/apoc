@@ -182,11 +182,10 @@ def clinic(b: Street) -> None:
     # What is for her when she is burnt, on the wall by the window to the pharmacy; she lies on the porch then.
     box(b, *at(19, 3, 10), "south", "first_aid", "burn_dressings")
     mark(b, *at(16, 2, 17), "porch south")
-    # In the bay a surgery bed in place of the field table, and a kit in the corner by its foot.
+    # In the bay a surgery bed in place of the field table, and a kit at its foot, where the crash cart was.
     b.set(*at(24, 2, 12), "apoc_medical:surgery_bed", {"facing": "west", "part": "head"})
     b.set(*at(25, 2, 12), "apoc_medical:surgery_bed", {"facing": "west", "part": "foot"})
-    box(b, *at(27, 2, 14), "north", "supply", "surgery_kit")
-    mark(b, *at(23, 2, 11), "bay south")
+    box(b, *at(26, 2, 12), "north", "supply", "surgery_kit")
 
 
 def guard_room(b: Street) -> None:

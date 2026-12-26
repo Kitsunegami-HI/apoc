@@ -10,6 +10,7 @@ import dev.apoc.companion.brain.Guns;
 import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.recruit.Hires;
 import dev.apoc.companion.speech.Speech;
+import dev.apoc.companion.squad.Squads;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.data.ApocRegistries;
@@ -39,6 +40,7 @@ public final class StoryTypes {
         REWARDS.register("say", () -> Say.CODEC);
         REWARDS.register("hands_off", () -> LeaveHim.CODEC);
         REWARDS.register("give", () -> Give.CODEC);
+        REWARDS.register("follow", () -> Follow.CODEC);
     }
 
     private StoryTypes() {}
@@ -56,19 +58,22 @@ public final class StoryTypes {
     }
 
     /**
-     * {@code apoc_companion:companion}: {@code who} is the player's companion, wherever she is. With any of the rest she has
-     * to be in the same dimension as well, and as it says:
+     * {@code apoc_companion:companion}: {@code who} is the player's companion, wherever she is. With any of the rest but
+     * {@code on_duty} she has to be in the same dimension as well, and as it says:
      *
      * @param up      true: on her feet, false: down, out cold or waiting to be rescued
      * @param within  no further from him than so many blocks
      * @param follows true: she follows him, false: he has told her to stay somewhere
+     * @param onDuty  true: she is in his squad's ranks, by his switch and well; false: she is not. Wherever she is: also while
+     *                she is in no world, for a moment after he has come back into the game, and will be at his side in the next
      */
-    public record With(ResourceLocation who, Optional<Boolean> up, Optional<Double> within, Optional<Boolean> follows) implements Condition {
+    public record With(ResourceLocation who, Optional<Boolean> up, Optional<Double> within, Optional<Boolean> follows, Optional<Boolean> onDuty) implements Condition {
         static final MapCodec<With> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("who").forGetter(With::who),
                 Codec.BOOL.optionalFieldOf("up").forGetter(With::up),
                 Codec.doubleRange(0.5, 512).optionalFieldOf("within").forGetter(With::within),
-                Codec.BOOL.optionalFieldOf("follows").forGetter(With::follows)
+                Codec.BOOL.optionalFieldOf("follows").forGetter(With::follows),
+                Codec.BOOL.optionalFieldOf("on_duty").forGetter(With::onDuty)
         ).apply(i, With::new));
 
         @Override
@@ -78,7 +83,10 @@ public final class StoryTypes {
 
         @Override
         public boolean test(ServerPlayer player) {
-            if (up.isEmpty() && within.isEmpty() && follows.isEmpty()) return Hires.of(player.server).has(player.getUUID(), who.getPath());
+            Hires hires = Hires.of(player.server);
+            if (onDuty.isPresent() && hires.companionsOf(player.getUUID()).stream().flatMap(id -> hires.of(id).stream())
+                    .noneMatch(hire -> hire.who().equals(who.getPath()) && hire.active() == onDuty.get())) return false;
+            if (up.isEmpty() && within.isEmpty() && follows.isEmpty()) return hires.has(player.getUUID(), who.getPath());
             return here(player, who).filter(her -> up.isEmpty() || up.get() == Duty.canAct(her))
                     .filter(her -> within.isEmpty() || her.closerThan(player, within.get()))
                     .filter(her -> follows.isEmpty() || follows.get() == CompanionQuery.get().follows(her.getUUID())).isPresent();
@@ -144,6 +152,26 @@ public final class StoryTypes {
             }
             ItemStack left = Carried.put(her, stack);
             if (!left.isEmpty()) her.spawnAtLocation(left);
+        }
+    }
+
+    /**
+     * {@code apoc_companion:follow}: the player's companion {@code who} follows him from now on, wherever he had told her to wait.
+     * Nothing if she is not there.
+     */
+    public record Follow(ResourceLocation who) implements Reward {
+        static final MapCodec<Follow> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("who").forGetter(Follow::who)
+        ).apply(i, Follow::new));
+
+        @Override
+        public MapCodec<Follow> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            here(player, who).ifPresent(her -> Squads.returned(player, her.getUUID()));
         }
     }
 

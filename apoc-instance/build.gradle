@@ -12,7 +12,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
 // to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
 // -PinstanceScenes=prologue with those and apoc-guns: the prologue's first steps, walked through (PrologueScenes);
-// -PinstanceFrom=<step>: from there, by /apoc_instance step.
+// -PinstanceFrom=<step>: from there, by /apoc_instance step; -PinstanceDetour: he finds the surgery kit too soon, and leaves
+// the game and comes back while she lies there burnt.
 neoForge {
     runs {
         client {
@@ -20,6 +21,7 @@ neoForge {
             if (project.hasProperty('instanceKind')) systemProperty 'apoc.instance.kind', project.property('instanceKind').toString()
             if (project.hasProperty('instanceTimes')) systemProperty 'apoc.instance.times', project.property('instanceTimes').toString()
             if (project.hasProperty('instanceFrom')) systemProperty 'apoc.instance.from', project.property('instanceFrom').toString()
+            if (project.hasProperty('instanceDetour')) systemProperty 'apoc.instance.detour', 'true'
         }
     }
 }

@@ -71,10 +71,17 @@ public final class StoryGameTests {
                 h.assertFalse(with(owner, "kotoba", ", \"up\": false") || with(owner, "kotoba", ", \"within\": 1") || with(owner, "kotoba", ", \"follows\": false"), "she is down, or no step away, or told to stay");
                 Squads.wheel(owner, sky(), WheelEntry.HOLD_HERE);
                 h.assertTrue(with(owner, "kotoba", ", \"follows\": false") && !with(owner, "kotoba", ", \"follows\": true"), "told to stay she follows");
+                Reward.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"type\": \"apoc_companion:follow\", \"who\": \"apoc_companion:kotoba\"}")).getOrThrow().grant(owner);
+                h.assertTrue(with(owner, "kotoba", ", \"follows\": true"), "called back by a story she stays");
+                h.assertTrue(with(owner, "kotoba", ", \"on_duty\": true") && !with(owner, "kotoba", ", \"on_duty\": false"), "taken on she is off duty");
+                hires.setOnDuty(her.getUUID(), false);
+                h.assertTrue(with(owner, "kotoba", ", \"on_duty\": false, \"within\": 8") && !with(owner, "kotoba", ", \"on_duty\": true"), "off duty she is on it");
+                hires.setOnDuty(her.getUUID(), true);
                 TestMedical.out(her, true);
                 h.assertTrue(with(owner, "kotoba", ", \"up\": false") && !with(owner, "kotoba", ", \"up\": true"), "out cold she is up");
                 her.discard();
                 h.assertTrue(with(owner, "kotoba", "") && !with(owner, "kotoba", ", \"within\": 512") && !with(owner, "kotoba", ", \"up\": false"), "gone from there she is there, or not his any more");
+                h.assertTrue(with(owner, "kotoba", ", \"on_duty\": true") && !with(owner, "kotoba", ", \"on_duty\": true, \"within\": 512") && !with(owner, "nekoyashiki", ", \"on_duty\": true"), "in no world she is off duty, or there, or another is on it");
             } finally {
                 TestMedical.out(her, false);
                 hires.forget(her.getUUID());

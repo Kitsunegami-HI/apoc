@@ -183,12 +183,13 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
 | `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
 | `apoc_companion:give` | 玩家的同伴 `who` 得到这些东西：胸挂、背包没有就穿上，枪在手空着的时候拿在手里，别的放进胸挂和背包，放不下的掉在脚边。她不在就没有 | `who`；`items` 物品的列表，原版写法 |
+| `apoc_companion:follow` | 玩家的同伴 `who` 从现在起跟着他，不管他之前叫她在哪儿等着。她不在就没有 | `who` |
 | `apoc_companion:say` | 玩家的同伴说一句，马上说，打断正在说的。她不在、倒着就不说 | `who` 谁，如 `apoc_companion:kotoba`；`line` 语言文件的键；`seconds` 留几秒，默认 4 |
 | [委托的奖励](quest-content.md#奖励)里的种类 | 给东西、给钱、给经验、跑函数 | 写法一样 |
 
 常用的几条命令：
 
-- **`@e` 找得到整个维度**，别人那一份副本里的也算：每次都写上 `distance=..200` 这样的范围，或者 `sort=nearest,limit=1`。
+- **`@e` 不写范围会找所有维度**，别人的副本、方舟上的都算：每次都写上 `distance=..200` 这样的范围。`sort=nearest,limit=1` 只在刚 `summon` 完、同一个位置用。
 - 给一处伤：`apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting`。`lasting` 是不会自己好，要等人治；不写就和平常一样，小出血 25 秒自己止住。
 - 让谁昏过去：`apoc_medical faint <谁> <多少秒>`，同伴也行。要人扶才醒的，秒数写得很大就行；醒来没有别的伤。直接让他醒用 `apoc_medical revive <谁>`。
 - 把一个部位定在上限的几成：`apoc_medical set @s right_leg 0`，手脚和腹部定成 0 就是失能，要做手术。部位写 `all` 是每个部位。头和胸不能定成 0。
@@ -213,8 +214,10 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |
 | `apoc_guns:gun` | 身上有一把 TaCZ 的枪 | `rounds` 枪里至少几发，膛里那发也算；默认 0，空枪也行 |
 | `apoc_guns:magazine` | 身上有一个弹匣（不算枪里的） | `rounds` 里面至少几发，默认 1 |
-| `apoc_companion:companion` | 有这名同伴。只写 `who` 就只看有没有，不管她在哪；写了后面几样，她要在跟前这个世界里，而且都符合 | `who` 谁；`up`：`true` 站着，`false` 倒着或昏着；`within` 离玩家几格以内；`follows`：`true` 跟着他，`false` 他叫她留在原地 |
+| `apoc_companion:companion` | 有这名同伴。只写 `who` 就只看有没有，不管她在哪；写了 `up`、`within`、`follows`，她要在跟前这个世界里，而且都符合 | `who` 谁；`up`：`true` 站着，`false` 倒着或昏着；`within` 离玩家几格以内；`follows`：`true` 跟着他，`false` 他叫她留在原地；`on_duty`：`true` 她在他的队里、没倒下待救，不管这一刻在不在跟前 |
 | [委托的 requires](quest-content.md#什么时候能接requires)里的种类 | 照那边的说法 | 写法一样 |
+
+**人会有一会儿不在**：玩家下线，同伴跟着收起来；他再上来，要过最多一秒她才回到身边，这时问她什么都是“没有”。等她身上的伤**没有**了，要和“她在跟前”（`within`）一起写，不然他一上线就算做完；再用 `any_of` 给她真的不来了（`on_duty` 不成立）留一条路。照 `prologue.json` 里敷药那一步抄。
 
 反过来等（伤**没有**了、人**不**在了）套一层 `{"type": "apoc:not", "condition": { … }}`；几样里有一样就行用 `apoc:any_of`。
 
@@ -224,7 +227,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 `story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
 
-从头再试一遍：`/clear`，把琴葉请走 `/kill @e[type=apoc_companion:companion]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
+从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
 
 它要的模组最多，少一个就没有这份副本。跑它的 GameTest 和客户端：`-PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion,apoc-guns`，带上 `apoc-guns` 就带上了 TaCZ。
 

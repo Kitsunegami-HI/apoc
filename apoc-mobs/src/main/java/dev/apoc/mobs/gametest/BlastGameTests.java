@@ -98,6 +98,8 @@ public final class BlastGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
             h.assertTrue(prey.isAlive() && prey.getHealth() == prey.getMaxHealth() && prey.getLastDamageSource() == null, "it hurt him: " + prey.getHealth() + ", " + prey.getLastDamageSource());
+            // Upwards: bumping into him as it ran up would only have pushed him along.
+            h.assertTrue(prey.getDeltaMovement().y > 0.05, "it did not shove him, but " + prey.getDeltaMovement());
         });
     }
 
