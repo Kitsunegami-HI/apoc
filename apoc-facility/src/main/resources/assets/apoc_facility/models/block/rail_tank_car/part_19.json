@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/rail_tank_car", "all": "apoc_facility:block/rail_tank_car"},
+  "elements": [
+    {"from": [0, 10, 0], "to": [16, 13.8, 16], "faces": {"up": {"uv": [0.4906, 1.3906, 1.2406, 2.1406], "texture": "#all"}, "down": {"uv": [2.2406, 2.8906, 2.9906, 3.6406], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ]
+}

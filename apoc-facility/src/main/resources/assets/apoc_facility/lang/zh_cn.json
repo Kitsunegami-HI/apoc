@@ -747,5 +747,16 @@
   "subtitles.apoc_facility.fire_bell": "火警钟声",
   "subtitles.apoc_facility.rail_motor.shutoff": "滑轨驱动电机：拉闸断电",
   "subtitles.apoc_facility.rail_motor.break": "滑轨驱动电机：损毁",
-  "subtitles.apoc_facility.ceiling_rail.break": "顶挂助行滑轨：炸断"
+  "subtitles.apoc_facility.ceiling_rail.break": "顶挂助行滑轨：炸断",
+  "block.apoc_facility.toxic_gas_source": "毒气源",
+  "block.apoc_facility.industrial_lathe": "工业车床",
+  "block.apoc_facility.stamping_press": "重型冲压机",
+  "block.apoc_facility.insulator_frame": "高压瓷瓶母线架",
+  "block.apoc_facility.cable_trench_grate": "电缆沟盖板",
+  "block.apoc_facility.chemical_reactor": "立式化工反应釜",
+  "block.apoc_facility.rail_tank_car": "铁路化工罐车",
+  "block.apoc_facility.sawtooth_skylight": "锯齿厂房采光天窗",
+  "block.apoc_facility.factory_safety_sign": "工业安全警示牌",
+  "death.attack.apoc_facility.toxic_gas": "%1$s在剧毒工业气体中窒息身亡",
+  "death.attack.apoc_facility.toxic_gas.player": "%1$s在与%2$s交战时吸入剧毒工业气体身亡"
 }

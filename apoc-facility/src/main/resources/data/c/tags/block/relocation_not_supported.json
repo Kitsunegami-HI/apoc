@@ -124,6 +124,10 @@
     "apoc_facility:snowplough",
     "apoc_facility:snowed_car",
     "apoc_facility:snow_fence",
-    "apoc_facility:winter_sign"
+    "apoc_facility:winter_sign",
+    "apoc_facility:industrial_lathe",
+    "apoc_facility:stamping_press",
+    "apoc_facility:chemical_reactor",
+    "apoc_facility:rail_tank_car"
   ]
 }

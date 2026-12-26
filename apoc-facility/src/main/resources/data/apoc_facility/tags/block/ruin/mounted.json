@@ -29,6 +29,7 @@
     "apoc_facility:electric_meter",
     "apoc_facility:window_box_ac",
     "apoc_facility:high_bay_lamp",
-    "apoc_facility:barber_pole"
+    "apoc_facility:barber_pole",
+    "apoc_facility:factory_safety_sign"
   ]
 }
