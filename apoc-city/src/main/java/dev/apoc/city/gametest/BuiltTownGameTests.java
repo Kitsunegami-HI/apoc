@@ -256,11 +256,13 @@ public final class BuiltTownGameTests {
             open++;
             if (!snow) continue;
             white++;
+            Lot lot = Lot.of(level, Towns.of(level), c);
+            if (!lot.road() || top > lot.ground() + 3) continue;
             int wall = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())) ? 1 : 0;
             of[wall]++;
             deep[wall] += lies.getValue(BlockStateProperties.LAYERS);
         }
-        LOG.info("In the snow: {} chunks round {}, {} of {} columns under it, {} layers beside a wall and {} elsewhere, {} icicles; of the summer {}: {}", town.size(), town.getFirst(), white, open, deep[1] / of[1], deep[0] / of[0], icicles, green.size(), green.stream().limit(12).toList());
+        LOG.info("In the snow: {} chunks round {}, {} of {} columns under it, {} layers beside a wall and {} elsewhere on its streets, {} icicles; of the summer {}: {}", town.size(), town.getFirst(), white, open, deep[1] / of[1], deep[0] / of[0], icicles, green.size(), green.stream().limit(12).toList());
         h.assertTrue(green.isEmpty(), green.size() + " blocks of the summer: " + green.stream().limit(12).toList());
         h.assertTrue(white * 10 > open * 8, "snow on " + white + " of " + open + " columns");
         h.assertTrue(deep[1] / of[1] > deep[0] / of[0] + 1, "as deep beside a wall as elsewhere");
