@@ -154,4 +154,11 @@ class HudMathTest {
         assertEquals("0:00", HudMath.clock(-3));
         assertEquals("10:00", HudMath.clock(600));
     }
+
+    /** One a story has laid out for good is not counted down. */
+    @Test
+    void fainted() {
+        assertEquals(Component.translatable("apoc_medical.hud.fainted", "0:05"), HudMath.fainted(5));
+        assertEquals(Component.translatable("apoc_medical.hud.fainted.until_woken"), HudMath.fainted(1_000_000));
+    }
 }
