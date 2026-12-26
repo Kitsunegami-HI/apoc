@@ -123,7 +123,7 @@ public final class AnatomyGameTests {
         h.succeed();
     }
 
-    /** A blow straight after the last (not charged) that lands on the core is a plain head blow: the core is untouched. */
+    /** A blow straight after the last (not charged) that lands on the core is a plain blow to the head: the core is untouched. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void unchargedBlowsMissTheCore(GameTestHelper h) {
         Infected t = target(h, Archetype.SHAMBLER);
@@ -140,7 +140,7 @@ public final class AnatomyGameTests {
         h.succeed();
     }
 
-    /** A mace cripples a leg but never takes it off (it limps instead); a blade then severs what is left. */
+    /** A mace, worth half a sword against a limb, cripples a leg but never takes it off (it limps instead); a blade then severs what is left. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void bluntCripplesAndBladesSever(GameTestHelper h) {
         Infected t = target(h, Archetype.SHAMBLER);
@@ -333,7 +333,7 @@ public final class AnatomyGameTests {
         h.assertTrue(t.getHealth() < 30, "the blast did not hurt it");
         h.assertTrue(state(t).core(anatomy(t)) == 16, "a blast reached the core");
         for (Limb l : Limb.ALL) {
-            h.assertTrue(state(t).limbHealth(anatomy(t), l) == 8, "a blast was booked to the " + l);
+            h.assertTrue(state(t).limbHealth(anatomy(t), l) == anatomy(t).limbs().orElseThrow().part(l).health(), "a blast was booked to the " + l);
         }
         h.succeed();
     }

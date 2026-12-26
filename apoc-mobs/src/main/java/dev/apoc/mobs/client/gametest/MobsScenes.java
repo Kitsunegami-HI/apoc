@@ -4,14 +4,17 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.AnatomyState;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.gametest.TestSevering;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.FileUtil;
@@ -25,18 +28,21 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,7 +78,7 @@ import org.slf4j.Logger;
 public final class MobsScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.mobs.scenes") != null;
-    /** The scenes to take: those whose names start so; all for {@code all}. */
+    /** The scenes to take: those whose names start with one of these, commas between; all for {@code all}. */
     private static final String ONLY = System.getProperty("apoc.mobs.scenes", "all");
     /** Ticks for the world's chunks to load and draw before the first scene. */
     private static final int WARM_UP_TICKS = 80;
@@ -160,6 +166,40 @@ public final class MobsScenes {
             // An outer layer's sleeve goes with the arm.
             body(still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 180), 2, 0, 0, 0);
         }));
+        // What came off, and the crystal at the cuts: standing without an arm, a head just gone, a leg gone; from in front and the side.
+        SCENES.add(new Scene("cuts_front", 10, new Vec3(0.5, GROUND, 0.4), 0, 10, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), 2.0, 3.5, 180), 2, 0, 0, 0);
+            body(still(level, InfectedTypes.RUNNER.get(), 0.5, 3.5, 160), 0, 2, 0, 0, 2);
+            body(still(level, InfectedTypes.SHAMBLER_ELITE.get(), -1.0, 3.5, 200), 3, 3, 0, 0);
+        }));
+        SCENES.add(new Scene("cuts_crawl", 10, new Vec3(2.4, GROUND, 2.2), 58, 32, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 0, 0, 0, 2);
+            Infected risen = still(level, InfectedTypes.RISEN.get(), -1.5, 4.5, 200);
+            body(risen, 2, 0, 2, 0);
+        }));
+        // Parts falling, lying and turning to ash: a sword's work on an arm, a leg and a head.
+        for (int t : new int[] {5, 26, 46}) {
+            SCENES.add(new Scene("fallen_" + t, t, new Vec3(0.8, GROUND, 0.6), 0, 22, level -> {
+                shoot(level, still(level, InfectedTypes.SHAMBLER.get(), 2.2, 3.6, 190), 0.29, 1.1, 16, 1);
+                shoot(level, still(level, InfectedTypes.SHAMBLER_ELITE.get(), -0.8, 3.6, 170), 0.29, 1.1, 24, 1);
+                shoot(level, still(level, InfectedTypes.RUNNER.get(), 0.7, 3.4, 180), 0, 1.55, 30, 1);
+            }));
+        }
+        // The same of one who has risen: in their own skin, and the head gone from over what they wore.
+        SCENES.add(new Scene("fallen_risen", 20, new Vec3(0.6, GROUND, 0.8), 0, 24, level -> {
+            Infected arm = still(level, InfectedTypes.RISEN.get(), 1.7, 3.4, 190);
+            wear(arm, Items.AIR, Items.AIR, Items.IRON_HELMET, Items.AIR, Items.LEATHER_LEGGINGS, Items.AIR);
+            shoot(level, arm, 0.29, 1.1, 18, 1);
+            shoot(level, still(level, InfectedTypes.RISEN.get(), -0.6, 3.4, 170), 0, 1.55, 30, 1);
+        }));
+        // Bursts: a leg, a head, and the whole body.
+        for (int t : new int[] {2, 6, 14}) {
+            SCENES.add(new Scene("burst_" + t, t, new Vec3(0.5, GROUND, -1.4), 0, 8, level -> {
+                shoot(level, still(level, InfectedTypes.SHAMBLER.get(), 2.6, 3.5, 180), -0.12, 0.4, 1, 100);
+                shoot(level, still(level, InfectedTypes.RUNNER.get(), 0.6, 3.5, 180), 0, 1.55, 1, 100);
+                shoot(level, still(level, InfectedTypes.SHAMBLER.get(), -1.6, 3.5, 180), 0, 1.1, 1, 100);
+            }));
+        }
         SCENES.add(new Scene("dormant", 20, new Vec3(4.5, GROUND, 3.5), 70, 15, level -> {
             for (int y = 0; y < 3; y++) level.setBlockAndUpdate(BlockPos.containing(-1.5, GROUND + y, 2.5), Blocks.STONE_BRICKS.defaultBlockState());
             still(level, InfectedTypes.SHAMBLER.get(), -0.5, 2.5, 0).fallDormant();
@@ -294,7 +334,7 @@ public final class MobsScenes {
                 dev.apoc.lib.service.GearQuery.get().takeOff(bare);
             }
         }));
-        if (!ONLY.equals("all")) SCENES.removeIf(scene -> !scene.name().startsWith(ONLY));
+        if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }
 
     private static void clearRailStage(ServerLevel level) {
@@ -380,18 +420,30 @@ public final class MobsScenes {
         for (int i = 0; i < slots.length; i++) infected.setItemSlot(slots[i], new ItemStack(things[i]));
     }
 
-    /** Sets {@code infected}'s limbs (right arm, left arm, right leg, left leg: 0 intact, 1 crippled, 2 severed). */
-    static void body(Infected infected, int rightArm, int leftArm, int rightLeg, int leftLeg) {
-        body(infected, -1, false, rightArm, leftArm, rightLeg, leftLeg);
+    /** Sets {@code infected}'s limbs (right arm, left arm, right leg, left leg, and the head if given: 0 intact, 1 crippled, 2 severed, 3 burst). */
+    static void body(Infected infected, int... limbs) {
+        body(infected, -1, false, limbs);
+    }
+
+    /** A round through {@code infected}, {@code right} of its middle and {@code up} from its feet, worth {@code worth} against a limb. */
+    static void shoot(ServerLevel level, Infected infected, double right, double up, float damage, float worth) {
+        Vec3 at = infected.position().add(HitLocator.alongBody(infected.yBodyRot, new Vec3(right, up, 0)));
+        Vec3 ahead = HitLocator.alongBody(infected.yBodyRot, new Vec3(0, 0, 1));
+        Snowball round = new Snowball(EntityType.SNOWBALL, level);
+        round.setPos(at.add(ahead.scale(15)));
+        round.setDeltaMovement(ahead.scale(-25));
+        TestSevering.worth(round, worth);
+        infected.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/bullet"))), round, null), damage);
     }
 
     /** Sets its core (below zero: whole) and limbs, as a booking would. */
-    static void body(Infected infected, float core, boolean shattered, int rightArm, int leftArm, int rightLeg, int leftLeg) {
+    static void body(Infected infected, float core, boolean shattered, int... limbs) {
         CompoundTag tag = new CompoundTag();
         tag.putFloat("core", core);
         tag.putBoolean("shattered", shattered);
         ListTag states = new ListTag();
-        for (int s : new int[] {rightArm, leftArm, rightLeg, leftLeg}) states.add(IntTag.valueOf(s));
+        for (int s : limbs) states.add(IntTag.valueOf(s));
         tag.put("limb_states", states);
         AnatomyState state = AnatomyState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
         infected.setData(Anatomies.STATE, state);

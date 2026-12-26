@@ -17,9 +17,10 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param entities    the entity types it is for
  * @param core        the core
- * @param limbs       the arms and legs, if they are booked
+ * @param limbs       the head, arms and legs, if they are booked and can come off
  * @param coreFactors how much of a core hit's damage the core loses, by kind of blow
- * @param limbFactors how much of a limb hit's damage the limb loses, by kind of blow
+ * @param limbFactors how much of a limb hit's damage the limb loses, by kind of blow (how hard it is struck off is another
+ *                    matter: {@link Part})
  */
 public record Anatomy(List<ResourceLocation> entities, Core core, Optional<Limbs> limbs, Factors coreFactors, Factors limbFactors) {
     /** Piercing goes for the core: half again. */
@@ -59,26 +60,50 @@ public record Anatomy(List<ResourceLocation> entities, Core core, Optional<Limbs
     }
 
     /**
-     * The arms and legs (design doc: arms are the body's sides, legs the lower part). Where a hit lands is read off the
-     * bounding box: below {@code legTop} of its height it is a leg; up to three quarters of it, further out to the side
-     * than {@code armFrom} of its width, an arm; anything else is the trunk.
+     * What a part takes, and what takes it off. The weight of a blow is the damage it does after armour times what the
+     * weapon is worth against a limb (the lib's {@code Severing}), with all that one shot lands on the part in it.
      *
-     * @param arm     an arm's health
-     * @param leg     a leg's health
-     * @param legTop  the top of the legs, as a share of the box's height
-     * @param armFrom where the arms start, as a share of the box's width from the middle
+     * @param health how much it takes before there is nothing left of it
+     * @param sever  a blow of this many times its health takes it off, if that blow emptied it or it was empty before; a
+     *               lighter one leaves it hanging, crippled
+     * @param burst  a blow of this many times its health bursts it, whatever was left of it
      */
-    public record Limbs(float arm, float leg, float legTop, float armFrom) {
+    public record Part(float health, float sever, float burst) {
+        public static final float SEVER = 0.6F, BURST = 2.5F;
+        public static final Codec<Part> CODEC = RecordCodecBuilder.<Part>create(i -> i.group(
+                ExtraCodecs.POSITIVE_FLOAT.fieldOf("health").forGetter(Part::health),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("sever", SEVER).forGetter(Part::sever),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("burst", BURST).forGetter(Part::burst)
+        ).apply(i, Part::new)).validate(p -> p.sever() <= p.burst() ? DataResult.success(p)
+                : DataResult.error(() -> "sever " + p.sever() + " is more than burst " + p.burst()));
+    }
+
+    /**
+     * The parts that come off. Where a hit lands is read off the bounding box: above three quarters of its height it is
+     * the head (the core apart); below {@code legTop} of it a leg; in between, further out to the side than
+     * {@code armFrom} of its width, an arm; anything else is the trunk, which never comes off but bursts, all of the body
+     * with it.
+     *
+     * @param arm        an arm
+     * @param leg        a leg
+     * @param head       the head: the body dies with it
+     * @param trunkBurst a blow to the trunk of this many times the body's full health bursts it
+     * @param legTop     the top of the legs, as a share of the box's height
+     * @param armFrom    where the arms start, as a share of the box's width from the middle
+     */
+    public record Limbs(Part arm, Part leg, Part head, float trunkBurst, float legTop, float armFrom) {
         public static final Codec<Limbs> CODEC = RecordCodecBuilder.<Limbs>create(i -> i.group(
-                ExtraCodecs.POSITIVE_FLOAT.fieldOf("arm").forGetter(Limbs::arm),
-                ExtraCodecs.POSITIVE_FLOAT.fieldOf("leg").forGetter(Limbs::leg),
+                Part.CODEC.fieldOf("arm").forGetter(Limbs::arm),
+                Part.CODEC.fieldOf("leg").forGetter(Limbs::leg),
+                Part.CODEC.fieldOf("head").forGetter(Limbs::head),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("trunk_burst", Part.BURST).forGetter(Limbs::trunkBurst),
                 Codec.floatRange(0, 1).optionalFieldOf("leg_top", 0.375F).forGetter(Limbs::legTop),
                 Codec.floatRange(0, 0.5F).optionalFieldOf("arm_from", 0.375F).forGetter(Limbs::armFrom)
         ).apply(i, Limbs::new)).validate(l -> l.legTop() < 0.75F ? DataResult.success(l)
                 : DataResult.error(() -> "leg_top " + l.legTop() + " reaches the head (0.75)"));
 
-        public float health(Limb limb) {
-            return limb.isArm() ? arm : leg;
+        public Part part(Limb limb) {
+            return limb == Limb.HEAD ? head : limb.isArm() ? arm : leg;
         }
     }
 
