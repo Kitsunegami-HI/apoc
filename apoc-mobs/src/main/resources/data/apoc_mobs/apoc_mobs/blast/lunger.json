@@ -1,0 +1,7 @@
+{
+  "entities": ["apoc_mobs:lunger"],
+  "trigger": "touch",
+  "fuse": 10,
+  "radius": 3,
+  "damage": 12
+}

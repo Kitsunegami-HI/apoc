@@ -77,6 +77,14 @@ public final class InfectedAnimations {
             .addAnimation("left_leg", rot(smoothV(0, 0, 0, -8), smoothV(1, 0, 0, -8)))
             .build();
 
+    /** About to go off: arms thrown out, shaking all over. */
+    public static final AnimationDefinition SWELL = AnimationDefinition.Builder.withLength(0.2F).looping()
+            .addAnimation("body", rot(smoothV(0, -10, 0, -4), smoothV(0.1F, -10, 0, 4), smoothV(0.2F, -10, 0, -4)))
+            .addAnimation("head", rot(smoothV(0, -20, 0, 6), smoothV(0.1F, -20, 0, -6), smoothV(0.2F, -20, 0, 6)))
+            .addAnimation("right_arm", rot(smoothV(0, 10, 0, 42), smoothV(0.1F, 4, 0, 50), smoothV(0.2F, 10, 0, 42)))
+            .addAnimation("left_arm", rot(smoothV(0, 4, 0, -50), smoothV(0.1F, 10, 0, -42), smoothV(0.2F, 4, 0, -50)))
+            .build();
+
     /** A bite: the head drops and snaps forward with the trunk behind it. */
     public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
             .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))

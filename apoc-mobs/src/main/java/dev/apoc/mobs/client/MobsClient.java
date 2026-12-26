@@ -26,6 +26,7 @@ public final class MobsClient {
         event.registerLayerDefinition(InfectedModel.OUTER, InfectedModel::createOuterLayer);
         event.registerLayerDefinition(RisenRenderer.CORE, RisenRenderer::createCore);
         event.registerLayerDefinition(Cuts.LAYER, Cuts::create);
+        Growths.ALL.forEach((id, create) -> event.registerLayerDefinition(Growth.layer(id), create));
         event.registerLayerDefinition(CrowModel.LAYER, CrowModel::createBodyLayer);
     }
 

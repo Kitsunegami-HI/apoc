@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.FallenPart;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +23,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Draws what came off an infected ({@link FallenPart}) with the body's own models and textures: the part alone, about
@@ -32,6 +34,7 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
     private final PlayerModel<?> wide, slim;
     private final ModelPart cut, risenCore;
     private final Map<EntityType<?>, InfectedRenderer.Textures> textures = new HashMap<>();
+    private final Map<EntityType<?>, Growth> growths = new HashMap<>();
 
     public FallenPartRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -47,6 +50,12 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
             body.part(limb).loadPose(PartPose.ZERO);
             outer.part(limb).loadPose(PartPose.ZERO);
             for (PlayerModel<?> player : List.of(wide, slim)) parts(player, limb).forEach(p -> p.loadPose(PartPose.ZERO));
+        }
+        for (DeferredHolder<EntityType<?>, EntityType<Infected>> type : InfectedTypes.all()) {
+            Growth growth = Growth.of(type.getId(), context::bakeLayer);
+            if (growth == null) continue;
+            for (Limb limb : Limb.ALL) growth.part(limb).loadPose(PartPose.ZERO);
+            growths.put(type.get(), growth);
         }
     }
 
@@ -76,6 +85,8 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
             outer.part(limb).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(t.outer())), light, OverlayTexture.NO_OVERLAY);
             body.part(limb).render(pose, buffers.getBuffer(RenderType.eyes(t.glow())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     CoreGlowLayer.grey(CoreGlowLayer.WHOLE));
+            Growth growth = growths.get(part.of());
+            if (growth != null) growth.render(growth.part(limb), pose, buffers, light, OverlayTexture.NO_OVERLAY, GrowthLayer.REST);
         }
         Cuts.draw(cut, limb, true, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();

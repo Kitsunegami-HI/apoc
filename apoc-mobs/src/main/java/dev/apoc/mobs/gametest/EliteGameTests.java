@@ -54,6 +54,7 @@ public final class EliteGameTests {
     @GameTest(template = MobsGameTests.EMPTY)
     public static void eachArchetypeHasAnElite(GameTestHelper h) {
         for (Archetype a : Archetype.values()) {
+            if (!a.hasElite()) continue;
             Infected plain = h.spawn(InfectedTypes.of(a), new Vec3(0.5, 1, 0.5));
             Infected elite = h.spawn(InfectedTypes.of(a, true), new Vec3(0.5, 1, 0.5));
             plain.draw(0, true);
@@ -123,6 +124,7 @@ public final class EliteGameTests {
     @GameTest(template = MobsGameTests.ARENA)
     public static void elitesNeverSleep(GameTestHelper h) {
         for (Archetype a : Archetype.values()) {
+            if (!a.hasElite()) continue;
             Infected elite = h.spawn(InfectedTypes.of(a, true), new Vec3(4.5, 1, 4.5 + a.ordinal() * 4));
             elite.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(elite.blockPosition()), MobSpawnType.NATURAL, null);
             h.assertFalse(elite.isDormant(), a + "'s elite was born dormant");
