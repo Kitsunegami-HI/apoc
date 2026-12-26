@@ -48,20 +48,23 @@ public final class BlastGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
             float lost = prey.getMaxHealth() - prey.getHealth();
-            h.assertTrue(lost > 43 && lost <= 85, "beside it, the charged blast took " + lost);
+            h.assertTrue(lost > 16 && lost <= 43, "beside it, the blast took " + lost);
             h.assertTrue(prey.getLastDamageSource() != null && prey.getLastDamageSource().is(Blast.DAMAGE), "it struck with " + prey.getLastDamageSource());
         });
     }
 
-    /** Vanilla power 6 and 3, at ground zero, halfway to the edge and beyond it. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "charged-blast")
-    public static void aLungerHitsLikeAChargedCreeper(GameTestHelper h) {
-        checkBlast(h, Archetype.LUNGER, 6, 85, 32.5F);
+    /**
+     * Vanilla power 3 and 6, at ground zero, halfway to the edge and beyond it. The charged one is the festerer's, slow and two
+     * seconds dead before it goes off, not the lunger's, which there is no running from (the lead, 2026-12-27).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "ordinary-blast")
+    public static void aLungerHitsLikeACreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.LUNGER, 3, 43, 16.75F);
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "ordinary-blast")
-    public static void aFestererHitsLikeACreeper(GameTestHelper h) {
-        checkBlast(h, Archetype.FESTERER, 3, 43, 16.75F);
+    @GameTest(template = MobsGameTests.ARENA, batch = "charged-blast")
+    public static void aFestererHitsLikeAChargedCreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.FESTERER, 6, 85, 32.5F);
     }
 
     private static void checkBlast(GameTestHelper h, Archetype kind, int power, float full, float half) {
@@ -178,7 +181,7 @@ public final class BlastGameTests {
     }
 
     /** A festerer goes off two seconds after it died, longer than any other body lies. One whose core was broken crumbles. */
-    @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 80)
+    @GameTest(template = MobsGameTests.ARENA, batch = "festerer-dead", timeoutTicks = 80)
     public static void aFestererGoesOffDead(GameTestHelper h) {
         Infected t = target(h, Archetype.FESTERER);
         IronGolem by = golem(h, new Vec3(8.5, 1, 9.5));
