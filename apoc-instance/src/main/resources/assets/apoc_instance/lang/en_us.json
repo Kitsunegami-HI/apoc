@@ -58,5 +58,11 @@
   "apoc_instance.over": "This instance is over",
   "apoc_instance.over.closed": "%s closed %s",
   "apoc_instance.over.out": "The instance closed, and you were sent out",
-  "apoc_instance.no_respawn": "No respawn point can be set in an instance"
+  "apoc_instance.no_respawn": "No respawn point can be set in an instance",
+  "apoc_instance.check.story_unknown": "There is no story %s, or it is written wrong and was not loaded",
+  "apoc_instance.step.on": "The story of instance %s is at step %s of %s",
+  "apoc_instance.step.over": "The story of instance %s is over; it has %s steps",
+  "apoc_instance.step.none": "Instance %s has no story",
+  "apoc_instance.step.few": "The story of instance %s has only %s steps",
+  "apoc_instance.story.said": ": "
 }

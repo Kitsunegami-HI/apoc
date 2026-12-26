@@ -297,6 +297,18 @@ public final class Downed {
         return body != null && body.unconscious();
     }
 
+    /** See {@link #laidOff}. */
+    private static final double LAID_OFF = 1.5;
+
+    /**
+     * How much further off {@code patient} may be treated, helped up or picked up from: some for one lying there who is no
+     * player. A companion's ragdoll lies up to a block from where she is to the server, and it is her body as he sees it
+     * that a player steps up to and clicks.
+     */
+    public static double laidOff(LivingEntity patient) {
+        return !(patient instanceof Player) && (is(patient) || out(patient) || held(patient)) ? LAID_OFF : 0;
+    }
+
     /** Whether the player is temporarily blacked out without being downed. Either side. */
     public static boolean fainted(LivingEntity player) {
         Body body = Bodies.peek(player);

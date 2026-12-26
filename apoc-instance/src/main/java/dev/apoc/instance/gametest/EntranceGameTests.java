@@ -122,7 +122,7 @@ public final class EntranceGameTests {
     }
 
     /** {@code one} and {@code other} are a squad, as apoc-raid has it, or without it a scoreboard team. */
-    private static void squad(ServerPlayer one, ServerPlayer other) {
+    static void squad(ServerPlayer one, ServerPlayer other) {
         MinecraftServer server = one.server;
         if (ModList.get().isLoaded("apoc_raid")) {
             server.getCommands().performPrefixedCommand(one.createCommandSourceStack(), "apoc_raid squad invite " + other.getScoreboardName());
@@ -135,7 +135,7 @@ public final class EntranceGameTests {
         board.addPlayerToTeam(other.getScoreboardName(), team);
     }
 
-    private static void leave(ServerPlayer... players) {
+    static void leave(ServerPlayer... players) {
         for (ServerPlayer player : players) {
             Scoreboard board = player.server.getScoreboard();
             if (board.getPlayerTeam(player.getScoreboardName()) instanceof PlayerTeam team) board.removePlayerTeam(team);
