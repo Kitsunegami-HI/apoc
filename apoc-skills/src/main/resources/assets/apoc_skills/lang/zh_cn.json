@@ -1,0 +1,23 @@
+{
+  "apoc_skills.up": "%s升到 %s 级",
+  "apoc_skills.up.other": "%s的%s升到 %s 级",
+  "apoc_skills.panel.title": "技能",
+  "apoc_skills.panel.level": "%s %s 级",
+  "apoc_skills.panel.highest": "满级",
+  "apoc_skills.panel.gives": "%s %s",
+  "apoc_skills.left.apoc.pistol": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.smg": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.rifle": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.sniper": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.shotgun": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.machine_gun": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.melee": "再打出 %s 点伤害",
+  "apoc_skills.left.apoc.searching": "再搜 %s 个箱子",
+  "apoc_skills.left.apoc.dressing": "再处理 %s 处伤",
+  "apoc_skills.left.apoc.surgery": "再动 %s 次手术",
+  "apoc_skills.left.apoc.repairing": "再修 %s 点耐久",
+  "apoc_skills.left.apoc.running": "再跑 %s 米",
+  "apoc_skills.left.apoc.sneaking": "再绕过 %s 个敌人",
+  "commands.apoc_skills.set": "%s 的%s现在是 %s 级",
+  "commands.apoc_skills.nobody": "这里没有人能练这一项"
+}

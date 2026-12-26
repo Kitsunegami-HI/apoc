@@ -22,6 +22,7 @@
 | `apoc-guns` | `apoc_guns` | 枪：TaCZ 的附属，弹匣、特种弹、复装台、耐久 |
 | `apoc-optics` | `apoc_optics` | 夜：真的黑，和手电、头灯、夜视仪、热成像 |
 | `apoc-meme` | `apoc_meme` | 抽象：社区和互联网的梗都收在这一个模块里。现在有浴缸和洗澡水 |
+| `apoc-skills` | `apoc_skills` | 技能：做什么就练什么。记谁练到几级、一级给多少，别的模块来问 |
 | `testmods/jijtest` | — | 只做测试：几个 mod 内嵌不同版本的 lib 时，NeoForge 加载哪一份 |
 | `testmods/viewtuner` | `apoc_viewtuner` | 给负责人调样子用，不进整合包：在游戏里按 F6 拉滑条，调 apoc-fx 的黑夜、手电、夜视仪（策划案 apoc-fx 段“视野”） |
 | `gradle/apoc-mod.gradle` | — | 所有 mod 共用的构建：NeoForge、运行配置、mods.toml、内嵌库、测试 |
