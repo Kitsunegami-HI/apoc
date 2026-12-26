@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.ResourceLocationException;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,7 +18,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,8 +37,8 @@ public final class Bounties extends SavedData {
     public static final ResourceLocation REASON = ApocTrade.id("bounty");
 
     private static final class Log {
-        /** The kinds killed for a bounty. */
-        final Set<ResourceLocation> killed = new HashSet<>();
+        /** The kinds killed for a bounty, as {@link Bounty#kindOf} has them. */
+        final Set<String> killed = new HashSet<>();
         boolean sortie;
         /** What the sortie has earned so far. */
         long waiting;
@@ -62,11 +60,11 @@ public final class Bounties extends SavedData {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
-        EntityType<?> type = event.getEntity().getType();
-        long money = Bounty.on(type);
-        if (money == 0) return;
+        Bounty bounty = Bounty.on(event.getEntity().getType()).orElse(null);
+        if (bounty == null) return;
+        long money = bounty.money();
         Log log = change(player);
-        boolean first = log.killed.add(EntityType.getKey(type));
+        boolean first = log.killed.add(bounty.kindOf(event.getEntity()));
         if (first) money *= 2;
         MutableComponent text = Component.translatable(first ? "apoc_trade.bounty.first" : "apoc_trade.bounty.got", Mailbox.money(money));
         if (log.sortie) {
@@ -112,7 +110,7 @@ public final class Bounties extends SavedData {
         logs.forEach((player, log) -> {
             CompoundTag t = new CompoundTag();
             CompoundTag killed = new CompoundTag();
-            log.killed.forEach(id -> killed.putBoolean(id.toString(), true));
+            log.killed.forEach(id -> killed.putBoolean(id, true));
             t.put("killed", killed);
             t.putBoolean("sortie", log.sortie);
             t.putLong("waiting", log.waiting);
@@ -127,11 +125,11 @@ public final class Bounties extends SavedData {
             CompoundTag t = tag.getCompound(player);
             try {
                 Log log = new Log();
-                for (String id : t.getCompound("killed").getAllKeys()) log.killed.add(ResourceLocation.parse(id));
+                log.killed.addAll(t.getCompound("killed").getAllKeys());
                 log.sortie = t.getBoolean("sortie");
                 log.waiting = t.getLong("waiting");
                 data.logs.put(UUID.fromString(player), log);
-            } catch (IllegalArgumentException | ResourceLocationException edited) {
+            } catch (IllegalArgumentException edited) {
                 // Edited by hand; skip the entry rather than lose the rest.
             }
         }
