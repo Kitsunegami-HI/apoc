@@ -87,7 +87,8 @@ public final class Hordes implements HordeService {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        ALL.values().removeIf(horde -> !horde.tick());
+        // Over a copy: what comes may have another horde asked for.
+        for (Horde horde : List.copyOf(ALL.values())) if (!horde.tick()) ALL.remove(horde.id);
     }
 
     @SubscribeEvent

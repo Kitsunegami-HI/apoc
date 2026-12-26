@@ -28,7 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
@@ -195,7 +195,7 @@ final class Horde {
     }
 
     private boolean fits(EntityType<?> type, BlockPos at) {
-        if (!level.getWorldBorder().isWithinBounds(at) || !SpawnPlacements.isSpawnPositionOk(type, level, at)
+        if (!level.getWorldBorder().isWithinBounds(at) || !SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type)
                 || !level.noCollision(type.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))
                 || Breaking.regions().at(level, at).safeZone() || GeneratorGoal.safehouses().at(level, at).isPresent()) return false;
         Vec3 feet = Vec3.atBottomCenterOf(at);
