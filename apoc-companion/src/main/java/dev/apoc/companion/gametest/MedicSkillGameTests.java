@@ -10,16 +10,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Companions with apoc-medical and apoc-skills there ({@link CompatTests}): a medic treats a quarter faster than the others, as she always did, now by her skill. */
-@GameTestHolder(CompatTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public final class MedicSkillGameTests {
     private MedicSkillGameTests() {}
 
-    @GameTest(template = "gametest/arena", batch = "skills")
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = "gametest/arena", batch = "skills")
     public static void aMedicTreatsAQuarterFaster(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         ServerPlayer owner = RecruitGameTests.player(h, 8.5, 10.5);
