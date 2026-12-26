@@ -9,13 +9,14 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * How a companion sees and shoots, as apoc-mobs' data has it for bandits ({@code apoc_mobs/senses},
  * {@code apoc_mobs/marksmanship}), in apoc-companion's own profiles (design doc, the squad AI: 不透视; the squad AI plan, 二
- * and 六): between a gunman's and a veteran's; the marksman sees further and notices sooner. All shoot alike: how much better
- * one is with a gun is her skill with it ({@code GunSkill}), and what her specialty gives her of that, where she starts
- * ({@code Aptitudes}).
+ * and 六): between a gunman's and a veteran's; the marksman sees further and notices sooner. How much better one is with a gun
+ * is her skill with it ({@code GunSkill}), and what her specialty gives her of that, where she starts ({@code Aptitudes}). The
+ * marksman has besides, as a habit whatever her gun, that she aims at the head more, and from further off, and what no skill
+ * changes as she always had it: moving targets and fire on her put her off less.
  */
 public final class CombatProfile {
     public static final ResourceLocation SENSES = ApocCompanion.id("companion"), SENSES_MARKSMAN = ApocCompanion.id("companion_marksman");
-    public static final ResourceLocation SHOOTING = ApocCompanion.id("companion");
+    public static final ResourceLocation SHOOTING = ApocCompanion.id("companion"), SHOOTING_MARKSMAN = ApocCompanion.id("companion_marksman");
 
     private CombatProfile() {}
 
@@ -27,7 +28,7 @@ public final class CombatProfile {
         return Senses.of(sensesId(specialty));
     }
 
-    public static Marksmanship shooting() {
-        return Marksmanship.of(SHOOTING);
+    public static Marksmanship shooting(Specialty specialty) {
+        return Marksmanship.of(specialty == Specialty.MARKSMAN ? SHOOTING_MARKSMAN : SHOOTING);
     }
 }

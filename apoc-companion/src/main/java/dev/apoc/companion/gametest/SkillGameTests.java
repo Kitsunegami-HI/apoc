@@ -29,12 +29,13 @@ public final class SkillGameTests {
     public static void sheShootsAsWellAsShePractised(GameTestHelper h) {
         ServerPlayer owner = player(h, 20.5, 20.5, 0);
         CompanionEntity her = companion(h, 20.5, 22.5, owner, null, WeaponClass.MG);
-        h.assertTrue(GunSkill.with(her, CombatProfile.shooting()) == CombatProfile.shooting(), "unpractised, she shoots otherwise than the data has it");
+        Marksmanship plain = CombatProfile.shooting(her.persona().specialty());
+        h.assertTrue(GunSkill.with(her, plain) == plain, "unpractised, she shoots otherwise than the data has it");
         h.assertTrue(GunSkill.ticks(her, 60, Skills.RELOAD_TIME) == 60, "unpractised, she reloads in other than it takes");
         TestSkills.level(her, Skills.MACHINE_GUN, 5);
         TestSkills.give(her, Skills.MACHINE_GUN, Skills.SPREAD, 0.7);
         TestSkills.give(her, Skills.MACHINE_GUN, Skills.RELOAD_TIME, 0.9);
-        Marksmanship plain = CombatProfile.shooting(), hers = GunSkill.with(her, plain);
+        Marksmanship hers = GunSkill.with(her, plain);
         h.assertTrue(Math.abs(hers.spread() - plain.spread() * 0.7) < 1e-4, "with it her rounds stray " + hers.spread() + "°");
         h.assertTrue(GunSkill.ticks(her, 60, Skills.RELOAD_TIME) == 54, "with it she reloads in " + GunSkill.ticks(her, 60, Skills.RELOAD_TIME) + " ticks of 60");
         her.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, TestWeapons.of(WeaponClass.SMG));
