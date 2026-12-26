@@ -490,6 +490,14 @@
     "apoc_facility:loose_hay",
     "apoc_facility:milk_can",
     "apoc_facility:pasture_fence",
-    "apoc_facility:snowed_road_line"
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:industrial_lathe",
+    "apoc_facility:stamping_press",
+    "apoc_facility:insulator_frame",
+    "apoc_facility:cable_trench_grate",
+    "apoc_facility:chemical_reactor",
+    "apoc_facility:rail_tank_car",
+    "apoc_facility:sawtooth_skylight",
+    "apoc_facility:factory_safety_sign"
   ]
 }

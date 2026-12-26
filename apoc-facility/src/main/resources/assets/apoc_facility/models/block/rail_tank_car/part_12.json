@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/rail_tank_car", "all": "apoc_facility:block/rail_tank_car"},
+  "elements": [
+    {"from": [8.5, 0, 3.4], "to": [16, 6, 8.6], "faces": {"north": {"uv": [6.1328, 7.4062, 6.4844, 7.6875], "texture": "#all"}, "south": {"uv": [6.5625, 7.4062, 6.9141, 7.6875], "texture": "#all"}, "west": {"uv": [14.2188, 7.4062, 14.4625, 7.6875], "texture": "#all"}, "up": {"uv": [5.4062, 7.9062, 5.7578, 8.15], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[8.0622, 16.4705, 7.2, 15.0625, 8.9688], [8.0622, 16.4705, 4.8, 15.0625, 9.0813], [8.0622, 7.9295, 4.8, 15.4629, 9.0813], [8.0622, 7.9295, 7.2, 15.4629, 8.9688]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[8.0622, 7.9295, 7.2, 15.5312, 8.9688], [8.0622, 7.9295, 4.8, 15.5312, 9.0813], [12.3327, 0.5327, 4.8, 15.9316, 9.0813], [12.3327, 0.5327, 7.2, 15.9316, 8.9688]], "ambientocclusion": false}
+  ]
+}

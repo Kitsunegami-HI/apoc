@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/stamping_press_broken", "all": "apoc_facility:block/stamping_press_broken"},
+  "elements": [
+    {"from": [1.5, 0, 7], "to": [7, 2, 16], "faces": {"north": {"uv": [5.0625, 6.25, 5.75, 6.5], "texture": "#all"}, "west": {"uv": [0.0625, 3.75, 1.1875, 4], "texture": "#all"}, "east": {"uv": [4.6875, 3.75, 5.8125, 4], "texture": "#all"}}},
+    {"from": [1, 2, 6.2], "to": [16, 14.2, 16], "faces": {"north": {"uv": [1.9375, 10.75, 3.8125, 12.275], "texture": "#all"}, "west": {"uv": [7.8125, 10.75, 9.0375, 12.275], "texture": "#all"}, "up": {"uv": [3.8125, 0.0625, 5.6875, 1.2875], "texture": "#all"}, "down": {"uv": [7.6875, 1.9125, 9.5625, 3.1375], "texture": "#all"}}},
+    {"from": [5, 14.2, 14], "to": [16, 16, 16], "faces": {"north": {"uv": [1.6875, 15.375, 3.0625, 15.6], "texture": "#all"}, "west": {"uv": [14.4375, 15, 14.6875, 15.225], "texture": "#all"}, "east": {"uv": [1.3125, 15.375, 1.5625, 15.6], "texture": "#all", "cullface": "east"}, "up": {"uv": [14.3125, 10.75, 15.6875, 11], "texture": "#all", "cullface": "up"}}}
+  ]
+}

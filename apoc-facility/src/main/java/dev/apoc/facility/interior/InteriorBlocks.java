@@ -87,5 +87,15 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> CRANE_SEAT = INTERIOR.prop("crane_seat", Stuff.LIGHT, MapColor.COLOR_BLACK);
     public static final DeferredBlock<BigBlock> CT_SCANNER = INTERIOR.big("ct_scanner", 3, 3, 3, Stuff.HULK, MapColor.QUARTZ);
 
+    // --- 4. Factories and substations (8) ---
+    public static final DeferredBlock<BigBlock> INDUSTRIAL_LATHE = INTERIOR.big("industrial_lathe", 2, 2, 1, Stuff.HULK, MapColor.COLOR_GREEN);
+    public static final DeferredBlock<BigBlock> STAMPING_PRESS = INTERIOR.big("stamping_press", 2, 3, 2, Stuff.HULK, MapColor.COLOR_GREEN, Look.MACHINE_STATE);
+    public static final DeferredBlock<PropBlock> INSULATOR_FRAME = INTERIOR.prop("insulator_frame", Stuff.STEEL, MapColor.METAL);
+    public static final DeferredBlock<PropBlock> CABLE_TRENCH_GRATE = INTERIOR.prop("cable_trench_grate", Stuff.STEEL, MapColor.METAL, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> CHEMICAL_REACTOR = INTERIOR.big("chemical_reactor", 2, 3, 2, Stuff.HULK, MapColor.METAL, Look.VARIANT2);
+    public static final DeferredBlock<BigContainerBlock> RAIL_TANK_CAR = INTERIOR.bigContainer("rail_tank_car", 3, 3, 7, 31, Stuff.HULK, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<PropBlock> SAWTOOTH_SKYLIGHT = INTERIOR.prop("sawtooth_skylight", Stuff.GLASS, MapColor.COLOR_LIGHT_BLUE, Look.PANE);
+    public static final DeferredBlock<PropBlock> FACTORY_SAFETY_SIGN = INTERIOR.loose("factory_safety_sign", true, Stuff.LIGHT, MapColor.COLOR_YELLOW, Look.SAFETY_SIGN);
+
     private InteriorBlocks() {}
 }
