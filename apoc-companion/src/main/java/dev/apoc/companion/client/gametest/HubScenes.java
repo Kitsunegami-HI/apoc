@@ -65,7 +65,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class HubScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "hub".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean BONDS = "bonds".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean ENABLED = BONDS || "hub".equals(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
 
@@ -143,7 +144,7 @@ public final class HubScenes {
      * system's pointer does not reach it while the window is not under it). Development names.
      */
     private static void pointer(HubScreen.Tab tab) {
-        boolean away = tab == HubScreen.Tab.SQUAD;
+        boolean away = BONDS || tab == HubScreen.Tab.SQUAD;
         double x = away ? 2 : MC.getWindow().getWidth() / 2.0, y = away ? 2 : MC.getWindow().getHeight() / 2.0;
         try {
             for (String field : new String[] {"xpos", "ypos"}) {
@@ -195,6 +196,10 @@ public final class HubScenes {
         server.setDifficulty(Difficulty.EASY, true);
         player.setGameMode(GameType.SURVIVAL);
         player.teleportTo(level, 0.5, GROUND, 0.5, 160, 10);
+        if (BONDS) {
+            journal(player, level);
+            return;
+        }
         // Hurt a little, as after a fight: a bleed, a fracture, some health off (apoc-medical's, if it is there).
         MedicalApi.get().injure(player, ResourceLocation.parse("apoc_medical:light_bleed"), 0.3f, null);
         MedicalApi.get().injure(player, ResourceLocation.parse("apoc_medical:fracture"), 0.6f, null);
@@ -231,6 +236,34 @@ public final class HubScenes {
         }, HubScreen.Tab.STATUS, s -> {}, true));
         SHOTS.add(new Shot("squad_small", p -> {}, HubScreen.Tab.SQUAD, s -> s.stagePick(senryou), true));
         SHOTS.add(new Shot("companions_small", p -> {}, HubScreen.Tab.COMPANIONS, s -> {}, true));
+    }
+
+    /** A staged journal, using the real owner-only hub packets and the same button as the player. */
+    private static void journal(ServerPlayer player, ServerLevel level) {
+        int index = 0;
+        for (String who : List.of("nekoyashiki", "senryou", "kotoba", "kosaka_akane")) {
+            CompanionEntity her = ApocCompanion.COMPANION.get().create(level);
+            her.moveTo(index++ * 2.0 - 3, GROUND, -3, 0, 0);
+            her.setCharacter(ApocCompanion.id(who));
+            her.setCustomName(dev.apoc.companion.hub.Who.name(who));
+            level.addFreshEntity(her);
+            Recruiting.join(her, player.getUUID());
+            for (var event : dev.apoc.companion.bond.Bond.Event.values()) {
+                if (event != dev.apoc.companion.bond.Bond.Event.HIT) her.rapport().record(player, event);
+            }
+        }
+        for (boolean small : new boolean[]{false, true}) {
+            SHOTS.add(new Shot(small ? "journal_small" : "journal", p -> {}, HubScreen.Tab.COMPANIONS, screen -> {
+                for (var widget : screen.children()) {
+                    if (widget instanceof dev.apoc.ui.client.UiButton b && b.getMessage().equals(
+                            net.minecraft.network.chat.Component.translatable("apoc_companion.bond.open"))) {
+                        b.onPress();
+                        return;
+                    }
+                }
+                LOG.error("The journal button is missing");
+            }, small));
+        }
     }
 
     private static void createWorld() {

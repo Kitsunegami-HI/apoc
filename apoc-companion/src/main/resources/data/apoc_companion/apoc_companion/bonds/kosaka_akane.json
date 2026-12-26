@@ -1,0 +1,10 @@
+{
+  "food": {"affection": 3, "trust": 1, "mood": 8, "face": "smug"},
+  "meal": {"affection": 5, "trust": 2, "mood": 13, "face": "happy"},
+  "company": {"affection": 4, "trust": 2, "mood": 11, "face": "smug", "glance": -0.25},
+  "point": {"affection": 6, "trust": 2, "mood": 14, "face": "happy", "watch_ticks": 62},
+  "cover": {"affection": 3, "trust": 9, "mood": 13, "face": "smug"},
+  "rescue": {"affection": 4, "trust": 12, "mood": 10, "face": "flustered"},
+  "aid": {"affection": 3, "trust": 5, "mood": 6, "face": "smug"},
+  "hit": {"affection": -3, "trust": -6, "mood": -18, "face": "angry"}
+}

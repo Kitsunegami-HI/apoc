@@ -50,6 +50,7 @@ neoForge {
     }
     runs {
         client {
+            if (project.findProperty('companionScenes') == 'bonds') gameDirectory = file('run/bonds')
             if (project.hasProperty('companionScenes')) systemProperty 'apoc.companion.scenes', (project.property('companionScenes') ?: 'all').toString()
             // apoc-ark's, with her there (-PcompanionWith=apoc-ark,apoc-map -ParkScenes=aboard: dev.apoc.ark.client.gametest.AboardScenes).
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', project.property('arkScenes').toString()

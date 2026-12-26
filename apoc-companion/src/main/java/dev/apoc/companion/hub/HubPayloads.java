@@ -35,6 +35,8 @@ public final class HubPayloads {
     static final int ANSWER_TICKS = 10;
     private static final Map<ServerPlayer, Integer> ANSWERED = new WeakHashMap<>(), ACTED = new WeakHashMap<>();
 
+    private static final Map<ServerPlayer, BondReport> LAST_BOOK = new WeakHashMap<>();
+
     private HubPayloads() {}
 
     /** The client asks for its view. */
@@ -100,12 +102,19 @@ public final class HubPayloads {
     /** Builds {@code player}'s view and sends it, if his client takes it. */
     static void send(ServerPlayer player) {
         ANSWERED.put(player, player.server.getTickCount());
-        if (player.connection != null && player.connection.hasChannel(HubView.TYPE)) PacketDistributor.sendToPlayer(player, HubViews.build(player));
+        if (player.connection == null || !player.connection.hasChannel(HubView.TYPE)) return;
+        if (player.connection.hasChannel(BondReport.TYPE)) {
+            BondReport book = BondReport.of(player);
+            if (!book.equals(LAST_BOOK.put(player, book))) PacketDistributor.sendToPlayer(player, book);
+        }
+        PacketDistributor.sendToPlayer(player, HubViews.build(player));
     }
 
     /** The client handlers reach the client classes inside lambdas, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().playToClient(BondReport.TYPE, BondReport.CODEC,
+                (p, ctx) -> dev.apoc.companion.client.hub.HubClient.book(p));
         PayloadRegistrar r = event.registrar("3");
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) asked(player);
