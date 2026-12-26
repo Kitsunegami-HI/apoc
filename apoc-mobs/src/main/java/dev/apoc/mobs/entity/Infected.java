@@ -15,6 +15,7 @@ import dev.apoc.mobs.ai.RepelledGoal;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
+import dev.apoc.mobs.anatomy.AnatomyEvents;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
@@ -79,7 +80,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
  * its archetype says. Death is vanilla health alone; the core and limbs are booked beside it ({@link Anatomies}), and
- * the body follows the limbs: with a leg cut off it crawls, low enough to get through a one-block gap; a broken leg
+ * the body follows the limbs: with a leg gone it crawls, low enough to get through a one-block gap; a broken leg
  * limps; a broken or missing arm claws weaker, and with both arms gone it can only bite.
  *
  * <p>It takes the threat level of where it spawns ({@link Threat}) and draws its abilities from the ladder
@@ -331,6 +332,7 @@ public class Infected extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isDeadOrDying()) AnatomyEvents.struckDead(this, source, amount);
         boolean hurt = super.hurt(source, amount);
         // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
         if (hurt && level() instanceof ServerLevel server && !isDeadOrDying()) {
@@ -568,10 +570,12 @@ public class Infected extends Monster {
                 && dev.apoc.mobs.npc.Smoke.sees(this, target) && !getNavigation().isDone();
     }
 
-    /** Called when a hit was booked against its core or a limb: the body catches up. */
+    /**
+     * Called when a hit was booked against its core or a limb: the body catches up. A leg lost lets it down only as it
+     * next ticks, so the other pellets of the shot still meet it standing.
+     */
     public void anatomyChanged(Anatomy anatomy, AnatomyState state, Hit hit) {
         applyBody(anatomy, state);
-        updatePose();
     }
 
     /** Syncs the core and limbs to clients and sets the speed they leave it. */
@@ -604,6 +608,11 @@ public class Infected extends Monster {
         return entityData.get(DATA_SHATTERED);
     }
 
+    /** Its body burst: nothing of it is left to be seen, though it is still dying. */
+    public boolean isBurst() {
+        return AnatomyState.burstFromBits(entityData.get(DATA_LIMBS));
+    }
+
     /** The share of its core left, 0–1, as clients and the server both see it. */
     public float coreLeft() {
         return entityData.get(DATA_CORE);
@@ -616,12 +625,12 @@ public class Infected extends Monster {
 
     /** A leg is gone, so it crawls. */
     public boolean isCrawling() {
-        return limb(Limb.RIGHT_LEG) == Limb.State.SEVERED || limb(Limb.LEFT_LEG) == Limb.State.SEVERED;
+        return limb(Limb.RIGHT_LEG).gone() || limb(Limb.LEFT_LEG).gone();
     }
 
     /** No arms to claw with: it can only bite. */
     public boolean isArmless() {
-        return limb(Limb.RIGHT_ARM) == Limb.State.SEVERED && limb(Limb.LEFT_ARM) == Limb.State.SEVERED;
+        return limb(Limb.RIGHT_ARM).gone() && limb(Limb.LEFT_ARM).gone();
     }
 
     private int count(Limb.State state, Limb... limbs) {

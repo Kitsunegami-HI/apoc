@@ -279,6 +279,30 @@ public final class SeveredGameTests {
         h.succeed();
     }
 
+    /**
+     * One who dies without the right arm is back in a whole body, his main hand the right one again; one who comes back from
+     * the End is in the body he had, and has the choice yet when the arm is there again.
+     */
+    @GameTest(template = EMPTY)
+    public static void theMainHandOutlivesDeath(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        without(player, Part.RIGHT_ARM);
+        ServerPlayer back = player.server.getPlayerList().respawn(player, true, Entity.RemovalReason.CHANGED_DIMENSION);
+        Conditions.applyDebuffs(back);
+        h.assertTrue(Bodies.of(back).severed(Part.RIGHT_ARM) && back.getMainArm() == HumanoidArm.LEFT, "back from the End: " + Bodies.of(back) + ", main arm " + back.getMainArm());
+        Bodies.of(back).regrow(Part.RIGHT_ARM);
+        Conditions.applyDebuffs(back);
+        h.assertTrue(back.getMainArm() == HumanoidArm.RIGHT, "back from the End, the choice of hand was forgotten");
+        without(back, Part.RIGHT_ARM);
+        hurt(back, back.damageSources().genericKill(), Float.MAX_VALUE);
+        h.assertTrue(back.isDeadOrDying(), "the player did not die");
+        ServerPlayer again = back.server.getPlayerList().respawn(back, false, Entity.RemovalReason.KILLED);
+        Conditions.applyDebuffs(again);
+        h.assertTrue(!Bodies.of(again).severed(Part.RIGHT_ARM) && again.getMainArm() == HumanoidArm.RIGHT, "after death the main arm is the " + again.getMainArm());
+        leave(again);
+        h.succeed();
+    }
+
     /** Without either there is nothing to strike, use, treat or swing with; a door is still pushed open. */
     @GameTest(template = EMPTY)
     public static void withoutArmsNothingIsUsed(GameTestHelper h) {

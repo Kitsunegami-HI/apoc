@@ -8,6 +8,7 @@ import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Hounds;
 import dev.apoc.mobs.bandit.gun.SniperShots;
+import dev.apoc.mobs.npc.Senses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -69,6 +70,8 @@ public final class AlphaWolfGameTests {
         h.assertTrue(a.getMaxHealth() == 55 && a.getHealth() == 55, "health is " + a.getHealth() + "/" + a.getMaxHealth());
         h.assertTrue(Math.abs(a.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) - 0.30) < 1e-6,
                 "speed is " + a.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        Senses senses = a.tier().sensing();
+        h.assertTrue(senses.sight() == 128 && senses.noticeSeconds(0) < 0.21 && senses.noticeSeconds(100) < 0.61, "senses are " + senses);
         for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
             h.assertFalse(a.getItemBySlot(slot).isEmpty(), "missing fallback armour on " + slot.getName());
         }
