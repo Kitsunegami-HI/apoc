@@ -291,7 +291,7 @@ public class HazardZoneEntity extends Entity {
                 double dz = target.getZ() - center.z;
                 if (dx * dx + dz * dz > rSq) continue;
                 if (Explosion.getSeenPercent(center.add(0, 0.4, 0), target) <= 0.0F) continue;
-                if (OrdnanceBlast.tryFilterTearGas(target, spendFilter)) continue;
+                if (OrdnanceBlast.tryFilterTearGas(target, spendFilter) || OrdnanceBlast.wearsGasSuit(target)) continue;
 
                 // Never below 2 HP: it stings, it does not kill.
                 float sting = Math.min(damagePerPulse, target.getHealth() - 2.0F);
