@@ -8,6 +8,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.anatomy.Ash;
+import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
@@ -184,6 +185,37 @@ public final class BlastGameTests {
             h.assertTrue(t.isRemoved() && by.getHealth() == by.getMaxHealth(), "it went off without its core");
             h.succeed();
         });
+    }
+
+    /** The core goes with the head: a festerer beheaded with a sword only dies, and a bloater's fuse goes out. */
+    @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 80)
+    public static void beheadedItDoesNotGoOff(GameTestHelper h) {
+        Infected festerer = target(h, Archetype.FESTERER);
+        IronGolem by = golem(h, new Vec3(8.5, 1, 9.5));
+        behead(h, festerer);
+        h.assertTrue(festerer.isDeadOrDying() && !festerer.fuseBurns() && Ash.crumbling(festerer), "without its head a festerer's fuse burns");
+        Infected bloater = target(h, Archetype.BLOATER);
+        bloater.hurt(h.getLevel().damageSources().generic(), 30);
+        h.assertTrue(bloater.fuseBurns(), "at 20 of 50 its fuse does not burn");
+        behead(h, bloater);
+        h.assertTrue(bloater.isDeadOrDying() && !bloater.fuseBurns(), "without its head a bloater's fuse burns on");
+        h.runAfterDelay(50, () -> {
+            h.assertTrue(festerer.isRemoved() && bloater.isRemoved(), "they still lie there");
+            h.assertTrue(by.getHealth() == by.getMaxHealth(), "one of them went off");
+            h.succeed();
+        });
+    }
+
+    /** Three iron-sword blows to the head, clear of the core. */
+    private static void behead(GameTestHelper h, Infected t) {
+        ServerPlayer p = TestPlayers.fighter(h, PLAYER);
+        try {
+            TestPlayers.wield(p, new ItemStack(Items.IRON_SWORD));
+            for (int i = 0; i < 3; i++) strike(h, p, t, e -> AnatomyGameTests.onBody(e, 0, 1.55, 0.3), true);
+        } finally {
+            TestPlayers.leave(p);
+        }
+        h.assertTrue(state(t).limb(Limb.HEAD) == Limb.State.SEVERED && !state(t).shattered(), "its head is " + state(t).limb(Limb.HEAD));
     }
 
     /** A blast breaks only what the infected may, out of the same budget: not stone, and no more in a chunk than that has room for. */

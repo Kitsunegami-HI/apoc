@@ -190,6 +190,11 @@ public final class MobsScenes {
             r.setNoAi(false);
             r.setTarget(still(level, EntityType.VILLAGER, 0.5, -10.5, 0));
         }));
+        SCENES.add(new Scene("kinds_blast_lit", 27, front, 0, 12, level -> {
+            still(level, InfectedTypes.LUNGER.get(), 2.0, 3.5, 195).setAct(32);
+            still(level, InfectedTypes.BLOATER.get(), 0.5, 3.5, 180).setAct(32);
+            still(level, InfectedTypes.FESTERER.get(), -1.6, 3.5, 100).hurt(level.damageSources().generic(), 100);
+        }));
         for (int t : new int[] {14, 26, 31, 34}) {
             SCENES.add(new Scene("kinds_blast_off_" + t, t, new Vec3(0.5, GROUND, -1.8), 0, 8, level -> {
                 still(level, InfectedTypes.BLOATER.get(), 1.8, 3.5, 170).light();
