@@ -131,8 +131,10 @@ public final class TownDressing extends Feature<Dressing> {
         /** Dresses the column: what is on its walls, then one thing on its ground. */
         boolean dress(BlockPos column) {
             Lot lot = lot(column);
-            boolean cleared = loose(column, lot.ground());
+            boolean cleared = loose(column, lot.ground()), white = dressing.snow().isPresent() && dressing.snow().get().lies(level, column.atY(lot.ground()));
+            if (white) cleared |= dressing.snow().get().turn(level, column, lot.ground());
             BlockPos foot = foot(column, lot.ground());
+            if (white) cleared |= roof(dressing.snow().get(), column, foot);
             // Under a roof one is indoors, but not on a street: there it is an awning, or a highway.
             if (foot == null || lot.building() && level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY()) return cleared;
             Set<Direction> walls = EnumSet.noneOf(Direction.class);
@@ -141,6 +143,7 @@ public final class TownDressing extends Feature<Dressing> {
             boolean any = cleared, taken = false;
             for (int i = 0; i < dressing.rules().size(); i++) {
                 Rule rule = dressing.rules().get(i);
+                if (white && !rule.snow()) continue;
                 long seed = HashCommon.murmurHash3(level.getSeed() + i);
                 if (rule.where() == Rule.Where.OVERHANG) {
                     any |= hang(rule, seed, foot);
@@ -151,7 +154,52 @@ public final class TownDressing extends Feature<Dressing> {
                     any |= taken;
                 }
             }
+            if (white) any |= freeze(dressing.snow().get(), foot) | !taken && heap(dressing.snow().get(), foot, walls);
             return any;
+        }
+
+        /** What lies on top of a house, or of anything over the street: smooth, and less at its edges, where the wind takes it. */
+        private boolean roof(Snowfall snow, BlockPos column, BlockPos foot) {
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+            if (level.getBlockState(top.below()).is(Blocks.SNOW)) top = top.below();
+            if (foot != null && top.getY() <= foot.getY()) return false;
+            float deep = 3 + 4 * Patches.waves(level.getSeed() + 71, top.getX(), top.getZ(), 6);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                int next = level.getHeight(Heightmap.Types.MOTION_BLOCKING, top.getX() + side.getStepX(), top.getZ() + side.getStepZ());
+                if (next < top.getY() - 1) deep -= 1.2f;
+                else if (next > top.getY() + 1) deep += 1.5f;
+            }
+            return snow.lay(level, top, deep);
+        }
+
+        /** On the ground under the open sky: thin where one drives, deep along the walls and in the corners, and round what stands about. */
+        private boolean heap(Snowfall snow, BlockPos foot, Set<Direction> walls) {
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY() + 1) return false;
+            float deep = 1 + 1.8f * Patches.waves(level.getSeed() + 73, foot.getX(), foot.getZ(), 7);
+            float near = 0;
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (walls.contains(side)) near += 3.2f;
+                else if (wall(foot.relative(side), side) || wall(foot.relative(side), side.getClockWise())) near += 0.9f;
+                BlockState next = level.getBlockState(foot.relative(side));
+                if (!walls.contains(side) && next.blocksMotion() && !next.is(Blocks.SNOW)) near += 1.4f;
+            }
+            return snow.lay(level, foot, deep + Math.min(near, 5) * (0.55f + 0.9f * Patches.waves(level.getSeed() + 79, foot.getX(), foot.getZ(), 4)));
+        }
+
+        /** Ice under what juts out over {@code foot}, where it ends. */
+        private boolean freeze(Snowfall snow, BlockPos foot) {
+            int room = 0;
+            while (room < MOST_ROOM && Growth.free(level, foot.above(room))) room++;
+            BlockPos under = foot.above(room);
+            if (room < LEAST_ROOM || room == MOST_ROOM || !level.getBlockState(under).isFaceSturdy(level, under, Direction.DOWN)) return false;
+            long dice = Patches.dice(level.getSeed() + 83, foot.getX(), under.getY(), foot.getZ());
+            if (Patches.roll(dice, 0) >= snow.frozen()) return false;
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX() + side.getStepX(), under.getZ() + side.getStepZ()) > under.getY()) continue;
+                int all = snow.ice().stream().mapToInt(Growth::weight).sum(), at = (int) (Patches.roll(dice, 1) * all);
+                for (Growth ice : snow.ice()) if ((at -= ice.weight()) < 0) return ice.place(level, under.below(), side.getOpposite(), dice);
+            }
+            return false;
         }
 
         /** The first block over the ground one could stand in; null if there is none near the town's level. */
