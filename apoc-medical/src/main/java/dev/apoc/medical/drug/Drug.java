@@ -10,19 +10,24 @@ import dev.apoc.medical.body.Part;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import net.minecraft.core.registries.BuiltInRegistries;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import org.slf4j.Logger;
 
 /**
  * A drug, as data ({@code data/<namespace>/apoc_medical/drug/<name>.json}; design: 医疗 药品与用药 v0.1). Which item it
- * is, how long it takes to use, what it is used on, how it comes on and wears off ({@link Curve}), what it does at full
- * strength ({@link Effect}s, side effects included), which wounds it treats, and how much drug load it adds.
+ * is (or items, by a tag: {@code "#minecraft:wool"}), how long it takes to use, what it is used on, how it comes on and
+ * wears off ({@link Curve}), what it does at full strength ({@link Effect}s, side effects included), which wounds it
+ * treats, and how much drug load it adds.
  *
  * <pre>{@code
  * {
@@ -54,28 +59,39 @@ import org.slf4j.Logger;
  * @param load          drug load added by each use
  * @param maxLoss       for a surgery kit ({@code max_loss}, 0–0.95): the share of its max health a part at zero loses when
  *                      the kit brings it back off a surgery bed ({@link Surgery}; the lead, 2026-12-19). 0 for none
+ * @param count         how many of the item one use takes, from the one slot (five cartridges pulled apart); 1 if not said
+ * @param needs         what the user must have on them besides, and keeps (a light, to set powder off)
+ * @param improvised    a desperate measure (the lead, 2026-12-26): players may use it, on anyone, but nobody else does of
+ *                      their own accord ({@code MedicalApi#plan}), so companions keep their powder and burn no one
+ * @param note          a line the medical screen says of it, by the item and while it is dragged: what it costs
  */
-public record Drug(Item item, Tier tier, int useTicks, Target target, Animation animation, List<Part> parts,
+public record Drug(ItemKind item, Tier tier, int useTicks, Target target, Animation animation, List<Part> parts,
         List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> alsoTreats, List<ResourceLocation> cures,
         Map<ResourceLocation, Integer> illnesses, List<String> classes, float load, Curve curve,
-        List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss) {
+        List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss, int count, Optional<ItemKind> needs,
+        boolean improvised, Optional<Component> note) {
     private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
         return p != null ? DataResult.success(p) : DataResult.error(() -> "No body part " + id);
     }, Part::id).listOf();
 
-    private record Tail(List<ResourceLocation> alsoTreats, List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss) {
+    private record Tail(List<ResourceLocation> alsoTreats, List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath, float maxLoss,
+            int count, Optional<ItemKind> needs, boolean improvised, Optional<Component> note) {
         static final MapCodec<Tail> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceLocation.CODEC.listOf().optionalFieldOf("also_treats", List.of()).forGetter(Tail::alsoTreats),
                 Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Tail::effects),
                 Effect.CODEC.listOf().optionalFieldOf("side_effects", List.of()).forGetter(Tail::sideEffects),
                 Aftermath.CODEC.listOf().optionalFieldOf("aftermath", List.of()).forGetter(Tail::aftermath),
-                Codec.floatRange(0, 0.95f).optionalFieldOf("max_loss", 0f).forGetter(Tail::maxLoss)
+                Codec.floatRange(0, 0.95f).optionalFieldOf("max_loss", 0f).forGetter(Tail::maxLoss),
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(Tail::count),
+                ItemKind.CODEC.optionalFieldOf("needs").forGetter(Tail::needs),
+                Codec.BOOL.optionalFieldOf("improvised", false).forGetter(Tail::improvised),
+                ComponentSerialization.CODEC.optionalFieldOf("note").forGetter(Tail::note)
         ).apply(i, Tail::new));
     }
 
-    public static final Codec<Drug> CODEC = RecordCodecBuilder.create(i -> i.group(
-            BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Drug::item),
+    public static final Codec<Drug> CODEC = RecordCodecBuilder.<Drug>create(i -> i.group(
+            ItemKind.CODEC.fieldOf("item").forGetter(Drug::item),
             Tier.CODEC.optionalFieldOf("tier", Tier.STANDARD).forGetter(Drug::tier),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("use_ticks", 32).forGetter(Drug::useTicks),
             Target.CODEC.fieldOf("target").forGetter(Drug::target),
@@ -88,10 +104,14 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
             Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
             Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
             Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),
-            Tail.CODEC.forGetter(d -> new Tail(d.alsoTreats(), d.effects(), d.sideEffects(), d.aftermath(), d.maxLoss()))
+            Tail.CODEC.forGetter(d -> new Tail(d.alsoTreats(), d.effects(), d.sideEffects(), d.aftermath(), d.maxLoss(),
+                    d.count(), d.needs(), d.improvised(), d.note()))
     ).apply(i, (item, tier, useTicks, target, animation, parts, treats, seeks, cures, illnesses, classes, load, curve, tail) ->
             new Drug(item, tier, useTicks, target, animation, parts, treats, seeks, tail.alsoTreats(), cures, illnesses, classes, load, curve,
-                    tail.effects(), tail.sideEffects(), tail.aftermath(), tail.maxLoss())));
+                    tail.effects(), tail.sideEffects(), tail.aftermath(), tail.maxLoss(), tail.count(), tail.needs(), tail.improvised(), tail.note())))
+            // One that comes off again goes back to the player, who must get what they put on.
+            .validate(d -> d.curve().indefinite() && d.item().only().isEmpty()
+                    ? DataResult.error(() -> "A drug that stays on until taken off must be one item, not a tag") : DataResult.success(d));
 
     /** How many ticks aftermath effects linger after {@link #curve} ends; 0 if none or curve is indefinite. */
     public int aftermathTicks() {
@@ -103,6 +123,22 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
 
     public boolean allows(Part part) {
         return parts.isEmpty() || parts.contains(part);
+    }
+
+    /** Why {@code user} cannot use {@code stack} as this drug now, for want of something ({@link #lacks(Player, ItemStack, int, Optional)}). */
+    public @Nullable Component lacks(Player user, ItemStack stack) {
+        return lacks(user, stack, count, needs);
+    }
+
+    /**
+     * Why {@code user} cannot use {@code stack}, a drug that takes {@code count} and {@code needs} something besides: too few,
+     * or not the thing on them. Null if they can; one in creative wants for nothing. Either side.
+     */
+    static @Nullable Component lacks(Player user, ItemStack stack, int count, Optional<ItemKind> needs) {
+        if (user.getAbilities().instabuild) return null;
+        if (stack.getCount() < count) return Component.translatable("apoc_medical.drug.too_few", count);
+        if (needs.isEmpty() || user.getInventory().contains(s -> needs.get().is(s))) return null;
+        return Component.translatable("apoc_medical.drug.needs_item", needs.get().name());
     }
 
     /** Whether it has an effect of {@code type}. */
@@ -261,15 +297,21 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
      * @param level     how strong at full strength (pain suppressed, share of bleeding held back, how drowsy)
      * @param perSecond for effects over time: part health healed or drained per second at full strength
      * @param pastCap   for healing: may fill a heavily hurt part past half
+     * @param id        what it leaves, for those that need telling: the injury, the illness, the sound
+     * @param chance    for an illness: how likely it is caught, 0–1
      */
-    public record Effect(ResourceLocation type, float level, float perSecond, boolean pastCap) {
+    public record Effect(ResourceLocation type, float level, float perSecond, boolean pastCap, Optional<ResourceLocation> id, float chance) {
         public static final Codec<Effect> CODEC = RecordCodecBuilder.<Effect>create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("type").forGetter(Effect::type),
                 Codec.FLOAT.optionalFieldOf("level", 1f).forGetter(Effect::level),
                 Codec.FLOAT.optionalFieldOf("per_second", 0f).forGetter(Effect::perSecond),
-                Codec.BOOL.optionalFieldOf("past_cap", false).forGetter(Effect::pastCap)
-        ).apply(i, Effect::new)).validate(e -> EffectTypes.ALL.contains(e.type())
-                ? DataResult.success(e) : DataResult.error(() -> "Unknown drug effect " + e.type() + "; known: " + EffectTypes.ALL));
+                Codec.BOOL.optionalFieldOf("past_cap", false).forGetter(Effect::pastCap),
+                ResourceLocation.CODEC.optionalFieldOf("id").forGetter(Effect::id),
+                Codec.floatRange(0, 1).optionalFieldOf("chance", 1f).forGetter(Effect::chance)
+        ).apply(i, Effect::new)).validate(e -> !EffectTypes.ALL.contains(e.type())
+                ? DataResult.error(() -> "Unknown drug effect " + e.type() + "; known: " + EffectTypes.ALL)
+                : EffectTypes.NAMED.contains(e.type()) && e.id().isEmpty()
+                        ? DataResult.error(() -> "Drug effect " + e.type() + " must say which, with \"id\"") : DataResult.success(e));
     }
 
     /**
@@ -332,16 +374,35 @@ public record Drug(Item item, Tier tier, int useTicks, Target target, Animation 
         /** Once at full strength, takes {@code level} of the miasma dose out. */
         public static final ResourceLocation PURGE_MIASMA = ApocMedical.id("purge_miasma");
 
+        /** Adds {@code level} to the body's pain, the opposite of {@link #SUPPRESS_PAIN} (spirits on an open wound; mostly an aftermath). */
+        public static final ResourceLocation PAIN = ApocMedical.id("pain");
+        /**
+         * Once at full strength, takes {@code level} health off the target part (off the whole body for a body drug), as any
+         * damage does: a limb at zero passes it on, an emptied head or chest downs or kills.
+         */
+        public static final ResourceLocation HURT = ApocMedical.id("hurt");
+        /** Once at full strength, leaves the injury {@code id} on the target part, {@code level} (0–1) severe. */
+        public static final ResourceLocation WOUND = ApocMedical.id("wound");
+        /** Once at full strength, a {@code chance} of catching the illness {@code id}; only players fall ill. */
+        public static final ResourceLocation CATCH_ILLNESS = ApocMedical.id("catch_illness");
+        /** Once at full strength, takes {@code level} degrees off the core temperature; only players have one. */
+        public static final ResourceLocation CHILL = ApocMedical.id("chill");
+        /** Once at full strength, a noise where the patient is that carries {@code level} blocks (lib's {@code NoiseEvent}), heard as the sound {@code id} if it has one. */
+        public static final ResourceLocation NOISE = ApocMedical.id("noise");
+
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
                 STABILIZE, CAUTERIZE, PROSTHETIC, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
-                BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION, PURGE_MIASMA);
+                BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION, PURGE_MIASMA, PAIN, HURT, WOUND, CATCH_ILLNESS, CHILL, NOISE);
+        /** Those that must say which ({@link Effect#id}). */
+        static final Set<ResourceLocation> NAMED = Set.of(WOUND, CATCH_ILLNESS);
         /**
          * The kinds an aftermath can be ({@link Aftermath}): each tick while it lasts ({@code heal}, {@code drain}), once
          * as it begins ({@code faint}, {@code purge_radiation}), or a level read while it lasts (the rest). Those that act
-         * only at full strength (stabilizing, the infection's, the drip) or only while the drug works (the charm) are not.
+         * only at full strength (stabilizing, the infection's, the drip, the wounds and noise it makes) or only while the drug
+         * works (the charm) are not.
          */
         public static final Set<ResourceLocation> AFTERMATH = Set.of(HEAL, DRAIN, FAINT, PURGE_RADIATION, STOP_BLEEDING, SUPPRESS_PAIN,
-                DROWSY, NAUSEA, BLOCK_RADIATION, SUPPRESS_RADIATION);
+                DROWSY, NAUSEA, BLOCK_RADIATION, SUPPRESS_RADIATION, PAIN);
 
         private EffectTypes() {}
     }

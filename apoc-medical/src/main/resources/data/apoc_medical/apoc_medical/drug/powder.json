@@ -1,0 +1,18 @@
+{
+  "item": "#apoc_medical:powder",
+  "needs": "#apoc_medical:fire_sources",
+  "improvised": true,
+  "tier": "mild",
+  "use_ticks": 40,
+  "target": "part",
+  "animation": "sear",
+  "treats": ["apoc_medical:hemorrhage", "apoc_medical:heavy_bleed", "apoc_medical:light_bleed"],
+  "also_treats": ["apoc_medical:hemorrhage", "apoc_medical:heavy_bleed", "apoc_medical:light_bleed"],
+  "side_effects": [
+    {"type": "apoc_medical:hurt", "level": 3},
+    {"type": "apoc_medical:wound", "id": "apoc_medical:burn"},
+    {"type": "apoc_medical:noise", "id": "apoc_medical:drug.burst", "level": 48}
+  ],
+  "aftermath": [{"type": "apoc_medical:pain", "level": 6, "ticks": 600}],
+  "note": {"translate": "apoc_medical.drug.note.powder"}
+}

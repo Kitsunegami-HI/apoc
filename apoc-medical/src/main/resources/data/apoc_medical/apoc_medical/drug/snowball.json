@@ -1,0 +1,14 @@
+{
+  "item": "minecraft:snowball",
+  "improvised": true,
+  "tier": "mild",
+  "use_ticks": 60,
+  "target": "part",
+  "animation": "wrap",
+  "treats": ["apoc_medical:burn"],
+  "seeks": ["apoc_medical:stump_pain", "apoc_medical:fracture", "apoc_medical:pain"],
+  "curve": {"hold": 1000, "fade": 200},
+  "effects": [{"type": "apoc_medical:suppress_pain", "level": 1}],
+  "side_effects": [{"type": "apoc_medical:chill", "level": 0.5}],
+  "note": {"translate": "apoc_medical.drug.note.snowball"}
+}

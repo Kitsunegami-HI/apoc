@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:flint_and_steel",
+    "minecraft:torch",
+    {"id": "apoc_raid:chrome_lighter", "required": false}
+  ]
+}

@@ -3,35 +3,60 @@ package dev.apoc.medical.drug;
 import dev.apoc.medical.ApocMedical;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * What a client needs to know of the drugs to use them: per item, how long using it takes, how it looks, its tier and
- * what it is used on (for the tooltip), and which parts it goes on (the medical screen). Sent on joining and on every reload
- * ({@code OnDatapackSyncEvent}); everything else stays on the server.
+ * what it is used on (for the tooltip), and which parts it goes on, what a use takes and what it costs (the medical
+ * screen). Sent on joining and on every reload ({@code OnDatapackSyncEvent}); everything else stays on the server.
  */
 public final class DrugSync {
     /** One drug as the client sees it. */
-    public record Info(int useTicks, Drug.Animation animation, Drug.Tier tier, Drug.Target target, PartRule rule) {
+    public record Info(int useTicks, Drug.Animation animation, Drug.Tier tier, Drug.Target target, PartRule rule, Extra extra) {
         static final StreamCodec<RegistryFriendlyByteBuf, Info> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Info::useTicks,
                 ByteBufCodecs.idMapper(i -> Drug.Animation.values()[i], Drug.Animation::ordinal), Info::animation,
                 ByteBufCodecs.idMapper(i -> Drug.Tier.values()[i], Drug.Tier::ordinal), Info::tier,
                 ByteBufCodecs.idMapper(i -> Drug.Target.values()[i], Drug.Target::ordinal), Info::target,
                 PartRule.STREAM_CODEC, Info::rule,
+                Extra.STREAM_CODEC, Info::extra,
                 Info::new);
 
         static Info of(Drug drug) {
-            return new Info(drug.useTicks(), drug.animation(), drug.tier(), drug.target(), PartRule.of(drug));
+            return new Info(drug.useTicks(), drug.animation(), drug.tier(), drug.target(), PartRule.of(drug), new Extra(drug.count(), drug.needs(), drug.note()));
         }
+
+        /** Why {@code user} cannot use {@code stack} as this drug now, for want of something; null if they can. */
+        public @Nullable Component lacks(Player user, ItemStack stack) {
+            return Drug.lacks(user, stack, extra.count, extra.needs);
+        }
+
+        /** What the medical screen says of it: what it costs. */
+        public Optional<Component> note() {
+            return extra.note;
+        }
+    }
+
+    /** What a use takes besides one of the item, and what is said of it ({@link Drug#count}, {@link Drug#needs}, {@link Drug#note}). */
+    public record Extra(int count, Optional<ItemKind> needs, Optional<Component> note) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Extra> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Extra::count,
+                ByteBufCodecs.optional(ItemKind.STREAM_CODEC), Extra::needs,
+                ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), Extra::note,
+                Extra::new);
     }
 
     /** Every drug item, by item id. */
@@ -54,7 +79,10 @@ public final class DrugSync {
 
     static Payload payload(Map<ResourceLocation, Drug> drugs) {
         Map<ResourceLocation, Info> out = new HashMap<>();
-        drugs.values().forEach(d -> out.put(BuiltInRegistries.ITEM.getKey(d.item()), Info.of(d)));
+        drugs.forEach((id, drug) -> drug.item().items().forEach(item -> {
+            // An item named by one drug and in the tag of another is the first ({@link Drugs#idOf}).
+            if (id.equals(Drugs.idOf(item))) out.put(BuiltInRegistries.ITEM.getKey(item), Info.of(drug));
+        }));
         return new Payload(out);
     }
 

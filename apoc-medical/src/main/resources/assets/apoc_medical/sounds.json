@@ -63,6 +63,17 @@
       }
     ]
   },
+  "drug.burst": {
+    "subtitle": "subtitles.apoc_medical.drug.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
   "drug.sear": {
     "subtitle": "subtitles.apoc_medical.drug.sear",
     "sounds": [

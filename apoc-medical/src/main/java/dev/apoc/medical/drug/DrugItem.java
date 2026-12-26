@@ -62,6 +62,11 @@ public class DrugItem extends Item {
                 server.displayClientMessage(Component.translatable("apoc_medical.drug.needs_bed"), true);
                 return InteractionResultHolder.fail(stack);
             }
+            Component lacks = drug.lacks(server, stack);
+            if (lacks != null) {
+                server.displayClientMessage(lacks, true);
+                return InteractionResultHolder.fail(stack);
+            }
             if (choice instanceof Drugs.On on && on.surgery()) OPERATIONS.put(server, new Operation(this, on.part(), on.site()));
         }
         player.startUsingItem(hand);
@@ -109,13 +114,14 @@ public class DrugItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!(entity instanceof ServerPlayer player)) return stack;
         ResourceLocation id = Drugs.idOf(this);
-        if (id == null) return stack;
+        Drug drug = id == null ? null : Drugs.get(id);
+        if (drug == null) return stack;
         Operation operation = OPERATIONS.remove(player);
         Drugs.Result result = operation != null && operation.item() == this ? Drugs.operate(player, player, id, operation.part(), operation.site())
                 : Drugs.administer(player, id);
         if (result == Drugs.Result.USED && !player.getAbilities().instabuild) {
             if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
-            else stack.shrink(1);
+            else stack.shrink(drug.count());
         }
         return stack;
     }

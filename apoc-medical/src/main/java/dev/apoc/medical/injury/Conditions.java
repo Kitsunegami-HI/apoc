@@ -187,9 +187,9 @@ public final class Conditions {
         if (player.isSprinting() && !canSprint(player)) player.setSprinting(false);
     }
 
-    /** The pain the player feels: their wounds' and their illnesses', less what drugs take away. */
+    /** The pain the player feels: their wounds', their illnesses' and what drugs give, less what drugs take away. */
     public static float pain(Body body) {
-        return Math.max(0, Injuries.pain(body) + Suffering.pain(body) - Drugs.painRelief(body));
+        return Math.max(0, Injuries.pain(body) + Suffering.pain(body) + Drugs.pain(body) - Drugs.painRelief(body));
     }
 
     /**

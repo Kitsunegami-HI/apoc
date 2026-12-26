@@ -1,0 +1,11 @@
+{
+  "item": "#apoc_medical:cloth",
+  "improvised": true,
+  "tier": "mild",
+  "use_ticks": 60,
+  "target": "part",
+  "animation": "wrap",
+  "treats": ["apoc_medical:light_bleed"],
+  "side_effects": [{"type": "apoc_medical:catch_illness", "id": "apoc_medical:wound_infection", "chance": 0.5}],
+  "note": {"translate": "apoc_medical.drug.note.cloth"}
+}
