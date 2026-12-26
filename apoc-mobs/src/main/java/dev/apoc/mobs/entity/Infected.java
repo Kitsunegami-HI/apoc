@@ -190,6 +190,8 @@ public class Infected extends Monster {
     private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
     private int fuse;
+    /** Going off, it hurts nobody, and it is after players only: one a story sends, which says itself who is hurt by it. Saved ({@code Harmless}), as put there with {@code /summon}. */
+    private boolean harmless;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
     private @Nullable Vec3 dropped;
     private long droppedUntil;
@@ -537,6 +539,11 @@ public class Infected extends Monster {
     /** Whether it is about to go off, dead or alive. */
     public boolean fuseBurns() {
         return fuse > 0 && !Anatomies.state(this).coreGone();
+    }
+
+    /** Whether nobody is hurt when it goes off, and it is after players only: a story's. */
+    public boolean harmless() {
+        return harmless;
     }
 
     private void burnFuse() {
@@ -888,6 +895,7 @@ public class Infected extends Monster {
         super.addAdditionalSaveData(tag);
         if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
+        if (harmless) tag.putBoolean("Harmless", true);
         if (calls > 0) {
             tag.putInt("Calls", calls);
             tag.putLong("LastCall", lastCall);
@@ -907,6 +915,7 @@ public class Infected extends Monster {
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
+        harmless = tag.getBoolean("Harmless");
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;

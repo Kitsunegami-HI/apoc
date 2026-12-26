@@ -1,5 +1,7 @@
 package dev.apoc.guns.gametest;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.builder.AttachmentItemBuilder;
@@ -14,6 +16,7 @@ import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
+import dev.apoc.lib.data.Condition;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +42,29 @@ public final class MagazineGameTests {
     private static final Family RIFLE = new Family(tacz("556x45"), "rifle");
 
     private MagazineGameTests() {}
+
+    // --- on someone
+
+    /** What a story can wait for: that one has a gun, or a gun with rounds in it, or a magazine with some; the chambered one counts, and another gun's rounds do not make a magazine. */
+    @GameTest(template = "gametest/empty", batch = "magazines")
+    public static void whatOneHasOnHim(GameTestHelper h) {
+        Shooter s = new Shooter(h, "glock_17", 0, false);
+        String gun = "{\"type\": \"apoc_guns:gun\"%s}", magazine = "{\"type\": \"apoc_guns:magazine\"%s}", some = ", \"rounds\": 1";
+        Family pistol = new Family(tacz("9mm"), "pistol");
+        s.carry(MagazineItem.of(new Magazine(pistol, Size.STANDARD), Rounds.NONE));
+        h.assertTrue(holds(s, gun.formatted("")) && !holds(s, gun.formatted(some)) && !holds(s, magazine.formatted("")), "with an empty gun and an empty magazine he has none, or they are loaded");
+        s.carry(MagazineItem.of(new Magazine(pistol, Size.STANDARD), rounds(null, 5)));
+        h.assertTrue(holds(s, magazine.formatted("")) && holds(s, magazine.formatted(", \"rounds\": 5")) && !holds(s, magazine.formatted(", \"rounds\": 6")), "a magazine with five does not count, or for six");
+        s.item.setBulletInBarrel(s.gun, true);
+        h.assertTrue(holds(s, gun.formatted(some)) && !holds(s, gun.formatted(", \"rounds\": 2")), "with one in the chamber the gun is empty, or has two");
+        s.player.getInventory().clearContent();
+        h.assertFalse(holds(s, gun.formatted("")) || holds(s, magazine.formatted("")), "with nothing on him he has a gun or a magazine");
+        s.leave();
+    }
+
+    private static boolean holds(Shooter s, String condition) {
+        return Condition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(condition)).getOrThrow().test(s.player);
+    }
 
     // --- in a gun
 

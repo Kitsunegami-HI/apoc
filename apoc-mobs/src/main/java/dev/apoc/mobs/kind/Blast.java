@@ -92,7 +92,7 @@ public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, 
 
     public static final ByEntity<Blast> ALL = new ByEntity<>("apoc_mobs/blast", CODEC, Blast::entities);
 
-    /** {@code from} goes off at {@code at}. */
+    /** {@code from} goes off at {@code at}. A {@link Infected#harmless harmless} one all the same, to see and hear and be shoved by, but it takes nobody's health. */
     public void goOff(ServerLevel level, Infected from, Vec3 at) {
         level.playSound(null, at.x, at.y, at.z, MobsSounds.BLAST.get(), SoundSource.HOSTILE, 3, 0.9F + level.getRandom().nextFloat() * 0.2F);
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, Math.round(radius * 2), radius * 0.3, radius * 0.25, radius * 0.3, 0);
@@ -111,7 +111,7 @@ public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, 
             float share = share(e.getBoundingBox().distanceToSqr(at));
             if (share > 0) share *= Explosion.getSeenPercent(at, e);
             float amount = explosion == null ? damage.orElseThrow() * share : VANILLA.getEntityDamageAmount(explosion, e);
-            if (!(amount > 0) || !e.hurt(source, amount) || share <= 0) continue;
+            if (!(amount > 0) || !from.harmless() && !e.hurt(source, amount) || share <= 0) continue;
             Vec3 away = e.position().subtract(at).multiply(1, 0, 1).normalize();
             double push = 0.9 * share * (1 - e.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE));
             e.push(away.x * push, 0.3 * push, away.z * push);

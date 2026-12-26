@@ -152,6 +152,14 @@ public final class HudMath {
         return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
+    /** Longer than this, in seconds, nobody lies out cold of itself: a story has laid them there until they are helped up. */
+    static final int UNTIL_WOKEN = 3600;
+
+    /** What is said of one out cold: for how long yet, or, laid there until they are helped up, that. */
+    static Component fainted(int seconds) {
+        return seconds > UNTIL_WOKEN ? Component.translatable("apoc_medical.hud.fainted.until_woken") : Component.translatable("apoc_medical.hud.fainted", clock(seconds));
+    }
+
     /** The colour of the bars for being got up and getting someone up, ARGB. */
     public static final int BAR = 0xFF40C040;
 

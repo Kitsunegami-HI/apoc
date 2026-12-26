@@ -1,9 +1,11 @@
 package dev.apoc.medical.injury;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Condition;
+import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
@@ -13,6 +15,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -23,6 +26,7 @@ public final class InjuryConditions {
     static {
         TYPES.register("injured", () -> Injured.CODEC);
         TYPES.register("bleeding", () -> Losing.CODEC);
+        TYPES.register("disabled", () -> Disabled.CODEC);
     }
 
     private InjuryConditions() {}
@@ -31,11 +35,17 @@ public final class InjuryConditions {
         TYPES.register(modBus);
     }
 
-    /** {@code apoc_medical:injured}: the player has the injury, on {@code part} or on any, and it has not been treated: a splinted fracture does not count. */
-    public record Injured(ResourceLocation injury, Optional<Part> part) implements Condition {
+    /**
+     * {@code apoc_medical:injured}: the player has the injury, on {@code part} or on any, and it has not been treated: a
+     * splinted fracture does not count.
+     *
+     * @param companion not he, but any of his companions who are where he is
+     */
+    public record Injured(ResourceLocation injury, Optional<Part> part, boolean companion) implements Condition {
         static final MapCodec<Injured> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("injury").forGetter(Injured::injury),
-                Injury.PART.optionalFieldOf("part").forGetter(Injured::part)
+                Injury.PART.optionalFieldOf("part").forGetter(Injured::part),
+                Codec.BOOL.optionalFieldOf("companion", false).forGetter(Injured::companion)
         ).apply(i, Injured::new));
 
         @Override
@@ -45,8 +55,31 @@ public final class InjuryConditions {
 
         @Override
         public boolean test(ServerPlayer player) {
-            Body body = Bodies.of(player);
+            if (!companion) return test(Bodies.of(player));
+            return CompanionQuery.get().companionsOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
+                    .anyMatch(one -> one instanceof LivingEntity her && Bodies.has(her) && test(Bodies.of(her)));
+        }
+
+        private boolean test(Body body) {
             return Stream.of(Part.ALL).filter(on -> part.isEmpty() || part.get() == on).map(on -> body.wounds(on).get(injury)).anyMatch(wound -> wound != null && !wound.treated());
+        }
+    }
+
+    /** {@code apoc_medical:disabled}: a part of the player's is at zero, {@code part} or any: only surgery brings it back. A limb that is off counts too. */
+    public record Disabled(Optional<Part> part) implements Condition {
+        static final MapCodec<Disabled> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Injury.PART.optionalFieldOf("part").forGetter(Disabled::part)
+        ).apply(i, Disabled::new));
+
+        @Override
+        public MapCodec<Disabled> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public boolean test(ServerPlayer player) {
+            Body body = Bodies.of(player);
+            return Stream.of(Part.ALL).filter(on -> part.isEmpty() || part.get() == on).anyMatch(body::disabled);
         }
     }
 
