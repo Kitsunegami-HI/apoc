@@ -41,6 +41,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Her bangs under a helmet (the companion spec, section 2), in every outfit of every character that takes gear: a helmet goes round her skull and
@@ -226,6 +227,23 @@ class HelmetFitTest {
             assertTrue(z >= front + SLACK, e.getValue().getName() + " is still " + (front - z) + " out in front of a helmet");
         }
         assertTrue(tucked > 0, "she has nothing in HelmetFit");
+    }
+
+    /** A lock buried inside the face passes the helmet clearance test but leaves a bare forehead. */
+    @ParameterizedTest
+    @ValueSource(strings = {"uzuki_akari_field", "uzuki_akari_beach", "uzuki_akari_swim"})
+    void akariStillHasBangsBelowTheRim(String model) throws Exception {
+        Model m = model(model);
+        float forehead = own(m, "Head")[1];
+        Animator animator = new Animator(CompanionRenderer.GEAR);
+        CompanionRenderer.helmet(animator, m.clips(), true, 0);
+        animator.apply(m.rig(), 0.5F);
+        for (int i = 0; i < 7; i++) {
+            GeoBone lock = m.rig().bone("HelmetFitFringe" + i);
+            boolean visible = lock.getCubes().stream().flatMap(c -> posed(lock, c).stream())
+                    .anyMatch(v -> v.y < 40 && v.z < forehead - 0.15F);
+            assertTrue(visible, model + ": " + lock.getName() + " is buried in her head");
+        }
     }
 
     @ParameterizedTest

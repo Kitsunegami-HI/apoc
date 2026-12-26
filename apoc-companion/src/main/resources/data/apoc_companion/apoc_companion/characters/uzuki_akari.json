@@ -11,6 +11,8 @@
   "recruit": "ask",
   "outfits": [
     "field",
-    "shop"
+    "shop",
+    "beach",
+    "swim"
   ]
 }
