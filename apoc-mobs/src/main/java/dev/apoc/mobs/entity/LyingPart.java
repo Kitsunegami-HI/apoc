@@ -67,7 +67,8 @@ public final class LyingPart extends PartEntity<Infected> {
         double half = piece.width * scale / 2;
         setPos(at);
         setOldPosAndRot();
-        setBoundingBox(new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + piece.height * scale, at.z + half));
+        if (gone()) setBoundingBox(new AABB(at, at)); // nothing there, nor drawn there with the hitboxes shown
+        else setBoundingBox(new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + piece.height * scale, at.z + half));
     }
 
     /** Whether {@code level} finds {@code parts} among its entities from now on. Either side. */
@@ -84,7 +85,12 @@ public final class LyingPart extends PartEntity<Infected> {
     @Override
     public boolean isPickable() {
         Infected of = getParent();
-        return of.isPickable() && of.isAlive() && (piece.limb == null || !of.limb(piece.limb).gone());
+        return of.isPickable() && of.isAlive() && !gone();
+    }
+
+    /** Whether the limb it is a piece of has come off. */
+    private boolean gone() {
+        return piece.limb != null && getParent().limb(piece.limb).gone();
     }
 
     @Override
