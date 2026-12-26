@@ -552,11 +552,14 @@ public final class Body {
                 var meal = Squads.orders(owner).downtime().place(owner, her.getUUID(), now);
                 Vec3 centre = meal == null ? owner.position() : meal.centre();
                 var mark = Squads.orders(owner).ping(now);
-                boolean notice = mark != null && mark.order() == null && now - mark.givenAt() < 80;
+                boolean notice = mark != null && mark.order() == null && her.rapport().stillLooking(mark, now);
                 Vec3 lookAt = notice ? mark.target().pos() : centre;
                 face(Formation.yaw(lookAt.subtract(her.position())));
                 if (notice) her.getLookControl().setLookAt(lookAt.x, lookAt.y, lookAt.z, 24, 20);
-                else if (meal == null) her.getLookControl().setLookAt(owner, 18, 12);
+                else if (meal == null) {
+                    Vec3 eyes = her.rapport().eyeContact(owner, now);
+                    her.getLookControl().setLookAt(eyes.x, eyes.y, eyes.z, 18, 12);
+                }
                 boolean settled = there >= (meal == null ? 58 : 8) && her.distanceToSqr(centre) <= 4.5 * 4.5;
                 her.setStance(settled ? Doing.Stance.SIT : Doing.Stance.STAND);
                 if (settled) her.meals().atRest(meal);
