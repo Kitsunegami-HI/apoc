@@ -22,6 +22,7 @@ final class CompatTests {
 
     @SubscribeEvent
     static void register(RegisterGameTestsEvent event) {
+        if (ModList.get().isLoaded("apoc_mobs")) event.register(BossBountyGameTests.class);
         if (ModList.get().isLoaded("apoc_facility") || ModList.get().isLoaded("apoc_land")) event.register(SpotGameTests.class);
         if (ModList.get().isLoaded("apoc_medical")) event.register(MarketGameTests.class);
         for (String mod : new String[] {"apoc_facility", "apoc_guns", "apoc_mobs", "apoc_gear", "tacz"}) if (!ModList.get().isLoaded(mod)) return;
