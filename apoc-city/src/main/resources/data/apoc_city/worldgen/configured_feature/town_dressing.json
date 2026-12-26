@@ -220,6 +220,42 @@
     "snow": {
       "in": "#c:is_snowy",
       "drift": "apoc_facility:snow_drift",
+      "gone": [
+        "apoc_facility:weeds",
+        "apoc_facility:silver_grass",
+        "apoc_facility:shrub",
+        "apoc_facility:moss_carpet_patch",
+        "apoc_facility:leaf_litter",
+        "apoc_facility:ivy",
+        "apoc_facility:ivy_hanging"
+      ],
+      "turned": {
+        "apoc_facility:roof_tile_grey_stairs": "apoc_facility:roof_snow_stairs",
+        "apoc_facility:roof_tin_red_stairs": "apoc_facility:roof_snow_stairs",
+        "apoc_facility:roof_tile_grey": "apoc_facility:roof_snow",
+        "apoc_facility:roof_tin_red": "apoc_facility:roof_snow",
+        "apoc_facility:town_leaves": "apoc_facility:snowy_leaves",
+        "apoc_facility:town_leaves_pine": "apoc_facility:snowy_leaves",
+        "apoc_facility:town_leaves_withered": "apoc_facility:snowy_leaves",
+        "apoc_facility:garden_hedge": "apoc_facility:snowy_leaves",
+        "apoc_facility:town_turf": "apoc_facility:snow_ground",
+        "apoc_facility:town_soil": "apoc_facility:snow_ground"
+      },
+      "ridge": {
+        "apoc_facility:roof_tile_grey_slab": {
+          "block": "apoc_facility:roof_snow_slope",
+          "with": {
+            "slope": "low_ridge"
+          }
+        },
+        "apoc_facility:roof_tin_red_slab": {
+          "block": "apoc_facility:roof_snow_slope",
+          "with": {
+            "slope": "low_ridge"
+          }
+        }
+      },
+      "flat": "apoc_facility:roof_snow",
       "ice": [
         {
           "block": "apoc_facility:icicles",
@@ -243,31 +279,14 @@
           }
         }
       ],
-      "frozen": 0.55,
-      "turned": {
-        "apoc_facility:roof_tile_grey_stairs": "apoc_facility:roof_snow_stairs",
-        "apoc_facility:roof_tin_red_stairs": "apoc_facility:roof_snow_stairs",
-        "apoc_facility:roof_tile_grey": "apoc_facility:roof_snow",
-        "apoc_facility:roof_tin_red": "apoc_facility:roof_snow",
-        "apoc_facility:town_leaves": "apoc_facility:snowy_leaves",
-        "apoc_facility:town_leaves_pine": "apoc_facility:snowy_leaves",
-        "apoc_facility:town_leaves_withered": "apoc_facility:snowy_leaves",
-        "apoc_facility:garden_hedge": "apoc_facility:snowy_leaves"
+      "frozen": 0.65,
+      "sticks": {
+        "block": "apoc_facility:dry_grass",
+        "any": [
+          "facing"
+        ]
       },
-      "ridge": {
-        "apoc_facility:roof_tile_grey_slab": {
-          "block": "apoc_facility:roof_snow_slope",
-          "with": {
-            "slope": "low_ridge"
-          }
-        },
-        "apoc_facility:roof_tin_red_slab": {
-          "block": "apoc_facility:roof_snow_slope",
-          "with": {
-            "slope": "low_ridge"
-          }
-        }
-      }
+      "thin": 0.05
     }
   }
 }

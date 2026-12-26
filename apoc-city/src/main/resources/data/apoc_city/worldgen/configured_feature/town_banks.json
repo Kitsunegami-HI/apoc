@@ -89,6 +89,33 @@
       "half": {"Name": "apoc_facility:asphalt_slab"},
       "slip": {"Name": "apoc_facility:weathered_concrete"},
       "slip_half": {"Name": "apoc_facility:weathered_concrete_slab"}
+    },
+    "snow": {
+      "in": "#c:is_snowy",
+      "ground": {
+        "Name": "apoc_facility:snow_ground"
+      },
+      "grown": {
+        "where": "open",
+        "things": [
+          {
+            "block": "apoc_facility:dry_grass",
+            "weight": 3,
+            "any": ["facing"]
+          },
+          {
+            "block": "apoc_facility:dwarf_bamboo",
+            "weight": 1,
+            "any": ["facing"]
+          }
+        ],
+        "chance": 0.3,
+        "patch": 7,
+        "fill": 0.3
+      },
+      "leaves": {
+        "Name": "apoc_facility:snowy_leaves"
+      }
     }
   }
 }

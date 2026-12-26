@@ -48,6 +48,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -67,6 +68,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -79,6 +81,7 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -93,6 +96,8 @@ public final class BuiltTownGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Half the side, in chunks, of what is generated of the town. */
     private static final int LOOK = 5;
+    /** The same of one in the snow. */
+    private static final int SNOWED = 2;
     /** How many chunks beside a town are looked at for what the engine dug and filled there. */
     private static final int BANKS = 40;
     /** How near to a town, in blocks, all of the ground is the town's own. */
@@ -221,6 +226,50 @@ public final class BuiltTownGameTests {
         h.assertTrue(litter > 200, litter + " pieces of litter");
         h.assertTrue(rubble > 5, rubble + " heaps of rubble");
         h.succeed();
+    }
+
+    /** In the snow nothing green is left of a town: its roofs and streets are white, deeper beside a wall than in the middle of a street, and ice hangs from its eaves. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aTownInTheSnowLiesUnderIt(GameTestHelper h) {
+        ServerLevel level = TestTown.level(h.getLevel().getServer());
+        List<ChunkPos> town = TownQuery.get().towns(level, ChunkPos.ZERO, 400).stream().map(t -> t.centre())
+                .map(c -> ChunkPos.rangeClosed(c, SNOWED).filter(o -> TownQuery.get().isTown(level, o)).toList()).filter(its -> its.size() * 2 > (2 * SNOWED + 1) * (2 * SNOWED + 1) && its.stream().allMatch(c -> snowy(level, c))).findFirst().orElse(null);
+        if (town == null) throw new GameTestAssertException("no town lies in the snow");
+        Set<Block> summer = Stream.concat(LITTER.stream(), Stream.of(IVY, plant("ivy_hanging"), plant("town_leaves"), plant("town_leaves_withered"), plant("garden_hedge"), plant("roof_tile_grey_stairs"), plant("roof_tin_red_stairs"))).collect(Collectors.toUnmodifiableSet());
+        Block drift = plant("snow_drift"), ice = plant("icicles");
+        List<String> green = new ArrayList<>();
+        int open = 0, white = 0, icicles = 0;
+        double[] deep = new double[2];
+        int[] of = new int[2];
+        for (ChunkPos c : town) ChunkPos.rangeClosed(c, 1).forEach(n -> level.getChunk(n.x, n.z));
+        for (ChunkPos c : town) for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
+            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            for (int y = LOW; y <= top; y++) {
+                BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                if (summer.contains(state.getBlock())) green.add(state.getBlock() + " at " + x + ", " + y + ", " + z);
+                if (state.is(ice)) icicles++;
+            }
+            BlockPos at = new BlockPos(x, top - 1, z);
+            BlockState lies = level.getBlockState(at);
+            boolean snow = lies.is(drift);
+            if (!snow && !lies.isFaceSturdy(level, at, Direction.UP)) continue;
+            open++;
+            if (!snow) continue;
+            white++;
+            int wall = Direction.Plane.HORIZONTAL.stream().anyMatch(side -> level.getBlockState(at.relative(side)).isFaceSturdy(level, at.relative(side), side.getOpposite())) ? 1 : 0;
+            of[wall]++;
+            deep[wall] += lies.getValue(BlockStateProperties.LAYERS);
+        }
+        LOG.info("In the snow: {} chunks round {}, {} of {} columns under it, {} layers beside a wall and {} elsewhere, {} icicles; of the summer {}: {}", town.size(), town.getFirst(), white, open, deep[1] / of[1], deep[0] / of[0], icicles, green.size(), green.stream().limit(12).toList());
+        h.assertTrue(green.isEmpty(), green.size() + " blocks of the summer: " + green.stream().limit(12).toList());
+        h.assertTrue(white * 10 > open * 8, "snow on " + white + " of " + open + " columns");
+        h.assertTrue(deep[1] / of[1] > deep[0] / of[0] + 1, "as deep beside a wall as elsewhere");
+        h.assertTrue(icicles > 60, icicles + " icicles");
+        h.succeed();
+    }
+
+    private static boolean snowy(ServerLevel level, ChunkPos chunk) {
+        return Stream.of(chunk.getBlockAt(0, 0, 0), chunk.getBlockAt(15, 0, 15)).allMatch(p -> level.getUncachedNoiseBiome(p.getX() >> 2, level.getSeaLevel() + 16 >> 2, p.getZ() >> 2).is(Tags.Biomes.IS_SNOWY));
     }
 
     /** What ivy a building is drawn with is there, wherever the wall it is on still stands. */

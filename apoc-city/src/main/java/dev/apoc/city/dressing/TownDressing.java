@@ -135,6 +135,7 @@ public final class TownDressing extends Feature<Dressing> {
             if (white) cleared |= dressing.snow().get().turn(level, column, lot.ground());
             BlockPos foot = foot(column, lot.ground());
             if (white) cleared |= roof(dressing.snow().get(), column, foot);
+            if (white) cleared |= freeze(dressing.snow().get(), column, foot);
             // Under a roof one is indoors, but not on a street: there it is an awning, or a highway.
             if (foot == null || lot.building() && level.getHeight(Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()) > foot.getY()) return cleared;
             Set<Direction> walls = EnumSet.noneOf(Direction.class);
@@ -154,7 +155,7 @@ public final class TownDressing extends Feature<Dressing> {
                     any |= taken;
                 }
             }
-            if (white) any |= freeze(dressing.snow().get(), foot) | !taken && heap(dressing.snow().get(), foot, walls);
+            if (white && !taken) any |= heap(dressing.snow().get(), foot, walls);
             return any;
         }
 
@@ -181,18 +182,35 @@ public final class TownDressing extends Feature<Dressing> {
                 if (walls.contains(side)) near += 3.2f;
                 else if (wall(foot.relative(side), side) || wall(foot.relative(side), side.getClockWise())) near += 0.9f;
                 BlockState next = level.getBlockState(foot.relative(side));
-                if (!walls.contains(side) && next.blocksMotion() && !next.is(Blocks.SNOW)) near += 1.4f;
+                if (!walls.contains(side) && next.blocksMotion() && !next.is(Blocks.SNOW)) near += 2.6f;
             }
+            long dice = Patches.dice(level.getSeed() + 89, foot.getX(), 13, foot.getZ());
+            if (near == 0 && deep < 2.4f && Patches.roll(dice, 0) < snow.thin() && snow.sticks().place(level, foot, null, dice)) return true;
             return snow.lay(level, foot, deep + Math.min(near, 5) * (0.55f + 0.9f * Patches.waves(level.getSeed() + 79, foot.getX(), foot.getZ(), 4)));
         }
 
-        /** Ice under what juts out over {@code foot}, where it ends. */
-        private boolean freeze(Snowfall snow, BlockPos foot) {
-            int room = 0;
-            while (room < MOST_ROOM && Growth.free(level, foot.above(room))) room++;
-            BlockPos under = foot.above(room);
-            if (room < LEAST_ROOM || room == MOST_ROOM || !level.getBlockState(under).isFaceSturdy(level, under, Direction.DOWN)) return false;
-            long dice = Patches.dice(level.getSeed() + 83, foot.getX(), under.getY(), foot.getZ());
+        /** Ice under the eave of the highest roof in the column, where it ends, and under what juts out lower down. */
+        private boolean freeze(Snowfall snow, BlockPos column, BlockPos foot) {
+            BlockPos.MutableBlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below().mutable();
+            int least = foot == null ? lot(column).ground() : foot.getY();
+            boolean any = false;
+            while (at.getY() > least) {
+                while (at.getY() > least && !Growth.free(level, at)) at.move(Direction.DOWN);
+                BlockPos under = at.above();
+                int room = 0;
+                while (at.getY() >= least && room < MOST_ROOM && Growth.free(level, at)) {
+                    at.move(Direction.DOWN);
+                    room++;
+                }
+                if (room >= LEAST_ROOM) any |= hang(snow, under);
+                if (any || room == MOST_ROOM) break;
+            }
+            return any;
+        }
+
+        private boolean hang(Snowfall snow, BlockPos under) {
+            if (!level.getBlockState(under).isFaceSturdy(level, under, Direction.DOWN)) return false;
+            long dice = Patches.dice(level.getSeed() + 83, under.getX(), under.getY(), under.getZ());
             if (Patches.roll(dice, 0) >= snow.frozen()) return false;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX() + side.getStepX(), under.getZ() + side.getStepZ()) > under.getY()) continue;
