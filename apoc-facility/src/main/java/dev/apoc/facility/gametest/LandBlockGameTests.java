@@ -2,14 +2,17 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.land.BareTrunkBlock;
+import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -22,9 +25,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -44,6 +50,29 @@ public final class LandBlockGameTests {
     private static final String EMPTY = "gametest/empty", BATCH = "land_blocks";
 
     private LandBlockGameTests() {}
+
+    /** Snow falls through a grating: neither the game's, as it snows or as the world is made, nor ours is put on one, and what is there all the same goes with the next change beside it. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void noSnowLiesOnAGrating(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Biome cold = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.SNOWY_TAIGA);
+        BlockPos plate = new BlockPos(1, 2, 1), grating = new BlockPos(3, 2, 1);
+        h.setBlock(plate, InteriorBlocks.DECK_PLATE.get());
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            h.setBlock(grating, MilitaryBlocks.METAL_CATWALK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
+            // What falls while it snows, and as the world is made.
+            h.assertTrue(cold.shouldSnow(level, h.absolutePos(plate.above())), "it does not snow here at all, so nothing is shown");
+            h.assertFalse(cold.shouldSnow(level, h.absolutePos(grating.above())), "it snows on a grating");
+            for (Block snow : List.of(Blocks.SNOW, LandBlocks.SNOW_DRIFT.get())) {
+                h.assertTrue(snow.defaultBlockState().canSurvive(level, h.absolutePos(plate.above())), snow + " does not lie on a deck");
+                h.setBlock(grating.above(), snow);
+                h.setBlock(grating.above().east(), Blocks.STONE);       // and something changes beside it
+                h.assertTrue(h.getBlockState(grating.above()).isAir(), snow + " stays on a grating");
+                h.setBlock(grating.above().east(), Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
 
     /** Dug by hand each drops what is said, one of it: earth of the towns' ground, which was grass and garden; the country's own itself. */
     @GameTest(template = EMPTY, batch = BATCH)
