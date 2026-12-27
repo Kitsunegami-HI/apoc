@@ -53,6 +53,13 @@
       "category": "weapons"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "fire_axe",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:fire_axe"}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:not", "value": {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}}],
       "id": "axe",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_axe"}},
       "category": "weapons"
