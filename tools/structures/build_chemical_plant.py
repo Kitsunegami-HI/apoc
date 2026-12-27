@@ -57,7 +57,6 @@ TOXIC_GAS = [
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
 ]
-RADIATION = (85, -1, 53, 7.0, 6.0)
 
 SPAWN_MARKERS = [
     (90, 1, 105),    # the yard, behind the freight boxes
@@ -154,8 +153,6 @@ def raise_plant(furnished: bool = True) -> tuple[VoxelWorld, Boxes]:
         assert w.get(x, y, z)[0] == "minecraft:air", f"Gas would come out of {w.get(x, y, z)[0]} at {(x, y, z)}"
         w.set(x, y, z, "apoc_facility:toxic_gas_source", None,
               {"id": "apoc_facility:toxic_gas_source", "radius": radius, "height": height, "strength": strength})
-    x, y, z, radius, strength = RADIATION
-    w.set(x, y, z, "apoc_facility:radiation_source", None, {"id": "apoc_facility:radiation_source", "radius": radius, "strength": strength})
     r.done()
     p.f.done()
     return w, box
@@ -242,8 +239,7 @@ def build_chemical_plant() -> VoxelWorld:
     w, box = raise_plant()
     w.auto_connect_blocks()
     by_stairs = check(w)
-    unlocked, locked = w.audit(locked_seeds=LOCKED_SEEDS, entrance_seed=ENTRANCE, unlocked_targets=list(TARGETS.values()), allow_radiation=True,
-                               hanging=by_stairs)
+    unlocked, locked = w.audit(locked_seeds=LOCKED_SEEDS, entrance_seed=ENTRANCE, unlocked_targets=list(TARGETS.values()), hanging=by_stairs)
     assert_all_in_reach(w.cells, w.get, [ENTRANCE], w._has_support, but=rooms.UP_A_LADDER)
     check_ways(w)
     rooms.count_all(w)

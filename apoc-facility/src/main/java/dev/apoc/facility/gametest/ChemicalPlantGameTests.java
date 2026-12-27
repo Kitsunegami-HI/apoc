@@ -6,7 +6,6 @@ import com.mojang.serialization.JsonOps;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.gas.ToxicGasSourceBlockEntity;
-import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import java.util.ArrayList;
@@ -128,12 +127,10 @@ public final class ChemicalPlantGameTests {
             h.assertTrue(counts[2] == 0, "it has " + counts[2] + " jigsaw blocks left");
 
             List<ToxicGasSourceBlockEntity> gas = new ArrayList<>();
-            int radiation = 0;
             for (BlockPos p : BlockPos.betweenClosed(base, base.offset(127, 43, 127))) {
                 if (level.getBlockEntity(p) instanceof ToxicGasSourceBlockEntity source) gas.add(source);
-                if (level.getBlockEntity(p) instanceof RadiationSourceBlockEntity) radiation++;
             }
-            h.assertTrue(gas.size() == 9 && radiation == 1, gas.size() + " sources of gas, " + radiation + " of radiation");
+            h.assertTrue(gas.size() == 9, gas.size() + " sources of gas");
             // The gas is heavy: none of it comes up to the galleries, whatever its source
             for (ToxicGasSourceBlockEntity source : gas) {
                 double top = source.getBlockPos().getY() - base.getY() - 6 + source.height();
