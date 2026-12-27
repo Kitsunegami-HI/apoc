@@ -83,10 +83,13 @@ public final class FactoryStructureGameTests {
         openHandDoors(level, absOrigin, size);
         StructureTestHelper.assertReachable(h, relOrigin, size, new BlockPos(18, 1, 26), List.of(
                 new BlockPos(18, 1, 17),
-                new BlockPos(10, 1, 16),
-                new BlockPos(13, 1, 10),
-                new BlockPos(26, 1, 13),
-                new BlockPos(20, 1, 4)));
+                new BlockPos(12, 1, 17),
+                new BlockPos(10, 1, 10),
+                new BlockPos(28, 1, 14),
+                new BlockPos(29, 1, 11),
+                new BlockPos(20, 1, 4),
+                new BlockPos(18, 6, 9),
+                new BlockPos(26, 6, 10)));
         h.succeed();
     }
 
@@ -102,20 +105,23 @@ public final class FactoryStructureGameTests {
         h.assertTrue(counts[1] == 1, "relay_substation expected 1 security door, got " + counts[1]);
         h.assertTrue(counts[2] == 0, "relay_substation had leftover jigsaw blocks: " + counts[2]);
 
-        // Y_MIN = -2 => NBT y = global y + 2
-        StructureTestHelper.assertLockedRoomSealed(h, relOrigin, size, new BlockPos(30, 3, 12));
+        // The template begins two layers under the ground.
+        StructureTestHelper.assertLockedRoomSealed(h, relOrigin, size, new BlockPos(31, 3, 13));
         StructureTestHelper.assertLockedDoorAndExitWork(
-                h, relOrigin, new BlockPos(30, 3, 15), new BlockPos(29, 4, 13),
+                h, relOrigin, new BlockPos(31, 3, 16), new BlockPos(30, 4, 14),
                 FacilityItems.STOREROOM_KEY.get(), FacilityItems.ARMORY_KEY.get(), false, null);
 
         openHandDoors(level, absOrigin, size);
         StructureTestHelper.assertReachable(h, relOrigin, size, new BlockPos(22, 3, 35), List.of(
                 new BlockPos(22, 3, 28),
-                new BlockPos(11, 3, 24),
-                new BlockPos(30, 3, 16),
-                new BlockPos(34, 3, 19),
-                new BlockPos(34, 8, 17),
-                new BlockPos(31, 8, 12)));
+                new BlockPos(12, 3, 18),
+                new BlockPos(41, 3, 27),
+                new BlockPos(31, 3, 17),
+                new BlockPos(30, 3, 22),
+                new BlockPos(36, 3, 12),
+                new BlockPos(34, 8, 13),
+                new BlockPos(33, 8, 20),
+                new BlockPos(36, 8, 21)));
         h.succeed();
     }
 

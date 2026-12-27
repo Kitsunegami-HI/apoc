@@ -1,441 +1,294 @@
-"""Generate the intact-weathered T2 Relay Substation (relay_substation, 44x26x40, single tile).
+"""The substation in the hills, ``relay_substation`` (T2, 44 x 26 x 40, one template): a pylon, two gantries with four transformers
+between them, and the house of two storeys they are run from, in a fence.
 
-Matches ref_t2_substation_1798277481247.jpg: a fenced unmanned mountain relay substation featuring a lattice high-voltage
-transmission tower, twin steel gantry busbar frames topped with porcelain insulator_frame strings over 4 transformer
-bays, recessed cable trenches with intact/pried cable_trench_grate covers, and a 2-story concrete relay control building
-with half-broken ribbon windows and 1 sealed military_storage key vault.
+**What happened.** The line came down in a storm: it hangs from the pylon, and one of the two wires over the yard snapped and lies across
+the way in. Three of the four bays are dead. Two men were putting up a new wire: their van, the reel and the tools stand where it lies.
+The third ran the last bay from a trailer in the yard, for the clinic in the town below, and sat up with its panel. That one is lit still,
+with his chair before it. Three bunks, three lockers, one pair of boots.
 
-Matching-count narrative: 4 transformer bays and switchgear banks — 3 dead/tripped, 1 emergency bay still energized.
+One comes in by the gate, half of which stands open, or over the fence where it is down on the east side; the house has two doors and a ladder to its roof.
+One storeroom is locked (its key, 3 to search); 17 more. y 0 is the ground, two layers up in the template.
 
-Outputs:
-  - apoc-facility/src/main/resources/data/apoc_facility/structure/relay_substation/main.nbt
-  - apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/relay_substation/start.json
-  - apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/relay_substation.json
+    uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_relay_substation.py
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jigsaw_writer import VoxelWorld, _write_sparse_nbt  # noqa: E402
-from nbt_writer import big, loot_marks  # noqa: E402
-from room_kit import BARE, Rooms, assert_all_in_reach, count  # noqa: E402
+from factory_kit import AIR, Site, dice, export  # noqa: E402
+from nbt_writer import loot_marks  # noqa: E402
+from room_kit import Rooms, assert_all_in_reach, count  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
-STRUCT_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/relay_substation/main.nbt"
-POOL_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/relay_substation/start.json"
-PROC_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/relay_substation.json"
-
-GROUND_LEVEL = 2  # Y_MIN=-2 aligns global Y=0 with ground
+PLASTER, CONCRETE, GRAVEL, SOIL = "town_plaster_white", "weathered_concrete", "road_gravel_shoulder", "town_soil"
 SPAWN_MARKERS = [
-    (11, 1, 27),  # Switchyard transformer aisle
-    (33, 1, 22),  # Control building 1F switchgear hall
-    (34, 6, 17),  # Control building 2F relay room
+    (8, 1, 9),     # beside the pylon, behind the transformers
+    (30, 1, 18),   # behind the switchgear
+    (33, 6, 15),   # the control room
 ]
+UNLOCKED, LOCKED = 17, 3
+WEST, EAST = 10, 18                                                     # the two wires, under the ends of the pylon's lower arms
 
 
-def _add_gantry_frame(w: VoxelWorld, x0: int, x1: int, z: int, top_y: int) -> None:
-    """Open steel lattice busbar gantry spanning x0..x1 at z, carrying porcelain insulator_frame row on top."""
-    for px in (x0, (x0 + x1) // 2, x1):
-        w.set(px, 0, z, "apoc_facility:weathered_concrete")
-        for y in range(1, top_y + 1):
-            w.set(px, y, z, "apoc_facility:gantry_steel_truss")
-        w.set(px, top_y + 1, z, "apoc_facility:steel_post", {"axis": "y"})
-    for x in range(x0, x1 + 1):
-        w.set(x, top_y, z, "apoc_facility:gantry_steel_truss")
-        if x not in (x0, (x0 + x1) // 2, x1):
-            w.set(x, top_y + 1, z, "apoc_facility:insulator_frame", {"facing": "north"})
+def rope(w: Site, x: int, z: int, heights: list[int]) -> None:
+    """A wire along z over ``x``: how high its underside is where cell ``z`` begins, where the next does ..., in eighths of a block."""
+    for k, (a, b) in enumerate(zip(heights, heights[1:])):
+        y = min(a, b) // 8
+        assert max(a, b) <= 8 * y + 8, f"The wire leaves its cell at {(x, y, z + k)}: {a} to {b}"
+        w.put(x, y, z + k, f"steel_cable {'north' if a >= b else 'south'} height={min(a, b) - 8 * y} rise={abs(a - b)}")
 
 
-def build_relay_substation() -> VoxelWorld:
-    w = VoxelWorld(0, 43, -2, 23, 0, 39)
+def hangs(w: Site, x: int, y0: int, y1: int, z: int, side: str) -> None:
+    """A wire straight down, on that side of the cells."""
+    w.box(x, y0, z, x, y1, z, f"steel_cable {side} height=0 rise=9")
 
-    # --- 1. Compound ground, perimeter fence, road approach & recessed cable trench ---
-    for z in range(1, 39):
-        for x in range(1, 43):
-            if (x in (1, 42) and z in (1, 38)):
+
+def ground(w: Site) -> None:
+    w.box(2, -2, 2, 42, -1, 32, SOIL)
+    w.box(2, 0, 2, 42, 0, 32, GRAVEL)
+    for x, z, n in ((5, 6, 5), (21, 5, 4), (24, 9, 5), (4, 25, 6), (12, 30, 4), (32, 28, 6), (38, 5, 5), (31, 4, 4)):
+        for k in range(n):
+            at = (x + k % 3, 0, z + k // 3 + (k % 2 and dice(x, k) > .5))
+            w.put(*at, SOIL)
+    # The road before the gate, which comes from nowhere any more, and the way in.
+    for x in range(1, 43):
+        for z in range(33, 38):
+            end = min(x, 43 - x) - (z == 37) * 3
+            if end < 6 and dice(x // 2, z, 7) * 6 > end:
                 continue
-            w.set(x, 0, z, "apoc_facility:town_turf")
-    # Solid sub-base beneath yard cable trenches & foundations
-    w.fill(2, -2, 2, 41, -1, 32, "apoc_facility:town_soil")
-    w.clear_air(1, 1, 1, 42, 23, 38)
-
-    # South cracked road apron (Z=33..37) tapering slightly
-    for x in range(3, 41):
-        for z in range(33, 37):
-            w.set(x, 0, z, "apoc_facility:road_cracked" if (x + z) % 13 == 0 else "apoc_facility:asphalt_road")
-        w.set(x, 0, 33, "apoc_facility:road_line_edge", {"facing": "north"})
-    for x in (1, 2, 41, 42):
-        w.fill(x, 0, 33, x, 0, 36, "apoc_facility:road_gravel_shoulder")
-    # Gate drive apron
-    w.fill(19, 0, 26, 26, 0, 32, "apoc_facility:asphalt_road")
-    w.fill(3, 0, 4, 40, 0, 31, "apoc_facility:road_gravel_shoulder")
-    # Concrete pads for switchyard equipment, walkways & control building
-    w.fill(6, 0, 12, 23, 0, 22, "apoc_facility:quay_concrete")
-    w.fill(26, 0, 8, 39, 0, 26, "apoc_facility:weathered_concrete")
-    # Recessed cable trench (Y=-1 concrete floor with Y=0 cable_trench_grate covers, some pried open!)
+            w.put(x, 0, z, GRAVEL if end < 6 and dice(x, z, 8) < .5 or z == 37 and dice(x, 9) < .5 else "asphalt_road")
+    w.box(19, 0, 26, 26, 0, 32, "asphalt_road")
+    for at in ((21, 0, 28), (22, 0, 28), (22, 0, 29), (21, 0, 29), (23, 0, 29), (24, 0, 34), (25, 0, 34), (25, 0, 35), (26, 0, 35), (15, 0, 35), (16, 0, 35), (16, 0, 36), (33, 0, 34), (34, 0, 34)):
+        w.patch("road_cracked", at, of="asphalt_road")
+    # What stands on concrete, and the ditch the cables lie in: from between the bays to the house.
+    w.box(5, 0, 12, 23, 0, 24, "quay_concrete"), w.box(10, 0, 3, 18, 0, 11, CONCRETE), w.box(26, 0, 8, 40, 0, 24, CONCRETE)
     for x in range(8, 34):
-        w.set(x, -1, 25, "apoc_facility:weathered_concrete")
-        w.set(x, 0, 25, "apoc_facility:cable_trench_grate",
-              {"facing": "east", "variant": "1" if x in (13, 14, 21, 29) else "0"})
+        w.put(x, 0, 25, f"cable_trench_grate north variant={int(x in (12, 21, 29))}")
+    for x in range(28, 37):
+        w.put(x, 0, 19, f"cable_trench_grate north variant={int(x == 34)}")
     for z in range(15, 25):
-        w.set(24, -1, z, "apoc_facility:weathered_concrete")
-        w.set(24, 0, z, "apoc_facility:cable_trench_grate",
-              {"facing": "north", "variant": "1" if z in (18, 22) else "0"})
+        w.put(24, 0, z, f"cable_trench_grate east variant={int(z == 19)}")
 
-    # Perimeter low concrete wall + chain-link fence + barbed wire top (open south gate X=20..25)
-    for x in range(2, 42):
-        w.set(x, 1, 2, "apoc_facility:town_block_wall")
-        w.set(x, 2, 2, "apoc_facility:wire_mesh_fence")
-        w.set(x, 3, 2, "apoc_facility:wire_mesh_top", {"facing": "north"})
-        if not (20 <= x <= 25):
-            w.set(x, 1, 32, "apoc_facility:town_block_wall")
-            w.set(x, 2, 32, "apoc_facility:wire_mesh_fence")
-            w.set(x, 3, 32, "apoc_facility:wire_mesh_top", {"facing": "south"})
-    for z in range(3, 32):
-        w.set(2, 1, z, "apoc_facility:town_block_wall")
-        w.set(2, 2, z, "apoc_facility:wire_mesh_fence")
-        w.set(2, 3, z, "apoc_facility:wire_mesh_top", {"facing": "west"})
-        w.set(41, 1, z, "apoc_facility:town_block_wall")
-        w.set(41, 2, z, "apoc_facility:wire_mesh_fence")
-        w.set(41, 3, z, "apoc_facility:wire_mesh_top", {"facing": "east"})
-    # Gate piers & half-open industrial mesh gate leaves
-    for gx in (19, 26):
-        w.fill(gx, 1, 32, gx, 3, 32, "apoc_facility:weathered_concrete")
-    w.set(20, 1, 31, "apoc_facility:wire_mesh_fence")
-    w.set(20, 2, 31, "apoc_facility:wire_mesh_fence")
-    w.set(25, 1, 33, "apoc_facility:wire_mesh_fence")
-    w.set(25, 2, 33, "apoc_facility:wire_mesh_fence")
-    w.set(19, 2, 33, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "high_voltage"})
-    w.set(26, 2, 33, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "hard_hat"})
 
-    # Guard booth by south entrance
-    big(w, "guard_booth", 16, 1, 30, "south")
-    # Utility van parked near gate (Container #1, base=18)
-    big(w, "kei_van", 28, 1, 29, "west", loot_marks(base=18), paint="1")
-
-    # --- 2. High-voltage lattice transmission tower (NE rear, centered at X=14, Z=7) ---
-    big(w, "pylon_base", 11, 1, 4, "north")
-    big(w, "pylon_body", 13, 9, 6, "north")
-    big(w, "pylon_body", 13, 13, 6, "north")
-    big(w, "pylon_head", 10, 17, 6, "north")
-    # Anchor steel pad directly under pylon feet
-    w.fill(10, 0, 3, 18, 0, 11, "apoc_facility:weathered_concrete")
-
-    # --- 3. Twin steel busbar gantry frames, insulators & 4 transformer bays ---
-    _add_gantry_frame(w, 6, 22, 13, 7)
-    _add_gantry_frame(w, 6, 22, 21, 7)
-    # Overhead steel cross-busbars joining north & south gantries
-    for bx in (10, 14, 18):
-        for z in range(14, 21):
-            w.set(bx, 7, z, "apoc_facility:steel_cable", {"facing": "north"})
-    # Concrete blast-divider walls separating the 4 transformer bays (creates clean cover lanes)
-    for div_x in (14,):
-        w.fill(div_x, 1, 14, div_x, 3, 20, "apoc_facility:weathered_concrete")
-    # 4 transformer_unit (2x2x1) on raised quay_concrete curbs (matching ref image)
-    for tx, tz in ((8, 15), (17, 15), (8, 19), (17, 19)):
-        w.fill(tx - 1, 1, tz - 1, tx + 2, 1, tz + 1, "apoc_facility:weathered_concrete")
-        w.clear_air(tx, 1, tz, tx + 1, 1, tz)
-        w.set(tx, 1, tz, "apoc_facility:quay_concrete")
-        w.set(tx + 1, 1, tz, "apoc_facility:quay_concrete")
-    big(w, "transformer_unit", 8, 2, 15, "south")
-    big(w, "transformer_unit", 17, 2, 15, "south")
-    big(w, "transformer_unit", 8, 2, 19, "south")
-    big(w, "transformer_unit", 17, 2, 19, "south")
-    # Local junction cabinets mounted on concrete plinth posts: 3 dead, 1 emergency energized
-    for cx, cz, on in ((11, 15, False), (20, 15, False), (11, 19, False), (20, 19, True)):
-        w.fill(cx, 1, cz, cx, 2, cz, "apoc_facility:weathered_concrete")
-        w.set(cx, 1, cz + 1, "apoc_facility:electric_breaker", {"facing": "south", "state": "on" if on else "off"})
-    w.set(14, 3, 21, "apoc_facility:port_warning_strobe", {"facing": "south", "state": "on"})
-    w.set(6, 2, 22, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "high_voltage"})
-    w.set(14, 2, 21, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "flammable"})
-
-    # --- 4. East 2-story concrete relay control building (X=27..39, Z=9..23, 1F walk=1, 2F walk=6, roof=11) ---
-    w.fill(27, 1, 9, 39, 10, 23, "apoc_facility:town_plaster_grey")
-    # Lower concrete plinth & upper parapet cap
-    for x in range(27, 40):
-        w.set(x, 1, 9, "apoc_facility:weathered_concrete")
-        w.set(x, 1, 23, "apoc_facility:weathered_concrete")
-        w.set(x, 10, 9, "apoc_facility:parapet_cap", {"facing": "north"})
-        w.set(x, 10, 23, "apoc_facility:parapet_cap", {"facing": "south"})
-    for z in range(9, 24):
-        w.set(27, 1, z, "apoc_facility:weathered_concrete")
-        w.set(39, 1, z, "apoc_facility:weathered_concrete")
-        w.set(27, 10, z, "apoc_facility:parapet_cap", {"facing": "west"})
-        w.set(39, 10, z, "apoc_facility:parapet_cap", {"facing": "east"})
-    # Weathering clusters of worn grey plaster & roof felt deck
-    for wx, wy, wz in (
-        (29, 8, 23), (30, 8, 23), (33, 9, 23), (36, 4, 23), (37, 4, 23),
-        (27, 7, 14), (27, 6, 14), (27, 3, 20), (39, 8, 12), (39, 7, 13), (32, 8, 9), (33, 7, 9),
-    ):
-        w.set(wx, wy, wz, "apoc_facility:town_plaster_grey_worn")
-    w.fill(28, 10, 10, 38, 10, 22, "apoc_facility:town_roof_felt")
-    # Carve 1F & 2F interiors (1F Y=1..4, floor slab Y=5, 2F Y=6..9)
-    w.clear_air(28, 1, 10, 38, 4, 22)
-    w.fill(28, 5, 10, 38, 5, 22, "apoc_facility:weathered_concrete")
-    w.clear_air(28, 6, 10, 38, 9, 22)
-
-    # Interior 1F partition separating switchgear hall (south) & utility/vault corridor (north)
-    # 1F Double-layer architectural military_storage KEY VAULT (outer X=27..33, Y=-1..5, Z=9..15; inner X=29..31, Y=1..3, Z=11..13)
-    w.build_architectural_vault(27, -1, 9, 33, 5, 15)
-    # Keep 1F floor & ceiling smooth inside vault (inner floor Y=1 -> raise vault floor? No: inner walk=1 means floor Y=0!)
-    # Rebuild vault precisely: outer y0=-2..y1=5 -> inner floor y=-1 (solid), air y=1..3? Wait: build_architectural_vault leaves air y0+2..y1-2!
-    # So outer y0=-1, y1=5 -> panel/floor at y=0, ceiling at y=4, air y=1..3! That matches walk_y=1 perfectly.
-    # Re-apply vault floor flush at y=0 and fill wall frame cleanly:
-    for fx in range(29, 32):
-        for fz in range(11, 14):
-            w.set(fx, 0, fz, "apoc_facility:reinforced_architectural_floor")
-            w.set(fx, 4, fz, "apoc_facility:reinforced_architectural_ceiling")
-    # Doorway opening through south vault wall (X=30, Z=14..15)
-    for fx in (29, 30, 31):
-        for fy in (0, 1, 2, 3):
-            if fx == 30 and fy in (1, 2):
+def fence(w: Site) -> None:
+    """A foot of blocks, mesh and barbed wire over it. On the east it is down: one gets in there too."""
+    down = {(42, z) for z in (26, 27, 28)}
+    for side, line in (("north", [(x, 2) for x in range(2, 43)]), ("south", [(x, 32) for x in (*range(2, 19), *range(27, 43))]),
+                       ("west", [(2, z) for z in range(3, 32)]), ("east", [(42, z) for z in range(3, 32)])):
+        for x, z in line:
+            if (x, z) in down:
                 continue
-            for fz in (14, 15):
-                if w.get(fx, fy, fz)[0] in ("apoc_facility:reinforced_architectural_wall", "apoc_facility:reinforced_architectural_panel"):
-                    w.set(fx, fy, fz, "apoc_facility:reinforced_door_frame")
-    w.set(30, 1, 14, "minecraft:air")
-    w.set(30, 2, 14, "minecraft:air")
-    w.place_door(30, 1, 15, "apoc_facility:armory_grate_door", "south",
-                 lock_categories=["apoc_facility:military_storage"], lock_mode="key")
-    w.set(29, 2, 13, "apoc_facility:emergency_exit_button", {"facing": "north", "powered": "false"})
+            w.put(x, 1, z, "town_block_wall"), w.put(x, 2, z, "wire_mesh_fence"), w.put(x, 3, z, f"wire_mesh_top {side}")
+    w.put(42, 1, 26, "concrete_rubble west size=medium"), w.put(42, 1, 28, "concrete_rubble north size=small"), w.put(40, 1, 27, "concrete_rubble north size=small")
+    # The gate: one leaf swung in, the other never opened.
+    for x in (19, 26):
+        w.box(x, 1, 32, x, 3, 32, CONCRETE), w.put(x, 4, 32, "parapet_cap south")
+    w.box(20, 1, 29, 20, 2, 31, "wire_mesh_fence"), w.box(23, 1, 32, 25, 2, 32, "wire_mesh_fence")
+    w.big(26, 2, 33, "substation_plate south"), w.put(19, 2, 33, "factory_safety_sign south symbol=high_voltage")
+    w.big(16, 1, 30, "guard_booth south")
 
-    # 1F exterior entry door (south, X=34, Z=23) + canopy + east service door (X=39, Z=20)
-    w.clear_air(34, 1, 23, 34, 2, 23)
-    w.place_door(34, 1, 23, "apoc_facility:heavy_bunker_door", "south")
-    w.fill(33, 3, 24, 35, 3, 24, "apoc_facility:concrete_canopy", {"facing": "south"})
-    w.clear_air(39, 1, 20, 39, 2, 20)
-    w.place_door(39, 1, 20, "apoc_facility:heavy_bunker_door", "east")
 
-    # 1F windows
-    for x in (29, 30, 31):
-        w.set(x, 2, 23, "apoc_facility:window_ribbon", {"facing": "south", "condition": "broken" if x == 30 else "whole"})
-    w.set(39, 2, 16, "apoc_facility:window_sliding", {"facing": "east", "condition": "whole"})
-    w.set(39, 2, 15, "apoc_facility:window_sliding", {"facing": "east", "condition": "whole"})
+def switchyard(w: Site) -> None:
+    w.big(11, 1, 4, "pylon_base north"), w.big(13, 9, 6, "pylon_body north"), w.big(10, 13, 6, "pylon_head north")
+    for z in (13, 23):
+        for x in (6, 14, 22):
+            w.box(x, 1, z, x, 7, z, "gantry_steel_truss"), w.put(x, 8, z, "steel_post axis=y")
+        w.box(6, 7, z, 22, 7, z, "gantry_steel_truss")
+        for x in (WEST, EAST):
+            w.box(x - 1, 8, z, x + 1, 8, z, "insulator_frame north")
+    # Four transformers, each on its foot in a bed of gravel, with a kerb round it that would hold its oil; a wall between that is to stop a fire.
+    w.box(14, 1, 15, 14, 3, 21, CONCRETE)
+    for x, side in ((WEST, "west"), (EAST, "east")):
+        for z in (14, 19):
+            w.ring(x - 1, 1, z, x + 1, 1, z + 3, f"{CONCRETE}_slab type=bottom waterlogged=false")
+            w.box(x - 1, 0, z, x + 1, 0, z + 3, GRAVEL), w.box(x, 1, z + 1, x, 1, z + 2, CONCRETE)
+            w.big(x, 2, z + 2 if side == "west" else z + 1, f"transformer_unit {side}")
+    # The wires: down from the pylon's arms onto the first gantry, along to the second, and down to each transformer on the way.
+    for x in (WEST, EAST):
+        rope(w, x, 8, [104, 96, 88, 80, 75, 72, 72])
+        rope(w, x, 14, [72, 68, 64]), hangs(w, x, 4, 7, 15, "south")
+    rope(w, EAST, 16, [64, 62, 60, 60, 62, 64, 68, 72, 72]), hangs(w, EAST, 4, 7, 21, "north")
+    # The one to the west snapped: from the second gantry it hangs to the ground and lies across the yard.
+    rope(w, WEST, 23, [72, 72]), hangs(w, WEST, 2, 8, 24, "north"), rope(w, WEST, 24, [16, 8, 8, 8, 8, 8])
+    w.put(WEST, 1, 29, "ash_scorch_decal north")
+    # The line over the hills is down too.
+    hangs(w, WEST, 2, 12, 6, "south"), rope(w, WEST, 3, [8, 8, 8, 16]), hangs(w, EAST, 7, 12, 6, "south")
+    # A box at the foot of each bay: one is live.
+    for x, z, side, on in ((8, 15, "west", False), (8, 20, "west", False), (20, 15, "east", False), (20, 20, "east", True)):
+        w.box(x, 1, z, x, 2, z, CONCRETE)
+        w.put(x + (1 if side == "east" else -1), 2, z, f"electric_breaker {side} state={'on' if on else 'off'}")
+    w.put(14, 2, 22, "factory_safety_sign south symbol=flammable"), w.put(14, 3, 22, "port_warning_strobe south state=on")
+    w.put(6, 2, 24, "factory_safety_sign south symbol=high_voltage"), w.put(22, 2, 24, "factory_safety_sign south symbol=hard_hat")
 
-    # 2F half-broken ribbon windows on south, west & east (matching ref image)
-    for x in range(29, 38):
-        w.set(x, 7, 23, "apoc_facility:window_ribbon",
-              {"facing": "south", "condition": "broken" if x in (31, 34, 35) else "whole"})
-        w.set(x, 8, 23, "apoc_facility:window_ribbon",
-              {"facing": "south", "condition": "broken" if x in (31, 35) else "whole"})
-    for z in range(12, 21):
-        w.set(27, 7, z, "apoc_facility:window_ribbon",
-              {"facing": "west", "condition": "broken" if z in (15, 19) else "whole"})
-    for z in (12, 13, 18, 19):
-        w.set(39, 7, z, "apoc_facility:window_ribbon", {"facing": "east", "condition": "whole"})
 
-    # Interior 1F->2F steel staircase (east side X=37..38, climbing south->north Z=19->15)
-    w.clear_air(37, 5, 14, 38, 9, 19)
+def house(w: Site) -> None:
+    """Two storeys, x 28..38 and z 10..22 inside: one stands at y 1 and y 6, on the roof at 11."""
+    w.box(27, 1, 9, 39, 11, 23, PLASTER)
+    w.ring(27, 1, 9, 39, 1, 23, CONCRETE), w.ring(27, 5, 9, 39, 5, 23, CONCRETE), w.ring(27, 10, 9, 39, 10, 23, CONCRETE)
+    w.clear_air(28, 1, 10, 38, 4, 22), w.clear_air(28, 6, 10, 38, 9, 22), w.clear_air(28, 11, 10, 38, 11, 22)
+    w.box(28, 5, 10, 38, 5, 22, CONCRETE), w.box(28, 10, 10, 38, 10, 22, "town_roof_felt")
+    for x in range(27, 40):
+        w.put(x, 12, 9, "parapet_cap north"), w.put(x, 12, 23, "parapet_cap south")
+    for z in range(10, 23):
+        w.put(27, 12, z, "parapet_cap west"), w.put(39, 12, z, "parapet_cap east")
+    w.patch(f"{PLASTER}_worn", (28, 9, 23), (29, 9, 23), (29, 8, 23), (30, 9, 23), (38, 3, 23), (38, 2, 23), (37, 3, 23), (27, 8, 22), (27, 9, 22), (27, 8, 21), (27, 3, 11), (27, 2, 11), (27, 2, 12),
+            (39, 8, 15), (39, 7, 15), (39, 7, 16), (39, 6, 16), (39, 3, 12), (39, 3, 13), (39, 2, 12), (36, 7, 9), (37, 7, 9), (37, 8, 9), (31, 2, 9), (31, 3, 9), (32, 3, 9), (32, 4, 9), of=PLASTER)
+    # The storeroom, inside the plaster: the walls nobody breaks are not to be seen from the yard.
+    w.build_architectural_vault(28, -1, 10, 34, 5, 16)
+    w.box(28, 5, 10, 34, 5, 16, "reinforced_architectural_floor")
+    for x in (30, 31, 32):
+        for y in (0, 1, 2, 3):
+            for z in (15, 16):
+                w.put(x, y, z, "reinforced_door_frame")
+    w.clear_air(31, 1, 15, 31, 2, 15)
+    w.place_door(31, 1, 16, "apoc_facility:armory_grate_door", "south", lock_categories=["apoc_facility:military_storage"], lock_mode="key")
+    w.put(30, 2, 14, "emergency_exit_button north powered=false")
+    # Ways in, up and out.
+    w.clear_air(34, 1, 23, 35, 2, 23), w.place_double_swing_door(35, 1, 23, "south")
+    w.box(33, 3, 24, 36, 3, 24, "concrete_canopy south")
+    w.clear_air(39, 1, 18, 39, 2, 18), w.place_door(39, 1, 18, "apoc_facility:ship_door", "east")
+    w.box(28, 5, 19, 34, 5, 22, "town_wood_slab type=double waterlogged=false"), w.box(36, 5, 19, 38, 5, 22, "clinical_tile")
+    w.clear_air(37, 5, 12, 38, 5, 16)
     for i in range(5):
-        sy, sz = 1 + i, 19 - i
-        w.set(37, sy, sz, "apoc_facility:steel_stairs", {"facing": "north", "half": "bottom"})
-        w.set(38, sy, sz, "apoc_facility:steel_stairs", {"facing": "north", "half": "bottom"})
-    w.set(37, 5, 14, "apoc_facility:weathered_concrete")
-    w.set(38, 5, 14, "apoc_facility:weathered_concrete")
-    w.set(36, 6, 15, "apoc_facility:catwalk_railing", {"facing": "west"})
-    w.set(36, 6, 16, "apoc_facility:catwalk_railing", {"facing": "west"})
-    w.set(36, 6, 17, "apoc_facility:catwalk_railing", {"facing": "west"})
-    w.set(36, 6, 18, "apoc_facility:catwalk_railing", {"facing": "west"})
-    w.set(36, 6, 19, "apoc_facility:catwalk_railing", {"facing": "west"})
+        for x in (37, 38):
+            w.put(x, 1 + i, 16 - i, "steel_stairs north half=bottom shape=straight")
+    w.box(36, 6, 12, 36, 6, 16, "catwalk_railing west"), w.box(37, 6, 17, 38, 6, 17, "catwalk_railing south")
+    w.box(40, 1, 21, 40, 12, 21, "caged_ladder east")
+    # Upstairs, the wall between the control room and where they slept, and theirs from the wash place.
+    w.box(28, 6, 18, 38, 9, 18, PLASTER), w.box(35, 6, 19, 35, 9, 22, PLASTER)
+    w.clear_air(33, 6, 18, 33, 7, 18), w.place_door(33, 6, 18, "apoc_facility:hospital_swing_door", "south")
+    w.clear_air(35, 6, 20, 35, 7, 20), w.place_door(35, 6, 20, "apoc_facility:sliding_door_wood", "east")
+    # Windows: the control room looks out over the yard, the others are small.
+    w.windows(27, (7, 8), (10, 13), "window_ribbon west", "wbww"), w.windows(27, (7, 8), (15, 17), "window_ribbon west", "bwn"), w.windows(27, 7, (20, 21), "window_sliding west", "wn")
+    w.windows((28, 30), (7, 8), 23, "window_ribbon south", "wbw"), w.windows((32, 34), (7, 8), 23, "window_ribbon south", "wnb"), w.windows((36, 38), 8, 23, "window_frosted south", "wbw")
+    w.windows((28, 30), (2, 3), 23, "window_ribbon south", "wbw"), w.windows((37, 38), 3, 23, "window_ribbon south", "nw")
+    w.windows((28, 30), 9, 9, "window_ribbon north", "wwb"), w.windows((32, 33), 9, 9, "window_ribbon north", "nw"), w.windows((36, 37), (2, 3), 9, "window_sliding north", "bw")
+    w.windows(39, (7, 8), (11, 13), "window_ribbon east", "wbw"), w.windows(39, 8, (20, 21), "window_frosted east", "wb"), w.windows(39, (2, 3), (20, 21), "window_sliding east", "wn")
 
-    # Exterior roof caged ladder on south-west face (X=32, Z=24 -> roof Y=10) matching ref image
-    for ly in range(1, 11):
-        w.set(32, ly, 24, "apoc_facility:caged_ladder", {"facing": "south"})
-    # 2F interior partition between Relay Control Room (Z=15..22) and Lineman Rest Room (Z=10..14)
-    w.fill(28, 6, 14, 35, 9, 14, "apoc_facility:weathered_concrete")
-    w.clear_air(32, 6, 14, 32, 7, 14)
-    w.place_door(32, 6, 14, "apoc_facility:apartment_door", "south")
 
-    # Exterior building attachments & roof vents
-    for y in range(1, 10):
-        w.set(39, y, 8, "apoc_facility:downpipe", {"facing": "north"})
-        w.set(26, y, 22, "apoc_facility:downpipe", {"facing": "west"})
-    w.set(36, 3, 24, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "high_voltage"})
-    w.set(28, 4, 24, "apoc_facility:wall_vent", {"facing": "south"})
-    w.set(36, 2, 24, "apoc_facility:electric_meter", {"facing": "south"})
-    w.set(26, 2, 16, "apoc_facility:rust_stain_decal", {"facing": "west", "face": "wall"})
-    w.set(34, 9, 24, "apoc_facility:rust_stain_decal", {"facing": "south", "face": "wall"})
-    w.set(30, 11, 12, "apoc_facility:roof_vent", {"facing": "north"})
-    w.set(35, 11, 12, "apoc_facility:roof_vent", {"facing": "north"})
-    big(w, "rooftop_ac_unit", 34, 11, 19, "south")
-    w.set(37, 11, 12, "apoc_facility:pipe_large", {"axis": "y"})
-    w.set(37, 12, 12, "apoc_facility:pipe_large", {"axis": "y"})
+def dress(w: Site) -> None:
+    """What hangs on the house, what has grown, what lies about outside."""
+    for x in (27, 31, 35, 39):
+        w.box(x, 5 if x == 35 else 1, 24, x, 11, 24, "concrete_pilaster south")
+        w.box(x, 1, 8, x, 11, 8, "concrete_pilaster north")
+    for z in (9, 14, 19, 23):
+        w.box(26, 1, z, 26, 11, z, "concrete_pilaster west")
+        w.box(40, 1, z, 40, 11, z, "concrete_pilaster east")
+    # The back: its cooling, the pipes from the ditch up to the second floor, a flue.
+    w.put(29, 1, 8, "ac_outdoor_unit north"), w.put(30, 1, 8, "ac_outdoor_unit north"), w.put(33, 2, 8, "exhaust_fan north state=off"), w.put(33, 1, 8, "rust_stain_decal north face=wall")
+    w.box(34, 1, 8, 34, 10, 8, "downpipe north"), w.put(28, 7, 8, "exhaust_fan north state=broken"), w.put(29, 7, 8, "wall_vent north"), w.put(33, 6, 8, "bunker_wall_pipes north"), w.put(32, 6, 8, "bunker_wall_pipes north")
+    w.put(38, 6, 8, "rust_stain_decal north face=wall"), w.put(38, 7, 8, "wall_vent north"), w.put(37, 1, 8, "gas_meter north")
+    w.box(40, 1, 10, 40, 10, 10, "downpipe east"), w.put(40, 6, 18, "window_box_ac east"), w.put(40, 3, 16, "wall_vent east")
+    w.put(37, 1, 24, "ac_outdoor_unit south"), w.put(38, 2, 24, "electric_meter south"), w.put(33, 2, 24, "factory_safety_sign south symbol=high_voltage"), w.put(28, 4, 24, "wall_vent south"), w.put(34, 9, 24, "rust_stain_decal south face=wall"), w.put(34, 10, 24, "wall_vent south")
+    w.box(26, 1, 18, 26, 10, 18, "downpipe west"), w.put(26, 3, 21, "exhaust_fan west state=off"), w.put(26, 2, 21, "rust_stain_decal west face=wall"), w.put(26, 6, 12, "rust_stain_decal west face=wall")
+    w.put(28, 11, 11, "roof_vent north"), w.put(31, 11, 11, "roof_vent north")
+    w.climb("west", (40, 1, 12), (40, 2, 12), (40, 3, 12), (40, 4, 12), (40, 5, 12), (40, 1, 13), (40, 2, 13), (40, 3, 13), (40, 4, 11), (40, 5, 11), (40, 6, 11), (40, 1, 11), (40, 2, 11), (40, 3, 11))
+    w.climb("east", (26, 1, 10), (26, 2, 10), (26, 3, 10), (26, 1, 11), (26, 1, 22), (26, 2, 22), (26, 3, 22), (26, 4, 22))
+    w.climb("south", (36, 1, 8), (36, 4, 8), (36, 5, 8)), w.climb("north", (30, 1, 24), (29, 1, 24), (29, 4, 24), (30, 4, 24))
+    w.climb("west", (3, 1, 24), (3, 1, 25), (3, 2, 25), (3, 1, 9)), w.climb("south", (27, 1, 31), (28, 1, 31), (28, 2, 31), (34, 1, 31), (35, 1, 31), (35, 2, 31)), w.climb("north", (20, 1, 3), (21, 1, 3), (21, 2, 3), (36, 1, 3))
+    w.climb("east", (41, 1, 5), (41, 1, 6), (41, 2, 6), (41, 1, 24), (41, 2, 24))
+    w.grass((3, 29), (3, 30), (4, 30), (4, 4), (3, 5), (25, 4), (26, 3), (39, 3), (40, 4), (39, 30), (40, 30), (40, 29), (30, 30), (36, 27), (24, 11), (8, 4), (20, 9), (1, 31), (1, 30), (41, 31), (28, 34), (17, 33))
+    w.weeds((5, 27), (4, 22), (3, 18), (4, 13), (6, 10), (9, 5), (21, 7), (25, 7), (25, 14), (25, 21), (33, 27), (38, 28), (34, 5), (37, 5), (24, 27), (18, 29), (8, 30), (20, 34), (31, 36), (22, 31))
+    for x, z in ((5, 29), (38, 4), (29, 29), (7, 6), (23, 4)):
+        w.put(x, 1, z, "shrub north")
+    w.put(27, 1, 27, "leaf_litter north"), w.put(34, 1, 25, "leaf_litter east"), w.put(30, 1, 26, "broken_glass_debris south"), w.put(25, 1, 13, "broken_glass_debris south")
+    w.put(23, 1, 35, "moss_carpet_patch north"), w.put(9, 1, 12, "moss_carpet_patch north")
 
-    # Nature reclamation along fence, pylon foot & building base
-    for ix, iy, iz, face in (
-        (3, 1, 28, "west"), (3, 2, 28, "west"), (3, 1, 27, "west"),
-        (27, 1, 31, "south"), (28, 2, 31, "south"),
-        (14, 1, 11, "south"), (14, 2, 11, "south"),
-    ):
-        w.set(ix, iy, iz, "apoc_facility:ivy", {face: "true"})
-    for wx, wz in ((4, 28), (5, 24), (10, 29), (15, 24), (26, 27), (37, 29), (38, 26), (5, 10), (22, 6)):
-        w.set(wx, 1, wz, "apoc_facility:weeds", {"facing": "north", "variant": str((wx + wz) % 3)})
-    for gx, gz in ((3, 30), (4, 30), (39, 30), (40, 30), (1, 32), (42, 32)):
-        w.set(gx, 1, gz, "apoc_facility:silver_grass", {"facing": "north", "part": "0"})
-        w.set(gx, 2, gz, "apoc_facility:silver_grass", {"facing": "north", "part": "1"})
-    w.set(30, 1, 24, "apoc_facility:broken_glass_debris", {"facing": "south"})
-    w.set(35, 1, 26, "apoc_facility:concrete_rubble", {"facing": "north", "size": "small"})
 
-    # --- 5. Furnish rooms & yard via room_kit (17 unlocked + 3 locked = 20 total) ---
-    keep_cells = [
-        (34, 1, 22), (34, 1, 21), (30, 1, 16), (38, 1, 20), (37, 1, 20),
-        (36, 1, 19), (36, 1, 15), (36, 6, 14), (37, 6, 14), (38, 6, 14),
-    ]
-    r = Rooms(w, markers=SPAWN_MARKERS, keep=keep_cells)
+def furnish(w: Site) -> None:
+    keep = [(31, 1, 17), (34, 1, 22), (35, 1, 22), (34, 1, 24), (35, 1, 24), (38, 1, 18), (38, 1, 17), (37, 1, 17), (40, 1, 18), (37, 6, 10), (38, 6, 10), (37, 6, 11), (38, 6, 11), (36, 6, 11), (40, 1, 21), (40, 1, 22), (38, 11, 21)]
+    r = Rooms(w, markers=SPAWN_MARKERS, keep=keep)
 
-    # Switchyard staging (X=4..25, Z=23..30)
-    r.put("cable_reel south", 7, 1, 28)
-    r.put("crate_stack south", 8, 1, 28)
-    r.put("industrial_toolbox south", 9, 1, 28, loot_marks(base=18))  # Container #2
-    r.put("mechanical_parts_crate south", 12, 1, 29, loot_marks(base=17))  # Container #3
-    r.put("oil_drum north", 4, 1, 16)
-    r.put("oil_drum north", 4, 1, 17)
-    r.put("shipping_crate east", 4, 1, 19, loot_marks(base=20))  # Container #4
-    r.put("pallet_rack east condition=empty", 4, 1, 21)
-    r.put("industrial_toolbox east", 25, 1, 14, loot_marks(base=18))  # Container #5
-    r.put("supply_pallet south", 29, 1, 27)
-    r.put("paper_box_stack west", 35, 1, 27)
-    r.put("concrete_rubble north size=small", 17, 1, 27)
+    # The yard: the two with the van, where the wire lies.
+    r.put("kei_van west paint=1", 13, 1, 28, loot_marks(base=18))
+    r.put("cable_reel east", 8, 1, 27), r.put("cable_reel north", 8, 1, 28), r.put("industrial_toolbox east", 9, 1, 26, loot_marks(base=18)), r.put("fuel_jerrycan north", 12, 1, 26)
+    for x, z in ((11, 30), (7, 29), (12, 27)):
+        r.put("traffic_cone north", x, 1, z)
+    r.put("mechanical_parts_crate south", 6, 1, 26, loot_marks(base=17)), r.put("supply_pallet north", 5, 1, 26)
+    r.set("left_behind", 11, 1, 27, "south", thing="glove"), r.set("left_behind", 9, 1, 28, "south", thing="flask")
+    # The third with his trailer, wired to the last bay.
+    r.put("trailer_generator west state=on", 23, 1, 18), r.put("cable_reel south", 23, 1, 20), r.put("fuel_jerrycan west", 23, 1, 17), r.put("oil_drum north", 23, 1, 16)
+    # By the west fence, what is kept for repairs.
+    r.put("pallet_rack east condition=loaded", 3, 1, 14), r.put("pallet_rack east condition=loaded", 3, 1, 15), r.put("pallet_rack east condition=empty", 3, 1, 16)
+    r.put("shipping_crate east", 3, 1, 19, loot_marks(base=20)), r.put("supply_pallet east", 3, 1, 20), r.put("oil_drum north", 3, 1, 21), r.put("oil_drum east", 4, 1, 20)
+    r.put("insulator_frame north", 3, 1, 11), r.put("insulator_frame north", 4, 1, 11)
 
-    # 1F Key Vault (military_storage, X=29..31, Z=11..13, 3 LOCKED containers base=22..25)
-    r.put("equipment_crate south", 29, 1, 11, loot_marks(base=25))  # Locked #1
-    r.put("industrial_shelf south condition=stocked", 30, 1, 11, loot_marks(base=22))  # Locked #2
-    r.put("mechanical_parts_crate south", 31, 1, 11, loot_marks(base=24))  # Locked #3
-    r.put("crate_stack west", 31, 1, 12)
-    r.lamps(3, [(30, 12)], name="industrial_lamp")
+    # Behind the house: an old transformer they never sent back, and its oil.
+    r.put("transformer_unit north", 32, 1, 4), r.row("oil_drum north", 28, 1, 5, 30, 5), r.put("oil_drum east", 29, 1, 4), r.put("cable_reel west", 35, 1, 4), r.put("supply_pallet north", 36, 1, 5), r.put("concrete_rubble north size=small", 22, 1, 6)
+    r.put("cable_reel north", 21, 1, 9), r.put("pallet_rack south condition=empty", 24, 1, 5)
+    # The storeroom.
+    r.put("equipment_crate south", 30, 1, 12, loot_marks(base=25)), r.put("industrial_shelf south condition=stocked", 31, 1, 12, loot_marks(base=22)), r.put("mechanical_parts_crate south", 32, 1, 12, loot_marks(base=24))
+    r.put("oil_drum west", 32, 1, 14)
+    r.lamps(3, [(31, 13)])
 
-    # 1F Switchgear Hall (X=28..38, Z=10..22 outside vault): 3 dead switchgear cabinets, 1 energized emergency bank.
-    r.put("switchgear_cabinet east", 28, 1, 17, None)
-    r.put("switchgear_cabinet east", 28, 1, 18, None)
-    r.put("switchgear_cabinet east", 28, 1, 19, None)
-    r.put("switchgear_cabinet east", 28, 1, 20, None)
-    r.put("server_rack south", 35, 1, 10)
-    r.put("server_rack south", 36, 1, 10)
-    r.put("industrial_shelf south condition=stocked", 37, 1, 10, loot_marks(base=18))  # Container #7
-    r.put("hardware_shelf south condition=stocked", 38, 1, 10, loot_marks(base=19))  # Container #8
-    r.put("workbench_vise west", 38, 1, 12)
-    r.put("industrial_toolbox west", 38, 1, 13, loot_marks(base=18))  # Container #9
-    r.put("tall_locker_bottom south", 34, 1, 10, loot_marks(base=16))  # Container #10
-    r.set("tall_locker_top", 34, 2, 10, "south")
-    r.put("cardboard_boxes south", 32, 1, 16, loot_marks(base=15))  # Container #10
-    r.put("cable_reel north", 30, 1, 21)
-    r.put("paper_box_stack west", 38, 1, 22)
-    r.put("crate_stack east", 28, 1, 21)
-    r.put("supply_pallet east", 28, 1, 22)
-    r.put("cable_reel south", 30, 1, 20)
-    r.put("crate_stack west", 38, 1, 14)
-    r.put("server_rack west", 38, 1, 15)
-    r.set("soviet_gauge_panel", 28, 3, 17, "east", state="off")
-    r.set("soviet_gauge_panel", 28, 3, 18, "east", state="off")
-    r.set("soviet_gauge_panel", 28, 3, 19, "east", state="off")
-    r.set("soviet_gauge_panel", 28, 3, 20, "east", state="on")
-    r.set("factory_safety_sign", 31, 3, 16, "south", symbol="high_voltage")
-    r.set("bunker_wall_pipes", 35, 3, 10, "south")
-    r.set("fire_extinguisher", 35, 1, 22, "west")
-    r.set("exit_sign", 34, 3, 22, "north", state="on")
-    r.set("bunker_wall_clock", 36, 3, 22, "north", state="off")
-    r.set("scattered_papers", 31, 1, 19, "north")
-    r.lamps(4, [(31, 19), (35, 15)], broken=((31, 19),), name="industrial_lamp")
+    # Below: the switchgear in two rows back to back, one walks round it. The row to the door is the one the storm got.
+    for x in range(28, 33):
+        r.put("switchgear_cabinet north", x, 1, 20), r.put("switchgear_cabinet south", x, 1, 21)
+    for x, on in ((28, False), (29, False), (33, False), (34, True)):
+        r.set("soviet_gauge_panel", x, 3, 17, "south", state="on" if on else "off")
+    r.set("electric_breaker", 28, 2, 18, "east", state="off"), r.set("electric_breaker", 34, 2, 17, "south", state="on"), r.set("factory_safety_sign", 32, 3, 17, "south", symbol="high_voltage")
+    r.tray(4, 20, 28, 35), r.tray(4, 21, 28, 35)
+    r.put("desk west bare", 38, 1, 20), r.put("steel_bookshelf west condition=empty", 38, 1, 21), r.put("customs_file_cabinet west", 38, 1, 22, loot_marks(base=19))
+    r.set("fire_extinguisher", 36, 1, 22, "north"), r.put("crate_stack east", 35, 1, 14), r.set("first_aid_kit", 35, 2, 14, "east", loot_marks(base=18)), r.set("exit_sign", 36, 3, 22, "north", state="on"), r.set("bunker_wall_clock", 38, 3, 19, "west", state="off")
+    r.set("ash_scorch_decal", 30, 1, 22, "north"), r.set("scattered_papers", 36, 1, 20, "east")
+    # Round the corner, under the stairs: stores.
+    r.put("industrial_shelf east condition=stocked", 35, 1, 12, loot_marks(base=18))
+    r.put("hardware_shelf east condition=stocked", 35, 1, 13, loot_marks(base=19)), r.put("industrial_shelf east condition=empty x2", 35, 1, 11), r.put("workbench_vise south", 36, 1, 10), r.put("industrial_toolbox south", 37, 1, 10, loot_marks(base=18))
+    r.put("locker south", 38, 1, 10, loot_marks(base=16)), r.put("cardboard_boxes east", 35, 1, 15, loot_marks(base=15)), r.put("cable_reel west", 38, 1, 12), r.put("oil_drum north", 37, 1, 12), r.put("paper_box_stack west", 38, 1, 13)
+    r.set("bunker_wall_pipes", 35, 3, 12, "east"), r.set("bunker_wall_pipes", 35, 3, 13, "east"), r.set("bunker_wall_pipes", 35, 3, 14, "east"), r.set("factory_safety_sign", 35, 3, 16, "east", symbol="hard_hat")
+    r.lamps(4, [(30, 18), (36, 18), (36, 11), (30, 22)], broken=[(30, 18)], off=[(30, 22)])
 
-    # 2F Relay Telemetry Control Room (X=28..35, Z=15..22)
-    r.put("desk south", 29, 6, 15)
-    r.put("desk south", 31, 6, 15)
-    r.put("cctv_console east", 28, 6, 19)
-    r.put("customs_file_cabinet north", 28, 6, 22, loot_marks(base=20))  # Container #12
-    r.put("customs_file_cabinet north", 29, 6, 22, loot_marks(base=19))  # Container #13
-    r.put("server_rack north", 33, 6, 22)
-    r.put("server_rack north", 34, 6, 22)
-    r.put(BARE.format("north"), 35, 6, 22)
-    r.put("radio_station west", 35, 6, 19, None)
-    r.set("first_aid_kit", 28, 7, 21, "east", loot_marks(base=18))  # Container #13
-    r.set("broken_glass_debris", 31, 6, 22, "north")
-    r.set("broken_glass_debris", 35, 6, 21, "north")
-    r.set("broken_glass_debris", 28, 6, 16, "east")
-    r.set("scattered_papers", 32, 6, 18, "west")
-    r.set("bunker_wall_clock", 30, 8, 15, "south", state="off")
-    r.set("factory_safety_sign", 33, 8, 15, "south", symbol="high_voltage")
-    r.lamps(9, [(31, 18)], broken=(), name="industrial_lamp")
+    # Above, the control room: a wall of dials, one of them alive, and his chair before it.
+    for x in range(28, 36):
+        r.put("switchgear_cabinet south", x, 6, 10)
+    for x, on in ((28, False), (30, False), (32, False), (34, True)):
+        r.set("soviet_gauge_panel", x, 8, 10, "south", state="on" if on else "off")
+    for x in (29, 31, 33, 35):
+        r.set("electric_breaker", x, 8, 10, "south", state="on" if x == 33 else "off")
+    r.put("desk south", 29, 6, 13), r.put("office_desk south", 30, 6, 13), r.put("radio_station south state=off", 31, 6, 13), r.put("office_desk south", 28, 6, 13)
+    r.set("swivel_chair", 34, 6, 12, "north"), r.set("left_behind", 35, 6, 12, "north", thing="blanket"), r.set("left_behind", 33, 6, 12, "west", thing="flask"), r.set("left_behind", 35, 6, 13, "north", thing="lantern")
+    r.put("customs_file_cabinet north", 28, 6, 17, loot_marks(base=20)), r.put("steel_bookshelf north condition=empty", 29, 6, 17), r.put("steel_bookshelf north condition=empty", 30, 6, 17), r.put("server_rack north state=off", 35, 6, 17), r.put("server_rack north state=broken", 36, 6, 17)
+    r.set("bunker_wall_clock", 31, 8, 17, "north", state="off")
+    r.put("folding_table east", 28, 6, 15), r.set("factory_safety_sign", 35, 8, 17, "north", symbol="high_voltage")
+    r.set("broken_glass_debris", 28, 6, 12, "east"), r.set("scattered_papers", 30, 6, 14, "west"), r.set("scattered_papers", 32, 6, 16, "north")
+    r.tray(9, 12, 28, 36)
+    r.lamps(9, [(31, 14), (36, 14)], broken=[(31, 14)])
 
-    # 2F Lineman Rest Room (X=28..38, Z=10..13)
-    r.put("bunk west", 28, 6, 10, None)
-    r.put("tall_locker_bottom south", 30, 6, 10, loot_marks(base=16))  # Container #15
-    r.set("tall_locker_top", 30, 7, 10, "south")
-    r.put("ration_box south", 31, 6, 10, loot_marks(base=15))  # Container #16
-    r.put("steel_wardrobe south", 36, 6, 10, loot_marks(base=17))  # Container #17
-    r.put("folding_table north", 34, 6, 11)
-    r.put("folding_chair north", 34, 6, 12)
-    r.set("left_behind", 34, 7, 11, "north", thing="flask")
-    r.set("left_behind", 30, 6, 11, "south", thing="work_boots")
-    r.put("paper_box_stack west", 38, 6, 10)
-    r.put("mall_trash_bin west", 38, 6, 11)
-    r.set("medicine_cabinet", 37, 7, 10, "south", loot_marks(base=18))  # Container #18? wait check count!
-    r.lamps(9, [(31, 12), (36, 12)], broken=((36, 12),), name="industrial_lamp")
+    # Where they slept, three of them, and ate.
+    r.put("bunk west x2", 28, 6, 22), r.put("bunk west", 28, 6, 19)
+    r.put("locker north", 31, 6, 22, loot_marks(base=16)), r.put("locker north", 32, 6, 22, loot_marks(base=16)), r.put("steel_wardrobe north", 33, 6, 22, loot_marks(base=17))
+    r.put("ration_box west", 34, 6, 22, loot_marks(base=15)), r.put("folding_table south", 31, 6, 19), r.put("tv_old south", 30, 6, 19), r.put("folding_chair north", 31, 6, 20)
+    r.set("left_behind", 30, 6, 21, "east", thing="work_boots"), r.set("bunker_wall_clock", 32, 8, 19, "south", state="broken"), r.set("scattered_papers", 32, 6, 20, "south"), r.set("factory_safety_sign", 34, 8, 21, "west", symbol="hard_hat")
+    r.set("bunker_wall_pipes", 29, 8, 19, "south"), r.set("bunker_wall_pipes", 30, 8, 19, "south")
+    r.lamps(9, [(31, 21)])
+    # And washed.
+    r.put("kitchen_stove south", 36, 6, 19), r.put("kitchen_sink south", 37, 6, 19), r.put("kitchen_counter south", 38, 6, 19), r.put("toilet_home west", 38, 6, 22), r.put("mall_trash_bin north", 36, 6, 22)
+    r.put("water_dispenser_military west", 38, 6, 20), r.set("exhaust_fan", 37, 8, 19, "south", state="off"), r.set("bunker_wall_pipes", 38, 8, 19, "south"), r.lamps(9, [(37, 21)], broken=[(37, 21)])
 
+    # The roof: somebody was at the cooling, and could see both roads from up there.
+    r.put("rooftop_ac_unit south", 34, 11, 14), r.put("industrial_toolbox south", 34, 11, 16, loot_marks(base=18)), r.put("tv_antenna south", 37, 11, 11), r.put("folding_chair west", 29, 11, 20), r.put("supply_pallet north", 36, 11, 16)
+    r.set("left_behind", 30, 11, 20, "south", thing="paper_cup")
     r.done()
 
-    # Wait: count exact unlocked + locked (17 unlocked + 3 locked = 20)!
-    unlocked, locked = w.audit(
-        locked_seeds=[(30, 1, 12)],
-        entrance_seed=(22, 1, 35),
-        unlocked_targets=[
-            (22, 1, 28),  # Yard entrance
-            (11, 1, 24),  # Switchyard front
-            (30, 1, 16),  # Outside key vault
-            (34, 1, 19),  # 1F switchgear hall
-            (34, 6, 17),  # 2F relay room
-            (31, 6, 12),  # 2F lineman rest room
-        ],
-        allow_weapons=False,
-        hanging=4,  # 4 symmetric diagonal lattice-strut cells of hollow pylon_base
-    )
-    assert_all_in_reach(w.cells, w.get, [(22, 1, 35)], w._has_support)
-    print("1F hall:", count(w, 28, 1, 16, 38, 22))
-    print("2F relay:", count(w, 28, 6, 15, 35, 22))
-    print("2F rest:", count(w, 28, 6, 10, 38, 13))
-    print(f"relay_substation audited: unlocked={unlocked}, locked={locked}")
-    assert unlocked == 17 and locked == 3, f"Expected 17 unlocked / 3 locked, got {unlocked}/{locked}"
+
+def build() -> Site:
+    w = Site(0, 43, -2, 23, 0, 39)
+    ground(w)
+    w.clear_air(2, 1, 2, 42, 23, 36)
+    fence(w), switchyard(w), house(w), dress(w), furnish(w)
+    w.check()
+    way_in = (22, 1, 35)
+    unlocked, locked = w.audit(locked_seeds=[(31, 1, 13)], entrance_seed=way_in, unlocked_targets=[
+        (22, 1, 28), (14, 1, 25), (12, 1, 18), (41, 1, 27),             # the yard, between the bays, where the fence is down
+        (31, 1, 17), (30, 1, 22), (36, 1, 12),                          # before the storeroom, both sides of the switchgear, the stores
+        (34, 6, 13), (33, 6, 20), (36, 6, 21)], hanging=4 + 12)         # the control room, the bunks, the wash place; hanging: struts of the pylon's foot, and wires from cell to cell aslant
+    assert_all_in_reach(w.cells, w.get, [way_in], w._has_support, but=[(34, 11, 16)])    # that one is up the ladder
+    for name, room in {"switchgear": (28, 1, 17, 38, 22), "stores": (35, 1, 10, 38, 16), "control room": (28, 6, 10, 38, 17), "bunks": (28, 6, 19, 34, 22), "kitchen": (36, 6, 19, 38, 22)}.items():
+        print(f"  {name}: {count(w, *room)}")
+    assert (unlocked, locked) == (UNLOCKED, LOCKED), f"{unlocked} to search and {locked} locked, not {UNLOCKED} and {LOCKED}"
     return w
 
 
-def export_single(w: VoxelWorld) -> None:
-    sx, sy, sz = w.max_x - w.min_x + 1, w.max_y - w.min_y + 1, w.max_z - w.min_z + 1
-    assert sx <= 48 and sy <= 48 and sz <= 48
-    cells_d, ent_d = {}, {}
-    for (x, y, z), (name, props, be) in w.cells.items():
-        pos = (x - w.min_x, y - w.min_y, z - w.min_z)
-        cells_d[pos] = (name, props)
-        if be is not None:
-            ent_d[pos] = be
-    n = _write_sparse_nbt(STRUCT_PATH, sx, sy, sz, cells_d, ent_d)
-
-    POOL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    POOL_PATH.write_text(json.dumps({
-        "fallback": "minecraft:empty",
-        "elements": [{
-            "weight": 1,
-            "element": {
-                "element_type": "apoc_facility:sunk_pool_element",
-                "ground_level": GROUND_LEVEL,
-                "location": "apoc_facility:relay_substation/main",
-                "projection": "rigid",
-                "processors": "apoc_facility:relay_substation",
-            },
-        }],
-    }, indent=2) + "\n", encoding="utf-8")
-
-    swaps = [
-        {"at": [x - w.min_x, y - w.min_y, z - w.min_z], "state": {"Name": "apoc_raid:spawn_marker"}}
-        for x, y, z in SPAWN_MARKERS
-    ]
-    PROC_PATH.parent.mkdir(parents=True, exist_ok=True)
-    PROC_PATH.write_text(json.dumps({
-        "processors": [{"processor_type": "apoc_facility:other_mods", "blocks": swaps}],
-    }, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {STRUCT_PATH.relative_to(ROOT)} ({sx}x{sy}x{sz}, {n} blocks)")
-
-
 if __name__ == "__main__":
-    export_single(build_relay_substation())
+    export(build(), "relay_substation", SPAWN_MARKERS, ground_level=2)

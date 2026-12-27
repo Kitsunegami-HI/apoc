@@ -1,428 +1,289 @@
-"""Generate the intact-weathered T1 Suburban Town Workshop (town_workshop, 36x16x32, single tile).
+"""The ironworks by the road, ``town_workshop`` (T1, 36 x 16 x 32, one template): a hall of blue tin with its gable to the
+street and a raised roof over the middle for light and smoke, an office leaning on it, a yard behind.
 
-Matches ref_t1_town_workshop_1798277486330.jpg: a blue/rust corrugated-steel roadside machine shop with a low-pitch
-red tin gable roof, lean-to peeling plaster office, bent west roller shutter & open east bay, roadside utility pole,
-and parked kei_truck. Zero locked rooms, zero desert variants, zero procedural ruin breaches.
+**What happened.** They mend the engines of the fishing boats. The last one stands in the middle of the hall, half open under the
+hoist: it was to be ready in the morning. Three men work here: three lockers, three cushions round the table, three cups. Two pairs
+of boots are gone from the step. The third man stayed at it, slept by the loft window from where one sees the road, and is not there either.
 
-Matching-count narrative (no blood, no notes): 1 parked kei_truck, 2 worker lockers with 2 pairs of work_boots, and
-1 half-eaten lunch_box left by the desk.
+One comes in under the bent shutter or by the open bay, by the office from the street, by the back door from the yard, or up the ladder
+behind the office and over its roof into the loft. Nothing is locked. Twelve things to search.
 
-Outputs:
-  - apoc-facility/src/main/resources/data/apoc_facility/structure/town_workshop/main.nbt
-  - apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/town_workshop/start.json
-  - apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/town_workshop.json
+    uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_town_workshop.py
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jigsaw_writer import VoxelWorld, _write_sparse_nbt  # noqa: E402
-from nbt_writer import big, loot_marks  # noqa: E402
-from room_kit import BARE, FALLEN, Rooms, assert_all_in_reach, count  # noqa: E402
+from factory_kit import AIR, Site, dice, export  # noqa: E402
+from nbt_writer import loot_marks  # noqa: E402
+from room_kit import Rooms, assert_all_in_reach, count  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
-STRUCT_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/town_workshop/main.nbt"
-POOL_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/town_workshop/start.json"
-PROC_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/town_workshop.json"
-
+BLUE, RUST, WHITE = "town_corrugated_blue", "town_corrugated_rust", "town_plaster_white"
+CONCRETE, GRAVEL, SOIL, TIN = "weathered_concrete", "road_gravel_shoulder", "town_soil", "roof_tin_red"
 SPAWN_MARKERS = [
-    (11, 1, 16),  # Inside west machine bay, out of direct east-bay sightline
-    (22, 1, 3),   # Rear service yard beside generator
+    (18, 1, 9),   # under the loft, behind the engine
+    (15, 1, 4),   # the yard behind
 ]
+CONTAINERS = 12
 
 
-def _set_gable_roof(w: VoxelWorld) -> None:
-    """Shallow low-pitch roof_tin_red gable over X=5..24, Z=5..20 (ridge Z=12..13, eaves Y=7, peak Y=10)."""
-    # Walls under slope rise to meet the roof solidly (zero underside stair teeth exposed)
-    for x in range(6, 24):
-        for z in range(6, 20):
-            dist = min(z - 6, 19 - z)
-            # Ridge at Z=12..13 reaches dist=6; shallow rise: 0..1 -> Y=7, 2..3 -> Y=8, 4..5 -> Y=9, 6 -> Y=10
-            if x in (6, 23):
-                top_y = 7 + (dist // 2)
-                for y in range(7, top_y + 1):
-                    w.set(x, y, z, "apoc_facility:town_corrugated_blue")
-    for z in range(5, 21):
-        # Symmetric shallow pitch from eaves Z=5,20 (Y=7.5) to ridge Z=12,13 (Y=10.5)
-        if z in (5, 20):
-            y, kind, t = 7, "slab", "top"
-        elif z in (6, 19):
-            y, kind, t = 8, "slab", "bottom"
-        elif z in (7, 18):
-            y, kind, t = 8, "slab", "top"
-        elif z in (8, 17):
-            y, kind, t = 9, "slab", "bottom"
-        elif z in (9, 16):
-            y, kind, t = 9, "slab", "top"
-        elif z in (10, 15):
-            y, kind, t = 10, "slab", "bottom"
-        elif z in (11, 14):
-            y, kind, t = 10, "slab", "top"
-        else:
-            y, kind, t = 10, "full", "top"
-        for x in range(5, 25):
-            if kind == "full":
-                w.set(x, y, z, "apoc_facility:roof_tin_red")
-            else:
-                w.set(x, y, z, "apoc_facility:roof_tin_red_slab", {"type": t, "waterlogged": "false"})
-    # Solid fascia cap closing the east/west overhanging barge ends so nothing floats visually
-    for x in (5, 24):
-        for z in (6, 19):
-            w.set(x, 7, z, "apoc_facility:roof_tin_red_slab", {"type": "top", "waterlogged": "false"})
-
-
-def build_town_workshop() -> VoxelWorld:
-    w = VoxelWorld(0, 35, 0, 15, 0, 31)
-
-    # --- 1. Ground apron, tapering roadside asphalt, gutters & rear yard (Y=0) ---
-    # Natural soil/turf base inside the active footprint (outer margins remain structure_void)
-    for z in range(1, 31):
-        for x in range(1, 35):
-            if (x in (1, 34) and z in (1, 2, 29, 30)) or (x in (2, 33) and z in (1, 30)):
+def ground(w: Site) -> None:
+    """The road, what is paved before the hall, and gravel round it that gives out: beyond it is whatever land the place stands in."""
+    # The road comes from nowhere any more: its ends break up, sooner on the far side.
+    for x in range(0, 36):
+        for z in range(24, 29):
+            end = min(x, 35 - x) - (z == 28) * 2 - (z == 24)
+            if end < 6 and dice(x // 2, z, 5) * 6 > end:
                 continue
-            w.set(x, 0, z, "apoc_facility:town_turf")
-    w.clear_air(2, 1, 2, 33, 14, 29)
+            w.put(x, 0, z, GRAVEL if end < 6 and dice(x, z, 6) < .5 else "asphalt_road")
+    paved = lambda *cells: [(x, 0, z) for x, z in cells if w.get(x, 0, z)[0] == "apoc_facility:asphalt_road"]
+    w.patch("road_cracked", *paved((8, 26), (9, 26), (9, 27), (10, 27), (8, 27), (9, 25), (22, 25), (23, 25), (23, 26), (24, 26), (24, 25), (27, 28), (28, 28), (28, 27), (14, 28), (15, 28)))
+    w.patch("road_patched", *paved((16, 25), (17, 25), (16, 26), (17, 26), (18, 26)))
+    for x in range(7, 29):
+        if x % 3 and w.get(x, 0, 26)[0] == "apoc_facility:asphalt_road":
+            w.put(x, 0, 26, "road_line_dashed east")
+    # Before the hall, and under it.
+    w.box(5, 0, 19, 31, 0, 23, CONCRETE)
+    w.box(6, 0, 6, 24, 0, 19, CONCRETE)
+    w.box(25, 0, 8, 31, 0, 18, CONCRETE)
+    for x in range(8, 16):                                              # what the lathes run on, from the breaker between the bays
+        w.put(x, 0, 17, f"cable_trench_grate north variant={int(x == 11)}")
+    w.patch("road_cracked", (6, 0, 22), (7, 0, 22), (7, 0, 23), (6, 0, 23), (8, 0, 23), (24, 0, 21), (25, 0, 21), (25, 0, 22), (26, 0, 22), (15, 0, 23), (16, 0, 23))
+    w.patch("gutter_grate north", (12, 0, 23), (20, 0, 23), (28, 0, 23))
+    for x, z in ((31, 23), (31, 22), (5, 23), (5, 19), (31, 19)):
+        w.put(x, 0, z, GRAVEL)
+    # Gravel all round and the yard behind, bare earth in it where the scrap lay.
+    w.frayed(1, 0, 34, 23, GRAVEL, deep=3)
+    earth = ((9, 4), (10, 4), (10, 3), (11, 3), (11, 4), (20, 3), (21, 3), (21, 4), (22, 4), (27, 4), (28, 4), (28, 5), (4, 12), (4, 13), (3, 13), (33, 14), (33, 15))
+    w.patch(SOIL, *((x, 0, z) for x, z in earth if w.get(x, 0, z)[0].endswith(GRAVEL)))
 
-    # South cracked asphalt road (Z=24..28) tapering to gravel ruts at X=1..3 & X=32..34
-    for x in range(4, 32):
-        for z in range(25, 29):
-            block = "apoc_facility:asphalt_road"
-            if (x, z) in ((7, 27), (14, 26), (19, 28), (27, 26)):
-                block = "apoc_facility:road_cracked"
-            elif (x, z) in ((11, 25), (23, 27)):
-                block = "apoc_facility:road_patched"
-            w.set(x, 0, z, block)
-        if x % 3 != 0:
-            w.set(x, 0, 27, "apoc_facility:road_line_dashed", {"facing": "east"})
-        w.set(x, 0, 25, "apoc_facility:road_line_edge", {"facing": "north"})
-        w.set(x, 0, 24, "apoc_facility:gutter_grate" if x % 2 == 0 else "apoc_facility:road_curb",
-              {"facing": "north"} if x % 2 else None)
-    for x in (1, 2, 3, 32, 33, 34):
-        w.set(x, 0, 26, "apoc_facility:road_gravel_shoulder")
-        w.set(x, 0, 27, "apoc_facility:asphalt_road" if x in (3, 32) else "apoc_facility:road_gravel_shoulder")
-        w.set(x, 0, 28, "apoc_facility:town_soil" if x in (1, 34) else "apoc_facility:road_gravel_shoulder")
 
-    # Forecourt concrete apron (Z=19..23) & workshop concrete slab (X=6..23, Z=6..19)
-    w.fill(4, 0, 19, 31, 0, 23, "apoc_facility:quay_concrete")
-    for px, pz in ((4, 22), (5, 23), (30, 22), (31, 23), (14, 23), (25, 20)):
-        w.set(px, 0, pz, "apoc_facility:road_cracked")
-    w.fill(6, 0, 6, 23, 0, 19, "apoc_facility:quay_concrete")
-    # Recessed cable/drain trench inside workshop floor (safe solid collision)
-    for x in range(8, 17):
-        w.set(x, 0, 14, "apoc_facility:cable_trench_grate", {"facing": "east", "variant": "1" if x in (12, 13) else "0"})
-    # Rear yard gravel + concrete pad for generator
-    w.fill(6, 0, 2, 30, 0, 5, "apoc_facility:road_gravel_shoulder")
-    w.fill(18, 0, 2, 24, 0, 4, "apoc_facility:weathered_concrete")
-    # Office floor (X=24..30, Z=8..18)
-    w.fill(24, 0, 8, 30, 0, 18, "apoc_facility:quay_concrete")
+def hall(w: Site) -> None:
+    """Tin on a frame, on a foot of blocks; x 7..23, z 7..18 inside."""
+    w.ring(6, 1, 6, 24, 7, 19, BLUE)
+    w.ring(6, 1, 6, 24, 1, 19, "town_block_wall")
+    w.clear_air(7, 1, 7, 23, 8, 18)
+    w.clear_air(12, 9, 7, 18, 11, 18)
+    # The roof: up from the eaves, flat, and a raised middle whose sides are glass. Both ends stand up before it, stepped as it is.
+    for x, y, side in ((5, 7, "east"), (6, 8, "east"), (7, 9, "east"), (11, 12, "east"), (19, 12, "west"), (23, 9, "west"), (24, 8, "west"), (25, 7, "west")):
+        for z in range(6 if x in (5, 25) else 7, 20 if x in (5, 25) else 19):
+            if x != 25 or z < 8 or z > 18:                              # over the office one walks there
+                w.put(x, y, z, f"{TIN}_stairs {side} half=bottom shape=straight")
+    w.box(8, 9, 7, 10, 9, 18, TIN), w.box(20, 9, 7, 22, 9, 18, TIN), w.box(12, 12, 7, 18, 12, 18, TIN)
+    for x, side in ((11, "west"), (19, "east")):
+        w.box(x, 9, 7, x, 11, 18, BLUE)
+        w.windows(x, 10, (7, 18), f"window_ribbon {side}", "wwbwwnwbbwww" if x == 11 else "wbbwwwwnwwbw")
+    for z, side in ((6, "north"), (19, "south")):
+        w.box(6, 8, z, 24, 9, z, BLUE), w.box(10, 10, z, 20, 12, z, BLUE)
+        for x in range(6, 25):
+            w.put(x, 13 if 10 <= x <= 20 else 10, z, f"parapet_cap {side}")
+    for x, z in ((13, 9), (17, 15)):
+        w.put(x, 13, z, "roof_vent north")
+    w.patch(RUST, *((6, y, z) for y, z in ((5, 8), (6, 8), (6, 9), (5, 9), (2, 17), (3, 17), (2, 18), (3, 18))), (22, 6, 19), (23, 6, 19), (23, 5, 19), (23, 7, 19), (7, 7, 19), (7, 6, 19),
+            (18, 12, 19), (20, 10, 19), (20, 12, 19), (19, 12, 19), (20, 11, 19), (22, 9, 19), (23, 9, 19), (23, 8, 19), (17, 6, 6), (18, 6, 6), (18, 5, 6), (17, 5, 6), (24, 6, 13), (24, 7, 13), (24, 7, 14), of=BLUE)
+    # The gable to the street: two bays in a frame of concrete, a strip of windows over them, and the name.
+    w.box(9, 1, 19, 21, 6, 19, CONCRETE)
+    w.clear_air(10, 1, 19, 13, 4, 19), w.clear_air(17, 1, 19, 20, 4, 19)
+    w.box(10, 4, 19, 13, 4, 19, "roller_shutter south state=closed"), w.box(10, 3, 19, 13, 3, 19, "roller_shutter south state=bent")
+    w.box(17, 4, 19, 20, 4, 19, "roller_shutter south state=open")
+    w.windows((10, 20), (7, 8), 19, "window_ribbon south", "wbnwwbbwnwb")
+        # The side to the west and the back.
+    w.windows(6, (4, 5), (12, 17), "window_ribbon west", "wwbnbw")
+    w.windows((13, 18), (7, 8), 6, "window_ribbon north", "wbwwnb")
+    w.windows((20, 22), (2, 3), 6, "window_ribbon north", "bwn")
+    w.clear_air(10, 1, 6, 10, 2, 6), w.place_door(10, 1, 6, "apoc_facility:ship_door", "north")
+    # Two trusses under the roof; the rail of the hoist goes from wall to post.
+    for z in (10, 16):
+        w.box(7, 8, z, 23, 8, z, "gantry_steel_truss")
+    w.box(7, 6, 13, 21, 6, 13, "gantry_steel_truss")
+    w.box(21, 1, 13, 21, 5, 13, "steel_post axis=y")
 
-    # --- 2. Main corrugated-steel workshop shell (X=6..23, Z=6..19, Y=1..7) ---
-    w.fill(6, 1, 6, 23, 7, 19, "apoc_facility:town_corrugated_blue")
-    # Concrete block plinth course along bottom meter (matching ref image)
-    for x in range(6, 24):
-        w.set(x, 1, 6, "apoc_facility:town_block_wall")
-        w.set(x, 1, 19, "apoc_facility:town_block_wall")
-    for z in range(6, 20):
-        w.set(6, 1, z, "apoc_facility:town_block_wall")
-        w.set(23, 1, z, "apoc_facility:town_block_wall")
-    # Hand-authored weathered rust patches in small vertical clusters (under eaves & near corners)
-    for rx, ry, rz in (
-        (6, 6, 8), (6, 5, 8), (6, 6, 15), (6, 5, 16), (6, 2, 18),
-        (8, 6, 19), (14, 6, 19), (21, 6, 19), (21, 5, 19), (22, 2, 19),
-        (10, 6, 6), (11, 5, 6), (17, 6, 6), (23, 6, 10), (23, 6, 16),
-    ):
-        w.set(rx, ry, rz, "apoc_facility:town_corrugated_rust")
-    # Carve workshop interior up to shallow roof underside
-    w.clear_air(7, 1, 7, 22, 7, 18)
-    for z in range(8, 18):
-        dist = min(z - 6, 19 - z)
-        top_air = 7 + (dist // 2) - 1
-        if top_air >= 8:
-            w.clear_air(7, 8, z, 22, top_air, z)
 
-    # Roof & eaves
-    _set_gable_roof(w)
+def loft(w: Site) -> None:
+    """Along the back wall, one stands there at y 6: a flight by the office's wall, a door onto the office's roof."""
+    w.box(7, 5, 7, 23, 5, 10, "pier_timber_planks")
+    for x in (12, 17):
+        w.box(x, 1, 10, x, 4, 10, "steel_post axis=y")
+    for i in range(5):
+        w.put(23, 1 + i, 15 - i, "steel_stairs north half=bottom shape=straight")
+    w.box(7, 6, 10, 22, 6, 10, "catwalk_railing north")
+    w.clear_air(16, 6, 10, 17, 6, 10)                                   # where things were let down to the hall
+    w.clear_air(24, 6, 9, 24, 7, 9), w.place_door(24, 6, 9, "apoc_facility:ship_door", "east")
 
-    # Clerestory sawtooth skylight ribbons on north upper wall & east gable above office lean-to
-    for x in range(8, 21):
-        w.set(x, 5, 6, "apoc_facility:sawtooth_skylight", {"facing": "north", "condition": "broken" if x == 14 else "whole"})
-    for z in range(9, 17):
-        w.set(23, 6, z, "apoc_facility:sawtooth_skylight", {"facing": "east", "condition": "broken" if z == 13 else "whole"})
 
-    # South roller-shutter bays (west bent X=9..12, east open X=16..19) + projecting hoods
-    w.clear_air(9, 1, 19, 12, 4, 19)
-    w.clear_air(16, 1, 19, 19, 4, 19)
-    for x in range(9, 13):
-        w.set(x, 3, 19, "apoc_facility:roller_shutter", {"facing": "south", "state": "bent"})
-        w.set(x, 4, 19, "apoc_facility:roller_shutter", {"facing": "south", "state": "closed"})
-        w.set(x, 5, 20, "apoc_facility:weathered_concrete_slab", {"type": "bottom", "waterlogged": "false"})
-    for x in range(16, 20):
-        w.set(x, 4, 19, "apoc_facility:roller_shutter", {"facing": "south", "state": "open"})
-        w.set(x, 5, 20, "apoc_facility:weathered_concrete_slab", {"type": "bottom", "waterlogged": "false"})
-    # Guard pipes at open bay jambs
-    for gx in (8, 13, 15, 20):
-        w.set(gx, 1, 20, "apoc_facility:guard_pipe", {"facing": "south"})
+def office(w: Site) -> None:
+    """Plaster on blocks, x 26..30 and z 9..17 inside: the room to the street, and the one behind where they ate."""
+    w.box(25, 1, 8, 31, 5, 18, WHITE)
+    w.clear_air(26, 1, 9, 30, 3, 17)
+    w.box(26, 4, 9, 30, 4, 17, "acoustic_ceiling_tile"), w.box(25, 5, 9, 30, 5, 17, "town_roof_felt")
+    w.box(25, 1, 8, 31, 1, 8, "town_block_wall"), w.box(31, 1, 8, 31, 1, 18, "town_block_wall"), w.box(25, 1, 18, 31, 1, 18, "town_block_wall")
+    w.patch(f"{WHITE}_worn", (31, 2, 9), (31, 3, 9), (31, 2, 10), (31, 3, 10), (31, 4, 10), (31, 3, 16), (31, 4, 16), (31, 4, 17), (31, 3, 17), (25, 4, 18), (26, 4, 18), (26, 5, 18), (27, 5, 18), of=WHITE)
+    for x in range(26, 32):
+        w.put(x, 6, 18, "parapet_cap south"), w.put(x, 6, 8, "parapet_cap north")
+    for z in range(9, 18):
+        if z != 14:
+            w.put(31, 6, z, "parapet_cap east")
+    w.box(32, 1, 14, 32, 6, 14, "caged_ladder east")
+    # Through from the hall, in from the street, and the wall between the two rooms.
+    w.clear_air(24, 1, 17, 25, 2, 17), w.place_door(24, 1, 17, "apoc_facility:hospital_swing_door", "west")
+    w.clear_air(29, 1, 18, 29, 2, 18), w.place_door(29, 1, 18, "apoc_facility:sliding_door_wood", "south")
+    w.box(26, 1, 12, 30, 3, 12, "town_wood_siding")
+    w.clear_air(28, 1, 12, 28, 2, 12), w.place_door(28, 1, 12, "apoc_facility:sliding_door_wood", "south")
+    w.windows((26, 27), (2, 3), 18, "window_sliding south", "wb")
+    w.windows(31, 2, (15, 16), "window_sliding east", "wb")
+    w.windows((27, 28), 2, 8, "window_frosted north", "wb")
+    w.box(26, 0, 9, 30, 0, 11, "tatami north"), w.box(26, 0, 13, 30, 0, 17, "mall_terrazzo_tile")
 
-    # Workshop side/back openings & doors
-    w.fill(6, 2, 13, 6, 3, 15, "apoc_facility:window_sliding", {"facing": "west", "condition": "whole"})
-    w.set(6, 2, 14, "apoc_facility:window_sliding", {"facing": "west", "condition": "broken"})
-    w.fill(10, 2, 6, 12, 3, 6, "apoc_facility:window_sliding", {"facing": "north", "condition": "whole"})
-    w.set(11, 2, 6, "apoc_facility:window_sliding", {"facing": "north", "condition": "broken"})
-    w.clear_air(19, 1, 6, 19, 2, 6)
-    w.place_door(19, 1, 6, "apoc_facility:heavy_bunker_door", "north")
-    w.clear_air(23, 1, 12, 23, 2, 12)
-    w.place_door(23, 1, 12, "apoc_facility:sliding_door_wood", "east")
 
-    # Overhead steel beam carrying chain hoist across main bay + purlins supporting high-bay lamps
-    for x in range(7, 23):
-        w.set(x, 6, 13, "apoc_facility:gantry_steel_truss")
-        w.set(x, 7, 9, "apoc_facility:gantry_steel_truss")
-        w.set(x, 7, 16, "apoc_facility:gantry_steel_truss")
+def outside(w: Site) -> None:
+    # The front: the name, painted on the tin, what hangs on the walls, the lorry they fetched parts with.
+    w.big(19, 10, 20, "wall_advert_ironworks south")
+    w.box(10, 5, 20, 13, 5, 20, "concrete_canopy south"), w.box(17, 5, 20, 20, 5, 20, "concrete_canopy south")
+    w.put(14, 3, 20, "factory_safety_sign south symbol=overhead_crane"), w.put(16, 2, 20, "electric_meter south")
+    w.box(8, 1, 20, 8, 7, 20, "downpipe south"), w.box(22, 1, 20, 22, 7, 20, "downpipe south")
+    for x, z in ((9, 21), (14, 21), (16, 21), (21, 21)):
+        w.put(x, 1, z, "warning_post south")
+    w.big(6, 1, 23, "kei_truck west paint=0", loot_marks(base=16))
+    w.big(31, 1, 19, "drink_machine_blue south", loot_marks(base=14))
+    w.put(25, 1, 19, "planter south"), w.put(26, 1, 19, "planter south")
+    w.put(23, 1, 20, "oil_drum north"), w.put(24, 1, 20, "oil_drum east"), w.put(24, 1, 21, "crate_stack east")
+    w.put(12, 4, 20, "ivy_hanging south"), w.put(18, 4, 20, "ivy_hanging south"), w.put(19, 4, 20, "ivy_hanging south")
+    # To the west: stock that never came in, the fan over the lathes with its rust, the pole and the wire from it.
+    w.box(4, 1, 9, 4, 1, 14, "pipe_large axis=z"), w.box(5, 1, 9, 5, 1, 14, "pipe_large axis=z"), w.box(5, 2, 10, 5, 2, 14, "pipe_large axis=z")
+    w.put(5, 4, 9, "exhaust_fan west state=off"), w.put(5, 3, 9, "rust_stain_decal west face=wall")
+    w.put(5, 5, 18, "wall_vent west")
+    w.put(3, 1, 17, "utility_pole_base east band=true")
+    w.box(3, 2, 17, 3, 9, 17, "utility_pole east sheet=0"), w.put(3, 3, 17, "utility_pole east sheet=4")
+    w.put(3, 9, 17, "utility_pole_transformer north"), w.put(3, 10, 17, "utility_pole_arms east")
+    w.put(4, 6, 17, "service_drop west"), w.put(5, 6, 17, "service_drop west")
+    w.put(8, 4, 5, "exhaust_fan north state=broken"), w.put(8, 3, 5, "rust_stain_decal north face=wall"), w.put(22, 5, 5, "wall_vent north"), w.box(16, 1, 5, 16, 5, 5, "downpipe north")
+    # Behind: tin fence with a sheet or two gone, a gap at either end, and what they kept for its iron.
+    for x in range(7, 30):
+        high = 3 if x not in (13, 14, 22) else 2 if x != 14 else 1
+        w.box(x, 1, 1, x, high, 1, RUST)
+    for z in (1, 2):
+        w.box(6, 1, z, 6, 3, z, RUST), w.box(30, 1, z, 30, 3 - (z == 2), z, RUST)
+    w.box(30, 1, 6, 30, 3, 7, RUST)
+    # What has grown up since: along the feet of the walls and the edges, never in the bays.
+    w.climb("east", (5, 1, 7), (5, 2, 7), (5, 3, 7), (5, 4, 7), (5, 5, 7), (5, 6, 7), (5, 1, 8), (5, 2, 8), (5, 3, 8), (5, 1, 18), (5, 2, 18), (5, 3, 18))
+    w.climb("north", (23, 2, 20), (23, 3, 20), (23, 4, 20), (23, 5, 20), (24, 2, 20), (24, 3, 20), (30, 3, 19), (30, 4, 19), (31, 4, 19), (31, 3, 19))
+    w.climb("west", (32, 1, 9), (32, 2, 9), (32, 3, 9), (32, 1, 10), (32, 2, 10), (32, 1, 17), (32, 2, 17))
+    w.climb("south", (12, 1, 5), (12, 2, 5), (12, 3, 5), (12, 4, 5), (13, 1, 5), (13, 2, 5), (26, 1, 7), (26, 2, 7), (27, 1, 7))
+    w.grass((2, 21), (3, 21), (2, 20), (4, 22), (33, 21), (33, 20), (32, 22), (3, 8), (2, 9), (33, 11), (33, 12), (32, 7), (31, 5), (32, 24), (4, 24), (28, 2), (29, 2), (8, 2), (12, 2))
+    w.weeds((4, 19), (5, 20), (32, 19), (33, 17), (13, 23), (17, 23), (26, 23), (27, 21), (24, 23), (4, 7), (3, 11), (8, 3), (18, 5), (31, 4), (25, 2), (33, 8), (7, 28), (29, 25), (30, 27), (11, 5))
+    for x, z in ((3, 20), (32, 11), (27, 3), (9, 2), (24, 2)):
+        w.put(x, 1, z, "shrub north")
+    for x, z in ((19, 23), (12, 24), (29, 20)):
+        w.put(x, 1, z, "leaf_litter north")
+    w.put(21, 1, 25, "moss_carpet_patch east"), w.put(6, 1, 21, "moss_carpet_patch north")
 
-    # --- 3. East lean-to peeling plaster office & locker annex (X=24..30, Z=8..18, Y=1..4) ---
-    w.fill(24, 1, 8, 30, 4, 18, "apoc_facility:town_plaster_white")
-    w.clear_air(24, 1, 9, 29, 3, 17)
-    # Peeling plaster clusters along wall base & window edges
-    for px, py, pz in (
-        (25, 1, 18), (26, 1, 18), (28, 1, 18), (29, 2, 18), (29, 1, 18),
-        (30, 1, 16), (30, 2, 16), (30, 1, 10), (30, 3, 9), (26, 2, 8), (27, 1, 8),
-    ):
-        w.set(px, py, pz, "apoc_facility:town_plaster_white_worn")
-    # Lean-to shallow roof sloping west->east (Y=5 -> Y=4)
-    for x in range(24, 32):
-        if x <= 26:
-            y, t = 5, "bottom"
-        elif x <= 28:
-            y, t = 4, "top"
-        else:
-            y, t = 4, "top"
-        for z in range(7, 20):
-            w.set(x, y, z, "apoc_facility:roof_tin_red_slab", {"type": t, "waterlogged": "false"})
-    # Keep head height inside office comfortable (Y=1..3 clear, Y=4 ceiling slab at top)
-    w.fill(24, 4, 9, 29, 4, 17, "apoc_facility:acoustic_ceiling_tile")
-    # Office windows & east entry door
-    w.set(26, 2, 18, "apoc_facility:window_sliding", {"facing": "south", "condition": "whole"})
-    w.set(27, 2, 18, "apoc_facility:window_sliding", {"facing": "south", "condition": "broken"})
-    w.set(26, 3, 18, "apoc_facility:window_sliding", {"facing": "south", "condition": "whole"})
-    w.set(27, 3, 18, "apoc_facility:window_sliding", {"facing": "south", "condition": "whole"})
-    w.set(30, 2, 14, "apoc_facility:window_sliding", {"facing": "east", "condition": "whole"})
-    w.set(30, 2, 15, "apoc_facility:window_sliding", {"facing": "east", "condition": "whole"})
-    w.clear_air(30, 1, 11, 30, 2, 11)
-    w.place_door(30, 1, 11, "apoc_facility:apartment_door", "east")
 
-    # --- 4. Rear yard fence & utility pole ---
-    for x in range(6, 31):
-        w.set(x, 1, 1, "apoc_facility:wire_mesh_fence")
-        w.set(x, 2, 1, "apoc_facility:wire_mesh_top", {"facing": "north"})
-    for z in range(2, 6):
-        w.set(6, 1, z, "apoc_facility:wire_mesh_fence")
-        w.set(30, 1, z, "apoc_facility:wire_mesh_fence")
-    w.set(30, 1, 6, "apoc_facility:wire_mesh_fence")
-    w.set(30, 1, 7, "apoc_facility:wire_mesh_fence")
+def furnish(w: Site) -> None:
+    bays = [(x, 1, z) for x in (*range(10, 14), *range(17, 21)) for z in (17, 18, 20, 21)]
+    r = Rooms(w, markers=SPAWN_MARKERS, keep=bays + [(23, 1, 16), (23, 1, 17), (22, 6, 10), (23, 6, 10), (23, 6, 9), (31, 6, 14), (30, 6, 14)])
 
-    # Roadside concrete utility pole + transformer (matching ref image left side)
-    w.set(3, 1, 23, "apoc_facility:utility_pole_base", {"facing": "east", "band": "true"})
-    for y in range(2, 11):
-        w.set(3, y, 23, "apoc_facility:utility_pole", {"facing": "east", "sheet": "1" if y == 3 else "0"})
-    w.set(3, 11, 23, "apoc_facility:utility_pole_arms", {"facing": "east"})
-    w.set(3, 9, 22, "apoc_facility:utility_pole_transformer", {"facing": "north"})
-    w.set(4, 10, 23, "apoc_facility:service_drop", {"facing": "east"})
-    w.set(5, 10, 23, "apoc_facility:service_drop", {"facing": "east"})
+    # The hall: the engine under the hoist, taken apart from its near end; what came off it laid out in the order it goes back.
+    w.big(12, 1, 14, "marine_engine west")
+    r.set("chain_hoist", 14, 5, 13, "south")
+    r.put("supply_pallet south", 13, 1, 16), r.put("mechanical_parts_crate south", 14, 1, 16, loot_marks(base=17))
+    r.put("industrial_toolbox north", 16, 1, 16, loot_marks(base=18)), r.put("pipe_valve east", 15, 1, 16)
+    r.put("floodlight east state=on", 10, 1, 12), r.put("floodlight south state=broken", 17, 1, 11)
+    # Two lathes under the west windows, turning towards the light, and the grate their cables lie under.
+    r.put("industrial_lathe east", 7, 1, 12), r.put("industrial_lathe east", 7, 1, 15)
+    r.put("folding_table east", 7, 1, 17)
+    r.put("industrial_shelf north condition=empty x2", 7, 1, 18), r.put("oil_drum north", 8, 1, 18)
+    # Between the bays: the breaker, the clock, what one reaches for in a fire.
+    r.set("electric_breaker", 15, 2, 18, "north", state="off"), r.set("bunker_wall_clock", 15, 4, 18, "north", state="off")
+    r.set("fire_extinguisher", 14, 1, 18, "north"), r.set("factory_safety_sign", 16, 3, 18, "north", symbol="hard_hat")
+    r.put("cable_reel north", 22, 1, 18), r.put("oil_drum north", 21, 1, 18)
+    # Under the loft: benches along the back wall, with the shelves of small stuff over them.
+    r.put("hardware_shelf south condition=stocked", 7, 1, 7, loot_marks(base=16)), r.put("industrial_shelf south condition=empty", 8, 1, 7), r.put("industrial_shelf south condition=empty", 8, 2, 7)
+    r.row("workbench_vise south", 12, 1, 7, 14, 7), r.put("crate_stack south", 15, 1, 7)
+    r.set("first_aid_kit", 15, 2, 7, "south", loot_marks(base=18))
+    r.set("bunker_wall_pipes", 12, 3, 7, "south"), r.set("bunker_wall_pipes", 13, 3, 7, "south"), r.set("soviet_gauge_panel", 14, 3, 7, "south", state="off")
+    for y, x0, x1 in ((1, 19, 23), (2, 19, 22)):                        # bar and pipe, by length
+        for x in range(x0, x1 + 1):
+            r.put("pipe_large axis=x", x, y, 7)
+    r.row("pipe_large axis=x", 20, 1, 8, 23, 8)
+    r.put("industrial_shelf east condition=collapsed", 7, 1, 9)
+    r.put("fuel_jerrycan south", 7, 1, 10), r.put("cable_reel east", 23, 1, 10), r.put("oil_drum west", 23, 1, 11), r.put("paper_box_stack west", 23, 1, 12)
+    r.lamps(4, [(10, 9), (15, 9), (21, 9)], broken=[(15, 9)])
+    # Up on the walls and under the roof.
+    for z in (12, 14, 16):
+        r.set("bunker_wall_pipes", 7, 3, z, "east")
+    r.set("factory_safety_sign", 7, 3, 17, "east", symbol="hard_hat")
+    for x, how in ((9, "on"), (15, "off"), (20, "broken")):
+        r.set("high_bay_lamp", x, 7, 16, "north", state=how)
+    for x in range(13, 18):
+        r.set("bunker_cable_tray", x, 7, 10, "east")
+    # The floor: where one walks, where one does not, and thirty years of oil.
+    for z in range(11, 17):
+        r.stencil("stripes", 11, 1, z, "east")
+    r.stencil("walk", 19, 1, 17, "north")
+    for x, z in ((9, 13), (9, 16), (18, 14), (15, 11)):
+        r.set("rust_stain_decal", x, 1, z, "north", face="floor")
+    r.put("sump_pump west", 21, 1, 15), r.put("supply_pallet west", 20, 1, 15), r.put("cable_reel south", 19, 1, 11)
+    r.set("broken_glass_debris", 8, 1, 14, "east"), r.set("leaf_litter", 13, 1, 17, "north"), r.set("leaf_litter", 18, 1, 18, "west")
+    r.set("scattered_papers", 14, 1, 17, "east")
 
-    # Parked kei_truck (Container #1, base=16) right outside bent west bay
-    big(w, "kei_truck", 8, 1, 22, "west", loot_marks(base=16), paint="0")
+    # The loft: what came off boats and was never fetched, and by the window where one sees who comes, his bed.
+    r.put("crate_stack south x2", 8, 6, 7), r.put("crate_stack south", 9, 6, 7), r.put("shipping_crate south", 10, 6, 7, loot_marks(base=19)), r.put("paper_box_stack south", 11, 6, 7)
+    r.put("industrial_shelf east condition=empty", 7, 6, 9), r.put("fishing_net_pile south", 7, 6, 7), r.put("cable_reel east", 7, 6, 8)
+    r.put("futon east", 15, 6, 7), r.put("left_behind south thing=bowl", 16, 6, 7), r.put("left_behind south thing=lantern", 13, 6, 7), r.put("left_behind east thing=work_boots", 13, 6, 8)
+    r.put("oil_drum north", 19, 6, 7), r.put("sump_pump south", 20, 6, 7), r.put("coiled_mooring_rope south", 21, 6, 7), r.put("supply_pallet north", 12, 6, 9)
+    r.put("industrial_shelf south condition=empty x2", 22, 6, 7), r.put("industrial_shelf west condition=empty", 23, 6, 7), r.put("sump_pump west", 20, 6, 9), r.put("oil_drum west", 9, 6, 9)
+    r.set("life_ring_cabinet", 23, 8, 8, "west"), r.set("wall_vent", 7, 7, 8, "east")
+    r.set("broken_glass_debris", 18, 6, 7, "south"), r.set("leaf_litter", 18, 6, 8, "south")
 
-    # --- 5. Exterior wall details, rust stains, downpipes & natural reclamation ---
-    for y in range(1, 7):
-        w.set(5, y, 19, "apoc_facility:downpipe", {"facing": "west"})
-        w.set(24, y, 6, "apoc_facility:downpipe", {"facing": "east"})
-    w.set(23, 2, 19, "apoc_facility:electric_meter", {"facing": "south"})
-    w.set(31, 1, 15, "apoc_facility:window_box_ac", {"facing": "east"})
-    w.set(31, 1, 10, "apoc_facility:gas_meter", {"facing": "east"})
-    w.set(5, 4, 11, "apoc_facility:wall_vent", {"facing": "west"})
-    w.set(14, 4, 20, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "hard_hat"})
-    w.set(21, 3, 20, "apoc_facility:factory_safety_sign", {"facing": "south", "symbol": "high_voltage"})
-    w.set(29, 3, 19, "apoc_facility:rust_stain_decal", {"facing": "south", "face": "wall"})
-    w.set(7, 3, 20, "apoc_facility:rust_stain_decal", {"facing": "south", "face": "wall"})
-    w.set(5, 2, 10, "apoc_facility:wall_vent", {"facing": "west"})
-    w.set(16, 4, 5, "apoc_facility:wall_vent", {"facing": "north"})
+    # The room to the street: whoever came in with something broken stood here.
+    for z in (13, 14, 15):
+        r.put("locker east", 26, 1, z, loot_marks(base=15 + (z == 15)))
+    r.put("customs_file_cabinet south", 30, 1, 13, loot_marks(base=20)), r.put("desk west bare", 30, 1, 15), r.put("swivel_chair west", 29, 1, 15)
+    r.set("bunker_wall_clock", 30, 3, 14, "west", state="off"), r.put("mall_trash_bin west", 30, 1, 17), r.put("paper_box_stack west", 30, 1, 14)
+    r.set("factory_safety_sign", 26, 3, 16, "east", symbol="hard_hat"), r.set("electric_breaker", 30, 2, 17, "west", state="off")
+    r.set("scattered_papers", 29, 1, 16, "east"), r.set("broken_glass_debris", 27, 1, 17, "north")
+    r.set("left_behind", 27, 1, 13, "south", thing="work_boots")
+    r.lamps(3, [(28, 15)], broken=[(28, 15)])
+    # Where they ate, the three of them.
+    r.put("low_table south", 28, 1, 10)
+    for x, z, to in ((27, 10, "east"), (29, 10, "west"), (28, 9, "south")):
+        r.put(f"floor_cushion {to}", x, 1, z)
+    r.put("tv_old west", 30, 1, 9)
+    r.put("kitchen_sink east", 26, 1, 9), r.put("kitchen_counter east", 26, 1, 10)
+    r.set("left_behind", 30, 1, 11, "west", thing="lunch_box"), r.set("left_behind", 27, 1, 11, "south", thing="paper_cup")
+    r.lamps(3, [(28, 10)], off=())
 
-    # Exterior nature reclamation along foundations & shoulders (never on asphalt lane)
-    for ix, iy, iz, face in (
-        (5, 1, 18, "east"), (5, 2, 18, "east"), (5, 3, 17, "east"), (5, 1, 17, "east"),
-        (22, 1, 20, "north"), (22, 2, 20, "north"),
-        (10, 1, 5, "south"), (11, 2, 5, "south"),
-    ):
-        w.set(ix, iy, iz, "apoc_facility:ivy", {face: "true"})
-    for hx, hz, face in ((7, 20, "south"), (21, 20, "south"), (24, 5, "north")):
-        w.set(hx, 6, hz, "apoc_facility:ivy_hanging", {"facing": face})
-    for gx, gz in ((2, 24), (3, 24), (32, 24), (33, 24), (4, 15), (4, 9), (32, 12)):
-        w.set(gx, 1, gz, "apoc_facility:silver_grass", {"facing": "north", "part": "0"})
-        w.set(gx, 2, gz, "apoc_facility:silver_grass", {"facing": "north", "part": "1"})
-    for wx, wz in ((5, 15), (5, 12), (25, 23), (28, 22), (31, 19), (7, 4), (15, 2), (28, 3)):
-        w.set(wx, 1, wz, "apoc_facility:weeds", {"facing": "north", "variant": str((wx + wz) % 3)})
-    w.set(27, 1, 19, "apoc_facility:broken_glass_debris", {"facing": "south"})
-    w.set(31, 1, 18, "apoc_facility:concrete_rubble", {"facing": "east", "size": "small"})
-    w.set(14, 1, 24, "apoc_facility:leaf_litter", {"facing": "north"})
-    w.set(22, 1, 22, "apoc_facility:moss_carpet_patch", {"facing": "north"})
+    # On the office's roof: washing nobody took in.
+    r.put("rooftop_water_tank east", 27, 6, 15)
+    r.put("laundry_rack south", 28, 6, 11), r.put("tv_antenna south", 26, 6, 11), r.put("ac_outdoor_unit south", 29, 6, 9)
 
-    # --- 6. Furnish interior rooms & rear yard via room_kit (exact 12 searchable containers total) ---
-    keep_cells = (
-        [(x, 1, 18) for x in range(9, 13)]
-        + [(x, 1, 18) for x in range(16, 20)]
-        + [(x, 1, 17) for x in range(16, 20)]
-        + [(17, 1, 13), (18, 1, 13)]  # open clearance beneath chain hoist
-    )
-    r = Rooms(w, markers=SPAWN_MARKERS, keep=keep_cells)
-
-    # Workshop main bay (X=7..22, Z=7..18): family machine shop mid-shift, lathe facing the daylight.
-    r.put("industrial_lathe south", 12, 1, 8)            # occupies (11..12, 1..2, 8)
-    r.put("industrial_lathe east", 8, 1, 10)             # occupies (8, 1..2, 10..11)
-    r.put("industrial_toolbox south", 14, 1, 7, loot_marks(base=18))  # Container #2
-    r.put("workbench_vise east", 7, 1, 12)
-    r.put("mechanical_parts_crate east", 7, 1, 13, loot_marks(base=17))  # Container #3
-    r.put("conveyor_belt east", 15, 1, 10)
-    r.put("conveyor_belt east", 16, 1, 10)
-    r.put("conveyor_belt east", 17, 1, 10)
-    r.put("crate_stack south", 17, 1, 11)                # half-finished casing staging
-    r.put("industrial_shelf south condition=stocked", 16, 1, 7, loot_marks(base=15))  # Container #4
-    r.put(BARE.format("south") + " x2", 17, 1, 7)
-    r.put(FALLEN.format("north"), 15, 1, 18)
-    r.put("hardware_shelf east condition=stocked", 7, 1, 16, loot_marks(base=16))  # Container #5
-    r.put("cable_reel north", 8, 1, 17)
-    r.put("cardboard_boxes east", 7, 1, 18, loot_marks(base=14))  # Container #6
-    r.put("oil_drum north", 22, 1, 7)
-    r.put("oil_drum north", 21, 1, 7)
-    r.put("shipping_crate west", 22, 1, 9, loot_marks(base=19))  # Container #7
-    r.put("supply_pallet west", 22, 1, 10)
-    r.put("crate_stack west x2", 22, 1, 16)
-    r.put("paper_box_stack west", 22, 1, 17)
-    r.put("crate_stack east", 10, 1, 7)
-    r.put("oil_drum north", 11, 1, 7)
-    r.put("supply_pallet south", 12, 1, 7)
-    r.put("crate_stack south", 13, 1, 11)
-    r.put("supply_pallet north", 21, 1, 12)
-    r.put("paper_box_stack south", 8, 1, 7)
-    r.put("crate_stack west", 22, 1, 11)
-    r.put("folding_table north", 20, 1, 17)
-    r.put("folding_chair north", 20, 1, 18)
-    r.put("fuel_jerrycan west", 22, 1, 14)
-    # Chain hoist hanging from steel truss
-    r.set("chain_hoist", 17, 5, 13, "south")
-    # Wall props & upper-wall clutter (nothing on windows)
-    r.set("factory_safety_sign", 18, 3, 7, "south", symbol="overhead_crane")
-    r.set("factory_safety_sign", 22, 3, 14, "west", symbol="high_voltage")
-    r.set("electric_breaker", 22, 2, 15, "west", state="off")
-    r.set("bunker_wall_pipes", 13, 3, 7, "south")
-    r.set("bunker_wall_pipes", 14, 3, 7, "south")
-    r.set("bunker_wall_clock", 15, 4, 7, "south", state="off")
-    r.set("fire_extinguisher", 21, 1, 18, "north")
-    r.set("soviet_gauge_panel", 7, 3, 9, "east", state="off")
-    r.set("bunker_wall_pipes", 7, 3, 8, "east")
-    # Ground clutter sourced from broken skylights & rolling shutter dirt
-    r.set("leaf_litter", 14, 1, 8, "north")
-    r.set("moss_carpet_patch", 13, 1, 8, "north")
-    r.set("broken_glass_debris", 11, 1, 9, "south")
-    r.set("broken_glass_debris", 7, 1, 14, "east")
-    r.set("scattered_papers", 19, 1, 16, "north")
-    r.set("rust_stain_decal", 12, 1, 11, "north", face="floor")
-    # Overhead workshop lighting (front warm-lit, mid broken, far bay off)
-    r.set("high_bay_lamp", 18, 6, 16, "north", state="on")
-    r.set("high_bay_lamp", 11, 6, 16, "north", state="broken")
-    r.set("high_bay_lamp", 11, 6, 9, "north", state="off")
-    r.set("high_bay_lamp", 18, 6, 9, "north", state="broken")
-
-    # East lean-to office & locker nook (X=24..29, Z=9..17): 2 lockers, 2 pairs of work boots, 1 lunch box left behind.
-    r.put("tall_locker_bottom south", 24, 1, 9, loot_marks(base=15))  # Container #9
-    r.set("tall_locker_top", 24, 2, 9, "south")
-    r.put("tall_locker_bottom south", 25, 1, 9, loot_marks(base=16))  # Container #10
-    r.set("tall_locker_top", 25, 2, 9, "south")
-    r.set("left_behind", 24, 1, 10, "south", thing="work_boots")
-    r.set("left_behind", 25, 1, 10, "south", thing="work_boots")
-    r.put("customs_file_cabinet south", 27, 1, 9, loot_marks(base=20))  # Container #11
-    r.set("first_aid_kit", 28, 2, 9, "south", loot_marks(base=18))  # Container #12
-    r.put("desk west", 28, 1, 14)
-    r.set("left_behind", 28, 2, 15, "west", thing="lunch_box")
-    r.set("folding_table", 25, 1, 16, "north")
-    r.set("left_behind", 25, 2, 16, "north", thing="paper_cup")
-    r.set("swivel_chair", 26, 1, 16, "west")
-    r.set("steel_bookshelf", 24, 1, 17, "east", condition="empty")
-    r.set("mall_trash_bin", 29, 1, 17, "west")
-    r.set("bunker_wall_clock", 26, 3, 9, "south", state="off")
-    r.set("exit_sign", 29, 3, 11, "west", state="off")
-    r.set("scattered_papers", 27, 1, 12, "east")
-    r.lamps(3, [(26, 13)], broken=(), off=(), name="industrial_lamp")
-
-    # Rear yard (X=7..29, Z=2..5)
-    r.put("trailer_generator south state=off", 20, 1, 3)
-    r.put("industrial_toolbox south", 16, 1, 3, loot_marks(base=17))  # Container #8
-    r.put("cable_reel south", 14, 1, 3)
-    r.put("oil_drum south", 12, 1, 2)
-    r.put("oil_drum south", 13, 1, 2)
-    r.put("crate_stack south", 9, 1, 3)
-    r.set("concrete_rubble", 27, 1, 4, "north", size="small")
-
+    # The yard behind.
+    r.put("trailer_generator south state=off", 18, 1, 3), r.put("industrial_toolbox south", 19, 1, 3, loot_marks(base=17)), r.put("fuel_jerrycan south", 17, 1, 2)
+    r.put("fishing_skiff_wreck east waterlogged=false", 26, 1, 4), r.put("oil_drum south", 10, 1, 2)
+    r.put("oil_drum south", 11, 1, 2), r.put("roof_debris south", 20, 1, 5), r.put("pallet_rack south condition=empty", 22, 1, 2), r.put("supply_pallet south", 21, 1, 2)
+    r.put("roof_debris east", 13, 1, 2), r.put("cable_reel south", 7, 1, 5)
     r.done()
 
-    # --- 7. Audit & density printout ---
-    unlocked, locked = w.audit(
-        locked_seeds=[],
-        entrance_seed=(18, 1, 26),
-        unlocked_targets=[
-            (18, 1, 17),  # East open bay inside
-            (10, 1, 16),  # West bent bay inside
-            (13, 1, 10),  # Between lathes
-            (26, 1, 13),  # Office center
-            (20, 1, 4),   # Rear yard generator
-        ],
-        allow_weapons=False,
-    )
-    assert_all_in_reach(w.cells, w.get, [(18, 1, 26)], w._has_support)
-    print("Workshop bay:", count(w, 7, 1, 7, 22, 18))
-    print("Office nook:", count(w, 24, 1, 9, 29, 17))
-    print(f"town_workshop audited: unlocked={unlocked}, locked={locked}")
-    assert unlocked == 12 and locked == 0, f"Expected 12 unlocked / 0 locked, got {unlocked}/{locked}"
+
+def build() -> Site:
+    w = Site(0, 35, 0, 15, 0, 31)
+    ground(w)
+    w.clear_air(3, 1, 2, 32, 15, 27)
+    hall(w), loft(w), office(w), outside(w), furnish(w)
+    w.check()
+    way_in = (18, 1, 26)
+    unlocked, locked = w.audit(locked_seeds=[], entrance_seed=way_in, unlocked_targets=[
+        (18, 1, 17), (12, 1, 17), (10, 1, 10),                          # both bays, before the back door
+        (28, 1, 14), (29, 1, 11), (20, 1, 4),                           # the office, the room behind it, the yard
+        (18, 6, 9), (26, 6, 10)])                                       # the loft, the office's roof
+    assert_all_in_reach(w.cells, w.get, [way_in], w._has_support)
+    for name, room in {"hall": (7, 1, 7, 23, 18), "loft": (7, 6, 7, 23, 10), "office": (26, 1, 13, 30, 17), "back room": (26, 1, 9, 30, 11)}.items():
+        print(f"  {name}: {count(w, *room)}")
+    assert (unlocked, locked) == (CONTAINERS, 0), f"{unlocked} to search and {locked} locked, not {CONTAINERS} and 0"
     return w
 
 
-def export_single(w: VoxelWorld) -> None:
-    sx, sy, sz = w.max_x - w.min_x + 1, w.max_y - w.min_y + 1, w.max_z - w.min_z + 1
-    assert sx <= 48 and sy <= 48 and sz <= 48
-    cells_d, ent_d = {}, {}
-    for (x, y, z), (name, props, be) in w.cells.items():
-        pos = (x - w.min_x, y - w.min_y, z - w.min_z)
-        cells_d[pos] = (name, props)
-        if be is not None:
-            ent_d[pos] = be
-    n = _write_sparse_nbt(STRUCT_PATH, sx, sy, sz, cells_d, ent_d)
-
-    POOL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    POOL_PATH.write_text(json.dumps({
-        "fallback": "minecraft:empty",
-        "elements": [{
-            "weight": 1,
-            "element": {
-                "element_type": "minecraft:single_pool_element",
-                "location": "apoc_facility:town_workshop/main",
-                "projection": "rigid",
-                "processors": "apoc_facility:town_workshop",
-            },
-        }],
-    }, indent=2) + "\n", encoding="utf-8")
-
-    swaps = [
-        {"at": [x - w.min_x, y - w.min_y, z - w.min_z], "state": {"Name": "apoc_raid:spawn_marker"}}
-        for x, y, z in SPAWN_MARKERS
-    ]
-    PROC_PATH.parent.mkdir(parents=True, exist_ok=True)
-    PROC_PATH.write_text(json.dumps({
-        "processors": [{"processor_type": "apoc_facility:other_mods", "blocks": swaps}],
-    }, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {STRUCT_PATH.relative_to(ROOT)} ({sx}x{sy}x{sz}, {n} blocks)")
-
-
 if __name__ == "__main__":
-    export_single(build_town_workshop())
+    export(build(), "town_workshop", SPAWN_MARKERS)

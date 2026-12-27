@@ -5,6 +5,7 @@
   },
   "stands": {
     "wall_advert_*": "wall",
+    "substation_plate": "wall",
     "mall_wayfinding_sign": "wall",
     "hospital_wayfinding_sign": "wall",
     "military_sign": "wall",

@@ -5,9 +5,19 @@
       "blocks": [
         {
           "at": [
-            11,
+            8,
             3,
-            27
+            9
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          }
+        },
+        {
+          "at": [
+            30,
+            3,
+            18
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"
@@ -16,18 +26,8 @@
         {
           "at": [
             33,
-            3,
-            22
-          ],
-          "state": {
-            "Name": "apoc_raid:spawn_marker"
-          }
-        },
-        {
-          "at": [
-            34,
             8,
-            17
+            15
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"

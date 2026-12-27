@@ -165,6 +165,9 @@ public final class TownBlocks {
     /** Paint on a wall, not worth a block to bump into. */
     public static final DeferredBlock<BigBlock> WALL_ADVERT_SOY = TOWN.big("wall_advert_soy", 4, 5, 1, Stuff.LIGHT, MapColor.NONE);
     public static final DeferredBlock<BigBlock> WALL_ADVERT_RAMUNE = TOWN.big("wall_advert_ramune", 5, 3, 1, Stuff.LIGHT, MapColor.NONE);
+    /** The name of a works, painted on the tin over its gate; and of a substation, screwed to its gatepost. */
+    public static final DeferredBlock<BigBlock> WALL_ADVERT_IRONWORKS = TOWN.big("wall_advert_ironworks", 9, 2, 1, Stuff.LIGHT, MapColor.NONE);
+    public static final DeferredBlock<BigBlock> SUBSTATION_PLATE = TOWN.big("substation_plate", 1, 2, 1, Stuff.LIGHT, MapColor.QUARTZ);
     /** A banner on a pole before a shop. */
     public static final DeferredBlock<BigBlock> NOBORI = TOWN.big("nobori", 1, 2, 1, Stuff.CLOTH, MapColor.COLOR_RED, Look.TEXT);
     public static final DeferredBlock<PropBlock> ROAD_SIGN = TOWN.prop("road_sign", Stuff.LIGHT, MapColor.METAL, Look.ROAD_SIGN);
