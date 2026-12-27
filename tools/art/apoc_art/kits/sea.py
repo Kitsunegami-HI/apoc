@@ -4,6 +4,7 @@ Salt works from the water up: rust, weed and barnacles sit about a waterline and
 knocked bare at its edges. The water of the sea stands at 14 of the cell it ends in, so whatever floats is drawn round that."""
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -233,10 +234,8 @@ def _flag(make: str, n: int) -> Solid:
                 p.lay('#b98a70', step(p.cloud(12, 'sun', n, octaves=3), .5, .8) * .55)
                 p.lift(-p.box(0, 0, p.w, 1.1, .2) * .07 - p.box(0, p.h - 1.1, p.w, p.h, .2) * .07)
                 if make == 'torn':                                      # its free end has whipped itself to threads
-                    out = (part + p.x / p.w if n == 0 else part + p.x / p.w) / 3
-                    rag = p.cloud(2.2, 'thread', octaves=2, stretch=.12)
-                    p.cut(step(out + (rag - .5) * .8, .40, .46))
-                    p.cut(p.box(p.w * .3, p.h * .42, p.w * .8, p.h * .55) * (part == 0))
+                    far = np.random.default_rng([31, n]).uniform(.45, 2.1, 9)      # how far each strip still reaches, in thirds of the flag
+                    p.cut((part + p.x / p.w > np.interp(p.y / p.h, np.linspace(0, 1, 9), far)) * 1.0)
             return on
         # Stiff with frost: it stands out in the wind it froze in, in three folds.
         wave = ((8.3, 8), (4.4, 6.9 - n * .5), (.4, 8.7 + n * .4), (-3.2, 7.4 - n * .8))
@@ -365,6 +364,8 @@ def _coaming(s: Solid, y: float) -> None:
     m = f'shipcoat:{RIM}'
     s.box((0, y, 0), (16, y + 3, 1.6), m, on=on), s.box((0, y, 14.4), (16, y + 3, 16), m, on=on)
     s.box((0, y, 1.6), (1.6, y + 3, 14.4), m, on=on, skip=('north', 'south')), s.box((14.4, y, 1.6), (16, y + 3, 14.4), m, on=on, skip=('north', 'south'))
+    for i in range(4):                                                  # the lid has no corners: what is left open there is plated over, under it
+        with s.turned(('y', 90 * i, (8, 0, 8))): prism(s, 'y', [(1.6, 1.6), (5.1, 1.6), (1.6, 5.1)], y + .05, y + .45, m)
 
 
 def _hatch(half: str, open_: bool) -> Solid:
@@ -373,8 +374,9 @@ def _hatch(half: str, open_: bool) -> Solid:
     if not open_:
         with s.turned(move=(0, y, 0)): _lid(s)
         return s
-    # Upright at the back, over the rim, its wheel to the opening.
-    with s.turned(('x', -90, (8, 1.5, 8)), move=(0, y + 9.1 - 1.5, 6.6)): _lid(s, both=False)
+    # Upright at the back, over the rim. On a deck there is room behind it for the wheel on its outside, in a block of its own there is not.
+    # It leans back a little: the game lights a face that lies flat beyond its block by what is next to that, here the deck, and it would be black.
+    with s.turned(('x', -94 if half == 'top' else -90, (8, 1.5, 8)), move=(0, y + 9.1 - 1.5, 6.6)): _lid(s, both=half == 'top')
     for x in (4.2, 10.6): s.box((x, y + 2.4, 13.0), (x + 1.2, y + 3.6, 14.8), 'steel')
     return s
 
@@ -497,6 +499,9 @@ def ship_name(k):
     k.big('ship_name', (4, 1, 1), None, states={f'of={of}': plates(of, *how) for of, how in SHIPS.items()}, shape=[])
     one = plates('item', '夕', '#33424a', 62, 0, 1)                      # four blocks of it are two specks in a slot
     k._bake(one), k._png('textures/block/ship_name_item.png', one), k.item('ship_name', one, None, 'ship_name_item')
+    flat = json.loads((k.assets / 'models/item/ship_name.json').read_text(encoding='utf-8'))      # a letter is to be read, not seen from a corner
+    flat['display']['gui'] = {'rotation': [0, 180, 0], 'translation': [0, -4, 0], 'scale': [1.4] * 3}
+    k.json('models/item/ship_name.json', flat)
     for of, wall in (('yunagi', 'mall_cladding_ivory'), ('yukishiro', 'mall_cladding_red'), ('shiomi', 'mall_cladding_ivory')):
         k.show(f'ship_name {of}', *[(wall, x, y, 1) for x in range(-1, 5) for y in range(-1, 2)], *[(f'ship_name[facing=north,of={of},part={x}]', x, 0, 0) for x in range(4)])
 
@@ -597,7 +602,7 @@ def _buoy(state: str) -> Solid:
                     p.fill(tone('#8c6b38'), .42), p.lift(p.every(3, 1, 'y', 1.5) * .08), p.lay(DUST, p.patches(.4, 7, 'salt', edge=.4) * .4, .6)
                     if broken: p.cut(step(p.y + (p.cloud(5, 'smashed', octaves=2) - .5) * 8, p.h * .62, p.h * .56))
                 else: p.lift(-p.every(3, .9, 'y', 1.5) * .1)
-            if not broken: s.cyl('y', (C, C), 2.0, y1 + 2.8, y1 + 6.2, lens, sides=8, caps=(False, False), on=glass, lit=15 if state == 'on' else 0)
+            if not broken: s.cyl('y', (C, C), 2.0, y1 + 2.8, y1 + 6.2, lens, sides=8, caps=(False, False), on=glass, hollow=True, lit=15 if state == 'on' else 0)      # hollow: the hat over it has an underside
             for i in range(8 if broken else 0):                         # smashed: seen from within as well
                 (a, b), (c, d) = ((C + 2 * math.cos(math.pi / 4 * (j + .5)), C + 2 * math.sin(math.pi / 4 * (j + .5))) for j in (i, i + 1))
                 s.quad([(a, y1 + 6.2, b), (a, y1 + 2.8, b), (c, y1 + 2.8, d), (c, y1 + 6.2, d)], 'glass', on=glass, both=True)
