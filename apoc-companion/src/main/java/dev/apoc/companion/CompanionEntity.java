@@ -505,8 +505,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     /**
      * Lying in a bed awake: up, able to act, there (design doc: companions, 躺上去). She stays until her player's next
-     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, or, on a surgery bed,
-     * nothing is left there that surgery mends ({@link #nothingToMend}). Server side.
+     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, she finishes observation after surgery,
+     * or her owner leaves. Server side.
      */
     public boolean lyingAwake() {
         return bed() != null && dev.apoc.companion.hub.Duty.canAct(this);
@@ -516,29 +516,46 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void getUpFromBed() {
         if (isSleeping()) stopSleeping();
         if (getVehicle() != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) stopRiding();
-        mended = false;
+        resetBedWatch(null);
     }
 
-    /** Whether surgery has mended something of hers since she lay down on a surgery bed (she thanks them as she gets up). */
-    private boolean mended;
+    private InBed watchedBed;
+    private long awaySince = -1, mendedAt = -1;
+    private boolean neededSurgery;
 
-    /**
-     * Lying awake on a surgery bed: once nothing is left there that surgery mends (no part at zero, no lethal wound:
-     * {@code squad.Beds#need}), she gets up, and thanks them if it mended something since she lay down. Checked now and
-     * then.
-     */
-    private void nothingToMend() {
-        if (!lyingAwake() || !ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
-            mended = false;
+    private void resetBedWatch(InBed bed) {
+        watchedBed = bed;
+        awaySince = mendedAt = -1;
+        neededSurgery = false;
+    }
+
+    /** Distinguish a request to rest from finishing a real operation. A recovering patient is managed by her ward. */
+    private void watchBed() {
+        InBed here = lyingAwake() ? bed() : null;
+        if (!java.util.Objects.equals(watchedBed, here)) resetBedWatch(here);
+        if (here == null) return;
+        var medical = MedicalApi.get();
+        boolean needed = medical.onSurgeryBed(this) && dev.apoc.companion.squad.Beds.need(this) > 0;
+        if (needed || medical.tended(this)) {
+            neededSurgery |= needed;
+            awaySince = mendedAt = -1;
             return;
         }
-        if (dev.apoc.companion.squad.Beds.need(this) > 0) {
-            mended = true;
+        long now = level().getGameTime();
+        if (neededSurgery) {
+            if (mendedAt < 0) mendedAt = now;
+            if (now - mendedAt >= 300) {
+                getUpFromBed();
+                say(Lines.REVIVED_THANKS);
+            }
             return;
         }
-        boolean thanks = mended;
-        getUpFromBed();
-        if (thanks) say(Lines.REVIVED_THANKS);
+        if (getOwnerUUID() == null) return;
+        var owner = getOwner();
+        double distance = owner == null || owner.level() != level() ? Double.MAX_VALUE : distanceToSqr(owner);
+        if (distance <= 12 * 12) awaySince = -1;
+        else if (distance > 16 * 16 && awaySince < 0) awaySince = now;
+        if (awaySince >= 0 && now - awaySince >= 200) getUpFromBed();
     }
 
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
@@ -937,7 +954,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);
             if ((tickCount + getId()) % 5 == 0) updateFace();
-            if ((tickCount + getId()) % 10 == 0) nothingToMend();
+            if ((tickCount + getId()) % 10 == 0) watchBed();
         }
     }
 
