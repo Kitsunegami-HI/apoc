@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/substation_plate", "all": "apoc_facility:block/substation_plate"},
+  "elements": [
+    {"from": [3.4, 1.6, 15.1], "to": [12.6, 16, 16], "faces": {"north": {"uv": [0.125, 7.625, 4.725, 14.825], "texture": "#all"}, "west": {"uv": [5, 7.625, 5.45, 14.825], "texture": "#all"}, "east": {"uv": [5.75, 7.625, 6.2, 14.825], "texture": "#all"}, "down": {"uv": [0.125, 15.125, 4.725, 15.575], "texture": "#all"}}},
+    {"from": [3, 1.2, 15.5], "to": [13, 16, 16], "faces": {"north": {"uv": [6.5, 3.975, 9, 7.675], "texture": "#all"}, "west": {"uv": [9.25, 3.975, 9.375, 7.675], "texture": "#all"}, "east": {"uv": [9.625, 3.975, 9.75, 7.675], "texture": "#all"}, "down": {"uv": [7.75, 15.125, 10.25, 15.25], "texture": "#all"}}}
+  ]
+}
