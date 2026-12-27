@@ -11,6 +11,7 @@
     uv run --project tools/audio apoc-audio crossing    # a level crossing that rings (crossing.py) -> apoc-facility's sounds/crossing
     uv run --project tools/audio apoc-audio firebell    # the bell of a fire watch tower (firebell.py) -> apoc-facility's sounds/fire_bell
     uv run --project tools/audio apoc-audio spring      # the bubbles of a hot spring (spring.py) -> apoc-facility's sounds/spring
+    uv run --project tools/audio apoc-audio flare       # a broken reactor that flares (flare.py) -> apoc-facility's sounds/flare
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -37,7 +38,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import crossing, crow, firebell, geiger, infected, land, loudspeaker, safehouse, spring, supply
+from . import crossing, crow, firebell, flare, geiger, infected, land, loudspeaker, safehouse, spring, supply
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -84,6 +85,7 @@ def main() -> None:
     sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
     sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
     sub.add_parser("spring", help="make the bubbles of a hot spring in apoc-facility")
+    sub.add_parser("flare", help="make the knocking pipes and the boiling water of a reactor that flares in apoc-facility")
     args = parser.parse_args()
     if args.command == "loudspeaker":
         for path in loudspeaker.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, loudspeaker.QUALITY)):
@@ -107,6 +109,10 @@ def main() -> None:
         return
     if args.command == "spring":
         for path in spring.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, spring.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "flare":
+        for path in flare.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, flare.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "land":

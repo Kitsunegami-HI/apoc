@@ -11,6 +11,7 @@ import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.radiation.FlareSounds;
 import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
@@ -63,6 +64,7 @@ public final class ApocFacility {
         FacilityLights.register(modBus);
         Crossings.register(modBus);
         Springs.register(modBus);
+        FlareSounds.register(modBus);
         BellBlock.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);

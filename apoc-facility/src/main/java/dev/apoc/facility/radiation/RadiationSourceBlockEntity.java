@@ -1,24 +1,36 @@
 package dev.apoc.facility.radiation;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.facility.FacilityBlocks;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
 
 /**
  * What a radiation source's block entity data says, all of it optional: {@code radius}, how far it reaches (12 blocks
  * without it), and {@code strength}, the dose a second at its middle (10 without it). With {@code flare} it is not always
  * as strong: {@code quiet}, {@code rise}, {@code bright} and {@code fall} in ticks, and the {@code strength} at its
  * brightest ({@link Flare}).
+ *
+ * <p>A client is told nothing of it. Only of one that flares and has a {@code glow} ({@link Glow}) it is told that, and when it
+ * flares: enough for the light and the sound of it, and neither how far it reaches nor how strong it is.
  */
 public class RadiationSourceBlockEntity extends BlockEntity {
+    private static final Logger LOG = LogUtils.getLogger();
     private static final double RADIUS = 12, STRENGTH = 10;
     private static final double MAX_RADIUS = 128, MAX_STRENGTH = 1_000_000;
     /** What is left of its strength at the edge of its reach. */
@@ -28,6 +40,15 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     private double strength = STRENGTH;
     /** How it flares; null if it does not. */
     private @Nullable Flare flare;
+    /** What its data says is to be seen and heard of it; and the same in the world, if it flares. Null for nothing. */
+    private @Nullable Glow glow;
+    private @Nullable Shown shown;
+
+    /** On the client: those there are, for what is seen and heard of some. */
+    public static final Set<RadiationSourceBlockEntity> SEEN = new ReferenceOpenHashSet<>();
+
+    /** What is seen and heard of a source: when, and where in the world. */
+    public record Shown(Flare flare, Glow glow) {}
 
     public RadiationSourceBlockEntity(BlockPos pos, BlockState state) {
         super(FacilityBlocks.RADIATION_SOURCE_ENTITY.get(), pos, state);
@@ -44,6 +65,23 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         return (flare == null ? strength : Math.max(strength, flare.strength())) * reaching(pos);
     }
 
+    /** What is seen and heard of it; null for nothing: it does not flare, or does not ask for it. */
+    public @Nullable Shown shown() {
+        return shown;
+    }
+
+    private void show() {
+        shown = flare == null || glow == null ? null : new Shown(flare, glow.placed(Vec3.atCenterOf(worldPosition), getBlockState().getValue(RadiationSourceBlock.FACING)));
+    }
+
+    /** It may be turned where it stands. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        show();
+    }
+
     /** What part of its strength reaches {@code pos}. */
     private double reaching(Vec3 pos) {
         double distance = pos.distanceTo(Vec3.atCenterOf(worldPosition));
@@ -54,6 +92,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) RadiationSources.loaded(server, this);
+        else SEEN.add(this);
     }
 
     /** Broken, or unloaded with its chunk. */
@@ -61,6 +100,23 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     public void setRemoved() {
         super.setRemoved();
         if (level instanceof ServerLevel server) RadiationSources.unloaded(server, this);
+        else SEEN.remove(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        if (shown == null) return tag;
+        CompoundTag when = flare.save();
+        when.remove("strength");
+        tag.put("flare", when);
+        tag.put("glow", glow.save());
+        return tag;
+    }
+
+    @Override
+    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+        return shown == null ? null : ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -69,6 +125,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         if (radius != RADIUS) tag.putDouble("radius", radius);
         if (strength != STRENGTH) tag.putDouble("strength", strength);
         if (flare != null) tag.put("flare", flare.save());
+        if (glow != null) tag.put("glow", glow.save());
     }
 
     @Override
@@ -79,6 +136,9 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         CompoundTag flares = tag.getCompound("flare");
         Flare read = Flare.of(flares, number(flares, "strength", strength, 0, MAX_STRENGTH));
         flare = read.round() == 0 ? null : read;
+        glow = !tag.contains("glow") ? null : Glow.CODEC.parse(NbtOps.INSTANCE, tag.get("glow"))
+                .resultOrPartial(e -> LOG.warn("The glow of the radiation source at {} makes no sense: {}", worldPosition.toShortString(), e)).orElse(null);
+        show();
     }
 
     private static double number(CompoundTag tag, String name, double otherwise, double least, double most) {
