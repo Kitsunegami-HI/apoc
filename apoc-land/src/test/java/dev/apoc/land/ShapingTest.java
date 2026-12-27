@@ -21,7 +21,7 @@ class ShapingTest {
     void everyBuildingWithEarthworkIsInTheTag() throws IOException {
         Set<String> shaping = new TreeSet<>(), told = new TreeSet<>();
         try (Stream<Path> files = Files.list(FACILITY.resolve("data/apoc_facility/worldgen/structure"))) {
-            for (Path file : files.toList()) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
                 if (read(file).has("earthwork")) shaping.add("apoc_facility:" + file.getFileName().toString().replace(".json", ""));
             }
         }
