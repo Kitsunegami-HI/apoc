@@ -1521,12 +1521,12 @@ def koban_sign(k):
     k.big('koban_sign', (3, 1, 1), s, shape=[(0, 1, 11, 48, 15, 16)])
 
 
-def _advert(k, id: str, wide: int, high: int, paint_) -> None:
-    """Paint on a bare house side: only what is left of it, so that the wall shows through and round it."""
+def _advert(k, id: str, wide: int, high: int, paint_, left: float = .7) -> None:
+    """Paint on a bare house side: only what is {@code left} of it, so that the wall shows through and round it."""
     p = Paint(wide, high, 'advert', id)
     paint_(p)
     lost = p.cloud(26, 'lost', id, octaves=5, rough=.62) * .75 + p.cloud(5, 'fleck', id, octaves=3) * .3
-    q = np.quantile(lost, .7)
+    q = np.quantile(lost, left)
     p.cut((lost > q) * 1.0)
     k.picture(f'textures/block/{id}.png', p)
     tex, u, v = f'{k.ns}:block/{id}', 16 / wide, 16 / high
