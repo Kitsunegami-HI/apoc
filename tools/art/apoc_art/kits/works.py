@@ -1273,8 +1273,8 @@ def porthole(k):
 
     def model(name: str, one: Solid) -> None:
         body = one.models(f'{k.ns}:block/{name}')[0, 0, 0]
-        for q in body['quads']:                                         # the lid's back stands inside its block, with whole ones all round: the game's corner shading would have it black
-            if all(c[2] == LID for c in q['points']): q['ambientocclusion'] = False
+        for q in body['quads'] if name != 'porthole' else ():           # they stand inside their block, with whole ones all round: the game's corner shading would have them black
+            q['ambientocclusion'] = False
         k.json(f'models/block/{name}.json', {'parent': 'minecraft:block/block', 'loader': 'neoforge:composite', 'textures': {'particle': f'{k.ns}:block/{name}'},
                                              'children': {'body': body, 'glass': {**clear_, 'render_type': 'minecraft:translucent'}}})
     model('porthole', s)
@@ -1313,6 +1313,8 @@ def _porthole(opaque: bool = False, shut: bool = False) -> tuple[Solid, Solid]:
         weep(p, (x - 8, x - 3, x + 5, x + 9), y + 10.5, (4, 6), (1, 3), strength=.5)
         hole(p, x, y)
     s.box((0, 0, 0), (16, 16, 16), f'flush:{HULL}', on={'north': inboard, 'south': outboard}, hollow=True)
+    # The game lights a face that lies level or upright in a block as whole as this one by what is beyond that side: here the wall, which is dark. A hair askew it goes by the block itself.
+    if shut: s.turned(('z', .4, (cx, cy, 0))).__enter__()
     at = lambda i, rad: (cx + rad * math.cos(2 * math.pi * (i + .5) / n), cy + rad * math.sin(2 * math.pi * (i + .5) / n))
     green = lambda p: (p.lay(VERDIGRIS, p.patches(.3, 7, 'v', edge=.4) * .35, .5), p.lift(p.box(-9, -9, 99, 1.1, .1) * .07 - p.box(-9, p.h - 1, 99, 99, .1) * .06))
     for i in range(n):

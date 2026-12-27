@@ -2030,9 +2030,18 @@ def _ricebag(s, at: tuple, turn: float, kind: str, paper: str, seed: int) -> Non
         s.tube([(a, c + .6, z + .3), (a + .5, c + 1.05, z + 1.1), (a + 1.3, c + .75, z + 1.7)], .2, 'cloth:#a9a28c', sides=3), s.tube([(a, c + .6, z - .2), (a + .7, c + .95, z - .8), (a + 1.6, c + .5, z - .7)], .2, 'cloth:#a9a28c', sides=3)
 
 
-def _ricesacks(layers: int, n: int) -> Taut:
+class Piled(Taut):
+    """It takes no corner shading from the game: three layers are as good as a whole block, and beside another such pile that would have half of the bags black."""
+
+    def models(self, *args, **kw) -> dict:
+        out = super().models(*args, **kw)
+        for q in out[0, 0, 0]['quads']: q['ambientocclusion'] = False
+        return out
+
+
+def _ricesacks(layers: int, n: int) -> Piled:
     """So many double courses, each across the one below it. The uppermost runs away from who stands before it, to be read."""
-    s = Taut(f'rice_sack_{layers}_{n}')
+    s = Piled(f'rice_sack_{layers}_{n}')
     for c in range(2 * layers):
         for i in (0, 1):
             seed = 100 * n + 10 * c + i

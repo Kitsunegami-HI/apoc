@@ -56,19 +56,22 @@ public final class LandBlockGameTests {
     public static void noSnowLiesOnAGrating(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Biome cold = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.SNOWY_TAIGA);
-        BlockPos plate = new BlockPos(1, 2, 1), grating = new BlockPos(3, 2, 1);
-        h.setBlock(plate, InteriorBlocks.DECK_PLATE.get());
+        BlockPos floor = new BlockPos(1, 2, 1), over = floor.above(), at = h.absolutePos(over);
         for (Direction facing : Direction.Plane.HORIZONTAL) {
-            h.setBlock(grating, MilitaryBlocks.METAL_CATWALK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
-            // What falls while it snows, and as the world is made.
-            h.assertTrue(cold.shouldSnow(level, h.absolutePos(plate.above())), "it does not snow here at all, so nothing is shown");
-            h.assertFalse(cold.shouldSnow(level, h.absolutePos(grating.above())), "it snows on a grating");
+            BlockState grating = MilitaryBlocks.METAL_CATWALK.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing);
+            // First a deck, in the same place: else it might be too light there for snow, and nothing would be shown.
+            h.setBlock(floor, InteriorBlocks.DECK_PLATE.get());
+            h.assertTrue(cold.shouldSnow(level, at), "it does not snow here at all");
+            h.setBlock(floor, grating);
+            h.assertFalse(cold.shouldSnow(level, at), "it snows on a grating");
             for (Block snow : List.of(Blocks.SNOW, LandBlocks.SNOW_DRIFT.get())) {
-                h.assertTrue(snow.defaultBlockState().canSurvive(level, h.absolutePos(plate.above())), snow + " does not lie on a deck");
-                h.setBlock(grating.above(), snow);
-                h.setBlock(grating.above().east(), Blocks.STONE);       // and something changes beside it
-                h.assertTrue(h.getBlockState(grating.above()).isAir(), snow + " stays on a grating");
-                h.setBlock(grating.above().east(), Blocks.AIR);
+                h.setBlock(floor, InteriorBlocks.DECK_PLATE.get());
+                h.setBlock(over, snow);
+                h.setBlock(over.east(), Blocks.STONE);
+                h.assertBlockPresent(snow, over);
+                h.setBlock(over.east(), Blocks.AIR);
+                h.setBlock(floor, grating);
+                h.assertTrue(h.getBlockState(over).isAir(), snow + " stays on a grating");
             }
         }
         h.succeed();

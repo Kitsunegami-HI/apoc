@@ -818,7 +818,7 @@ def lifeboat(k):
 # --- What her reactor burns -----------------------------------------------------------------------------------------------
 
 SOOT = Tone('#15191b', '#20262a', '#2f373b', '#465157', of='iron')      # steel that has stood in hot water for years
-CHERENKOV = Tone('#16304c', '#27507d', '#4378ac', '#7ab6df', '#a9dbf2', '#dcf3fb', of='lamp')      # the only blue there is at sea
+CHERENKOV = Tone('#102b4d', '#1c4f8c', '#2f82c8', '#62b4f0', '#a3daf8', '#e0f6ff', of='lamp')      # the only blue there is at sea, and stronger than ours are: seven blocks of water take half of it
 materials.PLAIN.setdefault('basket', lambda: Mat(_basket, edge=.05, grime=0, ao=.3, of='iron'))
 materials.PLAIN.setdefault('cherenkov', lambda: Mat(lambda: Paint(1, 1, 'cherenkov').fill(CHERENKOV, .5), edge=0, grime=0, ao=0, lit=True, of='lamp'))
 
@@ -842,28 +842,28 @@ def _lattice(n: int) -> Solid:
     def rods(face: int):
         def on(p):
             y = np.abs(p.y - p.h / 2) / (p.h / 2)                       # brightest halfway between a grid and the frame
-            p.fill(CHERENKOV, .55 - .2 * step(y, .72, .95) - .16 * step(y, .34, .16))
+            p.fill(CHERENKOV, .6 - .2 * step(y, .72, .95) - .16 * step(y, .34, .16))
             for i in range(4):
                 x0, gone = i * 7, (face, i) in dull
                 if gone: p.lay(CHERENKOV, p.box(x0, 0, x0 + 7, p.h), .2)
                 bend_ = r.normal(0, 1.1) if n and r.random() < .3 else 0
                 x = x0 + 3.5 + bend_ * np.sin(p.y / p.h * np.pi)
-                p.lay(CHERENKOV, step(np.abs(p.x - x), 1.7, 1.2) * (0 if gone else .9), .74)      # it is the rods that shine; they stand dark in it
+                p.lay(CHERENKOV, step(np.abs(p.x - x), 1.7, 1.2) * (0 if gone else .9), .8)      # it is the rods that shine; they stand dark in it
                 p.lay(SOOT, step(np.abs(p.x - x), .62, .4) * .95, .3)
         return on
 
     def heads(face: int):
         def on(p):
-            p.fill(CHERENKOV, .5)
+            p.fill(CHERENKOV, .64)
             for i in range(4):
                 for j in range(4):
                     cx, cy = i * 7 + 3.5, j * 7 + 3.5
                     if (i, j) in dull:
                         p.lay(CHERENKOV, p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7), .18)
                         continue
-                    p.lay(CHERENKOV, step(np.maximum(np.abs(p.x - cx), np.abs(p.y - cy)), 2.3, 1.6), .82)
+                    p.lay(CHERENKOV, step(np.maximum(np.abs(p.x - cx), np.abs(p.y - cy)), 2.6, 1.9), .82)
                     way = 1 if (i + j) % 2 else -1                      # the bail it is lifted by, corner to corner
-                    p.lay(SOOT, step(np.abs((p.x - cx) + way * (p.y - cy)), 1.15, .85) * p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7) * .97, .45)
+                    p.lay(SOOT, step(np.abs((p.x - cx) + way * (p.y - cy)), .95, .65) * p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7) * .97, .45)
         return on
     lit = lambda p: p.lay(CHERENKOV, .8, .3)                            # what stands beside the light has some of it
     sides = ('north', 'east', 'south', 'west')
@@ -882,7 +882,7 @@ def _lattice(n: int) -> Solid:
     for top in (False, True):
         for i in (1, 2, 3):
             c = 1 + i * CELL
-            for y0, y1, lo, hi, end in ((.4, 1, (c - .5, 1), (c + .5, 15), ('north', 'south')), (.2, 1, (1, c - .5), (15, c + .5), ('west', 'east'))):
+            for y0, y1, lo, hi, end in ((.4, 1, (c - .5, 1), (c, 15), ('north', 'south')), (.2, 1, (1, c - .5), (15, c), ('west', 'east'))):      # thin: from over it one looks along the rods, into the light
                 a, b = (y0, y1) if not top else (16 - y1, 16 - y0)
                 s.box((lo[0], a, lo[1]), (hi[0], b, hi[1]), 'basket', skip=('down' if top else 'up', *end), hollow=True)
     return s
