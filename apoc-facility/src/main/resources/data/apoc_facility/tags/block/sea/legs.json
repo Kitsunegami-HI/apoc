@@ -1,0 +1,22 @@
+{
+  "values": [
+    "apoc_facility:pier_piling",
+    "apoc_facility:quay_concrete",
+    "apoc_facility:pipe_large",
+    "apoc_facility:heavy_timber",
+    "apoc_facility:timber_post",
+    "apoc_facility:steel_post",
+    "apoc_facility:weathered_concrete",
+    "apoc_facility:mall_cladding_red",
+    "apoc_facility:mall_cladding_yellow",
+    "apoc_facility:mall_cladding_ivory",
+    "apoc_facility:mall_cladding_blue",
+    "apoc_facility:mall_cladding_green",
+    "apoc_facility:tank_shell",
+    "apoc_facility:hull_plating",
+    "apoc_facility:reinforced_bunker_concrete",
+    "apoc_facility:rough_rock",
+    "minecraft:stone_bricks",
+    "minecraft:cobblestone"
+  ]
+}

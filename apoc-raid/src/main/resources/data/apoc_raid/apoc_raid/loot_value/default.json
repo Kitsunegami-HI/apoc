@@ -36,7 +36,8 @@
     "apoc_facility:town_workshop": 1.2,
     "apoc_facility:relay_substation": 1.5,
     "apoc_raid:nest_mound": 1.5,
-    "apoc_raid:nest_pit": 2
+    "apoc_raid:nest_pit": 2,
+    "apoc_facility:oyster_raft": 0.9
   },
   "town": { "value": 1, "theme": "apoc_raid:civil" },
   "elsewhere": 0.7,
