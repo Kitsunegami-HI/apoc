@@ -3,7 +3,7 @@
   "max_slope": 24,
   "earthwork": {"water": 0.125},
   "room": {"set": "apoc_facility:military", "reach": 48},
-  "biomes": "#apoc_facility:has_structure/factory",
+  "biomes": "#apoc_facility:has_structure/chemical_plant",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "beard_thin",
