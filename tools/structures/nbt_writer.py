@@ -1296,6 +1296,7 @@ LOOT_LOCKS = {
     "apoc_facility:industrial_ops",
     "apoc_facility:industrial_customs",
     "apoc_facility:industrial_director",
+    "apoc_facility:ship_stores",
 }
 
 

@@ -437,8 +437,10 @@ def export_jigsaw_tiles(
     write_pools_and_processors: bool = True,
     include_ruined: bool = True,
     nest_markers: list[tuple[int, int, int, dict]] = (),
+    other_mods: list[tuple] = (),
 ) -> list[dict]:
-    """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists."""
+    """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists.
+    ``other_mods``: any other block of another mod, (x, y, z, its state as {"Name": ..., "Properties": ...}, its data or None), in the place of what the world has there."""
     raw: dict[tuple[int, int, int], tuple[dict, dict, tuple[int, int, int]]] = {}
     for tk in active_tiles:
         _ox, _oy, _oz, sx, sy, sz = tile_bounds_fn(*tk)
@@ -572,6 +574,12 @@ def export_jigsaw_tiles(
         ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
         swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(
             {"at": [x - ox, y - oy, z - oz], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": data})
+
+    for x, y, z, state, data in other_mods:
+        assert world.get(x, y, z)[0] != "minecraft:structure_void", f"Nothing is written at {(x, y, z)}: without {state['Name']}'s mod there would be a hole"
+        tk = tile_of_fn(x, y, z)
+        ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
+        swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append({"at": [x - ox, y - oy, z - oz], "state": state, **({"nbt": data} if data else {})})
 
     for hx, hy, hz, facing, bed_id in surgery_beds:
         fdx, _, fdz = OPEN_DELTA[OPP[facing]]
