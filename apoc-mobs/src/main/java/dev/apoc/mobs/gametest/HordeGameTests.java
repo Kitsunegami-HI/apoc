@@ -24,11 +24,14 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -65,6 +68,51 @@ public final class HordeGameTests {
                 h.assertTrue(from.keySet().stream().allMatch(mob -> mob.distanceTo(p) < 12), "not all have come near");
                 stage.over();
             });
+        });
+    }
+
+    /** Out on a frozen sea, ice from end to end and water under it, they come up on the ice and over it to whom they are after, on it or swimming under it; none starts below. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-ice", timeoutTicks = 1200)
+    public static void theyComeOverTheIce(GameTestHelper h) {
+        stage(h, (stage, p) -> {
+            ServerLevel level = h.getLevel();
+            // The land there is three blocks thick: two of water with one of ice on them.
+            BlockPos middle = p.blockPosition();
+            Map<BlockPos, BlockState> was = new HashMap<>();
+            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-42, -3, -42), middle.offset(42, -1, 42))) {
+                was.put(at.immutable(), level.getBlockState(at));
+                level.setBlock(at, at.getY() == middle.getY() - 1 ? Blocks.ICE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            stage.after.add(() -> was.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+            Optional<UUID> asked = request(h, p, 6, List.of(p.getUUID()));
+            stage.check(asked.isPresent(), "none comes over the ice");
+            UUID id = asked.orElseThrow();
+            Map<Mob, Vec3> from = new HashMap<>();
+            h.onEachTick(() -> {
+                for (Mob mob : Hordes.of(id)) if (from.putIfAbsent(mob, mob.position()) == null) stage.check(mob.getBlockY() == middle.getY() && level.getBlockState(mob.blockPosition().below()).is(Blocks.ICE), "one came up at " + mob.position() + ", the ice is at y " + (middle.getY() - 1));
+            });
+            h.startSequence()
+                    .thenWaitUntil(() -> {
+                        h.assertTrue(from.size() == 6, from.size() + " came");
+                        h.assertTrue(from.keySet().stream().allMatch(mob -> mob.distanceTo(p) < 12), "not all have come near");
+                    })
+                    .thenExecute(() -> {
+                        stage.check(from.keySet().stream().allMatch(mob -> mob.getY() >= middle.getY()), "one went under the ice");
+                        Hordes.clear();
+                        from.keySet().forEach(Entity::discard);
+                        // Under the ice, his eyes too.
+                        p.moveTo(p.getX(), p.getY() - 3, p.getZ());
+                        stage.check(p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER), "he is not in the water");
+                        from.clear();
+                        Optional<UUID> next = request(h, p, 3, List.of(p.getUUID()));
+                        stage.check(next.isPresent(), "none comes to one under the ice");
+                        h.onEachTick(() -> {
+                            for (Mob mob : Hordes.of(next.orElseThrow())) if (from.putIfAbsent(mob, mob.position()) == null) stage.check(mob.getBlockY() == middle.getY(), "to one under the ice one came up at " + mob.position());
+                        });
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(from.size() == 3, from.size() + " came to one under the ice"))
+                    .thenExecute(stage::over)
+                    .thenSucceed();
         });
     }
 

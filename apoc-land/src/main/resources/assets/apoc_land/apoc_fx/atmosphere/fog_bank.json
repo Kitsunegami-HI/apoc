@@ -1,0 +1,40 @@
+{
+  "grade": {
+    "saturation": 0.92,
+    "tint": "#f2f6f5"
+  },
+  "haze": {
+    "color": "#c2cbca",
+    "visibility": 150,
+    "falloff": 12,
+    "sky": 0.95,
+    "indoor": 8,
+    "indoor_density": 0.4
+  },
+  "night": "#38404f",
+  "wind": {
+    "direction": 300,
+    "speed": 0.4,
+    "gust": 0.4,
+    "gust_period": 260
+  },
+  "clouds": {
+    "dark": "#9ba8ac",
+    "light": "#c8d1d1",
+    "cover": 0.5,
+    "amount": 0.6,
+    "night": "#333847"
+  },
+  "mist": {
+    "color": "#d3dcdc",
+    "density": 0.2,
+    "height": 2,
+    "patch": 40,
+    "cover": 0.75,
+    "drift": 0.4,
+    "far": 160,
+    "day": 1,
+    "night": 1,
+    "pool": "never"
+  }
+}

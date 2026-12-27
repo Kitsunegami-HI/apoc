@@ -1,0 +1,6 @@
+{
+  "region_type": "apoc_raid:ice_sea",
+  "biomes": ["minecraft:frozen_ocean", "minecraft:deep_frozen_ocean"],
+  "biome_share": 0.5,
+  "priority": -14
+}

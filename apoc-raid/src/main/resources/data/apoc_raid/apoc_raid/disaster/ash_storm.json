@@ -7,7 +7,7 @@
   "ramp": 1,
   "reach": 1,
   "spread": 2,
-  "region_types": { "apoc_raid:frozen": 0.6 },
+  "region_types": { "apoc_raid:frozen": 0.6, "apoc_raid:ice_sea": 0.6 },
   "atmosphere": "apoc_raid:ash_storm",
   "warning_atmosphere": "apoc_raid:ash_storm_warning",
   "sounds": { "warning": "apoc_raid:disaster.ash_storm.warning", "loop": "apoc_raid:disaster.ash_storm.wind" },
