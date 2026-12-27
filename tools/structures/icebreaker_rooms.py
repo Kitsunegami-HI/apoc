@@ -14,7 +14,7 @@ import random
 
 import icebreaker_lines as L
 from jigsaw_writer import VoxelWorld
-from nbt_writer import FULL_CUBE_BLOCKS, NON_COLLIDING_PASSABLE, big, loot_marks, nbt_compound, nbt_string
+from nbt_writer import FULL_CUBE_BLOCKS, loot_marks, nbt_compound, nbt_string
 from room_kit import SHELF, Rooms
 from sea_kit import water_does
 
@@ -121,7 +121,7 @@ def carve_hull(w: Yard, ins: set) -> None:
     carve(x0, x1, -1, 2, z0, z1)
 
 
-def cut_house(w: Yard, storeys: list, inner: str = IVORY) -> None:
+def cut_house(w: Yard, storeys: list) -> None:
     """Rooms and passages of the storeys over her deck, out of the solid block each is put up as."""
     for key, x0, x1, half, floor, roof in storeys:
         for _, a, b, c, e, kind, _ in DECK[key]["rooms"]:
@@ -422,11 +422,11 @@ def port_passage(w: Yard) -> None:
             r.set("bunker_wall_pipes", x, y + 2, 13, "north")
     r.put("industrial_toolbox north", 81, y, 13, loot_marks(base=25))
     r.put("mechanical_parts_crate south", 104, y, 12, loot_marks(base=25))
-    r.put("pipe_valve north", 78, y, 13)
+    r.put("switchgear_cabinet south", 77, y, 12)
     r.put("oil_drum west x2", 91, y, 13)
     r.put("crate_stack south x2", 94, y, 12)
     r.put("sump_pump south", 89, y, 12)
-    r.put("pipe_valve south", 101, y, 12)
+    r.put("switchgear_cabinet south", 101, y, 12)
     r.put("coiled_mooring_rope north", 107, y, 13)
     for x in (80, 92, 105):
         r.set("electric_breaker" if x == 92 else "soviet_gauge_panel", x, y + 1, 12, "south", state="broken" if x == 92 else "off")
@@ -481,12 +481,12 @@ def pump_room(w: Yard) -> None:
         P . P . P . T
         . . . . . . .
         . . . . . . .
-        v . . . . . .
+        c . . . . . .
         . . . . . . .
         . . . . . . .
         . . . . . . r
         o . . . b . o
-    """, {"P": "sump_pump south", "T": ("industrial_toolbox west", loot_marks(base=26)), "v": "pipe_valve east", "r": "coiled_mooring_rope west", "o": "oil_drum west", "b": "mess_bench north"})
+    """, {"P": "sump_pump south", "T": ("industrial_toolbox west", loot_marks(base=26)), "c": "switchgear_cabinet east", "r": "coiled_mooring_rope west", "o": "oil_drum west", "b": "mess_bench north"})
     for x in (112, 114, 116):
         r.set("pipe_large", x, y, -10, None, axis="y")
         r.set("pipe_large", x, y + 1, -10, None, axis="y")
@@ -543,7 +543,6 @@ def waist_platforms(w: Yard) -> None:
     r.put("equipment_crate west", 86, y, 6, loot_marks(base=22))
     r.put("oil_drum north", 85, y, 9)
     r.put("coiled_mooring_rope north", 87, y, 8)
-    r.put("pipe_valve west", 87, y, -7)
     r.put("swivel_chair west", 85, y, -6)
     r.set("military_sign", 84, y + 2, -2, "east", symbol="radiation")
     r.set("military_sign", 84, y + 2, 2, "east", symbol="radiation")

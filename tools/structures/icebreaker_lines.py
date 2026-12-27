@@ -165,7 +165,7 @@ AFT = [("M", 112, 133, 11, 8, 12), ("H2", 112, 133, 8, 12, 18)]
 TOWER = (62, 68, -3, 3, 24, 40)                                 # the vent tower, with the crow's nest on it: x0 x1 z0 z1, the roof it stands on, its top plate
 PAD = (134, 154, 13, 12)                                        # the helicopter deck: x0 x1, half, plate
 CALL = (144, 12, 0)                                             # its middle: raid's pickup beacon
-GAP = range(28, 31)                                             # in the port bulwark: the ice comes up to it
+GAP = range(24, 28)                                             # in the port bulwark, before her name: the ice comes up to it
 DOOR, LANDING = 57, (56, 59)                                    # her side door, and the landing before it
 
 # ---- the waist, x 78 to 112: the reactor hall, its hatches, the ice beside it. All of it is in the third tile and in functions of its own (``waist_``), so that

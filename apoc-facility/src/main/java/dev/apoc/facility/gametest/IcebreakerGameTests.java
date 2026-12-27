@@ -1,11 +1,13 @@
 package dev.apoc.facility.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.sea.ThinIceBlock;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
@@ -19,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -88,6 +91,11 @@ public final class IcebreakerGameTests {
     private record Ship(ServerLevel level, ChunkPos start, BoundingBox box, BlockPos corner, Rotation turned, List<ChunkPos> chunks) {
         BlockPos at(int x, int y, int z) {
             return StructureTemplate.transform(new BlockPos(x, y, z).subtract(ROOT), Mirror.NONE, turned, BlockPos.ZERO).offset(corner);
+        }
+
+        /** The same of a point. */
+        Vec3 exactly(double[] at) {
+            return StructureTemplate.transform(new Vec3(at[0] - ROOT.getX(), at[1] - ROOT.getY(), at[2] - ROOT.getZ()), Mirror.NONE, turned, BlockPos.ZERO).add(Vec3.atLowerCornerOf(corner));
         }
 
         BlockState state(int x, int y, int z) {
@@ -314,7 +322,7 @@ public final class IcebreakerGameTests {
             try {
                 walks(h, ship, new BlockPos(100, 1, -34), new BlockPos(57, 9, -15), "from the ice to her side door");
                 walks(h, ship, new BlockPos(79, 9, -10), new BlockPos(111, 9, -6), "over her deck to the after house");
-                walks(h, ship, new BlockPos(30, 1, 27), new BlockPos(29, 9, 11), "over the heap by the port bow to the foredeck");
+                walks(h, ship, new BlockPos(25, 1, 22), new BlockPos(26, 9, 9), "over the heap by the port bow to the foredeck");
             } finally {
                 ship.load(false);
             }
@@ -382,6 +390,68 @@ public final class IcebreakerGameTests {
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
         BlockState state = level.getBlockState(at);
         if (!state.useItemOn(with, level, player, InteractionHand.MAIN_HAND, hit).consumesAction()) state.useWithoutItem(level, player, hit);
+    }
+
+    /**
+     * The way he went: from the hole to the bell, from there up into the pump room, from there through the sea cock into the hall. Swum by a player, as fast as he can and
+     * without hurrying: on one breath each, and that is fifteen seconds.
+     */
+    @GameTest(template = EMPTY, batch = "icebreaker_swim", timeoutTicks = 2000)
+    public static void onOneBreathEach(GameTestHelper h) {
+        Ship ship = ship(h);
+        ship.load(true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ship.ticks(), "her chunks do not tick yet")).thenExecute(() -> {
+            try {
+                for (int x = 113; x <= 114; x++) for (int z = -21; z <= -20; z++) ship.level.setBlock(ship.at(x, 0, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                double[][][] legs = {
+                        {{114.4, -0.5, -20}, {114.4, -2.5, -20}, {114.4, -2.5, -16.4}, {114.4, -9.8, -16.4}, {113.5, -9.8, -18.4}, {113.5, -8.2, -18.4}},
+                        {{113.5, -8.2, -18.4}, {113.5, -9.6, -17.5}, {113, -9.8, -4}, {113, -6.5, -4}},
+                        {{113, -7, -4}, {112, -9.8, -4}, {105, -9.8, -2.6}, {102.5, -9.8, -1.6}, {102.4, -8.5, -0.5}, {101.6, -5, -0.6}, {98.5, 0.2, -0.5}}};
+                String[] names = {"hole to bell", "bell to pump room", "pump room to hall"};
+                for (int i = 0; i < legs.length; i++) {
+                    double fast = swims(h, ship, legs[i], true, names[i]), slow = swims(h, ship, legs[i], false, names[i]);
+                    LOG.info("Under the icebreaker, {}: {} s, or {} s without hurrying", names[i], fast, slow);
+                    h.assertTrue(fast < 9 && slow < 15, names[i] + " takes " + fast + " s, or " + slow);
+                }
+            } finally {
+                BlockState thin = SeaBlocks.THIN_ICE.get().defaultBlockState().setValue(ThinIceBlock.CRACKS, 2);
+                for (int x = 113; x <= 114; x++) for (int z = -21; z <= -20; z++) ship.level.setBlock(ship.at(x, 0, z), thin, Block.UPDATE_CLIENTS);
+                ship.load(false);
+            }
+        }).thenSucceed();
+    }
+
+    private static double swims(GameTestHelper h, Ship ship, double[][] way, boolean hurries, String name) {
+        Player player = new Player(ship.level, BlockPos.ZERO, 0, new GameProfile(UUID.randomUUID(), "swimmer")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
+        player.setPos(ship.exactly(way[0]));
+        int next = 1, ticks = 0;
+        for (; next < way.length && ticks < 600; ticks++) {
+            Vec3 to = ship.exactly(way[next]).subtract(player.position());
+            if (to.length() < 0.7) {
+                next++;
+                continue;
+            }
+            player.setYRot((float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90);
+            player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
+            player.setSprinting(hurries);
+            player.zza = hurries || to.horizontalDistance() > 0.3 ? 1 : 0;
+            // Who does not hurry goes up and down by jumping and crouching, and so does one whose head is out of the water.
+            player.setJumping(!hurries && to.y > 0.3);
+            if (!player.isSwimming() && to.y < -0.3) player.setDeltaMovement(player.getDeltaMovement().add(0, -0.04, 0));
+            player.tick();
+        }
+        h.assertTrue(next == way.length, name + (hurries ? ", in a hurry" : "") + ": he is stuck before point " + next + ", at " + player.position() + ", which is to be " + ship.exactly(way[Math.min(next, way.length - 1)]));
+        return ticks / 20.0;
     }
 
     /** What burns in her is where it should be, and one can count on it: no block of it changes. */

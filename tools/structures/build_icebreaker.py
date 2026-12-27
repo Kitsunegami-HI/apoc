@@ -377,8 +377,8 @@ def waist_plant(w: Yard) -> None:
                 w.set(x, y, z, WATER if torn and y <= -2 else TANK)
             else:
                 w.set(x, y, z, LATTICE if L.CORE[0] <= y <= L.CORE[1] - (x > cx) - (x > cx and z < cz) else WATER)
-        if rim and x < cx + 2:                                  # the grating one walked round it on; aft the lid took it along
-            w.put(GRATING, x, 1, z, "north")
+        if rim:                                                 # the grating one walked round it on; aft the lid struck it down into the water
+            w.put(GRATING, x, 1, z, "north") if x < cx + 2 else w.sunk(GRATING, x, 0, z, "north")
     for x, z in L.SPILL:
         w.set(x, -6, z, LATTICE)
     w.set(99, -5, 3, LATTICE)
@@ -533,9 +533,8 @@ def snow(w: Yard) -> None:
             continue
         if name == GRATING or (x, y, z) == L.CALL:
             continue
-        r = dice(x, y, z, 21)
         lee = any(not w.free(x + a, y + 1, z + b) for a, b in NEXT)
-        w.put(DRIFT, x, y + 1, z, layers=str(1 + (r.random() < 0.22) + (2 if lee and r.random() < 0.45 else 0)))
+        w.put(DRIFT, x, y + 1, z, layers=str(1 + int(1.7 * noise(x, z, 6, 23)) + (int(2.6 * noise(x, z, 5, 24)) if lee else 0)))
 
 
 def swept(w: Yard) -> None:
@@ -686,12 +685,11 @@ def pressed_up(w: Yard, ins: set) -> None:
     def lay(x: int, z: int, high: float) -> None:
         if (x, 0, z) in ins or (x, 1, z) in ship or w.at(x, 0, z) in (THIN, CLEAR, WATER, VOID):
             return
-        full = max(0, math.floor(high))
-        part = round((high - full) * 8)
+        full, part = divmod(max(0, round(high * 8)), 8)
         for y in range(1, full + 1):
             if (x, y, z) not in ship:
                 w.set(x, y, z, SHORE if noise(x * 3, z * 3 + y, 2, 15) < 0.55 else "minecraft:packed_ice" if noise(x * 3, z * 3 + y, 2, 16) < 0.5 else HEAP)
-        if 1 <= part <= 7 and (x, full + 1, z) not in ship and w.free(x, full + 1, z):
+        if part and (x, full + 1, z) not in ship and w.free(x, full + 1, z):
             w.put(DRIFT, x, full + 1, z, layers=str(part))
 
     for x in range(L.FOOT[0], 156):
@@ -701,8 +699,9 @@ def pressed_up(w: Yard, ins: set) -> None:
                 continue
             tall, small = 7 if x < 30 else 3.6, noise(x, z, 2.2, 12)
             high = tall * max(0.12, noise(x, z, 11, 11) - 0.36) * 1.8 - off * 0.7 + (small - 0.5) * 2
-            if z > 0 and 22 <= x <= 37:
-                high = max(high, 8.0 - off if x in (29, 30) else 8.4 - off * 0.95 - abs(x - 29.5) * 1.05 + (small - 0.5) * 1.8)
+            if z > 0 and 17 <= x <= 34:                         # from her deck's edge: she leans out over the ice here
+                out = max(0, z - L.half(x, L.DECK) - 1)
+                high = max(high, 8.0 - out if x in (25, 26) else 8.4 - out * 0.95 - abs(x - 25.5) * 1.05 + (small - 0.5) * 1.8)
             lay(x, z, high)
     for x in range(156, L.FOOT[1] + 1):
         for side in (-1, 1):
@@ -730,18 +729,17 @@ def gangway(w: Yard, ins: set) -> None:
             return 0
         wide = 1.2 + 1.55 * c * (0.8 + 0.5 * noise(x, 0, 11, 31))
         high = c * math.exp(-max(0, (off - 3) / wide) ** 1.7)
-        return high if off <= 3 and x >= 62 else high + min(1, c / 3) * ((noise(x, -off, 5, 21) - 0.5) * 1.5 + (noise(x, -off, 2.2, 22) - 0.5) * 0.5)
+        return high if off <= 3 and x >= 62 else high + min(1, c / 3) * ((noise(x, -off, 6, 21) - 0.5) * 1.3 + (noise(x, -off, 2.2, 22) - 0.5) * 0.12)
     for x in range(46, 106):
         for z in range(-32, -14):
             if (x, 0, z) in ins or w.at(x, 0, z) in (VOID, THIN):
                 continue
             high = drift(x, -14 - z)
-            full = max(0, math.floor(high))
+            full, part = divmod(max(0, round(high * 8)), 8)
             for y in range(1, full + 1):
                 if w.free(x, y, z):
                     w.set(x, y, z, HEAP)
-            part = round((high - full) * 8)
-            if 1 <= part <= 7 and w.free(x, full + 1, z):
+            if part and w.free(x, full + 1, z):
                 w.put(DRIFT, x, full + 1, z, layers=str(part))
 
 
@@ -860,12 +858,13 @@ def check(w: Yard) -> dict:
     for (x, y, z), (name, props, _) in w.cells.items():
         if name == WATER or collides(name, props):
             tops[x, z] = max(y, tops.get((x, z), -99))
+    deck = {(x, z) for x, y, z in L.solid() if y == L.DECK}
     for (x, z), y in tops.items():
         name = w.at(x, y, z)
         if name == WATER:
             under = next(k for k in range(1, 40) if w.at(x, y - k, z) not in (WATER, VOID))
             assert under <= 8 and w.at(x, y - under, z) in (HOT_STONE, LATTICE), f"The water at {(x, y, z)} freezes: {under} under it there is {w.at(x, y - under, z)}"
-        elif name in FULL_CUBE_BLOCKS and L.hot((x, y + 1, z)) and y >= 1:
+        elif name in FULL_CUBE_BLOCKS and L.hot((x, y + 1, z)) and (x, z) in deck:
             assert name in bare, f"Snow will lie at {(x, y + 1, z)} on {name}, where the dose reaches"
     lengths = {f"{a} to {b}": swum(w, p, q) for a, p, b, q in SWIMS}
     # Along the axes: the longest, thirty, is 25 as one swims, 13 seconds for who takes his time; he has 15.

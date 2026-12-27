@@ -10,6 +10,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // machine gun (GunScenes); aa: the AA turret's rounds and the trails they leave (AaScenes); safehouse_power: what runs off a
 // safehouse's generator (SafehouseScenes); mall_site:<seed>:<x>,<z>[;<x>,<z>...]: the mega malls the ordinary world of that seed
 // puts there, from the air and from the ground; sea_site:<seed>:<structure>@<x>,<z>[;...]: something at sea (MallSiteScenes);
+// sea_shots:<file.json>: a building of the large sea set where the world puts it, from places given in its own numbers (SeaShotScenes);
 // flare: a reactor that flares under a ship's open hatch (FlareScenes).
 neoForge {
     runs {
