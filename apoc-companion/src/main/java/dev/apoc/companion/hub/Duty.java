@@ -101,6 +101,8 @@ public final class Duty {
         CompanionEntity her = his ? Whereabouts.find(owner.server, companion) : null;
         Component name = her != null ? her.getDisplayName() : hire != null ? Who.name(hire.who()) : Component.translatable("apoc_companion.squad.companion");
         if (!his) return SquadControl.Outcome.no(Component.translatable(Refusal.NOT_YOURS.key()));
+        if (hire.plight() == Plight.RESTING && hires.care(companion) != null)
+            return dev.apoc.companion.rescue.Ward.bed(owner, hire, her, on);
         boolean parked = hires.parked(companion);
         Component message = Component.translatable(on ? "apoc_companion.duty.on" : "apoc_companion.duty.off", name);
         if (hire.onDuty() == on && (on ? her != null : parked)) return SquadControl.Outcome.done(message);

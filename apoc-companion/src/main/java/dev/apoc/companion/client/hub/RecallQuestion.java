@@ -26,6 +26,11 @@ final class RecallQuestion {
 
     /** The button pressed about {@code m}. */
     void press(HubView.Mate m) {
+        if (m.visit().available()) {
+            HubClient.visit(m.visit().present() ? HubActions.Kind.BED_OUT : HubActions.Kind.BED_IN, m, 0);
+            drop();
+            return;
+        }
         if (m.onDuty() && m.abandon() >= 0 && !asked(m)) {
             about = m.id();
             until = Util.getMillis() + OPEN_MS;
@@ -39,6 +44,11 @@ final class RecallQuestion {
 
     /** What the button says about {@code m}, or about nobody; {@code usual} its tooltip where recalling her costs nothing. */
     void label(UiButton button, @Nullable HubView.Mate m, Component... usual) {
+        if (m != null && m.visit().available()) {
+            button.setMessage(Component.translatable(m.visit().present() ? "apoc_companion.care.out" : "apoc_companion.care.in"));
+            button.tooltip(Component.translatable("apoc_companion.care.bed_tip"));
+            return;
+        }
         boolean off = m != null && m.onDuty();
         button.setMessage(Component.translatable(off && m.abandon() >= 0 && asked(m) ? "apoc_companion.hub.duty.sure"
                 : off ? "apoc_companion.hub.duty.off" : "apoc_companion.hub.duty.on"));

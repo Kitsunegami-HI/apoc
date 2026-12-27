@@ -186,6 +186,7 @@ final class SquadPane {
     /** Why the duty button cannot work for {@code m}, as the server would say; null if it can. */
     static @Nullable Component dutyRefusal(@Nullable HubView.Member m, int room) {
         if (m == null || !m.mine()) return Component.translatable("apoc_companion.hub.squad.pick_companion");
+        if (m.state() == HubView.State.RESTING && mate(m) != null && mate(m).visit().available()) return null;
         if (m.state() == HubView.State.AWAY) return Component.translatable("apoc_companion.duty.away", m.name());
         if (m.state() != HubView.State.FINE && !m.state().inRoster() && m.state() != HubView.State.DISTANT) return Component.translatable("apoc_companion.duty.cannot_act", m.name());
         if (!m.onDuty() && room == 0) return Component.translatable("apoc_companion.duty.full", m.name());

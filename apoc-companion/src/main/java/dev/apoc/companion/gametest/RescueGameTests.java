@@ -332,16 +332,14 @@ public final class RescueGameTests {
         TestRescue.EPOCH++;
         h.startSequence().thenWaitUntil(() -> {
             RecruitGameTests.rest();
-            CompanionEntity found = dev.apoc.companion.hub.Whereabouts.find(server, id);
-            h.assertTrue(nether.getEntity(id) instanceof CompanionEntity, "she is not in the infirmary: " + Hires.of(server).of(id)
-                    + ", she is " + (found == null ? "nowhere" : found.level().dimension().location() + " " + found.blockPosition()));
+            h.assertTrue(Hires.of(server).parked(id), "not in roster");
         }).thenExecute(() -> {
-            CompanionEntity there = (CompanionEntity) nether.getEntity(id);
+            CompanionEntity there = dev.apoc.companion.recruit.Roster.asKept(nether, id).orElseThrow();
             Hires.Hire hire = hire(h, there);
-            h.assertTrue(hire.plight() == Plight.INFIRMARY && hire.aboard(), "she is " + hire.plight() + ", aboard " + hire.aboard());
-            h.assertTrue(CompanionQuery.get().countedDead(id), "in the infirmary for her fee, she does not count as dead");
-            h.assertTrue(there.blockPosition().equals(bed) && there.awaitingRescue(), "she does not lie at the infirmary: " + there.blockPosition()
-                    + ", limp " + there.awaitingRescue());
+            h.assertTrue(hire.plight() == Plight.RESTING && hire.aboard(), "not recovering");
+            h.assertFalse(CompanionQuery.get().countedDead(id), "refresh still requires payment");
+            h.assertTrue(there.blockPosition().equals(bed) && !there.awaitingRescue(), "bad stored location or pose");
+            h.assertTrue(dev.apoc.companion.hub.Whereabouts.find(server, id) == null, "standing in public infirmary");
             h.assertTrue(TestRescue.LEFT.size() == 1, "corpses left: " + TestRescue.LEFT);
             TestRescue.Left left = TestRescue.LEFT.getFirst();
             h.assertTrue(left.owner().equals(owner.getUUID()) && same(left.at().pos(), fell) && left.at().dimension().equals(h.getLevel().dimension()),
@@ -351,10 +349,8 @@ public final class RescueGameTests {
             h.assertTrue(there.getMainHandItem().isEmpty() && there.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && Gear.of(there).get(GearSlot.BACKPACK).isEmpty(),
                     "she took her things aboard");
             HubView.Mate mate = mate(owner, there);
-            h.assertTrue(mate.state() == HubView.State.INFIRMARY && mate.fee() == 2500, "his screen has her " + mate.state() + ", fee " + mate.fee());
+            h.assertTrue(mate.state() == HubView.State.RESTING && mate.fee() == 2500, "his screen has her " + mate.state() + ", fee " + mate.fee());
             h.assertTrue(Hires.of(server).has(owner.getUUID(), Hires.SENRYOU), "she is not his still");
-            PlayerInteractEvent.EntityInteract kit = new PlayerInteractEvent.EntityInteract(owner, InteractionHand.MAIN_HAND, there);
-            h.assertTrue(NeoForge.EVENT_BUS.post(kit).isCanceled(), "a kit held on her in the infirmary went through to apoc-medical");
             clean(h);
             RecruitGameTests.leave(owner);
             there.discard();
@@ -671,30 +667,31 @@ public final class RescueGameTests {
         fall(her, her.damageSources().generic());
         TestRescue.EPOCH++;
         Consumer<PlayerActionEvent> rule = e -> {
-            if (e.player() == owner && e.action().equals(Rescues.PAY) && e.player().getTags().contains("barred")) e.deny(Component.literal("not now"));
+            if (e.player() == owner && e.action().equals(HubActions.Kind.EXPEDITE.action()) && e.player().getTags().contains("barred")) e.deny(Component.literal("not now"));
         };
         NeoForge.EVENT_BUS.addListener(rule);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(hire(h, her).aboard(), "she is not aboard yet")).thenExecute(() -> {
             HubView.Mate mate = mate(owner, her);
-            h.assertTrue(mate.state() == HubView.State.INFIRMARY && mate.fee() == 2500 && !mate.canPay(), "short of her fee, his screen has " + mate);
-            SquadControl.Outcome no = HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID()));
+            h.assertTrue(mate.state() == HubView.State.RESTING && mate.fee() == 2500 && !mate.canPay(), "short of her fee, his screen has " + mate);
+            SquadControl.Outcome no = HubActions.act(owner, HubActions.Kind.EXPEDITE, Optional.of(her.getUUID()), Optional.empty(), mate.visit().episode(), mate.fee());
             h.assertTrue(!no.done() && key(no.message()).equals("apoc_companion.rescue.short"), "short of her fee: " + no.message());
-            h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())) && hire(h, her).plight() == Plight.INFIRMARY,
+            h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())) && hire(h, her).plight() == Plight.RESTING,
                     "short of her fee, something was taken or she woke");
             TestWallet.BALANCES.put(owner.getUUID(), 3000L);
             owner.addTag("barred");
-            h.assertFalse(HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID())).done(), "paid though the action was refused");
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.EXPEDITE, Optional.of(her.getUUID()), Optional.empty(), mate.visit().episode(), mate.fee()).done(), "paid though the action was refused");
             owner.removeTag("barred");
-            SquadControl.Outcome paid = HubActions.act(owner, HubActions.Kind.REVIVE, Optional.of(her.getUUID()));
-            h.assertTrue(paid.done() && key(paid.message()).equals("apoc_companion.rescue.paid"), "not paid: " + paid.message());
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.EXPEDITE, Optional.of(her.getUUID()), Optional.empty(),
+                    mate.visit().episode(), mate.fee() - 1).done(), "stale quote");
+            SquadControl.Outcome paid = HubActions.act(owner, HubActions.Kind.EXPEDITE, Optional.of(her.getUUID()), Optional.empty(), mate.visit().episode(), mate.fee());
+            h.assertTrue(paid.done() && key(paid.message()).equals("apoc_companion.care.paid"), "not paid: " + paid.message());
             h.assertTrue(TestWallet.TAKEN.contains(new TestWallet.Taken(owner.getUUID(), 2500, Rescues.REVIVAL)) && TestWallet.BALANCES.get(owner.getUUID()) == 500,
                     "her fee was not taken for her revival: " + TestWallet.TAKEN);
             Hires.Hire hire = hire(h, her);
-            h.assertTrue(hire.plight() == Plight.RESTING && !TestMedical.HELD.contains(her) && !her.awaitingRescue(), "paid, she did not wake to rest: " + hire.plight());
-            h.assertFalse(CompanionQuery.get().countedDead(her.getUUID()), "revived and resting, she counts as dead");
-            HubView.Mate resting = mate(owner, her);
-            long rest = SquadConfig.restMillis() / 1000;
-            h.assertTrue(resting.state() == HubView.State.RESTING && resting.restLeft() > rest - 5 && resting.restLeft() <= rest, "resting, his screen has " + resting);
+            h.assertTrue(hire.plight() == Plight.FINE && Rescues.restLeft(hire) == 0, "paid but still resting");
+            h.assertFalse(HubActions.act(owner, HubActions.Kind.EXPEDITE, Optional.of(her.getUUID()), Optional.empty(),
+                    mate.visit().episode(), mate.fee()).done(), "duplicate payment");
+            h.assertTrue(TestWallet.BALANCES.get(owner.getUUID()) == 500, "charged twice");
         }).thenExecute(() -> {
             NeoForge.EVENT_BUS.unregister(rule);
             clean(h);
@@ -913,5 +910,94 @@ public final class RescueGameTests {
                     down.discard();
                 })
                 .thenSucceed();
+    }
+
+    private static void clinicBed(GameTestHelper h) {
+        var state = net.minecraft.world.level.block.Blocks.WHITE_BED.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.EAST);
+        h.setBlock(new BlockPos(6, 1, 9), state.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        h.setBlock(new BlockPos(7, 1, 9), state.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+    }
+
+    private static CompanionEntity admitted(GameTestHelper h, ServerPlayer owner, double x) {
+        var her = hired(h, x, 8.5, owner.getUUID());
+        fall(her, her.damageSources().generic());
+        h.assertTrue(Rescues.giveUp(owner, her.getUUID()).done(), "give up");
+        h.assertTrue(Hires.of(owner.server).parked(her.getUUID()), "no snapshot");
+        return her;
+    }
+
+    private static CompanionEntity patient(ServerPlayer owner, UUID id) {
+        return dev.apoc.companion.hub.Whereabouts.find(owner.server, id);
+    }
+
+    @GameTest(template = ARENA, batch = "ward_bed", timeoutTicks = 240)
+    public static void sharedBedKeepsIndependentVisitsAcrossRecall(GameTestHelper h) {
+        clean(h);
+        var owner = RecruitGameTests.player(h, 8.5, 11.5);
+        var other = RecruitGameTests.player(h, 9.5, 11.5);
+        var hires = Hires.of(owner.server);
+        TestRescue.INFIRMARY = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(14, 1, 14)));
+        UUID a = admitted(h, owner, 7.5).getUUID(), b = admitted(h, other, 9.5).getUUID();
+        var plan = hires.care(a);
+        long deadline = hires.of(a).orElseThrow().restUntil();
+        h.assertFalse(Duty.set(owner, a, true).done() || !hires.parked(a), "no bed fallback spawned patient");
+        clinicBed(h);
+        h.assertFalse(Duty.set(other, a, true).done(), "bed for stranger");
+        var arrive = Duty.set(owner, a, true);
+        h.assertTrue(arrive.done() && patient(owner, a) != null && patient(owner, a).bed() != null, "arrival " + arrive.message().getString());
+        h.assertFalse(Duty.set(other, b, true).done(), "two patients on one bed");
+        h.assertFalse(hires.onDuty(a) || Duty.canAct(patient(owner, a)), "bed counts as combat duty");
+        h.assertTrue(HubActions.act(owner, HubActions.Kind.NURSE, Optional.of(a), Optional.empty(), plan.episode, 0).done(), "cannot visit");
+        h.startSequence().thenIdle(46).thenExecute(() -> {
+            int left = plan.left();
+            h.assertTrue(left < 60 && left > 55 && plan.stage() == 0, "no bedside progress " + left);
+            h.assertTrue(Duty.set(owner, a, false).done() && patient(owner, a) == null, "not put away");
+            h.assertTrue(!plan.attending() && hires.parked(a), "background care kept running");
+            Hires copy = Hires.read(hires.save(new CompoundTag(), owner.server.registryAccess()), owner.server.registryAccess());
+            h.assertTrue(copy.care(a).left() == left && copy.care(a).episode == plan.episode
+                    && copy.of(a).orElseThrow().restUntil() == deadline && copy.parked(a), "visit save");
+            h.assertTrue(Duty.set(other, b, true).done() && patient(other, b).bed() != null, "released bed not reusable");
+            h.assertTrue(Duty.set(other, b, false).done(), "second recall");
+            h.assertTrue(Duty.set(owner, a, true).done() && patient(owner, a).bed() != null && hires.care(a).left() == left, "lost visit");
+            h.assertTrue(TestRescue.LEFT.size() == 2, "duplicate item drop");
+            h.setBlock(new BlockPos(7, 1, 9), net.minecraft.world.level.block.Blocks.AIR);
+        }).thenIdle(30).thenExecute(() -> {
+            h.assertTrue(hires.parked(a) && patient(owner, a) == null, "broken bed left an entity");
+            hires.setPlight(a, Plight.RESTING, 0, System.currentTimeMillis() - 1, true);
+        }).thenIdle(25).thenExecute(() -> {
+            h.assertTrue(hires.parked(a) && hires.plight(a) == Plight.FINE && hires.care(a) == null, "stored deadline");
+            h.assertTrue(Duty.set(owner, a, true).done() && patient(owner, a).bed() == null, "stale sleeping pose");
+            h.assertTrue(Duty.set(owner, a, false).done(), "could not store recovered patient");
+            RecruitGameTests.leave(owner);
+            RecruitGameTests.leave(other);
+            clean(h);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = ARENA, batch = "ward_steps", timeoutTicks = 130)
+    public static void allFourStagesReleaseOnceWithoutPayment(GameTestHelper h) {
+        clean(h);
+        var owner = RecruitGameTests.player(h, 8.5, 11.5);
+        var hires = Hires.of(owner.server);
+        TestRescue.INFIRMARY = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(14, 1, 14)));
+        UUID id = admitted(h, owner, 7.5).getUUID();
+        clinicBed(h);
+        h.assertTrue(Duty.set(owner, id, true).done(), "bed");
+        var plan = hires.care(id);
+        for (int i = 0; i < 4; i++) {
+            int seconds = plan.left();
+            long before = hires.of(id).orElseThrow().restUntil();
+            h.assertTrue(plan.stage() == i && !plan.attending(), "stage " + i);
+            h.assertTrue(HubActions.act(owner, HubActions.Kind.NURSE, Optional.of(id), Optional.empty(), plan.episode, i * 2).done(), "start " + i);
+            for (int t = 0; t < seconds; t++) Rescues.look(owner.server, hires.of(id).orElseThrow(), patient(owner, id));
+            if (i < 3) h.assertTrue(hires.of(id).orElseThrow().restUntil() == before - plan.duration * new int[]{4, 8, 6}[i] / 30, "credit " + i);
+        }
+        h.assertTrue(hires.plight(id) == Plight.FINE && hires.parked(id) && hires.care(id) == null, "still resting");
+        h.assertFalse(HubActions.act(owner, HubActions.Kind.NURSE, Optional.of(id), Optional.empty(), plan.episode, 0).done(), "stale visit");
+        h.assertTrue(TestWallet.TAKEN.stream().noneMatch(t -> t.player().equals(owner.getUUID())), "paid for care");
+        RecruitGameTests.leave(owner);
+        clean(h);
+        h.succeed();
     }
 }

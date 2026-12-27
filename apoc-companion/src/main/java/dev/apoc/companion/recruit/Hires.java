@@ -7,6 +7,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.bond.Disposition;
 import dev.apoc.companion.rescue.Plight;
+import dev.apoc.companion.rescue.CarePlan;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -123,6 +124,17 @@ public final class Hires extends SavedData {
     // reject the older chunk copy even after a successful summon in a different dimension.
     private record Body(CompoundTag tag, boolean parked) {}
 
+    private final Map<UUID, CarePlan> care = new LinkedHashMap<>();
+    public CarePlan care(UUID id) { return care.get(id); }
+
+    public void admit(UUID id, boolean abandoned) {
+        var plan = CarePlan.begin(abandoned);
+        setWaiting(id, Optional.empty());
+        setOnDuty(id, false);
+        setPlight(id, Plight.RESTING, 0, System.currentTimeMillis() + plan.duration, false);
+        care.put(id, plan);
+    }
+
     private final Map<UUID, Bond> bonds = new LinkedHashMap<>();
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     private final Map<UUID, Long> generations = new LinkedHashMap<>();
@@ -159,6 +171,17 @@ public final class Hires extends SavedData {
         CompoundTag saved = tag.getCompound("roster");
         for (UUID id : data.hires.keySet()) {
             CompoundTag entry = saved.getCompound(id.toString());
+            Hire hire = data.hires.get(id);
+            if (hire.plight() == Plight.RESTING) {
+                data.care.put(id, entry.contains("care", net.minecraft.nbt.Tag.TAG_COMPOUND)
+                        ? CarePlan.load(entry.getCompound("care")) : CarePlan.begin(false));
+                if (!tag.getBoolean("optional_recovery")) data.setOnDuty(id, false);
+            } else if (hire.plight() == Plight.INFIRMARY && !tag.getBoolean("optional_recovery")) {
+                // Old fee gates have no start time. Do not impose a new wait on migration.
+                data.setOnDuty(id, false);
+                data.setPlight(id, Plight.RESTING, 0, 0, hire.aboard());
+                data.care.put(id, CarePlan.begin(false));
+            }
             if (entry.contains("bond", net.minecraft.nbt.Tag.TAG_COMPOUND)) data.bonds.put(id, Bond.load(entry.getCompound("bond")));
             if (entry.contains("generation")) data.generations.put(id, entry.getLong("generation"));
             if (entry.contains("body", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
@@ -174,6 +197,7 @@ public final class Hires extends SavedData {
         CompoundTag saved = new CompoundTag();
         for (UUID id : hires.keySet()) {
             CompoundTag entry = new CompoundTag();
+            if (care.containsKey(id)) entry.put("care", care.get(id).save());
             if (bonds.containsKey(id)) entry.put("bond", bonds.get(id).save());
             if (generations.containsKey(id)) entry.putLong("generation", generation(id));
             Body body = bodies.get(id);
@@ -183,6 +207,7 @@ public final class Hires extends SavedData {
             }
             if (!entry.isEmpty()) saved.put(id.toString(), entry);
         }
+        tag.putBoolean("optional_recovery", true);
         tag.put("roster", saved);
         return tag;
     }
@@ -192,6 +217,7 @@ public final class Hires extends SavedData {
         Hire was = hires.get(companion);
         if (was != null && (!was.owner().equals(owner) || !was.who().equals(who))) bonds.remove(companion);
         if (was != null) unindex(was);
+        care.remove(companion);
         Hire hire = new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty());
         hires.put(companion, hire);
         index(hire);
@@ -229,6 +255,7 @@ public final class Hires extends SavedData {
     public void setPlight(UUID companion, Plight plight, long epoch, long restUntil, boolean aboard) {
         Hire hire = hires.get(companion);
         if (hire == null) return;
+        if (plight != Plight.RESTING) care.remove(companion);
         hires.put(companion, hire.plight(plight, epoch, restUntil, aboard));
         if (plight == Plight.FINE && hire.plight() != Plight.FINE) reconcile.add(companion);
         setDirty();
@@ -264,6 +291,7 @@ public final class Hires extends SavedData {
     /** {@code companion} is nobody's any more. */
     public void forget(UUID companion) {
         bonds.remove(companion);
+        care.remove(companion);
         bodies.remove(companion);
         generations.remove(companion);
         reconcile.remove(companion);

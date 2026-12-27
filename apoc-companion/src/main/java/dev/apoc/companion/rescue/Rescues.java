@@ -237,7 +237,10 @@ public final class Rescues {
         if (server.getTickCount() % EVERY != 0) return;
         Hires hires = Hires.of(server);
         for (Hires.Hire hire : hires.all()) {
-            if (hires.parked(hire.companion())) continue;
+            if (hires.parked(hire.companion())) {
+                if (hire.plight() == Plight.RESTING && hire.aboard() && restLeft(hire) == 0) well(server, hire);
+                continue;
+            }
             CompanionEntity her = Whereabouts.find(server, hire.companion());
             if (her != null && her.onGround() && !hire.plight().limp()) GROUND.put(hire.companion(), GlobalPos.of(her.level().dimension(), her.blockPosition()));
             look(server, hire, her);
@@ -271,8 +274,7 @@ public final class Rescues {
                 }
                 return;
             }
-            hires.setPlight(id, Plight.INFIRMARY, 0, 0, false);
-            hires.setWaiting(id, Optional.empty());
+            hires.admit(id, false);
             hire = hires.of(id).orElseThrow();
         }
         if ((hire.plight() == Plight.INFIRMARY || hire.plight() == Plight.RESTING) && !hire.aboard()) {
@@ -281,14 +283,20 @@ public final class Rescues {
                 return;
             }
             her = bringAboard(her, hire.owner());
+            if (her == null) return;
             hires.setPlight(id, hire.plight(), 0, hire.restUntil(), true);
             hire = hires.of(id).orElseThrow();
-            if (her == null) return;
             if (hire.plight() == Plight.RESTING && !MedicalApi.get().isHeld(her)) {
                 // Recalled on her feet: nobody releases her, so her lethal wound and bleeding go here. As hurt as one released.
                 MedicalApi.get().extracted(her);
                 her.setHealth(Math.min(her.getHealth(), her.getMaxHealth() * HURT));
             }
+        }
+        if (hire.plight() == Plight.RESTING && hire.aboard() && hires.care(id) != null) {
+            if (her != null && MedicalApi.get().isHeld(her)) MedicalApi.get().release(her);
+            if (her != null) her.setAwaitingRescue(false);
+            Ward.tick(server, hire, her);
+            return;
         }
         if (hire.plight() == Plight.RESTING && hire.aboard() && System.currentTimeMillis() >= hire.restUntil()) {
             if (her != null && MedicalApi.get().isHeld(her)) MedicalApi.get().release(her);
@@ -400,8 +408,7 @@ public final class Rescues {
     private static void leaveBehind(ServerPlayer owner, UUID companion, @Nullable CompanionEntity her) {
         Hires hires = Hires.of(owner.server);
         Affection.gaveUp(companion, owner.getUUID());
-        hires.setPlight(companion, Plight.RESTING, 0, System.currentTimeMillis() + SquadConfig.restMillis(), false);
-        hires.setWaiting(companion, Optional.empty());
+        hires.admit(companion, true);
         look(owner.server, hires.of(companion).orElseThrow(), her);
     }
 
@@ -442,7 +449,8 @@ public final class Rescues {
         if (fee > 0 && !Wallet.get().withdraw(owner.getUUID(), fee, REVIVAL)) {
             return SquadControl.Outcome.no(Component.translatable("apoc_companion.rescue.short", name, Math.max(1, fee - Wallet.get().balance(owner.getUUID()))));
         }
-        hires.setPlight(companion, Plight.RESTING, 0, System.currentTimeMillis() + SquadConfig.restMillis(), hire.aboard());
+        hires.admit(companion, false);
+        hires.setPlight(companion, Plight.RESTING, 0, hires.of(companion).orElseThrow().restUntil(), hire.aboard());
         look(owner.server, hires.of(companion).orElseThrow(), Whereabouts.find(owner.server, companion));
         return SquadControl.Outcome.done(Component.translatable("apoc_companion.rescue.paid", name, fee));
     }
