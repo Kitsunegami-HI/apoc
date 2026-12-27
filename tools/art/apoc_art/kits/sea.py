@@ -458,47 +458,63 @@ class Edged(Solid):
         return out
 
 
-@makes('ship_name')
-def ship_name(k):
-    """A ship's name in letters cut from plate and welded to her side, a block high, painted over each time she was; under each foot
-    what has run down from it. {@code shiomi} is a home port, smaller, as it goes under the name at the stern."""
-    def plates(of: str, word: str, colour: str, high: int, gap: int, wide: int = 4) -> Solid:
-        s, across = Edged(f'ship_name_{of}', ground=False, dirt=0, wear=0), 64 * wide
-        whole = Paint(wide, 1.75, 'ship_name', of, res=64, wrap=False)      # three quarters of a block below the letters, for what runs
-        hard = (letters(whole, word, whole.w / 2, (64 - high) / 2 - 1.5, high, 'g', gap=gap) > .5) * 1.0
-        foot = {x: int(np.nonzero(hard[:, int(x * SS)])[0].max()) / SS for x in np.arange(1.5, across - 1, 1.0) if hard[:, int(x * SS)].any()}
-        r, left_, run_ = np.random.default_rng([len(word), high]), min(foot), (max(foot) - min(foot)) / len(word)
-        xs = []
-        for n in range(len(word)):                                      # two or three from each letter, where the water leaves it: at its lowest places
-            mine = {x: y for x, y in foot.items() if left_ + n * run_ <= x < left_ + (n + 1) * run_}
-            low = [x for x, y in mine.items() if y > max(mine.values()) - 13]
-            for x in r.permutation(low):
-                if all(abs(x - o) > 8 for o in xs) and len(xs) < 3 * n + 3 - (n % 2): xs.append(float(x))
-        streaks = whole.runs('run', xs=xs, top=[foot[x] - 1 for x in xs], length=(22, 46), width=(1.8, 3.6))
-        # Painted in one piece, or each block's edge would show: the face, the thickness of the plate, and what is on the ship's side.
-        face, edge, side = (whole.crop(0, 0, whole.w, whole.h, of, n) for n in range(3))
-        over = lambda dx, dy: Paint.shift(hard, dx, dy)
-        face.fill(tone(colour), .52, of='paint').lift((face.cloud(18, 'broad', octaves=2) - .5) * .07)
-        face.lay(SCAB, step(face.cloud(7, 'chip', octaves=4), .74, .77) * .95, np.clip(.4 + (face.cloud(4, 'c', octaves=2) - .5) * .7, 0, 1))
-        face.lift(np.clip(hard - over(.8, .9), 0, 1) * .10 - np.clip(hard - over(-.8, -.9), 0, 1) * .08, flat=True).cut(1 - hard)
-        edge.fill(tone(colour), .28, of='paint').cut(1 - hard)
-        side.fill(tone(colour), .28, of='paint').lay(SCAB, step(streaks, .04, .12), np.clip(.95 - streaks * .75, 0, 1))      # paler as it thins
-        side.cut(1 - np.maximum(hard, (streaks > .16 + .14 * side.cloud(3, 'dry', octaves=2, stretch=3)) * 1.0))
+def _plates(name: str, of: str, word: str, colour: str, high: int, gap: int, wide: int = 4, rows: int = 1, layers=(14.8, 15.25, 15.7)) -> Edged:
+    """Letters cut from plate and welded to a ship's side, 64 texels to the height of the whole, painted over each time she was; under
+    each foot what has run down from it. {@code layers}: how far out their face lies, what is seen of the plate behind that, her side."""
+    s, k = Edged(f'{name}_{of}', ground=False, dirt=0, wear=0), 64 // rows      # the texels of a block
+    across, below = k * wide, 48 if rows == 1 else 32
+    whole = Paint(wide, rows + below / k, name, of, res=k, wrap=False)      # some room below the letters, for what runs
+    hard = (letters(whole, word, whole.w / 2, (64 - high) / 2 - 1.5, high, 'g', gap=gap) > .5) * 1.0
+    foot = {x: int(np.nonzero(hard[:, int(x * SS)])[0].max()) / SS for x in np.arange(1.5, across - 1, 1.0) if hard[:, int(x * SS)].any()}
+    r, left_, run_ = np.random.default_rng([len(word), high]), min(foot), (max(foot) - min(foot)) / len(word)
+    xs = []
+    for n in range(len(word)):                                          # two or three from each letter, where the water leaves it: at its lowest places
+        mine = {x: y for x, y in foot.items() if left_ + n * run_ <= x < left_ + (n + 1) * run_}
+        low = [x for x, y in mine.items() if y > max(mine.values()) - 13]
+        for x in r.permutation(low):
+            if all(abs(x - o) > 8 for o in xs) and len(xs) < 3 * n + 3 - (n % 2): xs.append(float(x))
+    streaks = whole.runs('run', xs=xs, top=[foot[x] - 1 for x in xs], length=(22, 46), width=(1.8, 3.6))
+    # Painted in one piece, or each block's edge would show: the face, the thickness of the plate, and what is on the ship's side.
+    face, edge, side = (whole.crop(0, 0, whole.w, whole.h, of, n) for n in range(3))
+    over = lambda dx, dy: Paint.shift(hard, dx, dy)
+    face.fill(tone(colour), .52, of='paint').lift((face.cloud(18, 'broad', octaves=2) - .5) * .07)
+    face.lay(SCAB, step(face.cloud(7, 'chip', octaves=4), .74, .77) * .95, np.clip(.4 + (face.cloud(4, 'c', octaves=2) - .5) * .7, 0, 1))
+    face.lift(np.clip(hard - over(.8, .9), 0, 1) * .10 - np.clip(hard - over(-.8, -.9), 0, 1) * .08, flat=True).cut(1 - hard)
+    edge.fill(tone(colour), .28, of='paint').cut(1 - hard)
+    side.fill(tone(colour), .28, of='paint').lay(SCAB, step(streaks, .04, .12), np.clip(.95 - streaks * .75, 0, 1))      # paler as it thins
+    side.cut(1 - np.maximum(hard, (streaks > .16 + .14 * side.cloud(3, 'dry', octaves=2, stretch=3)) * 1.0))
 
-        def piece(of_: Paint, i: int):
-            def on(p):
-                p.lab, p.alpha = (a[:p.H, i * p.W:(i + 1) * p.W].copy() for a in (of_.lab, of_.alpha))
-            return on
+    def piece(of_: Paint, i: int, row: int):
+        def on(p):
+            p.lab, p.alpha = (a[row * k * SS:row * k * SS + p.H, i * p.W:(i + 1) * p.W].copy() for a in (of_.lab, of_.alpha))
+        return on
+    for row in range(rows):
+        y1, last = 16 * (rows - row), row == rows - 1
         for i in range(wide):                                           # seen from the front the word begins at the greater x
             x1 = 16 * (wide - i)
-            for layer, z, y in ((face, 14.8, 0), (edge, 15.25, 0), (side, 15.7, -12)):
-                s.quad([(x1, 16, z), (x1, y, z), (x1 - 16, y, z), (x1 - 16, 16, z)], 'flat:#50504a', on=piece(layer, i), detail=2, name=f'{z} {i}')
-        return s
-    k.big('ship_name', (4, 1, 1), None, states={f'of={of}': plates(of, *how) for of, how in SHIPS.items()}, shape=[])
-    one = plates('item', '夕', '#33424a', 62, 0, 1)                      # four blocks of it are two specks in a slot
+            for layer, z, y in ((face, layers[0], 0), *((edge, z, 0) for z in layers[1:-1]), (side, layers[-1], -below * 16 // k if last else 0)):
+                s.quad([(x1, y1, z), (x1, y1 - 16 + y, z), (x1 - 16, y1 - 16 + y, z), (x1 - 16, y1, z)], 'flat:#50504a', on=piece(layer, i, row), both=rows > 1 and layer is face, detail=k / 32, name=f'{z} {i}' + (f' {row}' if row else ''))
+    return s
+
+
+@makes('ship_name')
+def ship_name(k):
+    """A ship's name on her side, a block high. {@code shiomi} is a home port, smaller, as it goes under the name at the stern."""
+    k.big('ship_name', (4, 1, 1), None, states={f'of={of}': _plates('ship_name', of, *how) for of, how in SHIPS.items()}, shape=[])
+    one = _plates('ship_name', 'item', '夕', '#33424a', 62, 0, 1)       # four blocks of it are two specks in a slot
     k._bake(one), k._png('textures/block/ship_name_item.png', one), k.item('ship_name', one, None, 'ship_name_item')
     for of, wall in (('yunagi', 'mall_cladding_ivory'), ('yukishiro', 'mall_cladding_red'), ('shiomi', 'mall_cladding_ivory')):
         k.show(f'ship_name {of}', *[(wall, x, y, 1) for x in range(-1, 5) for y in range(-1, 2)], *[(f'ship_name[facing=north,of={of},part={x}]', x, 0, 0) for x in range(4)])
+
+
+@makes('ship_name_large')
+def ship_name_large(k):
+    """The icebreaker's name as it is on her bow and her stern: letters two blocks high, to be read from far out on the ice."""
+    thick = 14.1, 14.55, 15.0, 15.4, 15.8
+    k.big('ship_name_large', (8, 2, 1), _plates('ship_name_large', 'yukishiro', *SHIPS['yukishiro'], 8, 2, thick), shape=[])
+    one = _plates('ship_name_large', 'item', 'ゆ', SHIPS['yukishiro'][1], 60, 0, 2, 2, thick)
+    k._bake(one), k._png('textures/block/ship_name_large_item.png', one), k.item('ship_name_large', one, None, 'ship_name_large_item')
+    k.show('ship_name_large', *[('reinforced_armor_lining', x, y, 1) for x in range(-1, 9) for y in range(-1, 3)], *[(f'ship_name_large[facing=north,part={x + 8 * y}]', x, y, 0) for x in range(8) for y in (0, 1)])
 
 
 @makes('hand_air_pump')
@@ -797,3 +813,110 @@ def lifeboat(k):
     """An enclosed lifeboat, twenty seats, faded: {@code variant} 0 shut, 1 with its door on the right open. On the water it draws 14."""
     shape = [(3, 3, 6, 29, 19, 76), (12, 8, 0, 20, 20, 80), (5, 19, 11, 27, 29, 72), (10, 29, 57, 22, 34, 68)]
     k.big('lifeboat', (2, 2, 5), None, states={f'variant={v}': _lifeboat(bool(v)) for v in (0, 1)}, shape=shape)
+
+
+# --- What her reactor burns -----------------------------------------------------------------------------------------------
+
+SOOT = Tone('#15191b', '#20262a', '#2f373b', '#465157', of='iron')      # steel that has stood in hot water for years
+CHERENKOV = Tone('#16304c', '#27507d', '#4378ac', '#7ab6df', '#a9dbf2', '#dcf3fb', of='lamp')      # the only blue there is at sea
+materials.PLAIN.setdefault('basket', lambda: Mat(_basket, edge=.05, grime=0, ao=.3, of='iron'))
+materials.PLAIN.setdefault('cherenkov', lambda: Mat(lambda: Paint(1, 1, 'cherenkov').fill(CHERENKOV, .5), edge=0, grime=0, ao=0, lit=True, of='lamp'))
+
+
+def _basket() -> Paint:
+    p = Paint(2, 2, 'basket').fill(SOOT, .42)
+    p.lift((p.cloud(12, 'broad', octaves=2) - .5) * .05)
+    return p
+
+
+CELL = 3.5                                                              # an assembly is so wide: four of them to a block between its frame's bars
+
+
+def _lattice(n: int) -> Solid:
+    """A block of fuel: sixteen assemblies in a black basket, the light of the water between their rods. {@code n}: in which of them
+    rods have bent, or there are none left."""
+    s = Solid(f'fuel_lattice_{n}', ground=False, dirt=0, wear=.6)
+    r = np.random.default_rng([4, 90, n])
+    dull = {0: (), 1: ((1, 2),), 2: ((3, 0), (0, 3))}[n]                # burnt out
+
+    def rods(face: int):
+        def on(p):
+            y = np.abs(p.y - p.h / 2) / (p.h / 2)                       # brightest halfway between a grid and the frame
+            p.fill(CHERENKOV, .55 - .2 * step(y, .72, .95) - .16 * step(y, .34, .16))
+            for i in range(4):
+                x0, gone = i * 7, (face, i) in dull
+                if gone: p.lay(CHERENKOV, p.box(x0, 0, x0 + 7, p.h), .2)
+                bend_ = r.normal(0, 1.1) if n and r.random() < .3 else 0
+                x = x0 + 3.5 + bend_ * np.sin(p.y / p.h * np.pi)
+                p.lay(CHERENKOV, step(np.abs(p.x - x), 1.7, 1.2) * (0 if gone else .9), .74)      # it is the rods that shine; they stand dark in it
+                p.lay(SOOT, step(np.abs(p.x - x), .62, .4) * .95, .3)
+        return on
+
+    def heads(face: int):
+        def on(p):
+            p.fill(CHERENKOV, .5)
+            for i in range(4):
+                for j in range(4):
+                    cx, cy = i * 7 + 3.5, j * 7 + 3.5
+                    if (i, j) in dull:
+                        p.lay(CHERENKOV, p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7), .18)
+                        continue
+                    p.lay(CHERENKOV, step(np.maximum(np.abs(p.x - cx), np.abs(p.y - cy)), 2.3, 1.6), .82)
+                    way = 1 if (i + j) % 2 else -1                      # the bail it is lifted by, corner to corner
+                    p.lay(SOOT, step(np.abs((p.x - cx) + way * (p.y - cy)), 1.15, .85) * p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7) * .97, .45)
+        return on
+    lit = lambda p: p.lay(CHERENKOV, .8, .3)                            # what stands beside the light has some of it
+    sides = ('north', 'east', 'south', 'west')
+    s.box((1, 1, 1), (15, 15, 15), 'cherenkov', on={**{f: rods(i) for i, f in enumerate(sides)}, 'up': heads(4), 'down': heads(5)}, lit=15)
+    into = lambda axis, v: ({'x': 'east', 'y': 'up', 'z': 'south'} if v == 0 else {'x': 'west', 'y': 'down', 'z': 'north'})[axis]
+    for a in (0, 15):
+        for b in (0, 15):
+            s.box((a, 0, b), (a + 1, 16, b + 1), 'basket', on={into('x', a): lit, into('z', b): lit}, hollow=True)
+            s.box((1, a, b), (15, a + 1, b + 1), 'basket', on={into('y', a): lit, into('z', b): lit}, skip=('west', 'east'), hollow=True)
+            s.box((a, b, 1), (a + 1, b + 1, 15), 'basket', on={into('x', a): lit, into('y', b): lit}, skip=('north', 'south'), hollow=True)
+    # Between them the walls of the basket, and halfway up a grid that holds the rods.
+    for f in range(4):
+        with s.turned(('y', 90 * f, (8, 8, 8))):
+            for i in (1, 2, 3): s.box((1 + i * CELL - .5, 1, .4), (1 + i * CELL + .5, 15, 1), 'basket', on={'west': lit, 'east': lit}, skip=('south', 'up', 'down'), hollow=True)
+            s.box((1, 7.25, .2), (15, 8.75, 1), 'basket', on={'up': lit, 'down': lit}, skip=('south', 'west', 'east'), hollow=True)
+    for top in (False, True):
+        for i in (1, 2, 3):
+            c = 1 + i * CELL
+            for y0, y1, lo, hi, end in ((.4, 1, (c - .5, 1), (c + .5, 15), ('north', 'south')), (.2, 1, (1, c - .5), (15, c + .5), ('west', 'east'))):
+                a, b = (y0, y1) if not top else (16 - y1, 16 - y0)
+                s.box((lo[0], a, lo[1]), (hi[0], b, hi[1]), 'basket', skip=('down' if top else 'up', *end), hollow=True)
+    return s
+
+
+def _pockets(model: dict) -> dict:
+    """No face of it is drawn that lies in a side something stands against: not only those at the very side, but all that is behind it."""
+    def side(c, n):
+        """The side a face about {@code c} that looks along {@code n} belongs to: the one it looks out of, if that is near, or whose pocket it is a wall of."""
+        axis = int(np.argmax(np.abs(n)))
+        near_ = {(i, top): abs(c[i] - 16 * top) for i in range(3) for top in (0, 1)}
+        own = axis, int(n[axis] > 0)
+        if near_[own] > 1: own = min((d, key) for key, d in near_.items() if key[0] != axis)[1]
+        return {(0, 0): 'west', (0, 1): 'east', (1, 0): 'down', (1, 1): 'up', (2, 0): 'north', (2, 1): 'south'}[own]
+    for el in model['elements']:
+        for f, face in el['faces'].items():
+            axis, top = {'west': (0, 0), 'east': (0, 1), 'down': (1, 0), 'up': (1, 1), 'north': (2, 0), 'south': (2, 1)}[f]
+            c = [(a + b) / 2 for a, b in zip(el['from'], el['to'])]
+            c[axis] = el['to' if top else 'from'][axis]
+            face['cullface'] = side(c, [(2 * top - 1) * (i == axis) for i in range(3)])
+    for quad in model['quads']:
+        q = np.array([p[:3] for p in quad['points']], float)
+        quad['cullface'] = side(q.mean(0), np.cross(q[2] - q[0], q[3] - q[1]))
+    return model
+
+
+@makes('fuel_lattice')
+def fuel_lattice(k):
+    """Fuel out of an icebreaker's reactor, and the blue light water has about it."""
+    names = [f'fuel_lattice_{n}' if n else 'fuel_lattice' for n in range(3)]
+    for n, name in enumerate(names):
+        s = _lattice(n)
+        k._bake(s), k._png(f'textures/block/{name}.png', s)
+        k.json(f'models/block/{name}.json', _pockets(s.models(f'{k.ns}:block/{name}')[0, 0, 0]))
+    k.raw_state('fuel_lattice', {'variants': {'': [k._variant(name, turn) for name in names for turn in (0, 90, 180, 270)]}})
+    k.json('models/item/fuel_lattice.json', {'parent': f'{k.ns}:block/fuel_lattice'})
+    k.show('fuel_lattice', *[('fuel_lattice', *c) for c in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (1, 1, 0), (1, 0, 1), (0, 0, 2))])

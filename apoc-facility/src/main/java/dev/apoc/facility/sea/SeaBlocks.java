@@ -7,6 +7,7 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
 import dev.apoc.facility.town.TownBlocks;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -39,12 +40,19 @@ public final class SeaBlocks {
     public static final DeferredBlock<FloatLanternBlock> FLOAT_LANTERN = SEA.add("float_lantern", () -> new FloatLanternBlock("float_lantern",
             BlockSet.thing(Stuff.GLASS, MapColor.WOOD).friction(0.98f).lightLevel(state -> state.getValue(FloatLanternBlock.SAYS.property()) == SeaLooks.Lantern.LIT ? 8 : 0)));
 
-    // --- Aboard (3) ---
+    // --- Aboard (5) ---
     /** {@code of}: the ship, or, smaller, the port she is from. */
     public static final DeferredBlock<BigBlock> SHIP_NAME = SEA.big("ship_name", 4, 1, 1, Stuff.LIGHT, MapColor.NONE, SeaLooks.SHIP);
+    /** The icebreaker's, twice as large: for her bow and her stern. */
+    public static final DeferredBlock<BigBlock> SHIP_NAME_LARGE = SEA.big("ship_name_large", 8, 2, 1, Stuff.LIGHT, MapColor.NONE);
     public static final DeferredBlock<RadiatorBlock> RADIATOR = SEA.add("radiator", () -> new RadiatorBlock("radiator", BlockSet.thing(Stuff.STEEL, MapColor.SAND)));
     public static final DeferredBlock<WatertightHatchBlock> WATERTIGHT_HATCH = SEA.add("watertight_hatch",
             () -> new WatertightHatchBlock(TownBlocks.METAL_DOOR, BlockSet.thing(Stuff.STEEL, MapColor.METAL)));
+    /**
+     * Fuel out of a reactor. It shines, always, and that is all it does: the dose near it is a {@code radiation_source}'s. In {@code #apoc_land:hot}: the water
+     * over it, up to eight blocks of it, does not freeze.
+     */
+    public static final DeferredBlock<Block> FUEL_LATTICE = SEA.add("fuel_lattice", () -> new Block(BlockSet.material(Stuff.STEEL, MapColor.COLOR_LIGHT_BLUE).lightLevel(state -> 15)));
 
     private static BlockBehaviour.Properties ice(MapColor color, float hardness) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).friction(0.98f).sound(SoundType.GLASS).noOcclusion()

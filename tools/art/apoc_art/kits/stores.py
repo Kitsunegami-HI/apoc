@@ -18,7 +18,9 @@ from ..surface import SS, Paint, Tone, noise, seed_of, step
 from . import makes
 from .barracks import Solid as Soft, bend, skin
 from .barracks import solid as filled
+from .barriers import Solid as Taut, loft
 from .retail import carton, dust, looks, loop, run, slots, tin
+from .signs import letters, worn
 
 OLIVE, OLIVE2, SAND, DRAB = '#5d624e', '#696d56', '#968b6d', '#6f6f5c'
 INK, PALE = '#262820', '#b9b59c'
@@ -1957,3 +1959,94 @@ def pallet_jack(k):
         s.box((6.5, 14.72, 13.2), (9.5, 15.5, 14), 'rubber', skip=()), s.tube([(8.5, 12.4, 13.3), (8.9, 14.2, 12.8)], .2, 'steel', sides=4)
     s.tube([(8.4, 9.2, 13), (9.3, 7.4, 12.1), (9, 5.4, 12.5)], .18, 'rubber', sides=3, ends=False)
     k.prop('pallet_jack', s)
+
+
+# --- Rice ------------------------------------------------------------------------------------------------------------
+
+KRAFT = Tone('#59452f', '#7b6244', '#98805b', '#ae956e', '#c3ad87', of='paper')
+RICERED, RICEGREEN = '#86423a', '#5d6b49'
+
+
+def _kraft(key: str) -> Paint:
+    """Three plies of brown paper round thirty kilos: smooth, creased wherever it was ever lifted, darker where it drew damp."""
+    p = Paint(2, 2, 'kraft', key).fill(KRAFT, {'a': .60, 'b': .54, 'c': .66}[key])
+    p.lift((p.cloud(24, 'broad', octaves=2) - .5) * .06)
+    r = p.rng('crease')
+    lines = [(r.random() * p.w, r.random() * p.h, r.normal(0, .5) + (r.random() < .4) * 1.57, 3 + r.random() * 9) for _ in range(26)]
+    c = p.draw(lambda d, at: [d.line([at(x, y), at(x + np.cos(a) * n, y + np.sin(a) * n)], fill=255, width=3) for x, y, a, n in lines], .2)
+    p.lift(np.clip(p.shift(c, .9, .9) - c, 0, 1) * .07 - c * .075)
+    p.lay(GRIME, p.patches(.10, 15, 'damp', edge=.3) * .22, .8)
+    return p
+
+
+for _k in 'abc': materials.PLAIN.setdefault(f'kraft_{_k}', lambda k=_k: Mat(lambda: _kraft(k), edge=.045, grime=.5, of='paper'))
+
+HIGH, WIDE = 16 / 6, 3.86                                               # six courses to a block, two bags to a course; half a bag's breadth
+PACKED = [(-.92, -.5), (-1, -.24), (-1, .2), (-.86, .5), (.86, .5), (1, .2), (1, -.24), (.92, -.5)]      # a bag's section, in parts of that and of its height
+FOOT, SHOULDER = 1.2, 12.9                                              # between these it is full
+
+
+def _ricebag(s, at: tuple, turn: float, kind: str, paper: str, seed: int) -> None:
+    """A bag of rice lying on its back, its middle on the ground at {@code at}, its tied neck to the east before it is turned.
+    {@code kind}: what it has on top: the print of its front, or its back, where only the bands run round."""
+    r = np.random.default_rng([30, seed])
+    x, y, z = at
+    ring = lambda a, wide, high: [(x - 8 + a, y + HIGH * (.5 + v * high - (1 - high) * .14), z + u * WIDE * wide) for u, v in PACKED]
+    rings = [ring(.15, .95, .74), ring(FOOT, 1, 1), ring(SHOULDER, 1, 1), ring(14.0, .84, .56), ring(14.45, .7, .32), ring(15.7, .78, .28)]
+    mat_ = f'kraft_{paper}'
+
+    def bands(p, along) -> None:
+        """Printed right round it, near its neck and at its foot; {@code along}: how far from the foot each spot is."""
+        ink = lambda a, b, c, s_: p.lay(tone(c), step(np.abs(along - (a + b) / 2), (b - a) / 2 + .08, (b - a) / 2 - .08) * s_ * step(p.cloud(3, 'rubbed', a, octaves=3), .1, .24), .5, of='paper')
+        ink(11.4, 12.25, RICERED, .92), ink(10.7, 11.0, RICEGREEN, .9), ink(2.0, 2.3, RICEGREEN, .85)
+
+    def sides(p, span, side):
+        way = -1 if side < 3 else 1
+        bands(p, FOOT + p.x / p.w * (SHOULDER - FOOT) if way > 0 else SHOULDER - p.x / p.w * (SHOULDER - FOOT))
+
+    def gathers(p, span, side):
+        for q in p.rng('gather', span, side).random(3): p.lift(-p.box(-9, q * p.h - .4, 99, q * p.h + .4, .3) * .09)
+
+    def front(p) -> None:
+        up = SHOULDER - p.y / p.h * (SHOULDER - FOOT)
+        bands(p, up)
+        if kind == 'front':
+            m = letters(p, '米', p.w / 2, p.h * .19, p.w * .84, 'k')
+            p.lay(tone(RICERED), worn(p, m, .07, ('rice', seed), 5) * .92, .5, of='paper')
+            p.lay(tone('#4a4236'), worn(p, letters(p, '30kg', p.w / 2, p.h * .62, 11.5, 'k', fit=p.w * .8), .05, ('kilos', seed), 4) * .85, .5, of='paper')
+        else:                                                           # its back: a seam down it
+            p.lift(-step(np.abs(p.x - p.w * .62), .8, .4) * .11 + step(np.abs(p.x - p.w * .62 - 1.2), .8, .4) * .05)
+        p.lay(DUST, p.patches(.28, 13, 'dust', edge=.45) * .3, .75)
+    with s.turned(('x', r.normal(0, .5), at), ('y', turn + r.normal(0, 1.1), at), move=(r.normal(0, .1), 0, r.normal(0, .1))):
+        under = () if y else (7,)                                       # from beside the pile one sees under those that stand out over the necks below
+        loft(s, rings[:2], mat_, gathers, under, (True, False))
+        loft(s, rings[1:3], mat_, sides, (3, *under), (False, False))
+        top, w = y + HIGH, WIDE * PACKED[4][0]
+        s.quad([(x - 8 + SHOULDER, top, z - w), (x - 8 + FOOT, top, z - w), (x - 8 + FOOT, top, z + w), (x - 8 + SHOULDER, top, z + w)], mat_, on=front, detail=2, name='front')
+        loft(s, rings[2:4], mat_, gathers, under, (False, False)), loft(s, rings[3:], mat_, gathers, (), (False, True))
+        # Folded over and tied with a cord, whose ends stand off.
+        c, a = HIGH * .4 + y, x + 6.7
+        s.box((a - .28, c - .62, z - WIDE * .7), (a + .28, c + .62, z + WIDE * .7), 'cloth:#a9a28c')
+        s.tube([(a, c + .6, z + .3), (a + .5, c + 1.05, z + 1.1), (a + 1.3, c + .75, z + 1.7)], .2, 'cloth:#a9a28c', sides=3), s.tube([(a, c + .6, z - .2), (a + .7, c + .95, z - .8), (a + 1.6, c + .5, z - .7)], .2, 'cloth:#a9a28c', sides=3)
+
+
+def _ricesacks(layers: int, n: int) -> Taut:
+    """So many double courses, each across the one below it. The uppermost runs away from who stands before it, to be read."""
+    s = Taut(f'rice_sack_{layers}_{n}')
+    for c in range(2 * layers):
+        for i in (0, 1):
+            seed = 100 * n + 10 * c + i
+            shown = 'front' if (n, i) != (1, 1) else 'back'
+            turn = -90 if c % 2 else 0                                  # its neck to the back, or to one side; the next pair the other way round
+            turn += 180 * ((c // 2 + i * (n == 2)) % 2) if c != 2 * layers - 1 else 180 * (n == 2 and i)
+            u = 4 + 8 * i
+            _ricebag(s, (8, c * HIGH, u) if c % 2 == 0 else (u, c * HIGH, 8), turn, shown, 'abcab'[(c * 2 + i * 3 + n) % 5], seed)
+    return s
+
+
+@makes('rice_sack')
+def rice_sack(k):
+    """Rice as it is sold to shops and shipped to crews: paper bags of thirty kilos, stacked crosswise."""
+    looks(k, 'rice_sack', {f'layers={m}': [_ricesacks(m, n) for n in range(3)] for m in (3, 1, 2)})
+    k.shape('rice_sack', {f'layers={m}': [(0, 0, 0, 16, h, 16)] for m, h in ((1, 5), (2, 11), (3, 16))})
+    k.show('rice_sack row', *[(f'rice_sack[facing=north,layers={n}]', x, y, 0) for x, y, n in ((0, 0, 3), (1, 0, 3), (2, 0, 3), (3, 0, 2), (0, 1, 2), (1, 1, 1))])

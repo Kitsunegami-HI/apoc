@@ -388,6 +388,8 @@ def crash_barrier(k):
   | `ROAD_SIGN` | `kind` | `stop` `speed` `no_parking` `crossing` `one_way` | `stop` |
   | `SIGNAL` | `kind` | `car` `walk` | `car` |
   | `VARIANT2` | `variant` | 0–1 | 按位置挑 |
+  | `LID` | `lid` | `open` `shut` | `open` |
+  | `SACKS` | `layers` | 1–3 | 1，拿着同样的再点往上加 |
 
   只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
 
@@ -420,7 +422,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 293 种、占多格的 80 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 296 种、占多格的 81 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -471,6 +473,11 @@ def crash_barrier(k):
 | `snow_fence` | `facing` 是叶板朝的那面，往后仰，撑脚在背面。并排接着摆，朝向相同；`variant=1` 一长排里只放一两块 |
 | `nav_buoy`、`lifeboat` | 都按海面在一格的 14/16 处画：最下面一层放进最上面那格水里（y 62），就正好浮着。浮标的锚链用原版铁链，接在第 0 格（正面靠右）的正下方。救生艇也能搁在吊架和甲板上，开着的门（`variant=1`）在它的右边，也就是面对船头时你的左手边 |
 | `ship_name` | 贴在船身外面，四格一排都要是墙。`yunagi`、`shiomi` 是深蓝的，给浅色的船壳；`yukishiro` 是白的，给红船壳。`shiomi` 小一号，是船籍港，放在船尾船名的下面 |
+| `ship_name_large` | 八格宽两格高，后面十六格都要是墙，只给破冰船：船头两侧、船尾。白的，给深色或红的船壳；下沿往下再流一格锈，那一格也要是墙才好看 |
+| `porthole` | `facing` 朝屋里：里面是铜圈和盖子，外面只有一圈素边。`lid=shut` 是盖子放下来拧紧了，从外面看玻璃后面是一片白的；一面墙上掺三四成，就不是一排一样的窗 |
+| `fuel_lattice` | 燃料。整块，不分朝向，永远是 15 级光，不含水。水面离它八格以内不结冰。海上只有它是蓝的，别的地方不用。剂量要另放 `radiation_source` |
+| `rice_sack` | 和沙袋一样一到三层，三层正好一格高，再往上接着摞没有缝。站在 `facing` 那边看，最上面一层的字是正的 |
+| `metal_catwalk` | 露天的不积雪：原版的雪、镇上和野外铺的雪都从格子里漏下去 |
 | `clear_ice` | 看得穿：下面要有东西可看。它旁边围不透明的 `shore_ice`，轮廓才跳得出来（原版的冰也是半透明的）。原版的雪不会盖上去 |
 | `thin_ice` | 铺在水面那一格，默认就含着水，和厚的冰、`clear_ice` 一样高。`cracks` 是裂到第几级，写 0 |
 | `route_flag` | 立在整块的冰、雪上面一格。面对它的正面，旗子往右手边飘：一片地方朝向相同，风才是一个方向。同一样有两种弯法，按位置挑 |
@@ -512,6 +519,8 @@ def crash_barrier(k):
 | `winter_sign[says=…]`、`snowplough` | `closed` 冬期通行止 ゲート閉鎖中；`route` **狐沢温泉** 12km，箭头直行：只放在去温泉街的路上。铲雪车侧面 除雪車，车牌 **汐見** |
 | `folding_chair[mark=hall]` | 公民館，喷在椅背后面：村里公民馆的，成套地放。`mark=grown` 是同一套里被灌木顶起来的 |
 | `ship_name[of=…]` | 船名：`yunagi` **夕凪**（渡轮），`yukishiro` **ゆきしろ**（破冰船）；`shiomi` **汐見**，船籍港。各查过一次，没查到同名的渡轮和破冰船 |
+| `ship_name_large` | **ゆきしろ** |
+| `rice_sack` | 米 30kg，没有牌子：米店、粮库、船上的米库都能放 |
 | `station_board[variant=…]` | 0 **おとなし** 音無，1 **きつねざわ** 狐沢，2 **ゆきむかえ** 雪迎（字快没了）：雪地里的，积着雪。3 **しおみ** 汐見：海边的，没有雪，是终点，只写着上一站 |
 | `float_lantern[says=…]` | 死者的名字：`haru` はる，`shoichi` 正一，`mitsu` ミツ，`kenji` けんじ；`blank` 没有字，`lit` 没有字，亮着 |
 | `radiator` | 阀门上的牌子：開、閉 |

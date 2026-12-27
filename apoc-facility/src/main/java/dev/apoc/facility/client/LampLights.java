@@ -58,6 +58,8 @@ public final class LampLights {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0xFFC070, 0.20f, reach, Flicker.STEADY, 0.35f);
             });
+            // No haze round each: there are ninety in a heap. That is what the water is for.
+            LocalLights.register(SeaBlocks.FUEL_LATTICE.get(), state -> new LocalLight(0x58B4FF, 0.62f, 15, Flicker.STEADY, 0));
             // One of its two lamps is lit all the while it rings: the light on the ground stays, they blink over it (CrossingLamps).
             for (Block signal : new Block[] {TownBlocks.LEVEL_CROSSING_SIGNAL.get(), LandBlocks.LEVEL_CROSSING_SIGNAL_SNOW.get()}) LocalLights.register(signal, state -> {
                 int reach = state.getLightEmission();
