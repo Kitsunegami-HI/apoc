@@ -240,9 +240,9 @@ def ground(p: Plant) -> None:
             else:
                 p.set("road_cracked" if p.rng.random() < .07 else "asphalt_road", x, 0, z)
     # Paving inside, ragged towards the fence, where the grass has come back
-    for x in range(4, 124):
+    for x in range(4, 126):
         for z in range(4, 119):
-            edge = min(x - 3, 124 - x, z - 3, 119 - z)
+            edge = min(x - 3, 126 - x, z - 3, 119 - z)
             if edge <= 2 and p.rng.random() < (.85, .6, .25)[edge - 1 if edge else 0]:
                 continue
             roll = p.rng.random()
@@ -256,7 +256,7 @@ def ground(p: Plant) -> None:
 def fence(p: Plant) -> None:
     """Blocks, mesh and barbs; the gate in the south, the railway's in the west, and the north side where the chimney's head fell on it."""
     gate, rail, breach = range(58, 70), range(11, 18), range(91, 98)
-    for x in range(3, 125):
+    for x in range(3, 127):
         for z, out in ((3, "north"), (119, "south")):
             if z == 119 and x in gate or z == 3 and x in breach:
                 continue
@@ -264,7 +264,7 @@ def fence(p: Plant) -> None:
             p.set("wire_mesh_fence", x, 2, z)
             p.set("wire_mesh_top", x, 3, z, out)
     for z in range(4, 119):
-        for x, out in ((3, "west"), (124, "east")):
+        for x, out in ((3, "west"), (126, "east")):
             if x == 3 and z in rail:
                 continue
             p.set(BLOCKS, x, 1, z)
@@ -297,20 +297,19 @@ def railway(p: Plant) -> None:
     # The loading rack: a deck along the cars, a roof over both, an arm over each car's lid
     for x in (15, 23, 31, 39, 47):
         p.fill(TRUSS, x, 1, 10, x, 8, 10)
-        p.fill(TRUSS, x, 1, 20, x, 8, 20)
-        p.fill(TRUSS, x, 8, 11, x, 8, 19)
-    p.deck(15, 5, 17, 47, 19, "east", "s", gaps=[(45, 19), (46, 19)])
-    p.rails(6, [(x, 17) for x in range(15, 48) if x not in (24, 25, 40, 41)], "south")
-    p.rails(6, [(15, 18)], "east")
-    p.rails(6, [(47, 18)], "west")
-    for x in (15, 23, 31, 39, 47):
-        p.fill(TRUSS, x, 1, 19, x, 4, 19)
-    p.flight((45, 46), 1, 24, "north", 5)
+        p.fill(TRUSS, x, 1, 21, x, 8, 21)
+        p.fill(TRUSS, x, 8, 11, x, 8, 20)
+        p.fill(TRUSS, x, 1, 17, x, 4, 17)
+        p.fill(TRUSS, x, 4, 18, x, 4, 20)
+    p.deck(15, 5, 17, 47, 20, "east", "s", gaps=[(44, 20), (45, 20)])
+    p.rails(6, [(x, 17) for x in range(15, 48) if x not in (23, 24, 39, 40)], "south")
+    p.rails(6, [(47, 18), (47, 19)], "west")
+    p.flight(10, 1, (18, 19), "east", 5)
     # Its roof: two short slopes with a flat between
     for x in range(14, 49):
-        for z, y, way in ((9, 8, "south"), (10, 9, "south"), (20, 9, "north"), (21, 8, "north")):
+        for z, y, way in ((9, 8, "south"), (10, 9, "south"), (21, 9, "north"), (22, 8, "north")):
             p.set(f"{TIN}_stairs", x, y, z, way)
-        for z in range(11, 20):
+        for z in range(11, 21):
             p.set(TIN, x, 9, z)
 
 
@@ -397,7 +396,7 @@ def columns(p: Plant) -> None:
         p.rails(y, [(x1, z) for z in range(71, z1)], "west")
     # The opening the second flight comes up by
     p.air(31, 13, 80, 40, 13, 88)
-    p.rails(13, [(x, 79) for x in range(32, 41)], "north")
+    p.rails(13, [(x, 79) for x in range(32, 41) if x not in (33, 34)], "north")
     p.rails(13, [(31, z) for z in range(80, 89)], "west")
     p.rails(13, [(22, 88)] + [(x, 88) for x in range(23, 31)], "north")
 
@@ -405,13 +404,18 @@ def columns(p: Plant) -> None:
     p.drum(SHELL, 27, 75, 2, 1, 32, bands=(1, 9, 15, 21, 27, 32))
     p.drum(SHELL, 35, 75, 2, 1, 25, bands=(1, 9, 15, 20, 25))
     p.drum(SHELL, 27, 83, 2, 1, 16, bands=(1, 9))
-    for y, r in ((24, 3), (30, 3)):
-        for x, z in p.disc(27, 75, 3) | {(23, 75), (23, 74), (23, 76)}:
-            if p.is_air(x, y, z):
-                p.set(GRATE, x, y, z, "north")
-    for x in (24, 30):
-        for z in (72, 78):
-            p.set("steel_post", x, 23, z, axis="y") if p.is_air(x, 23, z) else None
+    for y in (24, 30):
+        ring = p.disc(27, 75, 4) - p.disc(27, 75, 2)
+        for x, z in ring:
+            p.set(GRATE, x, y, z, "north")
+        for x, z in ring - p.disc(27, 75, 3):
+            way = max(("south", 75 - z), ("north", z - 75), ("east", 27 - x), ("west", x - 27), key=lambda k: k[1])[0]
+            p.set(RAIL, x, y + 1, z, way)
+    # Up its side from the third deck to its two rings, and to that deck from the second
+    p.ladder(27, 19, 31, 78, "south")
+    p.air(31, 19, 72, 31, 19, 72)
+    p.ladder(32, 13, 19, 72, "east")
+    p.fill(TRUSS, 31, 13, 72, 31, 17, 72)
     for x, z in p.disc(35, 75, 3):
         if p.is_air(x, 19, z):
             p.set(GRATE, x, 19, z, "north")
@@ -425,7 +429,11 @@ def columns(p: Plant) -> None:
     p.flight((38, 39), 1, 87, "north", 6)
     p.air(33, 12, 80, 34, 15, 87)
     p.flight((33, 34), 7, 86, "north", 6)
+    p.fill(GRATE, 33, 12, 80, 34, 12, 80, "north")
     p.rails(7, [(37, z) for z in range(82, 88)], "west")
+    p.air(38, 7, 88, 39, 7, 88)
+    p.rails(7, [(32, z) for z in range(82, 86)], "west")
+    p.rails(7, [(35, z) for z in range(82, 86)], "east")
 
 
 def flare(p: Plant) -> None:
@@ -450,27 +458,27 @@ def flare(p: Plant) -> None:
 # --------------------------------------------------------------------------------------------------------- the pipe rack over the lane
 
 def pipe_rack(p: Plant) -> None:
-    """The rack over the lane (X43..46): pipes, and a walk among them from the columns to the hall's upper floor and on to the railway."""
-    for z in range(20, 77):
-        for x in (44, 45):
+    """The rack over the lane (X43..46): a walk on two rows of pipe, from the columns to the hall's galleries and on to the railway."""
+    for z in range(21, 77):
+        for x in range(43, 47):
             p.set(GRATE, x, 6, z, "north")
-        p.set("pipe_large", 43, 6, z, axis="z")
-        p.set("pipe_large", 46, 6, z, axis="z")
-        if z not in (74, 75):
-            p.set(RAIL, 44, 7, z, "east")
-        if z not in (44, 45):
-            p.set(RAIL, 45, 7, z, "west")
-    for z in (22, 30, 38, 46, 54, 62, 70, 76):
         for x in (43, 46):
-            p.fill(TRUSS, x, 1, z, x, 6, z)
+            p.set("pipe_large", x, 5, z, axis="z")
+        if z not in (74, 75):
+            p.set(RAIL, 43, 7, z, "east")
+        if z not in (44, 45, 36, 42, 47, 52, 60, 68, 76):  # the hall's piers stand against it there
+            p.set(RAIL, 46, 7, z, "west")
+    for z in (24, 30, 38, 46, 54, 62, 70, 76):
+        for x in (43, 46):
+            p.fill(TRUSS, x, 1, z, x, 4, z)
         p.fill(TRUSS, 44, 5, z, 45, 5, z)
     p.set(RAIL, 44, 7, 76, "north")
     p.set(RAIL, 45, 7, 76, "north")
     # West to the columns, east to the hall
-    p.deck(41, 6, 73, 43, 76, "east", "ns")
-    p.deck(46, 6, 43, 48, 46, "east", "ns")
-    p.air(40, 7, 74, 43, 9, 75)
-    p.air(46, 7, 44, 48, 9, 45)
+    p.deck(41, 6, 73, 42, 76, "east", "ns")
+    p.deck(47, 6, 43, 48, 46, "east")
+    p.air(40, 7, 74, 42, 9, 75)
+    p.air(47, 7, 44, 48, 9, 45)
 
 
 # -------------------------------------------------------------------------------------------- cooling tower, chimney, boiler house
@@ -488,7 +496,7 @@ def cooling_tower(p: Plant) -> None:
     for x, z in disc(rs[1]):
         p.set(QUAY, x, 0, z)
     for y in range(1, 31):
-        rim = disc(rs[y]) - (disc(rs[y] - 1) & disc(rs[y + 1]) & disc(rs[y - 1]) & disc(min(rs[y + 1], rs[y - 1]) - .8))
+        rim = disc(rs[y]) - (disc(rs[y] - 1) & disc(rs[y + 1]) & disc(rs[y - 1]) & disc(min(rs[y + 1], rs[y - 1]) - 1.2))
         for x, z in rim:
             a = math.degrees(math.atan2(z - cz, x - cx)) % 360
             if y <= 3 and int(a / 15) % 2 or 150 < a < 212 and y > 30 - 6 * math.cos(math.radians((a - 184) * 2.6)):
@@ -512,7 +520,7 @@ def chimney(p: Plant) -> None:
             p.set(band, x, y, z)
     for x, z in p.disc(cx, cz, 3):
         p.set(QUAY, x, 0, z)
-    for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 2):
+    for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 1):
         p.set(QUAY, x, 14, z)
 
 
@@ -863,7 +871,7 @@ def boiler_house(p: Plant) -> None:
             face.windows(a + 2, b - 2, 3, 6, "window_ribbon", broken=.4, boarded=.15)
     # North: the ducts that feed the fires; south: the way in from the yard; west: towards the transformers
     s.fill(brick, 112, 116, 3, 6)
-    s.gate(112, 115, 4, 3, "half")
+    s.gate(112, 115, 4, 2, "half")
     s.hang("factory_safety_sign", 110, 2, symbol="high_voltage")
     s.hang("industrial_lamp", 113, 6, state="on")
     s.hang("downpipe", (105, 118), (1, 9))
@@ -909,9 +917,9 @@ def transformers(p: Plant) -> None:
     """The transformer yard (X92..99, Z16..31): three bays between fire walls, the bus over them on its frames."""
     p.fill(QUAY, 92, 0, 16, 99, 0, 31)
     for z in (16, 21, 26, 31):
-        p.fill(CONCRETE, 94, 1, z, 99, 4, z)
+        p.fill(CONCRETE, 94, 1, z, 98, 4, z)
         p.set("parapet_cap", 94, 5, z, "south")
-        for x in range(95, 100):
+        for x in range(95, 99):
             p.set("parapet_cap", x, 5, z, "south")
     for z, how in ((18, True), (23, True), (28, True)):
         big(p.w, "transformer_unit", 97, 1, z, "west")
@@ -965,6 +973,12 @@ def office(p: Plant) -> None:
     for face, piers in ((n, ns), (s, ns), (e, we), (w, we)):
         for a in piers:
             face.pier(a, 1, 12, foot=1)
+    for face, lo, hi in ((n, 33, 42), (e, 96, 104)):
+        face.fill("mall_cladding_blue", lo, hi, 12, 12)
+        for a in (lo, hi):
+            for y in range(13, 17):
+                if p.is_air(*face.at(a, y, 1)):
+                    face.set("concrete_pilaster", a, y, 1, facing=face.facing)
     for y in (2, 8):
         for a, b in ((12, 16), (20, 24), (28, 32), (36, 40)):
             s.windows(a, b, y, y + 1, "window_sliding", broken=.35, boarded=.2 if y == 2 else .05)
@@ -978,7 +992,7 @@ def office(p: Plant) -> None:
     n.windows(36, 39, 13, 14, "window_ribbon", broken=.5)
     e.windows(98, 101, 13, 14, "window_ribbon", broken=.3)
     # The door, to the yard: two leaves of glass under a canopy, a step, lamps
-    p.w.place_double_swing_door(42, 1, 106, "east", A + "shop_door_glass")
+    p.w.place_double_swing_door(42, 1, 106, "east", A + "hospital_swing_door")
     for out in (1, 2, 3):
         for a in range(104, 110):
             if e.w.get(*e.at(a, 4, out))[0] == AIR:
@@ -989,17 +1003,28 @@ def office(p: Plant) -> None:
     e.fill("sidewalk_paver", 103, 110, 0, 0, out=1)
     e.fill("sidewalk_paver", 103, 110, 0, 0, out=2)
     e.fill("sidewalk_paver", 103, 110, 0, 0, out=3)
-    e.hang("bunker_wall_clock", 100, 11, state="broken")
-    e.hang("downpipe", (102, 111), (1, 11))
+    e.hang("bunker_wall_clock", 104, 10, state="broken")
+    e.hang("downpipe", 97, (1, 15))
+    e.hang("downpipe", 111, (1, 11))
+    e.hang("window_box_ac", 102, 7)
+    e.hang("wall_vent", (98, 102), 4)
+    e.hang("bunker_wall_pipes", range(98, 103), 5)
+    e.hang("exhaust_fan", 102, 14, state="off")
     e.hang("window_box_ac", 113, 7)
     e.hang("exhaust_fan", 112, 4, state="off")
     # The back: a door to the lane, the outside stair's landing at 7
     n.door(35, 1, "apartment_door")
-    n.hang("concrete_canopy", (34 + 1, 36), 3)
+    n.hang("concrete_canopy", (35, 36), 3)
+    n.windows(39, 41, 8, 9, "window_sliding", broken=.4)
+    n.windows(38, 41, 2, 3, "window_frosted", broken=.4)
+    n.hang("exhaust_fan", 35, 14, state="off")
+    n.hang("bunker_wall_pipes", (38, 39, 40, 41), 5)
+    n.hang("wall_vent", (35, 41), 11)
     p.air(36, 7, 96, 37, 8, 96)
     n.hang("ac_outdoor_unit", (13, 15, 21), 1)
     n.hang("window_box_ac", (17, 25), 7)
-    n.hang("downpipe", (19, 33), (1, 11))
+    n.hang("downpipe", 19, (1, 11))
+    n.hang("downpipe", 33, (1, 11))
     n.hang("electric_meter", 27, 2)
     n.hang("gas_meter", 28, 1)
     n.hang("wall_vent", (17, 25), 4)
@@ -1011,7 +1036,7 @@ def office(p: Plant) -> None:
     w.hang("ac_outdoor_unit", (99, 101), 1)
     w.hang("window_box_ac", 107, 7)
     w.hang("exhaust_fan", 104, 9, state="off")
-    for face, places in ((s, (13, 14, 25, 37)), (n, (11, 29, 30)), (w, (97, 98, 113, 114, 115)), (e, (115,))):
+    for face, places in ((s, (13, 14, 25, 37)), (n, (11, 29, 30)), (w, (97, 98, 113, 114, 115)), (e, (114, 115))):
         for a in places:
             face.ivy(a, 1, 4 + a % 7)
     # The roof
