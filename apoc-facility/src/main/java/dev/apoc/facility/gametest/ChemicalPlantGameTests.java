@@ -151,7 +151,7 @@ public final class ChemicalPlantGameTests {
             hurt(h, true, inPit);
             // The split feed line's: at the foot of the hall's only stairs and half way up them; not by the shutter
             Villager atFoot = put(standIns, level, base, 61, 1, 62), upThem = put(standIns, level, base, 62, 3, 64), atGate = put(standIns, level, base, 70, 1, 89);
-            source(level, base, 62, 3, 61).pulse(level, false);
+            source(level, base, 64, 1, 61).pulse(level, false);
             hurt(h, true, atFoot, upThem);
             hurt(h, false, onGallery, above, atGate);
 

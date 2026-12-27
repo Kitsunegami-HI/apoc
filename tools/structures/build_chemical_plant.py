@@ -51,7 +51,7 @@ TOXIC_GAS = [
     (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank whose foot gave way
     (66, -1, 54, 14.0, 4.5, 1.8),  # the pit: the third reactor, out of its torn side; it lies on the floor and stands to a man's chest at the rim
     (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
-    (62, 3, 61, 14.0, 3.0, 1.8),   # the foot of the stairs: the feed line, torn right over it
+    (64, 1, 61, 14.0, 4.8, 1.8),   # the foot of the stairs: the feed line, torn right over it
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
 ]
@@ -209,14 +209,14 @@ def check(w: VoxelWorld) -> int:
 
 
 def check_ways(w: VoxelWorld) -> None:
-    """Gas is worth a mask: to the master control room one goes through a dozen blocks of it by the hall's stairs, or a long way round, west or
+    """Gas is worth a mask: to the master control room one goes through some of it whichever way one comes to the hall's stairs, or a long way round, west or
     east, through none; and none of what lies in the pit is had without some."""
     gas, door = Gas(w, TOXIC_GAS), TARGETS["the master control room"]
     west, east = (lambda x, y, z: 43 <= x <= 48 and y >= 6), (lambda x, y, z: 92 <= x <= 97 and y >= 6)
     through = least_gas(w, gas, ENTRANCE, [door], lambda *at: west(*at) or east(*at))
     ways = {"west": least_gas(w, gas, ENTRANCE, [door], east), "east": least_gas(w, gas, ENTRANCE, [door], west)}
     print("to the control room, blocks of gas and of way: by the stairs", through, ways)
-    assert through[0] >= 8 and least_gas(w, lambda *at: False, ENTRANCE, [door], lambda *at: west(*at) or east(*at))[1] < 100, f"By the hall's stairs it is {through}"
+    assert through[0] >= 7 and least_gas(w, lambda *at: False, ENTRANCE, [door], lambda *at: west(*at) or east(*at))[1] < 100, f"By the hall's stairs it is {through}"
     assert all(way[0] == 0 and way[1] > 140 for way in ways.values()), f"Round it is {ways}"
     for (x, y, z), (name, props, _) in w.cells.items():
         if y == -1 and 57 <= x <= 87 and 43 <= z <= 59 and is_searchable_container(name, props):
