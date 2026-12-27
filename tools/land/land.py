@@ -88,9 +88,9 @@ def clouds(dark, light, cover, amount=.9, night=NIGHT_SKY, shade=0.0):
     return {"dark": dark, "light": light, "cover": cover, "amount": amount, "night": night, **({"shade": shade} if shade else {})}
 
 
-def mist(colour, density, height, patch, cover, day, night=1, pool="never", drift=.3):
-    """On the ground in patches; {@code pool}: when it fills the low ground. Nothing here can hide a man 30 off by more than half (MistMath)."""
-    return {"color": colour, "density": density, "height": height, "patch": patch, "cover": cover, "drift": drift, "day": day, "night": night, "pool": pool}
+def mist(colour, density, height, patch, cover, day, night=1, pool="never", drift=.3, far=None):
+    """On the ground in patches; {@code pool}: when it fills the low ground; {@code far}: there is none further off (96, if it says nothing). Nothing here can hide a man 30 off by more than half (MistMath)."""
+    return {"color": colour, "density": density, "height": height, "patch": patch, "cover": cover, "drift": drift, **({"far": far} if far else {}), "day": day, "night": night, "pool": pool}
 
 
 def flakes(colour, alpha, size, count, radius, fall, **more): return {"shape": "flake", "color": colour, "alpha": alpha, "size": size, "count": count, "radius": radius, "fall": fall, **more}
@@ -127,6 +127,15 @@ AIR["snow_wood"] = haze("#bfcacf", 200, 42, .94, grade=SNOWS, particles=[flakes(
                         clouds=clouds("#95a2aa", "#d8e0e4", .62), mist=mist("#dbe4e8", .13, .9, 40, .5, .9, pool="always"), hush=.65)
 AIR["high_snow"] = haze("#b9c5cc", 260, 130, .95, grade=SNOWS, particles=[flakes("#f4f7f8", .85, [.02, .05], 620, 18, .2, wind=1, flutter=.5)],
                         wind={"direction": 300, "speed": 2.1, "gust": .5, "gust_period": 160}, clouds=clouds("#76838d", "#c9d2d8", .7), mist=mist("#dfe7eb", .12, .7, 52, .4, 1, drift=2))
+
+# The seas. The haze lies on the water and is thin a few storeys up (its falloff): of a ship far off one sees the masts and not the waterline. No low ground, so nothing pools.
+# On the open sea a dark sky, light only along the edge of it, and spray in the air; a bank of fog here and there within it; over the ice a lighter one, and the light comes from below.
+# The game's ice is bluer than anything else we have, and violet by night: so the ice takes more of the colour out than any land does.
+AIR["grey_sea"] = haze("#bac5c7", 420, 40, .9, grade={"saturation": .92, "tint": "#f2f6f5"}, particles=[flakes("#dfe6e6", .35, [.01, .025], 90, 14, .05, wind=1, flutter=.5)],
+                       wind={"direction": 300, "speed": 1.6, "gust": .4, "gust_period": 260}, clouds=clouds("#72828a", "#bdcacd", .64, .92), mist=mist("#d3dcdc", .09, 1.4, 56, .35, .6, drift=1.2, far=160))
+AIR["fog_bank"] = haze("#c2cbca", 150, 12, .95, grade=AIR["grey_sea"]["grade"], wind={"direction": 300, "speed": .4, "gust": .4, "gust_period": 260}, clouds=clouds("#9ba8ac", "#c8d1d1", .5, .6), mist=mist("#d3dcdc", .2, 2, 40, .75, 1, drift=.4, far=160))
+AIR["ice_sea"] = haze("#c6d0d5", 320, 30, .92, grade={"saturation": .75, "tint": "#f6f8f3"}, particles=[flakes("#f4f7f8", .9, [.015, .035], 200, 16, .1, wind=1, flutter=.8)],
+                      wind={"direction": 300, "speed": 1.2, "gust": .5, "gust_period": 300}, clouds=clouds("#7e8f9d", "#c8d1d9", .66, .92), mist=mist("#e0e8ec", .14, 1.1, 44, .4, .5, drift=.6, far=160))
 
 # What is heard there now and then besides its wind (tools/audio, land.py), and how likely in each tick.
 HEARD = {"snow_wood": ("snowfall", .004), "snow_field": ("ice", .0012), "mist_wood": ("drip", .012), "cedar_hills": ("wood", .003), "dead_wood": ("wood", .005)}
@@ -234,6 +243,18 @@ LOOKS = {
         shelf={"block": state("shore_ice"), "wide": 2.4}, drift=DRIFT),
 }
 
+# The seas have their air, the colour of their water and their weather, and are the game's own in all else: nothing is laid, grown or taken there, and there is no wind of theirs yet.
+# The water is given as it has to be for the world's tone (apoc-facility, tone/world.json) to make of it what is meant: #475960 of the open sea's, #36454c of the black one under the ice; #1c2124 and
+# #14191c of what one sees far off in it, a grey the game makes as light as it can be in half a minute (its own is a bright blue then).
+SEAS = {
+    "grey_sea": dict(biomes="ocean deep_ocean cold_ocean deep_cold_ocean lukewarm_ocean deep_lukewarm_ocean warm_ocean", colours={"sky": "#a9b7bc", "fog": "#b7c1c4", "water": "#4750be", "water_fog": "#232056"},
+                     # One block in seven of it.
+                     within=[{"look": "apoc_land:fog_bank", "wide": 200, "over": .75}]),
+    "fog_bank": dict(),
+    # As cold as the shallow one is, all over: the game leaves half of that and all of the deep one too warm to freeze, and there it rains. So it is one sheet of ice, with black water under it.
+    "ice_sea": dict(biomes="frozen_ocean deep_frozen_ocean", climate={"rain": True, "temperature": 0.0, "downfall": .5, "temperature_modifier": "none"}, colours={"sky": "#b9c4ca", "fog": "#c6cfd3", "water": "#343f9a", "water_fog": "#161945"}),
+}
+
 # What the game strews on those lands and is not to come any more: its bright trees, flowers and grass, its wells and mossy rocks.
 STRIP = """patch_tall_grass patch_tall_grass_2 patch_sunflower trees_plains flower_plains patch_grass_plain flower_meadow trees_meadow trees_savanna
 flower_warm patch_grass_savanna trees_windswept_savanna flower_default patch_grass_normal mushroom_island_vegetation forest_flowers trees_birch_and_oak
@@ -305,6 +326,12 @@ def main():
             **({"sound": {"sound": f"apoc_land:{HEARD[id][0]}", "tick_chance": HEARD[id][1]}} if id in HEARD else {}), "without": ["creature"], "strip": "#apoc_land:bright"})
         for b in biomes:
             for i, lang in enumerate(names): names[lang]["biome." + b.replace(":", ".")] = l["name"][i]
+    for id, s in SEAS.items():
+        own = "biomes" in s
+        n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}" if own else [], "air": f"apoc_land:{id}", **{k: s[k] for k in ("within",) if k in s}})
+        if not own: continue
+        n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": ["minecraft:" + b for b in s["biomes"].split()]})
+        n += write(f"{D}neoforge/biome_modifier/{id}.json", {"type": "apoc_land:land", "biomes": f"#apoc_land:{id}", **({"climate": s["climate"]} if "climate" in s else {}), "colours": s["colours"]})
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
     n += write(f"{D}tags/block/earth.json", {"values": ["#minecraft:" + b[1:] if b[0] == "#" else "minecraft:" + b for b in EARTH]})
     n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})

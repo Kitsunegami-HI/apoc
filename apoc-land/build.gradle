@@ -43,6 +43,8 @@ tasks.named('generateModMetadata') {
 // some. -PlandShots=<file>: from where that says. -PlandTime=<ticks>[,...]: the time of day; with an r behind it, while the level crossing there rings.
 // -PlandPlain: the land as the game has it, to compare. -PlandCount=<look>[,...]: first, from 40 places of each, how many single
 // things one sees at a time. See LandScenes.
+// -PlandSeed=<dir>: as apoc-fx's -PfxSeed (README): makes run/mods and run/shaderpacks match <dir>/mods and <dir>/shaderpacks, and copies
+// <dir>/config over run/config, to photograph the same places over Sodium and Iris with a shader pack.
 neoForge {
     runs {
         client {
@@ -50,4 +52,17 @@ neoForge {
                 if (project.hasProperty(name)) systemProperty "apoc.land.${name.substring(4).toLowerCase()}", name in ['landOut', 'landShots'] ? project.file(project.property(name)).toString() : project.property(name).toString()
         }
     }
+}
+if (project.hasProperty('landSeed')) {
+    def seed = file(project.property('landSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
 }

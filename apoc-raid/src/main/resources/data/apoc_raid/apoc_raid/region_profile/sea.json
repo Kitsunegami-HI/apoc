@@ -1,0 +1,6 @@
+{
+  "region_type": "apoc_raid:sea",
+  "biomes": ["#minecraft:is_ocean"],
+  "biome_share": 0.5,
+  "priority": -15
+}

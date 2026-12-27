@@ -510,6 +510,7 @@
     "apoc_facility:float_lantern",
     "apoc_facility:radiator",
     "apoc_facility:watertight_hatch",
+    "apoc_facility:radiation_source",
     "apoc_facility:ship_name_large",
     "apoc_facility:rice_sack"
   ]

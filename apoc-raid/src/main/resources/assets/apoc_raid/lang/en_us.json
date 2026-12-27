@@ -139,6 +139,8 @@
   "region_type.apoc_raid.wilds": "Wilds",
   "region_type.apoc_raid.frozen": "Frozen Zone",
   "region_type.apoc_raid.city": "City",
+  "region_type.apoc_raid.sea": "Open Sea",
+  "region_type.apoc_raid.ice_sea": "Frozen Sea",
   "commands.apoc_raid.squad.in_sortie": "Not while your squad is out on a sortie: no one joins until everyone is back",
   "apoc_raid.extraction.locked.key": "This extraction point needs a key (one is used up)",
   "apoc_raid.extraction.locked.intel": "This extraction point needs intel from this sortie",

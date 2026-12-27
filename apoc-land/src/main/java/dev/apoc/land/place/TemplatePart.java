@@ -124,7 +124,7 @@ public final class TemplatePart extends TemplateStructurePiece {
         if (there != null) return there;
         if (land == null) {
             Holder<Biome> biome = level.getUncachedNoiseBiome(QuartPos.fromBlock(middle.getX()), QuartPos.fromBlock(level.getMaxBuildHeight() - 1), QuartPos.fromBlock(middle.getZ()));
-            land = level.registryAccess().registryOrThrow(Look.KEY).stream().filter(l -> l.biomes().contains(biome)).findFirst();
+            land = Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).filter(l -> l.biomes().contains(biome)).findFirst();
         }
         return land.orElse(null);
     }

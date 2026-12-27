@@ -178,7 +178,7 @@ public final class SiteGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void everyBuildingIsCalledSomething(GameTestHelper h) {
         for (ResourceLocation id : h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE).keySet()) {
-            if (!id.getNamespace().equals(ApocFacility.MODID)) continue;
+            if (!id.getNamespace().equals(ApocFacility.MODID) || id.getPath().startsWith("gametest/")) continue;
             String key = "structure.apoc_facility." + id.getPath().replaceFirst("_(woodland|desert)$", "");
             h.assertTrue(Language.getInstance().has(key), id + " has no name: the languages lack " + key);
         }

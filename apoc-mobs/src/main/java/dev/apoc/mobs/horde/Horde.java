@@ -16,12 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -195,11 +198,16 @@ final class Horde {
     }
 
     private boolean fits(EntityType<?> type, BlockPos at) {
-        if (!level.getWorldBorder().isWithinBounds(at) || !SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type)
+        if (!level.getWorldBorder().isWithinBounds(at) || !SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type) && !onIce(type, at)
                 || !level.noCollision(type.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))
                 || Breaking.regions().at(level, at).safeZone() || GeneratorGoal.safehouses().at(level, at).isPresent()) return false;
         Vec3 feet = Vec3.atBottomCenterOf(at);
         return level.players().stream().noneMatch(p -> p.isAlive() && !p.isSpectator() && (near(p, feet, NEAREST) || sees(p, feet.add(0, type.getHeight(), 0))));
+    }
+
+    /** On ice, which the game keeps for polar bears, with room for one: a frozen sea is ground to come over like any other. */
+    private boolean onIce(EntityType<?> type, BlockPos at) {
+        return level.getBlockState(at.below()).is(BlockTags.ICE) && Stream.of(at, at.above()).allMatch(p -> NaturalSpawner.isValidEmptySpawnBlock(level, p, level.getBlockState(p), level.getFluidState(p), type));
     }
 
     private boolean sees(ServerPlayer p, Vec3 head) {

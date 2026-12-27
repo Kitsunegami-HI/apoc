@@ -313,6 +313,10 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice",
+    "minecraft:snow_block",
     *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice", "apoc_facility:fuel_lattice",
 }
 
@@ -938,7 +942,9 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
         return (c[0], c[1]) if c is not None else ("minecraft:structure_void", {})
 
     def blocked(px: int, py: int, pz: int) -> bool:
-        return collides(*nb_cell(px, py, pz))
+        # Not by water: in a flooded hold one swims up the stairs.
+        there = nb_cell(px, py, pz)
+        return there[0] != "minecraft:water" and collides(*there)
 
     errors: list[str] = []
 
