@@ -56,7 +56,7 @@ import org.joml.Vector3f;
  *
  * <p>What it leaves is a hemorrhage ({@link Injuries#HEMORRHAGE}), which only cautery or a surgery bed stops. Without a leg
  * one crawls ({@link Limbs#cannotStand}). Without an arm one has the other hand: it is the main hand whatever the player
- * chose, there is no off hand, and nothing that takes two is used, nor a long gun fired ({@code compat.tacz}). Without
+ * chose, there is no off hand, and nothing that takes two is used or swung, nor a long gun fired ({@code compat.tacz}). Without
  * either there is no hand to use anything with.
  *
  * <p>Players only: a companion's clothes and motions have no missing limb yet ({@link #canLose}).
@@ -256,12 +256,18 @@ public final class Severed {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void attack(AttackEntityEvent event) {
-        if (noHand(event.getEntity())) event.setCanceled(true);
+        if (cannotSwing(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void mine(PlayerInteractEvent.LeftClickBlock event) {
-        if (noHand(event.getEntity())) event.setCanceled(true);
+        // He may leave off what he began with something else in his hand: or its cracks would stay.
+        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.ABORT && cannotSwing(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Whether {@code player} can neither strike nor dig with what he holds: with no hand at all, or one, the other gone or round whom he carries, for what takes two. */
+    private static boolean cannotSwing(Player player) {
+        return noHand(player) || (lostArms(player) > 0 || Carry.oneHanded(player)) && player.getMainHandItem().is(Carry.TWO_HANDED);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
