@@ -443,7 +443,7 @@ def crash_barrier(k):
 | `rail_tank_car` | 放在 `rail_track` 上面一格，轮子往下伸到那一格的轨面，和 `railcar_*` 一样。下面没有轨道，轮子就埋在地里。挂在一起的两节，起点相距 7 格；隔 8 格就是没挂上。车号跟着样子走，挨着的两节换个 `variant`。两侧正中的梯子爬得上去，通到罐顶的走道 |
 | `chemical_reactor` | 正面朝北时，侧管口在东面第二层靠南那格的正中，排料口在西面最底层靠南那格的正中：旁边那格横放 `pipe_large` 就接上。`variant=3` 的人孔盖敞着，往前伸出四分之一格 |
 | `stamping_press` | `state=broken` 的油往正面流出大半格，前面那格留空。`variant=1` 没有电机，不配 `state=on` |
-| `sawtooth_skylight` | 沿 x 排写 `facing=north`。碎的三种样子按坐标轮着来，两三块一簇，底下放碎玻璃 |
+| `sawtooth_skylight` | 沿 x 排写 `facing=north`。怎么碎由游戏按位置挑，挨着的不重样；碎的两三块一簇，底下放碎玻璃 |
 | `rail_track` | 三格宽，`facing` 是铁轨走的方向，下面要有实地 |
 | `timber_post`、`steel_post`、`burnt_beam`、`town_trunk` | 和**每个**挨着的同类都会连上：两组不相干的隔一格。`town_trunk` 四根 2×2 是一棵老树 |
 | `wall_number` | 写 `face=wall`，画出来 2 格宽 3 格高：从它那格往上下各伸一格、往左右各伸半格，所以身后 3×3 格都要是净墙。两位数放两个，坐标差 2（中间空一格） |

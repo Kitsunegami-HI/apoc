@@ -996,6 +996,10 @@ def _belt_corner(rubber, web, f: str) -> Solid:
     pic.lift(pic.box(3, 14.6, pic.w - 3, 15.3, .4) * step(pic.cloud(12, 'sc', octaves=2, stretch=.4), .4, .8) * .05)
     pic.lay(DUST, near(pic, 4, 'ns') * .3, .4)
 
+    calm = pic.lab[..., :3].mean((0, 1))                                # near its inner edge, where all is drawn together, and at both ends it is plain
+    still = np.maximum(step(pic.y, 9, 3), step(np.minimum(pic.x, pic.w - pic.x), 4, 1))[..., None]
+    pic.lab[..., :3] = pic.lab[..., :3] * (1 - still * .85) + calm * still * .85
+
     def along(p):                                                       # each of its wedges takes its own piece of that, bent
         o, ex, ez = (np.array(p.at(*v)) for v in ((0, 11, 0), (1, 11, 0), (0, 11, 1)))
         inv = np.linalg.inv(np.stack([ex - o, ez - o], 1))
@@ -1011,7 +1015,7 @@ def _belt_corner(rubber, web, f: str) -> Solid:
                 for r_, way in ((lo, -1), (hi, 1)):
                     m = (p0 + p1) / 2
                     q = [at(r_, p0, y1), at(r_, p0, y0), at(r_, p1, y0), at(r_, p1, y1)]
-                    s.flat(q, (-way * math.cos(m), 0, way * math.sin(m)), f, on=(lambda p, i=i: (p.lift(-p.box(-9, -9, 99, 1.4, .3) * .1), p.lift(-.12), (bolt(p, p.w / 2, p.h * .5, 1.2, ZINC), weep(p, (p.w / 2 + .6,), p.h * .5 + 1.2, (2, 3), strength=.5)) if i % 2 else None, rusty(p, near(p, 2, 's') * .7, .35, 14))) if y0 == 8.8 else None, name=f'lip {r_} {i}')
+                    s.flat(q, (-way * math.cos(m), 0, way * math.sin(m)), f, on=(lambda p, i=i: (p.lay('#39403a', .86, of='paint'), p.lift((p.cloud(9, 'web', octaves=2) - .5) * .05), p.lift(-p.box(-9, -9, 99, 1.4, .3) * .06), (bolt(p, p.w / 2, p.h * .5, .9, '#70756f'), weep(p, (p.w / 2 + .6,), p.h * .5 + 1.2, (2, 3), strength=.5)) if i % 2 else None, rusty(p, near(p, 2, 's') * .7, .35, 14))) if y0 == 8.8 else None, name=f'lip {r_} {i}')
                 if y1 - y0 < 1:
                     for y, up in ((y0, -1), (y1, 1)): s.flat([at(lo, p0, y), at(lo, p1, y), at(hi, p1, y), at(hi, p0, y)], (0, up, 0), f, on=(lambda p: bared(p, np.full_like(p.x, .42), STEEL, cell=16, strength=.6)) if y > 11.5 else None, name=f'flange {lo} {i} {y}')
     for r0, r1 in ((1.2, 2.4), (13.6, 14.8)):                           # and what closes them at both ends, where the straight ones do not go on

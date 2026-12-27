@@ -64,6 +64,7 @@ class Solid(_WorksSolid):
 
     def _bake(self, pa, mats):
         super()._bake(pa, mats)
+        if getattr(pa, 'plain', False): pa.corners = None
         if dim := getattr(pa, 'dim', 0):                                # lit by us, not by the game: _round_from
             pa.corners = 1 - (1 - (0 if pa.corners is None else pa.corners)) * (1 - dim)
 
@@ -150,7 +151,7 @@ def _lathe(look: dict) -> Solid:
         s.box((1.0, 11.2, 2.0), (2.2, 25.0, 7.0), body), s.box((9.8, 11.2, 2.0), (11.0, 25.0, 7.0), body), s.box((2.2, 23.8, 2.0), (9.8, 25.0, 7.0), body), s.box((2.2, 11.2, 2.0), (9.8, 12.4, 7.0), body, on={'up': lambda p: p.lay(OIL, .7)})
         for x, y, r, z in ((5.3, 20.2, 2.2, 4.2), (7.6, 16.2, 1.9, 4.9), (4.2, 15.0, 1.6, 3.8)):
             for k_ in range(8):
-                with s.turned(('z', k_ * 45 + x * 10, (x, y, 0))): s.box((x - .5, y + r - .4, z + .1), (x + .5, y + r + .6, z + 1.3), 'iron', skip=('down', 'south'))
+                with s.turned(('z', k_ * 45 + x * 10, (x, y, 0))): s.box((x - .5, y + r - .4, z + .1), (x + .5, y + r + .6, z + 1.3), 'iron', skip=('down', 'south'), name='tooth')
             s.cyl('z', (x, y), r, z, z + 1.4, 'iron', sides=12, on=lambda p: p.lift(-p.every(2, .9, 'x') * .2), cap=_gear), s.cyl('z', (x, y), .6, z - .8, 7.0, 'iron', sides=6)
         with s.turned(('x', -14, (0, 0, 1.2)), ('y', 8, (24, 0, 1))): s.box((19.0, .1, .2), (28.8, 13.4, 1.0), body, on={'north': headstock_front, 'south': lambda p: p.lift(-.08)})      # it leans against the foot
     else: gauge(s, 8.1, 21.6, 2.0, 1.9, lambda p: dial_(p, at=.36 if not old else 0, seed=2), deep=.5)
@@ -192,6 +193,7 @@ def _lathe(look: dict) -> Solid:
         ring(s, 'x', (31.5, 18.4, 8.0), 1.45, 0.24, 'steel', 8, sides=4)
         s.cyl('x', (18.4, 8.0), 0.35, 30.8, 31.6, 'iron', sides=5)
     if apart: s.box((22.0, 11.2, 2.4), (28.6, 13.6, 4.0), 'iron'), s.box((14.0, 15.2, 5.4), (19.4, 17.0, 9.6), 'steel', turn=('y', 22.5, (16, 15, 8)))
+    for pa in s.patches: pa.plain = pa.name.startswith('tooth')         # no shade at their foot, or they look loose
     if not (old or apart): return s
     # Behind, on those one looks at from all sides: louvres over the motor, its cable, rust from below
     def behind(p: Paint):
@@ -725,13 +727,16 @@ def _flank(look: dict, side: str) -> Paint:
     words_ = p.box(x - 27, h * .30 - 4, x + 27, h * .30 + 50, 8)          # it leaves off round the letters: they were painted over sound plate
     where = np.maximum.reduce([step(p.y, 20, 3) * .55, step(p.y, h * .78, h) * .85, *[near_line(p, X(z), 5) * .75 for z in STRAPS], *[near_line(p, x_, 3.5) * .5 for x_ in hoops]])
     begins = [(X(z) + d, h * v) for z in STRAPS for d, v in ((-7, .42), (8, .30))] + [(x_ + 3, h * v) for x_, v in zip(hoops, (.52, .34, .60))] + [(X(z), h * .2) for z in (34, 50, 66, 82)] + [(w * a, h * (.63 if k % 2 else .70)) for k, a in enumerate((.12, .38, .62, .9))]
-    begins = [begins[k] for k in r.permutation(len(begins))[:round(3 + much * 8)] if not (abs(begins[k][0] - x) < 34 and h * .2 < begins[k][1] < h * .3 + 62)]
+    begins = [begins[k] for k in r.permutation(len(begins))[:round(3 + much * 8)] if not (abs(begins[k][0] - x) < 34 and h * .1 < begins[k][1] < h * .3 + 62)]
     spots, bx_, by_ = np.zeros_like(p.x), p.x + (p.cloud(7, 'edge x', octaves=4) - .5) * 13, p.y + (p.cloud(6, 'edge y', octaves=4) - .5) * 13
     for bx, by in begins:                                               # at a weld, a strap, a bracket; from there down
         rx, ry = r.uniform(5, 8 + 4 * much), r.uniform(9, 15 + 8 * much)
         spots = np.maximum(spots, step(np.hypot((bx_ - bx) / rx, (by_ - by - ry * .5) / np.where(by_ < by + ry * .5, ry * .6, ry)), 1.15, .45))
     eaten(p, np.clip(np.maximum(where, spots * .85) * (.55 + much * .75) + max(0, much - .7) * 1.1, 0, 1.2) * (1 - words_) * (.62 if much > .8 else .8), look['key'] + side, .34 + much * .5, cell=5)
-    for bx, by in begins: _streaks(p, [bx + v for v in (-5, -1.5, 2, 4.5)], by + 12, (16, 40), (1.8, 3.6), '#5a3626', .85)
+    for bx, by in begins:                                               # each run begins in the rust it comes from, no two at one height
+        xs = np.cumsum(r.uniform(4, 7, 4)); xs += bx - xs.mean()
+        starts = [(x_, y_) for x_, y_ in zip(xs, by + r.uniform(0, 11, 4)) if 0 < x_ < w and spots[min(p.H - 1, int(y_ * SS)), int(x_ * SS)] > .6]
+        if starts: p.lay('#5a3626', p.runs('from', round(bx), round(by), xs=[a for a, _ in starts], top=[b for _, b in starts], length=(16, 40), width=(1.6, 3.2), soft=.8) * .85 * (1 - words_), .45)
     _streaks(p, [v for v in (r.uniform(4, w - 4) for _ in range(round(12 + 15 * much))) if abs(v - x) > 30], h * .13, (14, 52), (1.4, 4), RUST, .5)
     # Its number and what it may carry, stencilled; whoever counted wagons last went over it with fresh paint
     for word, y, size in ((kind, .30, 15), (number, .30 + 16 / h, 17), ('35t', .30 + 37 / h, 13)): text(p, word, x, h * y, size, look['ink'], anchor='middle', worn=0, gap=.4, strength=.92 - much * .2)
@@ -984,8 +989,8 @@ def _dull(seed: int, foot: bool = False) -> Paint:
     return p.unless_said('frosted')
 
 
-def _skylight(broken: bool) -> Front:
-    s = Front(f'sawtooth_skylight_{"broken" if broken else "whole"}', along='x')
+def _skylight(broken: bool, key: int = 0) -> Front:
+    s = Front(f'sawtooth_skylight_{"broken" if broken else "whole"}' + (f'_{key}' if key else ''), along='x')
     m = 'zinc'
     # Continuous horizontal ribbon frame along X (rails + sloped front drip sill)
     bare = lambda much: lambda p: (p.lay(ZINC, 1, .5 + (p.cloud(20, 'zinc', octaves=2) - .5) * .25), p.lay(RUST, step(np.abs(p.x - 21), 4, .5) * step(p.cloud(3, 'one', octaves=2), .3, .6) * much, .45))
@@ -1009,13 +1014,15 @@ def _skylight(broken: bool) -> Front:
     # Translucent dusty industrial wired glass panes (whole or jagged broken shards)
     # The glass runs in under every bar, out to the block's border: nothing to see the day through but where it is broken
     def pane(right: bool, sheet: Paint, how=None): _pane(s, 8.3 if right else 0.0, 16.0 if right else 7.7, 8.0, sheet, how, y0=1.4, y1=14.8, joined=False, inset=(.45, .45))
-    sheets = (_sheet('frost', 2), _dull(2, foot=True), _dull(3)), (_dull(1), _sheet('frost', 3), _dull(4, foot=True))
+    sheets = (_sheet('frost', 2 + 4 * key), _dull(2 + 10 * key, foot=True), _dull(3 + 10 * key)), (_dull(1 + 10 * key), _sheet('frost', 3 + 4 * key), _dull(4 + 10 * key, foot=True))
     if not broken:
         for right, axis in ((False, 'x'), (True, 'y')):                 # one of the two goes by how far along it is, the other by how high: nine pairs
             for n in range(3):
                 with s.only(every=(axis, 3, n)): pane(right, sheets[right][n])
     else:
         ways = (('low', 31), ('side', 12), ('corner', 64), ('bare', 73), ('corner', 5), ('low', 58)), (('corner', 47), ('low', 83), ('bare', 29))
+        turn_ = lambda w, by: tuple((w[(n + by) % len(w)][0], w[n][1] + 101 * by) for n in range(len(w)))
+        ways = turn_(ways[0], key), turn_(ways[1], key)
         for n in range(3):
             for k, over in enumerate((False, True)):
                 with s.only(every=('x', 3, n), up=over): pane(False, sheets[0][n], ways[0][n + 3 * k])
@@ -1025,11 +1032,15 @@ def _skylight(broken: bool) -> Front:
 
 @makes('sawtooth_skylight')
 def sawtooth_skylight(k):
-    k.states(
-        'sawtooth_skylight',
-        {'condition=whole': _skylight(False), 'condition=broken': _skylight(True)},
-        shape=[[0, 0, 6, 16, 16, 10]],
-    )
+    """Of each condition there are several, and the game picks by the place: a roof full of them has no two alike side by side."""
+    looks = {f'condition={c}': [(f'sawtooth_skylight_{c}' + (f'_{n}' if n else ''), _skylight(c == 'broken', n)) for n in range(many)] for c, many in (('whole', 2), ('broken', 3))}
+    for some in looks.values():
+        for name, s in some: k.solid(name, s)
+    k.state('sawtooth_skylight', {key: [name for name, _ in some] for key, some in looks.items()})
+    k.shape('sawtooth_skylight', [[0, 0, 6, 16, 16, 10]])
+    name, s = looks['condition=whole'][0]
+    k.item('sawtooth_skylight', s, name)
+    for key in looks: k.show(f'sawtooth_skylight[{key}]', *[(f'sawtooth_skylight[facing=north,{key}]', x, y, 0) for x in range(4) for y in range(2)])
 
 
 # --- 8. Factory Safety Sign (1x1x1 wall-mounted, detail=2, 6 graphic symbols) ---------------------------------------
