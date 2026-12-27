@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/suite_lift",
+    "all": "apoc_ark:block/suite_lift"
+  },
+  "elements": [
+    {
+      "from": [13, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "west": {
+          "uv": [11.9062, 1.5938, 12.9062, 2.5938],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.9062, 5.1562, 1.9062, 6.1562],
+          "texture": "#all",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

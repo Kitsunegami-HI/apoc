@@ -92,7 +92,7 @@ public final class CabinLifts {
     /** Whether {@code player} stands at a cabin lift at {@code lift}, looked at only once it is known to be near them. */
     static boolean at(ServerPlayer player, BlockPos lift) {
         Level level = player.level();
-        return ArkConfig.rules().isArk(level.dimension()) && player.blockPosition().equals(lift) && level.isLoaded(lift)
+        return ArkConfig.rules().isArk(level.dimension()) && player.blockPosition().closerThan(lift, 3.25) && level.isLoaded(lift)
                 && CabinLiftBlock.inside(player, lift);
     }
 
@@ -134,7 +134,7 @@ public final class CabinLifts {
         if (refused.isEmpty() && action.act() == CabinPayloads.Act.UPGRADE) {
             player.displayClientMessage(Component.translatable("apoc_ark.cabin.upgraded", mine.tier().number(), mine.tier().width(), mine.tier().width(),
                     mine.tier().height()), true);
-            // Grown from its own lift, that lift is gone: the screen answers for the one in the new wall.
+            // A legacy address can disappear as the entrance moves out of the old wall.
             if (!player.level().getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get()) && Cabins.inCabins(player.level())
                     && CabinPlot.at(lift).map(p -> p.equals(mine.plot())).orElse(false)) {
                 lift = mine.plot().lift(mine.tier());

@@ -43,6 +43,7 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> FERRY_DESK = ITEMS.registerSimpleBlockItem(ArkBlocks.FERRY_DESK);
     public static final DeferredItem<BlockItem> BRIDGE_CONSOLE = ITEMS.registerSimpleBlockItem(ArkBlocks.BRIDGE_CONSOLE);
     public static final DeferredItem<BlockItem> CHART_TABLE = ITEMS.registerSimpleBlockItem(ArkBlocks.CHART_TABLE);
+    public static final DeferredItem<BlockItem> RECOVERY_POD = ITEMS.registerSimpleBlockItem(ArkBlocks.RECOVERY_POD);
     public static final DeferredItem<BlockItem> CABIN_LIFT = ITEMS.registerSimpleBlockItem(ArkBlocks.CABIN_LIFT);
     public static final DeferredItem<BlockItem> REPAIR_STATION = ITEMS.registerSimpleBlockItem(ArkBlocks.REPAIR_STATION);
     /** The ark's fuel ({@code #apoc_ark:fuel}): used on the chart table, it goes into the tank. */
@@ -94,6 +95,7 @@ public final class ArkItems {
             event.accept(Machinery.ENGINE.get());
             event.accept(Machinery.THRUSTER.get());
             event.accept(CABIN_LIFT);
+            event.accept(RECOVERY_POD);
             event.accept(REPAIR_STATION);
         }
     }
