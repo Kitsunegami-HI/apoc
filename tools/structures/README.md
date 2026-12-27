@@ -543,7 +543,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `mortar` | 头顶露天 | 基地 2 |
 | `auto_turret` | 只有外观，不会开火 | 基地 2 |
 
-**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10。只放在地堡和研究所最底下的紫卡房，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
+**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10；要一阵一阵地亮，再写 `flare: {quiet, rise, bright, fall, strength}`，前四个是刻，箱子按最亮时定价。只放在地堡和研究所最底下的紫卡房，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
 
 **安全屋**：发电机在一楼 `(8, 1, 11)`，从外面到它要有怪走得通的路，一格宽两格高，路上只有怪拆得动的，测试让一只僵尸从大门外找路。围墙用拆得掉的方块。处理器要在这五格换东西，别占它们和它们前面那格：楼顶 H 正中 `(7, 6, 11)`，南墙 `(7, 1, 15)`、`(8, 1, 15)`，手术床 `(10, 1, 9)`、`(10, 1, 10)`。
 

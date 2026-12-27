@@ -193,7 +193,7 @@ def furnish(w: Site) -> None:
     r.put("pipe_valve east", 15, 1, 16), r.put("industrial_toolbox north", 16, 1, 16, loot_marks(base=18)), r.put("dock_cargo_winch south", 17, 1, 16), r.put("pipe_valve north", 18, 1, 15)
     r.put("floodlight east state=on", 10, 1, 12), r.put("floodlight south state=broken", 17, 1, 11)
     # Two lathes under the west windows, turning towards the light, and the grate their cables lie under.
-    r.put("industrial_lathe east", 7, 1, 12), r.put("industrial_lathe east", 7, 1, 15)
+    r.put("industrial_lathe east variant=0", 7, 1, 12), r.put("industrial_lathe east variant=1", 7, 1, 15)
     r.put("folding_table east", 7, 1, 17)
     r.put("industrial_shelf north condition=empty x2", 7, 1, 18), r.put("fuel_jerrycan north", 8, 1, 18)
     # Between the bays: the breaker, the clock, what one reaches for in a fire.

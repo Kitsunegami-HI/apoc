@@ -71,6 +71,7 @@ def ground(w: Site) -> None:
         w.put(24, 0, z, f"cable_trench_grate east variant={int(z == 21)}")
     for x in range(25, 28):                                             # under the shutter and into the house
         w.put(x, 0, 18, "cable_trench_grate north variant=0")
+    w.put(24, 0, 25, "cable_trench_grate north variant=3"), w.put(24, 0, 18, "cable_trench_grate east variant=3")    # where one ditch comes out of another
 
 
 def fence(w: Site) -> None:
