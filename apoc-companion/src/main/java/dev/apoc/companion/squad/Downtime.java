@@ -36,7 +36,10 @@ public final class Downtime {
 
     private final Map<UUID, Place> places = new HashMap<>();
     private boolean relaxed;
-    private long nextAsk;
+    private long nextAsk, nextTurn;
+
+    public boolean turnAvailable(long now) { return relaxed && now >= nextTurn; }
+    public void takeTurn(long now) { nextTurn = now + 1200; asked(now); }
 
     public boolean mayAsk(long now) { return relaxed && now >= nextAsk; }
     public void asked(long now) { nextAsk = now + 4800; }

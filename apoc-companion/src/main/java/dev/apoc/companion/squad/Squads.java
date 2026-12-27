@@ -149,7 +149,7 @@ public final class Squads {
                     player.displayClientMessage(Component.translatable("apoc_companion.downtime.invited", guests), true);
                 } else player.displayClientMessage(Component.translatable("apoc_companion.downtime.none"), true);
             }
-            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, END_MOMENT -> {
+            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, CHEEK, CUP, NEST, END_MOMENT -> {
                 if (spot.entity() instanceof CompanionEntity her && orders.downtime().relaxed()) {
                     if (entry == WheelEntry.ANSWER) {
                         her.together().answer(player);
@@ -159,6 +159,9 @@ public final class Squads {
                         case EAR, EAR_OTHER -> Pose.EAR;
                         case TAIL -> Pose.TAIL;
                         case PAT -> Pose.PAT;
+                        case CHEEK -> Pose.CHEEK;
+                        case CUP -> Pose.CUP;
+                        case NEST -> Pose.NEST;
                         case HUG -> Pose.HUG;
                         case STROLL -> Pose.HAND;
                         case LEAN -> Pose.LEAN;

@@ -47,6 +47,9 @@ public final class Wheel {
         result[3] = WheelEntry.EAR;
         result[10] = WheelEntry.TAIL;
         result[7] = WheelEntry.ANSWER;
+        result[4] = WheelEntry.CHEEK;
+        result[5] = WheelEntry.CUP;
+        result[9] = WheelEntry.NEST;
         return result;
     }
 

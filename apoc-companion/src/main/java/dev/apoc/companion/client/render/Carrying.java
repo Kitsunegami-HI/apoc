@@ -76,7 +76,7 @@ public final class Carrying {
             Vec3 feet = her.getPosition(partialTick);
             // Never move a distant model onto the player, including during a delayed dismount packet.
             if (at.distanceToSqr(feet) < .64) {
-                float turn = switch (pair) { case HUG, PAT, EAR -> 180; case OFFER -> 157; case TAIL -> 18; case LEAN -> 14; default -> 0; };
+                float turn = switch (pair) { case HUG, PAT, EAR, CHEEK, CUP -> 180; case NEST -> 104; case OFFER -> 157; case TAIL -> 18; case LEAN -> 14; default -> 0; };
                 return new Frame(at.x, feet.y, at.z, yaw + turn);
             }
         }

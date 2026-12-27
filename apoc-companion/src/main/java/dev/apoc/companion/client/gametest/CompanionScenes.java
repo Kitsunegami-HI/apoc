@@ -119,6 +119,15 @@ public final class CompanionScenes {
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
+                if ("closeups".equals(which)) {
+                    onServer(p -> {
+                        p.setGameMode(GameType.CREATIVE);
+                        p.serverLevel().setDayTime(1000);
+                        p.teleportTo(p.serverLevel(), .5, GROUND, -1.5, 0, 30);
+                    });
+                    next(0);
+                    return;
+                }
                 if ("together".equals(which)) {
                     onServer(p -> {
                         p.setGameMode(GameType.SPECTATOR);
@@ -136,6 +145,10 @@ public final class CompanionScenes {
                 next(0);
             }
             default -> {
+                if ("closeups".equals(System.getProperty("apoc.companion.scenes"))) {
+                    closeups();
+                    return;
+                }
                 if ("together".equals(System.getProperty("apoc.companion.scenes"))) {
                     togetherShots();
                     return;
@@ -294,6 +307,63 @@ public final class CompanionScenes {
             Screenshot.grab(MC.gameDirectory, file, MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
         }
         if (ticks >= 34) next(stage + 1);
+    }
+
+    private static void closeups() {
+        if (stage == 42) { if (ticks > 22) MC.stop(); return; }
+        if (MC.level == null || MC.player == null || MC.screen != null || stage == 0 && ticks < 90) return;
+        int i = stage % 21;
+        String[] roles = {"senryou","nekoyashiki","kotoba","kosaka_akane","uzuki_akari","makino_haru","haibara_yui"};
+        String role = roles[i / 3];
+        var pose = switch (i % 3) {
+            case 0 -> dev.apoc.companion.bond.Together.Pose.CHEEK;
+            case 1 -> dev.apoc.companion.bond.Together.Pose.CUP;
+            default -> dev.apoc.companion.bond.Together.Pose.NEST;
+        };
+        boolean first = stage < 21;
+        int step = ticks - (stage == 0 ? 89 : 0);
+        if (step == 1) {
+            MC.options.hideGui = !first;
+            if (stage == 21) {
+                onServer(p -> {
+                    p.setGameMode(GameType.SPECTATOR);
+                    p.teleportTo(p.serverLevel(), .5, GROUND - .47, -1.65, 0, 5);
+                });
+                guide = new net.minecraft.client.player.RemotePlayer(MC.level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.fromString("ce5a107b-5892-4e5f-9af8-19fa4b443120"), "Guide"));
+                guide.setId(-803);
+                guide.setNoGravity(true);
+                MC.level.addEntity(guide);
+            }
+            if (guest != null) guest.discard();
+            guest = ApocCompanion.COMPANION.get().create(MC.level);
+            guest.setId(-900-stage);
+            guest.setOwnerUUID(first ? MC.player.getUUID() : guide.getUUID());
+            guest.setCharacter(ApocCompanion.id(role));
+            guest.setNoGravity(true);
+            guest.setOnGround(true);
+            guest.setTogether(pose);
+            guest.forceFace(dev.apoc.companion.bond.Closeness.of(role).pleased);
+            guest.setReaction(dev.apoc.companion.bond.Together.stamp(MC.level.getGameTime() - 8,
+                    pose, dev.apoc.companion.bond.Closeness.Reply.PLAYFUL));
+            MC.level.addEntity(guest);
+        }
+        if (first) {
+            MC.player.setYRot(0);
+            MC.player.setXRot(i % 3 == 2 ? 37 : 33);
+        } else {
+            float yaw = i % 3 == 2 ? 134 : i % 3 == 1 ? 110 : 62;
+            guide.moveTo(.5, GROUND, .5, yaw, 0);
+            guide.yBodyRotO = guide.yBodyRot = guide.yHeadRotO = guide.yHeadRot = yaw;
+        }
+        var owner = first ? MC.player : guide;
+        guest.moveTo(pose.spot(owner.position(), owner.yBodyRot));
+        if (step == 23 || step == 34) {
+            String file = "pairing_" + role + (first ? "_first_" : "_side_")
+                    + pose.name().toLowerCase(java.util.Locale.ROOT) + "_" + step + ".png";
+            Screenshot.grab(MC.gameDirectory, file, MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
+        }
+        if (step >= 35) next(stage + 1);
     }
 
     private static void next(int s) {

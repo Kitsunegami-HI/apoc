@@ -64,6 +64,27 @@ public final class DowntimeGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(template = FIELD, batch = "together_cup", timeoutTicks = 200)
+    public static void aCupStopsForAHelmet(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(33, 30, 9, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, at(c), WheelEntry.CUP);
+            h.assertTrue(!c.together().engaged(), "cup on duty");
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.CUP);
+            h.assertTrue(c.together().engaged(), "invite rejected " + c.body().describe());
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.CUP, "no cup " + c.body().describe()))
+          .thenExecute(() -> c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)))
+          .thenIdle(3).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.NONE && !c.together().engaged(), "stuck in cup");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "together_pat", timeoutTicks = 200)
     public static void aPatNeedsDowntimeAndStopsWhenHandsAreBusy(GameTestHelper h) {
         var p = owner(h);
@@ -155,6 +176,45 @@ public final class DowntimeGameTests {
           }).thenIdle(4).thenExecute(() -> {
               h.assertTrue(c.reaction() == 0 && !c.together().engaged(), "stale touch");
               end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "attention_turn", timeoutTicks = 450)
+    public static void aWitnessWaitsAndGetsHerOwnTurn(GameTestHelper h) {
+        var p = owner(h);
+        var one = hire(h, p, 19);
+        var two = hire(h, p, 22);
+        var hires = dev.apoc.companion.recruit.Hires.of(p.server);
+        hires.remember(two, p.getUUID(), Bond.Event.MEAL, new dev.apoc.companion.bond.Disposition.Response(
+                25, 20, 1, dev.apoc.companion.face.Face.CONTENT));
+        var before = hires.bond(p.getUUID(), two.getUUID());
+        Runnable watch = () -> {
+            p.setOnGround(true);
+            double x = p.getX() - two.getX(), z = p.getZ() - two.getZ();
+            float angle = (float) Math.toDegrees(Math.atan2(-x, z));
+            two.setYRot(angle);
+            two.setYHeadRot(angle);
+            two.setXRot(0);
+        };
+        h.startSequence().thenIdle(26).thenExecute(() -> {
+            watch.run();
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(one), WheelEntry.PAT);
+        }).thenWaitUntil(() -> h.assertTrue(one.togetherPose() == Pose.PAT, "first pat"))
+          .thenExecuteFor(60, watch).thenExecute(() -> {
+              h.assertTrue(dev.apoc.companion.bond.Attention.waitingSince(two) < 0, "one turn was enough");
+              Squads.wheel(p, at(one), WheelEntry.PAT);
+          }).thenWaitUntil(() -> h.assertTrue(one.togetherPose() == Pose.PAT, "second pat"))
+          .thenExecuteFor(35, watch).thenExecute(() -> {
+              h.assertTrue(dev.apoc.companion.bond.Attention.waitingSince(two) >= 0, "missed both pats");
+              h.assertTrue(!two.together().engaged(), "interrupted someone else");
+          }).thenWaitUntil(() -> h.assertTrue(two.togetherPose() == Pose.OFFER, "did not ask " + two.body().describe()))
+          .thenExecute(() -> Squads.wheel(p, at(two), WheelEntry.ANSWER))
+          .thenWaitUntil(() -> h.assertTrue(two.togetherPose() == Pose.HAND, "no turn"))
+          .thenIdle(27).thenExecute(() -> {
+              h.assertTrue(dev.apoc.companion.bond.Attention.waitingSince(two) < 0, "no reconciliation");
+              h.assertTrue(before.equals(hires.bond(p.getUUID(), two.getUUID())), "charged bond");
+              end(h, p, one, two);
           }).thenSucceed();
     }
 

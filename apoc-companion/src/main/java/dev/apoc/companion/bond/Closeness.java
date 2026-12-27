@@ -16,7 +16,7 @@ public enum Closeness {
     OTHER(16, 22, 360, Pose.PAT, Pose.HAND, Face.LISTEN, Face.HAPPY, .65f, .65f);
 
     public enum Reply {
-        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE;
+        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE, ENVY, BID, RELIEF;
         public String key() { return name().toLowerCase(Locale.ROOT); }
         public boolean accepts() { return this == GENTLE || this == PLAYFUL; }
     }
@@ -62,11 +62,29 @@ public enum Closeness {
         return bond.affection() >= 24 && bond.trust() >= trust + 4 && mood >= 4 ? Reply.PLAYFUL : Reply.GENTLE;
     }
 
+    /** A meaningful recent event can change what she suggests, without awarding points for the suggestion. */
+    public Pose recollection(Bond b, long now) {
+        if (b.rapport() != Bond.Rapport.TRUSTED || b.mood(now) < 0 || b.recent(Bond.Event.HIT, now, 1200))
+            return Pose.NONE;
+        return switch (this) {
+            case SENRYOU -> b.recent(Bond.Event.MEAL, now, 6000) ? Pose.HAND : Pose.NONE;
+            case NEKOYASHIKI -> b.recent(Bond.Event.COMPANY, now, 6000) ? Pose.LEAN : Pose.NONE;
+            case KOTOBA -> b.recent(Bond.Event.AID, now, 6000) ? Pose.LEAN : Pose.NONE;
+            case KOSAKA_AKANE -> b.recent(Bond.Event.COVER, now, 6000) ? Pose.HAND : Pose.NONE;
+            case UZUKI_AKARI -> b.recent(Bond.Event.BREACH, now, 6000) ? Pose.PAT : Pose.NONE;
+            case MAKINO_HARU -> b.recent(Bond.Event.JOINT_RESCUE, now, 6000) ? Pose.HUG : Pose.NONE;
+            case HAIBARA_YUI -> b.recent(Bond.Event.POINT, now, 6000) ? Pose.HAND : Pose.NONE;
+            default -> Pose.NONE;
+        };
+    }
+
     public Pose proposal(Bond bond, long now) {
         int mood = bond.mood(now);
         if (this == OTHER || !bond.close() || !bond.confides() || mood < -6
                 || bond.recent(Bond.Event.HIT, now, 1200)) return Pose.NONE;
         if (mood < 0) return bond.trust() >= 24 ? Pose.LEAN : Pose.NONE;
+        Pose remembered = recollection(bond, now);
+        if (remembered != Pose.NONE) return remembered;
         return mood >= 5 && bond.affection() >= 26 && bond.trust() >= 18 ? bright : usual;
     }
 

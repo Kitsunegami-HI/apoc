@@ -466,6 +466,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         pose.pushPose();
         RenderUtil.prepMatrixForBone(pose, bone);
+        if (reach != null) reach.landmark(bone, pose.last().pose());
         if (index != null) {
             Integer i = index.get(bone.getName());
             if (i != null) poses[i] = pose.last().copy();
