@@ -15,7 +15,7 @@ from ..few import save
 from ..marks import bolt, bolts, frame, label, panel, seam
 from ..marks import runs as weep
 from ..materials import DUST, GRIME, RUST, tone
-from ..solid import Mat
+from ..solid import Mat, rotation
 from ..surface import SS, Paint, Tone, step
 from . import FULL, makes
 from .barracks import bend
@@ -50,6 +50,7 @@ def _coated(colour: str, key: str) -> Paint:
 # Painted steel indoors: knocked at its edges down to the brown primer, no more than that.
 materials.FAMILIES.setdefault('shipcoat', lambda c: Mat(lambda: _coated(c, c), edge=.055, chip=SCAB, chips=.2, grime=.4, of='enamel'))
 materials.FAMILIES.setdefault('ironcoat', lambda c: Mat(lambda: _coated(c, c), edge=.055, chip=SCAB, chips=.12, grime=.45, of='enamel'))      # on narrow castings, which are all edge
+materials.FAMILIES.setdefault('castcoat', lambda c: Mat(lambda: _coated(c, c), edge=.055, grime=.45, of='enamel'))
 
 
 def tide(p, y: np.ndarray, key, much: float = 1.0, line: float = WATER) -> None:
@@ -105,9 +106,10 @@ def _black(key: str) -> tuple[Paint, np.ndarray]:
     p = Paint(8, 8, 'clear_ice', key)
     broad = p.cloud(74, 'broad', octaves=2)
     p.fill(BLACK, np.clip(.27 + (broad - .5) * .12, 0, 1))
-    clear = .44 + (broad - .5) * .14
+    clear = .30 + (broad - .5) * .10
     r = p.rng('cracks')
     lines = [_wander(r, r.random() * p.w, r.random() * p.h, r.random() * 6.3, r.uniform(90, 230)) for _ in range(7)]
+    lines.append(_wander(r, 3, 27, -.6, 80))                             # and one through the first block, which is what its item shows
     small = [_wander(r, *q[int(r.integers(2, len(q) - 2))], r.random() * 6.3, r.uniform(16, 60), .2, 4) for q in lines for _ in range(3)]
     draw = lambda some, w: p.draw(lambda d, at: [d.line([at(*c) for c in q], fill=255, width=w, joint='curve') for q in some])
     veil = np.zeros_like(p.x)
@@ -116,7 +118,7 @@ def _black(key: str) -> tuple[Paint, np.ndarray]:
         one = p.draw(lambda d, at: [d.polygon([at(*a), at(*b), at(b[0] + side * .8, b[1] + side), at(a[0] + side * .8, a[1] + side)], fill=255) for a, b in zip(q, q[1:])])
         veil = np.maximum(veil, one * step(p.cloud(15, 'veil', i, octaves=3), .44, .5))
     p.lay(BLACK, veil * .55, .58)
-    clear = np.maximum(clear, veil * .62)
+    clear = np.maximum(clear, veil * .46)
     main, hair = draw(lines, 4), draw(small, 3)
     p.lay(BLACK, main * .95, .86, up=.2), p.lay(BLACK, hair * .8, .7)
     clear = np.maximum.reduce([clear, main * .95, hair * .75])
@@ -166,21 +168,28 @@ def _thin(level: int) -> tuple[Paint, np.ndarray]:
     if not level:
         return p, clear
     lines, dark = [], []
+    gate = lambda cx, cy, way: 16 + np.random.default_rng([77, cx % 8, cy % 8, way]).uniform(-7, 7)      # where cracks go over from one block to the next
     for cx in range(8):
-        for cy in range(8):                                             # each block by itself: they do not go on in the next, which may be whole
+        for cy in range(8):
             r = np.random.default_rng([2207, cx, cy])
             x0, y0 = cx * 32, cy * 32
-            keep = lambda q: [(x0 + min(31.2, max(.8, x)), y0 + min(31.2, max(.8, y))) for x, y in q]
-            mx, my, a0 = 16 + r.uniform(-4, 4), 16 + r.uniform(-4, 4), r.random() * 6.3
-            rays = [_wander(r, mx, my, a0 + i * 6.283 / 9 + r.normal(0, .16), long, .2, 3.4) for i, long in enumerate(r.uniform(17, 26, 9))]
-            lines += [(keep(q[:5]), 4) for q in rays[::3]]
-            if level > 1: lines += [(keep(q), 4 if i % 3 == 0 else 3) for i, q in enumerate(rays) if i % 3 != 2]
-            if level > 2:
-                lines += [(keep(q), 5 if i % 3 == 0 else 4) for i, q in enumerate(rays)]
-                for far in (2, 4):                                      # and rings from ray to ray: plates that only lie there yet
-                    hub = [q[min(far, len(q) - 1)] for q in rays]
-                    lines += [(keep([a, b]), 4) for a, b in zip(hub, hub[1:] + hub[:1]) if r.random() < .86]
-                dark.append(keep([rays[0][0], rays[2][2], rays[3][2]])), dark.append(keep([rays[5][2], rays[5][4], rays[6][4], rays[6][2]]))
+            put = lambda q: [(x0 + x, y0 + y) for x, y in q]
+            mx, my, a0 = 16 + r.uniform(-3, 3), 16 + r.uniform(-3, 3), r.random() * 6.3
+            rays = [_wander(r, mx, my, a0 + i * 6.283 / 7 + r.normal(0, .14), long, .16, 3) for i, long in enumerate(r.uniform(9.5, 12.5, 7))]
+            for i, q in enumerate(rays):                                # they run out inside it: the next may be whole
+                if i % 7 in {1: (0, 2, 5), 2: (0, 2, 3, 5, 6), 3: range(7)}[level]:
+                    n = len(q) - 1
+                    lines += [(put([a, b]), 5 if j < n * .4 and i % 2 == 0 else 4 if j < n * .75 else 3) for j, (a, b) in enumerate(zip(q, q[1:]))]
+            if level == 3:                                              # broken through: as far as its sides, and rings of plates that only lie there yet
+                sides = ((gate(cx, cy, 0), 0), (32, gate(cx + 1, cy, 1)), (gate(cx, cy + 1, 0), 32), (0, gate(cx, cy, 1)))
+                for sx, sy in sides:
+                    i = min(range(7), key=lambda i: np.hypot(rays[i][-1][0] - sx, rays[i][-1][1] - sy))
+                    ex, ey = rays[i][-1]
+                    kx, ky = (ex + sx) / 2 + r.normal(0, 1.1), (ey + sy) / 2 + r.normal(0, 1.1)
+                    lines += [(put([(ex, ey), (kx, ky), (sx, sy)]), 4)]
+                hub = [q[min(2, len(q) - 1)] for q in rays]
+                lines += [(put([a, b]), 3) for a, b in zip(hub, hub[1:] + hub[:1]) if r.random() < .8]
+                dark.append(put([rays[0][0], rays[1][2], rays[2][2]])), dark.append(put([rays[4][1], rays[4][3], rays[5][3], rays[5][1]]))
     m = np.zeros_like(p.x)
     for w in (3, 4, 5): m = np.maximum(m, p.draw(lambda d, at: [d.line([at(*c) for c in q], fill=255, width=w, joint='curve') for q, v in lines if v == w]))
     if dark:                                                            # water stands on it where a corner has gone down
@@ -213,7 +222,7 @@ def _flag(make: str, n: int) -> Solid:
     lean = {'whole': (3, -2), 'torn': (-4, 5), 'bare': (6, 4)}[make]
     with s.turned(('z', lean[0] * (1 - .7 * n), (8, 0, 8)), ('x', lean[1] * (1 - .8 * n), (8, 0, 8))):
         top = {'whole': 28, 'torn': 27, 'bare': 25.6}[make] - n * .7
-        s.tube([(8, -1, 8), (8.15, top * .5, 8), (8, top, 8)], .42, 'timber_up:#7d725c', sides=5)      # a cane
+        s.tube([(8, .2, 8), (8.15, top * .5, 8), (8, top, 8)], .42, 'timber_up:#7d725c', sides=5)      # a cane
         for y in (6.5, 12.6, 18.0): s.cyl('y', (8.1, 8), .56, y, y + .5, 'timber:#695f4c', sides=5, caps=(False, False))
         for y in (top - 1.1, top - 7.2): s.cyl('y', (8.1, 8), .7, y, y + .7, 'cloth:#8a8370', sides=5)
 
@@ -237,7 +246,7 @@ def _flag(make: str, n: int) -> Solid:
             s.quad([(x0, y0 - drop[i], z0), (x0, y1 - drop[i] * .8, z0), (x1, y1 - drop[i + 1] * .8, z1), (x1, y0 - drop[i + 1], z1)], 'cloth:#a05840', on=cloth(i), both=True)
         if make == 'bare':                                              # the lashing is left, and a rag in it
             s.quad([(8.4, top - .4, 7.7), (8.4, top - 2.4, 7.7), (6.4, top - 3.4, 7.1), (6.7, top - .9, 7.2)], 'cloth:#a05840', both=True, on=lambda p: p.lift(-.05))
-    s.cyl('y', (8, 8), 2.3, -.4, .9, 'snow', sides=7, r2=.9, name='foot')      # snow it was trodden into
+    s.cyl('y', (8, 8), 2.3, 0, .9, 'snow', sides=7, r2=.9, name='foot', shade=False)      # snow it was trodden into
     return s
 
 
@@ -253,42 +262,45 @@ NAMES = {'haru': 'はる', 'shoichi': '正一', 'mitsu': 'ミツ', 'kenji': 'け
 
 
 def _lantern(says: str) -> Solid:
-    """A lantern as they are set afloat for the dead at the end of August: a box of paper on four sticks, on a raft of two boards."""
+    """A lantern as they are set afloat for the dead at the end of August: a box of paper on four sticks, a hand and a half high, on a
+    raft of two boards."""
     s, n = Solid(f'float_lantern_{says}', ground=False), list(NAMES).index(says)
     lit = says == 'lit'
     paper = ('#b9a98c', '#b59a80', '#aeb09a', '#b8a99a', '#bcb49e', '#d9b683')[n]
-    with s.turned(('y', (-5, 4, -3, 6, 2, -2)[n], (8, 0, 8)), ('z', (2.5, -3, 4, -2, 1.5, -2)[n], (8, 12, 8))):
+    with s.turned(('y', (-9, 7, -5, 11, 4, -4)[n], (8, 0, 8)), ('z', (3, -4, 5, -3, 2, -2)[n], (8, 13, 8))):
         wood = 'timber:#8a7a62'
-        s.box((1.8, 11, 4.2), (14.2, 12.2, 6.6), wood, loose=True), s.box((1.8, 11, 9.4), (14.2, 12.2, 11.8), wood, loose=True)
-        s.box((3, 12.2, 3), (13, 13, 13), 'timber_up:#827259', on={'up': lambda p: (seam(p, p.w * .5, 0, p.w * .5, p.h), p.lay('#4c4334', p.disc(p.w / 2, p.h / 2, 4) * .4))})
-        lo, hi, a, b = 13.0, 24.6, 3.7, 12.3
+        s.box((3.4, 11.4, 5.2), (12.6, 12.4, 7.0), wood, loose=True), s.box((3.4, 11.4, 9.0), (12.6, 12.4, 10.8), wood, loose=True)
+        s.box((4.3, 12.4, 4.3), (11.7, 13.0, 11.7), 'timber_up:#827259', on={'up': lambda p: (seam(p, p.w * .5, 0, p.w * .5, p.h), p.lay('#4c4334', p.disc(p.w / 2, p.h / 2, 3) * .4))})
+        lo, hi, a, b, stick = 13.0, 21.4, 5.0, 11.0, 'timber_up:#7a6a52'
         for x in (a, b):
-            for z in (a, b): s.box((x - .45, lo, z - .45), (x + .45, hi + .5, z + .45), 'timber_up:#7a6a52', skip=('down',))
+            for z in (a, b): s.box((x - .3, lo, z - .3), (x + .3, hi + .6, z + .3), stick, skip=('down',))
+        for c in (a, b):                                                # what the paper is pasted to, along the top
+            s.box((a + .3, hi - .25, c - .2), (b - .3, hi + .25, c + .2), 'timber:#7a6a52', skip=('west', 'east')), s.box((c - .2, hi - .25, a + .3), (c + .2, hi + .25, b - .3), 'timber:#7a6a52', skip=('north', 'south'))
 
         def sheet(face: int):
             def on(p):
                 p.fill(tone(paper), .56 if not lit else .62)
-                p.lift((p.cloud(12, 'pulp', face, octaves=3) - .5) * .06), p.lift((p.cloud(1.7, 'fibre', face, octaves=2, stretch=.4) - .5) * .05)
+                p.lift((p.cloud(14, 'pulp', face, octaves=3) - .5) * .06), p.lift((p.cloud(2, 'fibre', face, octaves=2, stretch=.4) - .5) * .05)
                 if lit:                                                 # the flame is behind the lower half
                     d = np.hypot((p.x - p.w / 2) / p.w, (p.y - p.h * .62) / p.h)
                     p.lay('#f1cf8a', step(d, .52, .1) * .8), p.lay('#fae6b4', step(d, .24, .12) * .8)
                 else:
-                    p.lay('#8b7a5c', step(p.y, p.h * (.56 + .1 * (p.cloud(9, 'wet', face, octaves=3) - .5)), p.h * .78) * .5)      # it has drawn water
-                    p.lay('#7a6849', step(np.abs(p.y - p.h * (.6 + .16 * (p.cloud(11, 'rim', face, octaves=3) - .5))), 1.1, .4) * .5)
+                    p.lay('#8b7a5c', step(p.y, p.h * (.6 + .1 * (p.cloud(12, 'wet', face, octaves=3) - .5)), p.h * .82) * .5)      # it has drawn water
+                    p.lay('#7a6849', step(np.abs(p.y - p.h * (.64 + .16 * (p.cloud(15, 'rim', face, octaves=3) - .5))), 1.1, .4) * .45)
                 if NAMES[says] and face in (0, 2):
-                    big = p.h * (.30 if len(NAMES[says]) == 2 else .235)
-                    m = brush(p, letters(p, NAMES[says], p.w / 2, p.h * .13, big, 'm', down=True, gap=1.2), (says, face), .8)
-                    p.lay('#4a4336', np.maximum.reduce([p.shift(m, 0, k_) * .5 / k_ for k_ in (1, 2, 3, 5, 7)]) * .6)      # the ink has run
-                    p.lay('#2b2925', worn(p, m, .12, face, 6) * .86)
+                    big = p.h * (.36 if len(NAMES[says]) == 2 else .27)
+                    m = brush(p, letters(p, NAMES[says], p.w / 2, p.h * .1, big, 'm', down=True, gap=1.4), (says, face), .6)
+                    far = .8 if face == 0 else .5                       # the sun has had the one side more than the other
+                    p.lay('#6b6252', np.maximum.reduce([p.shift(m, 0, k_) * .6 / k_ for k_ in (1, 2, 4, 6)]) * .6 * far)      # the ink has run
+                    p.lay('#35322c', m * far)
                 if not lit and (n + face) % 4 == 3:                     # one side is torn
-                    p.cut(step(p.x * .8 + p.y + (p.cloud(5, 'torn', octaves=3) - .5) * 9, p.h * .42, p.h * .36))
-                p.lift(-p.box(-9, 0, 99, 1.2, .1) * .1)
+                    p.cut(step(p.x * .8 + p.y + (p.cloud(6, 'torn', octaves=3) - .5) * 11, p.h * .5, p.h * .44))
             return on
         for i, ((x0, z0), (x1, z1)) in enumerate((((b, a), (a, a)), ((a, a), (a, b)), ((a, b), (b, b)), ((b, b), (b, a)))):
-            s.quad([(x0, hi, z0), (x0, lo, z0), (x1, lo, z1), (x1, hi, z1)], 'glow:#e2b877' if lit else 'washi', on=sheet(i), both=True, detail=2, lit=14 if lit else 0)
-        s.cyl('y', (8, 8), 1.5, 13, 14.6, 'plastic:#b5ab90', sides=7, on=lambda p: p.lift(-.02))      # the candle, burnt low in all but one
-        if lit: s.cyl('y', (8, 8), .5, 14.6, 17, 'glow:#ffe3a0', sides=5, r2=.12, lit=15)
-        else: s.box((7.85, 14.6, 7.85), (8.15, 15.2, 8.15), 'flat:#26231e')
+            s.quad([(x0, hi, z0), (x0, lo, z0), (x1, lo, z1), (x1, hi, z1)], 'glow:#e2b877' if lit else 'washi', on=sheet(i), both=True, detail=3, lit=14 if lit else 0)
+        s.cyl('y', (8, 8), 1.0, 13, 14.2, 'plastic:#b5ab90', sides=7, on=lambda p: p.lift(-.02))      # the candle, burnt low in all but one
+        if lit: s.cyl('y', (8, 8), .4, 14.2, 16.2, 'glow:#ffe3a0', sides=5, r2=.1, lit=15)
+        else: s.box((7.87, 14.2, 7.87), (8.13, 14.7, 8.13), 'flat:#26231e')
     return s
 
 
@@ -310,7 +322,7 @@ def float_lantern(k):
         k.show(f'{name}', (f'float_lantern[facing=north,frozen=false,says={says}]', 0, 0, 0))
     k.raw_state('float_lantern', {'variants': variants})
     k.item('float_lantern', _lantern('haru'), 'float_lantern_haru')
-    k.shape('float_lantern', {'frozen=true': [(0, 0, 0, 16, 16, 16), (4, 16, 4, 12, 25, 12)], 'frozen=false': []})
+    k.shape('float_lantern', {'frozen=true': [(0, 0, 0, 16, 16, 16), (5, 16, 5, 11, 22, 11)], 'frozen=false': []})
     k.show('float_lantern line', *[('clear_ice', x, 0, z) for x in range(5) for z in range(3) if z != 1], *[(f'float_lantern[facing=north,frozen=true,says={n}]', x, 0, 1) for x, n in enumerate(('haru', 'lit', 'mitsu', 'blank', 'shoichi'))],
            *[('hull_plating', x, -2, z) for x in range(5) for z in range(3)])
 
@@ -361,9 +373,9 @@ def _hatch(half: str, open_: bool) -> Solid:
     if not open_:
         with s.turned(move=(0, y, 0)): _lid(s)
         return s
-    # Upright at the back, its foot (or its head) by the hinge, its wheel to the opening.
-    with s.turned(('x', -90, (8, 1.5, 8)), move=(0, (9.1 if half == 'bottom' else 6.9) - 1.5, 6.6)): _lid(s, both=False)
-    for x in (4.2, 10.6): s.box((x, y + (2.4 if half == 'bottom' else -.4), 13.0), (x + 1.2, y + (3.6 if half == 'bottom' else .8), 14.8), 'steel')
+    # Upright at the back, over the rim, its wheel to the opening.
+    with s.turned(('x', -90, (8, 1.5, 8)), move=(0, y + 9.1 - 1.5, 6.6)): _lid(s, both=False)
+    for x in (4.2, 10.6): s.box((x, y + 2.4, 13.0), (x + 1.2, y + 3.6, 14.8), 'steel')
     return s
 
 
@@ -372,7 +384,10 @@ def watertight_hatch(k):
     """A hatch in a deck, screwed down by one wheel. It opens as a trapdoor does."""
     made = {(h, o): f'watertight_hatch_{h}_{"open" if o else "shut"}' for h in ('bottom', 'top') for o in (False, True)}
     solids = {key: _hatch(*key) for key in made}
-    for key, name in made.items(): k.solid(name, solids[key])
+    for key, name in made.items():
+        k._bake(solids[key]), k._png(f'textures/block/{name}.png', solids[key])
+        # The game would have the deck round it put the lid in the dark of a corner.
+        k.json(f'models/block/{name}.json', {**solids[key].models(f'{k.ns}:block/{name}')[0, 0, 0], 'ambientocclusion': False})
     k.raw_state('watertight_hatch', {'variants': {f'facing={f},half={h},open={str(o).lower()}': k._variant(made[h, o], turn) for f, turn in (('north', 0), ('east', 90), ('south', 180), ('west', 270)) for h, o in made}})
     k.item('watertight_hatch', solids['bottom', False], made['bottom', False])
     for h, o in made: k.show(made[h, o], (f'watertight_hatch[facing=north,half={h},open={str(o).lower()}]', 0, 0, 0))
@@ -389,13 +404,14 @@ def _radiator(state: str) -> Solid:
         def on(p):
             p.lift(step(np.abs(p.x - p.w / 2), .9, .3) * .05)
             p.lay(DUST, step(p.y, 3, 0) * .5, .4)
+            p.lay(SCAB, step(p.y + (p.cloud(4, 'joint', i, octaves=3) - .5) * 5, p.h - 2.6, p.h - .8) * .8, .5)      # it weeps where it is screwed together
             if broken and i in (2, 3, 4): p.lay(SCAB, step(p.runs('ran', i, count=5, top=p.h * (.3 if i == 3 else .55), length=(18, 34), width=(1.4, 3)), .2, .34) * .85, .42)
         return on
     for i in range(7):
         x, first = 1.9 + i * 1.62, len(s.patches)
         with s.turned(*((('z', (0, 0, 0, 3.4, -2.6, 0, 0)[i], (x + .7, lo, 13.5)),) if broken else ()), move=(0, 0, (0, 0, 0, -.24, .2, 0, 0)[i] if broken else 0)):
             for a, b in ((z0, z0 + 1.2), (z1 - 1.2, z1)):               # two tubes one behind the other, a web between them
-                prism(s, 'y', [(x, a + .3), (x + .35, a), (x + 1.05, a), (x + 1.4, a + .3), (x + 1.4, b), (x, b)], lo + .7, hi - .7, m, on={1: column(i)} if a == z0 else None, skip=(6, 7))
+                prism(s, 'y', [(x, a + .3), (x + .35, a), (x + 1.05, a), (x + 1.4, a + .3), (x + 1.4, b), (x, b)], lo + .7, hi - .7, f'castcoat:{CREAM}', on=column(i) if a == z0 else None, skip=(6, 7))
             s.box((x + .45, lo + .7, z0 + 1.2), (x + .95, hi - .7, z1 - 1.2), m, only=('west', 'east'))
             for y in (lo, hi - 1.5): s.box((x - .06, y, z0 - .15), (x + 1.46, y + 1.5, z1 + .1), m, loose=True,
                                                     on={'up': lambda p: p.lay(DUST, .5, .5), 'north': (lambda p: p.lay(SCAB, step(p.cloud(3, 'ran', octaves=3), .3, .5) * .8, .4)) if broken and i in (3, 4) and y == lo else None})
@@ -413,16 +429,14 @@ def _radiator(state: str) -> Solid:
     s.cyl('y', (14.9, 13.4), .25, y + 1.6, top, 'steel', sides=5)
     with s.turned(*((('z', 24, (14.9, top, 13.4)),) if broken else ())): handwheel(s, 'y', (14.9, top, 13.4), 1.45, 'shipcoat:#8a4a3c', .42, 2, 8)
     if not broken:
-        word, back = ('開', '#5f6f58') if turned_on else ('閉', '#8a4a3c')
+        word, back = ('開', '#4f6a52') if turned_on else ('閉', '#8a4336')
 
         def tag(p):
-            p.fill(tone('#b8b29c'), .55)
-            d = np.hypot(p.x - p.w / 2, p.y - p.h / 2)
-            p.lay(tone(back), step(np.abs(d - p.w * .43), p.w * .07, p.w * .05) * .95)
-            p.lay('#2f302c', worn(p, letters(p, word, p.w / 2, p.h * .19, p.h * .62, 'k'), .08, 'tag', 5) * .92)
+            p.fill(tone(back), .5)
+            p.lay('#c9c4b0', letters(p, word, p.w / 2, p.h * .19, p.h * .64, 'g') * .95)
             p.lay('#26231f', p.disc(p.w / 2, p.h * .1, p.w * .05))
         s.tube([(14.9, top, 12.0), (14.6, top - 1.3, 11.4)], .1, 'iron', sides=3)
-        s.cyl('z', (14.4, top - 3.0), 1.75, 11.25, 11.45, 'enamel:#b8b29c', sides=10, cap=tag, detail=3)
+        s.cyl('z', (14.4, top - 3.0), 1.75, 11.25, 11.45, f'plastic:{back}', sides=10, cap=tag, detail=3)
     return s
 
 
@@ -435,19 +449,32 @@ def radiator(k):
 SHIPS = {'yunagi': ('夕凪', '#33424a', 58, 64), 'yukishiro': ('ゆきしろ', '#c3c0b2', 60, 4), 'shiomi': ('汐見', '#33424a', 42, 20)}
 
 
+class Edged(Solid):
+    """Letters cut out, with no paler and paler copies of them for further off: those take in what lies next to them on the sheet."""
+
+    def models(self, *a, **kw):
+        out = super().models(*a, **kw)
+        for m in out.values(): m['render_type'] = 'minecraft:cutout'
+        return out
+
+
 @makes('ship_name')
 def ship_name(k):
     """A ship's name in letters cut from plate and welded to her side, a block high, painted over each time she was; under each foot
     what has run down from it. {@code shiomi} is a home port, smaller, as it goes under the name at the stern."""
-    def plates(of: str, word: str, colour: str, high: int, gap: int) -> Solid:
-        s = Solid(f'ship_name_{of}', ground=False, dirt=0, wear=0)
-        whole = Paint(4, 1, 'ship_name', of, res=64, wrap=False)
-        m = letters(whole, word, whole.w / 2, (64 - high) / 2 - 1.5, high, 'k', gap=gap)
-        hard = (m > .5) * 1.0
-        low = np.clip(hard - np.roll(hard, -SS, 0), 0, 1)               # the feet of the strokes
-        r = np.random.default_rng([len(word), high])
-        cols = [(x, int(np.nonzero(low[:, int(x * SS)])[0].max()) / SS) for x in np.arange(2.5, 254, 1.0) if low[:, int(x * SS)].any() and r.random() < .3]
-        streaks = whole.runs('run', xs=[x for x, _ in cols], top=[y for _, y in cols], length=(5, 20), width=(1.2, 3.2))
+    def plates(of: str, word: str, colour: str, high: int, gap: int, wide: int = 4) -> Solid:
+        s, across = Edged(f'ship_name_{of}', ground=False, dirt=0, wear=0), 64 * wide
+        whole = Paint(wide, 1.75, 'ship_name', of, res=64, wrap=False)      # three quarters of a block below the letters, for what runs
+        hard = (letters(whole, word, whole.w / 2, (64 - high) / 2 - 1.5, high, 'g', gap=gap) > .5) * 1.0
+        foot = {x: int(np.nonzero(hard[:, int(x * SS)])[0].max()) / SS for x in np.arange(1.5, across - 1, 1.0) if hard[:, int(x * SS)].any()}
+        r, left_, run_ = np.random.default_rng([len(word), high]), min(foot), (max(foot) - min(foot)) / len(word)
+        xs = []
+        for n in range(len(word)):                                      # two or three from each letter, where the water leaves it: at its lowest places
+            mine = {x: y for x, y in foot.items() if left_ + n * run_ <= x < left_ + (n + 1) * run_}
+            low = [x for x, y in mine.items() if y > max(mine.values()) - 13]
+            for x in r.permutation(low):
+                if all(abs(x - o) > 8 for o in xs) and len(xs) < 3 * n + 3 - (n % 2): xs.append(float(x))
+        streaks = whole.runs('run', xs=xs, top=[foot[x] - 1 for x in xs], length=(22, 46), width=(1.8, 3.6))
         # Painted in one piece, or each block's edge would show: the face, the thickness of the plate, and what is on the ship's side.
         face, edge, side = (whole.crop(0, 0, whole.w, whole.h, of, n) for n in range(3))
         over = lambda dx, dy: Paint.shift(hard, dx, dy)
@@ -455,19 +482,21 @@ def ship_name(k):
         face.lay(SCAB, step(face.cloud(7, 'chip', octaves=4), .74, .77) * .95, np.clip(.4 + (face.cloud(4, 'c', octaves=2) - .5) * .7, 0, 1))
         face.lift(np.clip(hard - over(.8, .9), 0, 1) * .10 - np.clip(hard - over(-.8, -.9), 0, 1) * .08, flat=True).cut(1 - hard)
         edge.fill(tone(colour), .28, of='paint').cut(1 - hard)
-        side.fill(tone(colour), .28, of='paint').lay(SCAB, step(streaks, .1, .3), np.clip(.45 + (side.cloud(5, 's', octaves=3) - .5) * .6, 0, 1))
-        side.cut(1 - np.maximum(hard, (streaks > .22) * 1.0))
+        side.fill(tone(colour), .28, of='paint').lay(SCAB, step(streaks, .04, .12), np.clip(.95 - streaks * .75, 0, 1))      # paler as it thins
+        side.cut(1 - np.maximum(hard, (streaks > .16 + .14 * side.cloud(3, 'dry', octaves=2, stretch=3)) * 1.0))
 
         def piece(of_: Paint, i: int):
             def on(p):
-                p.lab, p.alpha = (a[:, i * p.W:(i + 1) * p.W].copy() for a in (of_.lab, of_.alpha))
+                p.lab, p.alpha = (a[:p.H, i * p.W:(i + 1) * p.W].copy() for a in (of_.lab, of_.alpha))
             return on
-        for i in range(4):                                              # seen from the front the word begins at the greater x
-            x1 = 64 - i * 16
-            for layer, z in ((face, 14.8), (edge, 15.25), (side, 15.7)):
-                s.quad([(x1, 16, z), (x1, 0, z), (x1 - 16, 0, z), (x1 - 16, 16, z)], 'flat:#50504a', on=piece(layer, i), detail=2, name=f'{z} {i}')
+        for i in range(wide):                                           # seen from the front the word begins at the greater x
+            x1 = 16 * (wide - i)
+            for layer, z, y in ((face, 14.8, 0), (edge, 15.25, 0), (side, 15.7, -12)):
+                s.quad([(x1, 16, z), (x1, y, z), (x1 - 16, y, z), (x1 - 16, 16, z)], 'flat:#50504a', on=piece(layer, i), detail=2, name=f'{z} {i}')
         return s
     k.big('ship_name', (4, 1, 1), None, states={f'of={of}': plates(of, *how) for of, how in SHIPS.items()}, shape=[])
+    one = plates('item', '夕', '#33424a', 62, 0, 1)                      # four blocks of it are two specks in a slot
+    k._bake(one), k._png('textures/block/ship_name_item.png', one), k.item('ship_name', one, None, 'ship_name_item')
     for of, wall in (('yunagi', 'mall_cladding_ivory'), ('yukishiro', 'mall_cladding_red'), ('shiomi', 'mall_cladding_ivory')):
         k.show(f'ship_name {of}', *[(wall, x, y, 1) for x in range(-1, 5) for y in range(-1, 2)], *[(f'ship_name[facing=north,of={of},part={x}]', x, 0, 0) for x in range(4)])
 
@@ -557,7 +586,8 @@ def _buoy(state: str) -> Solid:
                 s.tube([at(i, knee), at(j, .74)], .3, yellow, sides=4, ends=False)
             for a in (45, 135):                                         # what a ship's radar sees
                 c, d = 3.2 * math.cos(math.radians(a)), 3.2 * math.sin(math.radians(a))
-                s.quad([(C - c, 36.4, C - d), (C - c, 30, C - d), (C + c, 30, C + d), (C + c, 36.4, C + d)], 'zinc', both=True, on=lambda p: rust(p, step(p.h - p.y, 5, 0) * .5, 'plate', .5, 6))
+                s.quad([(C - c, 36.4, C - d), (C - c, 30, C - d), (C + c, 30, C + d), (C + c, 36.4, C + d)], 'zinc', both=True, on=lambda p: (p.lift(-.09), [p.lift(p.box(x - .5, 0, x + .5, p.h, .2) * .05) for x in (p.w * .25, p.w * .75)], rust(p, step(np.minimum(np.minimum(p.x, p.w - p.x), np.minimum(p.y, p.h - p.y)), 3, 0) * .7, ('plate', a), .5, 5)))
+            s.cyl('y', (C, C), .4, 29.2, y1, yellow, sides=6, caps=(True, False))
             s.cyl('y', (C, C), 4.8, y1, y1 + 1.0, yellow, sides=8, cap=deck, name='platform')
             s.cyl('y', (C, C), 2.5, y1 + 1, y1 + 2.8, 'coat:#4b5553', sides=8, on=lambda p: weep(p, (3,), 0, (2, 4)))
             lens = 'glow:#e6a53c' if state == 'on' else 'glass'
@@ -586,7 +616,17 @@ def _buoy(state: str) -> Solid:
             s.tube([at(i, knee), at(j, knee)], .4, yellow, sides=4, ends=False)
             if not (broken and i == 1): s.tube([at(i, 0), at(j, knee)], .3, yellow, sides=4, ends=False)
         if broken:                                                      # something ran into it: it is bent over at its first ring
-            with s.turned(('z', 15, (C, at(0, knee)[1], C)), ('x', 7, (C, at(0, knee)[1], C))): upper()
+            mid = np.array((C, at(0, knee)[1], C))
+            with s.turned(('z', 15, mid), ('x', 7, mid)): upper()
+            went = lambda q: rotation('x', 7) @ rotation('z', 15) @ (np.array(q) - mid) + mid      # where a point of the upper half is now
+            for i in range(4):
+                a, b, c = np.array(at(i, knee - .11)), (np.array(at(i, knee)) + went(at(i, knee))) / 2, went(at(i, knee + .11))
+                out = (b - mid) * (1, 0, 1) / np.linalg.norm((b - mid) * (1, 0, 1))
+                if i != 1: s.tube([a, b + out * .9, c], .74, 'rust_old', sides=4, ends=False)      # three legs buckled
+                else:                                                   # and one tore: both its ends stand off, thin and brown
+                    s.tube([a, np.array(at(i, knee)) + out * .5 + (0, .3, 0)], .74, 'rust_old', sides=4)
+                    s.tube([np.array(at(i, knee)) + out * .5 + (0, .2, 0), np.array(at(i, knee)) + out * 1.9 + (0, 1.3, 0)], .4, 'rust_old', sides=4)
+                    s.tube([c, went(at(i, knee)) - out * .3], .74, 'rust_old', sides=4), s.tube([went(at(i, knee)) - out * .3, went(at(i, knee)) - out * .2 - (0, 1.6, 0)], .4, 'rust_old', sides=4)
         else: upper()
     return s
 
@@ -717,9 +757,9 @@ def _lifeboat(open_: bool) -> Wreck:
     if open_:
         way, zf, zb = 1, DOOR[0][0], DOOR[2][0]
         x_at = lambda y, z: C + np.interp(y, [_along(HULL, z, 2) + .5, _along(COVER, z, 3)], [_along(COVER, z, 1), _along(COVER, z, 2)])
-        # Inside: a floor, benches along both sides, straps, and what was packed for thirty days.
+        # Inside: a floor, higher than the sea stands in the cells she lies in; a bench, straps, jackets, and what was packed for thirty days.
         dim = lambda c, by=0.0: (lambda p: (p.fill(tone(c), .42), p.lift((p.cloud(9, 'in', c, octaves=3) - .5) * .06 - by)))
-        a, b, fl, ce = 5.6, 27.0, 12.6, 26.0
+        a, b, fl, ce = 5.6, 27.0, 14.8, 26.0
         s.face([(a, fl, zf - 8), (b, fl, zf - 8), (b, fl, zb + 6), (a, fl, zb + 6)], dim('#5b5a50'), UP, 'plastic:grey', cut=False)
         s.face([(a, fl, zf - 8), (a, ce, zf - 8), (a, ce, zb + 6), (a, fl, zb + 6)], lambda p: (dim('#7f7768', .06)(p), [p.lift(-p.box(x, 0, x + 1.2, p.h, .2) * .08) for x in np.arange(5, p.w, 11)]), (1, 0, 0), 'plastic:grey', cut=False)
         for z, o in ((zf - 8, 1), (zb + 6, -1)): s.face([(a, fl, z), (a, ce, z), (b, ce, z), (b, fl, z)], dim('#6f695c', .08), (0, 0, o), 'plastic:grey', cut=False)
@@ -731,10 +771,10 @@ def _lifeboat(open_: bool) -> Wreck:
         s.box((a, fl, zf - 7.6), (a + 5.4, fl + 5, zb + 5.6), 'plastic:#8f8a78', on={'up': lambda p: ([p.lay('#7a4a38', p.box(1, y, p.w - 1, y + 7, .3) * .85) for y in np.arange(1.5, p.h - 6, 9)], p.lift((p.cloud(9, 'u', octaves=2) - .5) * .05))}, skip=('down', 'west'), hollow=True)
         for z in (zf - 3, zf + 4.6, zf + 12.6): s.box((a + .1, fl + 5, z), (a + .5, ce - 1.5, z + .9), 'cloth:#4b4f48', skip=('west',))
         for z in (zf + .6, zf + 6.8):                                   # jackets, hung where they were to be found
-            s.box((a + .2, fl + 6.6, z), (a + 1.5, ce - 2.4, z + 3.6), 'cloth:#a07a42', skip=('west',), hollow=True,
+            s.box((a + .2, fl + 5.3, z), (a + 1.5, ce - 1.2, z + 3.6), 'cloth:#a07a42', skip=('west',), hollow=True,
                   on={'east': lambda p: (seam(p, p.w / 2, 0, p.w / 2, p.h, 1, .16), p.lay('#4b4f48', p.box(0, p.h * .55, p.w, p.h * .66, .2) * .9), p.lay(CHALK, p.box(1, p.h * .16, 2.8, p.h * .4, .2) * .8), p.lay(CHALK, p.box(p.w - 2.8, p.h * .16, p.w - 1, p.h * .4, .2) * .8))})
-        s.box((14, fl, zf + 1), (18.6, fl + 8.2, zf + 5.4), 'plastic:#5f7681', on={'up': lambda p: p.lay('#2f3335', p.disc(p.w * .7, p.h * .5, 1.6)), 'side': lambda p: frame(p, 1.4, 1.4, p.w - 1.4, p.h - 1.4, .8, .1)}, hollow=True)      # water
-        s.box((15, fl, zf + 7), (21.4, fl + 7.6, zf + 11.8), 'plastic:#a89a6c', on={'side': lambda p: (seam(p, 0, 2.4, p.w, 2.4), label(p, 3, 3.6, 9, 6.8, 'cream', 'dark', 2)), 'up': lambda p: frame(p, 1.2, 1.2, p.w - 1.2, p.h - 1.2)}, hollow=True)
+        s.box((14, fl, zf + 1), (18.6, fl + 7.4, zf + 5.4), 'plastic:#5f7681', on={'up': lambda p: p.lay('#2f3335', p.disc(p.w * .7, p.h * .5, 1.6)), 'side': lambda p: frame(p, 1.4, 1.4, p.w - 1.4, p.h - 1.4, .8, .1)}, hollow=True)      # water
+        s.box((15, fl, zf + 7), (21.4, fl + 6.2, zf + 11.8), 'plastic:#a89a6c', on={'side': lambda p: (seam(p, 0, 2.4, p.w, 2.4), label(p, 3, 3.6, 9, 6.8, 'cream', 'dark', 2)), 'up': lambda p: frame(p, 1.2, 1.2, p.w - 1.2, p.h - 1.2)}, hollow=True)
         # The rim of the opening, and the door swung forward against her side.
         outer = [(x_at(y, z), y, z) for z, y in DOOR]
         s.rim(outer, [(b, y, z) for z, y in DOOR], on='#7a5443')

@@ -41,6 +41,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -214,6 +215,19 @@ public final class SeaBlockGameTests {
             sequence.thenExecute(() -> sunkRoom(h, shut.setValue(TrapDoorBlock.HALF, half))).thenIdle(30).thenExecute(dry).thenExecute(use).thenIdle(30).thenExecute(dry).thenExecute(use).thenExecute(dry);
         }
         sequence.thenSucceed();
+    }
+
+    /** The lid of one in a deck stands up over it, on the side its hinge is, and leaves the whole of the hole; that of one in a floor stands in its own block. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void anOpenHatchLeavesRoom(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(1, 1, 1));
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            BlockState open = SeaBlocks.WATERTIGHT_HATCH.get().defaultBlockState().setValue(TrapDoorBlock.OPEN, true).setValue(TrapDoorBlock.FACING, facing);
+            AABB deck = open.setValue(TrapDoorBlock.HALF, Half.TOP).getCollisionShape(h.getLevel(), at).bounds(), floor = open.getCollisionShape(h.getLevel(), at).bounds();
+            h.assertTrue(deck.minY == 1 && deck.maxY <= 2 && floor.minY == 0 && floor.maxY == 1, "facing " + facing + " the lids are " + deck + " and " + floor);
+            for (AABB lid : List.of(deck, floor)) h.assertTrue(lid.getCenter().subtract(0.5, 0, 0.5).dot(Vec3.atLowerCornerOf(facing.getNormal())) < -0.3, "facing " + facing + " the lid is not behind the hole: " + lid);
+        }
+        h.succeed();
     }
 
     /** Put down in water, by hand or with a structure, it has none in it; nor does a lantern that is frozen in. */
