@@ -313,7 +313,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | `window_frosted` 磨砂窗 | 同上，没有 `boarded` | 厕所、浴室 |
 | `shopfront_glass` 店面玻璃 | 同推拉窗 | 店面 |
 | `boarded_window` 木板封窗 | `broken=` `true`、`false` | 路卡、据点、安全屋 |
-| `mall_storefront_glass` | 自己和邻居接上 | 屋里的玻璃隔断 |
+| `mall_storefront_glass` | 自己和邻居接上 | 屋里的玻璃隔断。底下那格每隔几块印着一张 閉店セール，只给店面用；办公室、车间朝屋里的窗用 `window_sliding` |
 
 - `facing` 朝屋外，写法见[例子](#从头到尾的例子)。一排里好坏混着放，用 `fitter.py` 的 `Fitter(b, ()).windows("window_sliding", (3, 5), (2, 3), 9, "south", broken=(2, 3))`：坐标里的 `(3, 5)` 是从 3 到 5；`broken`、`boarded` 是第几格，从 0 数，一列里先下后上，这里是第二列的两格。
 - 多数两格高，窗台比脚下高一格。窗放两格厚的墙的里面那层，斜着也看得见；放外面那层，屋里多一道能放东西的深窗台，斜着看只是个凹洞。另一层挖空。
@@ -359,7 +359,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | 驳船码头 | 17 | 75% | 7 | 46 | 30% | 24 |
 | 集装箱港 | 15 | 64% | 12 | 67 | 26% | 41 |
 | 购物中心 | 13 | 60% | 18 | 67 | 19% | 144 |
-| 化工厂 | 19 | 91% | 10 | 52 | 35% | 20 |
+| 化工厂 | 20 | 91% | 11 | 52 | 35% | 20 |
 
 - **地面**：有顶、从外面走得到、站得住人的格，加上站着家具的格。门和三格以内的窄口把它分成一间间，不到 11 格的不算。
 - **家具**：脚下那一层里有碰撞的方块，不算墙、门、窗、隔断、楼梯、灯。纸、血迹、挂在墙上的不算。占满一格的家具（柜台、木箱）要列在 `room_kit.py` 的 `SOLID_FURNITURE` 里，不然当成墙。
@@ -505,9 +505,9 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `modern_base` | 蓝卡 | 3 | `vault_steel_door`（基地地下是 `blast_airlock_door`） | 基地地下、医院三楼、商场枪店 |
 | `bunker_core` | 红卡 | 4 | `blast_airlock_door` | 地堡 B4、求生者地堡、研究所 B2、商场金库 |
 | `magitech_containment` | 紫卡 | 5 | `blast_airlock_door` | 地堡 B5、研究所 B2 |
-| `industrial_ops` | 蓝工牌 | 1.5 | `vault_steel_door` | 码头、大港两间 |
-| `industrial_customs` | 紫工牌 | 2.5 | `blast_airlock_door` | 大港保税库 |
-| `industrial_director` | 金工牌 | 4 | `blast_airlock_door` | 大港总控室 |
+| `industrial_ops` | 蓝工牌 | 1.5 | `vault_steel_door` | 码头、大港两间、化工厂两间 |
+| `industrial_customs` | 紫工牌 | 2.5 | `blast_airlock_door` | 大港保税库、化工厂保税库 |
+| `industrial_director` | 金工牌 | 4 | `blast_airlock_door` | 大港总控室、化工厂总控室 |
 
 加一个新类别：`nbt_writer.py` 的 `LOOT_LOCKS`；raid 的 `loot_value` 里的倍率，不写就是 1；用钥匙开的，还要在 facility 的两个语言文件里加房间名 `apoc_facility.room.apoc_facility.<类别>`。准星提示里的名字是 raid 语言文件的 `apoc_raid.lock.apoc_facility.<类别>`，不写就显示编号，大港那三种现在就是这样。
 
@@ -565,7 +565,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
    - 单块的：`template_pool/<建筑>/<版本>.json` 和 `processor_list/<建筑>_<版本>.json`（有标记、手术床、会换的门才要），照诊所抄。用 `export_jigsaw_tiles` 的不用写。
    - `structure/<建筑>.json`：`type` 写 `apoc_facility:level_ground`，`terrain_adaptation` 写 `beard_thin`；`max_slope` 小的 6，大的 9，基地 12。海边的用 `apoc_facility:coastal`，照灯塔。比 96 格宽的要写 `room`，照商场。
    - 有地基、往地下挖的：`start_height` 写 `{"absolute": 0}`，起始池用 `apoc_facility:sunk_pool_element` 加 `ground_level`（模板里和地面齐平的那一层，最底下是 0）。只有起始那块要写。没有地基的单块：`start_height` 写 `{"absolute": -1}`，最底下一层就是地面。
-   - `structure_set/military.json` 里加一条。都在这一个集里，不另开，不然会叠在一起。权重：常见的 8，少见的 4–6。商场 400、海边四座 125–600 是因为放得下它们的地方少，别照抄。
+   - `structure_set/military.json` 里加一条。都在这一个集里，不另开，不然会叠在一起。权重：常见的 8，少见的 4–6。商场 800、化工厂 60、海边四座 125–600 是因为放得下它们的地方少，别照抄。
    - 群系写在标签 `tags/worldgen/biome/has_structure/<建筑>_<版本>.json`，不写进结构。
 3. **名字**：两个语言文件加 `structure.apoc_facility.<建筑>`，沙漠版共用。不加，测试 `everyBuildingIsCalledSomething` 报错。
 4. **raid 的两份数据**（按[谁改哪些文件](../../CONTRIBUTING.md#谁改哪些文件)办）：`loot_value/default.json` 里写结构倍率，不写按 0.7；标签 `tags/worldgen/structure/renewed.json`，地图刷新时才会还原。医疗类的还有 `medical.json`。
@@ -589,7 +589,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `audit()` 里手写的几个点走得到 | 你新加的屋子，除非把点加进去 |
 | `assert_all_in_reach()`：每个箱子的前后左右有一格走得到（多格的两格），每扇门走得到，锁着的门当开着 | 被挡住视线。它只会走，不会爬梯子；斜着才够得到的也报 |
 
-`assert_all_in_reach` 只有六座在调（见[表](#固定建筑)）。改另外十二座时，自己在 `audit()` 后面、写模板前面加上，第三个参数填那座的 `entrance_seed`（大建筑里变量叫 `w`，不叫 `b`）：
+`assert_all_in_reach` 只有七座在调（见[表](#固定建筑)）。改另外十二座时，自己在 `audit()` 后面、写模板前面加上，第三个参数填那座的 `entrance_seed`（大建筑里变量叫 `w`，不叫 `b`）：
 
 ```python
 from room_kit import assert_all_in_reach

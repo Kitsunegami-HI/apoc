@@ -651,7 +651,7 @@
   "item.apoc_facility.underground_white_keycard": "Underground Facility Pass (White)",
   "item.apoc_facility.industrial_worker_card": "Industrial Worker Pass (Blue)",
   "item.apoc_facility.industrial_customs_card": "Bonded Customs Pass (Purple)",
-  "item.apoc_facility.industrial_master_card": "Port Master Control Card (Gold)",
+  "item.apoc_facility.industrial_master_card": "Industrial Master Control Card (Gold)",
   "apoc_facility.tooltip.key_uses": "Uses remaining: %s / %s",
   "apoc_facility.tooltip.keycard_reusable": "Reusable electronic keycard",
   "apoc_facility.tooltip.keycard_single_use": "One trip to the underground facility",
