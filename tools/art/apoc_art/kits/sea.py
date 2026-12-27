@@ -854,16 +854,16 @@ def _lattice(n: int) -> Solid:
 
     def heads(face: int):
         def on(p):
-            p.fill(CHERENKOV, .64)
+            p.fill(CHERENKOV, .7)
             for i in range(4):
                 for j in range(4):
                     cx, cy = i * 7 + 3.5, j * 7 + 3.5
                     if (i, j) in dull:
                         p.lay(CHERENKOV, p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7), .18)
                         continue
-                    p.lay(CHERENKOV, step(np.maximum(np.abs(p.x - cx), np.abs(p.y - cy)), 2.6, 1.9), .82)
-                    way = 1 if (i + j) % 2 else -1                      # the bail it is lifted by, corner to corner
-                    p.lay(SOOT, step(np.abs((p.x - cx) + way * (p.y - cy)), .95, .65) * p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7) * .97, .45)
+                    p.lay(CHERENKOV, step(np.maximum(np.abs(p.x - cx), np.abs(p.y - cy)), 2.6, 1.9), .86)
+                    way = 1 if (i + j) % 2 else -1                      # the bail it is lifted by, corner to corner: blue with the light round it, or from far off it would take half of that
+                    p.lay(CHERENKOV, step(np.abs((p.x - cx) + way * (p.y - cy)), .95, .65) * p.box(i * 7, j * 7, i * 7 + 7, j * 7 + 7) * .97, .26)
         return on
     lit = lambda p: p.lay(CHERENKOV, .8, .3)                            # what stands beside the light has some of it
     sides = ('north', 'east', 'south', 'west')
