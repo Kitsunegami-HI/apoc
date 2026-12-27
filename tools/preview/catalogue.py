@@ -226,7 +226,7 @@ VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (5
 SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30, 40), "decal": (15, 50)}
 # Drawn by a renderer of their own in the game: the models that takes, at rest.
 DRAWN = {**{b: [f"{b}_gun"] for b in ("heavy_machine_gun", "grenade_launcher", "recoilless_rifle")}, "mortar": ["mortar_tube"],
-         **{f"ark_aa_turret{u}": [f"ark_aa_turret{u}_base", f"ark_aa_turret{u}_ball", "ark_aa_turret_trunnion", "ark_aa_turret_barrel_l", "ark_aa_turret_barrel_r"] for u in ("", "_underslung")}}
+         **{f"ark_aa_turret{u}": [f"ark_aa_turret{u}_base", f"ark_aa_turret{u}_ball", "ark_aa_turret_seat", "ark_aa_turret_trunnion", "ark_aa_turret_barrel_l", "ark_aa_turret_barrel_r", f"ark_aa_turret{u}_glass"] for u in ("", "_underslung")}}
 UNSEEN = {"ark_aa_turret_part": "炮台占的其余各格，看不见", "light_point": "只有光，看不见", "radiation_source": "看不见；创造模式拿着它才有黄框", "toxic_gas_source": "看不见；创造模式拿着它才有灰绿框；发低矮毒雾"}
 # What is written on them.
 SAYS = {

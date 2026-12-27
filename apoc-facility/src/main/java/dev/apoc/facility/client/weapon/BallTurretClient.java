@@ -52,6 +52,9 @@ public final class BallTurretClient {
         event.register(BallTurretRenderer.BASE_UNDERSLUNG);
         event.register(BallTurretRenderer.BALL_UPRIGHT);
         event.register(BallTurretRenderer.BALL_UNDERSLUNG);
+        event.register(BallTurretRenderer.SEAT);
+        event.register(BallTurretRenderer.GLASS_UPRIGHT);
+        event.register(BallTurretRenderer.GLASS_UNDERSLUNG);
         event.register(BallTurretRenderer.TRUNNION);
         event.register(BallTurretRenderer.BARREL_L);
         event.register(BallTurretRenderer.BARREL_R);
