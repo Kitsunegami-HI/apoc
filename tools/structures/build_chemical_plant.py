@@ -81,7 +81,7 @@ SPAWN_MARKERS = [
     (30, 7, 106),    # its upper passage
     (50, -5, 95),    # the south gallery
     (92, -5, 95),    # the south gallery, past the second link
-    (106, -5, 85),   # the den
+    (108, -5, 87),   # the den, behind their sheets
 ]
 
 SURGERY_BEDS = [(22, 1, 98, "north", "apoc_medical:surgery_bed")]

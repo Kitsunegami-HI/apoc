@@ -202,6 +202,7 @@ def lobby(p: Plant, r: Rooms, box) -> None:
     r.put("waiting_bench south", 23, 1, 105)
     r.put("wheeled_gurney east", 30, 1, 105)
     r.put("water_dispenser_military south", 29, 1, 105)
+    r.set("bunker_wall_pipes", 24, 4, 107, "north")
     r.set("scattered_papers", 28, 1, 107)
     r.lamps(5, [(24, 106), (30, 106), (36, 106), (36, 112), (40, 113)], broken=[(24, 106), (40, 113)])
     # Under and round the stairs
@@ -395,15 +396,15 @@ def pit(p: Plant, r: Rooms, box) -> None:
     side = lambda x, z: abs((math.degrees(math.atan2(z - cz, x - cx)) - 45 + 180) % 360 - 180)
     for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 2):
         off = side(x, z)
-        high = -1 if off < 35 else 0 if off < 62 else 1 if off < 80 else 2 if off < 100 else 3 if off < 125 else 4 if off < 150 else 5
+        high = -1 if off < 35 else 0 if off < 62 else 1 if off < 80 else 2 if off < 100 else (4 if x > cx else 3) if off < 125 else 4 if off < 150 else 5
         for y in range(-1, high + 1):
             if (x, z) == (cx, cz - 3) and 1 <= y:
                 continue  # and split behind, one plate wide, down from the rim
             p.set(GIRDER if y in (-1, 3) else "hull_plating" if off < 100 else SHELL, x, y, z)
     for x, z in p.disc(cx, cz, 2) - p.disc(cx, cz, 1):
         off = side(x, z)
-        for y in range(-1, 4 if off > 125 else 0):
-            p.set(GIRDER if y in (-1, 3) else "burnt_siding", x, y, z)
+        for y in range(-1, 4 if off > 125 else 0):  # the bands' plates behind only where one looks at them from outside
+            p.set(GIRDER if y == -1 or y == 3 and off > 160 else "burnt_siding", x, y, z)
     p.set("burnt_drum", cx - 1, -1, cz, "north")
     p.set("roof_debris", cx, -1, cz + 1, "east")
     # Streaks down the plates to either side of the tear
@@ -1244,23 +1245,27 @@ def under(p: Plant, r: Rooms, box) -> None:
         . . . . . . . . . . . . . m
         . . . . . . . . . . . . . .
         . . . . . . . . . . . . . .
-        c . . . . . . . . . . . . .
+        . . . . . . . . . . . . . c
+        . . . . . . . . . . . . . c
         . . . . . . . . . . . . . .
-        . . . . . . . . . . . . . .
-        . . . . . k k . . s s . . .
+        . . . . . k . . . s s . . .
     """, {"r": RACK.format("south") + " x2", "t": "folding_table south", "m": BARE.format("west") + " x2", "c": "crate_stack x2", "k": "crate_stack", "s": SHELF.format("north")})
-    r.put("sleeping_bag south", 104, y, 86)
-    r.put("sleeping_bag east", 106, y, 87)
-    r.put("water_jerrycan west", 108, y, 86)
-    r.put("water_jerrycan west", 108, y, 87)
-    r.set("clothing_rack", 107, y, 88, "west")
+    r.put("sleeping_bag south", 101, y, 84)
+    r.put("sleeping_bag south", 103, y, 84)
+    r.put("sleeping_bag east", 104, y, 87)
+    r.put("water_jerrycan east", 98, y, 83)
+    r.put("water_jerrycan east", 98, y, 84)
+    r.set("clothing_rack", 99, y, 82, "south")
+    r.set("left_behind", 102, y, 84, "south", thing="lantern")
+    r.set("left_behind", 101, y, 86, "south", thing="lunch_box")
+    r.set("left_behind", 104, y, 85, "west", thing="rucksack")
     r.put("folding_chair north", 104, y, 83)
     r.set("radio_station", 104, y + 1, 82, "south", state="on")
     r.set("left_behind", 105, y + 1, 82, "south", thing="notebook")
     box("transit_case south", 109, y, 80, 30)
     box("equipment_crate north", 101, y, 89, 32)
     box("contraband_case west", 111, y, 85, 30)
-    r.set("scattered_papers", 103, y, 84)
+    r.set("scattered_papers", 105, y, 83)
     r.lamps(-2, [(41, 105), (42, 95), (54, 95), (60, 88), (66, 90), (73, 89), (83, 89), (90, 86), (84, 95), (96, 95), (110, 95), (104, 85), (109, 88)],
             broken=[(42, 95), (73, 89), (90, 86), (96, 95)])
 
@@ -1282,7 +1287,7 @@ def cover(p: Plant, r: Rooms, box) -> None:
             (90, 80, "supply_pallet west"), (90, 77, "cryo_dewar west"), (90, 84, "cargo_rack west condition=empty"), (90, 83, "cargo_rack west condition=empty"),
             (67, 38, "hepa_air_scrubber south state=off"), (50, 38, "cryo_dewar south"), (50, 39, "supply_pallet east"), (84, 38, "paper_box_stack south"), (78, 40, "fuel_pipe_manifold north"), (63, 40, "sump_pump north")],
         7: [(55, 58, "cryo_dewar north"), (75, 58, cabinet.format("south")), (65, 59, poles), (83, 59, "server_rack north state=broken"), (58, 38, "server_rack south state=broken"), (77, 38, "server_rack north state=broken"), (90, 52, drums), (90, 68, "engine_control_panel east"),
-            (68, 50, "paper_box_stack east"), (68, 65, poles), (69, 68, "supply_pallet north"), (57, 73, "paper_box_stack south"), (99, 57, crates),
+            (68, 50, "supply_pallet east"), (68, 65, poles), (69, 68, "supply_pallet north"), (57, 73, "paper_box_stack south"), (99, 57, crates),
             (71, 37, "oil_drum south"), (84, 38, "supply_pallet north"), (50, 52, "sump_pump west"), (50, 69, "supply_pallet east"), (64, 77, "fuel_pipe_manifold west"), (54, 76, "supply_pallet north"), (69, 55, poles), (54, 58, "supply_pallet south"), (71, 59, "fuel_pipe_manifold north"), (72, 59, "oil_drum north"),
             (80, 58, "fuel_pipe_manifold south"), (86, 58, "supply_pallet south"), (87, 59, "field_generator north state=broken"), (91, 60, "server_rack west state=broken"), (91, 44, "supply_pallet west"),
             (62, 38, "supply_pallet south"), (66, 37, "paper_box_stack south"), (82, 37, "cryo_dewar south"), (89, 38, "paper_box_stack west"), (50, 56, "supply_pallet east"), (50, 67, "fuel_pipe_manifold east"), (58, 77, "supply_pallet north"),
@@ -1293,7 +1298,7 @@ def cover(p: Plant, r: Rooms, box) -> None:
         -1: [(70, 43, "fuel_pipe_manifold south"), (87, 46, "switchgear_cabinet west"), (62, 59, "oil_drum north")],
         -5: [(79, 89, "switchgear_cabinet west"), (79, 88, "concrete_rubble north size=medium"), (94, 88, "switchgear_cabinet west"), (95, 89, "crate_stack x2"), (57, 95, "pallet_rack north condition=loaded x2"), (88, 95, crates), (103, 95, cabinet.format("south")), (113, 95, "sump_pump west"), (99, 94, "pallet_rack south condition=empty x2"), (72, 88, "fuel_pipe_manifold south"), (107, 96, "paper_box_stack north"), (48, 96, "sump_pump north"),
              (60, 85, "oil_drum south"), (63, 87, "sump_pump north"), (86, 91, "concrete_rubble north size=medium"), (91, 90, "fuel_pipe_manifold west"),
-             (109, 86, "corrugated_sheet west x2"), (109, 87, "corrugated_sheet west x2"), (109, 88, "corrugated_sheet west x2"), (103, 80, "corrugated_sheet east x2"), (103, 85, "field_stove south state=off"), (107, 81, "crate_stack"),
+             (106, 84, "corrugated_sheet west x2"), (106, 86, "corrugated_sheet west x2"), (103, 80, "corrugated_sheet east x2"), (102, 86, "field_stove south state=off"), (107, 81, "crate_stack"),
              (99, 86, "supply_pallet east"), (99, 85, "crate_stack")],
     }.items():
         for x, z, what in places:
