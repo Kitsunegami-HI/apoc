@@ -14,7 +14,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * Where the radiation comes from ({@link RadiationQuery}): the radiation sources in loaded chunks, each with its
- * reach. Nothing scans for them, and nobody is told: they are neither seen nor heard.
+ * reach. Nothing scans for them, and nobody is told: they are neither seen nor heard, but for one that flares and asks for it
+ * ({@link Glow}).
  */
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class RadiationSources {

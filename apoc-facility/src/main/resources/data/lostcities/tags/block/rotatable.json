@@ -509,6 +509,7 @@
     "apoc_facility:route_flag",
     "apoc_facility:float_lantern",
     "apoc_facility:radiator",
-    "apoc_facility:watertight_hatch"
+    "apoc_facility:watertight_hatch",
+    "apoc_facility:radiation_source"
   ]
 }
