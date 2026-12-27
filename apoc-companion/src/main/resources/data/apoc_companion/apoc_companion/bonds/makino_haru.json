@@ -7,5 +7,6 @@
   "rescue": {"affection": 6, "trust": 12, "mood": 13, "face": "content"},
   "aid": {"affection": 5, "trust": 9, "mood": 10, "face": "praise"},
   "hit": {"affection": -4, "trust": -7, "mood": -21, "face": "wait"},
-  "joint_rescue": {"affection": 5, "trust": 12, "mood": 18, "face": "praise"}
+  "joint_rescue": {"affection": 5, "trust": 12, "mood": 18, "face": "praise"},
+  "recovery": {"affection": 4, "trust": 5, "mood": 10, "face": "content"}
 }

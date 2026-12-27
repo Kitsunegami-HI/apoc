@@ -1000,4 +1000,48 @@ public final class RescueGameTests {
         clean(h);
         h.succeed();
     }
+
+    @GameTest(template = ARENA, batch = "ward_choices", timeoutTicks = 160)
+    public static void visitsRespectInjuryOwnershipAndANearbyMark(GameTestHelper h) {
+        clean(h);
+        var owner = RecruitGameTests.player(h, 8.5, 11.5);
+        var other = RecruitGameTests.player(h, 9.5, 11.5);
+        var hires = Hires.of(owner.server);
+        TestRescue.INFIRMARY = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(14, 1, 14)));
+        var id = admitted(h, owner, 7.5).getUUID();
+        clinicBed(h);
+        h.assertTrue(Duty.set(owner, id, true).done(), "not in bed");
+        var her = patient(owner, id);
+        var plan = hires.care(id);
+        h.assertFalse(HubActions.act(other, HubActions.Kind.NURSE, Optional.of(id), Optional.empty(), plan.episode, 0).done(), "wrong owner");
+        dev.apoc.companion.rescue.Ward.interact(owner, her);
+        h.assertTrue(plan.attending(), "empty hand");
+        for (int k = 0; k < 60; k++) Rescues.look(owner.server, hire(h, her), her);
+        TestMedical.DISABLED.add(her);
+        h.assertFalse(dev.apoc.companion.rescue.Ward.nurse(owner, id, 2).done(), "ignored disabled limb");
+        TestMedical.DISABLED.remove(her);
+        dev.apoc.companion.rescue.Ward.interact(owner, her);
+        for (int k = 0; k < 120; k++) Rescues.look(owner.server, hire(h, her), her);
+        h.assertTrue(plan.stage() == 2, "no review");
+        dev.apoc.companion.rescue.Ward.interact(owner, her);
+        owner.setShiftKeyDown(true);
+        for (int k = 0; k < 5; k++) Rescues.look(owner.server, hire(h, her), her);
+        h.assertTrue(plan.assisted() && plan.left() == 70, "quiet company " + plan.left());
+        for (int k = 0; k < 70; k++) Rescues.look(owner.server, hire(h, her), her);
+        h.assertTrue(plan.stage() == 3, "company repeated");
+        dev.apoc.companion.rescue.Ward.interact(owner, her);
+        h.assertFalse(dev.apoc.companion.rescue.Ward.point(owner, owner.position().add(18, 0, 0)), "distant exercise");
+        h.assertTrue(dev.apoc.companion.rescue.Ward.point(owner, owner.position().add(1, 0, 0)), "nearby exercise");
+        h.assertFalse(dev.apoc.companion.rescue.Ward.point(owner, owner.position()), "repeat exercise");
+        for (int k = 0; k < 75; k++) Rescues.look(owner.server, hire(h, her), her);
+        h.assertTrue(hires.plight(id) == Plight.FINE && hires.onDuty(id) && her.bed() == null && her.bedside() == 0, "marked return");
+        var bond = hires.bond(owner.getUUID(), id);
+        h.assertTrue(bond.memories().containsKey(dev.apoc.companion.bond.Bond.Event.RECOVERY)
+                && bond.affection() == 0 && bond.trust() == 0, "abandonment rewards or lost memory");
+        her.discard();
+        RecruitGameTests.leave(owner);
+        RecruitGameTests.leave(other);
+        clean(h);
+        h.succeed();
+    }
 }

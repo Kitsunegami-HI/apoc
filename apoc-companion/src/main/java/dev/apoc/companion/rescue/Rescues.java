@@ -359,6 +359,8 @@ public final class Rescues {
     static @Nullable CompanionEntity bringAboard(CompanionEntity her, UUID owner) {
         MinecraftServer server = her.getServer();
         if (server == null) return null;
+        if (her.bed() != null) her.getUpFromBed();
+        if (her.isPassenger()) her.stopRiding();
         List<ItemStack> things = takeAll(her);
         if (CorpseQuery.get().leave(her, owner, things).isEmpty()) for (ItemStack s : things) her.spawnAtLocation(s);
         return Travel.to(her, Travel.point(server, ArkQuery.Return.CASUALTY));

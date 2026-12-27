@@ -247,7 +247,7 @@ final class SquadPane {
         List<Component> lines = new ArrayList<>();
         lines.add(name(m));
         lines.add(HubText.where(m.spot(), false));
-        if (!m.player() && !m.onDuty()) lines.add(Component.translatable("apoc_companion.hub.duty.off_duty.desc"));
+        if (!m.player() && !m.onDuty() && !outOfIt(m.state())) lines.add(Component.translatable("apoc_companion.hub.duty.off_duty.desc"));
         return lines.stream().filter(Objects::nonNull).toList();
     }
 }

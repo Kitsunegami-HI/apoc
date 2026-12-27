@@ -90,7 +90,7 @@ final class CompanionsPane {
         }
         list = screen.add(new ScrollList<HubView.Mate>(left).header(false)
                 .columns(List.of(ScrollList.Column.text(Component.empty(), 1, CompanionsPane::listName)))
-                .dimmed(m -> !m.onDuty() || m.state() == HubView.State.AWAY)
+                .dimmed(m -> !m.onDuty() && !m.visit().present() || m.state() == HubView.State.AWAY)
                 .onSelect(m -> {
                     if (!m.id().equals(selected)) recall.drop();
                     selected = m.id();
@@ -238,6 +238,7 @@ final class CompanionsPane {
     }
 
     private static Component listName(HubView.Mate m) {
+        if (m.visit().available()) return care(m.visit().present() ? "in_bed" : "off", m.name());
         return m.onDuty() ? m.name() : Component.translatable("apoc_companion.hub.mate.off", m.name());
     }
 
@@ -262,7 +263,8 @@ final class CompanionsPane {
         Rect inside = figure.inset(2);
         if (her != null) {
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, inside.x(), inside.y(), inside.right(), inside.bottom(),
-                    Math.max(16, inside.height() / 2), 0.0625F, screen.pointerX(), screen.pointerY(), her);
+                    Math.max(16, her.bed() == null ? inside.height() / 2 : (int)(inside.height() * .45f)),
+                    her.bed() == null ? .0625f : .94f - her.getBbHeight() / 2, screen.pointerX(), screen.pointerY(), her);
         } else {
             // A plain card: her name, and that she is not here to see.
             UiDraw.textIn(g, m.name(), new Rect(inside.x(), inside.centreY() - LINE, inside.width(), LINE), skin.colour(UiSkin.TITLE), UiDraw.Align.CENTRE);
@@ -312,7 +314,8 @@ final class CompanionsPane {
         if (m.visit().available()) {
             var visit = m.visit();
             out.add(new Line(care("progress", visit.stage() + 1, care("stage." + visit.stage()), HubText.clock(visit.seconds())), body));
-            out.add(new Line(care(!visit.present() ? "first_bed" : visit.attending() ? "running" : "hint." + visit.stage()), body));
+            out.add(new Line(care(!visit.present() ? "first_bed" : visit.attending() ? (visit.near() ? "running" : "away") : "hint." + visit.stage()), body));
+            if (visit.attending()) out.add(new Line(care("hint." + visit.stage()), body));
             if (visit.unstable()) out.add(new Line(care("unstable"), skin.colour(UiSkin.WARNING)));
             if (visit.present()) out.add(new Line(Component.translatable("apoc_companion.hub.mate.where", HubText.where(m.spot(), false)), body));
             if (m.fee() > 0) out.add(new Line(care("price", m.fee()), body));

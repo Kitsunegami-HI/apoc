@@ -133,6 +133,15 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public dev.apoc.companion.body.Meals meals() { return meals; }
     public ItemStack meal() { return entityData.get(MEAL); }
     public void showMeal(ItemStack prop) { entityData.set(MEAL, prop); }
+    // Pose 1..4 = bedside phase, bit 3 = active visit, bit 4 = response to a nearby marker.
+    private static final EntityDataAccessor<Integer> CARE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    public int bedside() { return entityData.get(CARE); }
+    public void bedside(int pose) {
+        if (bedside() == pose) return;
+        entityData.set(CARE, pose);
+        updateFace();
+    }
+
     public boolean relaxed() { return entityData.get(RELAXED); }
     public void setRelaxed(boolean value) { entityData.set(RELAXED, value); }
 
@@ -258,6 +267,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(RELAXED, false);
         builder.define(REACTION, 0L);
         builder.define(TOGETHER, (byte) 0);
+        builder.define(CARE, 0);
     }
 
     @Override
@@ -1023,6 +1033,13 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || downed() || awaitingRescue()) return super.mobInteract(player, hand);
         UUID owner = getOwnerUUID();
+        if (owner != null && owner.equals(player.getUUID()) && bedside() != 0 && hand == InteractionHand.MAIN_HAND) {
+            if (player instanceof ServerPlayer server) {
+                if (server.getMainHandItem().isEmpty()) dev.apoc.companion.rescue.Ward.interact(server, this);
+                else dev.apoc.companion.rescue.Ward.offer(server, this);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (owner == null && (keepsShop() || candidate)) {
             if (player instanceof ServerPlayer server) {
                 Recruiting.open(server, this);

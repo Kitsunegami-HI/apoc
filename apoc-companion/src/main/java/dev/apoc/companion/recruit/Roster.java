@@ -89,6 +89,7 @@ public final class Roster {
         UUID id = her.getUUID();
         if (!matches(hire, her) || !her.isAlive() || her.isRemoved() || hires.parked(id) || leftover(her)) return false;
         ServerPlayer carrier = her.getVehicle() instanceof ServerPlayer player ? player : null;
+        her.bedside(0);
         her.getUpFromBed();
         if (her.isPassenger()) her.stopRiding();
         her.ejectPassengers();
@@ -146,6 +147,7 @@ public final class Roster {
             level.getChunkSource().addRegionTicket(FETCH, chunk, 1, chunk);
             level.getChunk(chunk.x, chunk.z);
         } else if (bed != null) {
+            her.bedside(1 + hires.care(id).stage());
             her.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             her.moveTo(bed.head().getX() + .5, bed.head().getY() + .6, bed.head().getZ() + .5, bed.toHead().toYRot(), 0);
             her.resetFallDistance();

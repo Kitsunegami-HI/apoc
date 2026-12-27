@@ -86,6 +86,15 @@ public final class Squads {
         if (spot == null) return;
         Orders orders = orders(player);
         long now = player.level().getGameTime();
+        if (spot.entity() instanceof CompanionEntity patient && patient.bedside() != 0
+                && player.getUUID().equals(patient.getOwnerUUID())) {
+            dev.apoc.companion.rescue.Ward.interact(player, patient);
+            return;
+        }
+        if (spot.kind() == PingKind.GROUND && dev.apoc.companion.rescue.Ward.point(player, spot.target().pos())) {
+            mark(player, orders, spot, null, null, now);
+            return;
+        }
         switch (spot.kind()) {
             // One's own companion: select her, or let her go if she was.
             case MINE -> select(player, orders, spot.entity().getUUID().equals(orders.selected()) ? null : spot.entity());
