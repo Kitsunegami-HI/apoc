@@ -73,7 +73,7 @@ SPAWN_MARKERS = [
     (118, 1, 53),    # the warehouse, behind the racks
     (105, 1, 80),    # the warehouse, the packers
     (116, 1, 12),    # behind the second boiler
-    (106, 1, 27),    # the switch room
+    (107, 1, 28),    # the switch room
     (25, 1, 106),    # the office's passage
     (30, 7, 106),    # its upper passage
     (50, -5, 95),    # the south gallery
@@ -89,7 +89,7 @@ TARGETS = {
     "the first deck": (30, 7, 86), "the second deck": (28, 13, 80), "the pipe walk": (44, 7, 30), "its way into the hall": (47, 7, 44),
     "the cooling tower": (76, 1, 23), "the boiler house": (112, 1, 20), "the switch room": (106, 1, 26), "the duty room": (53, 1, 23),
     "the pit": (75, -1, 54), "the hall": (70, 1, 80), "the wash-down room": (53, 1, 85), "the dosing booth": (83, 1, 88),
-    "the west gallery": (50, 7, 60), "the north gallery": (78, 7, 38), "the east gallery": (90, 7, 60), "the cross": (68, 7, 50),
+    "the west gallery": (50, 7, 62), "the north gallery": (78, 7, 38), "the east gallery": (90, 7, 60), "the cross": (68, 7, 50),
     "the store": (59, 7, 83), "the master control room": (65, 12, 80), "the strong room": (103, 1, 45), "the racks": (112, 1, 60),
     "the forwarding office": (116, 1, 75), "the loft": (108, 7, 72), "the balance room": (116, 7, 75), "the warehouse's gallery": (99, 7, 50),
     "the sky bridge": (94, 7, 72), "the docks": (103, 0, 95), "the pump well": (113, 1, 88),

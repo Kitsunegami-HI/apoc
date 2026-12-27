@@ -359,7 +359,11 @@ def tank_farm(p: Plant) -> None:
             if p.is_air(x, y, z):
                 p.set("steel_post", x, y, z, axis="y")
 
-    # The two small ones; the nearer has lost its lid and leans its plates on the floor
+    # A low wall across the floor, that what one tank spills need not reach the others; steps over it
+    for x in range(21, 41):
+        if x not in (23, 24, 33):
+            p.set("weathered_concrete_wall", x, 0, 52)
+    # The two small ones; the nearer has lost its lid
     p.drum(SHELL, 26, 59, 3, 0, 8, bands=(0, 5), lid=SHELL)
     p.drum(SHELL, 35, 58, 2, 0, 12, bands=(0, 6, 11), lid=SHELL)
     p.set("roof_vent", 26, 9, 59, "north")
@@ -1068,7 +1072,7 @@ def office_bridge(p: Plant) -> None:
 def docks(p: Plant) -> None:
     """The court before the warehouse (X97..110, Z83..101): the lorries stood a block lower, so that their beds came level."""
     p.fill(QUAY, 97, 0, 83, 111, 0, 103)
-    p.fill(QUAY, 98, -1, 85, 109, -1, 99)
+    p.fill(CONCRETE, 98, -1, 85, 109, -1, 99)
     p.air(98, 0, 86, 109, 0, 99)
     p.fill(QUAY, 98, 0, 84, 109, 0, 85)
     for x in range(98, 110):
@@ -1080,7 +1084,7 @@ def docks(p: Plant) -> None:
     p.fill("asphalt_road", 97, 0, 104, 122, 0, 117)
     for x in range(98, 123, 4):
         for z in range(110, 117):
-            p.set("road_line_white", x, 0, z, "east")
+            p.set("road_line_white", x, 0, z, "north")
 
 
 def stages(p: Plant) -> list:

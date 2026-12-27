@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:chemical_plant/tile_3_0_3",
         "projection": "rigid",
-        "processors": "apoc_facility:chemical_plant/tile_3_0_3"
+        "processors": "minecraft:empty"
       }
     }
   ]

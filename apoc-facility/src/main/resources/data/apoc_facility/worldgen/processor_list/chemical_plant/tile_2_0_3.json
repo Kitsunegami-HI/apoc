@@ -1,7 +1,7 @@
 {
   "processors": [
     {"processor_type": "apoc_facility:other_mods", "blocks": [
-      {"at": [0, 7, 10], "state": {"Name": "apoc_raid:spawn_marker"}}
+      {"at": [26, 7, 9], "state": {"Name": "apoc_raid:spawn_marker"}}
     ]}
   ]
 }
