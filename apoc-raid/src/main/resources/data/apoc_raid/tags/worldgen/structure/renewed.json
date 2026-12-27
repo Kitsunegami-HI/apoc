@@ -8,6 +8,7 @@
     { "id": "apoc_facility:clinic", "required": false },
     { "id": "apoc_facility:clinic_desert", "required": false },
     { "id": "apoc_facility:coastal_lighthouse", "required": false },
+    { "id": "apoc_facility:chemical_plant", "required": false },
     { "id": "apoc_facility:container_port", "required": false },
     { "id": "apoc_facility:fishing_pier", "required": false },
     { "id": "apoc_facility:general_hospital", "required": false },

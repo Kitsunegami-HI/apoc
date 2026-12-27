@@ -31,7 +31,7 @@ import chemical_plant_shell as outside  # noqa: E402
 import chemical_plant_yard as yard  # noqa: E402
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
 from nbt_writer import AIR_LIKE, BIG_SPECS, loot_marks  # noqa: E402
-from room_kit import Rooms, assert_all_in_reach  # noqa: E402
+from room_kit import Rooms, assert_all_in_reach, walk  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "apoc-facility/src/main/resources/data/apoc_facility"
@@ -206,6 +206,18 @@ def check(w: VoxelWorld) -> int:
     return len(held_by_stairs) - len(held(False))
 
 
+def check_ways(w: VoxelWorld) -> None:
+    """One gets to the master control room without going through gas, by the west and by the east; and the hall's only stairs stand in it."""
+    def gassed(x: int, y: int, z: int) -> bool:
+        return any((x - gx) ** 2 + (z - gz) ** 2 <= r * r and gy - 1 <= y <= gy + high for gx, gy, gz, r, high, _ in TOXIC_GAS)
+    clean = lambda cut: walk(w.get, [ENTRANCE], lambda x, y, z: w._has_support(x, y, z) and not gassed(x, y, z) and not cut(x, y, z))
+    door, stairs = TARGETS["the master control room"], (61, 1, 62)
+    assert gassed(*stairs) and gassed(61, 3, 65), "The hall's stairs are out of the gas"
+    assert door in clean(lambda x, y, z: 92 <= x <= 97 and y >= 6), "No clean way in from the west"
+    assert door in clean(lambda x, y, z: 43 <= x <= 48 and y >= 6), "No clean way in from the east"
+    assert door not in clean(lambda x, y, z: (92 <= x <= 97 or 43 <= x <= 48) and y >= 6), "There is a clean way up through the hall"
+
+
 def _origin(name: str, props: dict, at: tuple[int, int, int]) -> tuple[int, int, int]:
     from nbt_writer import big_cell
     dx, dy, dz = big_cell(name, 0, 0, 0, props["facing"], int(props["part"]))
@@ -219,6 +231,7 @@ def build_chemical_plant() -> VoxelWorld:
     unlocked, locked = w.audit(locked_seeds=LOCKED_SEEDS, entrance_seed=ENTRANCE, unlocked_targets=list(TARGETS.values()), allow_radiation=True,
                                hanging=by_stairs)
     assert_all_in_reach(w.cells, w.get, [ENTRANCE], w._has_support, but=rooms.UP_A_LADDER)
+    check_ways(w)
     rooms.count_all(w)
     assert (unlocked, locked) == (box.open, box.locked) == (OPEN, LOCKED), f"{unlocked} open and {locked} locked, {box.open} and {box.locked} put, {OPEN} and {LOCKED} wanted"
     print(f"chemical_plant: {unlocked} open, {locked} behind doors")

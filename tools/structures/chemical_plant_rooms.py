@@ -426,9 +426,9 @@ def pit(p: Plant, r: Rooms, box) -> None:
     for x, z in ((67, 53), (70, 53), (71, 53)):
         r.set("moss_carpet_patch", x, -1, z)
     # The best that is not behind a door, all of it in the thick of the gas
-    box("contraband_case north", 60, -1, 53, 36)
-    box("transit_case west", 65, -1, 52, 36)
-    box("equipment_crate south", 68, -1, 49, 36)
+    box("contraband_case north", 60, -1, 53, 40)
+    box("transit_case west", 65, -1, 52, 40)
+    box("equipment_crate south", 68, -1, 49, 40)
     for x in range(57, 68):
         for z in range(46, 58):
             if p.is_air(x, -1, z) and (x - 62) ** 2 + (z - 51) ** 2 < 27 and (x * 7 + z * 3) % 4:
@@ -463,7 +463,7 @@ def hall_floor(p: Plant, r: Rooms, box) -> None:
         r.put(what, x, 1, z)
     p.w.place_forklift_wreck(65, 1, 75, "west")
     box("pallet_cargo north", 64, 1, 68, 24)
-    box("mechanical_parts_crate north", 61, 1, 76, 24)
+    box("export_supply_pallet north", 61, 1, 76, 26)
     r.set("scattered_papers", 60, 2, 74)
     r.set("crt_monitor", 59, 2, 74, "south")
     # Presses (X49..57, Z63..77)
@@ -602,7 +602,7 @@ def north_side(p: Plant, r: Rooms, box) -> None:
                        (79, 37, "cable_reel south"), (81, 37, "engine_control_panel south"), (82, 37, "engine_control_panel south"), (87, 38, "gabion_barrier x2"), (55, 40, "gabion_barrier x2"),
                        (56, 40, "gabion_barrier"), (73, 40, "crate_stack x2"), (74, 40, "supply_pallet north"), (66, 40, "jersey_barrier east"), (90, 40, "oil_drum west"), (90, 41, "oil_drum west")):
         r.put(what, x, 1, z)
-    box("mechanical_parts_crate south", 61, 1, 37, 24)
+    box("shipping_crate south", 61, 1, 37, 26)
     box("industrial_toolbox south", 85, 1, 37, 24)
     for x, how in ((56, "broken"), (61, "broken"), (64, "broken"), (77, "off"), (80, "on")):
         r.set("soviet_gauge_panel", x, 4, 37, "south", state=how)
@@ -773,7 +773,7 @@ def racks(p: Plant, r: Rooms, box) -> None:
                        (112, 65, "crate_stack x2") , (104, 66, "oil_drum north"), (109, 66, "oil_drum north")):
         r.put(what, x, 1, z)
     box("shipping_crate west", 121, 1, 62, 26)
-    box("cargo_rack west condition=stocked", 121, 1, 60, 24)
+    box("shipping_crate west", 121, 1, 60, 26)
     box("pallet_cargo south", 116, 1, 53, 24)
     box("transit_case west", 121, 1, 55, 30)
     r.set("factory_safety_sign", 121, 4, 57, "west", symbol="overhead_crane")
@@ -824,9 +824,9 @@ def packers(p: Plant, r: Rooms, box) -> None:
     r.set("paper_box_stack", 105, 2, 70, "south")
     r.set("scattered_papers", 107, 2, 70)
     r.set("paper_box_stack", 106, 2, 73, "south")
-    box("mechanical_parts_crate west", 111, 1, 74, 24)
+    box("shipping_crate west", 111, 1, 74, 26)
     box("shipping_crate north", 108, 1, 81, 26)
-    box("industrial_shelf east condition=stocked", 98, 1, 79, 24)
+    box("export_supply_pallet east", 98, 1, 79, 26)
     for x, z in ((104, 72), (103, 70)):
         r.set("scattered_papers", x, 1, z)
     r.set("electric_breaker", 98, 3, 78, "east", state="off")
@@ -865,7 +865,7 @@ def loft(p: Plant, r: Rooms, box) -> None:
                        (109, 80, "oil_drum north"), (111, 74, "folding_table west"), (98, 76, "cable_reel east"), (103, 70, "supply_pallet west"), (104, 70, "crate_stack"), (106, 70, "gabion_barrier x2"),
                        (98, 62, "crate_stack"), (98, 55, "paper_box_stack east"), (98, 54, "crate_stack x2"), (98, 47, "oil_drum east"), (98, 44, "crate_stack")):
         r.put(what, x, 7, z)
-    box("hardware_shelf north condition=stocked", 102, 7, 81, 24)
+    box("shipping_crate north", 102, 7, 81, 26)
     box("industrial_toolbox east", 98, 7, 50, 26)
     box("transit_case south", 99, 7, 44, 28)
     r.set("scattered_papers", 111, 8, 74)
@@ -934,7 +934,7 @@ def boilers(p: Plant, r: Rooms, box) -> None:
         r.put(what, x, 1, z)
     box("mechanical_parts_crate north", 106, 1, 21, 24)
     box("industrial_toolbox south", 104, 1, 20, 24)
-    box("cargo_rack west condition=stocked", 121, 1, 22, 24)
+    box("equipment_crate west", 121, 1, 22, 26)
     for x, z in ((107, 19), (105, 19)):
         r.set("ash_scorch_decal", x, 1, z)
     p.fill("pipe_large", 115, 6, 9, 115, 6, 22, axis="z")
@@ -977,7 +977,7 @@ def boiler_entry(p: Plant, r: Rooms, box) -> None:
     r.put("folding_chair north", 118, 1, 29)
     r.set("left_behind", 119, 2, 28, "south", thing="lunch_box")
     box("steel_wardrobe west", 121, 1, 27, 20)
-    box("hardware_shelf west condition=stocked", 121, 1, 28, 24)
+    box("transit_case west", 121, 1, 28, 26)
     box("first_aid_kit south", 120, 1, 24, 20)
     r.set("fire_extinguisher", 111, 2, 27, "east")
     r.lamps(8, [(116, 27)])
@@ -1065,7 +1065,7 @@ def under(p: Plant, r: Rooms, box) -> None:
     p.set("pipe_large", 84, y, 86, axis="x")
     for x, z in ((85, 87), (87, 89), (84, 89), (88, 86), (86, 90)):
         r.set("rust_stain_decal", x, y, z, face="floor")
-    box("contraband_case south", 87, y, 84, 34)
+    box("contraband_case south", 87, y, 84, 38)
     r.set("factory_safety_sign", 80, -3, 87, "east", symbol="toxic_gas") if not p.is_air(79, -3, 87) else None
     # The clean way round, along the south
     for x, z, what in ((80, 96, "crate_stack x2"), (81, 96, "supply_pallet north"), (87, 94, "gabion_barrier x2"), (94, 96, "crate_stack x2"), (104, 94, "crate_stack x2"), (105, 94, "supply_pallet south"),
@@ -1090,9 +1090,9 @@ def under(p: Plant, r: Rooms, box) -> None:
     r.put("folding_chair north", 104, y, 83)
     r.set("radio_station", 104, y + 1, 82, "south", state="on")
     r.set("left_behind", 105, y + 1, 82, "south", thing="notebook")
-    box("transit_case south", 109, y, 80, 32)
-    box("equipment_crate north", 101, y, 89, 30)
-    box("contraband_case west", 111, y, 85, 34)
+    box("transit_case south", 109, y, 80, 36)
+    box("equipment_crate north", 101, y, 89, 36)
+    box("contraband_case west", 111, y, 85, 36)
     r.set("scattered_papers", 103, y, 84)
     r.lamps(-2, [(40, 106), (42, 95), (54, 95), (60, 88), (66, 90), (73, 89), (83, 89), (90, 86), (84, 95), (96, 95), (110, 95), (104, 85), (109, 88)],
             broken=[(42, 95), (73, 89), (90, 86), (96, 95)])

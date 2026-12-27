@@ -67,11 +67,13 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
+| `chemical_plant` 化工厂 | 128×44×128 | 16 | `chemical_plant_rooms.py`、`chemical_plant_yard.py` | room_kit | 108 + 20 | 脚本、测试、磁卡测试 | 查 |
 
 - “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
-- 海岸四座只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
+- 海岸四座和化工厂只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
 - 每个脚本最后都有一遍 `audit()`（地堡的叫 `_audit_bunker`），查三样：方块和状态对不对；锁着的房间封没封死（`locked_seeds`，每间写里面的一格）；从大门外（`entrance_seed`）走不走得到手写的一串坐标（`unlocked_targets`）。
 - 另外还查：基地和据点的武器、探照灯各几件；求生者地堡的吊轨全通电、电机 4 台；安全屋把木门和钉板窗当成空的再走一遍，看怪到不到得了发电机；医疗五座、商场、安全屋的发电机前面和一侧有没有空。
+- 化工厂的脚本分五个文件：`build_chemical_plant.py` 定标记、毒气、检查和导出，`chemical_plant_shell.py` 是外壳和外墙，`chemical_plant_floors.py` 是楼板、楼梯、锁房、地下，`_yard.py` 是室外的东西，`_rooms.py` 一间屋一个函数。外墙用 `Face`：告诉它朝哪边、在哪一面，再往上分柱、开窗、挂东西。它另外查：整个盒子写满（写了 `earthwork` 的建筑都要，不然坡地上露出一格厚的土墙）、没有露着的生土、天窗背后通到屋里、多格的东西不跨拼块、不进毒气也走得到总控室。
 - 写死的不只是箱子数：测试里还有门扇数（`MedicalBuildingGameTests.LEAVES`）、车占的格数、要走到的点。挪了东西先搜对应的测试。
 
 ### 别的结构
@@ -357,6 +359,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | 驳船码头 | 17 | 75% | 7 | 46 | 30% | 24 |
 | 集装箱港 | 15 | 64% | 12 | 67 | 26% | 41 |
 | 购物中心 | 13 | 60% | 18 | 67 | 19% | 144 |
+| 化工厂 | @D |
 
 - **地面**：有顶、从外面走得到、站得住人的格，加上站着家具的格。门和三格以内的窄口把它分成一间间，不到 11 格的不算。
 - **家具**：脚下那一层里有碰撞的方块，不算墙、门、窗、隔断、楼梯、灯。纸、血迹、挂在墙上的不算。占满一格的家具（柜台、木箱）要列在 `room_kit.py` 的 `SOLID_FURNITURE` 里，不然当成墙。
@@ -411,6 +414,7 @@ bash tools/preview/preview.sh build/preview/camp.json
 | `container_port` | `[64, -7, 64]` | 地面 1，楼上 6、11、16，地下 -5，船舱 -3，船上 2、7、12、17 |
 | `cargo_wharf` | `[0, -6, 0]` | 岸上 1，码头和甲板 2，货舱 -2 |
 | `coastal_lighthouse`、`fishing_pier` | `[0, -6, 0]` | 岸上 1，码头 2 |
+| `chemical_plant` | `[64, -6, 64]` | 地面 1，楼上和走道 7，总控室 12，反应坑 -1，罐区围堰和卸货坑 0，地下 -5 |
 
 - 沙漠版把名字换成 `apoc_facility:<建筑>_desert`，`at` 不变。
 - 单块的八座直接写 `{"template": "apoc_facility:clinic/woodland"}`，坐标就是脚本里的，`at` 不用写。屋里脚下的 y：诊所、路卡 2，隔离楼 2、8，安全屋、据点和帐篷里 1，哨塔的瞭望间 7。
@@ -473,6 +477,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | 地堡：地面、B1、B2、B3、B4、B5 | 10–12、14–18、22–25、26–30、32–34、40–42 | B1 18–22，B3 32–34，B4 38–40，B5 46–50 |
 | 商场 | 14–26，多数 15–18 | 26–42 |
 | 大港 | 地上 18–34，地下 24–32 | 28–42，总控室 50 |
+| 化工厂 | 多数 20–28，毒气里和爬上去才拿得到的 28–40 | 28–42，总控室 48–50 |
 | 求生者地堡：地面、地下 | 12–14、16–26 | 26–42 |
 | 码头 | 16–26 | 26–30 |
 | 灯塔、栈桥 | 12–20 | 22–25 |
@@ -546,7 +551,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 - 单块的：模板池里同一个模板写两遍，废墟权重 2，完好 1，照 `template_pool/clinic/woodland.json` 抄。
 - 多块的：整座一起定。`export_jigsaw_tiles` 写出完好和 `ruined/` 两套池，结构 JSON 里用 `pool_aliases` 抽一次，每一块都要列到，这部分手写。照 `structure/general_hospital.json` 抄。
 - `breaches`：医院、隔离楼 4，商场 0（一个洞都不开），其余 3。
-- 只出完好的：安全屋、基地、求生者地堡、海岸四座。
+- 只出完好的：安全屋、基地、求生者地堡、海岸四座、化工厂。
 - 墙用了新方块，加进标签 `data/apoc_facility/tags/block/ruin/walls.json`，不然不开洞。挂在墙上的加 `mounted.json`，布和棚加 `torn.json`。
 - 哨塔、路卡、营地、据点 35%，隔离楼 70% 会把钥匙门换成普通木门（处理器 `apoc_facility:plain_doors`，排在 `ruin` 前面）。模板照常放锁着的门。
 
