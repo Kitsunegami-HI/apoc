@@ -1,4 +1,11 @@
 {
+  "effect.apoc_medical.repair": "Repair",
+  "item.minecraft.potion.effect.apoc_medical_repair": "Potion of Repair",
+  "item.minecraft.splash_potion.effect.apoc_medical_repair": "Splash Potion of Repair",
+  "item.minecraft.lingering_potion.effect.apoc_medical_repair": "Lingering Potion of Repair",
+  "item.minecraft.tipped_arrow.effect.apoc_medical_repair": "Arrow of Repair",
+  "effect.apoc_medical.repair.use": "Every 2s, restores part health and eases one wound.",
+  "effect.apoc_medical.repair.limit": "Heavy bleeding still needs treatment. Splint fractures.",
   "apoc_medical.part.head": "Head",
   "apoc_medical.part.chest": "Chest",
   "apoc_medical.part.abdomen": "Abdomen",
