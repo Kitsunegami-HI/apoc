@@ -51,7 +51,7 @@ TOXIC_GAS = [
     (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank whose foot gave way
     (66, 1, 54, 16.0, 3.5, 1.8),   # the pit: the third reactor, out of its torn side
     (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
-    (62, 2, 61, 14.0, 4.0, 1.8),   # the foot of the stairs: the feed line, torn right over it
+    (62, 3, 61, 14.0, 3.0, 1.8),   # the foot of the stairs: the feed line, torn right over it
     (72, -1, 49, 8.0, 4.0, 1.8),   # the pit's east: the line under the fallen roof
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
@@ -71,7 +71,7 @@ SPAWN_MARKERS = [
     (81, -1, 49),    # the pit's far corner
     (54, 1, 63),     # the hall, by the presses
     (86, 1, 82),     # the hall, the pump shop
-    (64, 1, 89),     # the hall, by the stairs down
+    (64, 1, 77),     # the hall, under the first strong room's landing
     (101, 1, 40),    # the warehouse, the way in from the north
     (118, 1, 53),    # the warehouse, behind the racks
     (105, 1, 80),    # the warehouse, the packers

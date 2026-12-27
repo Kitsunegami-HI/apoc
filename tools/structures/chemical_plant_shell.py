@@ -10,7 +10,7 @@ import math
 import random
 
 from fitter import A, AIR, Fitter
-from nbt_writer import CCW, CW, DIR_VEC, OPP, big
+from nbt_writer import CW, DIR_VEC, OPP, big
 
 BLUE, RUST, BLOCKS = "town_corrugated_blue", "town_corrugated_rust", "town_block_wall"
 CONCRETE, QUAY, TRUSS, GIRDER = "weathered_concrete", "quay_concrete", "gantry_steel_truss", "highway_girder"
@@ -551,6 +551,9 @@ def cooling_tower(p: Plant) -> None:
         if x in (x0, x1) or z in (z0, z1):
             way = "south" if z == z0 else "north" if z == z1 else "east" if x == x0 else "west"
             p.set(RAIL, x, 12, z, way)
+    for x in (x0, x1):
+        for z in (z0, z1):
+            p.set("steel_post", x, 12, z, axis="y")
     p.ladder(65, 1, 12, 16, "west")
     p.air(66, 12, 16, 66, 12, 16)
     # Hot water up the south side and in under the deck
@@ -607,12 +610,13 @@ def _teeth(p: Plant, x0: int, x1: int, wall: str) -> None:
                     p.set(wall, x, yy, z0 + k)
         for x in range(x0, x1 + 1):
             p.set("town_roof_felt", x, EAVE, z0 + 7)
+            if z0 + 8 in TEETH and x0 < x < x1:  # and on under the glass, that stands in the middle of its row: else one sees the sky past its foot
+                p.set("town_roof_felt", x, EAVE, z0 + 8)
 
 
 def _hole(p: Plant) -> None:
     """The blast's own way out: the tin and the glass over the pit are gone, ragged at the edges, and what held them hangs down."""
     x0, x1, z0, z1 = HOLE
-    rng = random.Random("chemical_plant hole")
     cx, cz, rx, rz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
     # Whole sheets went, each row of them another length: the edge jumps two and three blocks from row to row
     ragged = {(x, z): random.Random(f"{x < cx} {z}").uniform(-.5, .34) for x in range(x0 - 4, x1 + 5) for z in range(z0 - 4, z1 + 5)}

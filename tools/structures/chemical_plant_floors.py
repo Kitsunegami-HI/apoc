@@ -7,10 +7,10 @@ The only stairs from the hall's floor to its galleries stand in it.
 from __future__ import annotations
 
 from chemical_plant_shell import (
-    BLOCKS, CONCRETE, GIRDER, GRATE, QUAY, RAIL, SHELL, TRUSS, Face, Plant,
+    BLOCKS, CONCRETE, GRATE, QUAY, RAIL, TRUSS, Face, Plant,
 )
 from fitter import A, AIR
-from nbt_writer import CW, DIR_VEC, OPP
+from nbt_writer import DIR_VEC, OPP
 
 PLASTER, PANEL, DADO = "town_plaster_white", "cleanroom_wall_panel", "cleanroom_dado_panel"
 OPS, CUSTOMS, DIRECTOR = (f"{A}industrial_{k}" for k in ("ops", "customs", "director"))
@@ -100,6 +100,8 @@ def hall_floors(p: Plant) -> None:
     for k in range(6):
         for x in (60, 63):
             p.fill("wire_mesh_fence", x, 1 + k, 63 + k, x, 2 + k, 63 + k)
+    for x in (60, 63):
+        p.set("wire_mesh_fence", x, 7, 69)
     p.set(GRATE, 61, 6, 69, "north")
     # Posts: down to the pit's floor where that is under them
     for x, z in ((67, 45), (70, 45), (67, 56), (70, 56), (64, 57), (76, 57), (83, 57), (64, 60), (76, 60), (83, 60), (67, 66), (70, 66),
@@ -186,7 +188,7 @@ def warehouse_floors(p: Plant) -> None:
     p.fill(PLASTER, 112, 7, 70, 121, 10, 70)
     p.fill(PLASTER, 112, 7, 71, 112, 10, 81)
     p.fill(PLASTER, 113, 7, 81, 120, 10, 81)
-    for x, z in [(122, z) for z in range(71, 82)] + [(x, 82) for x in range(113, 122)]:  # their glass gives on nothing now: boards
+    for x, z in [(122, z) for z in range(70, 82)] + [(x, 82) for x in range(113, 122)]:  # their glass gives on nothing now: boards
         for y in (9, 10):
             name, props, _ = p.w.get(x, y, z)
             if name == A + "window_ribbon":

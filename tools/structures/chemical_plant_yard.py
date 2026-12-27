@@ -9,9 +9,9 @@ from __future__ import annotations
 import math
 import random
 
-from chemical_plant_shell import BLOCKS, CONCRETE, GIRDER, GRATE, HOLE, QUAY, RAIL, SHELL, TRUSS, Face, Plant
+from chemical_plant_shell import CONCRETE, GIRDER, SHELL, Plant
 from fitter import A, AIR
-from nbt_writer import DIR_VEC, OPP, big, light_mast
+from nbt_writer import DIR_VEC, big, light_mast
 from room_kit import Rooms
 
 
@@ -86,7 +86,6 @@ def front_yard(p: Plant, r: Rooms, box) -> None:
     p.set("pipe_large_elbow", 89, 1, 96, "west")
     r.put("pipe_valve south", 89, 1, 98)
     r.put("cable_reel south", 90, 1, 100)
-    r.put("cable_reel east", 91, 1, 101)
     box("pallet_cargo south", 60, 1, 96, 22)
     r.put("crate_stack x2", 62, 1, 95)
     r.put("supply_pallet south", 61, 1, 95)
@@ -153,9 +152,9 @@ def back_yard(p: Plant, r: Rooms, box) -> None:
     r.set("factory_safety_sign", 39, 2, 9, "north", symbol="toxic_gas")
     r.set("factory_safety_sign", 14, 2, 21, "west", symbol="toxic_gas")
     for x, z, what in ((8, 25, "oil_drum north"), (9, 25, "oil_drum east"), (9, 26, "oil_drum north"), (10, 26, "burnt_drum north"), (12, 24, "supply_pallet north"),
-                       (13, 24, "supply_pallet east"), (18, 27, "crate_stack x2"), (19, 27, "crate_stack"), (19, 26, "supply_pallet north"), (27, 26, "cable_reel south"),
+                       (13, 24, "supply_pallet east"), (18, 27, "crate_stack x2"), (19, 27, "crate_stack"), (19, 26, "supply_pallet north"), 
                        (33, 28, "gabion_barrier"), (34, 28, "gabion_barrier x2"), (38, 25, "fuel_pipe_manifold south"), (21, 7, "crate_stack"), (22, 7, "supply_pallet south"),
-                       (33, 7, "oil_drum south"), (34, 7, "oil_drum south"), (45, 7, "cable_reel south"), (56, 11, "oil_drum north"), (57, 11, "oil_drum north"), (57, 12, "oil_drum west")):
+                       (33, 7, "oil_drum south"), (34, 7, "oil_drum south"), (56, 11, "oil_drum north"), (57, 11, "oil_drum north"), (57, 12, "oil_drum west")):
         r.put(what, x, 1, z)
     for z, x0, x1, y in ((31, 24, 31, 1), (32, 24, 31, 1), (31, 25, 30, 2)):
         p.fill("pipe_large", x0, y, z, x1, y, z, axis="x")
@@ -187,7 +186,6 @@ def tower_basin(p: Plant, r: Rooms, box) -> None:
     """Under the cooling tower: a dry basin a step down, the slats overhead half gone, and somebody's box behind the middle pier."""
     box("equipment_crate south", 76, 12, 14, 30)
     r.put("steel_scaffolding", 77, 12, 15)
-    r.put("cable_reel south", 82, 12, 14)
     r.put("fuel_jerrycan south", 75, 12, 14)
     r.set("left_behind", 74, 12, 15, "south", thing="glove")
     r.put("sump_pump east", 68, 12, 24)
@@ -206,7 +204,6 @@ def tower_basin(p: Plant, r: Rooms, box) -> None:
         for y in (1, 2):
             if not (x == 78 and z > 8):
                 p.set(SHELL if y == 2 else GIRDER, x, y, z)
-    r.put("cable_reel south", 83, 1, 7)
     r.put("fuel_jerrycan south", 74, 1, 9)
 
 
@@ -231,8 +228,7 @@ def bund(p: Plant, r: Rooms, box) -> None:
     r.put("fuel_pipe_manifold north", 33, 0, 65)
     box("contraband_case north", 25, 0, 65, 38)
     box("transit_case north", 28, 0, 65, 38)
-    box("equipment_crate west", 30, 0, 63, 38)
-    r.put("cable_reel west", 39, 0, 63)
+    box("equipment_crate south", 26, 1, 57, 38)  # inside the near one: in by the hole in its foot
     r.put("oil_drum north", 34, 0, 64)
     r.put("burnt_drum north", 35, 0, 64)
     r.put("oil_drum west", 39, 0, 46)
@@ -241,7 +237,7 @@ def bund(p: Plant, r: Rooms, box) -> None:
         r.set("moss_carpet_patch", x, 0, z)
     for x, z in ((30, 63), (33, 64), (22, 61), (40, 56), (21, 45), (31, 55)):
         p.loose("leaf_litter", x, 0, z)
-    for x, z, what in ((22, 38, "sump_pump south"), (23, 38, "fuel_pipe_manifold south"), (40, 40, "cable_reel west"), (22, 64, "concrete_rubble north size=small"), (30, 55, "oil_drum north"),
+    for x, z, what in ((22, 38, "sump_pump south"), (23, 38, "fuel_pipe_manifold south"), (22, 64, "concrete_rubble north size=small"), (30, 55, "oil_drum north"),
                        (31, 57, "supply_pallet north"), (23, 65, "concrete_rubble east size=small"), (39, 38, "burnt_drum south")):
         r.put(what, x, 0, z)
     # What ran out of the near one set hard on the floor; numbers and a gauge on the two
@@ -287,7 +283,6 @@ def frame_decks(p: Plant, r: Rooms, box) -> None:
     r.put("pipe_valve south", 31, 7, 78)
     r.put("fuel_pipe_manifold north", 36, 7, 79)
     r.put("oil_drum north", 24, 7, 72)
-    r.put("cable_reel south", 30, 13, 84)
     r.put("fuel_jerrycan east", 24, 13, 84)
     r.set("left_behind", 31, 7, 85, "south", thing="lunch_box")
     r.put("sump_pump south", 32, 1, 73)
@@ -319,21 +314,24 @@ def cover(p: Plant, r: Rooms, box) -> None:
     r.put("crate_stack x2", 90, 1, 109)
     r.put("oil_drum north x2", 103, 1, 104)
     r.put("oil_drum north", 104, 1, 104)
-    r.put("cable_reel south", 88, 1, 104)
-    for x, z, what in ((22, 23, "crate_stack x2"), (21, 23, "supply_pallet north"), (20, 90, "pallet_rack south condition=loaded x2"), (22, 89, "cable_reel south"), (52, 95, "cable_reel south"), (53, 96, "supply_pallet north")):
+    for x, z, what in ((20, 90, "pallet_rack south condition=loaded x2"), (53, 96, "supply_pallet north")):
         r.put(what, x, 1, z)
+    # Sleepers for the siding, stacked
+    for y, x0, x1 in ((1, 20, 22), (2, 20, 21)):
+        for x in range(x0, x1 + 1):
+            for z in (22, 23, 24):
+                p.set("heavy_timber", x, y, z, axis="z")
     # The north field: pipe that was to be laid, and the box it came in
     for y, zs in ((1, (8, 9, 10)), (2, (8, 9))):
         for z in zs:
             p.fill("pipe_large", 49, y, z, 55, y, z, axis="x")
     container(p, 64, 0, 4, 70, 3, 7, "shipping_container_blue", "x")
-    r.put("cable_reel south", 57, 1, 8)
     r.put("supply_pallet south", 58, 1, 6)
     # Along the north fence, the west one, the back road and the foot of the hall's front
     for x, z, what in ((18, 5, "pallet_rack south condition=loaded x2"), (19, 5, "oil_drum north"), (18, 4, "pallet_rack south condition=loaded x2"), (38, 6, "crate_stack x2"), (38, 5, "crate_stack x2"), (39, 5, "supply_pallet north"),
                        (103, 5, "cargo_rack north condition=empty x2"), (104, 5, "cargo_rack north condition=empty x2"), (117, 6, "oil_drum north x2"), (117, 5, "oil_drum north"),
                        (4, 31, "crate_stack x2"), (5, 31, "crate_stack x2"), (5, 69, "crate_stack x2"), (4, 69, "pallet_rack south condition=loaded x2"), (4, 95, "pallet_rack south condition=loaded x2"), (5, 95, "pallet_rack south condition=loaded x2"),
-                       (58, 34, "pallet_rack north condition=loaded x2"), (59, 34, "pallet_rack north condition=loaded x2"), (62, 32, "crate_stack x2"), (92, 33, "crate_stack x2"), (92, 34, "crate_stack x2"), (26, 33, "oil_drum north x2"), (124, 60, "pallet_rack west condition=loaded x2"), (124, 61, "crate_stack"),
+                       (58, 34, "pallet_rack north condition=loaded x2"), (59, 34, "pallet_rack north condition=loaded x2"), (62, 32, "crate_stack x2"), (92, 33, "crate_stack x2"), (92, 34, "crate_stack x2"), (26, 33, "oil_drum north x2"), (125, 82, "crate_stack x2"), (40, 29, "crate_stack x2"), (53, 17, "pallet_rack south condition=loaded x2"), (95, 70, "pallet_rack west condition=loaded x2"), (124, 60, "pallet_rack west condition=loaded x2"), (124, 61, "crate_stack"),
                        (44, 66, "pallet_rack west condition=loaded x2"), (45, 66, "crate_stack x2"), (20, 33, "pallet_rack south condition=loaded x2"),
                        (59, 94, "pallet_rack south condition=loaded x2"), (60, 94, "pallet_rack south condition=loaded x2"), (77, 94, "crate_stack x2"), (46, 94, "cargo_rack north condition=empty x2"), (90, 95, "crate_stack x2")):
         r.put(what, x, 1, z)
@@ -354,7 +352,7 @@ def lane(p: Plant, r: Rooms, box) -> None:
     r.put("supply_pallet east", 42, 1, 68)
     r.put("crate_stack", 42, 1, 69)
     # The alley to the warehouse
-    for x, z, what in ((93, 80, "crate_stack"), (96, 57, "supply_pallet west"), (96, 61, "oil_drum west"), (93, 48, "cable_reel east"), (95, 88, "trash_bags north")):
+    for x, z, what in ((93, 80, "crate_stack"), (96, 57, "supply_pallet west"), (96, 61, "oil_drum west"), (95, 88, "trash_bags north")):
         r.put(what, x, 1, z) if what != "trash_bags north" else None
     p.fill("wire_mesh_fence", 93, 1, 37, 94, 2, 37)
 
