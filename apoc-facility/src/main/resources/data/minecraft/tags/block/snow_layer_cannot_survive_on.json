@@ -24,6 +24,9 @@
     "apoc_facility:snowed_road",
     "apoc_facility:snowed_road_bare",
     "apoc_facility:snowed_road_line",
-    "apoc_facility:silo_dome"
+    "apoc_facility:silo_dome",
+    "apoc_facility:clear_ice",
+    "apoc_facility:thin_ice",
+    "apoc_facility:float_lantern"
   ]
 }

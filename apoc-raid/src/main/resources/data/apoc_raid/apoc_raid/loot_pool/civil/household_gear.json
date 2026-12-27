@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_gear" }],
+  "theme": "apoc_raid:civil",
+  "sort": "household",
+  "items": [
+    {"item": "apoc_gear:kitchen_knife", "weight": 8, "worth": 4},
+    {"item": "apoc_gear:baseball_bat", "weight": 5, "worth": 8},
+    {"item": {"id": "apoc_gear:fire_axe", "components": {"minecraft:damage": 1100}}, "weight": 2, "worth": 18}
+  ]
+}

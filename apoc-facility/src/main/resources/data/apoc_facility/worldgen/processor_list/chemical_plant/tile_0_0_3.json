@@ -1,0 +1,10 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [25, 7, 10], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [30, 13, 10], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [22, 7, 2], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "north", "part": "head"}}},
+      {"at": [22, 7, 3], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "north", "part": "foot"}}}
+    ]}
+  ]
+}

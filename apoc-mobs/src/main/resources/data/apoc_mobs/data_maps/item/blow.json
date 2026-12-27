@@ -1,0 +1,7 @@
+{
+  "values": {
+    "#minecraft:swords": {"noise": 4},
+    "#minecraft:axes": {"noise": 12},
+    "#apoc:blunt": {"noise": 8}
+  }
+}

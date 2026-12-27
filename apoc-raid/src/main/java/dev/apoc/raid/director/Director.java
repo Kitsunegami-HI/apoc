@@ -40,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -625,13 +626,16 @@ public final class Director {
 
     /** Whether {@code type} can stand at {@code at}, in a chunk that is running. */
     static boolean canStand(ServerLevel level, EntityType<?> type, BlockPos at) {
-        if (!SpawnPlacements.isSpawnPositionOk(type, level, at)) return false;
-        if (SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS) {
+        BlockPos below = at.below();
+        boolean anywhere = SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS;
+        // Ice is ground like any other: vanilla keeps it for polar bears, and nothing would come to anybody out on a frozen sea.
+        boolean ice = (anywhere || SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.ON_GROUND) && level.getBlockState(below).is(BlockTags.ICE);
+        if (!ice && !SpawnPlacements.isSpawnPositionOk(type, level, at)) return false;
+        if (ice || anywhere) {
             // No placement rules of its own (most mods' mobs): ground vanilla would spawn on (not a barrier, not
             // bedrock), and feet and head out of fluids and walls.
-            BlockPos below = at.below();
             BlockPos head = at.above();
-            if (!level.getBlockState(below).isValidSpawn(level, below, type)) return false;
+            if (!ice && !level.getBlockState(below).isValidSpawn(level, below, type)) return false;
             if (!NaturalSpawner.isValidEmptySpawnBlock(level, at, level.getBlockState(at), level.getFluidState(at), type)) return false;
             if (!NaturalSpawner.isValidEmptySpawnBlock(level, head, level.getBlockState(head), level.getFluidState(head), type)) return false;
         }

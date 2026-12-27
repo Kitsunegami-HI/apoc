@@ -349,7 +349,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，海上和冰上的写在 `sea/SeaBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
@@ -388,8 +388,9 @@ def crash_barrier(k):
   | `ROAD_SIGN` | `kind` | `stop` `speed` `no_parking` `crossing` `one_way` | `stop` |
   | `SIGNAL` | `kind` | `car` `walk` | `car` |
   | `VARIANT2` | `variant` | 0–1 | 按位置挑 |
+  | `VARIANT3` | `variant` | 0–2 | 按位置挑 |
 
-  只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
+  只给厂里一种方块用的 `BEND`、`BURST`（`variant` 0–1）、`TRENCH`（`variant` 0–3），手放下去都是 0。只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
 
 - **样子由谁挑**：随便哪个都行的一格小东西，用随机模型（`retail.looks`、`odd`）。占多格的、建筑里要写死的、一眼会被认出是“同一件”的（车、电线杆广告、门牌），用 `Look` 做成状态：结构里可以写死。
 
@@ -420,7 +421,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 275 种、占多格的 72 种、多格能搜的 9 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 296 种、占多格的 83 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -438,6 +439,11 @@ def crash_barrier(k):
 | `road_line_dashed` | 两格线两格空，按世界坐标自己断：整排都摆它，不要隔着摆 |
 | `road_crossing`、`road_stop_line` | `facing` 沿着车走的方向。斑马线并排横着铺满路宽 |
 | `highway_parapet` | `facing` 朝车道。背面不要贴着路缘的背面，会闪 |
+| `cable_trench_grate`、`conveyor_belt` | 直的一排，`facing` 是**横过来**的方向：沿 x 排写 `north`，沿 z 排写 `east`；写反了断成一格一格。转角（盖板 `variant=2`，传送带 `variant=1`）通 `facing` 那边和它的右手边：`north` 通北和东，`east` 通东和南。丁字（盖板 `variant=3`）的 `facing` 是岔出去的那边。一排的两头自己收口 |
+| `rail_tank_car` | 放在 `rail_track` 上面一格，轮子往下伸到那一格的轨面，和 `railcar_*` 一样。下面没有轨道，轮子就埋在地里。挂在一起的两节，起点相距 7 格；隔 8 格就是没挂上。车号跟着样子走，挨着的两节换个 `variant`。两侧正中的梯子爬得上去，通到罐顶的走道 |
+| `chemical_reactor` | 正面朝北时，侧管口在东面第二层靠南那格的正中，排料口在西面最底层靠南那格的正中：旁边那格横放 `pipe_large` 就接上。`variant=3` 的人孔盖敞着，往前伸出四分之一格 |
+| `stamping_press` | `state=broken` 的油往正面流出大半格，前面那格留空。`variant=1` 没有电机，不配 `state=on` |
+| `sawtooth_skylight` | 沿 x 排写 `facing=north`。怎么碎由游戏按位置挑，挨着的不重样；碎的两三块一簇，底下放碎玻璃 |
 | `rail_track` | 三格宽，`facing` 是铁轨走的方向，下面要有实地 |
 | `timber_post`、`steel_post`、`burnt_beam`、`town_trunk` | 和**每个**挨着的同类都会连上：两组不相干的隔一格。`town_trunk` 四根 2×2 是一棵老树 |
 | `wall_number` | 写 `face=wall`，画出来 2 格宽 3 格高：从它那格往上下各伸一格、往左右各伸半格，所以身后 3×3 格都要是净墙。两位数放两个，坐标差 2（中间空一格） |
@@ -462,13 +468,22 @@ def crash_barrier(k):
 | `ice_fall` | 整块，图按世界坐标 16 格一轮，前后错开的几层接得上。顶上自带雪檐；悬空的底下挂 `icicles`，朝向和冰面一样 |
 | `barn_boards_gaps` | 嵌在 `barn_boards` 里，二到六格一簇最好；上下叠着洞会连成一条。哪块板掉了按世界坐标 5 格一轮，指定不了。看得穿，子弹和人过不去 |
 | `barn_door` | 门板靠近格子的背面：摆在墙洞里是关着的，摆在墙前面一格是推开挂着的。`facing` 朝外 |
-| `silo_brick`、`silo_dome` | 塔外径 7 格，每行 3、5、7、7、7、5、3；铁箍在 y 除以 8 余 3 的那一格，一圈同高。圆顶直接压在砖圈上，中心对中心，`variant=1` 的破口朝 `facing` |
+| `silo_brick`、`silo_dome` | 塔外径 7 格，每行 3、5、7、7、7、5、3；铁箍在 y 除以 8 余 3 的那一格，一圈同高。圆顶直接压在砖圈上，中心对中心，`variant=1`、`3` 的破口朝 `facing`；`2`、`3` 是没有雪的，罐顶用 |
 | `cattle_stall`、`cow_name` | `facing` 是喂草的那边，牛站在背后；同朝向并排自动共用立柱。名牌挂墙上，或放在牛栏上半格的前面一格，朝向相同 |
 | `pasture_fence` | 木桩之间放一到三格铁丝，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的铁丝垂到地上，下面要有实地 |
 | `snowed_road`、`snowed_road_bare`、`snowed_road_line` | 换掉地面那一层。中间 `_line`（`axis` 沿路），两边 `_bare`，再外面 `snowed_road`，然后 `snow_ground`。`_bare` 的宽窄一格一格地变（每边 1 或 2 格），外沿压 `snow_drift`，不然从上面看有直边。线按世界坐标自己断，整排都摆 |
 | `snowplough` | `facing` 是车头。雪堆往前、往两边伸出约 6/16 格，车前的雪墙可以紧挨着；两辆不要贴着放。开着的门在车的右边 |
 | `snowed_car` | `facing` 是车头。雪堆往四周伸出约 7/16 格，车和车之间空一格。`snow=roof` 露出来的那一条在车的右边 |
 | `snow_fence` | `facing` 是叶板朝的那面，往后仰，撑脚在背面。并排接着摆，朝向相同；`variant=1` 一长排里只放一两块 |
+| `nav_buoy`、`lifeboat` | 都按海面在一格的 14/16 处画：最下面一层放进最上面那格水里（y 62），就正好浮着。浮标的锚链用原版铁链，接在第 0 格（正面靠右）的正下方。救生艇也能搁在吊架和甲板上，开着的门（`variant=1`）在它的右边，也就是面对船头时你的左手边 |
+| `ship_name` | 贴在船身外面，四格一排都要是墙。`yunagi`、`shiomi` 是深蓝的，给浅色的船壳；`yukishiro` 是白的，给红船壳。`shiomi` 小一号，是船籍港，放在船尾船名的下面 |
+| `clear_ice` | 看得穿：下面要有东西可看。它旁边围不透明的 `shore_ice`，轮廓才跳得出来（原版的冰也是半透明的）。原版的雪不会盖上去 |
+| `thin_ice` | 铺在水面那一格，默认就含着水，和厚的冰、`clear_ice` 一样高。`cracks` 是裂到第几级，写 0 |
+| `route_flag` | 立在整块的冰、雪上面一格。面对它的正面，旗子往右手边飘：一片地方朝向相同，风才是一个方向。同一样有两种弯法，按位置挑 |
+| `hand_air_pump` | 胶管往前一格、再往下伸：洞开在它正面前一格、面对它时靠右那一格的冰里 |
+| `float_lantern` | 冻住的（`frozen=true`）自己带着黑冰，占满冰面那一格，露出一半；和 `clear_ice` 挨着没有缝。浮着的（`frozen=false`）要写 `waterlogged=true`。`lit` 一处只放一盏 |
+| `radiator` | 贴墙，一格一片，并排不相连。牌子上的字跟着开关走：`on` 是開，`off` 是閉 |
+| `watertight_hatch` | 像原版活板门，`facing` 是合页对面那边。甲板、船顶上的用 `half=top`：关着和甲板平，打开时盖子立在甲板上面一格，那一格要空着（水可以）。地面一层的用 `half=bottom`，盖子立在自己那格。开着关着水都进不来，也不含水 |
 
 ### 上面写着什么
 
@@ -479,7 +494,7 @@ def crash_barrier(k):
 | 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**（镇上的澡堂和狐沢温泉街的公共浴场共用）；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
 | 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
 | 行业竖招牌 `blade_sign_trade[of=…]` | `ramen` 中華そば **浜や**；`cafe` 珈琲 **かもめ**；`liquor` 地酒 **升屋**；`electric` 電器 **ヒカリ**；`barber` 理容 **ハマナス**；`greengrocer` 青果 **八百清**；`ironmonger` 金物 かじや；`clothes` 洋品 **スミレ**；`butcher` 精肉 **福**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`school` 学習塾 そろばん；`office` 会計事務所；`to_let` 貸室 空あり；`bar` バー **夜船**；`business_hotel` ホテル **汐風**；`parking` P 駐車場；`doctor` 只有图形；`street` **中央商店会** |
-| 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫 |
+| 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫；厂名：`ironworks` **槌音鉄工所** 製缶 溶接 旋盤（只给有车床、焊机的小铁工所），`machinery` **汐見精機**（装配厂），`chemical` **白波化学工業**（化工厂） |
 | `koban_sign`、`checkpoint_sign` | 交番 KOBAN；検問所 立入禁止 |
 | `standing_board[text=…]` | 0 饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店。1 粉笔字冲没了，哪儿都能放。2 本日休業：只放店门口 |
 | `lantern_red[text=…]` | 0 酒：只放喝酒的店，不当祭典的灯笼。1 没有字。2 ラーメン |
@@ -487,12 +502,13 @@ def crash_barrier(k):
 | `inn_sign[of=…]` | 旅馆的匾，都是地名店名：`kitsunezawa` **狐沢温泉**（地名），`otonashi` **音無館**（雪里那座旅馆），`kitsunebi` **狐火楼**，`yukimachi` **雪待館**，`sekirei` **鶺鴒館**，`shimotsuki` **霜月楼**，`tsurara` **垂氷亭**，`okibi` **燠火屋** |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
+| `wall_advert_ironworks`、`substation_plate` | 漆在铁皮上的 **槌音鉄工所**；门柱上的竖名牌 **汐見変電所** |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |
 | `road_sign[kind=…]` | `stop` 止まれ，`speed` 30，`one_way` 一方通行（箭头朝看的人的右边）；`no_parking`、`crossing` 只有图形 |
 | `gantry_sign_green[text=…]` | 高速路出口：0 **緑ヶ丘** 1km，1 **汐見港** 2km，2 **白波** 4km |
 | `gantry_sign_blue[text=…]` | 直行、左、右：0 **日ノ出町、港町、駅前**；1 **市民病院、本町、旧道**；2 **中央市場、団地、浜通り** |
 | `utility_pole[sheet=…]` | 0 光杆，1 質店，2 内科，3 学習塾，4 歯科（撕掉一半），5 门牌 **日ノ出町 3-12** |
-| 机器 | `drink_machine_red` つめたい，`_white` あったかい，`_blue` ドリンク；`vending_machine` つめた〜い 冷ドリンク；`fuel_pump` レギュラー 火気厳禁；`phone_booth` 公衆電話；`atm_kiosk` ATM 現金；`trash_cage` ごみ |
+| 机器 | `drink_machine_red` つめたい，`_white` あったかい，`_blue` ドリンク；`vending_machine` つめた〜い 冷ドリンク；`fuel_pump` レギュラー 火気厳禁；`phone_booth` 公衆電話；`atm_kiosk` ATM 現金；`trash_cage` ごみ；`rail_tank_car` 罐身 タキ 加车号、35t，两头一块 危 |
 | 车 | `bus_wreck` **汐見バス**，开往 **汐見駅前**；`box_truck_wreck` **ミナト運輸 汐見港**；`kei_van` **山川**；`kei_truck` **日ノ出**；`fishing_skiff_wreck` **汐丸**；车牌 **汐見**、**白波** |
 | 门窗上的告示 | `shop_door_glass` 閉店，每扇都有；隔几格自己出现的：`roller_shutter` 閉店，`shopfront_glass` 完好的 特売、钉板的 立入禁止，`mall_storefront_glass` 閉店 セール，`security_shutter` 何もない（喷漆） |
 | `mall_wayfinding_sign[symbol=…]`、`mall_neon_sign` | `anchor_blue` 家具，`anchor_red` 食品，`anchor_green` 工具，`electronics` 家電，`food` グルメ，`parking` 駐車場；カフェ |
@@ -502,6 +518,10 @@ def crash_barrier(k):
 | `cow_name[of=…]` | 牛的名字，小孩写的：`hana` ハナ，`momo` モモ，`yuki` ユキ，`sakura` サクラ，`koko` ココ，`chiyo` チヨ，`fuku` フク，`maru` マル，`tsuki` ツキ，`aki` アキ，`mimi` ミミ，`granny` ばあちゃん。一处牛舍里每个只放一块 |
 | `winter_sign[says=…]`、`snowplough` | `closed` 冬期通行止 ゲート閉鎖中；`route` **狐沢温泉** 12km，箭头直行：只放在去温泉街的路上。铲雪车侧面 除雪車，车牌 **汐見** |
 | `folding_chair[mark=hall]` | 公民館，喷在椅背后面：村里公民馆的，成套地放。`mark=grown` 是同一套里被灌木顶起来的 |
+| `ship_name[of=…]` | 船名：`yunagi` **夕凪**（渡轮），`yukishiro` **ゆきしろ**（破冰船）；`shiomi` **汐見**，船籍港。各查过一次，没查到同名的渡轮和破冰船 |
+| `station_board[variant=…]` | 0 **おとなし** 音無，1 **きつねざわ** 狐沢，2 **ゆきむかえ** 雪迎（字快没了）：雪地里的，积着雪。3 **しおみ** 汐見：海边的，没有雪，是终点，只写着上一站 |
+| `float_lantern[says=…]` | 死者的名字：`haru` はる，`shoichi` 正一，`mitsu` ミツ，`kenji` けんじ；`blank` 没有字，`lit` 没有字，亮着 |
+| `radiator` | 阀门上的牌子：開、閉 |
 | `ema_rack` | 绘马。愿望淋没了，看得清的只有朝上的箭头，几块画着马或南瓜 |
 | 只有图形，没有字 | `military_sign[symbol=…]`：`hazard` 惊叹号（带弹孔），`restricted` 禁止入内，`shield` 盾徽，`radiation` 辐射。`hospital_wayfinding_sign`：`clinic` 心电 →，`pharmacy` 药 ←，`biolab` 烧瓶 →，`biohazard`。`port_wayfinding_sign`：`anchor` 锚 →，`crane` 吊机 →，`pier` 船 →，`customs` 验行李 ←，`cargo` 货箱 ←，`hazard`。`exit_sign`：逃生小人 ←。箭头是看的人的左右，画死的，按要指的方向挑 |
 | `wall_number[number=1…9]`、`stencil_decal[kind=…]` | 楼号；喷漆：0 直箭头，1 右转箭头，2–5 数字 1–4，6 斜线区，7 车位的角，8 行人，9 三角里一道闪电（有电） |

@@ -52,6 +52,9 @@
     "apoc_facility:koban_sign",
     "apoc_facility:wall_advert_soy",
     "apoc_facility:wall_advert_ramune",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:substation_plate",
+    "apoc_facility:transformer_leads",
     "apoc_facility:nobori",
     "apoc_facility:gantry_sign_green",
     "apoc_facility:gantry_sign_blue",
@@ -128,6 +131,10 @@
     "apoc_facility:industrial_lathe",
     "apoc_facility:stamping_press",
     "apoc_facility:chemical_reactor",
-    "apoc_facility:rail_tank_car"
+    "apoc_facility:rail_tank_car",
+    "apoc_facility:nav_buoy",
+    "apoc_facility:lifeboat",
+    "apoc_facility:ship_name",
+    "apoc_facility:hand_air_pump"
   ]
 }

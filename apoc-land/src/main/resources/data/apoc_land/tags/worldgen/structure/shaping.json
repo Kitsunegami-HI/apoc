@@ -7,6 +7,10 @@
     {
       "id": "apoc_facility:mega_mall_desert",
       "required": false
+    },
+    {
+      "id": "apoc_facility:chemical_plant",
+      "required": false
     }
   ]
 }
