@@ -2,6 +2,7 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
+import dev.apoc.facility.radiation.Flare;
 import dev.apoc.facility.radiation.RadiationSourceBlock;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
 import dev.apoc.lib.service.RadiationQuery;
@@ -133,7 +134,7 @@ public final class RadiationGameTests {
 
     /**
      * One that flares is as strong as the moment has it, everywhere it reaches; the most it ever is does not change with the
-     * moment. What it says of that it keeps, and a flare of no length is none.
+     * moment. What it says of that it keeps, and one that never brightens is none.
      */
     @GameTest(template = EMPTY, batch = "radiation_flare")
     public static void itFlares(GameTestHelper h) {
@@ -145,16 +146,23 @@ public final class RadiationGameTests {
                 dose(h, 5, 8 * 0.55);
                 most(h, 5, 24 * 0.55);
                 source.loadCustomOnly(flaring(0, 0, 20, 0), level.registryAccess());
-                CompoundTag saved = source.saveCustomOnly(level.registryAccess());
                 dose(h, 0, 24);
                 dose(h, 10, 2.4);
                 dose(h, 10.01, 0);
                 most(h, 0, 24);
-                source.loadCustomOnly(flaring(0, 0, 0, 0), level.registryAccess());
-                dose(h, 0, 8);
-                most(h, 0, 8);
+                for (int quiet : new int[] {0, 100}) {
+                    source.loadCustomOnly(flaring(quiet, 0, 0, 0), level.registryAccess());
+                    dose(h, 0, 8);
+                    most(h, 0, 8);
+                }
+                source.loadCustomOnly(flaring(0, 1000, 0, 1000), level.registryAccess());
+                dose(h, 0, 8 + 16 * new Flare(0, 1000, 0, 1000, 24).share(level.getGameTime()));
+                source.loadCustomOnly(flaring(100, 10, 40, 20), level.registryAccess());
+                CompoundTag saved = source.saveCustomOnly(level.registryAccess());
+                source.loadCustomOnly(new CompoundTag(), level.registryAccess());
                 source.loadCustomOnly(saved, level.registryAccess());
-                dose(h, 0, 24);
+                h.assertTrue(saved.getCompound("flare").equals(flaring(100, 10, 40, 20).getCompound("flare")) && source.saveCustomOnly(level.registryAccess()).equals(saved),
+                        "what it says of its flare it keeps as " + saved);
             } finally {
                 h.setBlock(AT, Blocks.AIR);
             }

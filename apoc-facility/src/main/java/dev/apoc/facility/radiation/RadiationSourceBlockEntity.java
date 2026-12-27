@@ -135,7 +135,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         strength = number(tag, "strength", STRENGTH, 0, MAX_STRENGTH);
         CompoundTag flares = tag.getCompound("flare");
         Flare read = Flare.of(flares, number(flares, "strength", strength, 0, MAX_STRENGTH));
-        flare = read.round() == 0 ? null : read;
+        flare = read.round() == read.quiet() ? null : read;
         glow = !tag.contains("glow") ? null : Glow.CODEC.parse(NbtOps.INSTANCE, tag.get("glow"))
                 .resultOrPartial(e -> LOG.warn("The glow of the radiation source at {} makes no sense: {}", worldPosition.toShortString(), e)).orElse(null);
         show();
