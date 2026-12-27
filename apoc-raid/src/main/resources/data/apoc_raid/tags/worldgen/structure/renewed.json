@@ -29,6 +29,7 @@
     { "id": "apoc_facility:triage_camp", "required": false },
     { "id": "apoc_facility:triage_camp_desert", "required": false },
     { "id": "apoc_facility:watch_outpost", "required": false },
-    { "id": "apoc_facility:watch_outpost_desert", "required": false }
+    { "id": "apoc_facility:watch_outpost_desert", "required": false },
+    { "id": "apoc_facility:oyster_raft", "required": false }
   ]
 }
