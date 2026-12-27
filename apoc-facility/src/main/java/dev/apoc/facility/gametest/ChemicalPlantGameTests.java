@@ -130,7 +130,7 @@ public final class ChemicalPlantGameTests {
             for (BlockPos p : BlockPos.betweenClosed(base, base.offset(127, 43, 127))) {
                 if (level.getBlockEntity(p) instanceof ToxicGasSourceBlockEntity source) gas.add(source);
             }
-            h.assertTrue(gas.size() == 8, gas.size() + " sources of gas");
+            h.assertTrue(gas.size() == 7, gas.size() + " sources of gas");
             // The gas is heavy: none of it comes up to the galleries, whatever its source
             for (ToxicGasSourceBlockEntity source : gas) {
                 double top = source.getBlockPos().getY() - base.getY() - 6 + source.height();
@@ -147,7 +147,7 @@ public final class ChemicalPlantGameTests {
 
             // The reactor's own, out of its torn side: in the pit there is harm, on the galleries and before the control room none
             Villager inPit = put(standIns, level, base, 69, -1, 55), onGallery = put(standIns, level, base, 50, 7, 54), above = put(standIns, level, base, 64, 12, 80);
-            source(level, base, 66, 1, 54).pulse(level, false);
+            source(level, base, 66, -1, 54).pulse(level, false);
             hurt(h, true, inPit);
             // The split feed line's: at the foot of the hall's only stairs and half way up them; not by the shutter
             Villager atFoot = put(standIns, level, base, 61, 1, 62), upThem = put(standIns, level, base, 62, 3, 64), atGate = put(standIns, level, base, 70, 1, 89);

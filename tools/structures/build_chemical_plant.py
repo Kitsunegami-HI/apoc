@@ -49,10 +49,9 @@ OPEN, LOCKED = 108, 20
 TOXIC_GAS = [
     (34, 1, 14, 7.0, 3.0, 1.5),    # between the tank cars: the torn-off loading arm
     (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank whose foot gave way
-    (66, 1, 54, 16.0, 3.5, 1.8),   # the pit: the third reactor, out of its torn side
+    (66, -1, 54, 14.0, 4.5, 1.8),  # the pit: the third reactor, out of its torn side; it lies on the floor and stands to a man's chest at the rim
     (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
     (62, 3, 61, 14.0, 3.0, 1.8),   # the foot of the stairs: the feed line, torn right over it
-    (72, -1, 49, 8.0, 4.0, 1.8),   # the pit's east: the line under the fallen roof
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
 ]

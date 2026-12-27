@@ -459,7 +459,7 @@ def pit(p: Plant, r: Rooms, box) -> None:
     for x in range(57, 76):
         for z in range(43, 60):
             far = math.hypot(x - 63.5, z - 52.5) + clump[x // 3, z // 3]
-            if p.is_air(x, -1, z) and far < 6.4 and (x, z) not in ((63, 44), (62, 59), (58, 46), (72, 49)):
+            if p.is_air(x, -1, z) and far < 6.4 and (x, z) not in ((63, 44), (62, 59), (58, 46), (66, 54)):
                 r.set("ash_scorch_decal", x, -1, z)
     r.put("sump_pump west", 86, -1, 48)
     r.put("fuel_pipe_manifold west", 86, -1, 50)
