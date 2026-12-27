@@ -124,7 +124,8 @@ public final class SeaGameTests {
 
     /**
      * Both frozen seas as they are made: one block of ice wherever there is sky over the water for a hundred blocks, so that one walks from end to end; and right under it water to swim in, not a block of it
-     * darker than as deep in the open sea. Only by an iceberg there may be a small pool: the game carves one into the next chunk after that is frozen. It freezes over like any hole.
+     * darker than as deep in the open sea. Only by an iceberg there may be a small pool: the game carves one into the next chunk after that is frozen. It freezes over like any hole, but for where bubbles
+     * come up from hot rock on the bed, which the game never lets freeze.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void theFrozenSeasAreOneSheet(GameTestHelper h) {
@@ -143,7 +144,7 @@ public final class SeaGameTests {
                 }
                 if (!top.getFluidState().isEmpty()) {
                     holes.add(p.immutable());
-                    if (!level.getBiome(p.above()).value().shouldFreeze(level, p, false)) wrong.add(sea.location() + " stays open at " + p.toShortString());
+                    if (!top.is(Blocks.BUBBLE_COLUMN) && !level.getBiome(p.above()).value().shouldFreeze(level, p, false)) wrong.add(sea.location() + " stays open at " + p.toShortString() + ": " + top);
                 }
                 if (!top.is(Blocks.ICE)) continue;
                 ice++;
