@@ -114,7 +114,7 @@ public final class FactoryStructureGameTests {
         openHandDoors(level, absOrigin, size);
         StructureTestHelper.assertReachable(h, relOrigin, size, new BlockPos(22, 3, 35), List.of(
                 new BlockPos(22, 3, 28),
-                new BlockPos(12, 3, 18),
+                new BlockPos(13, 3, 18),
                 new BlockPos(41, 3, 27),
                 new BlockPos(31, 3, 17),
                 new BlockPos(30, 3, 22),

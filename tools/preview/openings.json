@@ -24,6 +24,7 @@
     "rebar_burst[facing=up]": "floor",
     "rebar_burst[facing=down]": "ceiling",
     "ivy": "attached",
+    "transformer_leads": "free",
     "barracks_washbasin": "wall",
     "field_stove": "floor wall",
     "town_trunk": "free",

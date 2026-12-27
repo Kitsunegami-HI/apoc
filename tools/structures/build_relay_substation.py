@@ -3,8 +3,8 @@ between them, and the house of two storeys they are run from, in a fence.
 
 **What happened.** The line came down in a storm: it hangs from the pylon, and one of the two wires over the yard snapped and lies across
 the gravel. Three of the four bays are dead. Two men were putting up a new wire: their van, the reel and the tools stand where it lies.
-The third ran the last bay from a trailer in the yard, for the clinic in the town below, and sat up with its panel. That one is lit still,
-with his chair before it and the clinic's sign over it. Three bunks, three lockers, one pair of boots; his car stands where he left it.
+The third ran the last bay from a trailer in the yard, for the town below, and sat up with its panel: it is lit still, his chair before it,
+his bedding and a stove behind. Three bunks, three lockers, one pair of boots; his car stands where he left it.
 
 One comes in by the gate, half of which stands open, or over the fence where it is down on the east side; the house has two doors and a ladder to its roof.
 One storeroom is locked (its key, 3 to search); 17 more. y 0 is the ground, two layers up in the template.
@@ -81,7 +81,7 @@ def fence(w: Site) -> None:
         for x, z in line:
             for y, what in enumerate(("town_block_wall", "wire_mesh_fence", f"wire_mesh_top {side}")[:down.get((x, z), 3)]):
                 w.put(x, y + 1, z, what)
-    w.put(42, 1, 26, "concrete_rubble west size=medium"), w.put(42, 1, 28, "concrete_rubble north size=small"), w.put(40, 1, 27, "concrete_rubble north size=small"), w.put(41, 1, 28, "wood_debris west")
+    w.put(42, 1, 26, "concrete_rubble west size=medium"), w.put(42, 1, 28, "concrete_rubble north size=large"), w.put(41, 1, 26, "concrete_rubble north size=small"), w.put(41, 1, 28, "concrete_rubble east size=medium"), w.put(43, 1, 26, "concrete_rubble south size=small"), w.put(43, 0, 26, SOIL), w.put(43, 0, 27, SOIL)
     # The gate: one leaf swung in, the other never opened.
     for x in (19, 26):
         w.box(x, 1, 32, x, 3, 32, CONCRETE), w.put(x, 4, 32, "parapet_cap south")
@@ -98,27 +98,29 @@ def switchyard(w: Site) -> None:
         w.box(6, 7, z, 22, 7, z, "gantry_steel_truss")
         for x in (WEST, EAST):
             w.box(x - 1, 8, z, x + 1, 8, z, "insulator_frame north")
-    # Four transformers, each on its foot in a bed of gravel, with a kerb round it that would hold its oil; a wall between that is to stop a fire.
+    # Four transformers, each on its foot in a bed of gravel that would take its oil, with a low kerb round it; a wall between that is to stop a fire.
     w.box(14, 1, 15, 14, 3, 21, CONCRETE)
     for x, side in ((WEST, "west"), (EAST, "east")):
         for z in (14, 19):
-            w.ring(x - 2, 1, z, x + 2, 1, z + 3, f"{CONCRETE}_slab type=bottom waterlogged=false")
-            w.box(x - 1, 0, z + 1, x + 1, 0, z + 2, GRAVEL), w.box(x, 1, z + 1, x, 1, z + 2, CONCRETE)
+            for k in range(-1, 5):
+                w.put(x - 2, 1, z + k, "parapet_cap west"), w.put(x + 2, 1, z + k, "parapet_cap east")
+            w.box(x - 1, 1, z - 1, x + 1, 1, z - 1, "parapet_cap north"), w.box(x - 1, 1, z + 4, x + 1, 1, z + 4, "parapet_cap south")
+            w.box(x - 1, 0, z, x + 1, 0, z + 3, GRAVEL), w.box(x, 1, z + 1, x, 1, z + 2, CONCRETE)
             w.big(x, 2, z + 2 if side == "west" else z + 1, f"transformer_unit {side}")
-            w.big(x, 4, z + 2 if side == "west" else z + 1, f"transformer_leads {side}")
+            if (x, z) != (WEST, 19):                                    # its wire tore the leads off with it
+                w.big(x, 4, z + 2 if side == "west" else z + 1, f"transformer_leads {side}")
     # The wires: down from the pylon's arms onto the first gantry, along to the second, and down to each transformer on the way.
     for x in (WEST, EAST):
         rope(w, x, 8, [104, 96, 88, 80, 75, 72, 72])
         rope(w, x, 14, [72, 68, 64]), hangs(w, x, 5, 7, 15, "south")
-    rope(w, EAST, 16, [64, 62, 60, 60, 62, 64, 68, 72, 72]), hangs(w, EAST, 5, 7, 21, "north")
+    rope(w, EAST, 16, [64, 62, 60, 60, 62, 64, 68, 72, 72]), hangs(w, EAST, 5, 7, 21, "north"), hangs(w, EAST, 8, 8, 24, "north")
     # The one to the west snapped: from the second gantry it hangs to the ground and lies across the yard.
     rope(w, WEST, 23, [72, 72]), hangs(w, WEST, 2, 8, 24, "north"), rope(w, WEST, 24, [16, 8, 8, 8, 8, 8])
     w.put(WEST, 1, 29, "ash_scorch_decal north")
     # The line over the hills is down too.
     hangs(w, WEST, 3, 12, 6, "south"), rope(w, WEST, 3, [8, 8, 8, 16, 24]), hangs(w, EAST, 7, 12, 6, "south")
-    # A cabinet at the end of each bay, and its switch on the wall between: one is live. The third man's cable runs to that one.
+    # Each has its switch on the wall between: one is live. The third man's cable runs to that bay's box.
     for z in (15, 20):
-        w.big(7, 1, z, "switchgear_cabinet west"), w.big(21, 1, z, "switchgear_cabinet east")
         w.put(13, 2, z, "electric_breaker west state=off"), w.put(15, 2, z, f"electric_breaker east state={'on' if z == 20 else 'off'}")
     w.put(22, 1, 20, "steel_cable west height=0 rise=0")
     w.put(14, 2, 22, "factory_safety_sign south symbol=flammable"), w.put(14, 3, 22, "port_warning_strobe south state=on")
@@ -194,11 +196,11 @@ def dress(w: Site) -> None:
     w.put(28, 11, 11, "roof_vent north"), w.put(31, 11, 11, "roof_vent north")
     w.climb("west", (40, 1, 12), (40, 2, 12), (40, 3, 12), (40, 4, 12), (40, 5, 12), (40, 1, 13), (40, 2, 13), (40, 3, 13), (40, 4, 11), (40, 5, 11), (40, 6, 11), (40, 1, 11), (40, 2, 11), (40, 3, 11))
     w.climb("east", (26, 1, 10), (26, 2, 10), (26, 3, 10), (26, 4, 10), (26, 1, 11), (26, 2, 11), (26, 1, 22), (26, 1, 23), (26, 2, 23), (26, 3, 23), (26, 4, 23), (26, 5, 23))
-    w.climb("south", (36, 1, 8), (36, 4, 8), (36, 5, 8)), w.climb("north", (30, 1, 24), (29, 1, 24), (28, 1, 24), (28, 2, 24), (28, 3, 24), (28, 4, 24), (29, 4, 24))
+    w.climb("south", (36, 1, 8), (36, 4, 8), (36, 5, 8)), w.climb("north", (29, 1, 24), (28, 1, 24), (27, 1, 24), (27, 2, 24), (27, 3, 24), (27, 4, 24), (27, 5, 24), (28, 4, 24))
     w.climb("west", (3, 1, 24), (3, 1, 25), (3, 2, 25), (3, 1, 9)), w.climb("south", (27, 1, 31), (28, 1, 31), (28, 2, 31), (34, 1, 31), (35, 1, 31), (35, 2, 31)), w.climb("north", (20, 1, 3), (21, 1, 3), (21, 2, 3), (36, 1, 3))
     w.climb("east", (41, 1, 5), (41, 1, 6), (41, 2, 6), (41, 1, 24), (41, 2, 24))
-    w.grass((3, 29), (3, 30), (4, 30), (4, 4), (3, 5), (25, 4), (26, 3), (39, 3), (40, 4), (39, 30), (40, 30), (40, 29), (30, 30), (36, 27), (24, 11), (8, 4), (20, 9), (1, 31), (1, 30), (41, 31), (28, 34), (17, 33))
-    w.weeds((5, 27), (4, 22), (3, 18), (4, 13), (6, 10), (9, 5), (21, 7), (25, 7), (25, 14), (25, 21), (33, 27), (38, 28), (34, 5), (37, 5), (24, 27), (18, 29), (8, 30), (20, 34), (31, 36), (22, 31))
+    w.grass((3, 29), (3, 30), (4, 30), (4, 4), (3, 5), (25, 4), (26, 3), (39, 3), (40, 4), (39, 30), (40, 30), (40, 29), (31, 31), (36, 27), (24, 11), (8, 4), (20, 9), (1, 31), (1, 30), (41, 31), (28, 34), (17, 33))
+    w.weeds((5, 27), (4, 22), (3, 18), (4, 13), (6, 10), (9, 5), (21, 7), (25, 7), (25, 14), (25, 21), (33, 27), (38, 28), (34, 5), (37, 5), (24, 27), (18, 29), (8, 30), (20, 34), (31, 36))
     for x, z in ((5, 29), (38, 4), (29, 29), (7, 6), (23, 4)):
         w.put(x, 1, z, "shrub north")
     w.put(28, 1, 27, "utility_pole_base west band=false"), w.box(28, 2, 27, 28, 5, 27, "utility_pole west sheet=0"), w.put(28, 6, 27, "street_lamp_head west")
@@ -215,7 +217,7 @@ def furnish(w: Site) -> None:
     r.put("cable_reel east", 8, 1, 27), r.put("industrial_toolbox east", 9, 1, 26, loot_marks(base=18)), r.put("fuel_jerrycan north", 12, 1, 26)
     for x, z in ((11, 30), (7, 29), (12, 27)):
         r.put("traffic_cone north", x, 1, z)
-    r.put("mechanical_parts_crate south", 6, 1, 26, loot_marks(base=17)), r.put("supply_pallet north", 5, 1, 26)
+    r.put("paper_box_stack south", 6, 1, 26), r.put("supply_pallet north", 5, 1, 26), r.put("marine_junction_cabinet east", 21, 1, 20, loot_marks(base=17))
     r.set("left_behind", 11, 1, 27, "south", thing="glove"), r.set("left_behind", 9, 1, 28, "south", thing="flask")
     # The third with his trailer, wired to the last bay.
     r.put("trailer_generator west state=on", 23, 1, 20), r.put("fuel_jerrycan west", 23, 1, 19), r.put("fuel_jerrycan south", 23, 1, 18), r.put("oil_drum north", 23, 1, 17)
@@ -228,7 +230,7 @@ def furnish(w: Site) -> None:
     r.put("transformer_unit north", 32, 1, 4), r.row("oil_drum north", 29, 1, 5, 30, 5), r.put("cable_reel west", 35, 1, 4), r.put("concrete_rubble north size=small", 22, 1, 6)
     r.put("pallet_rack south condition=empty", 24, 1, 5)
     # The third's car, where it has stood since; covers left over from the ditch.
-    r.put("sedan_wreck west paint=1", 33, 1, 30), r.put("crate_stack north x2", 31, 1, 27), r.put("supply_pallet north", 38, 1, 26), r.put("weathered_concrete_slab type=bottom waterlogged=false", 38, 1, 25), r.put("weathered_concrete_slab type=bottom waterlogged=false", 37, 1, 25)
+    r.put("sedan_wreck west paint=1", 33, 1, 30), r.put("crate_stack north", 29, 1, 30), r.put("crate_stack east", 30, 1, 30), r.put("supply_pallet east", 30, 1, 28), r.put("supply_pallet north", 38, 1, 26)
     # The storeroom.
     r.put("equipment_crate south", 30, 1, 12, loot_marks(base=25)), r.put("industrial_shelf south condition=stocked", 31, 1, 12, loot_marks(base=22)), r.put("mechanical_parts_crate south", 32, 1, 12, loot_marks(base=24))
     r.put("supply_pallet west", 32, 1, 14)
@@ -262,7 +264,8 @@ def furnish(w: Site) -> None:
     r.set("swivel_chair", 34, 6, 12, "north"), r.set("left_behind", 35, 6, 12, "north", thing="blanket"), r.set("left_behind", 33, 6, 12, "west", thing="flask"), r.set("left_behind", 35, 6, 13, "north", thing="lantern")
     r.put("customs_file_cabinet north", 28, 6, 17, loot_marks(base=20)), r.put("steel_bookshelf north condition=empty", 29, 6, 17), r.put("steel_bookshelf north condition=empty", 30, 6, 17), r.put("server_rack north state=off", 35, 6, 17), r.put("server_rack north state=broken", 36, 6, 17)
     r.set("bunker_wall_clock", 31, 8, 17, "north", state="off")
-    r.put("tactical_map_table north", 29, 6, 15), r.put("tactical_map_table north", 30, 6, 15), r.set("hospital_wayfinding_sign", 36, 8, 10, "south", symbol="clinic"), r.put("paper_box_stack east", 28, 6, 15)
+    r.put("folding_table north", 29, 6, 15), r.put("folding_table north", 30, 6, 15)
+    r.put("futon west", 34, 6, 14), r.put("field_stove north state=off", 33, 6, 13), r.put("paper_box_stack east", 28, 6, 15)
     r.set("broken_glass_debris", 28, 6, 12, "east"), r.set("scattered_papers", 30, 6, 14, "west"), r.set("scattered_papers", 31, 6, 15, "north")
     r.tray(9, 12, 28, 36)
     r.lamps(9, [(31, 14), (36, 14)], broken=[(31, 14)])
@@ -293,7 +296,7 @@ def build() -> Site:
     w.check()
     way_in = (22, 1, 35)
     unlocked, locked = w.audit(locked_seeds=[(31, 1, 13)], entrance_seed=way_in, unlocked_targets=[
-        (22, 1, 28), (14, 1, 25), (12, 1, 18), (41, 1, 27),             # the yard, between the bays, where the fence is down
+        (22, 1, 28), (14, 1, 25), (13, 1, 18), (41, 1, 27),             # the yard, between the bays, where the fence is down
         (31, 1, 17), (30, 1, 22), (36, 1, 12),                          # before the storeroom, both sides of the switchgear, the stores
         (34, 6, 13), (33, 6, 20), (36, 6, 21)], hanging=4 + 14)         # the control room, the bunks, the kitchen; hanging: struts of the pylon's foot, and wires from cell to cell aslant
     assert_all_in_reach(w.cells, w.get, [way_in], w._has_support, but=[(34, 11, 16)])    # that one is up the ladder

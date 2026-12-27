@@ -9,7 +9,7 @@ from . import makes
 from .works import Solid
 from .signs import Sign, _advert, bleach, flake, letters, worn
 
-LIME = '#c4c0ae'
+LIME = '#b9b4a2'
 
 
 @makes('wall_advert_ironworks')
