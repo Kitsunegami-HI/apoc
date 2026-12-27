@@ -18,7 +18,7 @@ from ..materials import MOSS as MOSS_
 from ..surface import SS, Paint, Tone, step
 from . import makes
 from .facade import Front, _pane, _sheet, _sills
-from .power import all_colours, gauge, pilot, ring, wire
+from .power import all_colours, disc, gauge, hoop, pilot, ring, wire
 from .power import dial as dial_
 from .vehicles import rust as eaten
 from .works import (
@@ -37,6 +37,7 @@ from .works import (
     ZINC,
     Solid as _WorksSolid,
     dial,
+    flats,
     local,
     near,
     own,
@@ -90,6 +91,14 @@ def _sight_glass(p: Paint, x0: float, y0: float, x1: float, y1: float, level: fl
 # --- 1. Industrial Lathe (2x2x1, variant=0 as it was left | 1 blue grey, half taken apart | 2 cream, rusted) -----------------
 
 
+def _gear(p: Paint) -> None:
+    """A gear from the side: teeth cut in its rim, a web, the oil that dried on it."""
+    u, v = p.x - p.w / 2, p.y - p.h / 2
+    d, a = np.hypot(u, v) / (p.w / 2), np.degrees(np.arctan2(v, u)) % 22.5
+    p.lift(.10), p.lay('#14181a', (a < 9) * step(d, .78, .84) * .95), p.lift(-step(np.abs(d - .70), .06, .02) * .16 + step(d, .34, .28) * .06)
+    p.lay(OIL, p.patches(.3, 5, 'oil', edge=.3) * step(d, .8, .6) * .7), rusty(p, step(d, .7, 1) * .5, .35, 5)
+
+
 LATHES = (dict(key='green', body=MACHINE, rust=.35), dict(key='blue', body='#65747a', rust=.45), dict(key='cream', body='#96907f', rust=.75))
 
 
@@ -107,6 +116,7 @@ def _lathe(look: dict) -> Solid:
         bolts(p, 2.2, r=0.6)
         weep(p, (p.w * 0.25, p.w * 0.75), 2, (4, 10), strength=0.4)
         rusty(p, near(p, 4 + 5 * old, 's'), 0.10 + much, 7)
+        if old: eaten(p, step(p.y, p.h * .45, p.h) * .9, 'foot', .55, cell=8)
 
     # Twin cabinet pedestals & recessed steel base skirts
     s.box((1, 0, 2), (11, 9.5, 14), body, skip=('down', 'up'), on={'north': cabinet_front, 'west': lambda p: (panel(p, 2, 2, p.w - 2, p.h - 2, None, -0.04), bolts(p, 2, r=0.6))})
@@ -132,7 +142,7 @@ def _lathe(look: dict) -> Solid:
         _hazard_band(p, p.h - 2.6, p.h - 0.8, pitch=6.0, worn=0.45)
         bolts(p, 1.8, r=0.55)
         weep(p, (2, p.w - 2), 2, (4, 11), strength=0.1 + much)
-        if old: eaten(p, p.patches(.3, 12, 'eaten', edge=.3) * .85, 'lathe', .5, cell=8)
+        if old: eaten(p, np.maximum(step(np.hypot(p.x - 2, (p.y - 5) * .55), 9, 2), step(np.hypot(p.x - p.w * .8, (p.y - p.h * .95) * .7), 11, 3)) * .95, 'lathe', .6, cell=8), weep(p, (3, 6, p.w * .7, p.w * .84), 7, (8, 22), strength=.8)
 
     s.box((1.0, 11.2, 2.0 if not apart else 7.0), (11.0, 25.0, 14.0), body if not apart else {'north': 'dark', 'all': body}, on={'north': headstock_front if not apart else None, 'up': lambda p: (panel(p, 2, 2, p.w - 2, p.h - 2, None, 0.04), bolts(p, 2, r=0.55), p.lay(DUST, p.patches(0.3, 8, 'dust', edge=0.5) * 0.3))})
     s.box((1.6, 25.0, 3.0), (10.4, 26.2, 13.0), trim)
@@ -141,7 +151,7 @@ def _lathe(look: dict) -> Solid:
     if apart:                                                           # the cover is off: a rim of the case, the gears in it
         s.box((1.0, 11.2, 2.0), (2.2, 25.0, 7.0), body), s.box((9.8, 11.2, 2.0), (11.0, 25.0, 7.0), body), s.box((2.2, 23.8, 2.0), (9.8, 25.0, 7.0), body), s.box((2.2, 11.2, 2.0), (9.8, 12.4, 7.0), body, on={'up': lambda p: p.lay(OIL, .7)})
         for x, y, r, z in ((5.2, 20.4, 2.6, 4.2), (7.9, 16.6, 2.2, 4.9), (4.1, 15.2, 1.8, 3.8)):
-            s.cyl('z', (x, y), r, z, z + 1.4, 'steel', sides=12, on=lambda p: p.lift(-p.every(2, .9, 'x') * .2), cap=lambda p: (p.lift(-(1 - p.disc(p.w / 2, p.h / 2, p.w * .38, .3)) * .07), rusty(p, near(p, 2), .4, 5))), s.cyl('z', (x, y), .6, z - .8, 7.0, 'iron', sides=6)
+            s.cyl('z', (x, y), r, z, z + 1.4, 'iron', sides=12, on=lambda p: p.lift(-p.every(2, .9, 'x') * .2), cap=_gear), s.cyl('z', (x, y), .6, z - .8, 7.0, 'iron', sides=6)
         with s.turned(('x', -14, (0, 0, 1.2)), ('y', 8, (24, 0, 1))): s.box((19.0, .1, .2), (28.8, 13.4, 1.0), body, on={'north': headstock_front, 'south': lambda p: p.lift(-.08)})      # it leans against the foot
     else: gauge(s, 8.1, 21.6, 2.0, 1.9, lambda p: dial_(p, at=.36 if not old else 0, seed=2), deep=.5)
     # Speed selector levers & knobs
@@ -176,12 +186,19 @@ def _lathe(look: dict) -> Solid:
 
     if not apart:
         # Tailstock on right end
-        s.box((25.0, 15.2, 4.2), (30.8, 21.2, 11.8), body, on={'north': lambda p: (panel(p, 1.8, 1.8, p.w - 1.8, p.h - 1.8, None, 0.04), bolts(p, 1.6, r=0.45))})
+        s.box((25.0, 15.2, 4.2), (30.8, 21.2, 11.8), body, on={'north': lambda p: (panel(p, 1.8, 1.8, p.w - 1.8, p.h - 1.8, None, 0.04), bolts(p, 1.6, r=0.45), eaten(p, step(p.y, 5, 0) * .9, 'tail', .5, cell=6) if old else None), 'up': lambda p: eaten(p, p.patches(.4, 7, 'top', edge=.3) * .9, 'tail top', .5, cell=6) if old else None})
         s.cyl('x', (18.4, 8.0), 1.35, 22.8, 25.0, 'steel', sides=8)
         s.cyl('x', (18.4, 8.0), 0.55, 21.5, 22.8, 'stainless', sides=6)
         ring(s, 'x', (31.5, 18.4, 8.0), 1.45, 0.24, 'steel', 8, sides=4)
         s.cyl('x', (18.4, 8.0), 0.35, 30.8, 31.6, 'iron', sides=5)
     if apart: s.box((22.0, 11.2, 2.4), (28.6, 13.6, 4.0), 'iron'), s.box((14.0, 15.2, 5.4), (19.4, 17.0, 9.6), 'steel', turn=('y', 22.5, (16, 15, 8)))
+    if not (old or apart): return s
+    # Behind, on those one looks at from all sides: louvres over the motor, its cable, rust from below
+    def behind(p: Paint):
+        panel(p, 2, 3, p.w - 2, p.h - 7, None, .06), vent(p, 4, 6, p.w - 4, p.h * .5, 3), [bolt(p, x, y, .8, OLD) for x in (3.6, p.w - 3.6) for y in (4.6, p.h - 8.6)]
+        rusty(p, near(p, 6, 's'), .3 + much * .4, 8), weep(p, (3.6, p.w - 3.6), p.h - 8, (3, 7), strength=.6)
+    s.box((1.8, 11.8, 14.0), (10.2, 23.8, 14.7), body, on={'south': behind}, skip=('north',))
+    s.tube([(6, 12.4, 14.6), (6.4, 9.0, 15.4), (6.2, 3.0, 15.2), (7.4, .4, 15.0), (12.0, .35, 14.8)], .34, 'rubber', sides=4)
     if old:                                                             # curls of steel under the last piece, brown for good, and a rag
         for x, z, w, h, a in ((13.4, 3.0, 5.4, 1.6, 12), (17.6, 5.2, 4.6, 1.2, -20), (24.2, 3.4, 4.2, 1.0, 31)): s.box((x, 11.2, z), (x + w, 11.2 + h, z + 3.4), 'rust', on={'all': None, 'up': lambda p: p.lift((p.cloud(2, 'curl', octaves=2) - .5) * .3), 'side': lambda p: p.lift((p.cloud(2, 'curl', octaves=2) - .5) * .3)}, turn=('y', 22.5 if a > 0 else -22.5, (x + w / 2, 11, z + 1.7)), skip=('down',))
         s.quad([(23.4, 15.32, 3.9), (22.4, 12.0, 3.4), (18.2, 11.4, 3.3), (18.8, 15.32, 3.9)], 'cloth:#77705f', both=True, name='rag')
@@ -225,14 +242,23 @@ def _press(state: str, look: dict) -> Solid:
     body, dark, trim, much = f'coat:{look["body"]}', 'coat:#3d4540', 'coat:#59625b', look['rust']
     ram = {'off': 26.6, 'on': 23.2, 'broken': 21.6}[state]
 
-    def plate_(foot: bool = False, soot: bool = False, holes=()):
+    def plate_(foot: bool = False, soot=None, holes=()):
         def fn(p: Paint):
             for x, y in holes: bolt(p, x if x >= 0 else p.w + x, y if y >= 0 else p.h + y, .9, OLD)
             weep(p, [x if x >= 0 else p.w + x for x, _ in holes], 2, (4, 13), strength=.35 + much * .3)
             if foot: rusty(p, near(p, 6 + much * 7, 's'), .4 + much * .3, 9)
             rusty(p, near(p, 3 + much * 4, 'nwe') * (.3 + .5 * much), .4 + much * .25, 8, 'edge')
             if much > .8: eaten(p, p.patches(.30, 15, 'eaten', edge=.3) * .85, look['key'], .5, cell=9)
-            if soot: p.lay('#1b1a18', step(p.cloud(13, 'soot', octaves=3), .2, .62) * .86)
+            if soot: soot(p)
+        return fn
+
+    def burnt(across, up, much_: float = 1.0):
+        """Soot thickest where it burnt ({@code across}, {@code up}: that place, in parts of the face), thinning out upwards and away; ragged, no blots."""
+        def fn(p: Paint):
+            if not broken: return
+            u, v = (p.x / p.w - across) * p.w / 26, (p.y / p.h - up) * p.h / 26
+            f = np.clip(1.15 - np.hypot(u, np.where(v < 0, v * .55, v * 1.9)), 0, 1) * much_
+            p.lay('#1b1a18', np.clip(f * 1.5 * (.55 + .9 * p.cloud(4.5, 'soot', octaves=4)), 0, .92))
         return fn
 
     # Rails to stand on, bolted down
@@ -244,8 +270,8 @@ def _press(state: str, look: dict) -> Solid:
     four = ((3.4, 3.4), (-3.4, 3.4), (3.4, -4), (-3.4, -4))
     for x0, x1, out in ((3.4, 8.4, 'west'), (23.6, 28.6, 'east')):
         s.box((x0, 2.6, 3.6), (x1, 15.0, 26.0), body, on={'side': plate_(True), out: plate_(True, holes=four)}, skip=('down',))
-        s.box((x0, 15.0, 14.0), (x1, 31.0, 26.0), body, on={'side': plate_(soot=broken)}, skip=('up', 'down'))
-        s.box((x0, 31.0, 3.6), (x1, 45.4, 26.0), body, on={'side': plate_(soot=broken), out: plate_(holes=four), 'north': plate_(soot=broken, holes=((2, 2), (-2, 2)))})
+        s.box((x0, 15.0, 14.0), (x1, 31.0, 26.0), body, on={'side': plate_(), 'north': plate_(soot=burnt(.5, -.2, .8)), 'south': plate_(soot=burnt(1 if out == 'west' else 0, -.25, .9)), out: plate_(soot=burnt(1 if out == 'west' else 0, -.25, .8))}, skip=('up', 'down'))
+        s.box((x0, 31.0, 3.6), (x1, 45.4, 26.0), body, on={'side': plate_(soot=burnt(.4, .6)), out: plate_(soot=burnt(.95 if out == 'west' else .05, .5), holes=four), 'south': plate_(soot=burnt(1 if out == 'west' else 0, .4)), 'north': plate_(soot=burnt(0 if out == 'west' else 1, .7, .9), holes=((2, 2), (-2, 2)))})
         for y, dy in ((15.0, 5.0), (31.0, -5.0)):
             for x, way in ((x0, -1), (x1, 1)): s.flat([(x, y, 14), (x, y + dy, 14), (x, y, 9)], (way, 0, 0), body, name=f'web {x} {y}')
             s.flat([(x0, y + dy, 14), (x1, y + dy, 14), (x1, y, 9), (x0, y, 9)], (0, dy, -5), body, name=f'web {x0} {y} face')
@@ -345,14 +371,14 @@ def _press(state: str, look: dict) -> Solid:
     # Two buttons, one for each hand, and the guard that has to be down
     s.box((9.0, 11.6, 1.2), (23.0, 14.2, 3.8), 'coat:#8d8b7e', on={'north': lambda p: (seam(p, p.w * .3, 0, p.w * .3, p.h, .6), seam(p, p.w * .7, 0, p.w * .7, p.h, .6), rusty(p, near(p, 2, 's'), .5, 6))}), [s.box((x, 11.8, 3.8), (x + 1.6, 13.8, 5.6), 'iron') for x in (10.4, 20.0)]
     for x, c in ((11.2, HAND), (16.0, '#8c7a48'), (20.8, HAND)): s.cyl('y', (x, 2.5), 1.0 if c == HAND else .7, 14.2, 15.0, f'coat:{c}', sides=8, caps=(False, True))
-    if look['guard']:
-        with s.turned(('z', -31, (24.4, 28.4, 1.6)), move=(0, .4, 0)) if broken else s.turned():
+    if look['guard']:                                                   # broken, it hangs by one of its two rods, its far end on the button box
+        with s.turned(('z', -16, (7.9, 28.4, 1.6))) if broken else s.turned():
             yel = f'coat:{YELLOW}'
             for y0 in (18.4, 27.8): s.box((7.4, y0, 1.3), (24.6, y0 + 1.1, 2.0), yel, on={'north': lambda p: stripes(p, 0, 0, p.w, p.h, YELLOW, '#2b2e2c', 7, worn=.35 + much * .25)})
             for x in (7.4, 23.5): s.box((x, 19.5, 1.3), (x + 1.1, 27.8, 2.0), yel, skip=('up', 'down'))
             for i in range(5): s.box((10.5 + i * 2.6, 19.5, 1.45), (11.0 + i * 2.6, 27.8, 1.85), 'zinc', skip=('up', 'down'))
-        if not broken:
-            for x in (7.6, 23.7): s.box((x, 28.9, 1.4), (x + .7, 33.0, 1.9), 'zinc', skip=('down',)), s.box((x, 32.2, 1.9), (x + .7, 33.0, 3.8), 'zinc')
+        for x in (7.6, 23.7) if not broken else (7.6,): s.box((x, 27.6 if broken else 28.9, 1.4), (x + .7, 33.0, 1.9), 'zinc'), s.box((x, 32.2, 1.9), (x + .7, 33.0, 3.8), 'zinc')
+        if broken: s.tube([(24.0, 32.6, 3.8), (24.0, 32.6, 2.0), (24.0, 31.4, 1.5), (24.6, 29.6, .9)], .36, 'zinc', sides=4)
     if on: s.cyl('y', (6, 6), 1.1, 46.4, 47.9, 'glow:#d6b064', sides=8, caps=(False, True), lit=14, shade=False)
     else: s.cyl('y', (6, 6), 1.1, 46.4, 47.9, 'plastic:#6a5a3c', sides=8, caps=(False, True))
     if broken:                                                          # what it had in it, over the floor before it
@@ -367,7 +393,7 @@ def _press(state: str, look: dict) -> Solid:
 @makes('stamping_press')
 def stamping_press(k):
     k.big('stamping_press', (2, 3, 2), None, states={f'state={st},variant={i}': _press(st, look) for i, look in enumerate(PRESSES) for st in ('off', 'on', 'broken')},
-          shape=[[2, 0, 2, 30, 17, 31], [3, 17, 14, 29, 31, 29], [3, 31, 2, 32, 47, 32]])
+          shape=[[2, 0, 2, 30, 17, 31], [3, 17, 14, 29, 31, 29], [8, 17, 5, 10, 31, 14], [22, 17, 5, 24, 31, 14], [10, 26, 5, 22, 31, 14], [3, 31, 2, 32, 47, 32]])
 
 
 # --- 3. High-Voltage Insulator Busbar Frame (1x1x1, along='x', variant=0 whole | 1 its middle one burst) ----------------------
@@ -412,7 +438,7 @@ def _insulators(shot: bool = False) -> Solid:
         with s.only(**{side: False}):
             s.box((x0, 15.3, 7.78), (x1, 15.82, 8.22), 'steel', only=(side,), keep=True)
     # Slack jumper loops with capped ends
-    if shot: s.tube([(3.0, 15.2, 8.0), (4.0, 13.4, 7.2), (4.6, 10.8, 6.0), (4.7, 7.6, 5.0), (4.5, 4.4, 4.7)], 0.16, 'rubber', sides=4, ends=True)
+    if shot: s.tube([(3.0, 15.3, 7.3), (3.6, 14.4, 6.6), (4.3, 11.8, 6.0), (4.7, 7.6, 5.0), (4.5, 4.4, 4.7)], 0.16, 'rubber', sides=4, ends=True)
     else: s.tube([(3.0, 15.2, 8.0), (4.25, 14.37, 7.475), (5.5, 14.1, 7.3), (6.75, 14.37, 7.475), (8.0, 15.2, 8.0)], 0.16, 'rubber', sides=4, ends=True)
     s.tube([(8.0, 15.2, 8.0), (9.25, 14.52, 8.45), (10.5, 14.3, 8.6), (11.75, 14.52, 8.45), (13.0, 15.2, 8.0)], 0.16, 'rubber', sides=4, ends=True)
     return s
@@ -449,7 +475,7 @@ def _trench_grate(kind: str) -> Solid:
     row does; a corner is open to its front and to the right of that, a tee to its front and to both sides."""
     s = Solid(f'cable_trench_grate_{("closed", "pried", "corner", "tee").index(kind)}', ground=False, along='x' if kind in ('closed', 'pried') else '')
     K, E = EDGE, 16 - EDGE
-    kerb = lambda p: (p.lift((p.cloud(10, 'kerb', octaves=2) - .5) * .05), rusty(p, step(p.cloud(9, 'stain', octaves=2), .5, .8) * .5, .35, 6))
+    kerb = lambda p: rusty(p, step(p.cloud(9, 'stain', octaves=2), .6, .85) * .5, .35, 6)
     wall_ = lambda p: (p.lift(-step(p.y, 0, p.h) * .10, flat=True), weep(p, (5, 17, 26), 0, (5, 14), strength=.35))
     shut = {'closed': ('north', 'south'), 'pried': ('north', 'south'), 'corner': ('south', 'west'), 'tee': ('south',)}[kind]      # where a kerb runs along it
     s.box((0, 0, 0), (16, 3, 16), {'up': 'dark', 'all': 'concrete'}, on={'up': lambda p: (p.lay('#4a4437', p.patches(.35, 8, 'silt', edge=.3) * .6), p.lay(OIL, p.patches(.2, 9, 'wet', edge=.2) * .7))})
@@ -491,9 +517,9 @@ def cable_trench_grate(k):
 
 VESSEL, LOW_, HIGH_ = 11.4, 12.0, 33.0                                  # how big round, and from where to where its side is straight
 REACTORS = (
-    dict(key='plain', coat='#92978f', rust=.34),
-    dict(key='catalyst', coat='#8d9890', rust=.24),
-    dict(key='lagged', coat='#9a9c93', rust=.40),
+    dict(key='plain', coat='#a6a698', rust=.42),
+    dict(key='catalyst', coat='#74877f', rust=.26),
+    dict(key='lagged', coat='#a9aba2', rust=.40),
     dict(key='stripped', coat='#878373', rust=.85),
 )
 PEELED = {(0, 7), (0, 8), (0, 9), (1, 8), (1, 9), (2, 9), (0, 14), (2, 4), (2, 5), (1, 4)}      # which sheets of its lagging have come off: course, place round it
@@ -506,14 +532,14 @@ def _vessel(look: dict) -> Paint:
     w, h, r = p.w, p.h, p.rng('at')
     Y = lambda y: (39.5 - y) * 2
     if key == 'lagged':                                                 # tin over wool: a lap at each third flat, bands and screws
-        p.fill(Tone('#5d6262', '#7c817f', '#9b9f99', '#b2b5ac', of='zinc'), .52)
+        p.fill(Tone('#6a6f6e', '#8d918e', '#adb0a9', '#c1c3ba', of='zinc'), .56)
         p.lift((p.cloud(30, 'broad', octaves=2) - .5) * .07 + (p.cloud(8, 'dent', octaves=3) - .5) * .05)
         lap = w / 10
         for i in range(10): p.joint(p.box(i * lap + .5, -9, i * lap + 1.5, h + 9, .2), .13, .5), p.lift(p.box(i * lap + 1.5, -9, i * lap + 2.5, h + 9, .2) * .05)
         for y in (HIGH_ - 7, HIGH_ - 14): p.joint(p.box(-9, Y(y) - .5, w + 9, Y(y) + .5, .2), .12, .5)
         p.lift(-p.draw(lambda d, at: [d.ellipse([*at(i * lap + 3.4 - .8, y - .8), *at(i * lap + 3.4 + .8, y + .8)], fill=255) for i in range(10) for y in np.arange(Y(HIGH_) + 4, Y(LOW_), 7)]) * .2)
     else:
-        p.fill(Tone('#4f5654', '#717874', '#91978f', '#abafa5', '#c0c2b7', of='steel') if key == 'plain' else tone(look['coat']), .5, of=None if key == 'plain' else 'paint')
+        p.fill(Tone('#5a5c53', '#808175', '#a6a698', '#bcbbad', '#cbc9bb', of='steel') if key == 'plain' else tone(look['coat']), .5, of=None if key == 'plain' else 'paint')
         p.lift((p.cloud(34, 'broad', octaves=2) - .5) * .07 + (p.cloud(9, 'rub', octaves=3, stretch=2) - .5) * .035)
         for y in (HIGH_ - 7, HIGH_ - 14): p.joint(p.box(-9, Y(y) - .5, w + 9, Y(y) + .5, .2), .09, .3)
         for y0, y1, x in ((HIGH_, HIGH_ - 7, .16), (HIGH_ - 7, HIGH_ - 14, .83), (HIGH_ - 14, LOW_, .34)): p.joint(p.box(w * x, Y(y0), w * x + 1, Y(y1), .2), .09, .3)
@@ -523,6 +549,9 @@ def _vessel(look: dict) -> Paint:
     where = np.maximum(step(p.y, Y(LOW_ + 2.5), Y(LOW_ - 1)) * .7, step(np.abs(p.y - Y(HIGH_)), 5, 0) * .6)
     eaten(p, np.clip(where * (.4 + much * .8) + max(0, much - .6) * .55 * step(p.cloud(26, 'some', octaves=2), .35, .7), 0, 1.1), key, .22 + much * .4, cell=10)
     for x in (.125, .375, .625, .875): _streaks(p, [w * x + v for v in (-3, 1, 4)], Y(19), (6, 18), (1.4, 3), RUST, .55)      # below each lug it hangs by
+    _streaks(p, [w * (k + .5) / 7 for k in range(7)], Y(HIGH_) + 1, (10, 26), (1.6, 3.4), RUST, .62)
+    fx, fy = w * .125, Y(24)                                            # round the root of the pipe that feeds it
+    p.lay(RUST, step(np.abs(np.hypot(p.x - fx, p.y - fy) - 9.5), 3.4, .6) * step(p.cloud(5, 'collar', octaves=3), .2, .5) * .8, .45), _streaks(p, [fx - 7, fx + 1, fx + 6], fy + 8, (12, 22), (1.8, 4), RUST, .7)
     if key == 'stripped':                                               # it ran out of the hatch, hot, and took the paint along
         c, y = w / 2, Y(21)
         burn_ = step(np.hypot((p.x - c) / 15, (p.y - y) / 11), 1.25, .75)
@@ -544,10 +573,9 @@ def _reactor(look: dict) -> Solid:
         for lz in (4.4, 27.6):
             s.box((lx - 2.8, 0, lz - 2.8), (lx + 2.8, 1.4, lz + 2.8), 'iron', skip=('down',), on={'up': lambda p: (bolts(p, 2, r=.8, colour='#54433a'), rusty(p, near(p, 3, 'nesw'), .5, 6))})
             s.box((lx - 1.5, 1.4, lz - 1.5), (lx + 1.5, 19.0, lz + 1.5), dark, skip=('down',), on={'side': lambda p: (rusty(p, step(p.y, p.h * .8, p.h), .45 + much * .3, 7), weep(p, (p.w * .5,), 2, (6, 14), strength=.5))})
-            q, r_ = (1 if lx < 16 else -1), (1 if lz < 16 else -1)      # the lug it hangs by: a plate, and a web under it
-            ax, az = lx + q * 5.0, lz + r_ * 5.0
-            s.flat([(lx - q * 1.6, 19.3, lz + r_ * 1.4), (lx + q * 1.4, 19.3, lz - r_ * 1.6), (ax + q * 2.4, 19.3, az - r_ * .6), (ax - q * .6, 19.3, az + r_ * 2.4)], (0, 1, 0), trim, both=True, name='lug')
-            s.flat([(lx, 19.2, lz), (ax + q * .6, 19.2, az + r_ * .6), (ax + q * .6, 14.6, az + r_ * .6), (lx, 17.4, lz)], (r_, 0, -q), trim, both=True, name='web')
+            with s.turned(('y', math.degrees(math.atan2(-1 if lz < 16 else 1, 1 if lx < 16 else -1)), (lx, 0, lz))):      # the lug it hangs by, a web under it
+                s.box((lx - 2.2, 18.8, lz - 2.1), (lx + 5.9, 20.2, lz + 2.1), trim, on={'up': lambda p: (bolt(p, 4.4, p.h * .28, .9, OLD), bolt(p, 4.4, p.h * .72, .9, OLD), rusty(p, near(p, 3, 'nesw'), .4 + much * .3, 6)), 'side': lambda p: rusty(p, near(p, 1.6, 's'), .5, 6)})
+                s.box((lx + 1.4, 14.2, lz - .5), (lx + 5.7, 18.8, lz + .5), trim, skip=('up',), on={'side': lambda p: rusty(p, near(p, 3, 'n'), .5, 6)})
 
     # The vessel
     pic = _vessel(look)
@@ -594,14 +622,27 @@ def _reactor(look: dict) -> Solid:
     s.tube([(9.4, 36.4, 12.4), (9.0, 39.4, 12.0), (10.6, 39.8, 10.6), (11.6, 36.6, 9.8)], .45, 'old', sides=4, ends=False)
 
     # The hatch in its front, and beside it the glass that shows the level; over it the gauge
-    s.cyl('z', (16, 21), 4.3, 2.8, 7.4, trim, sides=12, caps=(bare, False), cap=lambda p: (p.lay('#101415', p.disc(p.w / 2, p.h / 2, p.w * .43, .3)), p.lay('#34291f', step(p.y, p.h * .7, p.h) * p.disc(p.w / 2, p.h / 2, p.w * .43, .3) * .8)))
-    s.cyl('z', (16, 21), 5.3, 2.7, 3.7, 'iron', sides=12, caps=(True, True), cap=ringed(.80 if bare else -.2, bolts_=10, at=.89, size=.7))
+    if bare:                                                            # one looks in: the neck's wall, the crust the last of it left, a blade
+        s.cyl('z', (16, 21), 4.6, 1.6, 7.4, trim, sides=12, caps=(False, False), on=lambda p: rusty(p, near(p, 3, 'ns'), .6, 6))
+        s.cyl('z', (16, 21), 5.4, 1.5, 2.6, 'iron', sides=12, cap=lambda p: (ringed(.76, bolts_=10, at=.89, size=.7)(p), p.cut(step(flats(p, p.w / 2, p.h / 2, 12), 4.15, 4.05))), phase=0)
+        hoop(s, (16, 21), (4.1, 1.5), (4.1, 4.4), 'old', 12, inward=True, turn=0, keep=True, on=lambda p, i: rusty(p, .5 * np.ones_like(p.x), .5, 5))
+
+        def within(p: Paint):
+            c, d = p.w / 2, np.hypot(p.x - p.w / 2, p.y - p.h / 2) / (p.w / 2)
+            line_ = p.h * .64 + (p.cloud(7, 'crust', octaves=3) - .5) * 5
+            p.lay('#4b4132', step(p.y, line_, line_ + 1.4) * .9), p.lay('#7a7258', step(np.abs(p.y - line_), 1.2, .4) * .8)
+            p.lay('#6d726c', p.draw(lambda q, at: q.polygon([at(c - 10, c - 1), at(c + 3, c - 5.4), at(c + 4, c - 2.4), at(c - 9, c + 3)], fill=255)) * .9), p.lay('#8f938a', p.draw(lambda q, at: q.line([at(c - 10, c - 1), at(c + 3, c - 5.4)], fill=255, width=SS)) * .9)
+            p.lay('#54574f', p.box(c + 2.4, 0, c + 5, line_, .3) * .85), p.lift(-step(d, .6, 1) * .10)
+        disc(s, 'z', -1, (16, 21), 4.4, 4.2, 'dark', within, sides=12, phase=0)
+        for pa in s.patches[-1:]: pa.keep = True
+    else:
+        s.cyl('z', (16, 21), 4.3, 2.8, 7.4, trim, sides=12, caps=(False, False)), s.cyl('z', (16, 21), 5.3, 2.7, 3.7, 'iron', sides=12, cap=ringed(-.2, bolts_=10, at=.89, size=.7))
 
     def lid():
         s.cyl('z', (16, 21), 5.3, 1.7, 2.6, 'coat:#6d746b', sides=12, cap=lambda p: ([bolt(p, p.w / 2 + math.cos(a) * p.w * .43, p.h / 2 + math.sin(a) * p.w * .43, .9, OLD) for a in (np.arange(10) + .5) * math.pi / 5], p.joint(step(np.abs(np.hypot(p.x - p.w / 2, p.y - p.h / 2) - p.w * .34), .8, .3), .12, .4), rusty(p, step(np.hypot(p.x - p.w / 2, p.y - p.h / 2), p.w * .38, p.w * .5), .5, 7)))
         s.box((13.0, 20.4, .9), (19.0, 21.6, 1.7), 'old'), s.box((21.0, 18.8, 1.6), (22.6, 23.2, 2.8), 'old')
     if bare:
-        with s.turned(('y', -112, (22.2, 21, 2.6))): lid()
+        with s.turned(('y', -150, (22.2, 21, 2.0))): lid()
     else: lid()
     s.box((21.4, 18.0, 2.6), (23.0, 24.0, 4.2), 'old'), s.box((20.0, 20.0, 3.8), (22.6, 22.0, 6.4), 'iron')
     gx, gz = 8.2, 4.4
@@ -628,7 +669,7 @@ def _reactor(look: dict) -> Solid:
 @makes('chemical_reactor')
 def chemical_reactor(k):
     k.big('chemical_reactor', (2, 3, 2), None, states={f'variant={i}': _reactor(look) for i, look in enumerate(REACTORS)},
-          shape=[[2, 0, 2, 30, 14, 30], [4, 14, 2, 30, 39, 28], [12, 39, 12, 21, 47, 20]])
+          shape=[*[[x, 0, z, x + 5, 20, z + 5] for x in (2, 25) for z in (2, 25)], [4, 8, 4, 28, 39, 28], [10, 15, 1, 22, 27, 4], [28, 18, 18, 32, 30, 30], [12, 39, 12, 21, 47, 20]])
 
 
 # --- 6. Chemical Rail Tank Car (3x3x7, main=31, variant=0 grey green | 1 faded cream | 2 rusted through) ------------------
@@ -650,9 +691,9 @@ def _streaks(p: Paint, xs, y: float, long, wide, colour, strength: float) -> Non
 def _old_paint(p: Paint, look: dict, broad: float = 46) -> None:
     """Thick paint that has stood in the open for as long as nobody came: chalky in patches, darker where the rain goes down."""
     p.fill(tone(look['coat']), .5, of='paint')
-    p.lift((p.cloud(broad, 'broad', octaves=2) - .5) * .07)
-    p.lift((p.cloud(11, 'rub', octaves=3, stretch=2.4) - .5) * .035)
-    p.lay('#b0ae9e', p.patches(.26, 26, 'chalk', edge=.4) * .22)
+    p.lift((p.cloud(broad, 'broad', octaves=2, stretch=3) - .5) * .03)
+    p.lift((p.cloud(9, 'rub', octaves=3, stretch=6) - .5) * .05)
+    p.lay('#b0ae9e', p.patches(.2, 13, 'chalk', edge=.4, octaves=3) * .16)
 
 
 def _flank(look: dict, side: str) -> Paint:
@@ -673,13 +714,20 @@ def _flank(look: dict, side: str) -> Paint:
     _streaks(p, [X(58) + v for v in (-15, -9, -3, 4, 10, 16)], 0, (34, h * .95), (3, 8), '#34322c', .62)
     p.lay('#3a372f', step(np.hypot((p.x - X(58)) / 26, p.y / 26), 1.05, .5) * step(p.cloud(7, 'spill', octaves=4), .25, .6) * .6)
     # Rust: from under the walkway, the straps, the welds, and along the belly where it stays wet
-    where = np.maximum.reduce([step(p.y, 20, 3) * .55, step(p.y, h * .78, h) * .85, *[near_line(p, X(z), 5) * .75 for z in STRAPS], *[near_line(p, x, 3.5) * .5 for x in hoops]])
-    spots = np.maximum.reduce([step(np.hypot((p.x - r.uniform(8, w - 8)) / r.uniform(9, 19), (p.y - r.uniform(h * .2, h * .8)) / r.uniform(6, 11)), 1.1, .2) for _ in range(round(4 + much * 7))])
-    eaten(p, np.clip(np.maximum(where, spots * .8) * (.55 + much * .75) + max(0, much - .7) * 1.1, 0, 1.2), look['key'] + side, .28 + much * .5, cell=12)
-    _streaks(p, [r.uniform(4, w - 4) for _ in range(round(9 + 15 * much))], h * .13, (14, 52), (1.4, 4), RUST, .5)
-    # Its number and what it may carry, stencilled; whoever counted wagons last went over it with fresh paint
     x, (kind, number) = X(40) if side == 'west' else X(76), look['number'].split()
-    for word, y, size in ((kind, .30, 15), (number, .30 + 16 / h, 17), ('35t', .30 + 37 / h, 10)): text(p, word, x, h * y, size, look['ink'], anchor='middle', worn=.08 + much * .14, gap=.4)
+    words_ = p.box(x - 27, h * .30 - 4, x + 27, h * .30 + 50, 8)          # it leaves off round the letters: they were painted over sound plate
+    where = np.maximum.reduce([step(p.y, 20, 3) * .55, step(p.y, h * .78, h) * .85, *[near_line(p, X(z), 5) * .75 for z in STRAPS], *[near_line(p, x_, 3.5) * .5 for x_ in hoops]])
+    begins = [(X(z) + d, h * v) for z in STRAPS for d, v in ((-7, .42), (8, .30))] + [(x_ + 3, h * v) for x_, v in zip(hoops, (.52, .34, .60))] + [(X(z), h * .2) for z in (34, 50, 66, 82)] + [(w * a, h * (.63 if k % 2 else .70)) for k, a in enumerate((.12, .38, .62, .9))]
+    begins = [begins[k] for k in r.permutation(len(begins))[:round(3 + much * 8)] if not (abs(begins[k][0] - x) < 34 and h * .2 < begins[k][1] < h * .3 + 62)]
+    spots = np.zeros_like(p.x)
+    for bx, by in begins:                                               # at a weld, a strap, a bracket; from there down
+        rx, ry = r.uniform(5, 8 + 4 * much), r.uniform(9, 15 + 8 * much)
+        spots = np.maximum(spots, step(np.hypot((p.x - bx) / rx, (p.y - by - ry * .5) / np.where(p.y < by + ry * .5, ry * .6, ry)), 1.1, .2))
+    eaten(p, np.clip(np.maximum(where, spots * .85) * (.55 + much * .75) + max(0, much - .7) * 1.1, 0, 1.2) * (1 - words_), look['key'] + side, .28 + much * .5, cell=12)
+    for bx, by in begins: _streaks(p, [bx + v for v in (-3.5, 0, 3)], by + 14, (10, 28), (1.4, 3), RUST, .6)
+    _streaks(p, [v for v in (r.uniform(4, w - 4) for _ in range(round(12 + 15 * much))) if abs(v - x) > 30], h * .13, (14, 52), (1.4, 4), RUST, .5)
+    # Its number and what it may carry, stencilled; whoever counted wagons last went over it with fresh paint
+    for word, y, size in ((kind, .30, 15), (number, .30 + 16 / h, 17), ('35t', .30 + 37 / h, 12)): text(p, word, x, h * y, size, look['ink'], anchor='middle', worn=.08 + much * .14, gap=.4)
     _streaks(p, [r.uniform(4, w - 4) for _ in range(9)], 0, (26, 74), (2, 6), '#4a4a40', .3)
     p.lay(DUST, step(p.y, 24, 4) * step(p.cloud(16, 'dust', octaves=4), .3, .7) * .42, .6)
     p.lay(MOSS_, step(p.y, h * .3, 2) * p.patches(look['moss'], 10, 'moss', edge=.06) * .8, np.clip(.45 + (p.cloud(3, 'mt', octaves=3) - .5) * .6, 0, 1))
@@ -700,6 +748,7 @@ def _tank_end(look: dict, side: str) -> Paint:
     _old_paint(p, look, 34)
     p.joint(step(np.abs(d - .955), .035, .012), .10, .4)
     _streaks(p, [c + v for v in (-22, -13, -5, 6, 15, 24)], 3, (20, 50), (2, 5), '#4a4a40', .4)
+    _streaks(p, [c + v for v in (-26, -18, -9, 1, 10, 19, 27)], 2, (20, 50), (2.5, 6), '#8f8d7e' if much < .5 else '#5b564a', .30)
     low = step(p.y, c * 1.35, p.h) * step(d, .55, 1)
     eaten(p, np.clip(np.maximum(low, step(d, .9, 1) * .6) * (.6 + much * .7) + max(0, much - .7) * 1.0, 0, 1.2), look['key'] + side, .3 + much * .45, cell=11)
     _streaks(p, [c + v for v in (-19, -8, 11, 20)], c * .55, (12, 34), (1.2, 3), RUST, .5)
@@ -900,8 +949,8 @@ def _tank_car(look: dict) -> Solid:
         s.box((10.4, 10.6, z), (16.8, 17.0, z + .4), 'iron', on={out: _danger_plate}, detail=2)
         s.box((13, 9.6, z), (14.2, 10.6, z + .4), 'old')
     # Rails to hold at the front end, and the wheel of the brake
-    for x in (7.2, 40.8): s.tube([(x, 9.4, 2.4), (x, 23.4, 2.4), (x, 24.6, 3.6), (x, 24.6, 9.0)], .45, 'zinc', sides=4)
-    s.tube([(7.2, 23.4, 2.4), (17.6, 23.4, 2.4)], .4, 'zinc', sides=4, ends=False)
+    for x in (7.2, 40.8): s.tube([(x, 9.4, 2.4), (x, 23.4, 2.4), (x, 24.6, 3.6), (x, 24.6, 8.2), (x, 23.4, 9.4), (x, 9.4, 9.4)], .45, 'zinc', sides=4, ends=False)
+    s.tube([(7.4, 22.3, 2.25), (40.6, 22.3, 2.25)], .36, 'zinc', sides=4, ends=False)
     s.cyl('y', (33.4, 2.6), .6, 9.4, 21.6, 'old', sides=6), ring(s, 'y', (33.4, 21.4, 2.6), 3.1, .42, f'coat:{HAND}', 8)
     for i, a in enumerate((20, 110)): c, d = 3.0 * math.cos(math.radians(a)), 3.0 * math.sin(math.radians(a)); s.tube([(33.4 - c, 21.3 + .1 * i, 2.6 - d), (33.4 + c, 21.3 + .1 * i, 2.6 + d)], .28, f'coat:{HAND}', sides=3, ends=False)
     return s
@@ -912,11 +961,20 @@ def rail_tank_car(k):
     """A tank wagon for chemicals, a round barrel strapped into its cradles. It stands a block above {@code rail_track}, its wheels reach down
     to those rails. 0 grey green; 1 cream, gone chalky; 2 nearly all rust, its hatch open."""
     k.big('rail_tank_car', (3, 3, 7), None, states={f'variant={i}': _tank_car(look) for i, look in enumerate(TANKS)},
-          shape=[[4, 0, 1, 44, 10, 111], [8, 10, 9, 40, 43, 107], [16, 43, 31, 32, 47, 85]])
+          shape=[[4, 0, 1, 44, 10, 53], [8, 0, 53, 40, 10, 63], [4, 0, 63, 44, 10, 111], [8, 10, 9, 40, 43, 107], [16, 43, 31, 32, 47, 85]])      # the frame gives way before the ladders, or nobody would get on to them
     k.show('rail_tank_car on its track', *[(f'rail_tank_car[facing=north,part={x + 3 * (y + 3 * z)},variant=0]', x, y + 1, z) for x in range(3) for y in range(3) for z in range(7)], *[(f'rail_track[facing=north,part={x}]', x, 0, z) for x in range(3) for z in range(-1, 8)])
 
 
 # --- 7. Sawtooth Factory Skylight (1x1x1, along='x', condition=whole|broken) ----------------------------------------
+
+
+def _dull(seed: int, foot: bool = False) -> Paint:
+    """Wired glass with nothing on it one would know again; {@code foot}: what the rain left lies along its lower edge."""
+    p = Paint(1, 1, 'dull pane', seed)
+    p.fill(Tone('#5d6c69', '#80908b', '#9daaa3', '#b7c0b6', '#cdd2c7'), .5 + (p.cloud(20, 'b', octaves=2) - .5) * .2)
+    p.lift((p.cloud(1.5, 'grain', octaves=1) - .5) * .05)
+    if foot: p.lay(GRIME, step(p.y + (p.cloud(7, 'foot', octaves=3) - .5) * 7, 24, 31) * .5, .8), p.lay(MOSS_, step(p.y + (p.cloud(5, 'algae', octaves=3) - .5) * 5, 27, 31) * .3, .4)
+    return p.unless_said('frosted')
 
 
 def _skylight(broken: bool) -> Front:
@@ -940,11 +998,16 @@ def _skylight(broken: bool) -> Front:
     s.box((0.0, 7.6, 7.25), (16.0, 8.4, 8.75), 'coat:#4c5551', skip=('west', 'east'), keep=True)
     # Translucent dusty industrial wired glass panes (whole or jagged broken shards)
     # The glass runs in under every bar, out to the block's border: nothing to see the day through but where it is broken
-    panes = lambda how: [_pane(s, x0, x1, 8.0, _sheet('frost', n), how and how[n - 2], y0=1.4, y1=14.8, joined=False, inset=(.45, .45)) for n, x0, x1 in ((2, 0.0, 7.7), (3, 8.3, 16.0))]
-    if not broken: panes(None)
-    else:                                                               # three ways to break, block by block
-        for n, how in enumerate(((('low', 31), ('corner', 47)), (('side', 12), ('low', 83)), (('corner', 64), ('bare', 29)))):
-            with s.only(every=('x', 3, n)): panes(how)
+    panes = lambda sheets, how: [_pane(s, x0, x1, 8.0, sheet, h_, y0=1.4, y1=14.8, joined=False, inset=(.45, .45)) for sheet, h_, x0, x1 in zip(sheets, how or (None, None), (0.0, 8.3), (7.7, 16.0))]
+    kinds = ((_sheet('frost', 2), _dull(1)), (_dull(2, foot=True), _sheet('frost', 3)), (_dull(3), _dull(4, foot=True)))
+    if not broken:
+        for n, two in enumerate(kinds):
+            with s.only(every=('x', 3, n)): panes(two, None)
+    else:                                                               # no two alike beside or over each other: by the block, and by how high it is in its band
+        ways = ((('low', 31), ('corner', 47)), (('side', 12), ('low', 83)), (('corner', 64), ('bare', 29)), (('corner', 5), ('side', 91)), (('low', 58), ('corner', 22)), (('bare', 73), ('low', 14)))
+        for row, sides in enumerate((dict(up=False), dict(up=True, down=True), dict(up=True, down=False))):
+            for n in range(3):
+                with s.only(every=('x', 3, n), **sides): panes(kinds[(n + row) % 3], ways[(n + 2 * row) % 6])
     return s
 
 

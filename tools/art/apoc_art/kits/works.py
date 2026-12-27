@@ -978,7 +978,7 @@ def conveyor_belt(k):
         s.quad([(5, 13.6, 4), (6.4, 11.06, 4), (6.4, 11.06, 8.6), (4.6, 12.8, 9)], 'belt', both=True, on=lambda p: p.lift(-.03))
         s.quad([(6.4, 11.05, 3.4), (6.4, 11.05, 9.4), (9.6, 11.05, 8.8), (9.2, 11.05, 4.2)], 'dark')
     k.states('conveyor_belt', {'variant=0': s, 'variant=1': _belt_corner(rubber, web, f)}, models={'variant=0': 'conveyor_belt', 'variant=1': 'conveyor_belt_corner'}, shape={
-        '': [(0, 7, 1, 16, 12, 15), (5, 0, 1, 11, 7, 15)], 'variant=1': [(1, 7, 0, 16, 12, 15), (1, 0, 9, 7, 7, 15)]})
+        '': [(0, 7, 1, 16, 12, 15), (5, 0, 1, 11, 7, 15)], 'variant=1': [(1, 7, 0, 16, 12, 15), (1, 0, 4, 4, 7, 7), (9, 0, 12, 13, 7, 15), (13, 0, 0, 16, 7, 3)]})
     k.show('conveyor', *[('conveyor_belt[facing=north,variant=0]', x, 0, 0) for x in range(8)])
     k.show('conveyor turns', *[('conveyor_belt[facing=north,variant=0]', x, 0, 3) for x in range(4)], ('conveyor_belt[facing=west,variant=1]', 4, 0, 3), *[('conveyor_belt[facing=east,variant=0]', 4, 0, z) for z in range(3)])
 
@@ -989,10 +989,22 @@ def _belt_corner(rubber, web, f: str) -> Solid:
     s = Solid('conveyor_belt_corner', wear=.45)
     n, turn = 6, [math.radians(90 * i / 6) for i in range(7)]
     at = lambda r, a, y: (16 - r * math.cos(a), y, r * math.sin(a))      # a: 0 at the front, 90 at the right
-    a0, a1 = math.asin(1.9 / 8), math.pi / 2 - math.asin(1.9 / 8)
-    belt = [a0 + (a1 - a0) * i / n for i in range(n + 1)]
-    for p0, p1 in zip(belt, belt[1:]):
-        for y, up in ((11.0, 1), (8.05, -1)): s.flat([at(2.6, p0, y), at(2.6, p1, y), at(13.4, p1, y), at(13.4, p0, y)], (0, up, 0), 'belt', on=(lambda p: (p.lift((p.cloud(9, 'worn', octaves=3) - .5) * .05), p.lay(DUST, p.patches(.25, 9, 'dust', edge=.4) * .3, .4))) if up > 0 else None, name=f'belt {p0:.2f}')
+    pic = Paint(16 / 16, 10.8 / 16, 'belt corner', wrap=False)            # the belt as one piece: along it, and from its inner edge to its outer
+    pic.lab[:] = own('belt').paint().crop(7, 5, pic.w, pic.h).lab
+    c = np.abs(pic.y - pic.h / 2) / (pic.h / 2)
+    pic.lift(step(c, .7, .1) * .035 * (.4 + pic.cloud(9, 'worn', octaves=3, stretch=.3)))
+    for y in (6.4, 13.2): pic.lift(pic.box(-9, y - .35, 99, y + .35, .4) * step(pic.cloud(12, 'sc', y, octaves=2, stretch=.4), .4, .8) * .05)
+    pic.lay(DUST, near(pic, 4, 'ns') * .3, .4)
+
+    def along(p):                                                       # each of its wedges takes its own piece of that, bent
+        o, ex, ez = (np.array(p.at(*v)) for v in ((0, 11, 0), (1, 11, 0), (0, 11, 1)))
+        inv = np.linalg.inv(np.stack([ex - o, ez - o], 1))
+        x, z = (inv[k, 0] * (p.x - o[0]) + inv[k, 1] * (p.y - o[1]) for k in (0, 1))
+        u, v = np.arctan2(z, 16 - x) / (math.pi / 2) * pic.w, (np.hypot(16 - x, z) - 2.6) * 2
+        p.lab = pic.lab[np.clip((v * SS).astype(int), 0, pic.H - 1), np.clip((u * SS).astype(int), 0, pic.W - 1)].copy()
+    under = [math.radians(10 + 70 * i / 6) for i in range(7)]            # it goes back underneath from roller to roller
+    for (p0, p1), (q0, q1) in zip(zip(turn, turn[1:]), zip(under, under[1:])):
+        for y, up, p0, p1 in ((11.0, 1, p0, p1), (8.05, -1, q0, q1)): s.flat([at(2.35, p0, y), at(2.35, p1, y), at(13.65, p1, y), at(13.65, p0, y)], (0, up, 0), 'belt', on=along if up > 0 else None, name=f'belt {p0:.2f}')
     for i, (p0, p1) in enumerate(zip(turn, turn[1:])):
         for r0, r1, out in ((1.2, 2.4, 0), (13.6, 14.8, 1)):            # the channels: a web, a lip above and below
             for y0, y1, lo, hi in ((8.8, 11.1, r0 + (.8 if not out else 0), r1 - (.8 if out else 0)), (11.1, 11.7, r0, r1), (8.2, 8.8, r0, r1)):
@@ -1008,9 +1020,9 @@ def _belt_corner(rubber, web, f: str) -> Solid:
     s.cyl('x', (9.5, 1.35), 1.45, 2.4, 13.6, 'belt', sides=10, caps=(False, False)), s.cyl('z', (14.65, 9.5), 1.45, 2.4, 13.6, 'belt', sides=10, caps=(False, False))      # a roller at each end
     for a in (22, 45, 68):
         with s.turned(('y', a, (16, 0, 0))): s.cyl('x', (9.2, 0), .95, 2.4, 13.6, 'zinc', sides=6, caps=(False, False), hollow=True)
-    for x, z in ((2.2, 5.4), (4.6, 11.4), (10.6, 13.8)):                # legs under the outer channel, one within
-        s.box((x - .8, 1, z - .8), (x + .8, 8.15, z + .8), f, skip=('down',), on={'side': lambda p: rusty(p, step(p.y, p.h * .7, p.h) + near(p, 2, 'n') * .4, .5)}), s.box((x - 1.6, 0, z - 1.6), (x + 1.6, .9, z + 1.6), 'old', skip=('down',), on={'up': lambda p: bolts(p, 1.2, r=.7)})
-    s.box((13.4, 1, 1.0), (14.8, 8.15, 2.4), f, skip=('down',)), s.box((12.8, 0, .4), (15.4, .9, 3.0), 'old', skip=('down',))
+    for x, z in ((2.7, 5.1), (10.9, 13.3)):                             # legs under the outer channel, one within
+        s.box((x - .8, 1, z - .8), (x + .8, 8.3, z + .8), f, skip=('down',), on={'side': lambda p: rusty(p, step(p.y, p.h * .7, p.h) + near(p, 2, 'n') * .4, .5)}), s.box((x - 1.6, 0, z - 1.6), (x + 1.6, .9, z + 1.6), 'old', skip=('down',), on={'up': lambda p: bolts(p, 1.2, r=.7)})
+    s.box((13.4, 1, 1.0), (14.8, 8.3, 2.4), f, skip=('down',)), s.box((12.8, 0, .4), (15.4, .9, 3.0), 'old', skip=('down',))
     return s
 
 

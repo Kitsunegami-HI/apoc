@@ -80,7 +80,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -482,6 +484,30 @@ public final class KitBlockGameTests {
                 h.assertTrue(down.toString().contains("variant=0"), id(laid) + " is put down as " + down);
                 h.setBlock(at, Blocks.AIR);
             }
+        }
+        h.succeed();
+    }
+
+    /** The ladders on a tank wagon's flanks are ladders, from the ground to its walkway, with room before them; the barrel is none. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void aTankWagonsLaddersAreClimbed(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BigBlock wagon = InteriorBlocks.RAIL_TANK_CAR.get();
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            BlockPos origin = new BlockPos(24, 2, 24);
+            BlockState down = putDown(h, player, wagon, origin, facing);
+            for (int cell = 0; cell < wagon.cells(); cell++) {
+                BlockPos at = wagon.cell(origin, facing, cell);
+                boolean beside = cell / 9 == 3 && cell % 3 != 1;
+                h.assertValueEqual(h.getBlockState(at).isLadder(h.getLevel(), h.absolutePos(at), player), beside, "whether one climbs cell " + cell + " of a wagon that looks " + facing);
+                if (!beside) continue;
+                Direction out = cell % 3 == 0 ? facing.getCounterClockWise() : facing.getClockWise();
+                AABB outer = AABB.ofSize(new Vec3(0.5 + 0.25 * out.getStepX(), 0.5, 0.5 + 0.25 * out.getStepZ()), 0.48, 0.98, 0.48);
+                VoxelShape body = h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at));
+                h.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(body, net.minecraft.world.phys.shapes.Shapes.create(outer), BooleanOp.AND),
+                        "no room for a climber in cell " + cell + " of a wagon that looks " + facing);
+            }
+            h.destroyBlock(origin);
         }
         h.succeed();
     }

@@ -93,7 +93,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> INSULATOR_FRAME = INTERIOR.prop("insulator_frame", Stuff.STEEL, MapColor.METAL, Look.BURST);
     public static final DeferredBlock<PropBlock> CABLE_TRENCH_GRATE = INTERIOR.prop("cable_trench_grate", Stuff.STEEL, MapColor.METAL, Look.TRENCH);
     public static final DeferredBlock<BigBlock> CHEMICAL_REACTOR = INTERIOR.big("chemical_reactor", 2, 3, 2, Stuff.HULK, MapColor.METAL, Look.VARIANT);
-    public static final DeferredBlock<BigContainerBlock> RAIL_TANK_CAR = INTERIOR.bigContainer("rail_tank_car", 3, 3, 7, 31, Stuff.HULK, MapColor.COLOR_GRAY, Look.VARIANT3);
+    public static final DeferredBlock<TankWagonBlock> RAIL_TANK_CAR = INTERIOR.big("rail_tank_car", 3, 3, 7, TankWagonBlock::new, Stuff.HULK, MapColor.COLOR_GRAY);
     public static final DeferredBlock<PropBlock> SAWTOOTH_SKYLIGHT = INTERIOR.prop("sawtooth_skylight", Stuff.GLASS, MapColor.COLOR_LIGHT_BLUE, Look.PANE);
     public static final DeferredBlock<PropBlock> FACTORY_SAFETY_SIGN = INTERIOR.loose("factory_safety_sign", true, Stuff.LIGHT, MapColor.COLOR_YELLOW, Look.SAFETY_SIGN);
 

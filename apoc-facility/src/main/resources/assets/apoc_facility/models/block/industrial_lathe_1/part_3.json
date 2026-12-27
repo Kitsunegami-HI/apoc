@@ -2,6 +2,6 @@
   "parent": "minecraft:block/block",
   "textures": {"particle": "apoc_facility:block/industrial_lathe_1", "all": "apoc_facility:block/industrial_lathe_1"},
   "elements": [
-    {"from": [-2, -0.8, 5.4], "to": [3.4, 1, 9.6], "rotation": {"origin": [0, -1, 8], "axis": "y", "angle": 22.5}, "neoforge_data": {"ambient_occlusion": false}, "faces": {"north": {"uv": [13.0625, 7.4375, 13.7375, 7.6625], "texture": "#all"}, "south": {"uv": [13.875, 7.4375, 14.55, 7.6625], "texture": "#all"}, "west": {"uv": [14.6875, 7.4375, 15.2125, 7.6625], "texture": "#all"}, "east": {"uv": [15.375, 7.4375, 15.9, 7.6625], "texture": "#all"}, "up": {"uv": [8.6875, 5.8125, 9.3625, 6.3375], "texture": "#all"}}}
+    {"from": [-2, -0.8, 5.4], "to": [3.4, 1, 9.6], "rotation": {"origin": [0, -1, 8], "axis": "y", "angle": 22.5}, "neoforge_data": {"ambient_occlusion": false}, "faces": {"north": {"uv": [13.0625, 7.4375, 13.7375, 7.6625], "texture": "#all"}, "south": {"uv": [13.875, 7.4375, 14.55, 7.6625], "texture": "#all"}, "west": {"uv": [14.6875, 7.4375, 15.2125, 7.6625], "texture": "#all"}, "east": {"uv": [15.375, 7.4375, 15.9, 7.6625], "texture": "#all"}, "up": {"uv": [10.3125, 5.8125, 10.9875, 6.3375], "texture": "#all"}}}
   ]
 }

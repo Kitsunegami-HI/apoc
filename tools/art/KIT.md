@@ -440,8 +440,9 @@ def crash_barrier(k):
 | `road_crossing`、`road_stop_line` | `facing` 沿着车走的方向。斑马线并排横着铺满路宽 |
 | `highway_parapet` | `facing` 朝车道。背面不要贴着路缘的背面，会闪 |
 | `cable_trench_grate`、`conveyor_belt` | 直的一排，`facing` 是**横过来**的方向：沿 x 排写 `north`，沿 z 排写 `east`；写反了断成一格一格。转角（盖板 `variant=2`，传送带 `variant=1`）通 `facing` 那边和它的右手边：`north` 通北和东，`east` 通东和南。丁字（盖板 `variant=3`）的 `facing` 是岔出去的那边。一排的两头自己收口 |
-| `rail_tank_car` | 放在 `rail_track` 上面一格，轮子往下伸到那一格的轨面，和 `railcar_*` 一样。下面没有轨道，轮子就埋在地里 |
-| `chemical_reactor` | 正面朝北时，侧管口在东面第二层靠南那格的正中，排料口在西面最底层靠南那格的正中：旁边那格横放 `pipe_large` 就接上 |
+| `rail_tank_car` | 放在 `rail_track` 上面一格，轮子往下伸到那一格的轨面，和 `railcar_*` 一样。下面没有轨道，轮子就埋在地里。挂在一起的两节，起点相距 7 格；隔 8 格就是没挂上。车号跟着样子走，挨着的两节换个 `variant`。两侧正中的梯子爬得上去，通到罐顶的走道 |
+| `chemical_reactor` | 正面朝北时，侧管口在东面第二层靠南那格的正中，排料口在西面最底层靠南那格的正中：旁边那格横放 `pipe_large` 就接上。`variant=3` 的人孔盖敞着，往前伸出四分之一格 |
+| `stamping_press` | `state=broken` 的油往正面流出大半格，前面那格留空。`variant=1` 没有电机，不配 `state=on` |
 | `sawtooth_skylight` | 沿 x 排写 `facing=north`。碎的三种样子按坐标轮着来，两三块一簇，底下放碎玻璃 |
 | `rail_track` | 三格宽，`facing` 是铁轨走的方向，下面要有实地 |
 | `timber_post`、`steel_post`、`burnt_beam`、`town_trunk` | 和**每个**挨着的同类都会连上：两组不相干的隔一格。`town_trunk` 四根 2×2 是一棵老树 |
