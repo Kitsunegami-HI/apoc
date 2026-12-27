@@ -16,7 +16,7 @@ public final class HouseSigns {
 
     /** What the board over a door names. */
     public enum House implements Named {
-        POST, TOWN_HALL, SCHOOL, BANK, MARKET, TOBACCO, SWEETS, GARAGE, TIMBER, BUS, FREIGHT
+        POST, TOWN_HALL, SCHOOL, BANK, MARKET, TOBACCO, SWEETS, GARAGE, TIMBER, BUS, FREIGHT, IRONWORKS, MACHINERY, CHEMICAL
     }
 
     public static final Look<Trade> TRADE = Named.look("of", Trade.RAMEN);

@@ -77,7 +77,6 @@
   "apoc_instance.prologue.in_it": "你已经在序章里了",
   "apoc_instance.prologue.not_empty_handed": "进序章要空着手：背包、身上穿的、胸挂和背包里都不能有东西",
   "apoc_instance.prologue.has_kotoba": "你身边已经有琴葉了，序章是从和她在一起讲起的，进不去",
-  "apoc_instance.prologue.fire_axe": "消防斧",
   "apoc_instance.prologue.guard": "值班警卫",
   "apoc_instance.prologue.radio": "车载广播",
   "apoc_instance.prologue.radio.1": "这里是第七撤离车队的录音。顺着公路往前，就是安全屋。",

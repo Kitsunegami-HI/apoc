@@ -14,7 +14,6 @@
     {"item": "minecraft:shears", "weight": 6, "worth": 9},
     {"item": "minecraft:flint_and_steel", "weight": 5, "worth": 5},
     {"item": "minecraft:iron_shovel", "weight": 3, "worth": 5},
-    {"item": "minecraft:iron_axe", "weight": 2, "worth": 14},
     {"item": "minecraft:fishing_rod", "weight": 3, "worth": 2},
     {"item": "apoc_raid:nail_box", "max": 2, "weight": 8, "worth": 5},
     {"item": "apoc_raid:duct_tape", "max": 2, "worth": 6},

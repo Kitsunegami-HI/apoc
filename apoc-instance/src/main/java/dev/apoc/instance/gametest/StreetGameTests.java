@@ -149,7 +149,16 @@ public final class StreetGameTests {
             // As far from the axe as that is, he has not woken it.
             List<LivingEntity> asleep = level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
             h.assertTrue(asleep.size() == 1 && asleep.getFirst().saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "against the shutter there is nobody asleep, but " + asleep);
-            asleep.getFirst().kill();
+            // To fetching the axe, which is done as soon as he has it.
+            TestPlayers.goesOnTo(player, his[0].id(), 7);
+        }).thenIdle(10).thenExecute(() -> {
+            h.assertValueEqual(Telling.at(level(h, his[0]), his[0]), 6, "the step that is on without the axe");
+            TestPlayers.takesTheAxe(player, his[0].place("axe").orElseThrow());
+        }).thenWaitUntil(step(h, his, 7)).thenExecute(() -> {
+            List<LivingEntity> asleep = level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
+            TestPlayers.creepsBeside(player, asleep.getFirst());
+            TestPlayers.strikesItsHead(player, asleep.getFirst());
+            h.assertTrue(asleep.getFirst().isDeadOrDying(), "struck in the side of its head with the fire axe, asleep, it has " + asleep.getFirst().getHealth() + " left");
         }).thenWaitUntil(step(h, his, 9)).thenExecute(() -> go(player, his[0], "tunnel")).thenWaitUntil(step(h, his, 10)).thenWaitUntil(gone(h, his)).thenExecute(() -> {
             h.assertTrue(player.level() == h.getLevel() && her(player).level() == h.getLevel(), "he is in " + player.level().dimension() + ", she in " + her(player).level().dimension());
             her(player).kill();
