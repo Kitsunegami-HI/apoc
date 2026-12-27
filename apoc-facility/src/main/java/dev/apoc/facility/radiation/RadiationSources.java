@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -20,10 +21,20 @@ public final class RadiationSources {
     private static final Map<ServerLevel, Set<RadiationSourceBlockEntity>> LOADED = new HashMap<>();
 
     /** What apoc-facility answers the other mods with. */
-    public static final RadiationQuery QUERY = (level, pos) -> {
-        double dose = 0;
-        for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.at(pos);
-        return dose;
+    public static final RadiationQuery QUERY = new RadiationQuery() {
+        @Override
+        public double at(ServerLevel level, Vec3 pos) {
+            double dose = 0;
+            for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.at(pos);
+            return dose;
+        }
+
+        @Override
+        public double most(ServerLevel level, Vec3 pos) {
+            double dose = 0;
+            for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.most(pos);
+            return dose;
+        }
     };
 
     private RadiationSources() {}

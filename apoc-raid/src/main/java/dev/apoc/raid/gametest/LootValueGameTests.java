@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.GunWear;
+import dev.apoc.lib.service.RadiationQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.collectible.Collectibles;
@@ -138,6 +139,20 @@ public final class LootValueGameTests {
                 double budget = LootByValue.budget(level, at, kind, 1);
                 h.assertTrue(Math.abs(budget - plain * value) < 1e-6, "in " + dose + " a second it is worth " + budget / plain + " times as much, not " + value);
             });
+            // Where it flares, what is there goes by the worst of it and not by the moment.
+            LootByValue.setTestRadiation(new RadiationQuery() {
+                @Override
+                public double at(ServerLevel in, Vec3 pos) {
+                    return 1;
+                }
+
+                @Override
+                public double most(ServerLevel in, Vec3 pos) {
+                    return 7;
+                }
+            });
+            double flaring = LootByValue.budget(level, at, kind, 1);
+            h.assertTrue(Math.abs(flaring - plain * 2) < 1e-6, "where it flares it is worth " + flaring / plain + " times as much, not 2");
         } finally {
             LootByValue.setTestRadiation(null);
         }
