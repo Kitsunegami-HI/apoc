@@ -200,6 +200,17 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /** In the small factories: the worker badge everywhere, including the substation's storeroom. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theSmallFactoriesHaveTheWorkerCard(GameTestHelper h) {
+        check(h, 14, "town_workshop", "town_workshop/start", null, Map.of(
+                NONE, new Room(12, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        check(h, 15, "relay_substation", "relay_substation/start", null, Map.of(
+                NONE, new Room(17, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04)),
+                STORAGE, new Room(3, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        h.succeed();
+    }
+
     /**
      * In the chemical plant: worker -> customs -> master badge, as in the port, but each seldom: the plant is met far oftener. Of five searched
      * to the last box about one gives a master badge.

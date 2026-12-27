@@ -33,6 +33,8 @@
     "apoc_facility:chemical_plant": 2,
     "apoc_facility:mega_mall": 2,
     "apoc_facility:mega_mall_desert": 2,
+    "apoc_facility:town_workshop": 1.2,
+    "apoc_facility:relay_substation": 1.5,
     "apoc_raid:nest_mound": 1.5,
     "apoc_raid:nest_pit": 2
   },

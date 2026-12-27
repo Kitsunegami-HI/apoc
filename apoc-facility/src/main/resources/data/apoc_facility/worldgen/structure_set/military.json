@@ -129,6 +129,14 @@
       "weight": 600
     },
     {
+      "structure": "apoc_facility:town_workshop",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:relay_substation",
+      "weight": 6
+    },
+    {
       "structure": "apoc_facility:chemical_plant",
       "weight": 60
     }
