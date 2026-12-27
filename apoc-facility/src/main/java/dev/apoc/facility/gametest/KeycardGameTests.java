@@ -200,6 +200,37 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /** In the small factories: the worker badge everywhere, including the substation's storeroom. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theSmallFactoriesHaveTheWorkerCard(GameTestHelper h) {
+        check(h, 14, "town_workshop", "town_workshop/start", null, Map.of(
+                NONE, new Room(12, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        check(h, 15, "relay_substation", "relay_substation/start", null, Map.of(
+                NONE, new Room(17, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04)),
+                STORAGE, new Room(3, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.04))));
+        h.succeed();
+    }
+
+    /** In the precision assembly plant: the worker badge about it, and the customs badge behind the worker door. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theAssemblyPlantLeadsFromWorkerToCustoms(GameTestHelper h) {
+        check(h, 16, "assembly_plant", "assembly_plant/start", "assembly_plant_anchor", Map.of(
+                NONE, new Room(40, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.03)),
+                IND_OPS, new Room(6, Map.of(FacilityItems.INDUSTRIAL_CUSTOMS_CARD, 0.3))));
+        h.succeed();
+    }
+
+    /** In the chemical plant: worker -> customs -> master badge, with nothing behind the director door. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theChemicalPlantLeadsFromWorkerToMaster(GameTestHelper h) {
+        check(h, 17, "chemical_plant", "chemical_plant/start", "chemical_plant_anchor", Map.of(
+                NONE, new Room(108, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.03)),
+                IND_OPS, new Room(8, Map.of(FacilityItems.INDUSTRIAL_CUSTOMS_CARD, 0.3)),
+                IND_CUSTOMS, new Room(6, Map.of(FacilityItems.INDUSTRIAL_MASTER_CARD, 0.35)),
+                IND_DIRECTOR, room(6)));
+        h.succeed();
+    }
+
     /** In the small ones: the first card, whether the room is locked or not; but none in a safehouse. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theSmallBuildingsHaveTheFirst(GameTestHelper h) {

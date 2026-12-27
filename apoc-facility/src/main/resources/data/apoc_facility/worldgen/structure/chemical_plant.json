@@ -1,0 +1,20 @@
+{
+  "type": "apoc_facility:level_ground",
+  "max_slope": 24,
+  "earthwork": {"water": 0.125},
+  "room": {"set": "apoc_facility:military", "reach": 48},
+  "biomes": "#apoc_facility:has_structure/factory",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin",
+  "start_pool": "apoc_facility:chemical_plant/start",
+  "start_jigsaw_name": "apoc_facility:chemical_plant_anchor",
+  "size": 7,
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging"
+}
