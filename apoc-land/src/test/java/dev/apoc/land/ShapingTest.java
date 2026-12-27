@@ -14,17 +14,18 @@ import org.junit.jupiter.api.Test;
 
 /** The buildings that shape the land round them, as their own files say, are those this mod is told of ({@code #apoc_land:shaping}). */
 class ShapingTest {
-    private static final Path REPOSITORY = Path.of("..").toAbsolutePath().normalize();
+    private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources")).toAbsolutePath();
+    private static final Path FACILITY = RESOURCES.resolve("../../../../apoc-facility/src/main/resources").normalize();
 
     @Test
     void everyBuildingWithEarthworkIsInTheTag() throws IOException {
         Set<String> shaping = new TreeSet<>(), told = new TreeSet<>();
-        try (Stream<Path> files = Files.list(REPOSITORY.resolve("apoc-facility/src/main/resources/data/apoc_facility/worldgen/structure"))) {
+        try (Stream<Path> files = Files.list(FACILITY.resolve("data/apoc_facility/worldgen/structure"))) {
             for (Path file : files.toList()) {
                 if (read(file).has("earthwork")) shaping.add("apoc_facility:" + file.getFileName().toString().replace(".json", ""));
             }
         }
-        read(REPOSITORY.resolve("apoc-land/src/main/resources/data/apoc_land/tags/worldgen/structure/shaping.json")).getAsJsonArray("values")
+        read(RESOURCES.resolve("data/apoc_land/tags/worldgen/structure/shaping.json")).getAsJsonArray("values")
                 .forEach(value -> told.add(value.getAsJsonObject().get("id").getAsString()));
         assertEquals(shaping, told);
     }

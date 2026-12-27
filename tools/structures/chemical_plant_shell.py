@@ -166,6 +166,10 @@ class Plant:
             for z in range(z0, z1 + 1):
                 self.set(GRATE, x, y, z, facing)
         gaps = set(gaps)
+        for (x, z), two in {(x0, z0): "nw", (x1, z0): "ne", (x0, z1): "sw", (x1, z1): "se"}.items():
+            if set(two) <= set(rails) and (x, z) not in gaps:
+                gaps.add((x, z))
+                self.set("steel_post", x, y + 1, z, axis="y")
         for side, cells, way in (("n", [(x, z0) for x in range(x0, x1 + 1)], "south"), ("s", [(x, z1) for x in range(x0, x1 + 1)], "north"),
                                  ("w", [(x0, z) for z in range(z0, z1 + 1)], "east"), ("e", [(x1, z) for z in range(z0, z1 + 1)], "west")):
             if side in rails:
@@ -290,9 +294,12 @@ def railway(p: Plant) -> None:
     """The siding (Z13..15) in from the west gate, two tank cars at the loading rack, a buffer at its end."""
     p.fill("road_gravel_shoulder", 0, 0, 12, 54, 0, 16)
     p.fill("road_gravel_shoulder", 0, -1, 13, 54, -1, 15)
-    p.air(0, 0, 13, 52, 0, 15)
-    for x in range(0, 53):
+    p.air(2, 0, 13, 52, 0, 15)
+    for x in range(2, 53):
         big(p.w, "rail_track", x, 0, 13, "east")
+    for x in (0, 1):  # silted up, where the line leaves the place
+        for z in (12, 13, 14, 15, 16):
+            p.set("road_gravel_shoulder" if (x + z) % 3 else "town_turf", x, 0, z)
     p.fill("buffer_stop", 53, 1, 13, 53, 1, 15, "west")
     # The loading rack: a deck along the cars, a roof over both, an arm over each car's lid
     for x in (15, 23, 31, 39, 47):
@@ -335,39 +342,42 @@ def tank_farm(p: Plant) -> None:
     for cx, cz, r, top in TANKS:
         p.drum(SHELL, cx, cz, r, 0, top, bands=(0, 4, 8), lid=SHELL)
         for x, z in p.disc(cx, cz, r) - p.disc(cx, cz, r - 1):
-            d = max(("north", cz - z), ("south", z - cz), ("west", cx - x), ("east", x - cx), key=lambda k: k[1])[0]
-            p.set(RAIL, x, top + 1, z, OPP[d])
+            if (x, z) != (cx + 2, cz - 6):
+                p.set("rusted_iron_grate", x, top + 1, z)
     # A ladder up the first, and a bridge from top to top
     p.ladder(20, 0, 12, 43, "east")
     p.air(19, 12, 43, 19, 13, 43)
     p.deck(12, 11, 50, 14, 51, "north")
-    p.rails(12, [(12, 50), (12, 51)], "east")
-    p.rails(12, [(14, 50), (14, 51)], "west")
+    for x, z in ((12, 50), (12, 51), (14, 50), (14, 51)):
+        p.set("rusted_iron_grate", x, 12, z)
     p.air(13, 12, 49, 13, 13, 52)
 
-    # The gas holder: a ball on six legs
-    cx, cy, cz, r = 31, 8, 44, 5.35
-    for dx in range(-5, 6):
-        for dy in range(-5, 6):
-            for dz in range(-5, 6):
-                if r - 1.25 < math.sqrt(dx * dx + dy * dy + dz * dz) <= r:
-                    p.set(GIRDER if dy == 0 else SHELL, cx + dx, cy + dy, cz + dz)
-    for x, z in ((26, 44), (36, 44), (28, 40), (34, 40), (28, 48), (34, 48)):
-        p.fill("steel_post", x, 0, z, x, 7, z, axis="y")
-    for x, z in ((28, 40), (34, 40), (28, 48), (34, 48)):
-        for y in range(5, 9):
-            if p.is_air(x, y, z):
-                p.set("steel_post", x, y, z, axis="y")
-
+    # Two pressure tanks lying on saddles, side by side
+    for cz in (40, 47):
+        for x in range(25, 39):
+            r = 2 if 26 <= x <= 37 else 1
+            for y, z in p.disc(3, cz, r):
+                inner = (y, z) in p.disc(3, cz, r - 1) and 27 <= x <= 36
+                p.set("minecraft:air" if inner else GIRDER if x in (28, 35) else SHELL, x, y, z)
+        for x in (28, 35):
+            p.fill(CONCRETE, x, 0, cz - 2, x, 1, cz + 2)
+            for z in (cz - 1, cz, cz + 1):
+                p.set(GIRDER, x, 1, z)
+        p.set("pipe_valve", 31, 6, cz, "north")
+        p.fill("pipe_large", 32, 6, 40, 32, 6, 47, axis="z")
+    p.fill("pipe_large", 32, 6, 48, 32, 6, 50, axis="z")
+    p.set("pipe_large_elbow", 32, 6, 51, "north")
+    p.fill("pipe_large", 32, 0, 51, 32, 5, 51, axis="y")
     # A low wall across the floor, that what one tank spills need not reach the others; steps over it
     for x in range(21, 41):
         if x not in (23, 24, 33):
             p.set("weathered_concrete_wall", x, 0, 52)
     # The two small ones; the nearer has lost its lid
     p.drum(SHELL, 26, 59, 3, 0, 8, bands=(0, 5), lid=SHELL)
-    p.drum(SHELL, 35, 58, 2, 0, 12, bands=(0, 6, 11), lid=SHELL)
+    p.drum(SHELL, 36, 59, 3, 0, 11, bands=(0, 6), lid=SHELL)
+    p.ladder(36, 0, 11, 55, "north")
     p.set("roof_vent", 26, 9, 59, "north")
-    p.set("roof_vent", 35, 13, 58, "north")
+    p.set("roof_vent", 36, 12, 60, "north")
 
 
 # ---------------------------------------------------------------------------------------- the columns in their frame, and the flare
@@ -413,8 +423,7 @@ def columns(p: Plant) -> None:
         for x, z in ring:
             p.set(GRATE, x, y, z, "north")
         for x, z in ring - p.disc(27, 75, 3):
-            way = max(("south", 75 - z), ("north", z - 75), ("east", 27 - x), ("west", x - 27), key=lambda k: k[1])[0]
-            p.set(RAIL, x, y + 1, z, way)
+            p.set("rusted_iron_grate", x, y + 1, z)
     # Up its side from the third deck to its two rings, and to that deck from the second
     p.ladder(27, 19, 31, 78, "south")
     p.air(31, 19, 72, 31, 19, 72)
@@ -472,12 +481,18 @@ def pipe_rack(p: Plant) -> None:
             p.set(RAIL, 43, 7, z, "east")
         if z not in (44, 45, 36, 42, 47, 52, 60, 68, 76):  # the hall's piers stand against it there
             p.set(RAIL, 46, 7, z, "west")
-    for z in (24, 30, 38, 46, 54, 62, 70, 76):
+    for z in (24, 30, 38, 46, 54, 62, 70):
         for x in (43, 46):
             p.fill(TRUSS, x, 1, z, x, 4, z)
         p.fill(TRUSS, 44, 5, z, 45, 5, z)
+    for z, way in ((21, "south"), (76, "north")):
+        for x in (43, 46):
+            p.set("pipe_large_elbow", x, 5, z, way)
+            p.fill("pipe_large", x, 1, z, x, 4, z, axis="y")
     p.set(RAIL, 44, 7, 76, "north")
     p.set(RAIL, 45, 7, 76, "north")
+    p.set("steel_post", 43, 7, 76, axis="y")
+    p.set("steel_post", 46, 7, 76, axis="y")
     # West to the columns, east to the hall
     p.deck(41, 6, 73, 42, 76, "east", "ns")
     p.deck(47, 6, 43, 48, 46, "east")
@@ -488,44 +503,85 @@ def pipe_rack(p: Plant) -> None:
 # -------------------------------------------------------------------------------------------- cooling tower, chimney, boiler house
 
 def cooling_tower(p: Plant) -> None:
-    """The cooling tower (78, 19): thirty blocks of thin concrete, drawn in at its waist, its rim bitten away on the west."""
-    cx, cz = 78, 19
-
-    def disc(r: float) -> set[tuple[int, int]]:
-        part = r - math.floor(r)
-        r += max(0., .2 - part)  # a round of just over a whole number has a lone block at each of its four ends
-        n = math.ceil(r)
-        return {(cx + dx, cz + dz) for dx in range(-n, n + 1) for dz in range(-n, n + 1) if math.hypot(dx, dz) <= r}
-    rs = {y: 6.6 + 3.2 * ((y - 22) / 21) ** 2 for y in range(0, 32)}
-    for x, z in disc(rs[1]):
-        p.set(QUAY, x, 0, z)
-    for y in range(1, 31):
-        rim = disc(rs[y]) - (disc(rs[y] - 1) & disc(rs[y + 1]) & disc(rs[y - 1]) & disc(min(rs[y + 1], rs[y - 1]) - 1.2))
+    """The cooling tower (X66..90, Z12..26): three cells side by side, open to the wind at the foot, slats over that, and a fan's drum on
+    each. The middle drum is off and lies in the road behind."""
+    x0, z0, x1, z1 = 66, 12, 90, 26
+    p.fill(CONCRETE, x0, -2, z0, x1, -1, z1)
+    p.fill(QUAY, x0, 0, z0, x1, 0, z1)
+    p.air(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1)
+    piers = (66, 74, 82, 90)
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            edge = x in (x0, x1) or z in (z0, z1)
+            if edge:
+                way = "north" if z == z0 else "south" if z == z1 else "west" if x == x0 else "east"
+                for y in (4, 5, 6):
+                    p.set("boarded_window", x, y, z, way, broken="true" if (x * 7 + z * 3 + y) % 11 == 0 else "false")
+                p.fill(RUST if (x // 4 + z // 4) % 3 == 0 else "town_corrugated_blue", x, 7, z, x, 10, z)
+                p.set(QUAY, x, 7, z)
+            p.set(QUAY if edge else CONCRETE, x, 11, z)
+    for x in piers:
+        for z in (z0, 19, z1):
+            p.fill(QUAY, x, 0, z, x, 11, z)
+        for z in range(z0 + 1, z1):
+            p.set(TRUSS, x, 4, z)
+            p.set(QUAY, x, 11, z)
+    for x in range(x0, x1 + 1):
+        p.set(QUAY, x, 1, z0) if x not in (69, 70, 71, 77, 78, 79, 85, 86, 87) else None
+        p.set(QUAY, x, 1, z1) if x not in (69, 70, 71, 77, 78, 79, 85, 86, 87) else None
+    # Slats inside, hung between the piers: what the water ran down over
+    for x in range(x0 + 1, x1):
+        if x not in piers:
+            for z in (14, 17, 21, 24):
+                p.set("town_wood_slab", x, 4, z, type="top")
+    for k, cx in enumerate((70, 78, 86)):
+        rim = p.disc(cx, 19, 3) - p.disc(cx, 19, 2)
+        for x, z in p.disc(cx, 19, 2):
+            p.air(x, 11, z, x, 11, z)
+        for d in range(-2, 3):
+            p.set(TRUSS, cx + d, 11, 19)
+            p.set(TRUSS, cx, 11, 19 + d)
         for x, z in rim:
-            a = math.degrees(math.atan2(z - cz, x - cx)) % 360
-            if y <= 3 and int(a / 15) % 2 or 150 < a < 212 and y > 30 - 6 * math.cos(math.radians((a - 184) * 2.6)):
-                continue
-            p.set(QUAY if y in (4, 30) else CONCRETE, x, y, z)
+            for y in range(12, 16):
+                if k == 1 and y > 12:
+                    continue
+                p.set(GIRDER if y == 12 else SHELL, x, y, z)
+    deck = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)}
+    for x, z in deck:
+        if x in (x0, x1) or z in (z0, z1):
+            way = "south" if z == z0 else "north" if z == z1 else "east" if x == x0 else "west"
+            p.set(RAIL, x, 12, z, way)
+    p.ladder(65, 1, 12, 16, "west")
+    p.air(66, 12, 16, 66, 12, 16)
+    # Hot water up the south side and in under the deck
+    for x in (72, 80, 88):
+        p.fill("pipe_large", x, 1, 27, x, 8, 27, axis="y")
+        p.set("pipe_large_elbow", x, 9, 27, "north")
+        p.set("pipe_large", x, 9, 26, axis="z")
+    n, so = Face(p.f, "north", z0, "tower north"), Face(p.f, "south", z1, "tower south")
+    for a in (68, 84):
+        n.ivy(a, 7, 10)
+    so.hang("factory_safety_sign", 75, 8, symbol="hard_hat")
+    n.hang("wall_number", 70, 9, face="wall", number=1)
+    n.hang("wall_number", 78, 9, face="wall", number=2)
+    n.hang("wall_number", 86, 9, face="wall", number=3)
 
 
 def chimney(p: Plant) -> None:
-    """The chimney (95, 9): white and dull red by turns; its head has come down on the fence behind it."""
-    cx, cz = 95, 9
-    top = 35
-    for y in range(1, top + 1):
-        r = 3 if y <= 14 else 2
+    """The chimney (94, 9): white and dull red by turns; its lip has come down on the fence behind it, north."""
+    cx, cz, top = 94, 9, 35
+    for x, z in p.disc(cx, cz, 4):
+        p.fill(QUAY, x, 0, z, x, 2, z)
+    for y in range(3, top + 1):
         band = "mall_cladding_red" if y >= 15 and (y - 15) // 4 % 2 == 0 else "town_plaster_white"
-        if y <= 2:
-            band = QUAY
-        ring = p.disc(cx, cz, r) - p.disc(cx, cz, r - 1)
-        for x, z in ring:
-            if y > top - 3 and z < cz - (top - y) + 1 and x < cx + 2:
+        for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 2):
+            if y > top - 4 and (cz - z) + (x < cx) > 1 + (top - y):
                 continue
             p.set(band, x, y, z)
-    for x, z in p.disc(cx, cz, 3):
-        p.set(QUAY, x, 0, z)
-    for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 1):
-        p.set(QUAY, x, 14, z)
+    for x, z in p.disc(cx, cz, 2):
+        p.air(x, 3, z, x, top, z)
+    for y in (8, 9, 20):
+        p.set("surface_cracks", cx, y, cz + 4, "south", face="wall")
 
 
 # --------------------------------------------------------------------------------------------------------------------- the hall
@@ -560,12 +616,39 @@ def _hole(p: Plant) -> None:
     x0, x1, z0, z1 = HOLE
     rng = random.Random("chemical_plant hole")
     cx, cz, rx, rz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
+    # Whole sheets went: the edge jumps by the width of one, two blocks
+    ragged = {(x, z): random.Random(f"{x // 2} {z // 3}").uniform(-.38, .3) for x in range(x0 - 4, x1 + 5) for z in range(z0 - 4, z1 + 5)}
     for x in range(x0 - 2, x1 + 3):
         for z in range(z0 - 2, z1 + 3):
             far = math.hypot((x - cx) / rx, (z - cz) / rz)
             for y in range(EAVE - 1, EAVE + 7):
-                if p.w.get(x, y, z)[0] != AIR and far + rng.uniform(-.12, .12) < 1:
+                if p.w.get(x, y, z)[0] != AIR and far + ragged[x, z] < 1:
                     p.set("minecraft:air", x, y, z)
+    # Sheets that still hang by one edge, and the ends of two trusses, bent down
+    for x, z, n in ((57, 50, 3), (58, 50, 2), (66, 47, 3), (67, 47, 2), (61, 58, 2), (68, 55, 3), (63, 44, 2)):
+        top = next((y for y in range(EAVE + 6, EAVE - 3, -1) if p.w.get(x, y, z)[0] != AIR), None)
+        if top:
+            low = top
+            while p.w.get(x, low - 1, z)[0] != AIR:
+                low -= 1
+            for y in range(low - n, low):
+                p.set("corrugated_sheet", x, y, z, "north" if x % 2 else "east")
+    # What nothing holds up any more is down below
+    loose = {(x, y, z) for x in range(x0 - 6, x1 + 7) for y in range(EAVE - 6, EAVE + 7) for z in range(z0 - 6, z1 + 7) if p.w.get(x, y, z)[0] != AIR}
+    held = [k for k in loose if k[0] in (x0 - 6, x1 + 6) or k[2] in (z0 - 6, z1 + 6)]
+    loose -= set(held)
+    while held:
+        x, y, z = held.pop()
+        for k in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+            if k in loose:
+                loose.discard(k)
+                held.append(k)
+    for x, y, z in loose:
+        p.air(x, y, z, x, y, z)
+    for z in (51, 59):
+        ends = [x for x in range(x0 - 4, x1 + 5) if p.w.get(x, EAVE - 1, z)[0] == A + TRUSS and p.is_air(x + 1, EAVE - 1, z) and x < cx + 2]
+        for x in ends[-1:]:
+            p.fill(TRUSS, x, EAVE - 3, z, x, EAVE - 2, z)
 
 
 def hall(p: Plant) -> None:
@@ -653,7 +736,7 @@ def _hall_west(p: Plant) -> None:
         near = 47 <= a <= 60
         s.windows(a + 1, b - 1, 11, 13, broken=.95 if near else .35, boarded=0 if near else .1)
         if a not in (42, 68, 76):
-            s.windows(a + 1, b - 1, 5, 6, broken=.95 if near else .3, boarded=0 if near else .3)
+            s.windows(a + 1, b - 1, 5, 6, broken=.95 if near else 0 if a >= 76 else .3, boarded=0 if near else .3)
     for a in piers:
         s.pier(a, 1, EAVE, foot=9)
         if a >= 52 or a == 42:
@@ -773,7 +856,7 @@ def warehouse(p: Plant) -> None:
             face.windows(a + 1, b - 1, 9, 10, broken=.4, boarded=.12)
         for a in long:
             face.pier(a, 1, 12, foot=2)
-            if a > 36:
+            if a > 36 and (face, a) not in ((w, 60), (e, 76)):
                 face.hang("downpipe", a - 1, (1, 11))
     for face in (n, s):
         face.patches(RUST, BLUE, 98, 121, 3, 11, 4, (3, 8))
@@ -782,21 +865,25 @@ def warehouse(p: Plant) -> None:
         for a in short:
             face.pier(a, 1, 12, foot=2)
     # East: towards the fence, a back door, fans, an old painted number
-    e.door(72, 1, "heavy_bunker_door")
-    e.hang("concrete_canopy", (71, 72, 73), 3)
-    e.hang("exhaust_fan", (40, 48, 64), 6, state="off")
+    e.door(74, 1, "heavy_bunker_door")
+    e.hang("concrete_canopy", (73, 74, 75), 3)
+    e.fill(QUAY, 61, 67, 9, 10)
+    e.patch(QUAY, "town_plaster_grey_worn", 64, 10, 4)
+    e.gate(46, 50, 4, 4, "bent")
+    e.hang("concrete_canopy", range(45, 51), 6)
+    e.hang("exhaust_fan", (40, 64), 6, state="off")
     e.hang("exhaust_fan", 56, 6, state="broken")
-    e.hang("wall_vent", (47, 63), 4)
+    e.hang("wall_vent", 63, 4)
     e.hang("ac_outdoor_unit", (77, 78), 1)
     e.hang("electric_meter", 70, 2)
     e.hang("bunker_wall_pipes", range(53, 59), 4)
     # West: the alley
-    w.door(64, 1, "heavy_bunker_door")
-    w.hang("concrete_canopy", (63, 64, 65), 3)
-    w.hang("exhaust_fan", (42, 57), 6, state="off")
+    w.door(58, 1, "heavy_bunker_door")
+    w.hang("concrete_canopy", (57, 58, 59), 3)
+    w.hang("exhaust_fan", (42, 65), 6, state="off")
     w.hang("wall_vent", (49, 80), 5)
     w.hang("bunker_wall_pipes", range(45, 51), 4)
-    w.hang("factory_safety_sign", 62, 2, symbol="corrosive")
+    w.hang("factory_safety_sign", 56, 2, symbol="corrosive")
     # North: the strong room is behind it; a ladder to the roof
     n.hang("caged_ladder", 102, (1, 12))
     p.air(102, 13, 36, 102, 13, 36)
@@ -881,10 +968,10 @@ def boiler_house(p: Plant) -> None:
     s.hang("downpipe", (105, 118), (1, 9))
     s.hang("electric_meter", 107, 2)
     w.fill(brick, 21, 25, 3, 6)
-    w.door(23, 1, "heavy_bunker_door")
-    w.hang("concrete_canopy", (22, 23, 24), 3)
+    w.door(25, 1, "heavy_bunker_door")
+    w.hang("concrete_canopy", (24, 25), 3)
     w.hang("exhaust_fan", (17, 29), 8, state="off")
-    w.hang("factory_safety_sign", 25, 2, symbol="high_voltage")
+    w.hang("factory_safety_sign", 22, 2, symbol="high_voltage")
     n.hang("exhaust_fan", (103, 119), 8, state="off")
     n.hang("exhaust_fan", 114, 8, state="broken")
     n.hang("downpipe", (107, 116), (1, 9))
@@ -985,13 +1072,19 @@ def office(p: Plant) -> None:
                     face.set("concrete_pilaster", a, y, 1, facing=face.facing)
     for y in (2, 8):
         for a, b in ((12, 16), (20, 24), (28, 32), (36, 40)):
-            s.windows(a, b, y, y + 1, "window_sliding", broken=.35, boarded=.2 if y == 2 else .05)
+            if (a, y) == (28, 8):  # the cold room
+                s.hang("exhaust_fan", 29, 9, state="broken")
+                s.hang("vent_grate", 32, 9)
+                continue
+            s.windows(a, b, y, y + 1, "window_sliding", broken=.35, boarded=1 if (a, y) == (12, 2) else .2 if y == 2 else .05)
         for a, b in ((12, 16), (20, 24), (28, 31)):
-            n.windows(a, b, y, y + 1, "window_sliding", broken=.4, boarded=.15 if y == 2 else 0)
+            blind = (a, y) == (12, 8)  # the samples' keep is behind it
+            n.windows(a, b, y, y + 1, "window_sliding", broken=0 if blind else .4, boarded=.6 if blind else .15 if y == 2 else 0)
         for a, b in ((98, 101), (112, 114)) if y == 8 else ((98, 101),):
             e.windows(a, b, y, y + 1, "window_sliding", broken=.3, boarded=.2)
         for a, b in ((98, 101), (105, 108), (112, 114)):
-            w.windows(a, b, y, y + 1, "window_sliding", broken=.45, boarded=.15)
+            blind = y == 8 and a < 110
+            w.windows(a, b, y, y + 1, "window_sliding", broken=0 if blind else .45, boarded=.6 if blind else .15)
     e.windows(105, 108, 8, 9, "window_sliding", broken=.3)
     n.windows(36, 39, 13, 14, "window_ribbon", broken=.5)
     e.windows(98, 101, 13, 14, "window_ribbon", broken=.3)
@@ -1020,7 +1113,7 @@ def office(p: Plant) -> None:
     n.door(35, 1, "apartment_door")
     n.hang("concrete_canopy", (35, 36), 3)
     n.windows(39, 41, 8, 9, "window_sliding", broken=.4)
-    n.windows(38, 41, 2, 3, "window_frosted", broken=.4)
+    n.windows(38, 41, 2, 3, "window_frosted", broken=.4, boarded=0)
     n.hang("exhaust_fan", 35, 14, state="off")
     n.hang("bunker_wall_pipes", (38, 39, 40, 41), 5)
     n.hang("wall_vent", (35, 41), 11)

@@ -30,8 +30,9 @@ import chemical_plant_rooms as rooms  # noqa: E402
 import chemical_plant_shell as outside  # noqa: E402
 import chemical_plant_yard as yard  # noqa: E402
 from jigsaw_writer import VoxelWorld, export_jigsaw_tiles  # noqa: E402
-from nbt_writer import AIR_LIKE, BIG_SPECS, loot_marks  # noqa: E402
-from room_kit import Rooms, assert_all_in_reach, walk  # noqa: E402
+from nbt_writer import AIR_LIKE, BIG_SPECS, is_searchable_container, loot_marks  # noqa: E402
+from chemical_plant_ways import Gas, beside, doors_that_open_on_nothing, everywhere, least_gas  # noqa: E402
+from room_kit import Rooms, assert_all_in_reach  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "apoc-facility/src/main/resources/data/apoc_facility"
@@ -48,7 +49,11 @@ OPEN, LOCKED = 108, 20
 TOXIC_GAS = [
     (34, 1, 14, 7.0, 3.0, 1.5),    # between the tank cars: the torn-off loading arm
     (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank that lost its foot
-    (64, 0, 52, 16.0, 4.0, 1.8),   # the pit: the main of the third reactor
+    (66, 1, 54, 16.0, 3.5, 1.8),   # the pit: the third reactor, out of its torn side
+    (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
+    (66, 2, 66, 12.0, 2.6, 1.8),   # the way to the stairs: the feed line to the third reactor, split over one's head
+    (59, 2, 66, 8.0, 2.6, 1.8),    # the same line where it comes down by the presses
+    (72, -1, 49, 8.0, 4.0, 1.8),   # the pit's east: the line under the fallen roof
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
 ]
@@ -56,10 +61,10 @@ RADIATION = (85, -1, 53, 7.0, 6.0)
 
 SPAWN_MARKERS = [
     (90, 1, 105),    # the yard, behind the freight boxes
-    (8, 1, 8),       # the siding's west end
+    (25, 1, 6),      # the siding, along the fence
     (61, 1, 9),      # beyond the buffer stop
     (22, 1, 30),     # the road between the siding and the bund
-    (78, 1, 24),     # in the cooling tower
+    (78, 0, 23),     # in the cooling tower
     (90, 1, 33),     # behind the hall
     (22, 0, 43),     # the bund, between the big tanks and the ball
     (38, 0, 54),     # the bund, by the small tanks
@@ -87,8 +92,8 @@ ENTRANCE = (64, 1, 122)
 TARGETS = {
     "the yard": (64, 1, 104), "the blue box": (50, 1, 101), "the siding": (30, 1, 11), "the loading rack": (30, 6, 18), "the bund": (23, 0, 50),
     "the first deck": (30, 7, 86), "the second deck": (28, 13, 80), "the pipe walk": (44, 7, 30), "its way into the hall": (47, 7, 44),
-    "the cooling tower": (76, 1, 23), "the boiler house": (112, 1, 20), "the switch room": (106, 1, 26), "the duty room": (53, 1, 23),
-    "the pit": (75, -1, 54), "the hall": (70, 1, 80), "the wash-down room": (53, 1, 85), "the dosing booth": (83, 1, 88),
+    "the cooling tower": (72, 0, 20), "the boiler house": (112, 1, 20), "the switch room": (106, 1, 26), "the duty room": (53, 1, 23),
+    "the pit": (75, -1, 54), "the hall": (70, 1, 80), "the wash-down room": (53, 1, 85), "the dosing booth": (84, 1, 89),
     "the west gallery": (50, 7, 62), "the north gallery": (78, 7, 38), "the east gallery": (90, 7, 60), "the cross": (68, 7, 50),
     "the store": (59, 7, 83), "the master control room": (65, 12, 80), "the strong room": (103, 1, 45), "the racks": (112, 1, 60),
     "the forwarding office": (116, 1, 75), "the loft": (108, 7, 72), "the balance room": (116, 7, 75), "the warehouse's gallery": (99, 7, 50),
@@ -157,7 +162,8 @@ def raise_plant(furnished: bool = True) -> tuple[VoxelWorld, Boxes]:
 
 
 def check(w: VoxelWorld) -> int:
-    """What the shared audit does not look at. Gives how many blocks hold on by a flight of stairs alone, which it would call loose."""
+    """What the shared audit does not look at. Gives how many blocks hold on by a flight of stairs alone, or are
+    a source of gas in mid air, which it would call loose."""
     wrong = []
     for (x, y, z), (name, props, _) in w.cells.items():
         short = name.split(":", 1)[1]
@@ -179,12 +185,12 @@ def check(w: VoxelWorld) -> int:
                 wrong.append(f"{short} at {(x, y, z)} goes over the edge of a tile")
     # The glass of the roof has the hall behind it
     for (x, y, z), (name, _, _) in w.cells.items():
-        if name.endswith("sawtooth_skylight") and w.get(x, y, z + 1)[0] != "minecraft:air" and not w.get(x, y, z + 1)[0].endswith("_stairs"):
+        if y > 10 and name.endswith("sawtooth_skylight") and w.get(x, y, z + 1)[0] != "minecraft:air" and not w.get(x, y, z + 1)[0].endswith("_stairs"):
             wrong.append(f"a skylight at {(x, y, z)} with {w.get(x, y, z + 1)[0]} behind it")
     missing = 128 * 128 * (Y_MAX - Y_MIN + 1) - len(w.cells)
     if missing:
         wrong.append(f"{missing} cells not written")
-    placed = {k for k, (name, _, _) in w.cells.items() if name not in AIR_LIKE}
+    placed = {k for k, (name, _, _) in w.cells.items() if name not in AIR_LIKE and not name.endswith("_source")}
     sides = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
     steps = tuple((dx, dy, dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)) for dy in (1, -1))
 
@@ -203,19 +209,27 @@ def check(w: VoxelWorld) -> int:
     held_by_stairs = held(True)
     wrong += [f"{w.get(*k)[0]} at {k} hangs on nothing" for k in sorted(placed - held_by_stairs)]
     assert not wrong, f"{len(wrong)} wrong:\n  " + "\n  ".join(wrong[:40])
-    return len(held_by_stairs) - len(held(False))
+    beside_nothing = lambda k: all((k[0] + d[0], k[1] + d[1], k[2] + d[2]) not in placed for d in sides)
+    return len(held_by_stairs) - len(held(False)) + sum(name.endswith("_source") and k[1] > 0 and beside_nothing(k) for k, (name, _, _) in w.cells.items())
 
 
 def check_ways(w: VoxelWorld) -> None:
-    """One gets to the master control room without going through gas, by the west and by the east; and the hall's only stairs stand in it."""
-    def gassed(x: int, y: int, z: int) -> bool:
-        return any((x - gx) ** 2 + (z - gz) ** 2 <= r * r and gy - 1 <= y <= gy + high for gx, gy, gz, r, high, _ in TOXIC_GAS)
-    clean = lambda cut: walk(w.get, [ENTRANCE], lambda x, y, z: w._has_support(x, y, z) and not gassed(x, y, z) and not cut(x, y, z))
-    door, stairs = TARGETS["the master control room"], (61, 1, 62)
-    assert gassed(*stairs) and gassed(61, 3, 65), "The hall's stairs are out of the gas"
-    assert door in clean(lambda x, y, z: 92 <= x <= 97 and y >= 6), "No clean way in from the west"
-    assert door in clean(lambda x, y, z: 43 <= x <= 48 and y >= 6), "No clean way in from the east"
-    assert door not in clean(lambda x, y, z: (92 <= x <= 97 or 43 <= x <= 48) and y >= 6), "There is a clean way up through the hall"
+    """Gas is worth a mask: to the master control room one goes through a dozen blocks of it by the hall's stairs, or a long way round, west or
+    east, through none; and none of what lies in the pit is had without some."""
+    gas, door = Gas(w, TOXIC_GAS), TARGETS["the master control room"]
+    west, east = (lambda x, y, z: 43 <= x <= 48 and y >= 6), (lambda x, y, z: 92 <= x <= 97 and y >= 6)
+    through = least_gas(w, gas, ENTRANCE, [door], lambda *at: west(*at) or east(*at))
+    ways = {"west": least_gas(w, gas, ENTRANCE, [door], east), "east": least_gas(w, gas, ENTRANCE, [door], west)}
+    print("to the control room, blocks of gas and of way: by the stairs", through, ways)
+    assert through[0] >= 8 and least_gas(w, lambda *at: False, ENTRANCE, [door], lambda *at: west(*at) or east(*at))[1] < 100, f"By the hall's stairs it is {through}"
+    assert all(way[0] == 0 and way[1] > 140 for way in ways.values()), f"Round it is {ways}"
+    for (x, y, z), (name, props, _) in w.cells.items():
+        if y == -1 and 57 <= x <= 87 and 43 <= z <= 59 and is_searchable_container(name, props):
+            least = least_gas(w, gas, ENTRANCE, beside(w, x, y, z))
+            print(f"  {name} at {(x, y, z)}: {least}")
+            assert least[0] >= 4, f"{name} at {(x, y, z)} is had for {least}"
+    wrong = doors_that_open_on_nothing(w, everywhere(w, ENTRANCE))
+    assert not wrong, "\n  ".join(wrong)
 
 
 def _origin(name: str, props: dict, at: tuple[int, int, int]) -> tuple[int, int, int]:

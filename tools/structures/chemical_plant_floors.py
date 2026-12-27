@@ -42,6 +42,11 @@ def rail_edges(p: Plant, y: int, cells: set[tuple[int, int]], leave=()) -> None:
     for x, z in sorted(cells):
         if (x, z) in leave or not p.is_air(x, y + 1, z):
             continue
+        drop = {way for way, (dx, _, dz) in DIR_VEC.items()
+                if (x + dx, z + dz) not in cells and p.is_air(x + dx, y, z + dz) and p.is_air(x + dx, y + 1, z + dz)}
+        if drop & {"north", "south"} and drop & {"east", "west"}:  # a corner: a rail looks one way only, a post stops both
+            p.set("steel_post", x, y + 1, z, axis="y")
+            continue
         for way, (dx, _, dz) in DIR_VEC.items():
             to = (x + dx, z + dz)
             if to not in cells and p.is_air(to[0], y, to[1]) and p.is_air(to[0], y + 1, to[1]):
@@ -131,12 +136,19 @@ def hall_floors(p: Plant) -> None:
     p.fill(DADO, 58, 1, 79, 58, 1, 91)
     p.fill(CONCRETE, 49, 5, 89, 57, 5, 91)
     p.fill("cleanroom_floor_tile", 49, 0, 79, 57, 0, 91)
+    # Its two outer walls lined too, tiles to the breast
+    p.fill(PANEL, 49, 1, 79, 49, 4, 91)
+    p.fill(DADO, 49, 1, 79, 49, 1, 91)
+    p.fill(PANEL, 50, 3, 91, 57, 4, 91)
     p.air(58, 1, 83, 58, 3, 84)
     # The dosing booth in the south-east corner
     p.fill("town_plaster_grey", 78, 1, 86, 91, 5, 86)
     p.fill("town_plaster_grey", 78, 1, 87, 78, 5, 91)
     p.fill(CONCRETE, 78, 5, 87, 91, 5, 91)
     p.fill("mall_terrazzo_tile", 79, 0, 87, 91, 0, 91)
+    p.fill("town_plaster_grey", 91, 2, 87, 91, 4, 91)
+    p.fill(BLOCKS, 91, 1, 87, 91, 1, 91)
+    p.fill("town_plaster_grey", 79, 4, 91, 90, 4, 91)
     # Stairs to the pump room below, railed round
     p.flight((61, 62), -5, 84, "north", 6, "weathered_concrete_stairs")
     for z in range(80, 83):
@@ -150,10 +162,11 @@ def hall_floors(p: Plant) -> None:
 
 def warehouse_floors(p: Plant) -> None:
     strong_room(p, (104, -1, 39, 120, 5, 51), (104, 1, 45), "west", "blast_airlock_door", CUSTOMS, (103, 2, 44, "west"), (106, 2, 46, "east"))
+    p.fill(QUAY, 121, 0, 41, 121, 5, 47)  # between the strong room and the outer wall there would be a hole nobody gets out of
     loft = box(98, 68, 121, 81) | box(98, 43, 100, 67)
     for x, z in loft:
-        if p.is_air(x, 6, z):
-            p.set(GRATE, x, 6, z, "south")
+        if p.is_air(x, 6, z):  # plates where goods stand, grating where one walks
+            p.set("deck_plate" if 103 <= x <= 110 and 74 <= z <= 80 or x < 103 and z > 74 else GRATE, x, 6, z, *(() if 103 <= x <= 110 and 74 <= z <= 80 or x < 103 and z > 74 else ("south",)))
     p.flight((110, 111), 1, 62, "south", 6)
     for x, z in ((104, 68), (117, 68), (104, 75), (111, 75), (100, 44), (100, 52), (100, 60)):
         p.fill(TRUSS, x, 1, z, x, 5, z)
@@ -164,6 +177,10 @@ def warehouse_floors(p: Plant) -> None:
     p.fill(ochre, 112, 1, 71, 112, 5, 81)
     p.fill(CONCRETE, 112, 6, 70, 121, 6, 81)
     p.fill("mall_terrazzo_tile", 113, 0, 71, 121, 0, 81)
+    p.fill(ochre, 121, 1, 71, 121, 5, 81)
+    p.air(121, 1, 74, 121, 2, 74)
+    p.fill(ochre, 113, 4, 81, 120, 5, 81)
+    p.fill(PLASTER, 121, 7, 71, 121, 10, 81)
     p.fill(PLASTER, 112, 7, 70, 121, 10, 70)
     p.fill(PLASTER, 112, 7, 71, 112, 10, 81)
     p.fill("acoustic_ceiling_tile", 112, 11, 70, 121, 11, 81)
@@ -304,13 +321,14 @@ def well_head(p: Plant) -> None:
     p.ring(BLOCKS, 112, 1, 86, 119, 4, 93)
     p.fill(QUAY, 112, 0, 86, 119, 0, 93)
     p.air(113, 1, 87, 118, 4, 92)
-    for k in range(4):
-        for x in range(111, 121):
-            for z in (86 + k, 93 - k):
-                p.set("roof_tin_red_slab", x, 5 + k // 2, z, type="top" if k % 2 else "bottom")
-    for x in (112, 119):
-        for z in range(88, 92):
-            p.set(BLOCKS, x, 5, z)
+    p.fill("town_roof_felt", 112, 5, 86, 119, 5, 93)
+    for x in range(112, 120):
+        p.set("parapet_cap", x, 6, 86, "north")
+        p.set("parapet_cap", x, 6, 93, "south")
+    for z in range(87, 93):
+        p.set("parapet_cap", 112, 6, z, "west")
+        p.set("parapet_cap", 119, 6, z, "east")
+    p.set("roof_vent", 116, 6, 89, "north")
     s, w = Face(p.f, "south", 93, "well south"), Face(p.f, "west", 112, "well west")
     e, n = Face(p.f, "east", 119, "well east"), Face(p.f, "north", 86, "well north")
     w.door(87, 1, "heavy_bunker_door")
@@ -327,6 +345,8 @@ def well_head(p: Plant) -> None:
     for z in (89, 90, 91):
         p.set(RAIL, 114, 1, z, "west")
         p.set(RAIL, 117, 1, z, "east")
+    for x in (115, 116):
+        p.set(RAIL, x, 1, 92, "south")
 
 
 def duty_hut(p: Plant) -> None:
@@ -334,7 +354,7 @@ def duty_hut(p: Plant) -> None:
     ochre = "town_plaster_ochre"
     p.fill(CONCRETE, 50, 0, 20, 58, 0, 27)
     p.ring(ochre, 50, 1, 20, 58, 4, 27)
-    p.ring(BLOCKS, 50, 1, 20, 58, 1, 27)
+    p.ring(CONCRETE, 50, 1, 20, 58, 1, 27)
     p.air(51, 1, 21, 57, 4, 26)
     p.fill("town_roof_felt", 50, 5, 20, 58, 5, 27)
     for z in range(20, 28):
