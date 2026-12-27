@@ -3,8 +3,9 @@
 What it is and what happened: twelve were on the night shift when the main of the third reactor went, in the pit of the hall. The gas is
 heavy and has lain in the low places ever since: the pit and the floor round it, the tanks' bund, the siding, the sump under the ground,
 the strong room's door in the warehouse. Eleven got out and left their boots before the gate; the twelfth stayed in the master control
-room, over the hall, and shut the valves. What is seven blocks up or more is clean, and that room is entered from there: straight through
-the gas by the hall's only stairs, or round by the office, the columns and the pipe walk, or round by the warehouse and its bridge.
+room, over the hall, and shut the valves. What is seven blocks up or more is clean, and that room is entered from there. Four ways: straight
+through the gas by the hall's only stairs; round by the office, the columns and the pipe walk; round by the warehouse and its bridge; or up
+the ladder on the hall's front, over the roof and down through its broken glass, which costs a fall or two.
 
     X   4..60  Z   6..28   the siding, two tank cars under the loading rack; the loaders' duty room
     X  68..88  Z   9..29   the cooling tower; the chimney (95, 9); the transformers and the boiler house X92..122
@@ -49,11 +50,11 @@ OPEN, LOCKED = 108, 20
 TOXIC_GAS = [
     (34, 1, 14, 7.0, 3.0, 1.5),    # between the tank cars: the torn-off loading arm
     (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank whose foot gave way
-    (66, -1, 54, 14.0, 4.5, 1.8),  # the pit: the third reactor, out of its torn side; it lies on the floor and stands to a man's chest at the rim
+    (66, -1, 54, 12.0, 4.5, 1.8),  # the pit: the third reactor, out of its torn side; it lies on the floor and stands to a man's chest at the rim
     (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
     (64, 1, 61, 14.0, 4.8, 1.8),   # the foot of the stairs: the feed line, torn right over it
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
-    (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
+    (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums rusted through before the strong room
 ]
 
 SPAWN_MARKERS = [
@@ -167,6 +168,8 @@ def check(w: VoxelWorld) -> int:
             wrong.append(f"bare soil at {(x, y, z)}")
         if short == "steel_post" and props.get("axis") == "y" and w.get(x, y - 1, z)[0] == "minecraft:air":
             wrong.append(f"a post on nothing at {(x, y, z)}")
+        if short in ("industrial_lamp", "high_bay_lamp") and w.get(x, y + 1, z)[0].split(":", 1)[1] in ("air", "metal_catwalk", "concrete_canopy"):
+            wrong.append(f"a lamp at {(x, y, z)} that nothing holds: {w.get(x, y + 1, z)[0]} over it")
         # What joins on in a row lies across the way it faces
         if short in ("cable_trench_grate", "conveyor_belt") and props.get("variant", "0") in ("0", "1") and not (short == "conveyor_belt" and props.get("variant") == "1"):
             along = ((1, 0), (-1, 0)) if props["facing"] in ("north", "south") else ((0, 1), (0, -1))
@@ -210,7 +213,7 @@ def check(w: VoxelWorld) -> int:
 
 def check_ways(w: VoxelWorld) -> None:
     """Gas is worth a mask: to the master control room one goes through some of it whichever way one comes to the hall's stairs, or a long way round, west or
-    east, through none; and none of what lies in the pit is had without some."""
+    east, through none; and none of what lies in the pit is had without some. This walk climbs no ladders: the fourth way, over the roof, it does not see."""
     gas, door = Gas(w, TOXIC_GAS), TARGETS["the master control room"]
     west, east = (lambda x, y, z: 43 <= x <= 48 and y >= 6), (lambda x, y, z: 92 <= x <= 97 and y >= 6)
     through = least_gas(w, gas, ENTRANCE, [door], lambda *at: west(*at) or east(*at))

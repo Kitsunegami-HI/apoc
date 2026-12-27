@@ -133,8 +133,8 @@ def lorries(p: Plant, r: Rooms, box) -> None:
 
 def back_yard(p: Plant, r: Rooms, box) -> None:
     """The north: the loading rack over the cars, drums that were never sent, the chimney's head on the fence."""
-    box("rail_tank_car east", 27, 1, 13, 28)
-    box("rail_tank_car east", 43, 1, 13, 30)
+    box("rail_tank_car east variant=0", 27, 1, 13, 28)
+    box("rail_tank_car east variant=1", 43, 1, 13, 30)
     # An arm over each car; the second was wrenched off its joint, and its hose lies between the two
     for x in (24, 40):
         p.set("pipe_large", x, 6, 17, axis="y") if x == 24 else p.set("pipe_valve", x, 6, 17, "east")
@@ -210,8 +210,8 @@ def tower_basin(p: Plant, r: Rooms, box) -> None:
 def bund(p: Plant, r: Rooms, box) -> None:
     """The bund: the valves at the foot of the two small tanks gave way, and what they held has lain here since."""
     # The three in their bed: gas that was made and never sent
-    for z, base in ((38, 28), (42, 24), (46, 24)):
-        box("rail_tank_car east", 31, 0, z, base)
+    for z, base, look in ((38, 28, 1), (42, 24, 2), (46, 24, 0)):
+        box(f"rail_tank_car east variant={look}", 31, 0, z, base)
     # The near one is open at the bottom
     for x, z in ((25, 62), (26, 62), (27, 62), (25, 56)):
         p.air(x, 1, z, x, 2, z) if (x, z) != (25, 56) else None

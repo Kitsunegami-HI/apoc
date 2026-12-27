@@ -283,6 +283,10 @@ def fence(p: Plant) -> None:
         p.set("parapet_cap", x, 5, 119, "south")
     for x in (58, 69):
         p.fill("wire_mesh_fence", x, 1, 115, x, 2, 118)
+    # The east one is drawn out to a wall for the works' name
+    p.fill(CONCRETE, 71, 1, 119, 73, 3, 119)
+    p.fill("parapet_cap", 71, 4, 119, 73, 4, 119, "south")
+    big(p.w, "name_board", 73, 2, 120, "south", of="chemical")
     # Railway gate, one leaf open inwards and one shut
     for z in (10, 18):
         p.fill(CONCRETE, 3, 1, z, 3, 4, z)
@@ -699,6 +703,8 @@ def _hall_south(p: Plant) -> None:
     s.fill(QUAY, 67, 67, 1, 6)
     s.fill(QUAY, 74, 74, 1, 6)
     s.fill(QUAY, 67, 74, 6, 6)
+    big(p.w, "name_board", 71, 10, 93, "south", of="chemical")
+    s.set(QUAY, 71, 7, 1)  # the lamp in the way in hangs on a whole block
     for out in (1, 2, 3):
         for a in range(66, 76):
             if s.w.get(*s.at(a, 7, out))[0] == AIR:
@@ -751,7 +757,6 @@ def _hall_west(p: Plant) -> None:
     s.hang("vent_grate", (81, 82), 5)
     s.hang("bunker_wall_pipes", range(85, 91), 4)
     s.hang("factory_safety_sign", 63, 2, symbol="corrosive")
-    s.hang("industrial_lamp", 65, 4, state="broken")
     for a in (70, 73, 78, 87):
         s.ivy(a, 1, 2 + a % 5)
 
@@ -776,7 +781,6 @@ def _hall_east(p: Plant) -> None:
     s.hang("wall_vent", (62, 86, 88), 5)
     s.hang("bunker_wall_pipes", range(77, 83), 4)
     s.hang("factory_safety_sign", 62, 2, symbol="hard_hat")
-    s.hang("industrial_lamp", 64, 4, state="on")
     for a in (39, 55, 57, 79, 89):
         s.ivy(a, 1, 1 + a % 6)
 
@@ -794,7 +798,8 @@ def _hall_north(p: Plant) -> None:
     for a in piers:
         s.pier(a, 1, EAVE, foot=9)
     p.w.place_double_swing_door(71, 1, 36, "north", A + "heavy_bunker_door")
-    s.hang("concrete_canopy", (69, 70, 71, 72), 4)
+    s.hang("concrete_canopy", (69, 71, 72), 4)
+    s.set(QUAY, 70, 4, 1)  # what the lamp hangs on
     for a in (51, 54, 87):
         for y in range(4, 25):
             s.set("vent_duct", a, y, 1, facing="north")
@@ -898,6 +903,8 @@ def warehouse(p: Plant) -> None:
     # South: the docks, one shutter up and one bent on something behind it, the office's window
     s.gate(99, 102, 4, 1)
     s.gate(105, 108, 4, 4, "bent")
+    for a in (100, 106):  # what the lamps hang on
+        s.set(QUAY, a, 6, 1)
     for a in range(98, 110):
         for out in (1, 2):
             if s.w.get(*s.at(a, 6, out))[0] == AIR:
@@ -967,7 +974,6 @@ def boiler_house(p: Plant) -> None:
     s.fill(brick, 112, 116, 3, 6)
     s.gate(112, 115, 4, 2, "half")
     s.hang("factory_safety_sign", 110, 2, symbol="high_voltage")
-    s.hang("industrial_lamp", 113, 6, state="on")
     s.hang("downpipe", (105, 118), (1, 9))
     s.hang("electric_meter", 107, 2)
     w.fill(brick, 21, 25, 3, 6)
@@ -1008,18 +1014,19 @@ def boiler_house(p: Plant) -> None:
 
 
 def transformers(p: Plant) -> None:
-    """The transformer yard (X92..99, Z16..31): three bays between fire walls, the bus over them on its frames."""
+    """The transformer yard (X92..99, Z16..31): three bays between fire walls, the bus over them on its frames. Over the middle one its
+    insulators went."""
     p.fill(QUAY, 92, 0, 16, 99, 0, 31)
     for z in (16, 21, 26, 31):
         p.fill(CONCRETE, 94, 1, z, 98, 4, z)
         p.set("parapet_cap", 94, 5, z, "south")
         for x in range(95, 99):
             p.set("parapet_cap", x, 5, z, "south")
-    for z, how in ((18, True), (23, True), (28, True)):
+    for z, gone in ((18, ()), (23, (96, 97)), (28, ())):
         big(p.w, "transformer_unit", 97, 1, z, "west")
         p.fill(TRUSS, 99, 1, z + 1, 99, 5, z + 1)
         for x in range(94, 100):
-            p.set("insulator_frame", x, 6, z + 1, "north")
+            p.set("insulator_frame", x, 6, z + 1, "north", variant=int(x in gone))
         p.fill(TRUSS, 94, 5, z + 1, 99, 5, z + 1)
     for z in range(17, 31):
         if z not in (21, 26):
@@ -1092,7 +1099,7 @@ def office(p: Plant) -> None:
     n.windows(36, 39, 13, 14, "window_ribbon", broken=.5)
     e.windows(98, 101, 13, 14, "window_ribbon", broken=.3)
     # The door, to the yard: two leaves of glass under a canopy, a step, lamps
-    p.w.place_double_swing_door(42, 1, 106, "east", A + "hospital_swing_door")
+    p.w.place_double_swing_door(42, 1, 106, "east", A + "heavy_bunker_door")
     for out in (1, 2, 3):
         for a in range(104, 110):
             if e.w.get(*e.at(a, 4, out))[0] == AIR:

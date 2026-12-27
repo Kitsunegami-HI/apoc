@@ -37,6 +37,13 @@ def strong_room(p: Plant, box, door, facing: str, block: str, lock: str, reader,
     w.set(*button[:3], A + "emergency_exit_button", {"facing": button[3], "powered": "false"})
 
 
+def inner_windows(p: Plant, facing: str, plane: int, along, y: int, broken=()) -> None:
+    """Sliding windows two high in a wall between rooms, front out of the room they belong to."""
+    for a in along:
+        for up in (y, y + 1):
+            p.set("window_sliding", *((a, up, plane) if facing in ("north", "south") else (plane, up, a)), facing, condition="broken" if a in broken else "whole")
+
+
 def rail_edges(p: Plant, y: int, cells: set[tuple[int, int]], leave=()) -> None:
     """A railing on every cell of a deck beside which there is nothing to stand on nor to walk into, but for ``leave``."""
     for x, z in sorted(cells):
@@ -63,6 +70,8 @@ def box(x0: int, z0: int, x1: int, z1: int) -> set[tuple[int, int]]:
 # --------------------------------------------------------------------------------------------------------------------- the hall
 
 PIT = (57, 43, 87, 59)
+# Cells of the galleries and the loft with a lamp under them: plate, for a lamp cannot hang on grating
+OVER_LAMPS = {(54, 38), (72, 38), (86, 38), (70, 68), (102, 70), (108, 72)}
 
 
 def hall_floors(p: Plant) -> None:
@@ -94,7 +103,9 @@ def hall_floors(p: Plant) -> None:
     south = box(52, 72, 70, 74) | box(52, 75, 65, 77) | box(59, 78, 65, 86) | box(61, 69, 62, 71)
     deck = west | north | east | cross | south
     for x, z in deck:
-        if p.is_air(x, 6, z):
+        if (x, z) in OVER_LAMPS:
+            p.set("deck_plate", x, 6, z)
+        elif p.is_air(x, 6, z):
             p.set(GRATE, x, 6, z, "east" if (x, z) in cross and 57 <= z <= 60 else "north")
     p.flight((61, 62), 1, 63, "south", 6)
     for k in range(6):
@@ -170,7 +181,10 @@ def warehouse_floors(p: Plant) -> None:
     loft = box(98, 68, 121, 81) | box(98, 43, 100, 67)
     for x, z in loft:
         if p.is_air(x, 6, z):  # plates where goods stand, grating where one walks
-            p.set("deck_plate" if 103 <= x <= 110 and 74 <= z <= 80 or x < 103 and z > 74 else GRATE, x, 6, z, *(() if 103 <= x <= 110 and 74 <= z <= 80 or x < 103 and z > 74 else ("south",)))
+            if 103 <= x <= 110 and 74 <= z <= 80 or x < 103 and z > 74 or (x, z) in OVER_LAMPS:
+                p.set("deck_plate", x, 6, z)
+            else:
+                p.set(GRATE, x, 6, z, "south")
     p.flight((110, 111), 1, 62, "south", 6)
     for x, z in ((104, 68), (117, 68), (104, 75), (111, 75), (100, 44), (100, 52), (100, 60)):
         p.fill(TRUSS, x, 1, z, x, 5, z)
@@ -196,15 +210,11 @@ def warehouse_floors(p: Plant) -> None:
     p.fill("acoustic_ceiling_tile", 112, 11, 70, 121, 11, 81)
     p.w.place_door(112, 1, 77, A + "apartment_door", "west")
     p.w.place_door(115, 1, 70, A + "apartment_door", "north")
-    p.w.place_door(112, 7, 77, A + "hospital_swing_door", "west")
-    for z in range(72, 76):
-        for y in (2, 3):
-            p.set("mall_storefront_glass", 112, y, z)
-            p.set("mall_storefront_glass", 112, y + 6, z)
-    for x in range(117, 121):
-        for y in (2, 3):
-            p.set("mall_storefront_glass", x, y, 70)
-            p.set("mall_storefront_glass", x, y + 6, 70)
+    p.w.place_door(112, 7, 77, A + "heavy_bunker_door", "west")
+    inner_windows(p, "west", 112, (72, 73, 74, 75), 2, broken=(73,))
+    inner_windows(p, "west", 112, (72, 73, 74, 75), 8, broken=(75,))
+    inner_windows(p, "north", 70, (117, 118, 119, 120), 2, broken=(118, 119))
+    inner_windows(p, "north", 70, (117, 118, 119, 120), 8)
     # Down to those who came after
     p.flight((100, 101), -5, 78, "north", 6, "weathered_concrete_stairs")
     for z in range(74, 77):
@@ -243,9 +253,7 @@ def office_floors(p: Plant) -> None:
     p.w.place_door(27, 1, 108, A + "apartment_door", "south")
     p.air(35, 1, 104, 38, 3, 104)
     p.air(15, 1, 105, 15, 2, 105)
-    for x in (22, 23, 24, 29, 30):
-        for y in (2, 3):
-            p.set("mall_storefront_glass", x, y, 108)
+    inner_windows(p, "north", 108, (22, 23, 24, 29, 30), 2, broken=(24, 29))
     # Upper floor: a passage between glass walls, the laboratory north, three rooms south
     wall(23, 104, 41, 104, 7, 4, PANEL)
     wall(23, 108, 41, 108, 7, 4, PANEL)
@@ -258,17 +266,12 @@ def office_floors(p: Plant) -> None:
     p.fill("cleanroom_floor_tile", 23, 6, 97, 32, 6, 103)
     p.fill("cleanroom_floor_tile", 28, 6, 109, 33, 6, 115)
     p.fill("mall_terrazzo_tile", 23, 6, 104, 41, 6, 108)
-    p.w.place_door(28, 7, 104, A + "hospital_swing_door", "north")
-    p.w.place_door(24, 7, 108, A + "apartment_door", "south")
-    p.w.place_door(31, 7, 108, A + "hospital_swing_door", "south")
-    p.w.place_door(38, 7, 108, A + "apartment_door", "south")
+    p.w.place_door(28, 7, 104, A + "heavy_bunker_door", "north")
+    for x in (24, 31, 38):
+        p.w.place_door(x, 7, 108, A + "heavy_bunker_door", "south")
     p.air(36, 7, 104, 37, 9, 104)
-    for x in (25, 26, 30, 31, 32):
-        for y in (8, 9):
-            p.set("mall_storefront_glass", x, y, 104)
-    for x in (28, 29, 33, 35, 36, 40):
-        for y in (8, 9):
-            p.set("mall_storefront_glass", x, y, 108)
+    inner_windows(p, "south", 104, (25, 26, 30, 31, 32), 8, broken=(26, 30))
+    inner_windows(p, "north", 108, (28, 29, 33, 35, 36, 40), 8, broken=(35,))
     strong_room(p, (11, 5, 97, 22, 11, 108), (22, 7, 106), "east", "vault_steel_door", OPS, (23, 8, 107, "east"), (20, 8, 105, "west"))
 
     # The stairs: up to the bridge, on up to the roof, and down
