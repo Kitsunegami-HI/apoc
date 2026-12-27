@@ -1,6 +1,7 @@
 package dev.apoc.gear;
 
 import dev.apoc.lib.service.Skills;
+import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.tag.ApocTags;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -73,6 +74,14 @@ public final class Melee {
                 && !by.isSprinting() && by.walkDist - by.walkDistO < by.getSpeed();
         event.setSweeping(sweeps);
         if (!by.level().isClientSide()) last = new Blow(by, event.getTarget());
+    }
+
+    /** Of his own squad nobody is hurt by the sweep (the lead, 2026-12-27). That and no more: struck at, they are as anybody is. */
+    @SubscribeEvent
+    static void spares(LivingIncomingDamageEvent event) {
+        DamageSource source = event.getSource();
+        if (last != null && source.getDirectEntity() == last.by && source.is(ApocTags.DamageTypes.MELEE) && event.getEntity() != last.at
+                && SquadView.get().sameSquad(last.by, event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent

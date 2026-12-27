@@ -97,6 +97,25 @@ public final class BladeGameTests {
         h.succeed();
     }
 
+    /** His own companion beside the one he strikes at is not hurt by the sweep; struck at herself she is. A companion of nobody's is swept along. */
+    @GameTest(template = FIELD, batch = "blade_squad")
+    public static void aSweepSparesHisSquad(GameTestHelper h) {
+        ServerPlayer p = player(h, 20.5, 14.5, 180);
+        List<Infected> two = asleep(h, false);
+        var hers = companion(h, 21.4, 12.5, p, null, WeaponClass.NONE);
+        var nobodys = companion(h, 19.6, 12.5, null, null, WeaponClass.NONE);
+        float whole = hers.getHealth(), other = nobodys.getHealth();
+        blow(p, Weapons.FIRE_AXE.get(), two.getFirst(), 0.4);
+        h.assertTrue(two.getLast().getHealth() < 30 && nobodys.getHealth() < other, "the axe did not sweep: " + two.getLast().getHealth() + ", " + nobodys.getHealth());
+        h.assertTrue(hers.getHealth() == whole, "swept along, his companion has " + hers.getHealth() + " of " + whole);
+        blow(p, Weapons.FIRE_AXE.get(), hers, 1);
+        h.assertTrue(hers.getHealth() < whole, "struck at, his companion is not hurt");
+        two.forEach(Infected::discard);
+        discard(hers, nobodys);
+        leave(p);
+        h.succeed();
+    }
+
     /** Crouching, only the one struck at is struck; but an axe is heard, and wakes the other, and a knife is not. */
     @GameTest(template = FIELD, batch = "blade_quiet")
     public static void crouchingWithTheAxeAndTheKnife(GameTestHelper h) {
