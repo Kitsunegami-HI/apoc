@@ -78,7 +78,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         strength = number(tag, "strength", STRENGTH, 0, MAX_STRENGTH);
         CompoundTag flares = tag.getCompound("flare");
         Flare read = Flare.of(flares, number(flares, "strength", strength, 0, MAX_STRENGTH));
-        flare = read.round() == 0 ? null : read;
+        flare = read.round() == read.quiet() ? null : read;
     }
 
     private static double number(CompoundTag tag, String name, double otherwise, double least, double most) {
