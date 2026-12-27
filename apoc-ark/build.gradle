@@ -19,6 +19,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
+// -ParkScenes=battery: watch seats and live readings, the main gun, its remote sight and the aft drives.
+// -ParkScenes=bridge: tour the bridge, the watch stations and the current mooring's relief, then open the chart.
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
 // -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).

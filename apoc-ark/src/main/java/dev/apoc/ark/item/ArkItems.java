@@ -1,6 +1,7 @@
 package dev.apoc.ark.item;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.battery.Machinery;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.cabin.CabinDesign;
 import dev.apoc.ark.cabin.CabinLayout;
@@ -40,6 +41,7 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> WAREHOUSE_CABINET = ITEMS.registerSimpleBlockItem(ArkBlocks.WAREHOUSE_CABINET);
     public static final DeferredItem<BlockItem> DELIVERY_MACHINE = ITEMS.registerSimpleBlockItem(ArkBlocks.DELIVERY_MACHINE);
     public static final DeferredItem<BlockItem> FERRY_DESK = ITEMS.registerSimpleBlockItem(ArkBlocks.FERRY_DESK);
+    public static final DeferredItem<BlockItem> BRIDGE_CONSOLE = ITEMS.registerSimpleBlockItem(ArkBlocks.BRIDGE_CONSOLE);
     public static final DeferredItem<BlockItem> CHART_TABLE = ITEMS.registerSimpleBlockItem(ArkBlocks.CHART_TABLE);
     public static final DeferredItem<BlockItem> CABIN_LIFT = ITEMS.registerSimpleBlockItem(ArkBlocks.CABIN_LIFT);
     public static final DeferredItem<BlockItem> REPAIR_STATION = ITEMS.registerSimpleBlockItem(ArkBlocks.REPAIR_STATION);
@@ -67,6 +69,9 @@ public final class ArkItems {
 
     public static void register(IEventBus modBus) {
         ArkStyleBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
+        ITEMS.registerSimpleBlockItem(Machinery.MAIN_GUN);
+        ITEMS.registerSimpleBlockItem(Machinery.ENGINE);
+        ITEMS.registerSimpleBlockItem(Machinery.THRUSTER);
         ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(ArkItems::addToTabs);
@@ -84,6 +89,10 @@ public final class ArkItems {
             event.accept(DELIVERY_MACHINE);
             event.accept(FERRY_DESK);
             event.accept(CHART_TABLE);
+            event.accept(BRIDGE_CONSOLE);
+            event.accept(Machinery.MAIN_GUN.get());
+            event.accept(Machinery.ENGINE.get());
+            event.accept(Machinery.THRUSTER.get());
             event.accept(CABIN_LIFT);
             event.accept(REPAIR_STATION);
         }

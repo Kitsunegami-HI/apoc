@@ -3,7 +3,19 @@ package dev.apoc.ark.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.battery.MachineEntity;
+import dev.apoc.ark.battery.Machinery;
+import dev.apoc.ark.battery.MainBattery;
+import dev.apoc.ark.battery.ShipFeed;
+import dev.apoc.ark.battery.WatchSeat;
+import dev.apoc.ark.battery.SurfaceCamera;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.BridgeStation;
 import dev.apoc.ark.chart.ChartPayloads;
 import dev.apoc.ark.chart.ChartStructures;
 import dev.apoc.ark.chart.ChartTables;
@@ -125,6 +137,99 @@ public final class ChartTests {
         ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
+    }
+
+    @BeforeBatch(batch = "apoc_ark.watch_battery")
+    public static void beforeBattery(ServerLevel level) {
+        setUp(level, SLOW, CHART);
+    }
+
+    @AfterBatch(batch = "apoc_ark.watch_battery")
+    public static void afterBattery(ServerLevel level) {
+        tearDown(level);
+    }
+
+    @GameTest(template = ROOM, batch = "apoc_ark.watch_battery", timeoutTicks = TIMEOUT)
+    public static void operateSeatedAndFireAtTheMooring(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerLevel ark = ArkDimension.level(server);
+        BlockPos base = ArkConfig.ship().hullCenter();
+        BlockPos chair = base.offset(-24, 2, -28), console = chair.north(), mount = base.offset(-22, 1, 22);
+        List<ServerPlayer> crew = join(h, 2);
+        ServerPlayer operator = aboard(h, crew.getFirst());
+        ServerPlayer other = aboard(h, crew.getLast());
+        operator.teleportTo(ark, chair.getX() + .5, chair.getY(), chair.getZ() + .5, 180, 25);
+        other.teleportTo(ark, chair.getX() - 1, chair.getY(), chair.getZ() + .5, 180, 25);
+        operator.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(WatchSeat.sit(operator, chair), "watch station not usable");
+        h.assertFalse(WatchSeat.sit(other, chair), "two players occupied one watch chair");
+        int charts = ChartTables.wholeChartsForTests();
+        BlockHitResult hit = new BlockHitResult(console.getCenter(), Direction.UP, console, false);
+        operator.gameMode.useItemOn(operator, ark, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(ChartTables.wholeChartsForTests() > charts && operator.isPassenger(), "seated watch could not operate the console");
+        operator.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ArkItems.FUEL_CANISTER.get(), 9));
+        operator.gameMode.useItemOn(operator, ark, operator.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(ShipFeed.read(server).fuel() == 9 && operator.isPassenger(), "seated refuel not reflected in readings");
+        int hp = HullModules.get(server).condition(HullModule.POD_BAY);
+        HullModules.set(server, HullModule.POD_BAY, 49);
+        h.assertTrue(ShipFeed.read(server).bay() == 49 && ShipFeed.read(server).speed() == 0, "stale gauges");
+        HullModules.set(server, HullModule.POD_BAY, hp);
+        operator.stopRiding();
+        operator.teleportTo(ark, mount.getX() + 1.8, mount.getY() + .25, mount.getZ() + .5, 90, 25);
+        BlockPos back = mount.above();
+        operator.gameMode.useItemOn(operator, ark, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(back.getCenter(), Direction.EAST, back, false));
+        h.assertTrue(operator.getVehicle() instanceof WatchSeat seat && seat.gun(), "could not use the gunner's backrest");
+        LandingArea area = LandingArea.current(server).orElseThrow();
+        ShipFeed.Fire shot = new ShipFeed.Fire(mount, area, area.maxX(), area.minZ());
+        var look = new SurfaceCamera.Look(mount, area, shot.x(), shot.z(), 7);
+        h.assertFalse(SurfaceCamera.look(other, look), "non-gunner opened surface chunks");
+        h.assertFalse(SurfaceCamera.look(operator, new SurfaceCamera.Look(mount, area, area.minX() - 1, shot.z(), 7)),
+                "camera opened beyond the mooring");
+        h.assertFalse(SurfaceCamera.look(operator, new SurfaceCamera.Look(mount,
+                LandingArea.around(area.surface(), area.centerX() + 1, area.centerZ(), area.radius()), shot.x(), shot.z(), 7)),
+                "camera accepted an old mooring");
+        h.assertTrue(SurfaceCamera.look(operator, look) && SurfaceCamera.active(operator), "camera refused the edge of the area");
+        h.assertFalse(SurfaceCamera.look(operator, look), "duplicate camera request bypassed throttle");
+        h.assertFalse(MainBattery.fire(other, shot), "not the gunner");
+        h.assertFalse(MainBattery.fire(operator, new ShipFeed.Fire(mount, area, area.maxX() + 1, area.centerZ())), "shot outside mooring");
+        h.assertFalse(MainBattery.fire(operator, new ShipFeed.Fire(mount,
+                LandingArea.around(area.surface(), area.centerX() + 1, area.centerZ(), area.radius()), area.centerX(), area.centerZ())), "stale anchor");
+        ServerLevel surface = server.getLevel(area.surface());
+        BlockPos ground = new BlockPos(shot.x(), 72, shot.z());
+        surface.setBlockAndUpdate(ground, Blocks.GOLD_BLOCK.defaultBlockState());
+        IronGolem target = new IronGolem(EntityType.IRON_GOLEM, surface);
+        target.setPos(ground.getX() + .5, ground.getY() + 1, ground.getZ() + .5);
+        target.setNoAi(true);
+        surface.addFreshEntity(target);
+        float health = target.getHealth();
+        IronGolem inner = new IronGolem(EntityType.IRON_GOLEM, surface);
+        IronGolem outer = new IronGolem(EntityType.IRON_GOLEM, surface);
+        for (var guard : List.of(inner, outer)) {
+            guard.setNoGravity(true);
+            guard.setNoAi(true);
+            guard.setPos(target.getX() - (guard == inner ? 12 : 17), target.getY(), target.getZ());
+            surface.addFreshEntity(guard);
+        }
+        h.assertTrue(MainBattery.fire(operator, shot), "corner shot refused");
+        h.assertFalse(MainBattery.fire(operator, shot), "fired before reloading");
+        operator.stopRiding();
+        h.startSequence().thenIdle(MainBattery.FLIGHT - 4).thenExecute(() -> {
+            h.assertTrue(inner.getHealth() == health && target.getHealth() == health, "damage before arrival");
+        }).thenIdle(65 - MainBattery.FLIGHT + 4).thenExecute(() -> {
+            h.assertTrue(inner.getHealth() < health && outer.getHealth() == health, "wrong blast radius at 12 / 17 blocks");
+            inner.discard();
+            outer.discard();
+            h.assertFalse(SurfaceCamera.active(operator), "abandoned camera still holds a ticket");
+            h.assertTrue(target.getHealth() < health, "shot did not hit a living target after the operator left");
+            h.assertTrue(surface.getBlockState(ground).is(Blocks.GOLD_BLOCK), "battery destroyed blocks");
+            target.discard();
+        }).thenIdle(35).thenExecute(() -> {
+            h.assertTrue(ark.getBlockEntity(mount) instanceof MachineEntity gun && gun.elapsed() == MachineEntity.CYCLE,
+                    "the main battery failed to reload");
+            ark.removeBlock(mount.west(8).above(2), false);
+            h.assertFalse(ark.getBlockState(mount).is(Machinery.MAIN_GUN.get()), "barrel left its core behind");
+        }).thenSucceed();
     }
 
     @BeforeBatch(batch = REFUSALS)
@@ -442,9 +547,14 @@ public final class ChartTests {
     public static void fuelGoesInAtTheChartTable(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         ServerLevel ark = ArkDimension.level(server);
-        BlockPos table = table(server);
+        BlockPos core = table(server);
+        h.assertTrue(ark.getBlockEntity(core) instanceof BridgeStation.Projector, "missing bridge projector");
+        for (BlockPos p : BlockPos.betweenClosed(core.offset(-2, 0, -2), core.offset(2, 0, 2))) {
+            h.assertTrue(BridgeStation.connected(ark, p), "unconnected panel at " + p);
+        }
+        BlockPos table = core.south(2);
         ServerPlayer player = aboard(h, join(h, 1).getFirst());
-        player.teleportTo(ark, table.getX() + 0.5, table.getY(), table.getZ() + 2.5, 180, 30);
+        player.teleportTo(ark, table.getX() + 0.5, table.getY(), table.getZ() + 1.5, 180, 30);
         player.setGameMode(GameType.SURVIVAL);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(table).add(0, 0.4, 0), Direction.UP, table, false);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 3));
