@@ -487,6 +487,7 @@ def crash_barrier(k):
 | `inn_sign[of=…]` | 旅馆的匾，都是地名店名：`kitsunezawa` **狐沢温泉**（地名），`otonashi` **音無館**（雪里那座旅馆），`kitsunebi` **狐火楼**，`yukimachi` **雪待館**，`sekirei` **鶺鴒館**，`shimotsuki` **霜月楼**，`tsurara` **垂氷亭**，`okibi` **燠火屋** |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
+| `wall_advert_ironworks`、`substation_plate` | 漆在铁皮上的 **槌音鉄工所**；门柱上的竖名牌 **汐見変電所** |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |
 | `road_sign[kind=…]` | `stop` 止まれ，`speed` 30，`one_way` 一方通行（箭头朝看的人的右边）；`no_parking`、`crossing` 只有图形 |
 | `gantry_sign_green[text=…]` | 高速路出口：0 **緑ヶ丘** 1km，1 **汐見港** 2km，2 **白波** 4km |

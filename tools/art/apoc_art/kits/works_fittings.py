@@ -17,7 +17,7 @@ def wall_advert_ironworks(k):
     """Five letters nearly two blocks high, brushed onto the tin with a stencil's edge; what the rust took from under them is gone."""
     def paint_(p):
         w, h = p.w, p.h
-        m = letters(p, '汐見鉄工所', w / 2, 2, 56, 'k', fit=w - 12, fat=.5)
+        m = letters(p, '槌音鉄工所', w / 2, 2, 56, 'k', fit=w - 12, fat=.5)
         p.fill(tone(LIME), .56); p.lift((p.cloud(22, 'b', octaves=3) - .5) * .1)
         p.lift(-p.every(4, 1.1, 'x') * .06)                             # over the ribs of the sheet
         weep(p, tuple(range(14, int(w), 23)), 20, (12, 34), (2, 5), '#7a5a47', .5)
