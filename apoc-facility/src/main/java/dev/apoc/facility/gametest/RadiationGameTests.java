@@ -118,6 +118,55 @@ public final class RadiationGameTests {
         });
     }
 
+    /**
+     * One that flares is as strong as the moment has it, everywhere it reaches; the most it ever is does not change with the
+     * moment. What it says of that it keeps, and a flare of no length is none.
+     */
+    @GameTest(template = EMPTY, batch = "radiation_flare")
+    public static void itFlares(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        RadiationSourceBlockEntity source = put(h, AT, 10, 8);
+        h.runAfterDelay(2, () -> {
+            try {
+                source.loadCustomOnly(flaring(1_000_000, 0, 1, 0), level.registryAccess());
+                dose(h, 5, 8 * 0.55);
+                most(h, 5, 24 * 0.55);
+                source.loadCustomOnly(flaring(0, 0, 20, 0), level.registryAccess());
+                CompoundTag saved = source.saveCustomOnly(level.registryAccess());
+                dose(h, 0, 24);
+                dose(h, 10, 2.4);
+                dose(h, 10.01, 0);
+                most(h, 0, 24);
+                source.loadCustomOnly(flaring(0, 0, 0, 0), level.registryAccess());
+                dose(h, 0, 8);
+                most(h, 0, 8);
+                source.loadCustomOnly(saved, level.registryAccess());
+                dose(h, 0, 24);
+            } finally {
+                h.setBlock(AT, Blocks.AIR);
+            }
+            h.succeed();
+        });
+    }
+
+    private static CompoundTag flaring(int quiet, int rise, int bright, int fall) {
+        CompoundTag data = new CompoundTag(), flare = new CompoundTag();
+        data.putDouble("radius", 10);
+        data.putDouble("strength", 8);
+        flare.putInt("quiet", quiet);
+        flare.putInt("rise", rise);
+        flare.putInt("bright", bright);
+        flare.putInt("fall", fall);
+        flare.putDouble("strength", 24);
+        data.put("flare", flare);
+        return data;
+    }
+
+    private static void most(GameTestHelper h, double blocks, double expected) {
+        double most = RadiationQuery.get().most(h.getLevel(), Vec3.atCenterOf(h.absolutePos(AT)).add(blocks, 0, 0));
+        h.assertTrue(Math.abs(most - expected) < 1e-6, blocks + " blocks off, the most is " + most + ", not " + expected);
+    }
+
     /** It can be neither seen, touched nor broken, and nothing goes in its place; who holds one can touch it. */
     @GameTest(template = EMPTY, batch = "radiation_block")
     public static void itIsNotThere(GameTestHelper h) {
