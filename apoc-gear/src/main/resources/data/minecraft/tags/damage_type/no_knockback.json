@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "apoc_gear:tear_gas"
+    "apoc_gear:tear_gas",
+    "apoc_gear:razor_wire"
   ]
 }

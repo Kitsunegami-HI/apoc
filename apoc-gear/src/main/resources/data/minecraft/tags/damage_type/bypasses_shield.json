@@ -1,0 +1,6 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "apoc_gear:gametest/ap_round", "required": false }
+  ]
+}

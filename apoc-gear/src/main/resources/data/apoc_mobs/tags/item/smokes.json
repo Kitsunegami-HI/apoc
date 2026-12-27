@@ -4,6 +4,7 @@
     "apoc_gear:m18_smoke",
     "apoc_gear:m18_smoke_green",
     "apoc_gear:m18_smoke_red",
-    "apoc_gear:rdg2b_smoke"
+    "apoc_gear:rdg2b_smoke",
+    "apoc_gear:m15_wp_grenade"
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "apoc_gear:block/slam_mine"
+    },
+    "facing=down": {
+      "model": "apoc_gear:block/slam_mine",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "apoc_gear:block/slam_mine",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "apoc_gear:block/slam_mine",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_gear:block/slam_mine",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_gear:block/slam_mine",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

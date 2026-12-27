@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/tactical_binoculars"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/tactical_binoculars"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/tactical_binoculars"
+    }
+  }
+}
