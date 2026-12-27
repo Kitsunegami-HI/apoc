@@ -76,6 +76,11 @@ public final class BoatTests {
             }
         }
 
+        private boolean ticks() {
+            for (int x = -WIDE; x <= WIDE; x += WIDE) for (int z = -LONG; z <= LONG; z += LONG / 2) if (!level.isPositionEntityTicking(middle.offset(x, 0, z))) return false;
+            return true;
+        }
+
         void after(int ticks, Runnable what) {
             tasks.add(new Task(what, ticks));
         }
@@ -85,8 +90,8 @@ public final class BoatTests {
         }
 
         private void tick() {
-            // The basin's chunks are loaded on other threads, and ticks go by here as fast as they can: until the boat ticks, nothing is counted.
-            if (boat.seats().isEmpty() && !boat.isRemoved()) {
+            // The basin's chunks are loaded on other threads, and ticks go by here as fast as they can: until all of it ticks, nothing is counted.
+            if (!boat.isRemoved() && (boat.seats().isEmpty() || !ticks())) {
                 LockSupport.parkNanos(5_000_000);
                 return;
             }
