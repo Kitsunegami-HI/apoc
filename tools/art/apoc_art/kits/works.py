@@ -993,7 +993,7 @@ def _belt_corner(rubber, web, f: str) -> Solid:
     pic.lab[:] = own('belt').paint().crop(7, 5, pic.w, pic.h).lab
     c = np.abs(pic.y - pic.h / 2) / (pic.h / 2)
     pic.lift(step(c, .7, .1) * .035 * (.4 + pic.cloud(9, 'worn', octaves=3, stretch=.3)))
-    for y in (6.4, 13.2): pic.lift(pic.box(-9, y - .35, 99, y + .35, .4) * step(pic.cloud(12, 'sc', y, octaves=2, stretch=.4), .4, .8) * .05)
+    pic.lift(pic.box(3, 14.6, pic.w - 3, 15.3, .4) * step(pic.cloud(12, 'sc', octaves=2, stretch=.4), .4, .8) * .05)
     pic.lay(DUST, near(pic, 4, 'ns') * .3, .4)
 
     def along(p):                                                       # each of its wedges takes its own piece of that, bent
@@ -1011,7 +1011,7 @@ def _belt_corner(rubber, web, f: str) -> Solid:
                 for r_, way in ((lo, -1), (hi, 1)):
                     m = (p0 + p1) / 2
                     q = [at(r_, p0, y1), at(r_, p0, y0), at(r_, p1, y0), at(r_, p1, y1)]
-                    s.flat(q, (-way * math.cos(m), 0, way * math.sin(m)), f, on=(lambda p: (p.lift(-.04), rusty(p, near(p, 2, 's') * .7, .35, 14))) if y0 == 8.8 else None, name=f'lip {r_} {i}')
+                    s.flat(q, (-way * math.cos(m), 0, way * math.sin(m)), f, on=(lambda p, i=i: (p.lift(-p.box(-9, -9, 99, 1.4, .3) * .1), p.lift(-.12), (bolt(p, p.w / 2, p.h * .5, 1.2, ZINC), weep(p, (p.w / 2 + .6,), p.h * .5 + 1.2, (2, 3), strength=.5)) if i % 2 else None, rusty(p, near(p, 2, 's') * .7, .35, 14))) if y0 == 8.8 else None, name=f'lip {r_} {i}')
                 if y1 - y0 < 1:
                     for y, up in ((y0, -1), (y1, 1)): s.flat([at(lo, p0, y), at(lo, p1, y), at(hi, p1, y), at(hi, p0, y)], (0, up, 0), f, on=(lambda p: bared(p, np.full_like(p.x, .42), STEEL, cell=16, strength=.6)) if y > 11.5 else None, name=f'flange {lo} {i} {y}')
     for r0, r1 in ((1.2, 2.4), (13.6, 14.8)):                           # and what closes them at both ends, where the straight ones do not go on

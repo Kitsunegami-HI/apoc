@@ -502,7 +502,8 @@ public final class KitBlockGameTests {
                 h.assertValueEqual(h.getBlockState(at).isLadder(h.getLevel(), h.absolutePos(at), player), beside, "whether one climbs cell " + cell + " of a wagon that looks " + facing);
                 if (!beside) continue;
                 Direction out = cell % 3 == 0 ? facing.getCounterClockWise() : facing.getClockWise();
-                AABB outer = AABB.ofSize(new Vec3(0.5 + 0.25 * out.getStepX(), 0.5, 0.5 + 0.25 * out.getStepZ()), 0.48, 0.98, 0.48);
+                boolean along = out.getAxis() == Direction.Axis.X;
+                AABB outer = AABB.ofSize(new Vec3(0.5 + 0.25 * out.getStepX(), 0.5, 0.5 + 0.25 * out.getStepZ()), along ? 0.48 : 0.98, 0.98, along ? 0.98 : 0.48);
                 VoxelShape body = h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at));
                 h.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(body, net.minecraft.world.phys.shapes.Shapes.create(outer), BooleanOp.AND),
                         "no room for a climber in cell " + cell + " of a wagon that looks " + facing);
