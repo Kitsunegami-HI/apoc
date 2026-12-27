@@ -176,6 +176,14 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Integer> VARIANT2 = new Look<>(IntegerProperty.create("variant", 0, 1), 0, true);
     /** Three of a kind. */
     public static final Look<Integer> VARIANT3 = new Look<>(IntegerProperty.create("variant", 0, 2), 0, true);
+    // Of works and substations (InteriorBlocks): what is laid in rows is put down whole and straight.
+    /** A belt that runs on, or turns: from its front to its right. */
+    public static final Look<Integer> BEND = new Look<>(IntegerProperty.create("variant", 0, 1), 0, false);
+    /** Insulators, all three whole or the middle one burst. */
+    public static final Look<Integer> BURST = new Look<>(IntegerProperty.create("variant", 0, 1), 0, false);
+    /** A trench in the floor: closed, pried open, a corner from its front to its right, a tee with its branch to the front. */
+    public static final Look<Integer> TRENCH = new Look<>(IntegerProperty.create("variant", 0, 3), 0, false);
+
     public static final Look<Cover> COVER = kind("make", Cover.GREY);
     public static final Look<Gate> GATE = kind("make", Gate.RED);
     public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);

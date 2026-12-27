@@ -455,6 +455,37 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
+    /**
+     * Machines stand in rows as cars do: put down one beside another they are not all alike, each the same in all of its cells, and off.
+     * What is laid end to end goes down whole and straight, wherever it is; only who builds a scene turns it.
+     */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void machinesInARowAreNotAllAlike(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        for (BigBlock machine : List.of(InteriorBlocks.STAMPING_PRESS.get(), InteriorBlocks.INDUSTRIAL_LATHE.get(), InteriorBlocks.CHEMICAL_REACTOR.get())) {
+            Property<Integer> variant = (machine == InteriorBlocks.CHEMICAL_REACTOR.get() ? Look.VARIANT : Look.VARIANT3).property();
+            Set<Integer> looks = new TreeSet<>();
+            for (int i = 0; i < 12; i++) {
+                BlockPos origin = new BlockPos(4 + 3 * i, 2, 24);
+                BlockState down = putDown(h, player, machine, origin, Direction.NORTH);
+                looks.add(down.getValue(variant));
+                if (machine == InteriorBlocks.STAMPING_PRESS.get()) h.assertTrue(down.getValue(PowerState.STATE) == PowerState.OFF, id(machine) + " is put down as " + down);
+                for (int cell = 0; cell < machine.cells(); cell++) h.assertValueEqual(h.getBlockState(machine.cell(origin, Direction.NORTH, cell)).getValue(variant), down.getValue(variant), "the look of cell " + cell + " of a " + id(machine));
+                h.destroyBlock(origin);
+            }
+            h.assertTrue(looks.size() > 1, "twelve of " + id(machine) + " in a row are all of look " + looks);
+        }
+        for (Block laid : List.of(InteriorBlocks.CONVEYOR_BELT.get(), InteriorBlocks.CABLE_TRENCH_GRATE.get(), InteriorBlocks.INSULATOR_FRAME.get())) {
+            for (int i = 0; i < 8; i++) {
+                BlockPos at = new BlockPos(4 + i, 2, 24);
+                BlockState down = putDown(h, player, laid, at, Direction.NORTH);
+                h.assertTrue(down.toString().contains("variant=0"), id(laid) + " is put down as " + down);
+                h.setBlock(at, Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
+
     /** None drops anything but the ground ({@link LandBlockGameTests}); each has a name in both languages. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachHasItsNameAndDropsNothing(GameTestHelper h) throws IOException {

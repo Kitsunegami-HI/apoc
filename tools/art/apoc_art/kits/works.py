@@ -977,8 +977,41 @@ def conveyor_belt(k):
     with s.only(west=True, east=True, every=('x', 9, 5)):
         s.quad([(5, 13.6, 4), (6.4, 11.06, 4), (6.4, 11.06, 8.6), (4.6, 12.8, 9)], 'belt', both=True, on=lambda p: p.lift(-.03))
         s.quad([(6.4, 11.05, 3.4), (6.4, 11.05, 9.4), (9.6, 11.05, 8.8), (9.2, 11.05, 4.2)], 'dark')
-    k.prop('conveyor_belt', s, shape=[(0, 7, 1, 16, 12, 15), (5, 0, 1, 11, 7, 15)])
-    k.show('conveyor', *[('conveyor_belt[facing=north]', x, 0, 0) for x in range(8)])
+    k.states('conveyor_belt', {'variant=0': s, 'variant=1': _belt_corner(rubber, web, f)}, models={'variant=0': 'conveyor_belt', 'variant=1': 'conveyor_belt_corner'}, shape={
+        '': [(0, 7, 1, 16, 12, 15), (5, 0, 1, 11, 7, 15)], 'variant=1': [(1, 7, 0, 16, 12, 15), (1, 0, 9, 7, 7, 15)]})
+    k.show('conveyor', *[('conveyor_belt[facing=north,variant=0]', x, 0, 0) for x in range(8)])
+    k.show('conveyor turns', *[('conveyor_belt[facing=north,variant=0]', x, 0, 3) for x in range(4)], ('conveyor_belt[facing=west,variant=1]', 4, 0, 3), *[('conveyor_belt[facing=east,variant=0]', 4, 0, z) for z in range(3)])
+
+
+def _belt_corner(rubber, web, f: str) -> Solid:
+    """Where the belt turns: a quarter of a ring of it between two bent channels. It is open to its front and to the right of that (north
+    and east), so its middle is that corner of the block; a roller at either end takes over from the straight one."""
+    s = Solid('conveyor_belt_corner', wear=.45)
+    n, turn = 6, [math.radians(90 * i / 6) for i in range(7)]
+    at = lambda r, a, y: (16 - r * math.cos(a), y, r * math.sin(a))      # a: 0 at the front, 90 at the right
+    a0, a1 = math.asin(1.9 / 8), math.pi / 2 - math.asin(1.9 / 8)
+    belt = [a0 + (a1 - a0) * i / n for i in range(n + 1)]
+    for p0, p1 in zip(belt, belt[1:]):
+        for y, up in ((11.0, 1), (8.05, -1)): s.flat([at(2.6, p0, y), at(2.6, p1, y), at(13.4, p1, y), at(13.4, p0, y)], (0, up, 0), 'belt', on=(lambda p: (p.lift((p.cloud(9, 'worn', octaves=3) - .5) * .05), p.lay(DUST, p.patches(.25, 9, 'dust', edge=.4) * .3, .4))) if up > 0 else None, name=f'belt {p0:.2f}')
+    for i, (p0, p1) in enumerate(zip(turn, turn[1:])):
+        for r0, r1, out in ((1.2, 2.4, 0), (13.6, 14.8, 1)):            # the channels: a web, a lip above and below
+            for y0, y1, lo, hi in ((8.8, 11.1, r0 + (.8 if not out else 0), r1 - (.8 if out else 0)), (11.1, 11.7, r0, r1), (8.2, 8.8, r0, r1)):
+                for r_, way in ((lo, -1), (hi, 1)):
+                    m = (p0 + p1) / 2
+                    q = [at(r_, p0, y1), at(r_, p0, y0), at(r_, p1, y0), at(r_, p1, y1)]
+                    s.flat(q, (-way * math.cos(m), 0, way * math.sin(m)), f, on=(lambda p: (p.lift(-.04), rusty(p, near(p, 2, 's') * .7, .35, 14))) if y0 == 8.8 else None, name=f'lip {r_} {i}')
+                if y1 - y0 < 1:
+                    for y, up in ((y0, -1), (y1, 1)): s.flat([at(lo, p0, y), at(lo, p1, y), at(hi, p1, y), at(hi, p0, y)], (0, up, 0), f, on=(lambda p: bared(p, np.full_like(p.x, .42), STEEL, cell=16, strength=.6)) if y > 11.5 else None, name=f'flange {lo} {i} {y}')
+    for r0, r1 in ((1.2, 2.4), (13.6, 14.8)):                           # and what closes them at both ends, where the straight ones do not go on
+        for y0, y1, lo, hi in ((8.2, 8.8, r0, r1), (8.8, 11.1, r0 + (.8 if r0 < 8 else 0), r1 - (.8 if r0 > 8 else 0)), (11.1, 11.7, r0, r1)):
+            s.flat([(16 - lo, y0, .02), (16 - hi, y0, .02), (16 - hi, y1, .02), (16 - lo, y1, .02)], (0, 0, -1), f, name=f'end n {lo} {y0}'), s.flat([(15.98, y0, lo), (15.98, y0, hi), (15.98, y1, hi), (15.98, y1, lo)], (1, 0, 0), f, name=f'end e {lo} {y0}')
+    s.cyl('x', (9.5, 1.35), 1.45, 2.4, 13.6, 'belt', sides=10, caps=(False, False)), s.cyl('z', (14.65, 9.5), 1.45, 2.4, 13.6, 'belt', sides=10, caps=(False, False))      # a roller at each end
+    for a in (22, 45, 68):
+        with s.turned(('y', a, (16, 0, 0))): s.cyl('x', (9.2, 0), .95, 2.4, 13.6, 'zinc', sides=6, caps=(False, False), hollow=True)
+    for x, z in ((2.2, 5.4), (4.6, 11.4), (10.6, 13.8)):                # legs under the outer channel, one within
+        s.box((x - .8, 1, z - .8), (x + .8, 8.15, z + .8), f, skip=('down',), on={'side': lambda p: rusty(p, step(p.y, p.h * .7, p.h) + near(p, 2, 'n') * .4, .5)}), s.box((x - 1.6, 0, z - 1.6), (x + 1.6, .9, z + 1.6), 'old', skip=('down',), on={'up': lambda p: bolts(p, 1.2, r=.7)})
+    s.box((13.4, 1, 1.0), (14.8, 8.15, 2.4), f, skip=('down',)), s.box((12.8, 0, .4), (15.4, .9, 3.0), 'old', skip=('down',))
+    return s
 
 
 @makes('chain_hoist')
