@@ -95,8 +95,9 @@ def hall(w: Site) -> None:
     w.windows((13, 18), (7, 8), 6, "window_ribbon north", "wbwwnb")
     w.windows((20, 22), (2, 3), 6, "window_ribbon north", "bwn")
     w.clear_air(10, 1, 6, 10, 2, 6), w.place_door(10, 1, 6, "apoc_facility:ship_door", "north")
-    # The trunk that draws the smoke off, from the floor up through the loft and the roof.
-    w.box(8, 1, 9, 8, 14, 9, "vent_duct"), w.put(8, 15, 9, "roof_vent north")
+    # The trunk that draws the smoke off: its mouth is under the loft, it goes up through that and the roof.
+    w.box(8, 4, 9, 8, 14, 9, "vent_duct"), w.put(8, 15, 9, "roof_vent north")
+    w.put(8, 13, 10, "rust_stain_decal south face=wall"), w.put(8, 11, 10, "rust_stain_decal south face=wall"), w.put(7, 12, 9, "rust_stain_decal west face=wall"), w.put(9, 13, 9, "rust_stain_decal east face=wall")
     # Two trusses under the roof; the rail of the hoist goes from wall to post.
     for z in (10, 16):
         w.box(7, 8, z, 23, 8, z, "gantry_steel_truss")
@@ -144,10 +145,9 @@ def outside(w: Site) -> None:
     w.big(19, 10, 20, "wall_advert_ironworks south")
     w.box(10, 5, 20, 13, 5, 20, "concrete_canopy south"), w.put(18, 5, 20, "rust_stain_decal south face=wall"), w.put(20, 5, 20, "surface_cracks south face=wall")
     w.put(14, 3, 20, "factory_safety_sign south symbol=overhead_crane"), w.put(16, 2, 20, "electric_meter south")
-    # A rail out over the open bay, to take a load off a lorry; the bays have numbers.
+    # A rail out over the open bay, to take a load off a lorry.
     w.box(18, 6, 20, 18, 6, 21, "highway_girder south"), w.put(18, 5, 21, "chain_hoist south")
-    w.put(9, 3, 20, "wall_number south face=wall number=1"), w.put(21, 3, 20, "wall_number south face=wall number=2")
-    w.box(5, 1, 11, 5, 6, 11, "downpipe west"), w.box(5, 1, 18, 5, 6, 18, "downpipe west")
+    w.box(5, 1, 8, 5, 6, 8, "downpipe west"), w.box(5, 1, 18, 5, 6, 18, "downpipe west")
     for x, z in ((9, 21), (14, 21), (21, 21)):
         w.put(x, 1, z, "warning_post south")
     w.big(6, 1, 23, "kei_truck west paint=0", loot_marks(base=16))
@@ -169,7 +169,7 @@ def outside(w: Site) -> None:
             w.box(x, 1, 1, x, high, 1, "corrugated_sheet north")
     w.put(14, 1, 2, "roof_debris south")
     # What has grown up since: along the feet of the walls and the edges, never in the bays.
-    w.climb("east", (5, 1, 7), (5, 2, 7), (5, 3, 7), (5, 4, 7), (5, 5, 7), (5, 6, 7), (5, 1, 8), (5, 2, 8), (5, 3, 8), (5, 1, 16), (5, 2, 16), (5, 3, 16))
+    w.climb("east", (5, 1, 7), (5, 2, 7), (5, 3, 7), (5, 4, 7), (5, 5, 7), (5, 6, 7), (5, 1, 16), (5, 2, 16), (5, 3, 16))
     w.climb("north", (23, 2, 20), (23, 3, 20), (23, 4, 20), (23, 5, 20), (24, 1, 20), (24, 2, 20), (24, 3, 20), (30, 1, 19), (30, 2, 19), (30, 3, 19), (30, 4, 19), (31, 4, 19), (31, 3, 19))
     w.climb("west", (32, 1, 9), (32, 2, 9), (32, 3, 9), (32, 1, 10), (32, 2, 10), (32, 1, 17), (32, 2, 17))
     w.climb("south", (12, 1, 5), (12, 2, 5), (12, 3, 5), (12, 4, 5), (13, 1, 5), (13, 2, 5), (26, 1, 7), (26, 2, 7), (27, 1, 7))
@@ -245,10 +245,10 @@ def furnish(w: Site) -> None:
     r.set("broken_glass_debris", 18, 6, 7, "south"), r.set("leaf_litter", 18, 6, 8, "south")
 
     # The room to the street: whoever came in with something broken stood here.
-    for z in (13, 14, 15):
-        r.put("locker east", 26, 1, z, loot_marks(base=15 + (z == 15)))
+    for z in (14, 15, 16):
+        r.put("locker east", 26, 1, z, loot_marks(base=15 + (z == 16)))
     r.put("customs_file_cabinet west", 30, 1, 13, loot_marks(base=20)), r.put("desk west bare", 30, 1, 15), r.put("swivel_chair west", 29, 1, 15)
-    r.put("mall_trash_bin west", 30, 1, 17), r.put("folding_table west", 30, 1, 14), r.put("cubicle_partition east", 26, 1, 16), r.set("electric_breaker", 30, 2, 17, "west", state="off")
+    r.put("mall_trash_bin west", 30, 1, 17), r.put("folding_table west", 30, 1, 14), r.put("industrial_shelf east condition=empty x2", 26, 1, 13), r.put("cubicle_partition south", 27, 1, 13), r.set("bunker_wall_clock", 26, 3, 16, "east", state="off"), r.set("electric_breaker", 30, 2, 17, "west", state="off")
     r.set("scattered_papers", 29, 1, 16, "east"), r.set("broken_glass_debris", 27, 1, 17, "north")
     r.lamps(3, [(28, 15)], broken=[(28, 15)])
     # Where they ate, the three of them.

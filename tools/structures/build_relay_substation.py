@@ -119,11 +119,10 @@ def switchyard(w: Site) -> None:
     w.put(WEST, 1, 29, "ash_scorch_decal north")
     # The line over the hills is down too.
     hangs(w, WEST, 3, 12, 6, "south"), rope(w, WEST, 3, [8, 8, 8, 16, 24]), hangs(w, EAST, 7, 12, 6, "south")
-    # Each has its switch on the wall between: one is live. The third man's cable runs to that bay's box.
+    # Each has its switch on the wall between: one is live.
     for z in (15, 20):
         w.put(13, 2, z, "electric_breaker west state=off"), w.put(15, 2, z, f"electric_breaker east state={'on' if z == 20 else 'off'}")
-    w.put(22, 1, 20, "steel_cable west height=0 rise=0")
-    w.put(14, 2, 22, "factory_safety_sign south symbol=flammable"), w.put(14, 3, 22, "port_warning_strobe south state=on")
+    w.put(14, 2, 22, "factory_safety_sign south symbol=flammable"), w.put(14, 3, 22, "port_warning_strobe south state=off")
     w.put(6, 2, 24, "factory_safety_sign south symbol=high_voltage"), w.put(22, 2, 24, "factory_safety_sign south symbol=hard_hat")
 
 
@@ -217,7 +216,7 @@ def furnish(w: Site) -> None:
     r.put("cable_reel east", 8, 1, 27), r.put("industrial_toolbox east", 9, 1, 26, loot_marks(base=18)), r.put("fuel_jerrycan north", 12, 1, 26)
     for x, z in ((11, 30), (7, 29), (12, 27)):
         r.put("traffic_cone north", x, 1, z)
-    r.put("paper_box_stack south", 6, 1, 26), r.put("supply_pallet north", 5, 1, 26), r.put("marine_junction_cabinet east", 21, 1, 20, loot_marks(base=17))
+    r.put("paper_box_stack south", 6, 1, 26), r.put("supply_pallet north", 5, 1, 26), r.put("marine_junction_cabinet south", 22, 1, 20, loot_marks(base=17))
     r.set("left_behind", 11, 1, 27, "south", thing="glove"), r.set("left_behind", 9, 1, 28, "south", thing="flask")
     # The third with his trailer, wired to the last bay.
     r.put("trailer_generator west state=on", 23, 1, 20), r.put("fuel_jerrycan west", 23, 1, 19), r.put("fuel_jerrycan south", 23, 1, 18), r.put("oil_drum north", 23, 1, 17)
@@ -267,6 +266,7 @@ def furnish(w: Site) -> None:
     r.put("folding_table north", 29, 6, 15), r.put("folding_table north", 30, 6, 15)
     r.put("futon west", 34, 6, 14), r.put("field_stove north state=off", 33, 6, 13), r.put("paper_box_stack east", 28, 6, 15)
     r.set("broken_glass_debris", 28, 6, 12, "east"), r.set("scattered_papers", 30, 6, 14, "west"), r.set("scattered_papers", 31, 6, 15, "north")
+    r.set("soviet_gauge_panel", 34, 8, 17, "north", state="off"), r.set("electric_breaker", 35, 8, 17, "north", state="off"), r.set("factory_safety_sign", 32, 8, 17, "north", symbol="high_voltage")
     r.tray(9, 12, 28, 36)
     r.lamps(9, [(31, 14), (36, 14)], broken=[(31, 14)])
 
@@ -280,7 +280,7 @@ def furnish(w: Site) -> None:
     r.lamps(9, [(31, 21)])
     # And cooked.
     r.put("kitchen_stove south", 36, 6, 19), r.put("kitchen_sink south", 37, 6, 19), r.put("kitchen_counter south", 38, 6, 19), r.put("folding_table north", 37, 6, 22), r.put("folding_chair west", 38, 6, 22), r.put("mall_trash_bin north", 36, 6, 22)
-    r.put("water_dispenser_military west", 38, 6, 20), r.set("exhaust_fan", 37, 8, 19, "south", state="off"), r.lamps(9, [(37, 21)], broken=[(37, 21)])
+    r.put("water_dispenser_military west", 38, 6, 20), r.lamps(9, [(37, 21)], broken=[(37, 21)])
 
     # The roof: somebody was at the cooling, and could see both roads from up there.
     r.put("rooftop_ac_unit south", 34, 11, 14), r.put("transit_case south", 34, 11, 16, loot_marks(base=22)), r.put("tv_antenna south", 37, 11, 11), r.put("folding_chair west", 29, 11, 20), r.put("supply_pallet north", 36, 11, 16)
