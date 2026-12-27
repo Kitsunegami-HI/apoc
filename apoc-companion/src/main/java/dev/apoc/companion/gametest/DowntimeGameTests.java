@@ -7,6 +7,7 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.bond.Bond;
+import dev.apoc.companion.bond.Together.Pose;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.recruit.Recruiting;
@@ -41,6 +42,120 @@ public final class DowntimeGameTests {
         Recruiting.join(c, owner.getUUID());
         c.setSatiety(55);
         return c;
+    }
+
+    @GameTest(template = FIELD, batch = "together_carry", timeoutTicks = 200)
+    public static void cradleIsOnlyForAnAwakeOffDutyFollower(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            h.assertTrue(c.startRiding(p, true), "mount failed");
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(c.togetherPose() == Pose.NONE, "cradle on duty");
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+        }).thenIdle(6).thenExecute(() -> {
+            h.assertTrue(c.togetherPose() == Pose.CRADLE, "no cradle " + c.body().describe());
+            TestMedical.down(c, true);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(c.togetherPose() == Pose.NONE, "cradle during rescue");
+            TestMedical.down(c, false);
+            c.stopRiding();
+            end(h, p, c);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "together_pat", timeoutTicks = 200)
+    public static void aPatNeedsDowntimeAndStopsWhenHandsAreBusy(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, at(c), WheelEntry.PAT);
+            h.assertTrue(!c.together().engaged(), "pat on duty");
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.PAT);
+            h.assertTrue(c.together().engaged(), "invite rejected " + c.body().describe());
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.PAT, "no pat " + c.body().describe()))
+          .thenExecute(() -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD)))
+          .thenIdle(3).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.NONE && !c.together().engaged(), "stuck in pat");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "together_walk", timeoutTicks = 230)
+    public static void handHoldingFollowsSlowStepsAndLetsGoOnSneak(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 22);
+        h.startSequence().thenIdle(28).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.STROLL);
+            h.assertTrue(!c.together().engaged(), "stranger accepted");
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(16, 12, 1, dev.apoc.companion.face.Face.CONTENT));
+        }).thenIdle(42).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, at(c), WheelEntry.STROLL);
+            h.assertTrue(c.together().engaged(), "declined " + c.body().describe());
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.HAND, "no hand " + c.body().describe()))
+          .thenExecuteFor(28, () -> {
+              p.setPos(p.getX(), p.getY(), p.getZ() + .21585);
+              p.setOnGround(true);
+              h.assertTrue(c.togetherPose() == Pose.HAND, "lost grip " + c.distanceTo(p) + c.body().describe());
+          }).thenExecute(() -> {
+              h.assertTrue(c.distanceTo(p) < 1.25, "fell behind");
+              p.setShiftKeyDown(true);
+          }).thenIdle(3).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(), "sneak did not release");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "invitation", timeoutTicks = 810)
+    public static void sheComesCloserAndWaitsForAnAnswer(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(30).thenExecute(() -> {
+            p.setOnGround(true);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(20, 20, 3, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.OFFER, "no offer " + c.body().describe()))
+          .thenIdle(20).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.OFFER && c.distanceTo(p) < 1.6, "touched before answer");
+              Squads.wheel(p, at(c), WheelEntry.ANSWER);
+          }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.LEAN, "no shoulder"))
+          .thenExecute(() -> {
+              Squads.wheel(p, at(c), WheelEntry.END_MOMENT);
+              h.assertTrue(!c.together().engaged() && c.reaction() == 0, "did not stop");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "ear_tail", timeoutTicks = 340)
+    public static void touchRespectsTrustAndInterruption(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 22);
+        h.startSequence().thenIdle(30).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.TAIL);
+            h.assertTrue(!c.together().engaged() && c.reaction() != 0, "no boundary");
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(33, 30, 9, dev.apoc.companion.face.Face.CONTENT));
+        }).thenIdle(101).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, at(c), WheelEntry.EAR_OTHER);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.EAR, "no ear " + c.body().describe()))
+          .thenExecute(() -> {
+              h.assertTrue(dev.apoc.companion.bond.Together.opposite(c.reaction()), "ear side lost");
+              h.assertTrue(dev.apoc.companion.bond.Together.reply(c.reaction()) == dev.apoc.companion.bond.Closeness.Reply.PLAYFUL, "wrong emotion");
+              p.setShiftKeyDown(true);
+          }).thenIdle(4).thenExecute(() -> {
+              h.assertTrue(c.reaction() == 0 && !c.together().engaged(), "stale touch");
+              end(h, p, c);
+          }).thenSucceed();
     }
 
     private static int bread(CompanionEntity c) {

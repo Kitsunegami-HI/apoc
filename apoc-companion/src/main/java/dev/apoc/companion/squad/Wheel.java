@@ -37,6 +37,19 @@ public final class Wheel {
         return result;
     }
 
+    public static WheelEntry[] social() {
+        var result = slots(PingKind.MINE);
+        result[MAIN] = WheelEntry.HUG;
+        result[SECOND] = WheelEntry.PAT;
+        result[THIRD] = WheelEntry.STROLL;
+        result[FOURTH] = WheelEntry.LEAN;
+        result[FIFTH] = WheelEntry.END_MOMENT;
+        result[3] = WheelEntry.EAR;
+        result[10] = WheelEntry.TAIL;
+        result[7] = WheelEntry.ANSWER;
+        return result;
+    }
+
     /** The five sectors about the target. */
     public static final int MAIN = 0, SECOND = 1, THIRD = 12, FOURTH = 2, FIFTH = 11;
     private static final List<Integer> CONTEXT = List.of(MAIN, SECOND, THIRD, FOURTH, FIFTH);
@@ -107,6 +120,7 @@ public final class Wheel {
      * made of the rest (the server sees for itself whether it is a wall, and what was ordered).
      */
     public static boolean offers(PingKind kind, WheelEntry entry) {
+        if (entry.social()) return kind == PingKind.MINE;
         if (entry == WheelEntry.SEARCH_AREA) return kind == PingKind.GROUND;
         if (entry == WheelEntry.SILENT || entry == WheelEntry.SEARCH_FOLLOW
                 || entry == WheelEntry.SEARCH_STOP || entry == WheelEntry.SEARCH_VALUE) return true;

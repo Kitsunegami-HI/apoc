@@ -246,6 +246,10 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (her.together().approach(now)) {
+            if (lying || her.stance() != Doing.Stance.STAND) getUp();
+            return;
+        }
         if (j.kind() == Job.Kind.SEARCH) {
             if (lying || her.stance() == Doing.Stance.SIT) getUp();
             if (her.getOwner() instanceof ServerPlayer owner)
@@ -522,7 +526,7 @@ public final class Body {
     }
 
     /** The modifier of her movement speed at which she goes {@code pace} blocks a tick on level ground, once up to speed. */
-    static double modifier(double pace) {
+    public static double modifier(double pace) {
         return Math.sqrt(pace / GROUND) / SPEED;
     }
 

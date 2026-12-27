@@ -141,7 +141,8 @@ public final class SquadPayloads {
         // 2: subtitles carry her recording (speech.VoiceTable).
         // 3: supply pods (PingKind.SUPPLY, OrderKind.RESUPPLY, WheelEntry.RESUPPLY).
         // 4: downtime flag and meal commands.
-        PayloadRegistrar r = event.registrar("5");
+        // 6: downtime interactions and shared carry poses.
+        PayloadRegistrar r = event.registrar("8");
         r.playToServer(PingPayload.TYPE, PingPayload.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Squads.ping(player, p.aim());
         }));

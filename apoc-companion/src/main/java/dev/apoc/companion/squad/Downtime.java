@@ -36,6 +36,10 @@ public final class Downtime {
 
     private final Map<UUID, Place> places = new HashMap<>();
     private boolean relaxed;
+    private long nextAsk;
+
+    public boolean mayAsk(long now) { return relaxed && now >= nextAsk; }
+    public void asked(long now) { nextAsk = now + 4800; }
     private long lastShared = Long.MIN_VALUE / 2;
 
     public boolean relaxed() { return relaxed; }
