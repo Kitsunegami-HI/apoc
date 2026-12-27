@@ -58,6 +58,9 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -246,6 +249,28 @@ public final class LootValueGameTests {
         }
         h.assertTrue(!found.isEmpty() && civil.containsAll(found), "in a car out of town there is " + found);
         h.assertFalse(civil.containsAll(others), "all of the wreckage out of town is of a town: this test shows nothing");
+        h.succeed();
+    }
+
+    /** In a lifeboat there is a little to eat and to dress a wound with, as people had it, and always one thing more to be found or fed by; that is a flare only now and then. */
+    @GameTest(template = EMPTY)
+    public static void aLifeboatIsPackedForAFewDays(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ContainerType boat = ContainerTypes.get(ApocRaid.id("lifeboat")).orElseThrow();
+        h.assertTrue(boat.rows() == 1 && Language.getInstance().has("apoc_raid.container_type.apoc_raid.lifeboat"), "it has " + boat.rows() + " rows, or no name");
+        Set<Item> packed = LootPool.at(level, at, LootPool.CIVIL, List.of("food", "medicine")).stream().map(e -> e.item().getItem()).collect(Collectors.toSet());
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at)).create(LootContextParamSets.CHEST);
+        RandomSource random = RandomSource.create(1);
+        int flares = 0;
+        for (int i = 0; i < 300; i++) {
+            List<ItemStack> bought = LootByValue.roll(level, at, boat, 1, LootMarks.NONE, random);
+            h.assertTrue(packed.containsAll(bought.stream().map(ItemStack::getItem).toList()), "in it there is " + bought);
+            List<ItemStack> more = level.getServer().reloadableRegistries().getLootTable(boat.lootTable()).getRandomItems(params, i + 1);
+            h.assertTrue(more.size() == 1, "besides there is " + more);
+            if (more.getFirst().is(BuiltInRegistries.ITEM.get(ApocRaid.id("signal_flare")))) flares++;
+        }
+        h.assertTrue(flares > 30 && flares < 90, "a flare in " + flares + " of 300");
         h.succeed();
     }
 

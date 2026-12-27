@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/route_flag_whole",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [-1.69, -2.96, 0], "scale": [0.45, 0.45, 0.45]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.71, 2.24, 0.02], "scale": [0.14, 0.14, 0.14]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [1.42, -1.51, 0.03], "scale": [0.28, 0.28, 0.28]}
+  }
+}

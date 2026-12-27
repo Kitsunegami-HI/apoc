@@ -77,7 +77,8 @@ public final class LandBlocks {
     /** As that of the towns, and it rings with them. */
     public static final DeferredBlock<CrossingSignalBlock> LEVEL_CROSSING_SIGNAL_SNOW = LAND.big("level_crossing_signal_snow", 3, 3, 1, CrossingSignalBlock::new, Stuff.LIGHT, MapColor.COLOR_YELLOW);
     public static final DeferredBlock<PropBlock> HALT_DECK = LAND.prop("halt_deck", Stuff.WOOD, MapColor.WOOD);
-    public static final DeferredBlock<BigBlock> STATION_BOARD = LAND.big("station_board", 3, 2, 1, Stuff.TIN, MapColor.QUARTZ, Look.VARIANT3);
+    /** The names of four halts; under the last, which is by the sea, no snow. */
+    public static final DeferredBlock<BigBlock> STATION_BOARD = LAND.big("station_board", 3, 2, 1, Stuff.TIN, MapColor.QUARTZ, Look.VARIANT);
     public static final DeferredBlock<BigBlock> HALT_HOUSE = LAND.big("halt_house", 3, 3, 5, Stuff.HULK, MapColor.TERRACOTTA_RED);
     public static final DeferredBlock<ContainerBlock> LEFT_SUITCASE = LAND.container("left_suitcase", false, Stuff.CLOTH, MapColor.COLOR_BROWN, null);
 

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/float_lantern_haru",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.01, -5.95, 0], "scale": [0.69, 0.69, 0.69]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 0.26, 0.0], "scale": [0.27, 0.27, 0.27]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [-0.01, -5.49, 0.0], "scale": [0.55, 0.55, 0.55]}
+  }
+}

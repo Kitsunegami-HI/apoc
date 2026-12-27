@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/lifeboat_1", "all": "apoc_facility:block/lifeboat_1"},
+  "elements": [
+    {"from": [5.6, 12.6, 0], "to": [11, 16, 11.6], "faces": {"south": {"uv": [3.6562, 9.5125, 3.9937, 9.9375], "texture": "#all"}, "east": {"uv": [9.875, 8.7, 10.6, 9.125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}},
+    {"from": [15, 12.6, 0], "to": [16, 16, 4.8], "faces": {"north": {"uv": [7.3063, 6.9625, 7.3688, 7.3875], "texture": "#all", "cullface": "north"}, "south": {"uv": [7.4375, 6.9625, 7.5, 7.3875], "texture": "#all"}, "west": {"uv": [8.7812, 6.9625, 9.0813, 7.3875], "texture": "#all"}, "down": {"uv": [2.7812, 9.3125, 2.8438, 9.9125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[5.2, 5.2, 0, 9.625, 3.502], [5.2, 5.2, 8, 10.125, 3.502], [2, 17.3, 8, 10.125, 1.9375], [2, 17.3, 0, 9.625, 1.9375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[16, 0.1, 0, 15.0277, 7.375], [16, 0.1, 8, 15.0277, 6.375], [5.2, 5.2, 8, 14.2812, 6.375], [5.2, 5.2, 0, 14.2812, 7.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2, 17.3, 8, 8.375, 1.9375], [5.2, 5.2, 8, 8.4068, 3.5007], [6.32, 5.84, 16, 8.9116, 3.418], [5.68, 8.26, 16, 8.9052, 3.1054]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2, 17.3, 8, 1.0937, 5.1661], [5.68, 8.26, 16, 1.6278, 6.3269], [3.44, 17.62, 16, 1.6018, 5.125], [3.44, 17.62, 16, 1.6018, 5.125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.2, 5.2, 8, 10.875, 6.1543], [16, 0.1, 8, 11.6211, 6.1989], [16, 0.66, 16, 11.6211, 5.1964], [13.84, 1.68, 16, 11.4719, 5.1875]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[5.2, 5.2, 8, 15.2812, 5.348], [13.84, 1.68, 16, 15.91, 6.2305], [6.32, 5.84, 16, 15.7813, 5.1875], [6.32, 5.84, 16, 15.7813, 5.1875]], "ambientocclusion": false}
+  ]
+}

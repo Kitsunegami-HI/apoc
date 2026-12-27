@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/lifeboat_0", "all": "apoc_facility:block/lifeboat_0"},
+  "quads": [
+    {"texture": "#all", "points": [[10.8, 5.2, 0, 13.3438, 1.627], [14, 17.3, 0, 13.3438, 0.0625], [14, 17.3, 16, 12.3438, 0.0625], [10.8, 5.2, 16, 12.3438, 1.627]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0, 0.1, 0, 1.7813, 2.0625], [10.8, 5.2, 0, 2.5277, 2.0625], [10.8, 5.2, 16, 2.5277, 0.0625], [0, 0.1, 16, 1.7813, 0.0625]], "ambientocclusion": false}
+  ]
+}

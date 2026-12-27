@@ -30,6 +30,7 @@
   "apoc_raid.container_type.apoc_raid.sack": "杂物袋",
   "apoc_raid.container_type.apoc_raid.egg_sac": "卵囊",
   "apoc_raid.container_type.apoc_raid.large_crate": "货运木箱",
+  "apoc_raid.container_type.apoc_raid.lifeboat": "救生艇",
   "item.apoc_raid.field_notes": "情报笔记",
   "apoc_raid.intel.unsettled": "未结算的情报：撤离后才能结算",
   "apoc_raid.intel.void": "作废：那次出击已放弃",

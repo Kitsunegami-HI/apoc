@@ -35,7 +35,8 @@ public final class TownBlocks {
     public static final BlockSet TOWN = new BlockSet();
 
     // Doors people lived behind: of metal or glass, yet they open by hand, and to mobs that open doors.
-    private static final BlockSetType METAL_DOOR = byHand("metal_door", SoundType.METAL), GLASS_DOOR = byHand("glass_door", SoundType.GLASS);
+    public static final BlockSetType METAL_DOOR = byHand("metal_door", SoundType.METAL);
+    private static final BlockSetType GLASS_DOOR = byHand("glass_door", SoundType.GLASS);
 
     private static BlockSetType byHand(String name, SoundType sound) {
         BlockSetType iron = BlockSetType.IRON;

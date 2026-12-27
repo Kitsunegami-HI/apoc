@@ -18,6 +18,7 @@ import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.land.BareTrunkBlock;
 import dev.apoc.facility.land.BranchBlock;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
@@ -89,7 +90,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
-/** The town's blocks, those of its rooms and of the country round it ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}): what holds for all of a kind. */
+/** The town's blocks, those of its rooms, of the country round it and of the sea ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}, {@link SeaBlocks}): what holds for all of a kind. */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class KitBlockGameTests {
@@ -104,7 +105,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND).flatMap(set -> set.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -137,7 +138,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 76, big.size() + " big things");
+        h.assertTrue(big.size() == 80, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -237,7 +238,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<JsonObject> files = searchables(level);
-        h.assertTrue(bigContainers().size() == 11, bigContainers().size() + " big containers");
+        h.assertTrue(bigContainers().size() == 12, bigContainers().size() + " big containers");
         for (BigContainerBlock block : bigContainers()) {
             String name = "apoc_facility:" + id(block), main = name + "[part=" + block.main() + "]";
             List<JsonObject> of = files.stream().filter(file -> file.getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().split("\\[")[0].equals(name))).toList();
@@ -461,7 +462,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 283, all.size() + " blocks");
+        h.assertTrue(all.size() == 293, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

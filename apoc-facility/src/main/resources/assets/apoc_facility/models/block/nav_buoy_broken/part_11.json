@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/nav_buoy_broken", "all": "apoc_facility:block/nav_buoy_broken"},
+  "quads": [
+    {"texture": "#all", "points": [[3.8051, -1.1195, 5.5821, 12.3125, 7.9375], [4.1034, -1.1195, 4.7576, 12.3125, 8.0471], [-3.3354, 7.8833, 2.0661, 13.8106, 8.0471], [-3.6337, 7.8833, 2.8906, 13.8106, 7.9375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[4.1034, -1.1195, 4.7576, 1.6875, 8.1875], [3.484, -1.6983, 4.5335, 1.6875, 8.2971], [-3.9548, 7.3045, 1.842, 3.1856, 8.2971], [-3.3354, 7.8833, 2.0661, 3.1856, 8.1875]], "ambientocclusion": false}
+  ]
+}

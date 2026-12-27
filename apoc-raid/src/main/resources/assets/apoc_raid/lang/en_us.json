@@ -30,6 +30,7 @@
   "apoc_raid.container_type.apoc_raid.sack": "Sack",
   "apoc_raid.container_type.apoc_raid.egg_sac": "Egg Sac",
   "apoc_raid.container_type.apoc_raid.large_crate": "Cargo Crate",
+  "apoc_raid.container_type.apoc_raid.lifeboat": "Lifeboat",
   "item.apoc_raid.field_notes": "Field Notes",
   "apoc_raid.intel.unsettled": "Unsettled intel: extract to settle it",
   "apoc_raid.intel.void": "Void: its sortie was given up",

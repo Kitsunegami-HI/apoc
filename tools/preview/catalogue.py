@@ -166,6 +166,12 @@ PAGES = [
             vent_grate reinforced_vent_seal blast_vent_cluster bunker_wall_pipes bunker_cable_tray*1x1x3 magitech_conduit exhaust_fan chain_hoist ceiling_rail rail_motor warning_block*2x2x1"""),
         ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate*3x1x1 rail_tank_car"),
     ]),
+    ("sea", "海上和冰上", [
+        ("浮在水上", "", "nav_buoy lifeboat"),
+        ("冰", "4x1x4", "clear_ice thin_ice"),
+        ("冰面上", "", "route_flag hand_air_pump float_lantern"),
+        ("船上", "", "ship_name radiator watertight_hatch"),
+    ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
         ("立着的、贴墙的", "", "floodlight searchlight mast_pole mast_head lighthouse_beacon_lamp emergency_beacon port_warning_strobe light_point"),
@@ -239,6 +245,7 @@ SAYS = {
     "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
+    "ship_name": "夕凪／ゆきしろ／汐見", "float_lantern": "はる／正一／ミツ／けんじ", "station_board": "おとなし／きつねざわ／ゆきむかえ／しおみ",
     "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
 }
 

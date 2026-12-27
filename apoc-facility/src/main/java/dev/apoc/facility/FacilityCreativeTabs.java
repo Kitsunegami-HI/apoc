@@ -6,6 +6,7 @@ import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import java.util.function.Consumer;
@@ -88,9 +89,11 @@ public final class FacilityCreativeTabs {
     /** Commercial hypermarket, parking garage, retail containers, and civilian vehicles. */
     public static final Supplier<CreativeModeTab> COMMERCIAL = tab("commercial", () -> CommercialBlocks.SUPERMARKET_SHELF.get(),
             CommercialBlocks::acceptAll);
-    /** Coastal ports, fishing villages, shipping containers, industrial cargo, and reusable factory props. */
-    public static final Supplier<CreativeModeTab> COASTAL = tab("coastal", () -> CoastalBlocks.SHIPPING_CONTAINER_RED.get(),
-            CoastalBlocks::acceptAll);
+    /** Coastal ports, fishing villages, shipping containers, industrial cargo, and reusable factory props; and what is out at sea. */
+    public static final Supplier<CreativeModeTab> COASTAL = tab("coastal", () -> CoastalBlocks.SHIPPING_CONTAINER_RED.get(), output -> {
+        CoastalBlocks.acceptAll(output);
+        SeaBlocks.SEA.acceptAll(output);
+    });
     /** A Japanese town in ruins, out of doors: houses, roads, signs, poles, vehicles, what has grown over it. */
     public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), TownBlocks.TOWN::acceptAll);
     /** The country between the towns: ash, mud, dry grass, dead trees. */

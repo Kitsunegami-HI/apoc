@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/lifeboat_1", "all": "apoc_facility:block/lifeboat_1"},
+  "elements": [
+    {"from": [0, 12.6, 0], "to": [5.4, 16, 4.8], "faces": {"north": {"uv": [6.9688, 6.9625, 7.3063, 7.3875], "texture": "#all", "cullface": "north"}, "south": {"uv": [7.5, 6.9625, 7.8375, 7.3875], "texture": "#all"}, "east": {"uv": [9.1562, 6.9625, 9.4563, 7.3875], "texture": "#all"}, "down": {"uv": [2.8438, 9.3125, 3.1812, 9.9125], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[10.8, 5.2, 0, 10.6875, 3.502], [14, 17.3, 0, 10.6875, 1.9375], [14, 17.3, 8, 10.1875, 1.9375], [10.8, 5.2, 8, 10.1875, 3.502]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0, 0.1, 0, 15.0938, 7.375], [10.8, 5.2, 0, 15.8402, 7.375], [10.8, 5.2, 8, 15.8402, 6.375], [0, 0.1, 8, 15.0938, 6.375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[14, 17.3, 8, 9.5366, 1.9375], [10.32, 8.26, 16, 9.0064, 3.1054], [9.68, 5.84, 16, 9, 3.418], [10.8, 5.2, 8, 9.5048, 3.5007]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[14, 17.3, 8, 2.8778, 5.1661], [12.56, 17.62, 16, 2.3698, 5.125], [12.56, 17.62, 16, 2.3698, 5.125], [10.32, 8.26, 16, 2.3438, 6.3269]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10.8, 5.2, 8, 15.2149, 6.1543], [2.16, 1.68, 16, 14.618, 5.1875], [0, 0.66, 16, 14.4688, 5.1964], [0, 0.1, 8, 14.4688, 6.1989]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[10.8, 5.2, 8, 5.0975, 5.4105], [9.68, 5.84, 16, 4.5974, 5.25], [9.68, 5.84, 16, 4.5974, 5.25], [2.16, 1.68, 16, 4.4688, 6.293]], "ambientocclusion": false}
+  ]
+}

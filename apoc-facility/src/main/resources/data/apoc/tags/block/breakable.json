@@ -97,6 +97,10 @@
     "apoc_facility:barn_door",
     "apoc_facility:pasture_fence",
     "apoc_facility:sawtooth_skylight",
-    "apoc_facility:factory_safety_sign"
+    "apoc_facility:factory_safety_sign",
+    "apoc_facility:watertight_hatch",
+    "apoc_facility:radiator",
+    "apoc_facility:float_lantern",
+    "apoc_facility:route_flag"
   ]
 }

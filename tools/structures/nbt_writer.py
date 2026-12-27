@@ -32,11 +32,11 @@ def structure_file(place: str, variant: str | int, module: str = "facility", nam
 
 
 def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
-    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks and land.LandBlocks), so that nobody types them
+    """The blocks of the open country and the sea as they are registered (dev.apoc.facility.wild.WildBlocks, land.LandBlocks, sea.SeaBlocks), so that nobody types them
     twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
     how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
     out: dict[str, dict[str, tuple[int, ...]]] = {}
-    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks")):
+    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks"), ("SEA", "sea/SeaBlocks")):
         path = ROOT / f"apoc-facility/src/main/java/dev/apoc/facility/{file}.java"
         if not path.exists():
             continue
@@ -311,7 +311,7 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
-    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice",
+    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice",
 }
 
 WALL_MOUNTED_BLOCKS = {
