@@ -156,7 +156,7 @@ public final class WildBlocks {
     public static final DeferredBlock<Block> BARN_BOARDS_GAPS = WILD.add("barn_boards_gaps", () -> new Block(BlockSet.thing(Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY)));
     public static final DeferredBlock<BigBlock> BARN_DOOR = WILD.big("barn_door", 3, 4, 1, Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY, Look.VARIANT2);
     public static final DeferredBlock<Block> SILO_BRICK = WILD.cube("silo_brick", Stuff.WALL, MapColor.TERRACOTTA_RED);
-    public static final DeferredBlock<BigBlock> SILO_DOME = WILD.big("silo_dome", 7, 4, 7, Stuff.TIN, MapColor.TERRACOTTA_BROWN, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> SILO_DOME = WILD.big("silo_dome", 7, 4, 7, Stuff.TIN, MapColor.TERRACOTTA_BROWN, Look.VARIANT);
     public static final DeferredBlock<BigBlock> HAY_ROLL = WILD.big("hay_roll", 2, 2, 2, Stuff.STRAW, MapColor.SNOW, FarmLooks.HAY);
     public static final DeferredBlock<PlantBlock> LOOSE_HAY = WILD.add("loose_hay", () -> new PlantBlock("loose_hay", false, null, BlockSet.plant().mapColor(MapColor.COLOR_YELLOW)));
     public static final DeferredBlock<BigBlock> CATTLE_STALL = WILD.big("cattle_stall", 2, 2, 1, Stuff.STEEL, MapColor.METAL, FarmLooks.STALL);

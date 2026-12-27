@@ -211,6 +211,20 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /**
+     * In the chemical plant: worker -> customs -> master badge, as in the port, but each seldom: the plant is met far oftener. Of five searched
+     * to the last box about one gives a master badge.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theChemicalPlantLeadsFromWorkerToMaster(GameTestHelper h) {
+        check(h, 17, "chemical_plant", "chemical_plant/start", "chemical_plant_anchor", Map.of(
+                NONE, new Room(108, Map.of(FacilityItems.INDUSTRIAL_WORKER_CARD, 0.01)),
+                IND_OPS, new Room(8, Map.of(FacilityItems.INDUSTRIAL_CUSTOMS_CARD, 0.12)),
+                IND_CUSTOMS, new Room(6, Map.of(FacilityItems.INDUSTRIAL_MASTER_CARD, 0.1)),
+                IND_DIRECTOR, room(6)));
+        h.succeed();
+    }
+
     /** In the small ones: the first card, whether the room is locked or not; but none in a safehouse. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theSmallBuildingsHaveTheFirst(GameTestHelper h) {

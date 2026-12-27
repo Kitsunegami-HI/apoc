@@ -110,11 +110,15 @@ public final class LevelGroundGameTests {
 
     /** The chunk the structure set picks for the mall of {@link #MALL_SEED}. */
     private static ChunkPos mall(GameTestHelper h) {
+        return cell(h, "mega_mall", 14, 24);
+    }
+
+    private static ChunkPos cell(GameTestHelper h, String building, int cellX, int cellZ) {
         RegistryAccess registries = h.getLevel().registryAccess();
-        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
+        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(building));
         RandomSpreadStructurePlacement grid = (RandomSpreadStructurePlacement) registries.registryOrThrow(Registries.STRUCTURE_SET)
                 .get(mall.room().orElseThrow().set()).placement();
-        return grid.getPotentialStructureChunk(MALL_SEED, 14 * grid.spacing(), 24 * grid.spacing());
+        return grid.getPotentialStructureChunk(MALL_SEED, cellX * grid.spacing(), cellZ * grid.spacing());
     }
 
     /**
@@ -157,15 +161,20 @@ public final class LevelGroundGameTests {
      */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void aMallStandsMidwayOnUnevenGround(GameTestHelper h) {
+        standsMidway(h, "mega_mall", 14, 24, 20);
+    }
+
+    /** {@code building}, in the cell of its set that is {@code cellX}, {@code cellZ} from the middle of the world, where the ground is at least {@code uneven} blocks uneven. */
+    static void standsMidway(GameTestHelper h, String building, int cellX, int cellZ, int uneven) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
         RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), MALL_SEED);
-        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
-        ChunkPos at = mall(h);
+        LevelGroundStructure mall = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(building));
+        ChunkPos at = cell(h, building, cellX, cellZ);
         LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
         StructureStart start = mall.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), MALL_SEED, at, 0, heights,
                 mall.biomes()::contains);
-        h.assertTrue(start.isValid(), "no mall stands at " + at);
+        h.assertTrue(start.isValid(), "no " + building + " stands at " + at);
         BoundingBox box = BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow();
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, looks = 0, wet = 0, water = Integer.MIN_VALUE;
         List<int[]> columns = new ArrayList<>();
@@ -186,7 +195,7 @@ public final class LevelGroundGameTests {
             }
         }
         int floor = LevelGroundStructure.groundFloor(start.getPieces());
-        h.assertTrue(high - low >= 20 && high - low <= mall.maxSlope(), "the ground under it goes from " + low + " to " + high);
+        h.assertTrue(high - low >= uneven && high - low <= mall.maxSlope(), "the ground under it goes from " + low + " to " + high);
         h.assertTrue(floor == Math.floorDiv(low + high, 2) - 1, "its ground floor is at " + floor + ", the ground goes from " + (low - 1) + " to " + (high - 1));
         h.assertTrue(wet > 0 && wet <= mall.earthwork().orElseThrow().water() * looks, wet + " of " + looks + " looks at its ground were at water");
         h.assertTrue(water - 1 <= floor, "water at " + (water - 1) + ", over its ground floor at " + floor);
