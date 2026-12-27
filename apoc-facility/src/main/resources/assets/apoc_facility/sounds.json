@@ -141,6 +141,25 @@
       {"name": "apoc_facility:spring/bubble_5", "attenuation_distance": 12}
     ]
   },
+  "flare.knock": {
+    "subtitle": "subtitles.apoc_facility.flare.knock",
+    "sounds": [
+      "apoc_facility:flare/knock_1",
+      "apoc_facility:flare/knock_2",
+      "apoc_facility:flare/knock_3",
+      "apoc_facility:flare/knock_4",
+      "apoc_facility:flare/knock_5",
+      "apoc_facility:flare/knock_6"
+    ]
+  },
+  "flare.boil": {
+    "subtitle": "subtitles.apoc_facility.flare.boil",
+    "sounds": ["apoc_facility:flare/boil"]
+  },
+  "flare.fade": {
+    "subtitle": "subtitles.apoc_facility.flare.fade",
+    "sounds": ["apoc_facility:flare/fade"]
+  },
   "fire_bell.stroke": {
     "subtitle": "subtitles.apoc_facility.fire_bell",
     "sounds": [
