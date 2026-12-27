@@ -34,6 +34,8 @@ final class FlareNoise {
     private static final double BOILS = 32;
     /** More ticks than this at once, and the clock has been set: what would have been heard meanwhile is not made up for. */
     private static final int JUMP = 20;
+    /** This far back, and it is another clock: a server that lags puts this one's back by less, and nothing is heard twice for that. */
+    private static final int BACK = 200;
 
     /** What a source sounds like now: up to which tick it has been gone through, and its boiling. */
     private static final class Heard {
@@ -61,11 +63,10 @@ final class FlareNoise {
                 continue;
             }
             Heard heard = HEARD.computeIfAbsent(source, s -> new Heard());
-            // The server's clock may put this one's back by a tick or two: nothing is heard twice for that.
-            if (Math.abs(now - heard.done) > JUMP) heard.done = now - 1;
+            if (now - heard.done > JUMP || heard.done - now > BACK) heard.done = now - 1;
             for (; heard.done < now; heard.done++) once(mc, shown, heard.done + 1, ear);
             // Also one that the game did not take, muted or with too much else to play: it is not left silent for good.
-            if (Boiling.loud(shown, now, ear) > 0 && (heard.boiling == null || !mc.getSoundManager().isActive(heard.boiling))) {
+            if (Boiling.loud(shown, now, ear) > 0 && mc.options.getSoundSourceVolume(SoundSource.BLOCKS) > 0 && (heard.boiling == null || heard.boiling.isStopped() || !mc.getSoundManager().isActive(heard.boiling))) {
                 heard.boiling = new Boiling(source);
                 mc.getSoundManager().play(heard.boiling);
             }
@@ -114,7 +115,8 @@ final class FlareNoise {
             Minecraft mc = Minecraft.getInstance();
             RadiationSourceBlockEntity.Shown shown = source.isRemoved() || source.getLevel() != mc.level ? null : source.shown();
             volume = shown == null ? 0 : loud(shown, mc.level.getGameTime(), mc.gameRenderer.getMainCamera().getPosition());
-            if (volume <= 0) {
+            // With the blocks turned down to nothing the game lets go of it and still calls it active: so it stops by itself.
+            if (volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.BLOCKS) <= 0) {
                 stop();
                 return;
             }
@@ -128,5 +130,7 @@ final class FlareNoise {
     @SubscribeEvent
     static void gone(ClientPlayerNetworkEvent.LoggingOut event) {
         HEARD.clear();
+        // Leaving a world removes none of its block entities, and they would keep all of it.
+        RadiationSourceBlockEntity.SEEN.clear();
     }
 }
