@@ -12,6 +12,7 @@ import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.boat.WalkCheck;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -84,6 +85,11 @@ public final class BoatTests {
         }
 
         private void tick() {
+            // The basin's chunks are loaded on other threads, and ticks go by here as fast as they can: until the boat ticks, nothing is counted.
+            if (boat.seats().isEmpty() && !boat.isRemoved()) {
+                LockSupport.parkNanos(5_000_000);
+                return;
+            }
             for (Task task : List.copyOf(tasks)) {
                 if (task.in > 0 && --task.in > 0 || !tasks.contains(task)) continue;
                 if (task.in == 0) tasks.remove(task);
@@ -188,7 +194,7 @@ public final class BoatTests {
         }
     }
 
-    @GameTest(template = ROOM, batch = "boat_steers", timeoutTicks = 400)
+    @GameTest(template = ROOM, batch = "boat_steers", timeoutTicks = 800)
     public static void steersHeavilyAndIsLeftAlone(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
         CabinBoat boat = sea.boat();
@@ -222,7 +228,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_ice", timeoutTicks = 300)
+    @GameTest(template = ROOM, batch = "boat_ice", timeoutTicks = 700)
     public static void breaksThinIceAndStopsAtThick(GameTestHelper h) {
         Sea sea = Sea.with(h, 14);
         sea.rows(Blocks.FROSTED_ICE, -4, 2, 0);
@@ -240,7 +246,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_floats", timeoutTicks = 500)
+    @GameTest(template = ROOM, batch = "boat_floats", timeoutTicks = 900)
     public static void followsTheWaterAndGrounds(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
@@ -272,7 +278,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_carries", timeoutTicks = 300)
+    @GameTest(template = ROOM, batch = "boat_carries", timeoutTicks = 700)
     public static void carriesMobsAndThings(GameTestHelper h) {
         Sea sea = Sea.with(h, 14);
         CabinBoat boat = sea.boat();
@@ -299,7 +305,7 @@ public final class BoatTests {
     }
 
     /** A bridge the boat fits under, but not who stands on its deck: they are held back by it, and end up somewhere they can be. */
-    @GameTest(template = ROOM, batch = "boat_bridge", timeoutTicks = 300)
+    @GameTest(template = ROOM, batch = "boat_bridge", timeoutTicks = 700)
     public static void carriesNobodyIntoBlocks(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
         CabinBoat boat = sea.boat();
@@ -323,7 +329,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_walk")
+    @GameTest(template = ROOM, batch = "boat_walk", timeoutTicks = 600)
     public static void letsAPlayerWalkAsVanillaDoes(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
@@ -351,7 +357,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_blocks")
+    @GameTest(template = ROOM, batch = "boat_blocks", timeoutTicks = 600)
     public static void letsNobodyWalkIntoBlocks(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
@@ -369,7 +375,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_boards")
+    @GameTest(template = ROOM, batch = "boat_boards", timeoutTicks = 600)
     public static void isBoardedAtTheHullAlone(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
@@ -405,7 +411,7 @@ public final class BoatTests {
         for (int id = 0; id < 20; id++) player.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(id));
     }
 
-    @GameTest(template = ROOM, batch = "boat_overboard", timeoutTicks = 200)
+    @GameTest(template = ROOM, batch = "boat_overboard", timeoutTicks = 600)
     public static void goesOnInTheWorldFromWhereTheirClientHadThem(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
         CabinBoat boat = sea.boat();
@@ -437,7 +443,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_logout", timeoutTicks = 300)
+    @GameTest(template = ROOM, batch = "boat_logout", timeoutTicks = 700)
     public static void isBackAboardAfterLoggingOut(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
         CabinBoat boat = sea.boat();
@@ -469,7 +475,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_moved_off", timeoutTicks = 200)
+    @GameTest(template = ROOM, batch = "boat_moved_off", timeoutTicks = 600)
     public static void letsGoOfWhoeverIsTakenElsewhereOrLosesIt(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
@@ -503,7 +509,7 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_shots", timeoutTicks = 200)
+    @GameTest(template = ROOM, batch = "boat_shots", timeoutTicks = 600)
     public static void shootsFromWhereTheShooterSawThemselves(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
         CabinBoat boat = sea.boat();
@@ -544,7 +550,7 @@ public final class BoatTests {
         return arrow;
     }
 
-    @GameTest(template = ROOM, batch = "boat_rain")
+    @GameTest(template = ROOM, batch = "boat_rain", timeoutTicks = 600)
     public static void isDryUnderItsRoof(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         ServerLevel level = sea.level();
@@ -560,22 +566,24 @@ public final class BoatTests {
         });
     }
 
-    @GameTest(template = ROOM, batch = "boat_saved")
+    @GameTest(template = ROOM, batch = "boat_saved", timeoutTicks = 600)
     public static void isSavedWhereItLies(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
-        sea.boat().put(new BoatPose(sea.boat().getX() + 0.123456789, sea.surface(), sea.boat().getZ(), 723.456789));
-        CompoundTag tag = new CompoundTag();
-        h.assertTrue(sea.boat().save(tag), "it is not saved");
-        BoatPose was = sea.boat().pose();
-        CabinBoat read = (CabinBoat) EntityType.loadEntityRecursive(tag, sea.level(), e -> e);
-        sea.boat().discard();
-        read.setUUID(java.util.UUID.randomUUID());
-        sea.level().addFreshEntity(read);
-        h.assertTrue(read.pose().equals(was), "saved at " + was + ", read at " + read.pose());
-        sea.after(25, () -> {
-            h.assertTrue(read.pose().equals(was) && read.asleep() && read.seats().size() == 3, "left alone it is at " + read.pose());
-            read.discard();
-            sea.done();
+        sea.after(1, () -> {
+            sea.boat().put(new BoatPose(sea.boat().getX() + 0.123456789, sea.surface(), sea.boat().getZ(), 723.456789));
+            CompoundTag tag = new CompoundTag();
+            h.assertTrue(sea.boat().save(tag), "it is not saved");
+            BoatPose was = sea.boat().pose();
+            CabinBoat read = (CabinBoat) EntityType.loadEntityRecursive(tag, sea.level(), e -> e);
+            sea.boat().discard();
+            read.setUUID(java.util.UUID.randomUUID());
+            sea.level().addFreshEntity(read);
+            h.assertTrue(read.pose().equals(was), "saved at " + was + ", read at " + read.pose());
+            sea.after(25, () -> {
+                h.assertTrue(read.pose().equals(was) && read.asleep() && read.seats().size() == 3, "left alone it is at " + read.pose());
+                read.discard();
+                sea.done();
+            });
         });
     }
 }

@@ -27,11 +27,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -50,12 +53,14 @@ public final class DeckScript {
     private record Part(String name, double perSecond, double stall, int late, boolean sails, String what) {}
 
     private static final List<Part> PARTS = List.of(
-            new Part("stand, boat at rest", 20, 0, 0, false, "stand"), new Part("walk, boat at rest", 20, 0, 0, false, "walk"),
+            new Part("stand at rest", 20, 0, 0, false, "stand"), new Part("walk at rest", 20, 0, 0, false, "walk"),
             new Part("stand", 20, 0, 0, true, "stand"), new Part("walk", 20, 0, 0, true, "walk"),
-            new Part("stand, late", 20, 0, 150, true, "stand"), new Part("walk, late", 20, 0, 150, true, "walk"),
-            new Part("stand, 15 ticks a second", 15, 0, 0, true, "stand"), new Part("walk, 15 ticks a second", 15, 0, 0, true, "walk"),
-            new Part("stand, a stall of 0.5 s", 20, 0.5, 0, true, "stand"), new Part("stand, a stall of 1 s", 20, 1, 0, true, "stand"), new Part("walk, a stall of 1 s", 20, 1, 0, true, "walk"),
-            new Part("stand, a stall of 2 s", 20, 2, 0, true, "stand"), new Part("overboard", 20, 0, 0, true, "overboard"), new Part("overboard, late", 20, 0, 150, true, "overboard"));
+            new Part("stand late", 20, 0, 150, true, "stand"), new Part("walk late", 20, 0, 150, true, "walk"),
+            new Part("stand at 15 ticks", 15, 0, 0, true, "stand"), new Part("walk at 15 ticks", 15, 0, 0, true, "walk"),
+            new Part("stand through 0.5 s", 20, 0.5, 0, true, "stand"), new Part("stand through 1 s", 20, 1, 0, true, "stand"), new Part("walk through 1 s", 20, 1, 0, true, "walk"),
+            new Part("stand through 2 s", 20, 2, 0, true, "stand"), new Part("overboard", 20, 0, 0, true, "overboard"), new Part("overboard late", 20, 0, 150, true, "overboard"));
+    /** Which of them, by name, divided by commas; all without it. */
+    public static final String PARTS_ONLY = "apoc.ark.deck.parts";
     /** Seconds each is measured for. */
     private static final int SECONDS = 20;
     /** Where the two stand, and walk to and fro from; and where one leaves by the stern. */
@@ -101,6 +106,22 @@ public final class DeckScript {
         // On a server that keeps its own time, only what is to come on top of that.
         if (stands == 0 && perSecond >= 20 && !(event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer)) return;
         while (System.nanoTime() < until) LockSupport.parkNanos(Math.min(1_000_000, until - System.nanoTime()));
+    }
+
+    /** What the boats cost a tick, and how many ticks that is of: whatever is done before a level ticks, nearly all of it theirs. */
+    private static long began, cost;
+    private static int counted;
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void before(LevelTickEvent.Pre event) {
+        began = System.nanoTime();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void after(LevelTickEvent.Pre event) {
+        if (event.getLevel().isClientSide() || event.getLevel().dimension() != Level.OVERWORLD) return;
+        cost += System.nanoTime() - began;
+        counted++;
     }
 
     // ---- The script, on a thread of its own.
@@ -220,12 +241,15 @@ public final class DeckScript {
             List<ServerPlayer> all = players();
             for (int i = 0; i < all.size(); i++) tell(all.get(i), "measure|" + part.name() + "|" + part.what() + "|" + i + "|" + seconds);
         });
-        int from = on(MinecraftServer::getTickCount);
+        int from = on(s -> {
+            cost = counted = 0;
+            return s.getTickCount();
+        });
         long at = System.nanoTime();
         pause(seconds / 2);
         if (part.stall() > 0) stall = part.stall();
         pause(seconds / 2);
-        say("%s: the server ticked %.1f times a second; the boat goes at %.1f blocks/s, at %s", part.name(), (on(MinecraftServer::getTickCount) - from) / ((System.nanoTime() - at) / 1.0E9), boat.speed() * 20, boat.pose());
+        say("%s: the server ticked %.1f times a second; the boat goes at %.1f blocks/s; it costs %.3f ms a tick", part.name(), (on(MinecraftServer::getTickCount) - from) / ((System.nanoTime() - at) / 1.0E9), boat.speed() * 20, on(s -> cost / 1.0E6 / counted));
         pause(2);
     }
 
@@ -276,7 +300,7 @@ public final class DeckScript {
             } catch (ReflectiveOperationException | java.io.IOException e) {
                 throw new IllegalStateException(e);
             }
-            start(server, Vec3.atCenterOf(h.absolutePos(new BlockPos(0, 60, 0))), Integer.getInteger("apoc.ark.deck.players", 2), System.getProperty("apoc.ark.scenes.moving", ""), () -> over[0] = true);
+            start(server, Vec3.atCenterOf(h.absolutePos(new BlockPos(0, 60, 0))), Integer.getInteger("apoc.ark.deck.players", 2), System.getProperty(PARTS_ONLY, ""), () -> over[0] = true);
             h.succeedWhen(() -> h.assertTrue(over[0], "it is not over yet"));
         }
     }

@@ -72,7 +72,7 @@ import org.slf4j.Logger;
  *   <li>{@code -ParkScenes=deck_look}: pictures of the boat, from outside, at the helm, in the cabin, on the afterdeck, and
  *   of rain about it.</li>
  * </ul>
- * {@code -ParkMoving=<names of parts>} does only those.
+ * {@code -ParkDeckParts=<names of parts>}, said to the server's run, does only those.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class DeckScenes {
@@ -179,7 +179,7 @@ public final class DeckScenes {
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
         if (SCENES.equals("deck_look")) at = sea;
-        else DeckScript.start(server, sea, 1, System.getProperty("apoc.ark.scenes.moving", ""), () -> {});
+        else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
     private static void join() {
@@ -326,7 +326,9 @@ public final class DeckScenes {
 
     private static volatile Track self, other;
     private static volatile List<BoatPose> sailed;
+    /** Where whoever leaves the boat is, tick by tick: the other, or this player if it is them. */
     private static volatile List<Vec3> seen;
+    private static volatile boolean leaving;
     private static int behind;
     private static double furthest;
 
@@ -349,7 +351,8 @@ public final class DeckScenes {
         sailed.add(boat.pose());
         if (boat.behind() < 0) behind++;
         furthest = Math.max(furthest, boat.behind());
-        if (mate() instanceof Entity e) seen.add(e.position());
+        Entity e = leaving ? MC.player : mate();
+        if (e != null) seen.add(e.position());
     }
 
     /** What the server's script says, until it is over. */
@@ -386,6 +389,7 @@ public final class DeckScenes {
             other = new Track();
             sailed = new ArrayList<>();
             seen = new ArrayList<>();
+            leaving = goes;
             behind = 0;
             furthest = 0;
         });
@@ -414,12 +418,12 @@ public final class DeckScenes {
         if (!leaves && !theirs.at.isEmpty()) say("%s: the other: %s", part, walks ? theirs.line() : theirs.still());
         say("%s: set right by the server %d times aboard, %d in the world", part, Line.came("boat_fix") - fixes, Line.came("ClientboundPlayerPositionPacket") - set);
         if (goes) say("%s: went over the stern: now %s, %s", part, Aboard.boat(MC.player) == null ? "on no boat" : "still aboard", MC.player.isInWater() ? "in the water" : "dry");
-        else if (leaves) overboard(part, mate);
+        if (leaves) overboard(part, goes ? "they" : "the other", mate);
         shot(part);
     }
 
-    /** How the other is seen to go as they leave the boat and it sails off: the farthest in a tick, and the most their speed changed. */
-    private static void overboard(String part, List<Vec3> at) {
+    /** How {@code who} goes as they leave the boat and it sails off: the farthest in a tick, and the most their speed changed. */
+    private static void overboard(String part, String who, List<Vec3> at) {
         double most = 0, jolt = 0;
         int when = 0;
         for (int i = 2; i < at.size(); i++) {
@@ -428,7 +432,10 @@ public final class DeckScenes {
             if (by > jolt) when = i;
             jolt = Math.max(jolt, by);
         }
-        say("%s: the other goes at most %.2f blocks in a tick; their speed changes by at most %.2f blocks a tick, at tick %d of %d", part, most, jolt, when, at.size());
+        say("%s: %s go at most %.2f blocks in a tick; the speed changes by at most %.2f blocks a tick, at tick %d of %d", part, who, most, jolt, when, at.size());
+        StringBuilder steps = new StringBuilder();
+        for (int i = 1; i < at.size(); i++) steps.append(String.format(Locale.ROOT, " %.2f", at.get(i).subtract(at.get(i - 1)).horizontalDistance()));
+        say("%s: from %s to %s, tick by tick:%s", part, at.getFirst(), at.getLast(), steps);
     }
 
     private static void shot(String name) {

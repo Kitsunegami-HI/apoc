@@ -85,6 +85,8 @@ public final class Shown {
                 Vec3 was = b.slip.scale(eased(b));
                 b.slips--;
                 Vec3 now = b.slip.scale(eased(b));
+                // Told only how they turn, vanilla takes it that they stay where they are: that has to be where they are, not where they are seen.
+                if (e.lerpTargetX() == e.getX() && e.lerpTargetY() == e.getY() && e.lerpTargetZ() == e.getZ()) e.lerpTo(e.getX(), e.getY(), e.getZ(), e.getYRot(), e.getXRot(), 1);
                 e.setPos(e.position().add(now));
                 old(e, new Vec3(e.xo, e.yo, e.zo).add(was));
             }
