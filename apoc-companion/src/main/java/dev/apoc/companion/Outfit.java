@@ -47,6 +47,7 @@ public enum Outfit implements net.minecraft.util.StringRepresentable {
     public void putOn(CompanionEntity her) {
         if (her.outfit() == this) return;
         her.setOutfit(this);
+        if (!her.level().isClientSide()) her.together().changedLook();
         if (line != null) her.say(line);
     }
 

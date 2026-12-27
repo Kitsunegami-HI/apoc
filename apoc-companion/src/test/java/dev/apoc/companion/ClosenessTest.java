@@ -10,6 +10,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClosenessTest {
+    @Test void everyCompanionCanAskAndEachPoseRoundTripsItsVariant() {
+        var b = new Bond(40, 35, 4, 0, Map.of());
+        for (var style : Closeness.values()) {
+            if (style == Closeness.OTHER) continue;
+            boolean asked = false;
+            for (int i = 0; i < 4; i++) {
+                var request = style.request(b, 1200L * i);
+                if (request == Pose.NONE) continue;
+                assertTrue(request.company());
+                assertTrue(Together.readyFor(request, b, style, 1200L * i));
+                asked = true;
+            }
+            assertTrue(asked);
+            assertEquals(Pose.NONE, style.request(Bond.NEW, 20));
+        }
+        for (var pose : Pose.values()) {
+            long stamp = Together.stamp(100000, pose, Reply.GENTLE) | 256;
+            assertEquals(pose, Together.part(stamp));
+            assertEquals(120, Together.age(stamp, 100120));
+            assertTrue(Together.opposite(stamp));
+        }
+    }
+
     @Test void pairedGesturesRespectHerBoundariesAndSurvivePacking() {
         var b = new Bond(21, 14, 1, 0, Map.of());
         assertTrue(Together.readyFor(Pose.CHEEK, b, Closeness.MAKINO_HARU, 1));

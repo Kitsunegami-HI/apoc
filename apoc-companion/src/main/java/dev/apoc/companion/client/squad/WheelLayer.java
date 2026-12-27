@@ -96,7 +96,9 @@ final class WheelLayer {
                 : Component.translatable("apoc_companion.wheel.to", Labels.recipient(recipient(hover, on.entity())));
         if (hover == null) {
             boxed(g, font, middle, cx, cy - 10, one ? Palette.SELECTED : Palette.TEXT);
-            boxed(g, font, Component.translatable("apoc_companion.wheel.cancel"), cx, cy + 3, Palette.DIM);
+            boxed(g, font, Component.translatable(slots[0] == WheelEntry.HUG ? "apoc_companion.wheel.more"
+                    : slots[0] == WheelEntry.LINGER ? "apoc_companion.wheel.less" : "apoc_companion.wheel.cancel"),
+                    cx, cy + 3, Palette.DIM);
         } else {
             boxed(g, font, middle, cx, cy - 4, one && hover.engagement() == null && hover != WheelEntry.MARK ? Palette.SELECTED : Palette.TEXT);
         }

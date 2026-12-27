@@ -15,6 +15,14 @@ final class TouchMotion {
         if (stamp == 0 || c.limp() || c.downed() || c.isPassenger()) return;
         Reply reply = Together.reply(stamp);
         float t = Together.age(stamp, c.level().getGameTime()) + partialTick;
+        if (c.togetherPose() == Pose.OFFER && Together.part(stamp).company()) {
+            CompanyMotion.request(c, rig, t);
+            return;
+        }
+        if (c.togetherPose().company()) {
+            CompanyMotion.apply(c, rig, t);
+            return;
+        }
         if (c.togetherPose().closeUp()) {
             PairMotion.apply(c, rig, c.togetherPose(), t / c.togetherPose().duration, helmet);
             return;

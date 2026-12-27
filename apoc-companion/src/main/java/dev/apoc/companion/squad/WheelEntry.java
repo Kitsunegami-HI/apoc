@@ -53,12 +53,13 @@ public enum WheelEntry {
     DOWNTIME,
     MEAL,
     OFFER_FOOD, SILENT, SEARCH_AREA, SEARCH_FOLLOW, SEARCH_STOP, SEARCH_VALUE,
-    PAT, HUG, STROLL, LEAN, END_MOMENT, EAR, TAIL, ANSWER, EAR_OTHER, CHEEK, CUP, NEST;
+    PAT, HUG, STROLL, LEAN, END_MOMENT, EAR, TAIL, ANSWER, EAR_OTHER, CHEEK, CUP, NEST, LINGER, LAP, BRUSH, COMB_TAIL, PARADE, COMPLIMENT, TOWEL;
 
     public boolean social() {
         return this == PAT || this == HUG || this == STROLL || this == LEAN || this == END_MOMENT
                 || this == EAR || this == EAR_OTHER || this == TAIL || this == ANSWER
-                || this == CHEEK || this == CUP || this == NEST;
+                || this == CHEEK || this == CUP || this == NEST || this == LINGER || this == LAP
+                || this == BRUSH || this == COMB_TAIL || this == PARADE || this == COMPLIMENT || this == TOWEL;
     }
 
     /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */

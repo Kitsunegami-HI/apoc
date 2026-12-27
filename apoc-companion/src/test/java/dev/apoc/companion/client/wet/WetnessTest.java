@@ -14,6 +14,17 @@ import net.minecraft.util.GsonHelper;
 import org.junit.jupiter.api.Test;
 
 class WetnessTest {
+    @Test void towelLeavesClothesSkinAndUntouchedFurAlone() {
+        Wetness state = new Wetness();
+        for (int i = 0; i < 30; i++) state.tick(2, false, false);
+        assertTrue(state.dampFur(false) && state.dampFur(true));
+        for (int i = 0; i < 144; i++) state.groom(false);
+        assertTrue(state.at(Material.FUR, 7) < .2f);
+        assertEquals(1f, state.at(Material.FUR, 4));
+        assertEquals(1f, state.at(Material.FABRIC, 7));
+        assertEquals(1f, state.at(Material.SKIN, 7));
+    }
+
     private static final Path ROOT = Path.of(System.getProperty("apoc.resources"), "assets/apoc_companion");
 
     private static Wetness soaked() {

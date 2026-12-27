@@ -149,8 +149,16 @@ public final class Squads {
                     player.displayClientMessage(Component.translatable("apoc_companion.downtime.invited", guests), true);
                 } else player.displayClientMessage(Component.translatable("apoc_companion.downtime.none"), true);
             }
-            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, CHEEK, CUP, NEST, END_MOMENT -> {
+            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, CHEEK, CUP, NEST, LINGER, LAP, BRUSH, COMB_TAIL, PARADE, COMPLIMENT, TOWEL, END_MOMENT -> {
                 if (spot.entity() instanceof CompanionEntity her && orders.downtime().relaxed()) {
+                    if (entry == WheelEntry.TOWEL) {
+                        her.together().dryHair(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.COMPLIMENT) {
+                        her.together().compliment(player);
+                        return;
+                    }
                     if (entry == WheelEntry.ANSWER) {
                         her.together().answer(player);
                         return;
@@ -162,11 +170,15 @@ public final class Squads {
                         case CHEEK -> Pose.CHEEK;
                         case CUP -> Pose.CUP;
                         case NEST -> Pose.NEST;
+                        case LINGER -> Pose.LINGER;
+                        case LAP -> Pose.LAP;
+                        case BRUSH, COMB_TAIL -> Pose.BRUSH;
+                        case PARADE -> Pose.PARADE;
                         case HUG -> Pose.HUG;
                         case STROLL -> Pose.HAND;
                         case LEAN -> Pose.LEAN;
                         default -> Pose.NONE;
-                    }, entry == WheelEntry.EAR_OTHER);
+                    }, entry == WheelEntry.EAR_OTHER || entry == WheelEntry.COMB_TAIL);
                 }
             }
             case OFFER_FOOD -> {

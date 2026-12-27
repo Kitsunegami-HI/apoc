@@ -16,7 +16,7 @@ public enum Closeness {
     OTHER(16, 22, 360, Pose.PAT, Pose.HAND, Face.LISTEN, Face.HAPPY, .65f, .65f);
 
     public enum Reply {
-        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE, ENVY, BID, RELIEF;
+        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE, ENVY, BID, RELIEF, DRY;
         public String key() { return name().toLowerCase(Locale.ROOT); }
         public boolean accepts() { return this == GENTLE || this == PLAYFUL; }
     }
@@ -74,6 +74,21 @@ public enum Closeness {
             case UZUKI_AKARI -> b.recent(Bond.Event.BREACH, now, 6000) ? Pose.PAT : Pose.NONE;
             case MAKINO_HARU -> b.recent(Bond.Event.JOINT_RESCUE, now, 6000) ? Pose.HUG : Pose.NONE;
             case HAIBARA_YUI -> b.recent(Bond.Event.POINT, now, 6000) ? Pose.HAND : Pose.NONE;
+            default -> Pose.NONE;
+        };
+    }
+
+    /** Rotate quiet requests with the usual invitations. A recent experience biases her first choice. */
+    public Pose request(Bond bond, long now) {
+        if (bond.affection() < 24 || proposal(bond, now) == Pose.NONE || bond.mood(now) < -3) return Pose.NONE;
+        int period = (int) ((now / 1200 + ordinal()) % 4);
+        if (period == 0 && recollection(bond, now) == Pose.NONE) return Pose.NONE;
+        if (bond.mood(now) < 0) return Pose.LINGER;
+        return switch (this) {
+            case KOTOBA -> period == 2 ? Pose.BRUSH : Pose.LAP;
+            case NEKOYASHIKI, SENRYOU, MAKINO_HARU -> period == 3 ? Pose.LAP : Pose.LINGER;
+            case KOSAKA_AKANE, UZUKI_AKARI -> period == 2 ? Pose.LINGER : Pose.BRUSH;
+            case HAIBARA_YUI -> period == 1 ? Pose.BRUSH : Pose.LINGER;
             default -> Pose.NONE;
         };
     }

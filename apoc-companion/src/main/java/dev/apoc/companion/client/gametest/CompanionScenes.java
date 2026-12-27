@@ -119,7 +119,7 @@ public final class CompanionScenes {
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
-                if ("closeups".equals(which)) {
+                if ("closeups".equals(which) || "visits".equals(which)) {
                     onServer(p -> {
                         p.setGameMode(GameType.CREATIVE);
                         p.serverLevel().setDayTime(1000);
@@ -145,7 +145,8 @@ public final class CompanionScenes {
                 next(0);
             }
             default -> {
-                if ("closeups".equals(System.getProperty("apoc.companion.scenes"))) {
+                if ("closeups".equals(System.getProperty("apoc.companion.scenes"))
+                        || "visits".equals(System.getProperty("apoc.companion.scenes"))) {
                     closeups();
                     return;
                 }
@@ -309,22 +310,46 @@ public final class CompanionScenes {
         if (ticks >= 34) next(stage + 1);
     }
 
+    /** Simulate emergence on the same dry stage so before/after screenshots have identical lighting. */
+    @SuppressWarnings("unchecked")
+    private static void wetSample(CompanionEntity c) {
+        try {
+            var type = dev.apoc.companion.client.wet.WetWorld.class;
+            var constructor = type.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            var wet = constructor.newInstance();
+            for (int i = 0; i < 17; i++) wet.state.tick(2, false, false);
+            var tracked = type.getDeclaredField("TRACKED");
+            tracked.setAccessible(true);
+            ((java.util.Map<CompanionEntity, dev.apoc.companion.client.wet.WetWorld>) tracked.get(null)).put(c, wet);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     private static void closeups() {
-        if (stage == 42) { if (ticks > 22) MC.stop(); return; }
+        boolean visits = "visits".equals(System.getProperty("apoc.companion.scenes"));
+        int count = visits ? 35 : 21;
+        if (stage == count * 2) { if (ticks > 22) MC.stop(); return; }
         if (MC.level == null || MC.player == null || MC.screen != null || stage == 0 && ticks < 90) return;
-        int i = stage % 21;
+        int i = stage % count;
         String[] roles = {"senryou","nekoyashiki","kotoba","kosaka_akane","uzuki_akari","makino_haru","haibara_yui"};
-        String role = roles[i / 3];
-        var pose = switch (i % 3) {
+        String role = roles[i / (visits ? 5 : 3)];
+        var pose = visits ? switch (i % 5) {
+            case 0 -> dev.apoc.companion.bond.Together.Pose.LAP;
+            case 1 -> dev.apoc.companion.bond.Together.Pose.LINGER;
+            case 2, 3 -> dev.apoc.companion.bond.Together.Pose.BRUSH;
+            default -> dev.apoc.companion.bond.Together.Pose.PARADE;
+        } : switch (i % 3) {
             case 0 -> dev.apoc.companion.bond.Together.Pose.CHEEK;
             case 1 -> dev.apoc.companion.bond.Together.Pose.CUP;
             default -> dev.apoc.companion.bond.Together.Pose.NEST;
         };
-        boolean first = stage < 21;
+        boolean first = stage < count;
         int step = ticks - (stage == 0 ? 89 : 0);
         if (step == 1) {
             MC.options.hideGui = !first;
-            if (stage == 21) {
+            if (stage == count) {
                 onServer(p -> {
                     p.setGameMode(GameType.SPECTATOR);
                     p.teleportTo(p.serverLevel(), .5, GROUND - .47, -1.65, 0, 5);
@@ -344,26 +369,27 @@ public final class CompanionScenes {
             guest.setOnGround(true);
             guest.setTogether(pose);
             guest.forceFace(dev.apoc.companion.bond.Closeness.of(role).pleased);
-            guest.setReaction(dev.apoc.companion.bond.Together.stamp(MC.level.getGameTime() - 8,
-                    pose, dev.apoc.companion.bond.Closeness.Reply.PLAYFUL));
+            guest.setReaction(dev.apoc.companion.bond.Together.stamp(MC.level.getGameTime() - (visits ? 14 : 8),
+                    pose, dev.apoc.companion.bond.Closeness.Reply.PLAYFUL) | (visits && i % 5 == 3 ? 256 : 0));
             MC.level.addEntity(guest);
         }
         if (first) {
             MC.player.setYRot(0);
-            MC.player.setXRot(i % 3 == 2 ? 37 : 33);
+            MC.player.setXRot(visits ? i % 5 == 4 ? 24 : 34 : i % 3 == 2 ? 37 : 33);
         } else {
-            float yaw = i % 3 == 2 ? 134 : i % 3 == 1 ? 110 : 62;
+            float yaw = visits ? i % 5 == 0 ? 164 : i % 5 == 1 ? 134 : 103 : i % 3 == 2 ? 134 : i % 3 == 1 ? 110 : 62;
             guide.moveTo(.5, GROUND, .5, yaw, 0);
             guide.yBodyRotO = guide.yBodyRot = guide.yHeadRotO = guide.yHeadRot = yaw;
         }
         var owner = first ? MC.player : guide;
         guest.moveTo(pose.spot(owner.position(), owner.yBodyRot));
-        if (step == 23 || step == 34) {
-            String file = "pairing_" + role + (first ? "_first_" : "_side_")
+        if (visits && step == 14 && pose == dev.apoc.companion.bond.Together.Pose.BRUSH) wetSample(guest);
+        if (visits ? step == 12 || step == 21 : step == 23 || step == 34) {
+            String file = (visits ? i % 5 == 3 ? "tailcare_" : "visit_" : "pairing_") + role + (first ? "_first_" : "_side_")
                     + pose.name().toLowerCase(java.util.Locale.ROOT) + "_" + step + ".png";
             Screenshot.grab(MC.gameDirectory, file, MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
         }
-        if (step >= 35) next(stage + 1);
+        if (step >= (visits ? 22 : 35)) next(stage + 1);
     }
 
     private static void next(int s) {
