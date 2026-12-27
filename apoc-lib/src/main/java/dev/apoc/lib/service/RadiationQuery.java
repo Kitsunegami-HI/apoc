@@ -20,16 +20,34 @@ public interface RadiationQuery {
      */
     double at(ServerLevel level, Vec3 pos);
 
+    /**
+     * The most {@link #at} ever is at {@code pos}: a source may flare, and what goes by how dangerous a place is (what is
+     * found there) must not change with the moment. The same as now where nothing does. Lib 1.58.0.
+     */
+    default double most(ServerLevel level, Vec3 pos) {
+        return at(level, pos);
+    }
+
     RadiationQuery ABSENT = (level, pos) -> 0;
     ServiceKey<RadiationQuery> KEY = new ServiceKey<>(ApocLib.id("radiation"), RadiationQuery.class, ABSENT);
 
     /** All of it: that of places, and all that is added to it. */
     static RadiationQuery get() {
         RadiationQuery places = places();
-        return Added.ALL.isEmpty() ? places : (level, pos) -> {
-            double all = places.at(level, pos);
-            for (RadiationQuery one : Added.ALL) all += one.at(level, pos);
-            return all;
+        return Added.ALL.isEmpty() ? places : new RadiationQuery() {
+            @Override
+            public double at(ServerLevel level, Vec3 pos) {
+                double all = places.at(level, pos);
+                for (RadiationQuery one : Added.ALL) all += one.at(level, pos);
+                return all;
+            }
+
+            @Override
+            public double most(ServerLevel level, Vec3 pos) {
+                double all = places.most(level, pos);
+                for (RadiationQuery one : Added.ALL) all += one.most(level, pos);
+                return all;
+            }
         };
     }
 
