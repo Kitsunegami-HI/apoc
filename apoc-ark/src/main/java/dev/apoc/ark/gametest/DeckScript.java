@@ -110,7 +110,6 @@ public final class DeckScript {
     private final Vec3 middle;
     private CabinBoat boat;
     private ServerPlayer helmsman;
-    private volatile int starboard;
 
     private DeckScript(MinecraftServer server, Vec3 middle) {
         this.server = server;
@@ -181,9 +180,6 @@ public final class DeckScript {
         });
         pause(1);
         run(s -> boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(helmsman, InteractionHand.MAIN_HAND)));
-        Thread helm = new Thread(this::steer, "deck helm");
-        helm.setDaemon(true);
-        helm.start();
         for (Part part : PARTS) if (only.isEmpty() || List.of(only.split(",")).contains(part.name())) measure(part);
         run(s -> players().forEach(p -> tell(p, "over")));
         pause(3);
@@ -193,15 +189,10 @@ public final class DeckScript {
         });
     }
 
-    /** Hard to starboard for as long as a round takes, then as long to port. */
-    private void steer() {
-        for (int round = 0; ; round++) {
-            starboard = round % 2 == 0 ? 1 : -1;
-            pause(19);
-        }
-    }
-
+    /** Whether it is under way, and since when: hard to starboard until it has come round, then to port. */
     private volatile boolean sails;
+    private volatile long since;
+    private static final double ROUND = 19;
 
     private void measure(Part part) {
         sails = false;
@@ -217,6 +208,7 @@ public final class DeckScript {
                 Carrying.put(all.get(i), boat, goes ? STERN : new Vec3(LINES[i], BoatShape.DECK, leaves ? 0.5 : 4), goes ? 180 : LINES[i] < 0 ? -90 : 90);
             }
         });
+        since = System.nanoTime();
         sails = part.sails();
         // Up to speed, and the line's lateness known.
         pause(5);
@@ -249,7 +241,7 @@ public final class DeckScript {
         BlockPos at = BlockPos.containing(middle);
         // To hold the helm for the one who has no client.
         server.addTickable(() -> {
-            if (helmsman != null) helmsman.setPlayerInput(sails ? -starboard : 0, sails ? 1 : 0, false, false);
+            if (helmsman != null) helmsman.setPlayerInput(!sails ? 0 : System.nanoTime() - since < ROUND * 1.0E9 ? -1 : 1, sails ? 1 : 0, false, false);
         });
         if (level.getFluidState(at).isSource()) return;
         for (int x = -BASIN >> 4; x <= BASIN >> 4; x++) for (int z = -BASIN >> 4; z <= BASIN >> 4; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);

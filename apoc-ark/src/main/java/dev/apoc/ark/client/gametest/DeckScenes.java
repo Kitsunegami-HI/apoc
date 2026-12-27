@@ -15,6 +15,7 @@ import dev.apoc.ark.gametest.TestPlayers;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BooleanSupplier;
-import javax.annotation.Nullable;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
@@ -201,8 +202,13 @@ public final class DeckScenes {
     private static final class Line extends ChannelDuplexHandler {
         static volatile int late;
         static final Map<String, LongAdder> CAME = new ConcurrentHashMap<>();
+        private record Sent(Object msg, ChannelPromise promise) {}
+
         private final Random random = new Random(1);
         private long lastIn, lastOut;
+        /** What is on its way: whatever falls due first, the oldest goes first. */
+        private final ArrayDeque<Object> in = new ArrayDeque<>();
+        private final ArrayDeque<Sent> out = new ArrayDeque<>();
 
         private long due(long last) {
             return Math.max(last, System.nanoTime() + (late == 0 ? 0 : (long) (late * (1 + (random.nextDouble() * 2 - 1) / 3) * 1.0E6)));
@@ -216,17 +222,24 @@ public final class DeckScenes {
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
             CAME.computeIfAbsent(msg instanceof ClientboundCustomPayloadPacket(var payload) ? payload.type().id().getPath() : msg.getClass().getSimpleName(), k -> new LongAdder()).increment();
             lastIn = due(lastIn);
-            long in = lastIn - System.nanoTime();
-            if (in <= 0) ctx.fireChannelRead(msg);
-            else ctx.executor().schedule(() -> ctx.fireChannelRead(msg), in, TimeUnit.NANOSECONDS);
+            long wait = lastIn - System.nanoTime();
+            in.add(msg);
+            if (wait <= 0 && in.size() == 1) ctx.fireChannelRead(in.poll());
+            else ctx.executor().schedule(() -> ctx.fireChannelRead(in.poll()), wait, TimeUnit.NANOSECONDS);
         }
 
         @Override
         public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
             lastOut = due(lastOut);
-            long in = lastOut - System.nanoTime();
-            if (in <= 0) ctx.write(msg, promise);
-            else ctx.executor().schedule(() -> ctx.writeAndFlush(msg, promise), in, TimeUnit.NANOSECONDS);
+            long wait = lastOut - System.nanoTime();
+            out.add(new Sent(msg, promise));
+            if (wait <= 0 && out.size() == 1) {
+                out.poll();
+                ctx.write(msg, promise);
+            } else ctx.executor().schedule(() -> {
+                Sent oldest = out.poll();
+                ctx.writeAndFlush(oldest.msg(), oldest.promise());
+            }, wait, TimeUnit.NANOSECONDS);
         }
     }
 
@@ -440,7 +453,8 @@ public final class DeckScenes {
         ServerPlayer mate = server.submit(() -> BoatTests.hears(TestPlayers.join(server.overworld(), "Mate", p -> {}))).join();
         server.submit(() -> Carrying.put(mate, boat, new Vec3(1.3, BoatShape.DECK, 4.6), 150)).join();
         picture(server, boat, "foredeck", new Vec3(0.2, BoatShape.DECK, 3.2), 0, 12);
-        picture(server, boat, "helm", null, 0, 8);
+        drives(server, boat);
+        server.submit(() -> boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.BENCH_FORE).forEach(seat -> seat.interact(mate, InteractionHand.MAIN_HAND))).join();
         picture(server, boat, "cabin", new Vec3(-1.9, BoatShape.DECK, -1.6), -28, 14);
         picture(server, boat, "afterdeck", new Vec3(1.6, BoatShape.DECK, -5.4), 28, 10);
         picture(server, boat, "ladder", new Vec3(0, BoatShape.DECK, -2.8), 180, 30);
@@ -470,13 +484,37 @@ public final class DeckScenes {
         return MC.level.isRainingAt(net.minecraft.core.BlockPos.containing(boat.pose().out(new Vec3(0, BoatShape.DECK + 1, z))));
     }
 
-    /** What the player sees from {@code local}, or, without one, sitting at the helm. */
-    private static void picture(MinecraftServer server, CabinBoat boat, String name, @Nullable Vec3 local, float yaw, float pitch) {
-        server.submit(() -> {
-            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-            if (local != null) Carrying.put(player, boat, local, yaw);
-            else for (BoatSeat seat : boat.seats()) if (seat.place() == BoatShape.Place.HELM) seat.interact(player, InteractionHand.MAIN_HAND);
-        }).join();
+    /** The player clicks the helm's seat, steers with the keys, and gets up again. */
+    private static void drives(MinecraftServer server, CabinBoat boat) {
+        server.submit(() -> Carrying.put(server.getPlayerList().getPlayers().getFirst(), boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0)).join();
+        pause(1);
+        onClient(() -> MC.player.setXRot(55));
+        pause(0.5);
+        onClient(() -> KeyMapping.click(MC.options.keyUse.getKey()));
+        until("a seat at the helm", 10, () -> MC.player.getVehicle() instanceof BoatSeat);
+        onClient(() -> MC.player.setXRot(8));
+        pause(3);
+        shot("helm");
+        onClient(() -> {
+            MC.options.keyUp.setDown(true);
+            MC.options.keyRight.setDown(true);
+        });
+        pause(4);
+        onClient(() -> say("at the helm: with ahead and starboard held for 4 s it goes at %.1f blocks/s, and has turned to %.0f degrees", boat.speed() * 20, boat.pose().yaw()));
+        onClient(() -> {
+            MC.options.keyUp.setDown(false);
+            MC.options.keyRight.setDown(false);
+            MC.options.keyShift.setDown(true);
+        });
+        until("getting up", 10, () -> MC.player.getVehicle() == null);
+        onClient(() -> MC.options.keyShift.setDown(false));
+        pause(8);
+        onClient(() -> say("got up at %s, aboard %s; the boat goes at %.1f blocks/s", boat().pose().in(MC.player.position()), Aboard.boat(MC.player) != null, boat.speed() * 20));
+    }
+
+    /** What the player sees from {@code local}. */
+    private static void picture(MinecraftServer server, CabinBoat boat, String name, Vec3 local, float yaw, float pitch) {
+        server.submit(() -> Carrying.put(server.getPlayerList().getPlayers().getFirst(), boat, local, yaw)).join();
         pause(1);
         onClient(() -> {
             MC.player.setYRot((float) boat().pose().yaw() + yaw);

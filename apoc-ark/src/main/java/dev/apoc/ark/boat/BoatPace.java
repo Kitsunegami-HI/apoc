@@ -43,7 +43,7 @@ final class BoatPace {
         if (silence == STALL + 1) for (int age = 1; age <= STALL; age++) silent[Math.floorMod(ticks - 1 - age, PACE)] = true;
         news = false;
         pace += (pace() - pace) * 0.1;
-        double off = inHand() - SPARE, want = pace + Math.clamp(off * 0.08, -0.15, off > 30 ? 1 : 0.5), past = at - newest;
+        double off = inHand() - SPARE, want = pace + Math.clamp(off * 0.08, -0.15, off > 60 ? 1 : 0.5), past = at - newest;
         if (past > 0) want = Math.min(want, pace * (1 - past / GLIDE));
         rate += Math.clamp(want - rate, -GENTLY, GENTLY);
         return at += Math.max(0, rate);

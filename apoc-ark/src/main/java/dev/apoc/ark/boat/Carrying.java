@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  *
  * <p>Each is moved where it is reckoned: a player by their own client, all others by the server. Of a player the server hears
  * where on the boat they are ({@link WalkCheck}) and has them there on its own; of anybody else a client hears the same
- * ({@link BoatPayloads.Seen}, followed in {@code client.boat.Deck}).
+ * ({@link BoatPayloads.Seen}, followed in {@link Shown}).
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class Carrying {
