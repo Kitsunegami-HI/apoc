@@ -1189,7 +1189,7 @@ def under(p: Plant, r: Rooms, box) -> None:
             r.set("electric_breaker" if x in (43, 44, 58) else "bunker_wall_pipes", x, -4, 96, "north", **({"state": "broken" if x == 44 else "off"} if x in (43, 44, 58) else {}))
     for x in (58, 80, 95):  # to the den
         r.set("stencil_decal", x, -3, 94, "south", face="wall", kind=1)
-    r.set("emergency_beacon", 52, -3, 94, "south", state="broken") if not p.is_air(52, -3, 93) else None
+    r.set("emergency_beacon", 52, -3, 94, "south", state="off") if not p.is_air(52, -3, 93) else None
     for x, z, what in ((46, 94, "supply_pallet north"), (52, 96, "pallet_rack north condition=loaded x2"), (57, 94, "engine_control_panel south"), (64, 95, "concrete_rubble north size=large"),
                        (64, 96, "concrete_rubble east size=medium"), (63, 96, "concrete_rubble south size=medium"), (64, 94, "concrete_rubble south size=large"), (41, 96, "sump_pump north"), (55, 96, "sump_pump north")):
         r.put(what, x, y, z)
@@ -1337,7 +1337,7 @@ def on_strong_rooms(p: Plant, r: Rooms, box) -> None:
     for facing, plane, things in (
             # The master control room: over the pit, to the east gallery, to the front
             ("north", 73, ((67, 14, "exhaust_fan", {"state": "off"}), (67, 12, "electric_breaker", {"state": "off"}), (68, 12, "electric_breaker", {"state": "broken"}),
-                           (72, 12, "factory_safety_sign", {"symbol": "hard_hat"}), (71, 15, "vent_grate", {}), (76, 15, "emergency_beacon", {"state": "broken"}), (81, 15, "vent_grate", {}),
+                           (72, 12, "factory_safety_sign", {"symbol": "hard_hat"}), (71, 15, "vent_grate", {}), (76, 15, "emergency_beacon", {"state": "off"}), (81, 15, "vent_grate", {}),
                            (78, 12, "broadcast_speaker", {"state": "off"}), (82, 12, "wall_vent", {}), (76, 11, "bunker_wall_pipes", {}))),
             ("east", 87, ((78, 14, "exhaust_fan", {"state": "off"}), (84, 15, "wall_vent", {}), (75, 15, "vent_grate", {}), (81, 12, "factory_safety_sign", {"symbol": "high_voltage"}),
                           (83, 12, "electric_breaker", {"state": "off"}), (84, 12, "electric_breaker", {"state": "off"}), (80, 11, "bunker_wall_pipes", {}))),
