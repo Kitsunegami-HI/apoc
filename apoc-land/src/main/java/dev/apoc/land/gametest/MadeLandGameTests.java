@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -131,9 +133,10 @@ public final class MadeLandGameTests {
     private static Tally tally(ServerLevel level, Look look, ChunkPos middle, BoundingBox but) {
         Tally all = new Tally();
         Set<BlockPos> wood = new HashSet<>();
+        List<BoundingBox> built = buildings(level, middle);
         for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
             if (but != null && p.getX() >= but.minX() && p.getX() <= but.maxX() && p.getZ() >= but.minZ() && p.getZ() <= but.maxZ()) continue;
-            if (!within(level, look, p.getX(), p.getZ())) continue;
+            if (built.stream().anyMatch(b -> b.isInside(p.getX(), b.minY(), p.getZ())) || !within(level, look, p.getX(), p.getZ())) continue;
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
             boolean shaded = false, planted = false;
             BlockState state;
@@ -160,6 +163,13 @@ public final class MadeLandGameTests {
             if (tree.stream().noneMatch(p -> !wood(level.getBlockState(p.below())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
         }
         return all;
+    }
+
+    /** The ground that buildings of apoc-facility take there, with the bank round each: which of them stands where changes with every new one. */
+    private static List<BoundingBox> buildings(ServerLevel level, ChunkPos middle) {
+        Registry<Structure> all = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return ChunkPos.rangeClosed(middle, LOOK + 1).flatMap(c -> level.structureManager().startsForStructure(c, s -> all.getKey(s).getNamespace().equals("apoc_facility")).stream()).distinct()
+                .map(start -> start.getBoundingBox().inflatedBy(Rims.BANK)).toList();
     }
 
     /** Whether all round is of that look, and no place of the wild takes the ground there or has it shaped. */

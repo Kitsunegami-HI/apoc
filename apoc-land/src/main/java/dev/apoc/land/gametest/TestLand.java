@@ -34,6 +34,7 @@ import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -115,6 +116,15 @@ final class TestLand {
         Registry<Look> all = level.registryAccess().registryOrThrow(Look.KEY);
         Holder<Biome> biome = biome(level, x, z);
         return all.stream().filter(l -> l.biomes().contains(biome)).findFirst().filter(l -> l.in(all, level.getSeed(), x, z) == look).isPresent();
+    }
+
+    /** Looks that are woods: there stems stand close to whatever is put there. */
+    private static final List<String> WOODS = List.of("mist_wood", "cedar_hills", "cedar_grove", "snow_wood");
+
+    /** Whether there is wood on all four sides of that box. */
+    static boolean wooded(ServerLevel level, BoundingBox box) {
+        for (int x : new int[] {box.minX() - 12, box.maxX() + 12}) for (int z : new int[] {box.minZ() - 12, box.maxZ() + 12}) if (WOODS.stream().noneMatch(name -> is(level, look(level, name), x, z))) return false;
+        return true;
     }
 
     /** The middle of a stretch of that look, as large as {@code reach} if it is one of the large ones, with whatever lies in it. */
