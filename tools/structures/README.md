@@ -24,6 +24,7 @@
 - [锁着的房间](#锁着的房间)
 - [怪、武器、辐射](#怪武器辐射)
 - [废墟版](#废墟版)
+- [海上的：船、筏子、沉船](#海上的船筏子沉船)
 - [新加一座建筑](#新加一座建筑)
 - [脚本查什么，不查什么](#脚本查什么不查什么)
 
@@ -66,13 +67,14 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `fishing_pier` 渔港栈桥 | 36×22×44 | 1 | `coast_rooms.py` | fitter | 11 | 脚本、测试、磁卡测试 | 不查 |
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
+| `oyster_raft` 养蚝筏 | 34×13×26 | 1，三种摆法 | 脚本里 | fitter | 4 | 脚本 | 查（会游泳） |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
 | `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
 | `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
 | `chemical_plant` 化工厂 | 128×44×128 | 16 | `chemical_plant_rooms.py`、`chemical_plant_yard.py` | room_kit | 108 + 20 | 脚本、测试、磁卡测试 | 查 |
 
 - “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`，铁工所、变电所合在 `FactoryStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
-- 海岸四座、铁工所、变电所、化工厂只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
+- 海岸四座、铁工所、变电所、化工厂、养蚝筏只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
 - 每个脚本最后都有一遍 `audit()`（地堡的叫 `_audit_bunker`），查三样：方块和状态对不对；锁着的房间封没封死（`locked_seeds`，每间写里面的一格）；从大门外（`entrance_seed`）走不走得到手写的一串坐标（`unlocked_targets`）。
 - 另外还查：基地和据点的武器、探照灯各几件；求生者地堡的吊轨全通电、电机 4 台；安全屋把木门和钉板窗当成空的再走一遍，看怪到不到得了发电机；医疗五座、商场、安全屋的发电机前面和一侧有没有空。
 - 化工厂的脚本分五个文件：`build_chemical_plant.py` 定标记、毒气、检查和导出，`chemical_plant_shell.py` 是外壳和外墙，`chemical_plant_floors.py` 是楼板、楼梯、锁房、地下，`_yard.py` 是室外的东西，`_rooms.py` 一间屋一个函数。外墙用 `Face`：告诉它朝哪边、在哪一面，再往上分柱、开窗、挂东西。它另外查：整个盒子写满（写了 `earthwork` 的建筑都要，不然坡地上露出一格厚的土墙）、没有露着的生土、天窗背后通到屋里、多格的东西不跨拼块、不进毒气也走得到总控室。
@@ -86,6 +88,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `build_anomaly_well.py`、`build_anomaly_corridor.py` | 黑井 3 个、回廊 2 个 | 23×48×23、24×48×24 | 同上 |
 | `build_anomaly_floating_tower.py`、`build_anomaly_still_street.py` | 浮楼、静止街区各 3 个 | 最大 48×48×48 | 同上 |
 | `build_wild_nest.py` | 野外巢穴：肉丘、巢坑各 2 个 | 20×11×21、24×16×24 | 策划案“野外巢穴” |
+| `build_sea_tests.py` | GameTest 用的沉船、长船壳、栈桥、浮标 | 最大 160×21×48 | 脚本开头 |
 | `build_senryou_ya.py` | 千两屋的货车 | 4×5×7 | 脚本开头；先导出 `tools/art` 的贴图 |
 
 跑法一样。浮楼约一分钟，黑井、回廊、静止街区各约 20 秒。
@@ -97,13 +100,14 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `nbt_writer.py` | 48 格以内的建筑 `StructureBuilder`；方块的各种表（整块的、挂墙的、能搜的、多格的）；审核 `audit_blockstates`；箱子标记 `loot_marks`；写 NBT |
 | `jigsaw_writer.py` | 更大的建筑 `VoxelWorld`，和切块、写模板池的 `export_jigsaw_tiles` |
 | `room_kit.py` | 摆屋子的工具，新房间用它；查走不走得到的 `assert_all_in_reach`，数密度的 `count` |
+| `sea_kit.py`、`water.json` | [船壳、灌水、查漏、会游泳的审核](#海上的船筏子沉船)；水对每种方块怎样 |
 | `factory_kit.py` | 48 格以内的工厂：按话写方块的 `Site`（`put`、`box`、`windows`、`frayed`），连成排的摆横了、柱子底下是空的、挂在窗上、灯没写状态都报错的 `check()`，写模板、模板池和处理器的 `export()` |
 | `room_plans.py`、`fitter.py` | 另外两套摆屋子的工具，改老建筑时照旧用 |
 | `anomaly_parts.py`、`anomaly_dug.py`、`anomaly_shards.py` | 异象结构的 |
 
 ### 哪些是脚本写的，哪些是手写的
 
-| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、`export_jigsaw_tiles` 的 7 座 |
+| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、养蚝筏、`export_jigsaw_tiles` 的 7 座 |
 | --- | --- | --- | --- |
 | 模板 `structure/` | 脚本 | 脚本 | 脚本 |
 | 模板池 `worldgen/template_pool/` | 手写 | 脚本 | 脚本 |
@@ -563,6 +567,74 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 - 墙用了新方块，加进标签 `data/apoc_facility/tags/block/ruin/walls.json`，不然不开洞。挂在墙上的加 `mounted.json`，布和棚加 `torn.json`。
 - 哨塔、路卡、营地、据点 35%，隔离楼 70% 会把钥匙门换成普通木门（处理器 `apoc_facility:plain_doors`，排在 `ruin` 前面）。模板照常放锁着的门。
 
+## 海上的：船、筏子、沉船
+
+脚本照 `build_oyster_raft.py`（浮着的，一块），大船和沉在海底的照 `build_sea_tests.py`（那几座只给 GameTest 用，不进 jar）。公用的在 `sea_kit.py`，自己跑一遍会试它自己的检查：`python -B -X utf8 tools/structures/sea_kit.py`。
+
+坐标：y = 0 是水面最上一格水，站在齐水的木板上是 1。`VoxelWorld` 建好先写 `w.afloat = True`，不然审核以为人能站在没写的海面上。坐海底的，另挑一层当地面。
+
+| 函数 | 做什么 |
+| --- | --- |
+| `hull(b, x0, sea, middle, Lines(…), paint, decks=, bow=)` | 按船型出一条船壳：一格厚、不漏，里面全是空气，甲板铺好。`Lines` 写长、宽（奇数）、吃水、干舷、舷弧（船头船尾甲板高起几格）、船头前倾、多长收到全宽、多胖、外飘、船尾多宽、舷墙；`paint` 按部位写用什么方块：`bottom`、`boot`（水线那层）、`side`、`deck`、`bulwark`。返回的 `Ship` 里有壳、舱里、甲板各是哪些格，`ship.at(x, y, z)` 按船自己的方向找格子 |
+| `flood(b, 起点, 水面)` | 摆完东西以后给舱里灌水：从起点漫到水到得了的地方，不高过那一层，上面的空气留着换气。能含水的标上含水（箱子、柜台也标）；会被冲掉的（血迹、纸、锈渍）、不能含水又占不满一格的（`gantry_steel_truss`、老的四种车），列出来报错 |
+| `assert_tight(b, 水面)` | **查漏**：干的格旁边或上面不许是水，水线以下没写的格也算水；比海面高的水池、水舱往外漏也查。整条沉在水里的，水面写 `b.max_y` |
+| `swim(…)`、`assert_all_in_reach(b, 起点, 水面, bed=, breath=, dive=)` | 走路、爬梯子、游泳都算，查每个箱子够得着、每扇门过得去。`breath`：两口气之间最多潜几格（24）；`dive`：箱子离换气的地方最多几格（8）。返回值交给 `audit(reached=…)`，灌水的舱就能过原来的审核 |
+| `save(名字, [几种摆法], 标记, level=)` | 一块的建筑写模板、模板池、处理器 |
+
+**水的规矩**
+
+- 结构 JSON 一定写 `"liquid_settings": "ignore_waterlogging"`。船外不写；干的地方写空气，进水的地方写水。
+- **漏水当时看不出来。** 模板按“形状已定”放下，没有方块问旁边是什么，破了的船壳照样干着，等有人碰一下旁边才灌。所以只能靠 `assert_tight`。
+- 干湿之间用 `ship_door`、`vault_steel_door`、原版木门这些原版做法的门，开着也不过水。`hermetic_blast_door`、`heavy_bulkhead_door`、`cleanroom_airlock_door` 开着是空的，只能放在两边都干的地方，查漏时当成洞。
+- 水线以下别用带形窗：不满一格的方块两面挨着水，会自己灌满再往里漏。`porthole` 满一格，没事。
+- 水对每种方块怎样，写在 `water.json`（`holds` 能含水、`washes` 会被冲掉、`stops` 挡得住）。用到新方块而它没写，会报错并告诉你怎么重写：`APOC_WRITE_WATER=1 ./gradlew :apoc-facility:test --tests '*WaterTableTest'`。
+- 玩家挖穿船壳，水真的会进来，不拦。但一个洞只淹到水流得到的那几格（实测十秒 37 格，那个舱有 1572 格），不会灌满整舱。
+
+### 结构类型 `apoc_facility:sea`
+
+和 `minecraft:jigsaw` 一样写，另加下面几项。`start_height` 写 `{"absolute": 0}`，不写 `project_start_to_heightmap`；起始池用 `sunk_pool_element`，`ground_level` 是和水面最上一格水齐平的那层，坐海底的是和海底齐平的那层。
+
+| 字段 | 意思 |
+| --- | --- |
+| `seat` | `surface` 浮着（默认），`bed` 坐海底，放在它下面海底高度的中位 |
+| `water` | `{"least": 8, "most": 18}`，占地里每个看的点，水深都要在这中间（海底到水面几格水）。必写 |
+| `slope` | 只管 `bed`：它下面的海底高低最多差几格，默认 4 |
+| `shore` | 四周几格以内都得是海的群系，默认 16。占地自己还要全在 `biomes` 里 |
+| `icebergs` | 占地里最多几成可以是冰山，0 到 1，默认 1，不管。量高度看不见冰山，这里照游戏铺冰山的算法先算。写了小于 1 的，原版那种小冰山和蓝冰也不会从它旁边 12 格以内长出来，不然会长进舱里 |
+| `apart` | `[{"set": "…", "reach": 29}]`，躲开另一个结构集：那边可能放东西的区块，从角上算起 `reach` 格以内不去。那边的群系对不上就不躲，所以浅海里不会白白躲神殿 |
+| `legs` | `true`：模板最底一层里，标签 `#apoc_facility:sea/legs` 的方块一直往下接到海底，穿过水和冰山。必须是一格的整块或柱子；多格的、`gantry_steel_truss`（不能含水）不行 |
+| `ice` | `{"wide": 12, "deep": 3}`：沿着船壳的水线铺一圈厚冰（`packed_ice`，夹着 `shore_ice`），最宽 `wide` 格，外沿参差，贴着船 `deep` 格厚，到边上一格。不化。模板写了的格不动，要在冰里留个洞就在模板里写水；冷的地方它会结一层原版的薄冰，要一直开着，水面那格放能含水的方块（钢缆之类） |
+| `lane` | `{"side": "east", "reach": 44, "wide": 14, "block": {"Name": "minecraft:ice"}}`：从船中间往一边（按模板画的方向）留一道，换成这种冰，伸出模板外 `reach` 格。穿过冰裙 |
+| `outlying` | `[{"template": "…", "x": 70, "z": -40, "sunk": 3}]`：四周的小东西（浮标），各是一个小模板，位置从建筑西北角算起，跟着它一起转，`sunk` 是有几层在水面下。那里不够深就不放 |
+
+- 桩、冰、水道、浮标都是直接写进世界的，不是建筑的一块：人走到浮标跟前不会报钻井平台的名字，航图上的记号也还在正中。
+- 四种朝向、抽中的区块和旁边八个，一共 36 种放法，近的先试。
+- **伸得太远会当场报错**：原版只让起点周围 8 个区块看见一座结构，所以连冰、水道、浮标在内，从起点区块的角算起往哪边都不能超过 112 格（还要留一个区块给它挪）。长船把锚点往船尾挪：`long_hull` 150 格长，船头加冰 112，船尾加水道 103。
+- 水深每 16 格看一次，坐海底的小东西看得更密。
+
+### 两套结构集
+
+海上的不进 `military`，另有两套，都手写：
+
+| | 放什么 | 一格 | 至少隔 | `frequency` |
+| --- | --- | --- | --- | --- |
+| `sea` | 大的：船、平台、海上安全屋 | 20 区块 | 15 | 0.95 |
+| `sea_small` | 小景，长不过 44 格 | 8 | 5 | 0.4，现在只有养蚝筏；多一种往上调一点，最后 0.8 左右 |
+
+- 另开是因为陆地的建筑在海里都站不下，并在一起的话海上的权重调不了密度，只能每格一座。
+- `sea` 隔 15 个区块，176 格长的船两头相对也碰不上，所以这个类型没有 `room`，再长的船也不用少站几格。
+- 小的用 `apart` 躲 `sea`：`reach` 写那边最大的一座从起点区块的角伸出多远（锚点到船头，加冰，加挪的 16 格）；GameTest `apartIsFarEnough` 会量，小了就报。
+- 岸边的建筑（渔港、码头、大港）伸进海里多半不过 62 格，所以 `shore` 写 64 几乎碰不到；大港站得浅的时候能伸到一百格上下，极少数会挨着一行。
+- 写了 `icebergs` 又没写 `ice` 的，离锚超过 100 格的那一头，旁边区块的小冰山还可能长进最外一两格：船头船尾离锚别超过 100，或者自己带冰。
+
+### 新加一座海上的
+
+照[新加一座建筑](#新加一座建筑)，不同的是：
+
+1. 脚本照上面；`structure/<建筑>.json` 的 `type` 写 `apoc_facility:sea`，加进 `sea` 或 `sea_small`。
+2. 小景加进 `data/apoc_facility/tags/worldgen/structure/unannounced.json`（人走进去不报名字，也不算“第一次走进建筑”的进度）和 `data/apoc_ark/tags/worldgen/structure/unmarked.json`（航图上不标）。漏了后一个，GameTest 报错。
+3. 进游戏看：`./gradlew :apoc-facility:runClient -PfacilityScenes=sea_site:<种子>:<建筑>@<x>,<z>`，从空中、船上、水下各拍；那里世界没放的话就放一座。
+
 ## 新加一座建筑
 
 1. **脚本** `build_<建筑>.py`。48 格以内用 `StructureBuilder`，照 `build_road_outpost.py`；更大的用 `VoxelWorld` 和 `export_jigsaw_tiles`，照 `build_prepper_bunker.py`。最后依次是 `audit()`、`assert_all_in_reach()`、箱子数、写模板。
@@ -573,7 +645,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
    - 单块的：`template_pool/<建筑>/<版本>.json` 和 `processor_list/<建筑>_<版本>.json`（有标记、手术床、会换的门才要），照诊所抄。用 `export_jigsaw_tiles` 的不用写。
    - `structure/<建筑>.json`：`type` 写 `apoc_facility:level_ground`，`terrain_adaptation` 写 `beard_thin`；`max_slope` 小的 6，大的 9，基地 12。海边的用 `apoc_facility:coastal`，照灯塔。比 96 格宽的要写 `room`，照商场。
    - 有地基、往地下挖的：`start_height` 写 `{"absolute": 0}`，起始池用 `apoc_facility:sunk_pool_element` 加 `ground_level`（模板里和地面齐平的那一层，最底下是 0）。只有起始那块要写。没有地基的单块：`start_height` 写 `{"absolute": -1}`，最底下一层就是地面。
-   - `structure_set/military.json` 里加一条。都在这一个集里，不另开，不然会叠在一起。权重：常见的 8，少见的 4–6。商场 800、化工厂 60、海边四座 125–600 是因为放得下它们的地方少，别照抄。
+   - `structure_set/military.json` 里加一条。陆上和岸边的都在这一个集里，不另开，不然会叠在一起；海上的[另有两套](#两套结构集)。权重：常见的 8，少见的 4–6。商场 800、化工厂 60、海边四座 125–600 是因为放得下它们的地方少，别照抄。
    - 群系写在标签 `tags/worldgen/biome/has_structure/<建筑>_<版本>.json`，不写进结构。
 3. **名字**：两个语言文件加 `structure.apoc_facility.<建筑>`，沙漠版共用。不加，测试 `everyBuildingIsCalledSomething` 报错。
 4. **raid 的两份数据**（按[谁改哪些文件](../../CONTRIBUTING.md#谁改哪些文件)办）：`loot_value/default.json` 里写结构倍率，不写按 0.7；标签 `tags/worldgen/structure/renewed.json`，地图刷新时才会还原。医疗类的还有 `medical.json`。
@@ -595,7 +667,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | 道闸的杆子（`barrier_gate_pole`）左手边 4 格内有朝向、开合一致的闸机 | |
 | `VoxelWorld` 的：没有整堆悬空的 | `StructureBuilder`、地堡、基地的悬空。挨着任何东西都算连着 |
 | `audit()` 里手写的几个点走得到 | 你新加的屋子，除非把点加进去 |
-| `assert_all_in_reach()`：每个箱子的前后左右有一格走得到（多格的两格），每扇门走得到，锁着的门当开着 | 被挡住视线。它只会走，不会爬梯子；斜着才够得到的也报 |
+| `assert_all_in_reach()`：每个箱子的前后左右有一格走得到（多格的两格），每扇门走得到，锁着的门当开着 | 被挡住视线。它只会走，不会爬梯子；斜着才够得到的也报。会爬会游的是 `sea_kit` 里那个 |
 
 `assert_all_in_reach` 只有九座在调（见[表](#固定建筑)）。改另外十二座时，自己在 `audit()` 后面、写模板前面加上，第三个参数填那座的 `entrance_seed`（大建筑里变量叫 `w`，不叫 `b`）：
 

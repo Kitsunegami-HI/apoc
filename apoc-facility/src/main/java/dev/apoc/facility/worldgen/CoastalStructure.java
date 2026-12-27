@@ -129,6 +129,7 @@ public final class CoastalStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         boolean manual = isManualPlace(context);
         if (!manual && room.isPresent() && !room.get().mayStandIn(context)) return Optional.empty();
+        if (!manual && SeaStructure.openSea(context, 96)) return Optional.empty();
         Map<Long, int[]> looked = new HashMap<>();
         for (int far = 0; far <= 2; far++) {
             for (int x = -1; x <= 1; x++) {
