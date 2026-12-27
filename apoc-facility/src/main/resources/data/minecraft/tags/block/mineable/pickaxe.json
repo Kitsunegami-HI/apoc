@@ -307,6 +307,7 @@
     "apoc_facility:wall_advert_ramune",
     "apoc_facility:wall_advert_ironworks",
     "apoc_facility:substation_plate",
+    "apoc_facility:transformer_leads",
     "apoc_facility:road_sign",
     "apoc_facility:bus_stop_sign",
     "apoc_facility:gantry_sign_green",

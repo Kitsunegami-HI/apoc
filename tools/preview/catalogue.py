@@ -164,7 +164,7 @@ PAGES = [
         ("船", "", "hull_plating*3x3x1 ship_console helm_wheel engine_control_panel marine_engine marine_junction_cabinet crew_locker crane_seat"),
         ("机房和管道", "", """transformer_unit switchgear_cabinet electric_breaker soviet_gauge_panel sump_pump pipe_large pipe_large_elbow pipe_valve fuel_pipe_manifold tank_shell*3x3x1 vent_duct
             vent_grate reinforced_vent_seal blast_vent_cluster bunker_wall_pipes bunker_cable_tray*1x1x3 magitech_conduit exhaust_fan chain_hoist ceiling_rail rail_motor warning_block*2x2x1"""),
-        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate*3x1x1 rail_tank_car"),
+        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame transformer_leads cable_trench_grate*3x1x1 rail_tank_car"),
     ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
@@ -210,7 +210,7 @@ LAID = {
     "gas_lamp": ["gas_lamp_post 0 0-1 0", "$ 0 2 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
     "ivy": ["town_plaster_grey 0-2 0-2 1", "$ 0-2 0-2 0"], "blood_decal": ["$ 0 0 0"], "stencil_decal": ["weathered_concrete 0 0 1", "$ 0 0 0"],
-    "wall_advert_soy": ["town_plaster_white 0-3 0-4 1", "$ 0 0 0"], "wall_advert_ramune": ["town_plaster_white 0-4 0-2 1", "$ 0 0 0"], "wall_advert_ironworks": ["town_corrugated_blue 0-8 0-1 1", "$ 0 0 0"],
+    "wall_advert_soy": ["town_plaster_white 0-3 0-4 1", "$ 0 0 0"], "wall_advert_ramune": ["town_plaster_white 0-4 0-2 1", "$ 0 0 0"], "wall_advert_ironworks": ["town_corrugated_blue 0-8 0-1 1", "$ 0 0 0"], "transformer_leads": ["transformer_unit 0 0 0", "$ 0 2 0"],
     **{f"{b}_trunk[axis=y,top={t}]": [f"{b}_trunk[axis=y,top=trunk] 0 0-1 0", "$ 0 2 0"] + ([f"{b}_branch[root=none,down=true,up=true] 0 3 0"] if t == "branch" else []) for b in ("bare", "charred") for t in ("trunk", "branch", "broken")},
     **{f"{b}_branch": [f"{b}_trunk[axis=y,top=trunk] 2 0-2 1"] + [f"$[root={r},{','.join(f'{w}=true' for w in ways.split())}] {at}" for r, ways, at in (("west", "west east", "3 1 1"), ("none", "west up east", "4 1 1"),
         ("none", "west", "5 1 1"), ("none", "down up", "4 2 1"), ("none", "down", "4 3 1"), ("east", "east west", "1 2 1"), ("none", "east up", "0 2 1"), ("none", "down", "0 3 1"))] for b in ("town", "bare", "charred")},

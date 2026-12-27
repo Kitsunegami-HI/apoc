@@ -15,9 +15,9 @@
         },
         {
           "at": [
-            30,
+            38,
             3,
-            18
+            6
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"
@@ -25,9 +25,9 @@
         },
         {
           "at": [
-            33,
+            32,
             8,
-            15
+            16
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"

@@ -168,6 +168,8 @@ public final class TownBlocks {
     /** The name of a works, painted on the tin over its gate; and of a substation, screwed to its gatepost. */
     public static final DeferredBlock<BigBlock> WALL_ADVERT_IRONWORKS = TOWN.big("wall_advert_ironworks", 9, 2, 1, Stuff.LIGHT, MapColor.NONE);
     public static final DeferredBlock<BigBlock> SUBSTATION_PLATE = TOWN.big("substation_plate", 1, 2, 1, Stuff.LIGHT, MapColor.QUARTZ);
+    /** What joins a wire from above to the bushings of a {@code transformer_unit} under it. */
+    public static final DeferredBlock<BigBlock> TRANSFORMER_LEADS = TOWN.big("transformer_leads", 2, 1, 1, Stuff.LIGHT, MapColor.NONE);
     /** A banner on a pole before a shop. */
     public static final DeferredBlock<BigBlock> NOBORI = TOWN.big("nobori", 1, 2, 1, Stuff.CLOTH, MapColor.COLOR_RED, Look.TEXT);
     public static final DeferredBlock<PropBlock> ROAD_SIGN = TOWN.prop("road_sign", Stuff.LIGHT, MapColor.METAL, Look.ROAD_SIGN);

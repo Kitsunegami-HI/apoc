@@ -2,11 +2,11 @@
 street and a raised roof over the middle for light and smoke, an office leaning on it, a yard behind.
 
 **What happened.** They mend the engines of the fishing boats. The last one stands in the middle of the hall, half open under the
-hoist: it was to be ready in the morning. Three men work here: three lockers, three cushions round the table, three cups. Two pairs
-of boots are gone from the step. The third man stayed at it, slept by the loft window from where one sees the road, and is not there either.
+hoist: it was to be ready in the morning. Three men work here: three lockers, three cushions round the table. Two put their boots on and
+went. The third stayed at it and slept in the loft; his boots stand by his bed.
 
-One comes in under the bent shutter or by the open bay, by the office from the street, by the back door from the yard, or up the ladder
-behind the office and over its roof into the loft. Nothing is locked. Twelve things to search.
+One comes in under the bent shutter or by the open bay, by the office from the street, by the back door from the yard, through broken panes,
+or up the ladder beside the office and over its roof into the loft. Nothing is locked. Twelve things to search.
 
     uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_town_workshop.py
 """
@@ -23,7 +23,7 @@ from room_kit import Rooms, assert_all_in_reach, count  # noqa: E402
 BLUE, RUST, WHITE = "town_corrugated_blue", "town_corrugated_rust", "town_plaster_white"
 CONCRETE, GRAVEL, SOIL, TIN = "weathered_concrete", "road_gravel_shoulder", "town_soil", "roof_tin_red"
 SPAWN_MARKERS = [
-    (18, 1, 9),   # under the loft, behind the engine
+    (14, 1, 9),   # under the loft, behind the engine
     (15, 1, 4),   # the yard behind
 ]
 CONTAINERS = 12
@@ -66,23 +66,26 @@ def hall(w: Site) -> None:
     w.ring(6, 1, 6, 24, 1, 19, "town_block_wall")
     w.clear_air(7, 1, 7, 23, 8, 18)
     w.clear_air(12, 9, 7, 18, 11, 18)
-    # The roof: up from the eaves, flat, and a raised middle whose sides are glass. Both ends stand up before it, stepped as it is.
+    # The roof: up from the eaves, flat, and a raised middle whose sides are glass.
+    # At the back the wall ends under the roof; to the street it stands up before it, a block wider than the hall, and hides the eaves.
     for x, y, side in ((5, 7, "east"), (6, 8, "east"), (7, 9, "east"), (11, 12, "east"), (19, 12, "west"), (23, 9, "west"), (24, 8, "west"), (25, 7, "west")):
-        for z in range(6 if x in (5, 25) else 7, 20 if x in (5, 25) else 19):
-            if x != 25 or z < 8 or z > 18:                              # over the office one walks there
+        for z in range(6, 19):
+            if x != 25 or z < 8:                                        # over the office one walks there
                 w.put(x, y, z, f"{TIN}_stairs {side} half=bottom shape=straight")
-    w.box(8, 9, 7, 10, 9, 18, TIN), w.box(20, 9, 7, 22, 9, 18, TIN), w.box(12, 12, 7, 18, 12, 18, TIN)
+    w.box(8, 9, 6, 10, 9, 18, TIN), w.box(20, 9, 6, 22, 9, 18, TIN), w.box(12, 12, 6, 18, 12, 18, TIN)
     for x, side in ((11, "west"), (19, "east")):
-        w.box(x, 9, 7, x, 11, 18, BLUE)
+        w.box(x, 9, 6, x, 11, 18, BLUE)
         w.windows(x, 10, (7, 18), f"window_ribbon {side}", "wwbwwnwbbwww" if x == 11 else "wbbwwwwnwwbw")
-    for z, side in ((6, "north"), (19, "south")):
-        w.box(6, 8, z, 24, 9, z, BLUE), w.box(10, 10, z, 20, 12, z, BLUE)
-        for x in range(6, 25):
-            w.put(x, 13 if 10 <= x <= 20 else 10, z, f"parapet_cap {side}")
+    w.box(7, 8, 6, 23, 8, 6, BLUE), w.box(11, 9, 6, 19, 11, 6, BLUE)
+    w.box(5, 1, 19, 5, 7, 19, BLUE), w.box(25, 1, 19, 25, 7, 19, BLUE), w.put(5, 1, 19, "town_block_wall"), w.put(25, 1, 19, "town_block_wall")
+    w.box(5, 8, 19, 25, 9, 19, BLUE), w.box(10, 10, 19, 20, 12, 19, BLUE)
+    for x in range(5, 26):
+        w.put(x, 13 if 10 <= x <= 20 else 10, 19, "parapet_cap south")
     for x, z in ((13, 9), (17, 15)):
         w.put(x, 13, z, "roof_vent north")
-    w.patch(RUST, *((6, y, z) for y, z in ((5, 8), (6, 8), (6, 9), (5, 9), (2, 17), (3, 17), (2, 18), (3, 18))), (22, 6, 19), (23, 6, 19), (23, 5, 19), (23, 7, 19), (7, 7, 19), (7, 6, 19),
-            (18, 12, 19), (20, 10, 19), (20, 12, 19), (19, 12, 19), (20, 11, 19), (22, 9, 19), (23, 9, 19), (23, 8, 19), (17, 6, 6), (18, 6, 6), (18, 5, 6), (17, 5, 6), (24, 6, 13), (24, 7, 13), (24, 7, 14), of=BLUE)
+    w.box(9, 10, 9, 9, 14, 9, "pipe_large axis=y"), w.put(9, 15, 9, "roof_vent north")    # the flue of the forge that was here before the lathes
+    w.patch(RUST, *((6, y, z) for y, z in ((5, 8), (6, 8), (6, 9), (5, 9), (2, 17), (3, 17), (2, 18), (3, 18))), (22, 6, 19), (23, 6, 19), (23, 5, 19), (23, 7, 19), (6, 7, 19), (6, 6, 19), (5, 6, 19), (5, 7, 19), (24, 2, 19), (24, 3, 19), (25, 3, 19),
+            (18, 12, 19), (20, 10, 19), (20, 12, 19), (19, 12, 19), (20, 11, 19), (23, 9, 19), (24, 9, 19), (24, 8, 19), (17, 6, 6), (18, 6, 6), (18, 5, 6), (17, 5, 6), (24, 6, 13), (24, 7, 13), (24, 7, 14), of=BLUE)
     # The gable to the street: two bays in a frame of concrete, a strip of windows over them, and the name.
     w.box(9, 1, 19, 21, 6, 19, CONCRETE)
     w.clear_air(10, 1, 19, 13, 4, 19), w.clear_air(17, 1, 19, 20, 4, 19)
@@ -118,8 +121,7 @@ def office(w: Site) -> None:
     w.box(25, 1, 8, 31, 5, 18, WHITE)
     w.clear_air(26, 1, 9, 30, 3, 17)
     w.box(26, 4, 9, 30, 4, 17, "acoustic_ceiling_tile"), w.box(25, 5, 9, 30, 5, 17, "town_roof_felt")
-    w.box(25, 1, 8, 31, 1, 8, "town_block_wall"), w.box(31, 1, 8, 31, 1, 18, "town_block_wall"), w.box(25, 1, 18, 31, 1, 18, "town_block_wall")
-    w.patch(f"{WHITE}_worn", (31, 2, 9), (31, 3, 9), (31, 2, 10), (31, 3, 10), (31, 4, 10), (31, 3, 16), (31, 4, 16), (31, 4, 17), (31, 3, 17), (25, 4, 18), (26, 4, 18), (26, 5, 18), (27, 5, 18), of=WHITE)
+    w.patch(f"{WHITE}_worn", (31, 2, 9), (31, 3, 9), (31, 2, 10), (31, 3, 10), (31, 4, 10), (31, 3, 16), (31, 4, 16), (31, 4, 17), (31, 3, 17), (27, 5, 18), (28, 5, 18), (28, 4, 18), (29, 4, 18), of=WHITE)
     for x in range(26, 32):
         w.put(x, 6, 18, "parapet_cap south"), w.put(x, 6, 8, "parapet_cap north")
     for z in range(9, 18):
@@ -129,7 +131,7 @@ def office(w: Site) -> None:
     # Through from the hall, in from the street, and the wall between the two rooms.
     w.clear_air(24, 1, 17, 25, 2, 17), w.place_door(24, 1, 17, "apoc_facility:hospital_swing_door", "west")
     w.clear_air(29, 1, 18, 29, 2, 18), w.place_door(29, 1, 18, "apoc_facility:sliding_door_wood", "south")
-    w.box(26, 1, 12, 30, 3, 12, "town_wood_siding")
+    w.box(26, 1, 12, 30, 3, 12, WHITE)
     w.clear_air(28, 1, 12, 28, 2, 12), w.place_door(28, 1, 12, "apoc_facility:sliding_door_wood", "south")
     w.windows((26, 27), (2, 3), 18, "window_sliding south", "wb")
     w.windows(31, 2, (15, 16), "window_sliding east", "wb")
@@ -140,35 +142,33 @@ def office(w: Site) -> None:
 def outside(w: Site) -> None:
     # The front: the name, painted on the tin, what hangs on the walls, the lorry they fetched parts with.
     w.big(19, 10, 20, "wall_advert_ironworks south")
-    w.box(10, 5, 20, 13, 5, 20, "concrete_canopy south"), w.box(17, 5, 20, 20, 5, 20, "concrete_canopy south")
+    w.box(10, 5, 20, 13, 5, 20, "concrete_canopy south"), w.put(18, 5, 20, "rust_stain_decal south face=wall"), w.put(20, 5, 20, "surface_cracks south face=wall")
     w.put(14, 3, 20, "factory_safety_sign south symbol=overhead_crane"), w.put(16, 2, 20, "electric_meter south")
-    w.box(8, 1, 20, 8, 7, 20, "downpipe south"), w.box(22, 1, 20, 22, 7, 20, "downpipe south")
-    for x, z in ((9, 21), (14, 21), (16, 21), (21, 21)):
+    w.box(5, 1, 11, 5, 6, 11, "downpipe west"), w.box(5, 1, 18, 5, 6, 18, "downpipe west")
+    for x, z in ((9, 21), (14, 21), (21, 21)):
         w.put(x, 1, z, "warning_post south")
     w.big(6, 1, 23, "kei_truck west paint=0", loot_marks(base=16))
     w.big(31, 1, 19, "drink_machine_blue south", loot_marks(base=14))
     w.put(25, 1, 19, "planter south"), w.put(26, 1, 19, "planter south")
-    w.put(23, 1, 20, "oil_drum north"), w.put(24, 1, 20, "oil_drum east"), w.put(24, 1, 21, "crate_stack east")
-    w.put(12, 4, 20, "ivy_hanging south"), w.put(18, 4, 20, "ivy_hanging south"), w.put(19, 4, 20, "ivy_hanging south")
+    w.put(23, 1, 20, "oil_drum north"), w.put(24, 1, 21, "crate_stack east")
     # To the west: stock that never came in, the fan over the lathes with its rust, the pole and the wire from it.
     w.box(4, 1, 9, 4, 1, 14, "pipe_large axis=z"), w.box(5, 1, 9, 5, 1, 14, "pipe_large axis=z"), w.box(5, 2, 10, 5, 2, 14, "pipe_large axis=z")
     w.put(5, 4, 9, "exhaust_fan west state=off"), w.put(5, 3, 9, "rust_stain_decal west face=wall")
-    w.put(5, 5, 18, "wall_vent west")
     w.put(3, 1, 17, "utility_pole_base east band=true")
     w.box(3, 2, 17, 3, 9, 17, "utility_pole east sheet=0"), w.put(3, 3, 17, "utility_pole east sheet=4")
     w.put(3, 9, 17, "utility_pole_transformer north"), w.put(3, 10, 17, "utility_pole_arms east")
     w.put(4, 6, 17, "service_drop west"), w.put(5, 6, 17, "service_drop west")
-    w.put(8, 4, 5, "exhaust_fan north state=broken"), w.put(8, 3, 5, "rust_stain_decal north face=wall"), w.put(22, 5, 5, "wall_vent north"), w.box(16, 1, 5, 16, 5, 5, "downpipe north")
-    # Behind: tin fence with a sheet or two gone, a gap at either end, and what they kept for its iron.
-    for x in range(7, 30):
-        high = 3 if x not in (13, 14, 22) else 2 if x != 14 else 1
-        w.box(x, 1, 1, x, high, 1, RUST)
-    for z in (1, 2):
-        w.box(6, 1, z, 6, 3, z, RUST), w.box(30, 1, z, 30, 3 - (z == 2), z, RUST)
-    w.box(30, 1, 6, 30, 3, 7, RUST)
+    w.put(8, 4, 5, "exhaust_fan north state=broken"), w.put(8, 3, 5, "rust_stain_decal north face=wall"), w.put(22, 5, 5, "wall_vent north")
+    # Behind: a fence of tin sheets, some gone, one down, a gap at either end, and what they kept for its iron.
+    for x in range(6, 31):
+        high = {13: 2, 14: 0, 15: 1, 22: 2, 23: 2, 27: 1}.get(x, 3)
+        if high:
+            w.box(x, 1, 1, x, high, 1, "corrugated_sheet north")
+    w.box(6, 1, 2, 6, 3, 2, "corrugated_sheet west"), w.box(30, 1, 2, 30, 2, 2, "corrugated_sheet east"), w.box(31, 1, 7, 31, 3, 7, "corrugated_sheet north")
+    w.put(14, 1, 2, "roof_debris south")
     # What has grown up since: along the feet of the walls and the edges, never in the bays.
-    w.climb("east", (5, 1, 7), (5, 2, 7), (5, 3, 7), (5, 4, 7), (5, 5, 7), (5, 6, 7), (5, 1, 8), (5, 2, 8), (5, 3, 8), (5, 1, 18), (5, 2, 18), (5, 3, 18))
-    w.climb("north", (23, 2, 20), (23, 3, 20), (23, 4, 20), (23, 5, 20), (24, 2, 20), (24, 3, 20), (30, 3, 19), (30, 4, 19), (31, 4, 19), (31, 3, 19))
+    w.climb("east", (5, 1, 7), (5, 2, 7), (5, 3, 7), (5, 4, 7), (5, 5, 7), (5, 6, 7), (5, 1, 8), (5, 2, 8), (5, 3, 8), (5, 1, 16), (5, 2, 16), (5, 3, 16))
+    w.climb("north", (23, 2, 20), (23, 3, 20), (23, 4, 20), (23, 5, 20), (24, 1, 20), (24, 2, 20), (24, 3, 20), (30, 1, 19), (30, 2, 19), (30, 3, 19), (30, 4, 19), (31, 4, 19), (31, 3, 19))
     w.climb("west", (32, 1, 9), (32, 2, 9), (32, 3, 9), (32, 1, 10), (32, 2, 10), (32, 1, 17), (32, 2, 17))
     w.climb("south", (12, 1, 5), (12, 2, 5), (12, 3, 5), (12, 4, 5), (13, 1, 5), (13, 2, 5), (26, 1, 7), (26, 2, 7), (27, 1, 7))
     w.grass((2, 21), (3, 21), (2, 20), (4, 22), (33, 21), (33, 20), (32, 22), (3, 8), (2, 9), (33, 11), (33, 12), (32, 7), (31, 5), (32, 24), (4, 24), (28, 2), (29, 2), (8, 2), (12, 2))
@@ -187,64 +187,68 @@ def furnish(w: Site) -> None:
     # The hall: the engine under the hoist, taken apart from its near end; what came off it laid out in the order it goes back.
     w.big(12, 1, 14, "marine_engine west")
     r.set("chain_hoist", 14, 5, 13, "south")
-    r.put("supply_pallet south", 13, 1, 16), r.put("mechanical_parts_crate south", 14, 1, 16, loot_marks(base=17))
-    r.put("industrial_toolbox north", 16, 1, 16, loot_marks(base=18)), r.put("pipe_valve east", 15, 1, 16)
+    r.put("pipe_large_elbow south", 11, 1, 16), r.put("supply_pallet south", 12, 1, 16), r.put("sump_pump south", 13, 1, 16), r.put("mechanical_parts_crate south", 14, 1, 16, loot_marks(base=17))
+    r.put("pipe_valve east", 15, 1, 16), r.put("industrial_toolbox north", 16, 1, 16, loot_marks(base=18)), r.put("pipe_large axis=x", 17, 1, 16), r.put("pipe_valve north", 18, 1, 15)
     r.put("floodlight east state=on", 10, 1, 12), r.put("floodlight south state=broken", 17, 1, 11)
     # Two lathes under the west windows, turning towards the light, and the grate their cables lie under.
     r.put("industrial_lathe east", 7, 1, 12), r.put("industrial_lathe east", 7, 1, 15)
     r.put("folding_table east", 7, 1, 17)
-    r.put("industrial_shelf north condition=empty x2", 7, 1, 18), r.put("oil_drum north", 8, 1, 18)
+    r.put("industrial_shelf north condition=empty x2", 7, 1, 18), r.put("fuel_jerrycan north", 8, 1, 18)
     # Between the bays: the breaker, the clock, what one reaches for in a fire.
     r.set("electric_breaker", 15, 2, 18, "north", state="off"), r.set("bunker_wall_clock", 15, 4, 18, "north", state="off")
-    r.set("fire_extinguisher", 14, 1, 18, "north"), r.set("factory_safety_sign", 16, 3, 18, "north", symbol="hard_hat")
-    r.put("cable_reel north", 22, 1, 18), r.put("oil_drum north", 21, 1, 18)
+    r.set("fire_extinguisher", 14, 1, 18, "north")
+    r.put("industrial_shelf north condition=empty x2", 22, 1, 18), r.put("oil_drum north", 21, 1, 18)
     # Under the loft: benches along the back wall, with the shelves of small stuff over them.
     r.put("hardware_shelf south condition=stocked", 7, 1, 7, loot_marks(base=16)), r.put("industrial_shelf south condition=empty", 8, 1, 7), r.put("industrial_shelf south condition=empty", 8, 2, 7)
     r.row("workbench_vise south", 12, 1, 7, 14, 7), r.put("crate_stack south", 15, 1, 7)
     r.set("first_aid_kit", 15, 2, 7, "south", loot_marks(base=18))
-    r.set("bunker_wall_pipes", 12, 3, 7, "south"), r.set("bunker_wall_pipes", 13, 3, 7, "south"), r.set("soviet_gauge_panel", 14, 3, 7, "south", state="off")
-    for y, x0, x1 in ((1, 19, 23), (2, 19, 22)):                        # bar and pipe, by length
+    r.set("soviet_gauge_panel", 14, 3, 7, "south", state="off"), r.set("electric_breaker", 12, 3, 7, "south", state="off")
+    for y, x0, x1 in ((1, 19, 23), (2, 21, 23)):                        # bar and pipe, by length; the broken pane over it is a way in
         for x in range(x0, x1 + 1):
             r.put("pipe_large axis=x", x, y, 7)
     r.row("pipe_large axis=x", 20, 1, 8, 23, 8)
     r.put("industrial_shelf east condition=collapsed", 7, 1, 9)
-    r.put("fuel_jerrycan south", 7, 1, 10), r.put("cable_reel east", 23, 1, 10), r.put("oil_drum west", 23, 1, 11), r.put("paper_box_stack west", 23, 1, 12)
+    r.put("fuel_jerrycan south", 7, 1, 10), r.put("cable_reel east", 23, 1, 10), r.put("crate_stack west", 23, 1, 11), r.put("paper_box_stack west", 23, 1, 12)
     r.lamps(4, [(10, 9), (15, 9), (21, 9)], broken=[(15, 9)])
     # Up on the walls and under the roof.
-    for z in (12, 14, 16):
+    for x in range(8, 23):                                              # pipes from corner to corner: under the loft, behind the lathes, up the office's wall
+        r.set("bunker_wall_pipes", x, 4, 7, "south")
+    for z in range(8, 19):
         r.set("bunker_wall_pipes", 7, 3, z, "east")
-    r.set("factory_safety_sign", 7, 3, 17, "east", symbol="hard_hat")
+    for z in range(11, 19):
+        r.set("bunker_wall_pipes", 23, 7, z, "west")
+    r.set("soviet_gauge_panel", 23, 5, 17, "west", state="off"), r.set("electric_breaker", 23, 4, 18, "west", state="broken"), r.set("factory_safety_sign", 23, 5, 15, "west", symbol="hard_hat")
+    r.set("exhaust_fan", 23, 6, 16, "west", state="off"), r.set("rust_stain_decal", 23, 5, 16, "west", face="wall"), r.set("life_ring_cabinet", 23, 3, 17, "west")
     for x, how in ((9, "on"), (15, "off"), (20, "broken")):
         r.set("high_bay_lamp", x, 7, 16, "north", state=how)
-    for x in range(13, 18):
+    for x in range(12, 16):
         r.set("bunker_cable_tray", x, 7, 10, "east")
     # The floor: where one walks, where one does not, and thirty years of oil.
-    for z in range(11, 17):
+    for z in range(11, 16):
         r.stencil("stripes", 11, 1, z, "east")
     r.stencil("walk", 19, 1, 17, "north")
-    for x, z in ((9, 13), (9, 16), (18, 14), (15, 11)):
+    for x, z in ((9, 13), (9, 16), (19, 13), (15, 11)):
         r.set("rust_stain_decal", x, 1, z, "north", face="floor")
-    r.put("sump_pump west", 21, 1, 15), r.put("supply_pallet west", 20, 1, 15), r.put("cable_reel south", 19, 1, 11)
+    r.put("pallet_jack west", 21, 1, 15), r.put("supply_pallet west", 20, 1, 14), r.put("cable_reel south", 19, 1, 10)
     r.set("broken_glass_debris", 8, 1, 14, "east"), r.set("leaf_litter", 13, 1, 17, "north"), r.set("leaf_litter", 18, 1, 18, "west")
     r.set("scattered_papers", 14, 1, 17, "east")
 
-    # The loft: what came off boats and was never fetched, and by the window where one sees who comes, his bed.
+    # The loft: what came off boats and was never fetched, and under the window his bed.
+    r.lamps(8, [(9, 8), (21, 8)], broken=[(21, 8)])
     r.put("crate_stack south x2", 8, 6, 7), r.put("crate_stack south", 9, 6, 7), r.put("shipping_crate south", 10, 6, 7, loot_marks(base=19)), r.put("paper_box_stack south", 11, 6, 7)
-    r.put("industrial_shelf east condition=empty", 7, 6, 9), r.put("fishing_net_pile south", 7, 6, 7), r.put("cable_reel east", 7, 6, 8)
+    r.put("industrial_shelf east condition=empty", 7, 6, 9), r.put("fishing_net_pile south", 7, 6, 7), r.put("fuel_jerrycan east", 7, 6, 8)
     r.put("futon east", 15, 6, 7), r.put("left_behind south thing=bowl", 16, 6, 7), r.put("left_behind south thing=lantern", 13, 6, 7), r.put("left_behind east thing=work_boots", 13, 6, 8)
-    r.put("oil_drum north", 19, 6, 7), r.put("sump_pump south", 20, 6, 7), r.put("coiled_mooring_rope south", 21, 6, 7), r.put("supply_pallet north", 12, 6, 9)
-    r.put("industrial_shelf south condition=empty x2", 22, 6, 7), r.put("industrial_shelf west condition=empty", 23, 6, 7), r.put("sump_pump west", 20, 6, 9), r.put("oil_drum west", 9, 6, 9)
-    r.set("life_ring_cabinet", 23, 8, 8, "west"), r.set("wall_vent", 7, 7, 8, "east")
+    r.put("paper_box_stack south", 19, 6, 7), r.put("sump_pump south", 20, 6, 7), r.put("coiled_mooring_rope south", 21, 6, 7), r.put("supply_pallet north", 12, 6, 9)
+    r.put("industrial_shelf south condition=empty x2", 22, 6, 7), r.put("industrial_shelf west condition=empty", 23, 6, 7), r.put("coiled_mooring_rope west", 20, 6, 9), r.put("supply_pallet west", 9, 6, 9)
+    r.set("bunker_wall_clock", 23, 7, 8, "west", state="off"), r.set("wall_vent", 7, 7, 8, "east")
     r.set("broken_glass_debris", 18, 6, 7, "south"), r.set("leaf_litter", 18, 6, 8, "south")
 
     # The room to the street: whoever came in with something broken stood here.
     for z in (13, 14, 15):
         r.put("locker east", 26, 1, z, loot_marks(base=15 + (z == 15)))
-    r.put("customs_file_cabinet south", 30, 1, 13, loot_marks(base=20)), r.put("desk west bare", 30, 1, 15), r.put("swivel_chair west", 29, 1, 15)
-    r.set("bunker_wall_clock", 30, 3, 14, "west", state="off"), r.put("mall_trash_bin west", 30, 1, 17), r.put("paper_box_stack west", 30, 1, 14)
-    r.set("factory_safety_sign", 26, 3, 16, "east", symbol="hard_hat"), r.set("electric_breaker", 30, 2, 17, "west", state="off")
+    r.put("customs_file_cabinet west", 30, 1, 13, loot_marks(base=20)), r.put("desk west bare", 30, 1, 15), r.put("swivel_chair west", 29, 1, 15)
+    r.set("bunker_wall_clock", 26, 3, 14, "east", state="off"), r.put("mall_trash_bin west", 30, 1, 17), r.put("tactical_map_table west", 30, 1, 14), r.put("cubicle_partition east", 26, 1, 16), r.set("electric_breaker", 30, 2, 17, "west", state="off")
     r.set("scattered_papers", 29, 1, 16, "east"), r.set("broken_glass_debris", 27, 1, 17, "north")
-    r.set("left_behind", 27, 1, 13, "south", thing="work_boots")
     r.lamps(3, [(28, 15)], broken=[(28, 15)])
     # Where they ate, the three of them.
     r.put("low_table south", 28, 1, 10)
@@ -253,7 +257,8 @@ def furnish(w: Site) -> None:
     r.put("tv_old west", 30, 1, 9)
     r.put("kitchen_sink east", 26, 1, 9), r.put("kitchen_counter east", 26, 1, 10)
     r.set("left_behind", 30, 1, 11, "west", thing="lunch_box"), r.set("left_behind", 27, 1, 11, "south", thing="paper_cup")
-    r.lamps(3, [(28, 10)], off=())
+    r.set("exhaust_fan", 26, 3, 9, "east", state="off"), r.set("bunker_wall_clock", 30, 3, 10, "west", state="broken"), r.set("electric_meter", 30, 2, 11, "west")
+    r.lamps(3, [(28, 10)])
 
     # On the office's roof: washing nobody took in.
     r.put("rooftop_water_tank east", 27, 6, 15)
@@ -263,7 +268,7 @@ def furnish(w: Site) -> None:
     r.put("trailer_generator south state=off", 18, 1, 3), r.put("industrial_toolbox south", 19, 1, 3, loot_marks(base=17)), r.put("fuel_jerrycan south", 17, 1, 2)
     r.put("fishing_skiff_wreck east waterlogged=false", 26, 1, 4), r.put("oil_drum south", 10, 1, 2)
     r.put("oil_drum south", 11, 1, 2), r.put("roof_debris south", 20, 1, 5), r.put("pallet_rack south condition=empty", 22, 1, 2), r.put("supply_pallet south", 21, 1, 2)
-    r.put("roof_debris east", 13, 1, 2), r.put("cable_reel south", 7, 1, 5)
+    r.put("pipe_large axis=x", 8, 1, 5), r.put("wood_debris east", 7, 1, 4)
     r.done()
 
 
@@ -275,7 +280,7 @@ def build() -> Site:
     w.check()
     way_in = (18, 1, 26)
     unlocked, locked = w.audit(locked_seeds=[], entrance_seed=way_in, unlocked_targets=[
-        (18, 1, 17), (12, 1, 17), (10, 1, 10),                          # both bays, before the back door
+        (18, 1, 17), (12, 1, 17), (10, 1, 9),                          # both bays, before the back door
         (28, 1, 14), (29, 1, 11), (20, 1, 4),                           # the office, the room behind it, the yard
         (18, 6, 9), (26, 6, 10)])                                       # the loft, the office's roof
     assert_all_in_reach(w.cells, w.get, [way_in], w._has_support)

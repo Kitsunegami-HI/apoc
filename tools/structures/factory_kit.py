@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from jigsaw_writer import VoxelWorld, _write_sparse_nbt
-from nbt_writer import ASSETS, BIG_SPECS, DIR_VEC, OPP, WALL_MOUNTED_BLOCKS, big, collides
+from nbt_writer import ASSETS, BIG_SPECS, DIR_VEC, FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, OPP, WALL_MOUNTED_BLOCKS, big, collides
 from room_kit import full
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -141,7 +141,9 @@ def export(w: VoxelWorld, name: str, markers, ground_level: int | None = None) -
     _json(f"worldgen/template_pool/{name}/start.json", {"fallback": "minecraft:empty", "elements": [
         {"weight": 1, "element": {**element, "location": f"apoc_facility:{name}/main", "projection": "rigid", "processors": f"apoc_facility:{name}"}}]})
     for x, y, z in markers:
-        assert w.get(x, y, z)[0] == w.get(x, y + 1, z)[0] == AIR and collides(*w.get(x, y - 1, z)[:2]), f"The marker at {(x, y, z)} is not free, or stands on nothing"
+        floor = w.get(x, y - 1, z)[0]
+        assert w.get(x, y, z)[0] == w.get(x, y + 1, z)[0] == AIR, f"The marker at {(x, y, z)} is not free"
+        assert floor in FULL_CUBE_BLOCKS and floor not in INDESTRUCTIBLE_BLOCKS, f"The marker at {(x, y, z)} stands on {floor}"
     _json(f"worldgen/processor_list/{name}.json", {"processors": [
         {"processor_type": "apoc_facility:other_mods", "blocks": [{"at": list(at(*m)), "state": {"Name": "apoc_raid:spawn_marker"}} for m in markers]}]})
     print(f"{name}: {size[0]}x{size[1]}x{size[2]}, {n} blocks")

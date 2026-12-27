@@ -67,11 +67,11 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
-| `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
-| `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
+| `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
+| `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
 
-- “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
-- 海岸四座只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
+- “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`，铁工所、变电所合在 `FactoryStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
+- 海岸四座、铁工所、变电所只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
 - 每个脚本最后都有一遍 `audit()`（地堡的叫 `_audit_bunker`），查三样：方块和状态对不对；锁着的房间封没封死（`locked_seeds`，每间写里面的一格）；从大门外（`entrance_seed`）走不走得到手写的一串坐标（`unlocked_targets`）。
 - 另外还查：基地和据点的武器、探照灯各几件；求生者地堡的吊轨全通电、电机 4 台；安全屋把木门和钉板窗当成空的再走一遍，看怪到不到得了发电机；医疗五座、商场、安全屋的发电机前面和一侧有没有空。
 - 写死的不只是箱子数：测试里还有门扇数（`MedicalBuildingGameTests.LEAVES`）、车占的格数、要走到的点。挪了东西先搜对应的测试。
@@ -95,6 +95,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `nbt_writer.py` | 48 格以内的建筑 `StructureBuilder`；方块的各种表（整块的、挂墙的、能搜的、多格的）；审核 `audit_blockstates`；箱子标记 `loot_marks`；写 NBT |
 | `jigsaw_writer.py` | 更大的建筑 `VoxelWorld`，和切块、写模板池的 `export_jigsaw_tiles` |
 | `room_kit.py` | 摆屋子的工具，新房间用它；查走不走得到的 `assert_all_in_reach`，数密度的 `count` |
+| `factory_kit.py` | 48 格以内的工厂：按话写方块的 `Site`（`put`、`box`、`windows`、`frayed`），连成排的摆横了、柱子底下是空的、挂在窗上、灯没写状态都报错的 `check()`，写模板、模板池和处理器的 `export()` |
 | `room_plans.py`、`fitter.py` | 另外两套摆屋子的工具，改老建筑时照旧用 |
 | `anomaly_parts.py`、`anomaly_dug.py`、`anomaly_shards.py` | 异象结构的 |
 
@@ -413,8 +414,8 @@ bash tools/preview/preview.sh build/preview/camp.json
 | `container_port` | `[64, -7, 64]` | 地面 1，楼上 6、11、16，地下 -5，船舱 -3，船上 2、7、12、17 |
 | `cargo_wharf` | `[0, -6, 0]` | 岸上 1，码头和甲板 2，货舱 -2 |
 | `coastal_lighthouse`、`fishing_pier` | `[0, -6, 0]` | 岸上 1，码头 2 |
-| `town_workshop` | `[0, 0, 0]` | 地面 1 |
-| `relay_substation` | `[0, -2, 0]` | 一楼 1，二楼 6 |
+| `town_workshop` | `[0, 0, 0]` | 地面 1，阁楼和办公间的屋顶 6 |
+| `relay_substation` | `[0, -2, 0]` | 一楼 1，二楼 6，楼顶 11 |
 
 - 沙漠版把名字换成 `apoc_facility:<建筑>_desert`，`at` 不变。
 - 单块的八座直接写 `{"template": "apoc_facility:clinic/woodland"}`，坐标就是脚本里的，`at` 不用写。屋里脚下的 y：诊所、路卡 2，隔离楼 2、8，安全屋、据点和帐篷里 1，哨塔的瞭望间 7。
