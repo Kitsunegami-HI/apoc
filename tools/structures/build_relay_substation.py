@@ -157,7 +157,7 @@ def house(w: Site) -> None:
     w.clear_air(39, 1, 18, 39, 2, 18), w.place_door(39, 1, 18, "apoc_facility:hospital_swing_door", "east")
     w.clear_air(27, 1, 17, 27, 3, 19), w.box(27, 3, 17, 27, 3, 19, "roller_shutter west state=half")
     w.box(28, 5, 19, 34, 5, 22, "town_wood_slab type=double waterlogged=false"), w.box(36, 5, 19, 38, 5, 22, "clinical_tile")
-    w.box(28, 4, 19, 38, 4, 22, f"{CONCRETE}_slab type=top waterlogged=false")    # so that neither shows from below
+    w.box(28, 4, 19, 38, 4, 22, CONCRETE)    # so that neither shows from below
     w.clear_air(37, 5, 12, 38, 5, 16)
     for i in range(5):
         for x in (37, 38):

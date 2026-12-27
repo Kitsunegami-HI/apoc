@@ -146,7 +146,7 @@ def outside(w: Site) -> None:
     w.box(10, 5, 20, 13, 5, 20, "concrete_canopy south"), w.put(18, 5, 20, "rust_stain_decal south face=wall"), w.put(20, 5, 20, "surface_cracks south face=wall")
     w.put(14, 3, 20, "factory_safety_sign south symbol=overhead_crane"), w.put(16, 2, 20, "electric_meter south")
     # A rail out over the open bay, to take a load off a lorry.
-    w.box(18, 6, 20, 18, 6, 21, "highway_girder south"), w.put(18, 5, 21, "chain_hoist south")
+    w.box(18, 6, 20, 18, 6, 21, "gantry_steel_truss"), w.put(18, 5, 21, "chain_hoist south")
     w.box(5, 1, 8, 5, 6, 8, "downpipe west"), w.box(5, 1, 18, 5, 6, 18, "downpipe west")
     for x, z in ((9, 21), (14, 21), (21, 21)):
         w.put(x, 1, z, "warning_post south")
