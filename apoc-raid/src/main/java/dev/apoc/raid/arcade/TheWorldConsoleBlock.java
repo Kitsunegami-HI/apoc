@@ -2,7 +2,6 @@ package dev.apoc.raid.arcade;
 
 import com.mojang.serialization.MapCodec;
 import dev.apoc.lib.event.PlayerActionEvent;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,6 +79,7 @@ public final class TheWorldConsoleBlock extends HorizontalDirectionalBlock imple
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof TheWorldConsoleBlockEntity be) {
+            if (placer instanceof Player player) be.setOwner(player);
             PocketWorldData data = stack.get(ArcadeLoot.POCKET_WORLD.get());
             if (data != null) be.setWorld(data);
         }
@@ -89,12 +89,12 @@ public final class TheWorldConsoleBlock extends HorizontalDirectionalBlock imple
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!PlayerActionEvent.allowed(player, ArcadeLoot.CONSOLE_ACTION)) return InteractionResult.FAIL;
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-            byte[] world = serverLevel.getBlockEntity(pos) instanceof TheWorldConsoleBlockEntity be
-                    ? be.world().bytes()
-                    : new PocketMcGame().pack();
+            if (!(serverLevel.getBlockEntity(pos) instanceof TheWorldConsoleBlockEntity be) || !be.isOwner(player)) {
+                return InteractionResult.FAIL;
+            }
             serverLevel.setBlock(pos, state.setValue(ACTIVE, true), Block.UPDATE_ALL);
             serverLevel.scheduleTick(pos, this, 60);
-            ArcadePayloads.openConsole(serverPlayer, Optional.of(pos), world);
+            ArcadePayloads.openConsole(serverPlayer, be, be.world().bytes());
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

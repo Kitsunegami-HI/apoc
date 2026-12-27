@@ -4,14 +4,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.arcade.ArcadePayloads;
 import dev.apoc.raid.arcade.PocketMcGame;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -28,7 +26,7 @@ public final class TheWorldConsoleScreen extends Screen {
     private static final int LCD_W = 320;
     private static final int LCD_H = 180;
 
-    private final Optional<BlockPos> blockPos;
+    private final long session;
     private final PocketMcGame game;
     private final int[] abgr = new int[FB_W * FB_H];
     private NativeImage image;
@@ -41,9 +39,9 @@ public final class TheWorldConsoleScreen extends Screen {
     private boolean dirty;
     private int lcdX, lcdY;
 
-    public TheWorldConsoleScreen(Optional<BlockPos> blockPos, byte[] worldBytes) {
+    public TheWorldConsoleScreen(long session, byte[] worldBytes) {
         super(Component.translatable("item.apoc_raid.the_world_console"));
-        this.blockPos = blockPos;
+        this.session = session;
         this.game = new PocketMcGame(worldBytes);
     }
 
@@ -225,9 +223,7 @@ public final class TheWorldConsoleScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (dirty) {
-            PacketDistributor.sendToServer(new ArcadePayloads.SaveConsoleWorld(blockPos, game.pack()));
-        }
+        PacketDistributor.sendToServer(new ArcadePayloads.SaveConsoleWorld(session, dirty ? game.pack() : new byte[0]));
         super.onClose();
     }
 

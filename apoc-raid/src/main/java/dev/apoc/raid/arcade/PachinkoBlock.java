@@ -2,7 +2,6 @@ package dev.apoc.raid.arcade;
 
 import com.mojang.serialization.MapCodec;
 import dev.apoc.lib.event.PlayerActionEvent;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -89,7 +88,7 @@ public final class PachinkoBlock extends HorizontalDirectionalBlock implements E
         if (!PlayerActionEvent.allowed(player, ArcadeLoot.PACHINKO_ACTION)) return InteractionResult.FAIL;
         if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof PachinkoBlockEntity be) {
-            ArcadePayloads.openPachinko(serverPlayer, Optional.of(pos), be);
+            ArcadePayloads.openPachinko(serverPlayer, be);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
