@@ -421,7 +421,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 293 种、占多格的 80 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 296 种、占多格的 83 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -502,6 +502,7 @@ def crash_barrier(k):
 | `inn_sign[of=…]` | 旅馆的匾，都是地名店名：`kitsunezawa` **狐沢温泉**（地名），`otonashi` **音無館**（雪里那座旅馆），`kitsunebi` **狐火楼**，`yukimachi` **雪待館**，`sekirei` **鶺鴒館**，`shimotsuki` **霜月楼**，`tsurara` **垂氷亭**，`okibi` **燠火屋** |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
+| `wall_advert_ironworks`、`substation_plate` | 漆在铁皮上的 **槌音鉄工所**；门柱上的竖名牌 **汐見変電所** |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |
 | `road_sign[kind=…]` | `stop` 止まれ，`speed` 30，`one_way` 一方通行（箭头朝看的人的右边）；`no_parking`、`crossing` 只有图形 |
 | `gantry_sign_green[text=…]` | 高速路出口：0 **緑ヶ丘** 1km，1 **汐見港** 2km，2 **白波** 4km |
