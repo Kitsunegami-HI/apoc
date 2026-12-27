@@ -359,7 +359,8 @@ def no_steam(w: Yard, x0: int, x1: int, z0: int, z1: int) -> None:
     block is no air."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
-            if w.at(x, 0, z) == WATER and w.free(x, 1, z):
+            name, props, _ = w.get(x, 0, z)                      # a sunken grating and thin ice have water in them, too
+            if (name in (WATER, THIN) or props.get("waterlogged") == "true") and w.free(x, 1, z):
                 w.set(x, 1, z, "minecraft:light", {"level": "0", "waterlogged": "false"})
 
 
