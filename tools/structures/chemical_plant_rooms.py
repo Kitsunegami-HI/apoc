@@ -465,11 +465,7 @@ def pit(p: Plant, r: Rooms, box) -> None:
             far = math.hypot(x - 63, z - 52)
             if p.is_air(x, -1, z) and rng.random() < 1.35 - far / 7.5 and (x, z) not in ((63, 44), (62, 59), (58, 46), (72, 49)):
                 r.set("ash_scorch_decal", x, -1, z)
-    # The catalyst that cracked, fenced off long before
-    p.set(SHELL, 85, -1, 54)
-    p.set("magitech_conduit", 85, 0, 54, "north", state="on")
-    for x, z, way in ((84, 52, "north"), (85, 51, "north"), (86, 52, "east")):
-        r.put(f"retractable_belt_post {way}", x, -1, z)
+    r.put("pipe_valve south", 85, -1, 53)
     r.put("sump_pump west", 86, -1, 48)
     r.put("fuel_pipe_manifold west", 86, -1, 50)
     r.put("oil_drum north", 76, -1, 58)
