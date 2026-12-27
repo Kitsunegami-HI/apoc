@@ -152,7 +152,7 @@ def back_yard(p: Plant, r: Rooms, box) -> None:
     r.set("factory_safety_sign", 39, 2, 9, "north", symbol="toxic_gas")
     r.set("factory_safety_sign", 14, 2, 21, "west", symbol="toxic_gas")
     for x, z, what in ((8, 25, "oil_drum north"), (9, 25, "oil_drum east"), (9, 26, "oil_drum north"), (10, 26, "burnt_drum north"), (12, 24, "supply_pallet north"),
-                       (13, 24, "supply_pallet east"), (18, 27, "crate_stack x2"), (19, 27, "crate_stack"), (19, 26, "supply_pallet north"), 
+                       (13, 24, "supply_pallet east"), (18, 27, "crate_stack x2"), (19, 27, "crate_stack"), (19, 26, "supply_pallet north"),
                        (33, 28, "gabion_barrier"), (34, 28, "gabion_barrier x2"), (38, 25, "fuel_pipe_manifold south"), (21, 7, "crate_stack"), (22, 7, "supply_pallet south"),
                        (33, 7, "oil_drum south"), (34, 7, "oil_drum south"), (56, 11, "oil_drum north"), (57, 11, "oil_drum north"), (57, 12, "oil_drum west")):
         r.put(what, x, 1, z)
@@ -314,7 +314,7 @@ def cover(p: Plant, r: Rooms, box) -> None:
     r.put("crate_stack x2", 90, 1, 109)
     r.put("oil_drum north x2", 103, 1, 104)
     r.put("oil_drum north", 104, 1, 104)
-    for x, z, what in ((20, 90, "pallet_rack south condition=loaded x2"), (53, 96, "supply_pallet north")):
+    for x, z, what in ():
         r.put(what, x, 1, z)
     # Sleepers for the siding, stacked
     for y, x0, x1 in ((1, 20, 22), (2, 20, 21)):
@@ -331,7 +331,7 @@ def cover(p: Plant, r: Rooms, box) -> None:
     for x, z, what in ((18, 5, "pallet_rack south condition=loaded x2"), (19, 5, "oil_drum north"), (18, 4, "pallet_rack south condition=loaded x2"), (38, 6, "crate_stack x2"), (38, 5, "crate_stack x2"), (39, 5, "supply_pallet north"),
                        (103, 5, "cargo_rack north condition=empty x2"), (104, 5, "cargo_rack north condition=empty x2"), (117, 6, "oil_drum north x2"), (117, 5, "oil_drum north"),
                        (4, 31, "crate_stack x2"), (5, 31, "crate_stack x2"), (5, 69, "crate_stack x2"), (4, 69, "pallet_rack south condition=loaded x2"), (4, 95, "pallet_rack south condition=loaded x2"), (5, 95, "pallet_rack south condition=loaded x2"),
-                       (58, 34, "pallet_rack north condition=loaded x2"), (59, 34, "pallet_rack north condition=loaded x2"), (62, 32, "crate_stack x2"), (92, 33, "crate_stack x2"), (92, 34, "crate_stack x2"), (26, 33, "oil_drum north x2"), (125, 82, "crate_stack x2"), (40, 29, "crate_stack x2"), (53, 17, "pallet_rack south condition=loaded x2"), (95, 70, "pallet_rack west condition=loaded x2"), (124, 60, "pallet_rack west condition=loaded x2"), (124, 61, "crate_stack"),
+                       (58, 34, "pallet_rack north condition=loaded x2"), (59, 34, "pallet_rack north condition=loaded x2"), (62, 32, "crate_stack x2"), (92, 33, "crate_stack x2"), (92, 34, "crate_stack x2"), (26, 33, "oil_drum north x2"), (125, 82, "crate_stack x2"), (40, 29, "crate_stack x2"), (53, 17, "pallet_rack south condition=loaded x2"), (53, 16, "crate_stack x2"), (93, 65, "crate_stack x2"), (95, 70, "pallet_rack west condition=loaded x2"), (124, 60, "pallet_rack west condition=loaded x2"), (124, 61, "crate_stack"),
                        (44, 66, "pallet_rack west condition=loaded x2"), (45, 66, "crate_stack x2"), (20, 33, "pallet_rack south condition=loaded x2"),
                        (59, 94, "pallet_rack south condition=loaded x2"), (60, 94, "pallet_rack south condition=loaded x2"), (77, 94, "crate_stack x2"), (46, 94, "cargo_rack north condition=empty x2"), (90, 95, "crate_stack x2")):
         r.put(what, x, 1, z)

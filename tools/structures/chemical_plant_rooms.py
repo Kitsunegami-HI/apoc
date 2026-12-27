@@ -59,7 +59,6 @@ def lockers(p: Plant, r: Rooms, box) -> None:
     r.set("bunker_wall_clock", 14, 4, 106, "south", state="broken")
     r.set("factory_safety_sign", 17, 3, 106, "south", symbol="hard_hat")
     r.set("exit_sign", 19, 4, 108, "west", state="on")
-    r.set("fire_extinguisher", 19, 2, 110, "west")
     r.set("vent_grate", 19, 4, 113, "west")
     r.tray(5, 113, 11, 19)
     r.lamps(5, [(14, 112), (18, 114)], broken=[(18, 114)])
@@ -203,7 +202,6 @@ def lobby(p: Plant, r: Rooms, box) -> None:
     r.put("waiting_bench south", 23, 1, 105)
     r.put("wheeled_gurney east", 30, 1, 105)
     r.put("water_dispenser_military south", 29, 1, 105)
-    r.set("bunker_wall_pipes", 31, 4, 105, "south")
     r.set("scattered_papers", 28, 1, 107)
     r.lamps(5, [(24, 106), (30, 106), (36, 106), (36, 112), (40, 113)], broken=[(24, 106), (40, 113)])
     # Under and round the stairs
@@ -277,13 +275,11 @@ def upper_passage(p: Plant, r: Rooms, box) -> None:
     r.put("sleeping_bag east", 35, 12, 103)
     r.put("radio_station east state=off", 34, 12, 100)
     r.put("fuel_jerrycan east", 34, 12, 103)
-    r.set("bunker_wall_pipes", 34, 14, 100, "east")
     r.set("electric_breaker", 34, 14, 99, "east", state="off")
     r.set("scattered_papers", 37, 12, 102)
     r.put("folding_chair west", 38, 12, 98)
-    r.set("bunker_wall_pipes", 36, 15, 103, "north") if not p.is_air(36, 15, 104) else None
     r.set("bunker_wall_clock", 36, 14, 103, "north", state="off") if not p.is_air(36, 14, 104) else None
-    r.set("vent_grate", 38, 14, 103, "north") if not p.is_air(38, 14, 104) else None
+    r.set("military_bulletin_board", 38, 13, 103, "north") if not p.is_air(38, 13, 104) else None
     r.put("paper_box_stack north", 38, 12, 97)
     r.set("left_behind", 36, 13, 98, "south", thing="flask")
     r.lamps(15, [(37, 100)], broken=[(37, 100)])
@@ -313,8 +309,6 @@ def archive(p: Plant, r: Rooms, box) -> None:
         r.set("scattered_papers", x, 7, z)
     r.set("bunker_wall_clock", 16, 9, 110, "south", state="broken")
     r.set("vent_grate", 20, 9, 110, "south")
-    r.set("bunker_wall_pipes", 12, 9, 110, "south")
-    r.set("bunker_wall_pipes", 13, 9, 110, "south")
     r.tray(10, 111, 11, 26)
     r.lamps(10, [(12, 114), (18, 110), (24, 113)], broken=[(12, 114)])
 
@@ -329,7 +323,7 @@ def cold_room(p: Plant, r: Rooms, box) -> None:
     r.put("reefer_unit north", 29, 7, 115)
     box("medical_refrigerator east", 28, 7, 111, 28)
     box("medical_refrigerator east", 28, 7, 112, 26)
-    r.put("biosafety_cabinet east state=off", 28, 7, 113)
+    r.put("cryo_dewar east", 28, 7, 113)
     box("medical_refrigerator west", 33, 7, 111, 26)
     r.put("cargo_rack west condition=collapsed", 33, 7, 113)
     r.put("cargo_rack west condition=empty x2", 33, 7, 114)
@@ -405,11 +399,11 @@ def pit(p: Plant, r: Rooms, box) -> None:
         for y in range(-1, high + 1):
             if (x, z) == (cx, cz - 3) and 1 <= y:
                 continue  # and split behind, one plate wide, down from the rim
-            p.set(GIRDER if y in (-1, 3) else SHELL, x, y, z)
+            p.set(GIRDER if y in (-1, 3) else "hull_plating" if off < 100 else SHELL, x, y, z)
     for x, z in p.disc(cx, cz, 2) - p.disc(cx, cz, 1):
         off = side(x, z)
-        for y in range(-1, 4 if off > 125 else 3 if off > 100 else 1 if off > 80 else -1):
-            p.set("burnt_siding", x, y, z)
+        for y in range(-1, 4 if off > 125 else 0):
+            p.set(GIRDER if y in (-1, 3) else "burnt_siding", x, y, z)
     p.set("burnt_drum", cx - 1, -1, cz, "north")
     p.set("roof_debris", cx, -1, cz + 1, "east")
     # Streaks down the plates to either side of the tear
@@ -440,8 +434,8 @@ def pit(p: Plant, r: Rooms, box) -> None:
                        (71, 52, "concrete_rubble north size=medium"), (63, 57, "concrete_rubble east size=large"), (70, 55, "roof_debris north"), (59, 47, "concrete_rubble south size=small"),
                        (68, 52, "wood_debris south")):
         r.put(what, x, -1, z)
-    for x, z in ((64, 47), (65, 47), (66, 47), (62, 45), (66, 55), (64, 57), (65, 45), (67, 46)):
-        p.loose("broken_glass_debris", x, -1, z)
+    for x, z in ((65, 47), (66, 55), (62, 45)):
+        p.loose("broken_glass_debris", x, -1, z, "east" if x == 66 else "north")
     # Where the other two leaks are: the main's torn end, a line crushed by the roof
     p.set("pipe_large", 72, -1, 50, axis="z") if p.is_air(72, -1, 50) else None
     for x, z, n in ((66, 46, 0), (67, 48, 1), (69, 51, 2), (68, 55, 3), (71, 47, 2), (66, 52, 1), (73, 48, 0), (70, 53, 1)):
@@ -460,12 +454,12 @@ def pit(p: Plant, r: Rooms, box) -> None:
     box("equipment_crate east", 57, -1, 44, 40)
     # Black all round it, thinning out
     rng = random.Random("chemical_plant soot")
+    clump = {(a, b): rng.uniform(-1.6, 1.6) for a in range(18, 30) for b in range(13, 21)}
     for x in range(57, 76):
         for z in range(43, 60):
-            far = math.hypot(x - 63, z - 52)
-            if p.is_air(x, -1, z) and rng.random() < 1.35 - far / 7.5 and (x, z) not in ((63, 44), (62, 59), (58, 46), (72, 49)):
+            far = math.hypot(x - 63.5, z - 52.5) + clump[x // 3, z // 3]
+            if p.is_air(x, -1, z) and far < 6.4 and (x, z) not in ((63, 44), (62, 59), (58, 46), (72, 49)):
                 r.set("ash_scorch_decal", x, -1, z)
-    r.put("pipe_valve south", 85, -1, 53)
     r.put("sump_pump west", 86, -1, 48)
     r.put("fuel_pipe_manifold west", 86, -1, 50)
     r.put("oil_drum north", 76, -1, 58)
@@ -525,9 +519,11 @@ def hall_floor(p: Plant, r: Rooms, box) -> None:
     box("industrial_toolbox west", 89, 1, 74, 24)
     r.put("sump_pump west", 89, 1, 67)
     # The way in from the yard
-    for x, z, what in ((66, 90, "jersey_barrier east"), (65, 87, "cargo_rack north condition=empty x2"), (66, 87, "supply_pallet north"), (75, 90, "cryo_dewar north"), (76, 90, "hepa_air_scrubber north state=off"), 
-                       (71, 73, "pallet_rack north condition=loaded x2"), (72, 73, "oil_drum north")):
+    for x, z, what in ((66, 90, "jersey_barrier east"), (65, 87, "cargo_rack north condition=empty x2"), (66, 87, "supply_pallet north"), (75, 90, "cryo_dewar north"), (76, 90, "hepa_air_scrubber north state=off")):
         r.put(what, x, 1, z)
+    # Two new vessels, set down where the truck left them that afternoon
+    r.put("chemical_reactor north variant=0", 68, 1, 64)
+    r.put("chemical_reactor east variant=0", 72, 1, 72)
     r.set("exit_sign", 70, 6, 91, "north", state="on")
     # Shut valves under the first strong room's landing, and lamps low enough to light the floor
     for x, z, how in ((60, 66, "on"), (54, 70, "broken"), (70, 68, "on"), (78, 66, "on"), (86, 70, "broken"), (70, 77, "on"), (80, 79, "on"), (70, 87, "broken"), (62, 88, "on"), (56, 63, "on")):
@@ -757,7 +753,6 @@ def control_room(p: Plant, r: Rooms, box) -> None:
     r.put(SHELF.format("north") + " x2", 79, 12, 84)
     r.put("clothing_rack west", 84, 12, 81)
     r.set("factory_safety_sign", 68, 14, 82, "east", symbol="toxic_gas")
-    r.set("fire_extinguisher", 84, 13, 80, "west")
     r.set("electric_breaker", 84, 14, 82, "west", state="off")
     r.lamps(14, [(72, 79), (80, 79), (76, 83)], broken=[(80, 79)])
 
@@ -793,7 +788,7 @@ def strong_store(p: Plant, r: Rooms, box) -> None:
 def receiving(p: Plant, r: Rooms, box) -> None:
     """Goods in (X98..103, Z37..52): four drums went over before the strong room and have been running out for decades; the floor is rust."""
     for x, z, what in ((99, 45, "oil_drum north"), (100, 47, "oil_drum east"), (102, 48, "oil_drum south"), (99, 48, "burnt_drum north"), (98, 41, "oil_drum east"), (98, 42, "oil_drum east"),
-                       (99, 41, "oil_drum south"), (103, 38, "crate_stack x2"), (102, 38, "supply_pallet north"), (98, 38, "supply_pallet east"), (98, 51, "crate_stack x2"), 
+                       (99, 41, "oil_drum south"), (103, 38, "crate_stack x2"), (102, 38, "supply_pallet north"), (98, 38, "supply_pallet east"), (98, 51, "crate_stack x2"),
                        (103, 49, "biohazard_bin west"), (103, 41, "hepa_air_scrubber west state=broken")):
         r.put(what, x, 1, z)
     for x, z in ((100, 45), (101, 47), (100, 46), (101, 48), (99, 46), (102, 46)):
@@ -982,11 +977,9 @@ def balance_room(p: Plant, r: Rooms, box) -> None:
     r.set("lab_microscope_set", 118, 8, 77, "north")
     box("medicine_cabinet west", 120, 7, 75, 26)
     r.set("scattered_papers", 115, 7, 79)
-    r.set("bunker_wall_clock", 117, 9, 80, "north", state="broken")
     r.set("vent_grate", 114, 9, 80, "north")
     r.set("xray_lightbox", 119, 9, 80, "north", state="off")
     r.set("vent_grate", 120, 9, 73, "west")
-    r.set("bunker_wall_pipes", 120, 10, 77, "west")
     r.set("electric_breaker", 120, 9, 79, "west", state="off")
     r.lamps(10, [(116, 74), (118, 79)], broken=[(118, 79)], name="cleanroom_light_panel")
 
@@ -1021,6 +1014,9 @@ def boilers(p: Plant, r: Rooms, box) -> None:
     # The flue from both, across to the west wall and the chimney beyond it
     p.fill("vent_duct", 102, 6, 10, 114, 6, 10, "east")
     p.fill("vent_duct", 105, 6, 10, 105, 6, 10, "north")
+    for x, up, what, more in ((104, 3, "vent_grate", {}), (106, 3, "wall_number", {"face": "wall", "number": 1}), (112, 3, "vent_grate", {}), (114, 3, "wall_number", {"face": "wall", "number": 2})):
+        if p.is_air(x, up, 10):
+            r.set(what, x, up, 10, "north", **more)
     # The front of the one that is down: its two doors on the floor, staging before it
     r.set("fallen_door", 105, 1, 20, "south")
     r.put("autoclave_sterilizer south", 107, 1, 20)
@@ -1093,7 +1089,6 @@ def boiler_entry(p: Plant, r: Rooms, box) -> None:
     box("steel_wardrobe west", 121, 1, 27, 20)
     box("transit_case west", 121, 1, 28, 26)
     box("first_aid_kit south", 120, 1, 24, 20)
-    r.set("fire_extinguisher", 111, 2, 27, "east")
     r.lamps(8, [(116, 27)])
 
 
@@ -1201,8 +1196,20 @@ def under(p: Plant, r: Rooms, box) -> None:
         for z in (87, 88):
             p.set("cable_trench_grate", x, -6, z, "north", variant=1 if (x + z) % 5 == 0 else 0)
     for x, z, what in ((81, 85, "fuel_pipe_manifold north"), (81, 86, "burnt_drum north"), (91, 85, "sump_pump west"), (91, 87, "sump_pump west"), (85, 84, "fuel_pipe_manifold south"),
-                       (88, 91, "concrete_rubble north size=medium"), (83, 91, "crate_stack")):
+                       (88, 91, "concrete_rubble north size=medium")):
         r.put(what, x, y, z)
+    # Mud on its floor, the mark of the water along its walls, and the pumps' own pipes up into the roof
+    rng = random.Random("chemical_plant mud")
+    for x in range(80, 93):
+        for z in range(84, 92):
+            if p.w.get(x, -6, z)[0] != A + "cable_trench_grate" and p.is_air(x, y, z) and rng.random() < 1.2 - abs(z - 87.5) / 4:
+                p.set("cracked_mud", x, -6, z)
+            for way in ("north", "south", "east", "west"):
+                dx, _, dz = DIR_VEC[OPP[way]]
+                if p.is_air(x, y, z) and p.is_air(x, y + 1, z) and _built(p.w.get(x + dx, y + 1, z + dz)[0]) and (x + z) % 2 and (x, z) not in ((87, 85),):
+                    p.set("rust_stain_decal", x, y + 1, z, way, face="wall")
+    for z in (85, 87):
+        p.fill("pipe_large", 91, y + 1, z, 91, y + 3, z, axis="y")
     p.set("pipe_valve", 86, y, 86, "south")
     p.set("pipe_large", 87, y, 86, axis="x")
     p.set("pipe_large", 84, y, 86, axis="x")
@@ -1235,16 +1242,18 @@ def under(p: Plant, r: Rooms, box) -> None:
         . . . . . . . . . . . . . .
         . . . . . . t t . . . . . m
         . . . . . . . . . . . . . m
-        c . . . . . . . . . . . . .
-        c . . . . . . . . . . . . .
-        c . . . . . . . . . . . . o
-        . . . . . . . . . . . . . o
         . . . . . . . . . . . . . .
-        . . . . . k k . . s s . w w
-    """, {"r": RACK.format("south") + " x2", "t": "folding_table south", "m": BARE.format("west") + " x2", "c": "crate_stack x2", "k": "crate_stack", "s": SHELF.format("north"), "o": "oil_drum west",
-          "w": "water_jerrycan north"})
-    r.put("sleeping_bag south", 108, y, 84)
-    r.put("sleeping_bag east", 109, y, 87)
+        . . . . . . . . . . . . . .
+        c . . . . . . . . . . . . .
+        . . . . . . . . . . . . . .
+        . . . . . . . . . . . . . .
+        . . . . . k k . . s s . . .
+    """, {"r": RACK.format("south") + " x2", "t": "folding_table south", "m": BARE.format("west") + " x2", "c": "crate_stack x2", "k": "crate_stack", "s": SHELF.format("north")})
+    r.put("sleeping_bag south", 104, y, 86)
+    r.put("sleeping_bag east", 106, y, 87)
+    r.put("water_jerrycan west", 108, y, 86)
+    r.put("water_jerrycan west", 108, y, 87)
+    r.set("clothing_rack", 107, y, 88, "west")
     r.put("folding_chair north", 104, y, 83)
     r.set("radio_station", 104, y + 1, 82, "south", state="on")
     r.set("left_behind", 105, y + 1, 82, "south", thing="notebook")
@@ -1258,21 +1267,22 @@ def under(p: Plant, r: Rooms, box) -> None:
 
 def cover(p: Plant, r: Rooms, box) -> None:
     """What stands two high, set left and right by turns, so that nowhere one sees further than twenty blocks along a floor."""
-    cabinet, crates, drums, poles, sacks = "switchgear_cabinet {}", "crate_stack x2", "oil_drum north x2", "steel_scaffolding x2", "pallet_rack south condition=loaded x2"
+    cabinet, crates, drums, poles = "switchgear_cabinet {}", "crate_stack x2", "oil_drum north x2", "steel_scaffolding x2"
     for y, places in {
-        1: [(68, 66, "pallet_rack north condition=loaded x2"), (69, 76, "pallet_rack south condition=loaded x2"), (74, 73, "pallet_rack west condition=loaded x2"), (58, 62, "pallet_rack south condition=loaded x2"), (75, 61, "pallet_rack west condition=loaded x2"),
-            *((75, z, f"pallet_rack west condition={'empty' if z == 65 else 'loaded'} x2") for z in (63, 64, 65, 66, 67)), (68, 77, "server_rack north state=broken"), (73, 66, drums), (73, 67, "oil_drum north"),
-            (74, 88, "cargo_rack west condition=empty x2"), (74, 89, "cargo_rack west condition=empty x2"), (90, 73, cabinet.format("west")), (65, 84, sacks), (66, 84, sacks),
+        1: [(74, 74, "jersey_barrier east"), (69, 78, "supply_pallet north"), (79, 61, "fuel_pipe_manifold north"), (75, 63, "jersey_barrier north"), (65, 84, "supply_pallet north"), (60, 67, "supply_pallet north"), (71, 80, "jersey_barrier east"), (73, 79, "wood_debris north"),
+            
+            (68, 77, "server_rack north state=broken"), (73, 66, drums), (73, 67, "oil_drum north"),
+            (74, 88, "cargo_rack west condition=empty x2"), (74, 89, "cargo_rack west condition=empty x2"), (90, 73, cabinet.format("west")),
             (57, 77, "engine_control_panel north"), (60, 41, "supply_pallet north"), (74, 41, cabinet.format("north")), (60, 38, "server_rack south state=broken"),
             (73, 38, poles), (73, 37, poles), (87, 65, "sump_pump north"), (80, 74, "supply_pallet north"), (81, 74, "cryo_dewar north"), (85, 73, "fuel_pipe_manifold north"), (51, 68, "sump_pump south"),
-            (51, 63, "cargo_rack south condition=empty"), (52, 63, "cargo_rack south condition=empty"), (73, 85, "pallet_rack north condition=loaded x2"), (70, 64, "supply_pallet north"), (72, 69, sacks), (71, 69, "supply_pallet north"), (60, 67, sacks),
+            (51, 63, "cargo_rack south condition=empty"), (52, 63, "cargo_rack south condition=empty"), (71, 69, "supply_pallet north"),
             (82, 80, poles), (77, 73, "pipe_valve north"), (79, 66, "fuel_pipe_manifold north"), (80, 66, "oil_drum north"), (87, 68, "supply_pallet west"), (87, 69, "cryo_dewar west"), (63, 72, "supply_pallet north"),
-            (63, 73, sacks), (54, 65, "bar_stool north"), (53, 74, "supply_pallet east"), (52, 75, "paper_box_stack north"), (77, 88, "sump_pump west"), (76, 87, "supply_pallet west"),
-            (59, 81, "field_generator north state=broken"), (59, 82, "paper_box_stack north"), (64, 80, "biohazard_bin west"), (59, 89, sacks), (60, 89, "supply_pallet north"), (59, 90, "paper_box_stack north"),
+            (54, 65, "bar_stool north"), (53, 74, "supply_pallet east"), (52, 75, "paper_box_stack north"), (77, 88, "sump_pump west"), (76, 87, "supply_pallet west"),
+            (59, 81, "field_generator north state=broken"), (59, 82, "paper_box_stack north"), (64, 80, "biohazard_bin west"), (60, 89, "supply_pallet north"), (59, 90, "paper_box_stack north"),
             (90, 80, "supply_pallet west"), (90, 77, "cryo_dewar west"), (90, 84, "cargo_rack west condition=empty"), (90, 83, "cargo_rack west condition=empty"),
             (67, 38, "hepa_air_scrubber south state=off"), (50, 38, "cryo_dewar south"), (50, 39, "supply_pallet east"), (84, 38, "paper_box_stack south"), (78, 40, "fuel_pipe_manifold north"), (63, 40, "sump_pump north")],
-        7: [(55, 58, "cryo_dewar north"), (75, 58, cabinet.format("south")), (65, 59, poles), (83, 59, "server_rack north state=broken"), (58, 38, "server_rack south state=broken"), (77, 38, "server_rack north state=broken"), (90, 52, drums), (90, 68, "engine_control_panel east"), (69, 44, "pallet_rack west condition=loaded x2"),
-            (68, 50, "paper_box_stack east"), (68, 65, poles), (69, 68, "supply_pallet north"), (56, 73, "switchgear_cabinet south"), (57, 73, "paper_box_stack south"), (99, 57, crates), 
+        7: [(55, 58, "cryo_dewar north"), (75, 58, cabinet.format("south")), (65, 59, poles), (83, 59, "server_rack north state=broken"), (58, 38, "server_rack south state=broken"), (77, 38, "server_rack north state=broken"), (90, 52, drums), (90, 68, "engine_control_panel east"),
+            (68, 50, "paper_box_stack east"), (68, 65, poles), (69, 68, "supply_pallet north"), (57, 73, "paper_box_stack south"), (99, 57, crates),
             (71, 37, "oil_drum south"), (84, 38, "supply_pallet north"), (50, 52, "sump_pump west"), (50, 69, "supply_pallet east"), (64, 77, "fuel_pipe_manifold west"), (54, 76, "supply_pallet north"), (69, 55, poles), (54, 58, "supply_pallet south"), (71, 59, "fuel_pipe_manifold north"), (72, 59, "oil_drum north"),
             (80, 58, "fuel_pipe_manifold south"), (86, 58, "supply_pallet south"), (87, 59, "field_generator north state=broken"), (91, 60, "server_rack west state=broken"), (91, 44, "supply_pallet west"),
             (62, 38, "supply_pallet south"), (66, 37, "paper_box_stack south"), (82, 37, "cryo_dewar south"), (89, 38, "paper_box_stack west"), (50, 56, "supply_pallet east"), (50, 67, "fuel_pipe_manifold east"), (58, 77, "supply_pallet north"),
@@ -1281,9 +1291,9 @@ def cover(p: Plant, r: Rooms, box) -> None:
             (101, 75, "cargo_rack south condition=empty x2"), (102, 75, "cargo_rack south condition=empty x2"), (108, 77, "supply_pallet north"), (109, 77, "crate_stack"), (109, 74, "swivel_chair east"), (107, 70, "crate_stack"),
             (100, 71, "paper_box_stack north"), (103, 80, "paper_box_stack north"), (108, 80, "crate_stack"), (111, 80, "oil_drum north"), (109, 71, "supply_pallet west"), (106, 78, "pallet_jack south")],
         -1: [(70, 43, "fuel_pipe_manifold south"), (87, 46, "switchgear_cabinet west"), (62, 59, "oil_drum north")],
-        -5: [(79, 89, "switchgear_cabinet west"), (79, 88, "concrete_rubble north size=medium"), (94, 88, "switchgear_cabinet west"), (95, 89, "crate_stack x2"), (57, 95, "pallet_rack north condition=loaded x2"), (88, 95, crates), (103, 95, cabinet.format("south")), (113, 95, "sump_pump west"), (99, 94, "pallet_rack south condition=empty x2"), (72, 88, "fuel_pipe_manifold south"), (107, 96, "paper_box_stack north"), (48, 96, "sump_pump north"), 
-             (60, 85, "oil_drum south"), (63, 87, "sump_pump north"), (90, 91, "crate_stack x2"), (89, 91, "supply_pallet north"), (86, 91, "concrete_rubble north size=medium"), (91, 90, "fuel_pipe_manifold west"), 
-             (103, 87, "corrugated_sheet east x2"), (103, 88, "corrugated_sheet east x2"), (103, 80, "corrugated_sheet east x2"), (110, 86, "field_stove west state=off"), (107, 81, "crate_stack"),
+        -5: [(79, 89, "switchgear_cabinet west"), (79, 88, "concrete_rubble north size=medium"), (94, 88, "switchgear_cabinet west"), (95, 89, "crate_stack x2"), (57, 95, "pallet_rack north condition=loaded x2"), (88, 95, crates), (103, 95, cabinet.format("south")), (113, 95, "sump_pump west"), (99, 94, "pallet_rack south condition=empty x2"), (72, 88, "fuel_pipe_manifold south"), (107, 96, "paper_box_stack north"), (48, 96, "sump_pump north"),
+             (60, 85, "oil_drum south"), (63, 87, "sump_pump north"), (86, 91, "concrete_rubble north size=medium"), (91, 90, "fuel_pipe_manifold west"),
+             (109, 86, "corrugated_sheet west x2"), (109, 87, "corrugated_sheet west x2"), (109, 88, "corrugated_sheet west x2"), (103, 80, "corrugated_sheet east x2"), (103, 85, "field_stove south state=off"), (107, 81, "crate_stack"),
              (99, 86, "supply_pallet east"), (99, 85, "crate_stack")],
     }.items():
         for x, z, what in places:

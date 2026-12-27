@@ -183,14 +183,15 @@ class Plant:
     def drum(self, name: str, cx: int, cz: int, r: int, y0: int, y1: int, bands=(), band: str = GIRDER, lid: str | None = None) -> None:
         """A hollow round vessel of plates, held by ``bands``."""
         rim = self.disc(cx, cz, r) - self.disc(cx, cz, r - 1)
+        within = self.disc(cx, cz, r - 1) - self.disc(cx, cz, r - 2)
         for y in range(y0, y1 + 1):
             for x, z in rim:
                 self.set(band if y in bands else name, x, y, z)
         for x, z in self.disc(cx, cz, r):
             self.set(lid or name, x, y1, z)
             if (x, z) not in rim:
-                for y in range(y0, y1):
-                    self.set(name if y == y0 else "minecraft:air", x, y, z)
+                for y in range(y0, y1):  # a band is open at its inner corners: another stands behind it
+                    self.set(band if y in bands and (x, z) in within else name if y == y0 else "minecraft:air", x, y, z)
 
     def ladder(self, x: int, y0: int, y1: int, z: int, facing: str) -> None:
         for y in range(y0, y1 + 1):
