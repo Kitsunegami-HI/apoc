@@ -164,7 +164,7 @@ PAGES = [
         ("船", "", "hull_plating*3x3x1 ship_console helm_wheel engine_control_panel marine_engine marine_junction_cabinet crew_locker crane_seat"),
         ("机房和管道", "", """transformer_unit switchgear_cabinet electric_breaker soviet_gauge_panel sump_pump pipe_large pipe_large_elbow pipe_valve fuel_pipe_manifold tank_shell*3x3x1 vent_duct
             vent_grate reinforced_vent_seal blast_vent_cluster bunker_wall_pipes bunker_cable_tray*1x1x3 magitech_conduit exhaust_fan chain_hoist ceiling_rail rail_motor warning_block*2x2x1"""),
-        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate*3x1x1 rail_tank_car"),
+        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate rail_tank_car"),
     ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
@@ -236,7 +236,7 @@ SAYS = {
     "blade_sign_snack": "スナック蘭", "blade_sign_clinic": "歯科　予約制", "blade_sign_hotel": "旅館みなと", "blade_sign_pachinko": "パチンコ", "blade_sign_cleaning": "クリーニング", "blade_sign_izakaya": "居酒屋よし乃",
     "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "0 本日の定食（菜单）；1 没有字；2 本日休業", "lantern_red": "0 酒；1 没有字；2 ラーメン", "noren": "0 めし　そば；1 没有字；2 ゆ　男；3 ゆ　女",
     "blade_sign_trade": "中華そば／珈琲／地酒／電器／理容／青果／金物／洋品／精肉／たばこ／駄菓子／学習塾／会計事務所／貸室／バー／ホテル／駐車場／（医生的没有字）／中央商店会",
-    "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸",
+    "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸／槌音鉄工所／汐見精機／白波化学工業",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
     "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
