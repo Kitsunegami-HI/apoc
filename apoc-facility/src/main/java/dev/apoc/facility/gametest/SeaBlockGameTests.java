@@ -25,6 +25,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -106,24 +107,26 @@ public final class SeaBlockGameTests {
                 .thenSucceed();
     }
 
-    /** Whoever sneaks does it no harm, player or monster, for as long as they like; and what is no creature weighs nothing. */
+    /** Whoever crouches does it no harm, by the key as players do or by how they hold themselves as companions do, for as long as they like; and what is no creature weighs nothing. */
     @GameTest(template = ROOM, batch = BATCH, timeoutTicks = 300)
     public static void thinIceHoldsWhoeverSneaks(GameTestHelper h) {
-        LivingEntity[] husk = new LivingEntity[1];
+        LivingEntity[] husk = new LivingEntity[2];
         pool(h).thenExecute(() -> {
             husk[0] = husk(h, ICE.getX() + 0.5, ICE.getZ() + 0.5);
             husk[0].setShiftKeyDown(true);
+            husk[1] = husk(h, ICE.getX() - 1.5, ICE.getZ() + 0.5);
+            husk[1].setPose(Pose.CROUCHING);
             h.spawnItem(Items.ANVIL, new Vec3(ICE.getX() + 2.5, ICE.getY() + 1, ICE.getZ() + 0.5));
         }).thenIdle(ThinIceBlock.GIVES * 5).thenExecute(() -> {
-            h.assertTrue(husk[0].onGround(), "it does not stand on it");
+            for (LivingEntity one : husk) h.assertTrue(one.onGround(), one + " does not stand on it");
             for (BlockPos at : BlockPos.betweenClosed(ICE.offset(-3, 0, -3), ICE.offset(3, 0, 3))) h.assertValueEqual(cracks(h, at), 0, "the ice at " + at);
             husk[0].setShiftKeyDown(false);                             // and now it stands up
         }).thenIdle(ThinIceBlock.GIVES * 4 + 8).thenExecute(() -> h.assertTrue(open(h, ICE), "it holds one who stood up")).thenSucceed();
     }
 
     /**
-     * The game has a player's steps from the player's own side, and hears of none while he stands still: one step is enough to
-     * send him through if he stays, and none if he sneaks. If he only runs over it, it cracks once behind him, and stays so.
+     * It holds no player who stays, but one who sneaks; and where he only runs over it, it cracks once behind him, and stays so.
+     * The game steps on what is under a player each tick; under this one, whom no connection ticks, the test does.
      */
     @GameTest(template = ROOM, batch = BATCH, timeoutTicks = 300)
     public static void thinIceUnderAPlayer(GameTestHelper h) {
@@ -135,6 +138,7 @@ public final class SeaBlockGameTests {
             step(h, player, sneaks, true);
             step(h, player, runs, false);
             step(h, player, stays, false);
+            h.onEachTick(() -> SeaBlocks.THIN_ICE.get().stepOn(h.getLevel(), h.absolutePos(stays), h.getBlockState(stays), player));
         }).thenIdle(ThinIceBlock.GIVES * 4 + 4).thenExecute(() -> {
             try {
                 h.assertTrue(open(h, stays), "it holds one who stays: " + h.getBlockState(stays));

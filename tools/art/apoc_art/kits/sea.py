@@ -754,6 +754,6 @@ def _lifeboat(open_: bool) -> Wreck:
 
 @makes('lifeboat')
 def lifeboat(k):
-    """An enclosed lifeboat, twenty seats, faded: {@code variant} 0 shut, 1 with its door on the left open. On the water it draws 14."""
+    """An enclosed lifeboat, twenty seats, faded: {@code variant} 0 shut, 1 with its door on the right open. On the water it draws 14."""
     shape = [(3, 3, 6, 29, 19, 76), (12, 8, 0, 20, 20, 80), (5, 19, 11, 27, 29, 72), (10, 29, 57, 22, 34, 68)]
     k.big('lifeboat', (2, 2, 5), None, states={f'variant={v}': _lifeboat(bool(v)) for v in (0, 1)}, shape=shape)

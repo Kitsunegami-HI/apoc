@@ -38,8 +38,7 @@ public class FloatLanternBlock extends PropBlock {
     /** Let go on water it floats; anywhere else it is as it was found. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = super.getStateForPlacement(context);
-        return state.setValue(FROZEN, !state.getValue(WATERLOGGED));
+        return super.getStateForPlacement(context).setValue(FROZEN, context.getLevel().getFluidState(context.getClickedPos()).isEmpty());
     }
 
     @Override

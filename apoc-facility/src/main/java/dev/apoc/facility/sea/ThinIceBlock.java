@@ -32,8 +32,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A sheet of ice on the water, too thin to stand on. Whoever walks or stands on it upright cracks it: {@link #GIVES} after a
- * step it has gone by one of its three stages, and where it was at the last of them there is water. Whoever sneaks does not,
- * whether a player or a monster. Its cracks stay.
+ * step it has gone by one of its three stages, and where it was at the last of them there is water. Whoever crouches does not,
+ * whether a player, a companion or a monster. Its cracks stay.
  */
 public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterloggedBlock {
     /** How far it has given way. */
@@ -56,22 +56,21 @@ public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterlog
         return MapCodec.unit(this);
     }
 
+    /** The game asks this each tick of whatever is on it, also of what stands still. All of it that is under them gives together, or one that stands across two blocks would fall through neither. */
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (level instanceof ServerLevel server && weighs(entity)) weigh(server, pos.getY(), entity);
+        if (!level.isClientSide && entity instanceof LivingEntity && !crouches(entity)) {
+            AABB box = entity.getBoundingBox().deflate(1e-5);
+            for (BlockPos under : BlockPos.betweenClosed(Mth.floor(box.minX), pos.getY(), Mth.floor(box.minZ), Mth.floor(box.maxX), pos.getY(), Mth.floor(box.maxZ))) {
+                if (level.getBlockState(under).is(this) && !level.getBlockTicks().hasScheduledTick(under, this)) level.scheduleTick(under.immutable(), this, GIVES);
+            }
+        }
         super.stepOn(level, pos, state, entity);
     }
 
-    private static boolean weighs(Entity entity) {
-        return entity instanceof LivingEntity && !entity.isSpectator() && entity.onGround() && !entity.isSteppingCarefully();
-    }
-
-    /** All of it that is under {@code entity} gives together, or one that stands across two blocks would not fall through either. */
-    private void weigh(ServerLevel level, int y, Entity entity) {
-        AABB box = entity.getBoundingBox().deflate(1e-5);
-        for (BlockPos under : BlockPos.betweenClosed(Mth.floor(box.minX), y, Mth.floor(box.minZ), Mth.floor(box.maxX), y, Mth.floor(box.maxZ))) {
-            if (level.getBlockState(under).is(this) && !level.getBlockTicks().hasScheduledTick(under, this)) level.scheduleTick(under.immutable(), this, GIVES);
-        }
+    /** A player does with a key, a companion only by how she holds herself. */
+    private static boolean crouches(Entity entity) {
+        return entity.isSteppingCarefully() || entity.isCrouching();
     }
 
     @Override
@@ -84,9 +83,6 @@ public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterlog
         }
         level.setBlock(pos, state.setValue(CRACKS, cracks + 1), Block.UPDATE_CLIENTS);
         level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.45f, 0.5f + 0.12f * cracks + 0.1f * random.nextFloat());
-        // One who stands still takes no more steps: who is on it now goes on weighing on it.
-        AABB on = new AABB(pos.getX(), pos.getY() + 0.95, pos.getZ(), pos.getX() + 1, pos.getY() + 1.2, pos.getZ() + 1);
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, on, ThinIceBlock::weighs)) weigh(level, pos.getY(), entity);
     }
 
     @Override
