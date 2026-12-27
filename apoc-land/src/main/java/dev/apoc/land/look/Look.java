@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -33,10 +34,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.Tags;
 
 /**
- * What one sort of land is like: the ground, what lies and grows on it, and its trees. {@code data/<namespace>/apoc_land/look/}.
+ * What one sort of land is like: the ground, what lies and grows on it, and its trees; or a sea, which has its air and nothing else. {@code data/<namespace>/apoc_land/look/}.
  *
  * @param biomes the biomes of the game that look so
- * @param ground its top
+ * @param land   its top, {@code ground} in the data; none for a sea
  * @param cover  what is on it, each by itself, the first that comes in a place
  * @param trees  likewise; those too thick for one block come before all others ({@link Strewn})
  * @param air    an atmosphere of apoc-fx that lies over it ({@link LandAir}), {@code assets/<namespace>/apoc_fx/atmosphere/}
@@ -46,7 +47,7 @@ import net.neoforged.neoforge.common.Tags;
  * @param shelf  the ice along its waters
  * @param drift  snow that lies in layers against its steps: a block with {@code layers}
  */
-public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air, List<Within> within, List<Pieces> pieces, List<Heard> heard, Optional<Shelf> shelf, Optional<BlockState> drift) {
+public record Look(HolderSet<Biome> biomes, Optional<Ground> land, List<Cover> cover, List<Stand> trees, Optional<ResourceLocation> air, List<Within> within, List<Pieces> pieces, List<Heard> heard, Optional<Shelf> shelf, Optional<BlockState> drift) {
     public static final ResourceKey<Registry<Look>> KEY = ResourceKey.createRegistryKey(ApocLand.id("look"));
 
     /**
@@ -392,9 +393,9 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         ).apply(i, Heard::new));
     }
 
-    public static final Codec<Look> CODEC = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<Look> CODEC = RecordCodecBuilder.<Look>create(i -> i.group(
             RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(Look::biomes),
-            Ground.CODEC.fieldOf("ground").forGetter(Look::ground),
+            Ground.CODEC.optionalFieldOf("ground").forGetter(Look::land),
             Cover.CODEC.listOf().optionalFieldOf("cover", List.of()).forGetter(Look::cover),
             Stand.CODEC.listOf().optionalFieldOf("trees", List.of()).forGetter(Look::trees),
             ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Look::air),
@@ -403,7 +404,17 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
             from(4, Heard.CODEC.listOf()).optionalFieldOf("heard", List.of()).forGetter(Look::heard),
             Shelf.CODEC.optionalFieldOf("shelf").forGetter(Look::shelf),
             BlockState.CODEC.validate(s -> s.hasProperty(BlockStateProperties.LAYERS) ? DataResult.success(s) : DataResult.error(() -> "it has no layers: " + s)).optionalFieldOf("drift").forGetter(Look::drift)
-    ).apply(i, Look::new));
+    ).apply(i, Look::new)).validate(l -> l.land.isPresent() || l.cover.isEmpty() && l.trees.isEmpty() && l.pieces.isEmpty() && l.shelf.isEmpty() && l.drift.isEmpty() ? DataResult.success(l) : DataResult.error(() -> "nothing is on a look without a ground"));
+
+    /** Those that are land: all but the seas. Only these are asked for their {@link #ground()}. */
+    public static Stream<Look> lands(Registry<Look> all) {
+        return all.stream().filter(l -> l.land.isPresent());
+    }
+
+    /** Its top. A sea has none. */
+    public Ground ground() {
+        return land.orElseThrow();
+    }
 
     /** This look, or that of those {@link #within} it which is there. */
     public Look in(Registry<Look> all, long seed, int x, int z) {
@@ -425,7 +436,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
         public Here(WorldGenLevel level) {
             this.level = level;
             this.all = level.registryAccess().registryOrThrow(KEY);
-            this.looks = all.stream().toList();
+            this.looks = lands(all).toList();
         }
 
         /** The column whose biome tells what the land is at {@code x, z}. */
@@ -456,7 +467,7 @@ public record Look(HolderSet<Biome> biomes, Ground ground, List<Cover> cover, Li
                     .filter(l -> l.in(all, level.getSeed(), bx, bz) == look).isPresent();
         }
 
-        /** All there are. */
+        /** All that are land. */
         List<Look> all() {
             return looks;
         }

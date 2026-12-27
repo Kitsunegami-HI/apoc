@@ -82,7 +82,7 @@ final class TestLand {
     /** What our land is of on the edges of its steps where it is steep, and nowhere else. */
     static Set<Block> steep(ServerLevel level) {
         Set<Block> steep = new HashSet<>(), other = new HashSet<>();
-        for (Look look : level.registryAccess().registryOrThrow(Look.KEY)) {
+        for (Look look : Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).toList()) {
             other.add(look.ground().top().getBlock());
             other.add(look.ground().under().getBlock());
             for (Look.Patch p : look.ground().patches()) (p.where() == Look.Lie.STEEP ? steep : other).add(p.block().getBlock());
@@ -138,7 +138,7 @@ final class TestLand {
         return whole(level, name, reach, reach);
     }
 
-    /** @param round so far round it at least there is land of some look, and no river */
+    /** @param round so far round it at least there is land of some look, and no river or sea; of a sea, some sea */
     private static Optional<ChunkPos> whole(ServerLevel level, String name, int reach, int round) {
         Registry<Look> looks = level.registryAccess().registryOrThrow(Look.KEY);
         Look look = look(level, name);
@@ -147,7 +147,7 @@ final class TestLand {
             int x = i * step + 8, z = k * step + 8;
             boolean all = is(level, look, x, z);
             for (int dx = -reach; dx <= reach && all; dx += 8) for (int dz = -reach; dz <= reach && all; dz += 8) all = is(level, look, x + dx, z + dz);
-            if (all && all(level, b -> looks.stream().anyMatch(l -> l.biomes().contains(b)), new BlockPos(x, 0, z), round)) return Optional.of(new ChunkPos(x >> 4, z >> 4));
+            if (all && all(level, b -> looks.stream().anyMatch(l -> l.land().isPresent() == look.land().isPresent() && l.biomes().contains(b)), new BlockPos(x, 0, z), round)) return Optional.of(new ChunkPos(x >> 4, z >> 4));
         }
         return Optional.empty();
     }

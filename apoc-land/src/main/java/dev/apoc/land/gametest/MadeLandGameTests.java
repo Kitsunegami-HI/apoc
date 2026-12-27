@@ -376,7 +376,7 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * Each land has its own air, all of it where there is nothing else for some way round; the sea has none. Walking from one
+     * Each land has its own air, all of it where there is nothing else for some way round. Walking from one
      * into the next one is told of less of the one and more of the other, and standing still of nothing.
      */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
@@ -388,7 +388,6 @@ public final class MadeLandGameTests {
             Map<ResourceLocation, Float> airs = LandAir.airs(level, at);
             h.assertTrue(airs.keySet().equals(Set.of(look.air().orElseThrow())) && Math.abs(airs.get(look.air().get()) - 1) < 0.01f, "in the middle of " + name + " the air is " + airs);
         }
-        h.assertTrue(LandAir.airs(level, TestLand.nearest(level, b -> b.is(BiomeTags.IS_OCEAN), 64).orElseThrow().getMiddleBlockPosition(100)).isEmpty(), "the sea has the air of some land");
 
         Look wood = TestLand.look(level, "mist_wood");
         ResourceLocation mist = wood.air().orElseThrow();
@@ -525,7 +524,7 @@ public final class MadeLandGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void buildingsStandInTheLand(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
-        List<Look> looks = level.registryAccess().registryOrThrow(Look.KEY).stream().toList();
+        List<Look> looks = Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).toList();
         Map<String, StructureStart> found = new LinkedHashMap<>();
         for (int ring = 0; ring < 60 && found.size() < 9; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
             if (!level.getChunkSource().getGeneratorState().possibleStructureSets().stream().filter(s -> s.unwrapKey().orElseThrow().location().getNamespace().equals("apoc_facility"))
