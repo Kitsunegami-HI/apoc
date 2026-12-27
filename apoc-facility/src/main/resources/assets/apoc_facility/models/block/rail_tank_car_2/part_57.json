@@ -4,7 +4,7 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {"particle": "apoc_facility:block/rail_tank_car_2", "all": "apoc_facility:block/rail_tank_car_2"},
   "elements": [
-    {"from": [10.4, 0, 11.6], "to": [16, 1, 12], "faces": {"north": {"uv": [1.0063, 7.0312, 1.7063, 7.1562], "texture": "#all"}, "south": {"uv": [1.7812, 7.0312, 2.4812, 7.1562], "texture": "#all"}, "west": {"uv": [2.9062, 7.0312, 2.9563, 7.1562], "texture": "#all"}, "up": {"uv": [6.3438, 13.5938, 7.0437, 13.6438], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
+    {"from": [10.4, 0, 11.6], "to": [16, 1, 12], "faces": {"north": {"uv": [1.0063, 7.0312, 1.7063, 7.1562], "texture": "#all"}, "south": {"uv": [1.7812, 7.0312, 2.4812, 7.1562], "texture": "#all"}, "west": {"uv": [2.9062, 7.0312, 2.9563, 7.1562], "texture": "#all"}, "up": {"uv": [11.0312, 13.6562, 11.7313, 13.7063], "texture": "#all"}}, "neoforge_data": {"ambient_occlusion": false}}
   ],
   "quads": [
     {"texture": "#all", "points": [[11.0091, 17.0192, 9.7, 2.8908, 11.1875], [9.5657, 17.7546, 7, 2.875, 11.3837], [7.9994, 12.9342, 7, 3.1918, 11.3837], [9.5995, 12.6808, 9.7, 3.1759, 11.1875]], "shade": false, "ambientocclusion": false},

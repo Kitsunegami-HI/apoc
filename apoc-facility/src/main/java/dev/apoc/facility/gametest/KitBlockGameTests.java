@@ -488,7 +488,8 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
-    /** The ladders on a tank wagon's flanks are ladders, from the ground to its walkway, with room before them; the barrel is none. */
+    /** Which cells of a tank wagon are ladders (the two columns in the middle of its flanks, no other), and that before each of them there is
+     *  room for a climber. Nobody climbs here. */
     @GameTest(template = ROOM, batch = BATCH)
     public static void aTankWagonsLaddersAreClimbed(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);

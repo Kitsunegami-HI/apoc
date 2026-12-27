@@ -207,9 +207,19 @@ def _lathe(look: dict) -> Solid:
     return s
 
 
+def _not_blue(s: Solid) -> Solid:
+    """Its paint keeps to the yellow side of grey: a few texels past it, and the reduced tones give it patches of blue."""
+    def warm(p: Paint, was):
+        if was: was(p)
+        p.lab[..., 2] = np.maximum(p.lab[..., 2], .004)
+    for pa in s.patches:
+        if pa.mat.startswith('coat'): pa.on = lambda p, was=pa.on: warm(p, was)
+    return s
+
+
 @makes('industrial_lathe')
 def industrial_lathe(k):
-    k.big('industrial_lathe', (2, 2, 1), None, states={f'variant={i}': _lathe(look) for i, look in enumerate(LATHES)}, shape={'': [[0, 0, 1, 12, 26, 15], [12, 0, 2, 32, 16, 14], [24, 16, 3, 31, 22, 13]], 'variant=1': [[0, 0, 1, 12, 26, 15], [12, 0, 1, 32, 16, 14]]})
+    k.big('industrial_lathe', (2, 2, 1), None, states={f'variant={i}': _lathe(look) if look['key'] == 'blue' else _not_blue(_lathe(look)) for i, look in enumerate(LATHES)}, shape={'': [[0, 0, 1, 12, 26, 15], [12, 0, 2, 32, 16, 14], [24, 16, 3, 31, 22, 13]], 'variant=1': [[0, 0, 1, 12, 26, 15], [12, 0, 1, 32, 16, 14]]})
 
 
 # --- 2. Heavy Stamping Press (2x3x2, state=off|on|broken, variant=0 green | 1 blue grey, its motor gone | 2 cream, rusted) ---------
@@ -401,8 +411,9 @@ def _press(state: str, look: dict) -> Solid:
 
 @makes('stamping_press')
 def stamping_press(k):
+    frame = [[2, 0, 2, 30, 17, 31], [3, 17, 14, 29, 31, 29], [8, 17, 5, 10, 31, 14], [22, 17, 5, 24, 31, 14], [10, 26, 5, 22, 31, 14]]
     k.big('stamping_press', (2, 3, 2), None, states={f'state={st},variant={i}': _press(st, look) for i, look in enumerate(PRESSES) for st in ('off', 'on', 'broken')},
-          shape=[[2, 0, 2, 30, 17, 31], [3, 17, 14, 29, 31, 29], [8, 17, 5, 10, 31, 14], [22, 17, 5, 24, 31, 14], [10, 26, 5, 22, 31, 14], [3, 31, 2, 32, 47, 32]])
+          shape={'': [*frame, [3, 31, 2, 32, 47, 32]], 'variant=1': [*frame, [3, 31, 2, 32, 47, 27], [9, 35, 27, 23, 37, 32]]})      # without its motor: the empty bracket
 
 
 # --- 3. High-Voltage Insulator Busbar Frame (1x1x1, along='x', variant=0 whole | 1 its middle one burst) ----------------------
@@ -455,7 +466,7 @@ def _insulators(shot: bool = False) -> Solid:
 
 @makes('insulator_frame')
 def insulator_frame(k):
-    k.states('insulator_frame', {'variant=0': _insulators(), 'variant=1': _insulators(True)}, models={'variant=0': 'insulator_frame', 'variant=1': 'insulator_frame_burst'}, shape=[(0, 6, 4, 16, 16, 12)])
+    k.states('insulator_frame', {'variant=0': _insulators(), 'variant=1': _insulators(True)}, models={'variant=0': 'insulator_frame', 'variant=1': 'insulator_frame_burst'}, shape={'': [(0, 6, 4, 16, 16, 12)], 'variant=1': [(0, 6, 6, 16, 10, 11), (1, 10, 6, 5, 16, 10), (11, 10, 6, 15, 16, 10)]})
 
 
 # --- 4. Floor Cable Trench Grate (1x1x1, variant=0 closed | 1 pried open | 2 a corner | 3 a tee) -----------------------------
@@ -662,7 +673,7 @@ def _reactor(look: dict) -> Solid:
     # What feeds it, square to the block beside it on its left (the middle one, the hind one); what drains it, to the lowest on its right
     s.cyl('x', (24, 24), 3.7, 20.0, 30.8, 'steel', sides=10, caps=(False, False), on=lambda p: (rusty(p, near(p, 3, 'ns'), .4 + much * .3, 7))), s.cyl('x', (24, 24), 5.8, 30.6, 32.0, 'iron', sides=12, cap=ringed(.62, bolts_=8, at=.82, size=.9), on=lambda p: rusty(p, near(p, 1.5, 'ns'), .5, 6))
     s.cyl('y', (16, 16), 2.0, 7.0, 8.8, 'iron', sides=8, caps=(True, False)), s.box((13.4, 5.6, 13.6), (18.6, 7.4, 18.4), 'iron', on={'side': lambda p: bolts(p, 1.2, r=.5)})
-    s.cyl('z', (16, 6.0), 1.7, 16.0, 24.0, 'steel', sides=8, caps=(False, True)), s.cyl('y', (16, 24), 2.3, 4.0, 10.2, 'iron', sides=8), s.cyl('x', (8, 24), 1.9, 1.2, 16.0, 'steel', sides=8, caps=(False, False)), s.cyl('x', (8, 24), 4.0, 0, 1.4, 'iron', sides=10, cap=ringed(.5, bolts_=8, at=.8, size=.8))
+    s.cyl('z', (16, 6.0), 1.7, 16.0, 24.0, 'steel', sides=8, caps=(False, True)), s.cyl('y', (16, 24), 2.3, 4.0, 10.2, 'iron', sides=8), s.cyl('x', (8, 24), 1.9, 1.2, 16.0, 'steel', sides=8, caps=(False, False)), s.cyl('x', (8, 24), 5.8, 0, 1.4, 'iron', sides=12, cap=ringed(.34, bolts_=8, at=.8, size=.9))      # as wide as the other: it covers the bore of a pipe_large
     s.cyl('z', (16, 6.4), .5, 9.6, 13.6, 'iron', sides=5, caps=(False, False)), ring(s, 'z', (16, 6.4, 9.7), 2.3, .36, f'coat:{HAND}', 10, sides=4)
     for a in (0, 90): c, d = 2.2 * math.cos(math.radians(a + 20)), 2.2 * math.sin(math.radians(a + 20)); s.tube([(16 - c, 6.4 - d, 9.7 + a / 900), (16 + c, 6.4 + d, 9.7 + a / 900)], .26, f'coat:{HAND}', sides=3, ends=False)
 
@@ -677,8 +688,9 @@ def _reactor(look: dict) -> Solid:
 
 @makes('chemical_reactor')
 def chemical_reactor(k):
+    vessel = [*[[x, 0, z, x + 5, 21, z + 5] for x in (2, 25) for z in (2, 25)], [4, 8, 4, 28, 39, 28], [10, 15, 1, 22, 27, 4], [28, 18, 18, 32, 30, 30]]
     k.big('chemical_reactor', (2, 3, 2), None, states={f'variant={i}': _reactor(look) for i, look in enumerate(REACTORS)},
-          shape=[*[[x, 0, z, x + 5, 21, z + 5] for x in (2, 25) for z in (2, 25)], [4, 8, 4, 28, 39, 28], [10, 15, 1, 22, 27, 4], [28, 18, 18, 32, 30, 30], [12, 39, 12, 21, 47, 20]])
+          shape={'': [*vessel, [12, 39, 12, 21, 47, 20]], 'variant=3': [*vessel, [12, 39, 12, 20, 40, 20]]})      # without its stirrer: the flange alone
 
 
 # --- 6. Chemical Rail Tank Car (3x3x7, main=31, variant=0 grey green | 1 faded cream | 2 rusted through) ------------------
@@ -883,7 +895,8 @@ def _underframe(s: Solid) -> None:
 
 def _treads(p: Paint) -> None:
     """Grating one walks on: dark between its bars, worn bright on them."""
-    p.lift(-(1 - np.maximum(p.every(4, 1.5, 'x', 1), p.every(8, 1.2, 'y', 1))) * .24)
+    gaps = 1 - np.maximum(p.every(4, 1.5, 'x', 1), p.every(8, 1.2, 'y', 1))
+    p.lay('#1f2321', gaps * .9)                                         # not the zinc made darker: that comes out blue
     rusty(p, near(p, 4, 'nesw'), .45, 8)
 
 
@@ -919,10 +932,17 @@ def _deck(s: Solid, look: dict) -> None:
     """On top: planks of grating round the hatch, on brackets, a rail on each side of where the ladder comes up."""
     y, off = 43.6, look['off']
     planks = [((16.6, 31), (20.6, 57)), ((27.4, 31), (31.4, 57)), ((16.6, 57), (20.6, 85)), ((27.4, 57), (31.4, 85)), ((20.6, 31), (27.4, 47)), ((20.6, 69), (27.4, 85))]
+    first = len(s.patches)
     for i, ((x0, a), (x1, b)) in enumerate(planks):
         if look['key'] == 'brown' and i == 5:                           # one plank has let go at an end
             with s.turned(('x', -7, (24, y, 85)), ('y', 5, (24, y, 85))): s.box((x0, y, a), (x1, y + .8, b), 'zinc', on={'up': _treads})
         else: s.box((x0, y + .03 * (i % 3), a), (x1, y + .8 + .03 * (i % 3), b), 'zinc', on={'up': _treads})
+    if look['key'] == 'brown':                                          # they end at the hatch's neck: one looks into it
+        def clear(p: Paint, pa, was):
+            if was: was(p)
+            x, z = (pa.p[i] + pa.u[i] * p.x / p.w + pa.v[i] * p.y / p.h for i in (0, 2))
+            p.cut(np.hypot(x - 24, z - 58) < 5)
+        for pa in s.patches[first:]: pa.on = lambda p, pa=pa, was=pa.on: clear(p, pa, was)
     for z in (34, 50, 66, 82):
         for x0, x1 in ((16.8, 19.4), (28.6, 31.2)): s.box((x0, 39.4, z - .8), (x1, y, z + .8), 'old')
     rails = [(x, a, b) for x in (16.4, 31.6) for a, b in ((31.6, 50), (66, 84.4))]
@@ -933,7 +953,12 @@ def _deck(s: Solid, look: dict) -> None:
             s.tube([(x, y - .6, a), (x, y + 5.8, a), (x, y + 6.6, a + .8), (x, y + 6.6 - (1.4 if bent else 0), (a + b) / 2), (x, y + 6.6, b - .8), (x, y + 5.8, b), (x, y - .6, b)], .42, 'zinc', sides=4, ends=False)
             s.tube([(x, y + 3.3, a), (x, y + 3.3, b)], .3, 'zinc', sides=3, ends=False)
     # The hatch, its lid held down by a bar; beside it the valve that blows before the barrel does
-    s.cyl('y', (24, 58), 5.6, 41.2, 45.4, 'iron', sides=14, caps=(False, look['key'] == 'brown'), on=lambda p: rusty(p, near(p, 3, 's'), .5, 8), cap=lambda p: (p.lay('#14181a', p.disc(p.w / 2, p.h / 2, p.w * .41, .4)), rusty(p, step(np.hypot(p.x - p.w / 2, p.y - p.h / 2), p.w * .4, p.w * .5), .7, 7)))
+    s.cyl('y', (24, 58), 5.6, 41.2, 45.4, 'iron', sides=14, caps=(False, look['key'] == 'brown'), on=lambda p: rusty(p, near(p, 3, 's'), .5, 8), cap=lambda p: (p.cut(step(flats(p, p.w / 2, p.h / 2, 14), 4.65, 4.55)), rusty(p, step(np.hypot(p.x - p.w / 2, p.y - p.h / 2), p.w * .4, p.w * .5), .7, 7)))
+    if look['key'] == 'brown':                                          # one looks in: the neck's wall, the dark in the barrel
+        n, rim = len(s.patches), [(24 + 4.6 * math.cos(math.pi * i / 7), 58 + 4.6 * math.sin(math.pi * i / 7)) for i in range(15)]
+        for i, ((x0, z0), (x1, z1)) in enumerate(zip(rim, rim[1:])): s.quad([(x0, 45.4, z0), (x0, 42.8, z0), (x1, 42.8, z1), (x1, 45.4, z1)], 'old', on=lambda p: (rusty(p, near(p, 1.4, 'n'), .6, 5), p.lift(-step(p.y, 0, p.h) * .16)), both=True, name=f'neck {i}')
+        disc(s, 'y', 1, (24, 58), 42.8, 4.7, 'dark', sides=14)
+        for pa in s.patches[n:]: pa.keep = pa.plain = True                # inside the mass of the neck: else left out, or black
     lid = lambda: (s.cyl('y', (24, 58), 6.1, 45.4, 46.4, 'coat:#4c514c', sides=14, cap=lambda p: ([bolt(p, p.w / 2 + math.cos(a) * p.w * .42, p.h / 2 + math.sin(a) * p.w * .42, .9, OLD) for a in np.arange(10) * math.pi / 5], rusty(p, near(p, 5, 'nesw'), .5, 8))),
                    s.cyl('y', (24, 58), 4.4, 46.4, 47.3, 'coat:#4c514c', sides=12, r2=2.8), s.box((17.6, 46.5, 57.2), (30.4, 47.5, 58.8), 'old'))
     if look['key'] == 'brown':
@@ -973,7 +998,9 @@ def rail_tank_car(k):
     """A tank wagon for chemicals, a round barrel strapped into its cradles. It stands a block above {@code rail_track}, its wheels reach down
     to those rails. 0 grey green; 1 cream, gone chalky; 2 nearly all rust, its hatch open."""
     k.big('rail_tank_car', (3, 3, 7), None, states={f'variant={i}': _tank_car(look) for i, look in enumerate(TANKS)},
-          shape=[[4, 0, 1, 44, 10, 48], [8, 0, 48, 40, 10, 68], [4, 0, 68, 44, 10, 111], [8, 10, 9, 40, 43, 107], [16, 43, 31, 32, 47, 85]])      # the frame gives way before the ladders, or nobody would get on to them
+          shape=[[4, 0, 1, 44, 10, 48], [8, 0, 48, 40, 10, 68], [4, 0, 68, 44, 10, 111],      # the frame gives way before the ladders, or nobody would get on to them
+                 [8, 10, 9, 40, 36, 107], [12, 36, 9, 36, 40, 107], [16, 40, 9, 32, 43, 107],      # the round of the barrel, in steps one walks up
+                 [16, 43, 31, 32, 44.5, 85], [18, 44.5, 52, 30, 47, 64]])      # the walkway as high as its planks, the hatch in it
     k.show('rail_tank_car on its track', *[(f'rail_tank_car[facing=north,part={x + 3 * (y + 3 * z)},variant=0]', x, y + 1, z) for x in range(3) for y in range(3) for z in range(7)], *[(f'rail_track[facing=north,part={x}]', x, 0, z) for x in range(3) for z in range(-1, 8)])
 
 
