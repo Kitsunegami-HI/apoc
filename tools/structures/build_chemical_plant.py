@@ -48,11 +48,10 @@ OPEN, LOCKED = 108, 20
 # (x, y, z, radius, height, strength): each beside the thing it comes from.
 TOXIC_GAS = [
     (34, 1, 14, 7.0, 3.0, 1.5),    # between the tank cars: the torn-off loading arm
-    (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank that lost its foot
+    (26, 0, 63, 9.0, 3.0, 1.6),    # the bund: the small tank whose foot gave way
     (66, 1, 54, 16.0, 3.5, 1.8),   # the pit: the third reactor, out of its torn side
     (58, -1, 46, 9.0, 4.0, 1.8),   # the pit's west: the main's own end
-    (66, 2, 66, 12.0, 2.6, 1.8),   # the way to the stairs: the feed line to the third reactor, split over one's head
-    (59, 2, 66, 8.0, 2.6, 1.8),    # the same line where it comes down by the presses
+    (62, 2, 61, 14.0, 4.0, 1.8),   # the foot of the stairs: the feed line, torn right over it
     (72, -1, 49, 8.0, 4.0, 1.8),   # the pit's east: the line under the fallen roof
     (86, -5, 88, 7.0, 3.0, 1.7),   # the sump under the hall
     (101, 1, 46, 7.0, 3.0, 1.5),   # the warehouse: drums gone over before the strong room
@@ -65,10 +64,10 @@ SPAWN_MARKERS = [
     (22, 1, 30),     # the road between the siding and the bund
     (78, 0, 23),     # in the cooling tower
     (90, 1, 33),     # behind the hall
-    (22, 0, 43),     # the bund, between the big tanks and the ball
+    (22, 0, 43),     # the bund, between the big tanks and the bedded ones
     (38, 0, 54),     # the bund, by the small tanks
     (25, 1, 88),     # under the columns
-    (74, -1, 47),    # the pit, east of the main
+    (80, -1, 51),    # the pit, behind the reactor's fallen head
     (81, -1, 49),    # the pit's far corner
     (54, 1, 63),     # the hall, by the presses
     (86, 1, 82),     # the hall, the pump shop
@@ -93,7 +92,7 @@ TARGETS = {
     "the first deck": (30, 7, 86), "the second deck": (28, 13, 80), "the pipe walk": (44, 7, 30), "its way into the hall": (47, 7, 44),
     "the cooling tower": (72, 0, 20), "the boiler house": (112, 1, 20), "the switch room": (106, 1, 26), "the duty room": (53, 1, 23),
     "the pit": (75, -1, 54), "the hall": (70, 1, 80), "the wash-down room": (53, 1, 85), "the dosing booth": (84, 1, 89),
-    "the west gallery": (50, 7, 62), "the north gallery": (78, 7, 38), "the east gallery": (90, 7, 60), "the cross": (68, 7, 50),
+    "the west gallery": (50, 7, 62), "the north gallery": (78, 7, 38), "the east gallery": (90, 7, 60), "the cross": (69, 7, 50),
     "the store": (59, 7, 83), "the master control room": (65, 12, 80), "the strong room": (103, 1, 45), "the racks": (112, 1, 60),
     "the forwarding office": (116, 1, 75), "the loft": (108, 7, 72), "the balance room": (116, 7, 75), "the warehouse's gallery": (99, 7, 50),
     "the sky bridge": (94, 7, 72), "the docks": (103, 0, 95), "the pump well": (113, 1, 88),
@@ -102,7 +101,7 @@ TARGETS = {
     "the office's roof": (30, 12, 104), "the cables": (40, -5, 107), "the south gallery": (50, -5, 95), "the pumps": (64, -5, 90), "the sump": (86, -5, 90),
     "the clean way round": (84, -5, 95), "the den": (105, -5, 88),
 }
-LOCKED_SEEDS = [(16, 7, 102), (54, 7, 83), (112, 1, 45), (76, 12, 80)]
+LOCKED_SEEDS = [(16, 7, 101), (54, 7, 83), (112, 1, 45), (76, 12, 80)]
 
 
 class Boxes:

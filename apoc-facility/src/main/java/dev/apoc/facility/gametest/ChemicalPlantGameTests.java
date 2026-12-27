@@ -130,7 +130,7 @@ public final class ChemicalPlantGameTests {
             for (BlockPos p : BlockPos.betweenClosed(base, base.offset(127, 43, 127))) {
                 if (level.getBlockEntity(p) instanceof ToxicGasSourceBlockEntity source) gas.add(source);
             }
-            h.assertTrue(gas.size() == 9, gas.size() + " sources of gas");
+            h.assertTrue(gas.size() == 8, gas.size() + " sources of gas");
             // The gas is heavy: none of it comes up to the galleries, whatever its source
             for (ToxicGasSourceBlockEntity source : gas) {
                 double top = source.getBlockPos().getY() - base.getY() - 6 + source.height();
@@ -150,8 +150,8 @@ public final class ChemicalPlantGameTests {
             source(level, base, 66, 1, 54).pulse(level, false);
             hurt(h, true, inPit);
             // The split feed line's: at the foot of the hall's only stairs and half way up them; not by the shutter
-            Villager atFoot = put(standIns, level, base, 62, 1, 62), upThem = put(standIns, level, base, 62, 3, 64), atGate = put(standIns, level, base, 70, 1, 89);
-            source(level, base, 66, 2, 66).pulse(level, false);
+            Villager atFoot = put(standIns, level, base, 61, 1, 62), upThem = put(standIns, level, base, 62, 3, 64), atGate = put(standIns, level, base, 70, 1, 89);
+            source(level, base, 62, 2, 61).pulse(level, false);
             hurt(h, true, atFoot, upThem);
             hurt(h, false, onGallery, above, atGate);
 
@@ -173,7 +173,7 @@ public final class ChemicalPlantGameTests {
             StructureTestHelper.assertReachable(h, rel, SIZE, at(64, 1, 122), List.of(
                     at(64, 1, 104), at(50, 1, 101), at(30, 1, 11), at(30, 6, 18), at(23, 0, 50), at(30, 7, 86), at(28, 13, 80),
                     at(44, 7, 30), at(47, 7, 44), at(72, 0, 20), at(112, 1, 20), at(106, 1, 26), at(53, 1, 23), at(75, -1, 54),
-                    at(70, 1, 80), at(53, 1, 85), at(84, 1, 89), at(50, 7, 62), at(78, 7, 38), at(90, 7, 60), at(68, 7, 50),
+                    at(70, 1, 80), at(53, 1, 85), at(84, 1, 89), at(50, 7, 62), at(78, 7, 38), at(90, 7, 60), at(69, 7, 50),
                     at(59, 7, 83), at(65, 12, 80), at(103, 1, 45), at(112, 1, 60), at(116, 1, 75), at(108, 7, 72), at(116, 7, 75),
                     at(99, 7, 50), at(94, 7, 72), at(103, 0, 95), at(113, 1, 88), at(36, 1, 107), at(15, 1, 107), at(15, 1, 100),
                     at(26, 1, 100), at(26, 1, 112), at(28, 7, 100), at(14, 7, 112), at(30, 7, 112), at(38, 7, 110), at(23, 7, 106),

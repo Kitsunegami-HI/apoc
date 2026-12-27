@@ -97,12 +97,15 @@ def hall_floors(p: Plant) -> None:
         if p.is_air(x, 6, z):
             p.set(GRATE, x, 6, z, "east" if (x, z) in cross and 57 <= z <= 60 else "north")
     p.flight((61, 62), 1, 63, "south", 6)
+    for k in range(6):
+        for x in (60, 63):
+            p.fill("wire_mesh_fence", x, 1 + k, 63 + k, x, 2 + k, 63 + k)
     p.set(GRATE, 61, 6, 69, "north")
     # Posts: down to the pit's floor where that is under them
     for x, z in ((67, 45), (70, 45), (67, 56), (70, 56), (64, 57), (76, 57), (83, 57), (64, 60), (76, 60), (83, 60), (67, 66), (70, 66),
                  (59, 73), (52, 57), (88, 57), (52, 74), (70, 74), (89, 48), (89, 56), (89, 64), (89, 72), (51, 60), (51, 70), (60, 39), (80, 39)):
         for y in range(5, -3, -1):
-            if not p.is_air(x, y, z):
+            if not p.is_air(x, y, z) and p.w.get(x, y, z)[0] != A + RAIL:
                 break
             p.set(TRUSS, x, y, z)
 
@@ -119,7 +122,6 @@ def hall_floors(p: Plant) -> None:
     for z in (79, 82):
         p.fill(TRUSS, 65, 7, z, 65, 10, z) if z == 82 else None
     p.fill(TRUSS, 65, 1, 82, 65, 5, 82)
-    p.fill(TRUSS, 62, 1, 82, 62, 5, 82)
     p.fill(TRUSS, 62, 7, 82, 62, 10, 82)
     rail_edges(p, 11, landing, leave={(62, 79), (63, 79), (65, 80)})
     rail_edges(p, 6, deck, leave={(61, 69), (62, 69), (49, 44), (49, 45), (91, 72), (91, 73)})
@@ -183,6 +185,12 @@ def warehouse_floors(p: Plant) -> None:
     p.fill(PLASTER, 121, 7, 71, 121, 10, 81)
     p.fill(PLASTER, 112, 7, 70, 121, 10, 70)
     p.fill(PLASTER, 112, 7, 71, 112, 10, 81)
+    p.fill(PLASTER, 113, 7, 81, 120, 10, 81)
+    for x, z in [(122, z) for z in range(71, 82)] + [(x, 82) for x in range(113, 122)]:  # their glass gives on nothing now: boards
+        for y in (9, 10):
+            name, props, _ = p.w.get(x, y, z)
+            if name == A + "window_ribbon":
+                p.w.set(x, y, z, name, {**props, "condition": "boarded"})
     p.fill("acoustic_ceiling_tile", 112, 11, 70, 121, 11, 81)
     p.w.place_door(112, 1, 77, A + "apartment_door", "west")
     p.w.place_door(115, 1, 70, A + "apartment_door", "north")
@@ -228,9 +236,9 @@ def office_floors(p: Plant) -> None:
     wall(21, 108, 31, 108)
     wall(31, 109, 31, 115)
     wall(34, 104, 41, 104)
-    p.w.place_door(20, 1, 107, A + "apartment_door", "east")
-    p.w.place_door(26, 1, 104, A + "hospital_swing_door", "south")
-    p.w.place_door(27, 1, 108, A + "apartment_door", "north")
+    p.w.place_door(20, 1, 107, A + "apartment_door", "west")
+    p.w.place_door(26, 1, 104, A + "hospital_swing_door", "north")
+    p.w.place_door(27, 1, 108, A + "apartment_door", "south")
     p.air(35, 1, 104, 38, 3, 104)
     p.air(15, 1, 105, 15, 2, 105)
     for x in (22, 23, 24, 29, 30):
@@ -248,10 +256,10 @@ def office_floors(p: Plant) -> None:
     p.fill("cleanroom_floor_tile", 23, 6, 97, 32, 6, 103)
     p.fill("cleanroom_floor_tile", 28, 6, 109, 33, 6, 115)
     p.fill("mall_terrazzo_tile", 23, 6, 104, 41, 6, 108)
-    p.w.place_door(28, 7, 104, A + "hospital_swing_door", "south")
-    p.w.place_door(24, 7, 108, A + "apartment_door", "north")
-    p.w.place_door(31, 7, 108, A + "hospital_swing_door", "north")
-    p.w.place_door(38, 7, 108, A + "apartment_door", "north")
+    p.w.place_door(28, 7, 104, A + "hospital_swing_door", "north")
+    p.w.place_door(24, 7, 108, A + "apartment_door", "south")
+    p.w.place_door(31, 7, 108, A + "hospital_swing_door", "south")
+    p.w.place_door(38, 7, 108, A + "apartment_door", "south")
     p.air(36, 7, 104, 37, 9, 104)
     for x in (25, 26, 30, 31, 32):
         for y in (8, 9):

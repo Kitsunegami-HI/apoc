@@ -158,7 +158,8 @@ class Plant:
 
     def rails(self, y: int, cells, facing: str) -> None:
         for x, z in cells:
-            self.set(RAIL, x, y, z, facing)
+            if self.w.get(x, y, z)[0] != A + TRUSS:  # a column goes on through it to its foot
+                self.set(RAIL, x, y, z, facing)
 
     def deck(self, x0: int, y: int, z0: int, x1: int, z1: int, facing: str = "north", rails: str = "", gaps=()) -> None:
         """A floor of grating, with a railing on the sides ``rails`` names (n, e, s, w), but not at ``gaps``."""
@@ -326,8 +327,8 @@ TANKS = ((13, 43, 6, 11), (13, 58, 6, 11))
 
 
 def tank_farm(p: Plant) -> None:
-    """The bund (X6..41, Z35..66), its floor a block under the yard: two big tanks, a gas holder on legs, and the two small ones
-    whose valves gave way."""
+    """The bund (X6..41, Z35..66), its floor a block under the yard: two big tanks, three pressure vessels bedded in concrete, and the two
+    domed ones whose valves gave way."""
     p.fill(CONCRETE, 6, -2, 35, 41, -1, 66)
     p.air(7, 0, 36, 40, 0, 65)
     p.ring(CONCRETE, 6, 0, 35, 41, 2, 66)
@@ -352,32 +353,28 @@ def tank_farm(p: Plant) -> None:
         p.set("rusted_iron_grate", x, 12, z)
     p.air(13, 12, 49, 13, 13, 52)
 
-    # Two pressure tanks lying on saddles, side by side
-    for cz in (40, 47):
-        for x in range(25, 39):
-            r = 2 if 26 <= x <= 37 else 1
-            for y, z in p.disc(3, cz, r):
-                inner = (y, z) in p.disc(3, cz, r - 1) and 27 <= x <= 36
-                p.set("minecraft:air" if inner else GIRDER if x in (28, 35) else SHELL, x, y, z)
-        for x in (28, 35):
-            p.fill(CONCRETE, x, 0, cz - 2, x, 1, cz + 2)
-            for z in (cz - 1, cz, cz + 1):
-                p.set(GIRDER, x, 1, z)
-        p.set("pipe_valve", 31, 6, cz, "north")
-        p.fill("pipe_large", 32, 6, 40, 32, 6, 47, axis="z")
-    p.fill("pipe_large", 32, 6, 48, 32, 6, 50, axis="z")
-    p.set("pipe_large_elbow", 32, 6, 51, "north")
-    p.fill("pipe_large", 32, 0, 51, 32, 5, 51, axis="y")
+    # The bed of three pressure vessels, sunk to the waist side by side, and one line over the domes of all three (yard.bund puts them in)
+    p.fill(CONCRETE, 24, 0, 37, 32, 0, 49)
+    for z in (38, 42, 46):
+        p.air(25, 0, z, 31, 0, z + 2)
+    p.set("pipe_large_elbow", 28, 3, 39, "south")
+    p.fill("pipe_large", 28, 3, 40, 28, 3, 49, axis="z")
+    for z in (41, 45):
+        p.set("pipe_valve", 28, 3, z, "east")
+    p.set("pipe_large_elbow", 28, 3, 50, "north")
+    p.fill("pipe_large", 28, 0, 50, 28, 2, 50, axis="y")
     # A low wall across the floor, that what one tank spills need not reach the others; steps over it
     for x in range(21, 41):
         if x not in (23, 24, 33):
             p.set("weathered_concrete_wall", x, 0, 52)
-    # The two small ones; the nearer has lost its lid
-    p.drum(SHELL, 26, 59, 3, 0, 8, bands=(0, 5), lid=SHELL)
-    p.drum(SHELL, 36, 59, 3, 0, 11, bands=(0, 6), lid=SHELL)
-    p.ladder(36, 0, 11, 55, "north")
-    p.set("roof_vent", 26, 9, 59, "north")
-    p.set("roof_vent", 36, 12, 60, "north")
+    # The two small ones under their domes; the nearer's is a cage of ribs
+    for cx, top, state in ((26, 6, 3), (36, 9, 2)):
+        p.drum(SHELL, cx, 59, 3, 0, top, bands=(0, top - 2), lid=SHELL)
+        p.f.big("silo_dome", cx - 3, top + 1, 56, "north", variant=state)
+    p.air(25, 6, 58, 27, 6, 60)
+    # A line up the side of the whole one, to its shoulder
+    p.fill("pipe_large", 40, 0, 59, 40, 7, 59, axis="y")
+    p.set("pipe_large_elbow", 40, 8, 59, "west")
 
 
 # ---------------------------------------------------------------------------------------- the columns in their frame, and the flare
@@ -516,7 +513,10 @@ def cooling_tower(p: Plant) -> None:
             if edge:
                 way = "north" if z == z0 else "south" if z == z1 else "west" if x == x0 else "east"
                 for y in (4, 5, 6):
-                    p.set("boarded_window", x, y, z, way, broken="true" if (x * 7 + z * 3 + y) % 11 == 0 else "false")
+                    if (x * 7 + z * 3 + y) % 13 == 0:
+                        p.set("boarded_window", x, y, z, way, broken="true")
+                    else:
+                        p.set("weathered_concrete_slab", x, y, z, type="top")
                 p.fill(RUST if (x // 4 + z // 4) % 3 == 0 else "town_corrugated_blue", x, 7, z, x, 10, z)
                 p.set(QUAY, x, 7, z)
             p.set(QUAY if edge else CONCRETE, x, 11, z)
@@ -574,14 +574,12 @@ def chimney(p: Plant) -> None:
         p.fill(QUAY, x, 0, z, x, 2, z)
     for y in range(3, top + 1):
         band = "mall_cladding_red" if y >= 15 and (y - 15) // 4 % 2 == 0 else "town_plaster_white"
-        for x, z in p.disc(cx, cz, 3) - p.disc(cx, cz, 2):
-            if y > top - 4 and (cz - z) + (x < cx) > 1 + (top - y):
-                continue
-            p.set(band, x, y, z)
-    for x, z in p.disc(cx, cz, 2):
-        p.air(x, 3, z, x, top, z)
-    for y in (8, 9, 20):
-        p.set("surface_cracks", cx, y, cz + 4, "south", face="wall")
+        r = 3 if y < 15 else 2  # slimmer from the first red up, on a ledge
+        for x, z in p.disc(cx, cz, r):
+            broken = z < cz and y > top - (cz - z) * 2 + (x > cx)  # torn slantwise down its north side
+            p.set("minecraft:air" if (x, z) in p.disc(cx, cz, 1 if y == 14 else r - 1) or broken else band, x, y, z)
+    for y, r in ((8, 4), (9, 4), (20, 3)):
+        p.set("surface_cracks", cx, y, cz + r, "south", face="wall")
 
 
 # --------------------------------------------------------------------------------------------------------------------- the hall
@@ -616,8 +614,8 @@ def _hole(p: Plant) -> None:
     x0, x1, z0, z1 = HOLE
     rng = random.Random("chemical_plant hole")
     cx, cz, rx, rz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
-    # Whole sheets went: the edge jumps by the width of one, two blocks
-    ragged = {(x, z): random.Random(f"{x // 2} {z // 3}").uniform(-.38, .3) for x in range(x0 - 4, x1 + 5) for z in range(z0 - 4, z1 + 5)}
+    # Whole sheets went, each row of them another length: the edge jumps two and three blocks from row to row
+    ragged = {(x, z): random.Random(f"{x < cx} {z}").uniform(-.5, .34) for x in range(x0 - 4, x1 + 5) for z in range(z0 - 4, z1 + 5)}
     for x in range(x0 - 2, x1 + 3):
         for z in range(z0 - 2, z1 + 3):
             far = math.hypot((x - cx) / rx, (z - cz) / rz)
@@ -648,7 +646,7 @@ def _hole(p: Plant) -> None:
     for z in (51, 59):
         ends = [x for x in range(x0 - 4, x1 + 5) if p.w.get(x, EAVE - 1, z)[0] == A + TRUSS and p.is_air(x + 1, EAVE - 1, z) and x < cx + 2]
         for x in ends[-1:]:
-            p.fill(TRUSS, x, EAVE - 3, z, x, EAVE - 2, z)
+            p.fill(TRUSS, x, EAVE - (5 if z == 51 else 3), z, x, EAVE - 2, z)
 
 
 def hall(p: Plant) -> None:
