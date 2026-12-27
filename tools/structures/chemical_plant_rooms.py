@@ -391,15 +391,15 @@ def pit(p: Plant, r: Rooms, box) -> None:
     lid thrown clear; what fell of the roof lies beyond. Rain comes in by the hole, and this is the one green place in the building."""
     for x, z, v in ((67, 44, 0), (74, 44, 1), (80, 56, 3), (73, 56, 2)):
         r.put(f"chemical_reactor {'south' if z < 50 else 'north'} variant={v}", x + (1 if z < 50 else 0), -1, z)
-    # What goes in at the shoulder comes up out of the floor; what runs off at the foot goes along the wall
+    # What goes in at the shoulder comes up out of the floor; what runs off at the foot goes along the wall, and down again
     for x, z, way in ((66, 43, "east"), (73, 43, "east"), (75, 57, "west"), (82, 57, "west")):
         p.set("pipe_large", x, -1, z, axis="y")
         p.set("pipe_large_elbow", x, 0, z, way)
-    for z, run, valve in ((43, range(69, 73), 71), (43, range(76, 80), 77), (57, range(69, 73), 71), (57, range(78, 80), 78)):
+    for z, run, valve in ((43, range(69, 73), 71), (43, range(76, 79), 77), (57, range(70, 73), 71), (57, range(78, 80), 78)):
         for x in run:
             p.set("pipe_valve", x, -1, z, "north") if x == valve else p.set("pipe_large", x, -1, z, axis="x")
-    r.put("fuel_pipe_manifold south", 80, -1, 43)
-    r.put("fuel_pipe_manifold north", 77, -1, 57)
+    for x, z, way in ((79, 43, "west"), (69, 57, "east"), (77, 57, "east")):
+        p.set("pipe_large_elbow", x, -1, z, way)
     # The third: seven across, whole to the height of the floor above at its back, torn down to the skirt in front
     cx, cz = 62, 51
     # From the torn side its rim climbs step by step to either hand; black within, the plates outside only stained
@@ -591,7 +591,7 @@ def dosing(p: Plant, r: Rooms, box) -> None:
     p.set("pipe_large_elbow", 79, 2, 87, "east")
     p.set("pipe_large", 82, 1, 87, axis="x")
     p.set("pipe_valve", 83, 1, 87, "north")
-    r.put("fuel_pipe_manifold south", 84, 1, 87)
+    p.set("pipe_large_elbow", 84, 1, 87, "west")
     for x in (82, 83):
         for z in (88, 89):
             p.set("deck_plate", x, 0, z)
