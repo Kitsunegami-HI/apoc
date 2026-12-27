@@ -43,7 +43,9 @@ class CivilLootDataTest {
         for (Path file : pools) {
             JsonObject pool = read(file);
             assertEquals("apoc_raid:civil", pool.get("theme").getAsString(), file.toString());
-            String mod = pool.has("neoforge:conditions") ? pool.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("modid").getAsString() : "apoc_raid";
+            JsonObject when = pool.has("neoforge:conditions") ? pool.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject() : new JsonObject();
+            // One for when a mod is not there has nothing of it.
+            String mod = when.has("modid") ? when.get("modid").getAsString() : "apoc_raid";
             Set<String> ids = new TreeSet<>();
             for (JsonElement e : pool.getAsJsonArray("items")) {
                 String id = id(e.getAsJsonObject().get("item")), of = id.substring(0, id.indexOf(':'));

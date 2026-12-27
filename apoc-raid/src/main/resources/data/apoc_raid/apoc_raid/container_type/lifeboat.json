@@ -1,0 +1,11 @@
+{
+  "value": 0.5,
+  "sorts": [
+    "food",
+    "medicine"
+  ],
+  "theme": "apoc_raid:civil",
+  "loot_table": "apoc_raid:container/lifeboat",
+  "rows": 1,
+  "search_time": 1.0
+}

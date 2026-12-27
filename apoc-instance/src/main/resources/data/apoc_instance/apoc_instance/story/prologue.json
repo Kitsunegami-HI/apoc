@@ -1,5 +1,5 @@
 {
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
   "steps": [
     {
       "do": [
@@ -9,7 +9,7 @@
           "apoc_medical faint @e[tag=apoc_instance.prologue_her,sort=nearest,limit=1] 1000000"
         ]},
         {"type": "apoc_instance:command", "at": "sleeper", "run": "summon apoc_mobs:shambler ~ ~ ~ {Tags:[\"apoc_instance.sleeper\"],Dormant:1b,Abilities:[],PersistenceRequired:1b,Rotation:[0f,0f]}"},
-        {"type": "apoc_instance:command", "at": "axe", "run": "summon minecraft:item ~ ~0.1 ~ {Item:{id:\"minecraft:iron_axe\",count:1,components:{\"minecraft:item_name\":'{\"translate\":\"apoc_instance.prologue.fire_axe\"}'}},Age:-32768s}"},
+        {"type": "apoc_instance:command", "at": "axe", "run": "summon minecraft:item ~ ~0.1 ~ {Item:{id:\"apoc_gear:fire_axe\",count:1},Age:-32768s}"},
         {"type": "apoc_instance:command", "run": "apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting"},
         {"type": "apoc_companion:hands_off", "on": true},
         {"after": 1.5, "type": "apoc_instance:say", "who": {"translate": "apoc_instance.prologue.radio"}, "line": {"translate": "apoc_instance.prologue.radio.1"}, "seconds": 5},
@@ -56,7 +56,7 @@
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.axe"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.axe", "with": [{"keybind": "key.sneak"}]},
-      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:carries", "item": {"item": "minecraft:iron_axe"}}, {"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:carries", "item": {"item": "apoc_gear:fire_axe"}}, {"type": "apoc_instance:gone", "tag": "apoc_instance.sleeper"}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
     },
     {
       "do": [

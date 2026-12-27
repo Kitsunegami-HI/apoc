@@ -763,6 +763,16 @@
   "block.apoc_facility.rail_tank_car": "Chemical Rail Tank Car",
   "block.apoc_facility.sawtooth_skylight": "Sawtooth Factory Skylight",
   "block.apoc_facility.factory_safety_sign": "Factory Safety Sign",
+  "block.apoc_facility.nav_buoy": "Navigation Buoy",
+  "block.apoc_facility.lifeboat": "Enclosed Lifeboat",
+  "block.apoc_facility.clear_ice": "Black Ice",
+  "block.apoc_facility.thin_ice": "Thin Ice",
+  "block.apoc_facility.route_flag": "Route Flag",
+  "block.apoc_facility.hand_air_pump": "Hand Air Pump",
+  "block.apoc_facility.float_lantern": "Floating Lantern",
+  "block.apoc_facility.ship_name": "Ship's Name",
+  "block.apoc_facility.radiator": "Radiator",
+  "block.apoc_facility.watertight_hatch": "Watertight Hatch",
   "death.attack.apoc_facility.toxic_gas": "%1$s suffocated in toxic chemical gas",
   "death.attack.apoc_facility.toxic_gas.player": "%1$s suffocated in toxic chemical gas whilst fighting %2$s"
 }
