@@ -1198,5 +1198,309 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "voice.uzuki_akari.ack_follow.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/ack_follow.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.ack_follow.quiet.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/ack_follow.quiet.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.breach_go.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/breach_go.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.downed.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/downed.3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.enemy_down.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/enemy_down.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.fight_over.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/fight_over.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.frag_out.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/frag_out.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.healing_other.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/healing_other.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.jammed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/jammed.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.out_of_ammo.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/out_of_ammo.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.player_downed.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/player_downed.2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.catch_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/catch_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.coma_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/coma_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.coma_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/coma_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.down_breath.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/down_breath.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.down_breath.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/down_breath.2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.drag.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/drag.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.faint.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/faint.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.fall.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/fall.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.fall.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/fall.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.flashed.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/flashed.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.got_up.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/got_up.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt_hard.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt_hard.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt_hard.2": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt_hard.2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.hurt_hard.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/hurt_hard.3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.lifted.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/lifted.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.out.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/out.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.rescued.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/rescued.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.set_down.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/set_down.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.treat_sting.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/treat_sting.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.treat_tight.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/treat_tight.1",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "voice.uzuki_akari.react.wake.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/react/wake.1",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "voice.uzuki_akari.recruited.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/recruited.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.reloading.1": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/reloading.1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "voice.uzuki_akari.revived_thanks.3": {
+    "sounds": [
+      {
+        "name": "apoc_companion:voice/uzuki_akari/revived_thanks.3",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }
