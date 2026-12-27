@@ -94,6 +94,7 @@ NON_COLLIDING_PASSABLE = {
     "minecraft:cave_air",
     "minecraft:void_air",
     "minecraft:structure_void",
+    "minecraft:light",
     "apoc_facility:razor_wire",
     "apoc_facility:bullet_holes",
     "apoc_facility:surface_cracks",

@@ -354,13 +354,20 @@ def points(ps):
     return nbt_list(9, [point(p) for p in ps])
 
 
+def no_steam(w: Yard, x0: int, x1: int, z0: int, z1: int) -> None:
+    """Water over hot stone steams where there is air over it: with shaders that looks like grey stones floating, and in the hall it hid the core. The game's unseen
+    block is no air."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if w.at(x, 0, z) == WATER and w.free(x, 1, z):
+                w.set(x, 1, z, "minecraft:light", {"level": "0", "waterlogged": "false"})
+
+
 def waist_plant(w: Yard) -> None:
     """The reactor hall, X 84..107, Z -9..9: the sea in it up to 0. To starboard the one vessel, shut; to port the other: its lid thrown aft, its wall towards the sea cock
     gone, and what was in it runs over the floor down to that. The source stands in its middle."""
-    x0, x1, z0, z1 = L.HATCH["port"]
-    w.fill(84, -7, -9, 107, -7, 9, PLATE)
-    # Warm from below, so that it does not freeze under the open sky. Only there: it steams, and all over the hall that would hide the core.
-    w.fill(x0, -7, z0, x1, -7, z1, HOT_STONE)
+    # Warm from below, so that it does not freeze under the open sky, nor who swims in it.
+    w.fill(84, -7, -9, 107, -7, 9, HOT_STONE)
     w.fill(84, -6, -9, 107, 0, 9, WATER)
     cx, cz = L.POTS["starboard"]
     for x, z, _ in disc(cx, cz):
@@ -399,6 +406,7 @@ def waist_plant(w: Yard) -> None:
         "id": A + "radiation_source", "radius": float(L.RADIUS), "strength": L.QUIET,
         "flare": nbt_compound({**{k: nbt_int(20 * s) for k, s in L.ROUND.items()}, "strength": L.BRIGHT}),
         "glow": nbt_compound({"pit": point(L.GLOW["pit"]), "wide": L.GLOW["wide"], "high": float(L.GLOW["high"]), "pipes": points(L.GLOW["pipes"]), "hull": points(L.GLOW["hull"])})})
+    no_steam(w, 84, 107, -9, 9)
     for x in range(89, 104):
         w.railing(x, 4, -1, "south")
         if x < 92 or x == 101:
@@ -421,7 +429,7 @@ def waist_below(w: Yard) -> None:
     w.sunk("contraband_case", x1, y + 1, 0, "south", loot_marks(base=26))
     w.set(x1, y + 1, z1, LATTICE)
     w.set(x1, y - 1, z1, LATTICE)
-    w.fill(L.FLOOD[1] + 1, -11, L.FLOOD[2], L.FLOOD[1] + 1, -9, L.FLOOD[3], WALL)
+    w.fill(L.FLOOD[1] + 1, -11, L.FLOOD[2], L.FLOOD[1] + 1, -9, L.FLOOD[3], HULL)
     x0, x1, out, floor = L.TROUGH
     for x in range(x0, x1 + 1):
         for z in range(L.half(x, floor) + 1, out + 1):
@@ -645,6 +653,7 @@ def ice(w: Yard, ins: set) -> None:
             if x > 150 and abs(z) <= 14 + (noise(x, 0 if z > 0 else 99, 5, 3) - 0.5) * 3 and (x > 155 or o > 0):
                 kind = THIN if noise(x, z, 6, 5) < 0.62 else CLEAR
             w.set(x, 0, z, kind, {"cracks": "0"} if kind == THIN else {})
+    no_steam(w, x0, x1, 1, out)
 
 
 def work_on_the_ice(w: Yard) -> None:
@@ -702,6 +711,8 @@ def pressed_up(w: Yard, ins: set) -> None:
             if z > 0 and 17 <= x <= 34:                         # from her deck's edge: she leans out over the ice here
                 out = max(0, z - L.half(x, L.DECK) - 1)
                 high = max(high, 8.0 - out if x in (25, 26) else 8.4 - out * 0.95 - abs(x - 25.5) * 1.05 + (small - 0.5) * 1.8)
+            if z < 0 and 24 <= x <= 39:                         # her name is over it
+                high = min(high, 3 + small)
             lay(x, z, high)
     for x in range(156, L.FOOT[1] + 1):
         for side in (-1, 1):

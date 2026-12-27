@@ -25,7 +25,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -35,7 +37,10 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,7 +59,8 @@ import org.slf4j.Logger;
  * }</pre>
  *
  * {@code root}: the north-west lower corner of the piece it starts with, in its script's numbers. {@code round}: how many seconds into a round of the game time's 240 (that
- * of the icebreaker's reactor) the picture is taken. {@code nth}: not the nearest of them, but one after it.
+ * of the icebreaker's reactor) the picture is taken. {@code nth}: not the nearest of them, but one after it. {@code "search": true}: if an iceberg is in the way, from the
+ * nearest place as far off from which one does see what is looked at. The animals there are taken away.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class SeaShotScenes {
@@ -63,7 +69,7 @@ public final class SeaShotScenes {
     private static final boolean ON = JOB.startsWith("sea_shots:");
     private static final int ROUND = 240 * 20;
 
-    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, Path out) {}
+    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, boolean search, Path out) {}
 
     private enum Stage { TITLE, LOADING, FINDING, GENERATING, SHOTS, DONE }
 
@@ -74,6 +80,8 @@ public final class SeaShotScenes {
     private static volatile boolean found;
     private static volatile Vec3 corner;
     private static volatile Rotation turned = Rotation.NONE;
+    /** From where the shot is taken, in the world. */
+    private static volatile Vec3 eye = Vec3.ZERO;
 
     private SeaShotScenes() {}
 
@@ -91,7 +99,7 @@ public final class SeaShotScenes {
         for (JsonElement e : job.getAsJsonArray("shots")) {
             JsonObject o = e.getAsJsonObject();
             shots.add(new Shot(vec(o.get("eye")), vec(o.get("look")), o.has("fov") ? o.get("fov").getAsDouble() : 70, o.has("time") ? o.get("time").getAsLong() : 6000,
-                    o.has("round") ? 20 * o.get("round").getAsInt() : 0, o.has("settle") ? o.get("settle").getAsInt() : 60, Path.of(o.get("out").getAsString())));
+                    o.has("round") ? 20 * o.get("round").getAsInt() : 0, o.has("settle") ? o.get("settle").getAsInt() : 60, o.has("search"), Path.of(o.get("out").getAsString())));
         }
     }
 
@@ -218,7 +226,9 @@ public final class SeaShotScenes {
         if (s.round > 0) ((ServerLevelData) level.getLevelData()).setGameTime((level.getGameTime() / ROUND + 1) * ROUND + s.round - s.settle);
         level.setDayTime(s.time);
         level.setWeatherParameters(100000, 0, false, false);
-        Vec3 eye = there(s.eye), way = there(s.look).subtract(eye);
+        eye = s.search ? open(level, there(s.eye), there(s.look)) : there(s.eye);
+        Vec3 way = there(s.look).subtract(eye);
+        level.getEntitiesOfClass(Animal.class, new AABB(eye, eye).inflate(120)).forEach(Animal::discard);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.getAbilities().mayfly = p.getAbilities().flying = p.getAbilities().invulnerable = true;
             p.onUpdateAbilities();
@@ -226,9 +236,22 @@ public final class SeaShotScenes {
         }
     }
 
+    /** Round what is looked at, from {@code from} a few degrees at a time to either side: the first place on open ice with nothing before it. */
+    private static Vec3 open(ServerLevel level, Vec3 from, Vec3 look) {
+        for (int k = 0; k < 120; k++) {
+            Vec3 at = look.add(from.subtract(look).yRot((k + 1) / 2 * (k % 2 == 0 ? 3 : -3) * Mth.DEG_TO_RAD));
+            BlockPos feet = BlockPos.containing(at.x, at.y - 1.6, at.z);
+            if (BlockPos.betweenClosedStream(feet.offset(-3, 0, -3), feet.offset(3, 3, 3)).anyMatch(p -> level.getBlockState(p).blocksMotion()) || !level.getBlockState(feet.below()).blocksMotion()) continue;
+            var hit = level.clip(new ClipContext(at, look, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceTo(look) < 30) return at;
+        }
+        LOG.warn("apoc-facility sea shots: there is an iceberg wherever one looks from");
+        return from;
+    }
+
     private static void look(Minecraft mc, Shot s) {
         if (mc.player == null || corner == null) return;
-        Vec3 eye = there(s.eye), way = there(s.look).subtract(eye);
+        Vec3 way = there(s.look).subtract(eye);
         mc.player.setPos(eye.x, eye.y - mc.player.getEyeHeight(), eye.z);
         mc.player.setYRot(mc.player.yRotO = yaw(way));
         mc.player.setXRot(mc.player.xRotO = pitch(way));
