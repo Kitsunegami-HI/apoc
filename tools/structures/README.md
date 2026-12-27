@@ -103,7 +103,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 
 ### 哪些是脚本写的，哪些是手写的
 
-| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、`export_jigsaw_tiles` 的 6 座 |
+| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、`export_jigsaw_tiles` 的 7 座 |
 | --- | --- | --- | --- |
 | 模板 `structure/` | 脚本 | 脚本 | 脚本 |
 | 模板池 `worldgen/template_pool/` | 手写 | 脚本 | 脚本 |
