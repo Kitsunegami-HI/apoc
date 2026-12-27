@@ -349,7 +349,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，海上和冰上的写在 `sea/SeaBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
@@ -421,7 +421,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 286 种、占多格的 79 种、多格能搜的 11 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 296 种、占多格的 83 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -475,6 +475,15 @@ def crash_barrier(k):
 | `snowplough` | `facing` 是车头。雪堆往前、往两边伸出约 6/16 格，车前的雪墙可以紧挨着；两辆不要贴着放。开着的门在车的右边 |
 | `snowed_car` | `facing` 是车头。雪堆往四周伸出约 7/16 格，车和车之间空一格。`snow=roof` 露出来的那一条在车的右边 |
 | `snow_fence` | `facing` 是叶板朝的那面，往后仰，撑脚在背面。并排接着摆，朝向相同；`variant=1` 一长排里只放一两块 |
+| `nav_buoy`、`lifeboat` | 都按海面在一格的 14/16 处画：最下面一层放进最上面那格水里（y 62），就正好浮着。浮标的锚链用原版铁链，接在第 0 格（正面靠右）的正下方。救生艇也能搁在吊架和甲板上，开着的门（`variant=1`）在它的右边，也就是面对船头时你的左手边 |
+| `ship_name` | 贴在船身外面，四格一排都要是墙。`yunagi`、`shiomi` 是深蓝的，给浅色的船壳；`yukishiro` 是白的，给红船壳。`shiomi` 小一号，是船籍港，放在船尾船名的下面 |
+| `clear_ice` | 看得穿：下面要有东西可看。它旁边围不透明的 `shore_ice`，轮廓才跳得出来（原版的冰也是半透明的）。原版的雪不会盖上去 |
+| `thin_ice` | 铺在水面那一格，默认就含着水，和厚的冰、`clear_ice` 一样高。`cracks` 是裂到第几级，写 0 |
+| `route_flag` | 立在整块的冰、雪上面一格。面对它的正面，旗子往右手边飘：一片地方朝向相同，风才是一个方向。同一样有两种弯法，按位置挑 |
+| `hand_air_pump` | 胶管往前一格、再往下伸：洞开在它正面前一格、面对它时靠右那一格的冰里 |
+| `float_lantern` | 冻住的（`frozen=true`）自己带着黑冰，占满冰面那一格，露出一半；和 `clear_ice` 挨着没有缝。浮着的（`frozen=false`）要写 `waterlogged=true`。`lit` 一处只放一盏 |
+| `radiator` | 贴墙，一格一片，并排不相连。牌子上的字跟着开关走：`on` 是開，`off` 是閉 |
+| `watertight_hatch` | 像原版活板门，`facing` 是合页对面那边。甲板、船顶上的用 `half=top`：关着和甲板平，打开时盖子立在甲板上面一格，那一格要空着（水可以）。地面一层的用 `half=bottom`，盖子立在自己那格。开着关着水都进不来，也不含水 |
 
 ### 上面写着什么
 
@@ -509,6 +518,10 @@ def crash_barrier(k):
 | `cow_name[of=…]` | 牛的名字，小孩写的：`hana` ハナ，`momo` モモ，`yuki` ユキ，`sakura` サクラ，`koko` ココ，`chiyo` チヨ，`fuku` フク，`maru` マル，`tsuki` ツキ，`aki` アキ，`mimi` ミミ，`granny` ばあちゃん。一处牛舍里每个只放一块 |
 | `winter_sign[says=…]`、`snowplough` | `closed` 冬期通行止 ゲート閉鎖中；`route` **狐沢温泉** 12km，箭头直行：只放在去温泉街的路上。铲雪车侧面 除雪車，车牌 **汐見** |
 | `folding_chair[mark=hall]` | 公民館，喷在椅背后面：村里公民馆的，成套地放。`mark=grown` 是同一套里被灌木顶起来的 |
+| `ship_name[of=…]` | 船名：`yunagi` **夕凪**（渡轮），`yukishiro` **ゆきしろ**（破冰船）；`shiomi` **汐見**，船籍港。各查过一次，没查到同名的渡轮和破冰船 |
+| `station_board[variant=…]` | 0 **おとなし** 音無，1 **きつねざわ** 狐沢，2 **ゆきむかえ** 雪迎（字快没了）：雪地里的，积着雪。3 **しおみ** 汐見：海边的，没有雪，是终点，只写着上一站 |
+| `float_lantern[says=…]` | 死者的名字：`haru` はる，`shoichi` 正一，`mitsu` ミツ，`kenji` けんじ；`blank` 没有字，`lit` 没有字，亮着 |
+| `radiator` | 阀门上的牌子：開、閉 |
 | `ema_rack` | 绘马。愿望淋没了，看得清的只有朝上的箭头，几块画着马或南瓜 |
 | 只有图形，没有字 | `military_sign[symbol=…]`：`hazard` 惊叹号（带弹孔），`restricted` 禁止入内，`shield` 盾徽，`radiation` 辐射。`hospital_wayfinding_sign`：`clinic` 心电 →，`pharmacy` 药 ←，`biolab` 烧瓶 →，`biohazard`。`port_wayfinding_sign`：`anchor` 锚 →，`crane` 吊机 →，`pier` 船 →，`customs` 验行李 ←，`cargo` 货箱 ←，`hazard`。`exit_sign`：逃生小人 ←。箭头是看的人的左右，画死的，按要指的方向挑 |
 | `wall_number[number=1…9]`、`stencil_decal[kind=…]` | 楼号；喷漆：0 直箭头，1 右转箭头，2–5 数字 1–4，6 斜线区，7 车位的角，8 行人，9 三角里一道闪电（有电） |

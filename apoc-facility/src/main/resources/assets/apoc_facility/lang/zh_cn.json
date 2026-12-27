@@ -762,6 +762,16 @@
   "block.apoc_facility.rail_tank_car": "铁路化工罐车",
   "block.apoc_facility.sawtooth_skylight": "锯齿厂房采光天窗",
   "block.apoc_facility.factory_safety_sign": "工业安全警示牌",
+  "block.apoc_facility.nav_buoy": "航标浮筒",
+  "block.apoc_facility.lifeboat": "封闭救生艇",
+  "block.apoc_facility.clear_ice": "黑冰",
+  "block.apoc_facility.thin_ice": "薄冰",
+  "block.apoc_facility.route_flag": "路线旗",
+  "block.apoc_facility.hand_air_pump": "手摇气泵",
+  "block.apoc_facility.float_lantern": "流灯",
+  "block.apoc_facility.ship_name": "船名字样",
+  "block.apoc_facility.radiator": "暖气片",
+  "block.apoc_facility.watertight_hatch": "水密舱口",
   "death.attack.apoc_facility.toxic_gas": "%1$s在剧毒工业气体中窒息身亡",
   "death.attack.apoc_facility.toxic_gas.player": "%1$s在与%2$s交战时吸入剧毒工业气体身亡"
 }

@@ -13,6 +13,7 @@ import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.spring.Springs;
 import dev.apoc.facility.town.TownBlocks;
@@ -60,6 +61,7 @@ public final class ApocFacility {
         LandBlocks.LAND.register(modBus);
         WildBlocks.WILD.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
+        SeaBlocks.SEA.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);
         Springs.register(modBus);
