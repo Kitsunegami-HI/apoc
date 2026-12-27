@@ -96,7 +96,7 @@ public final class DormancyGameTests {
         h.succeed();
     }
 
-    /** A player near wakes it; one who creeps can come closer (eight blocks against four). */
+    /** A player near wakes it; one who creeps can come closer (eight blocks against two: {@link AmbushGameTests#howNearOneCreeps}). */
     @GameTest(template = MobsGameTests.ARENA, batch = "dormant-player", timeoutTicks = 120)
     public static void aPlayerNearWakesIt(GameTestHelper h) {
         Infected s = spawned(h, new Vec3(8.5, 0, 8.5), MobSpawnType.NATURAL);

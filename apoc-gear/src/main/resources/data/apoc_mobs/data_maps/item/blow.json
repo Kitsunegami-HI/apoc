@@ -1,0 +1,8 @@
+{
+  "values": {
+    "apoc_gear:kitchen_knife": {"ambush": 5.75, "noise": 0},
+    "apoc_gear:baseball_bat": {"noise": 6},
+    "apoc_gear:fire_axe": {"noise": 12},
+    "apoc_gear:combat_knife": {"ambush": 6, "noise": 0}
+  }
+}
