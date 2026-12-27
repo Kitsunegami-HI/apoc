@@ -69,11 +69,13 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
 | `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
 | `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
+| `chemical_plant` 化工厂 | 128×44×128 | 16 | `chemical_plant_rooms.py`、`chemical_plant_yard.py` | room_kit | 108 + 20 | 脚本、测试、磁卡测试 | 查 |
 
 - “测试”是 `<建筑>GameTests.java`，海岸四座合在 `CoastalStructureGameTests`，铁工所、变电所合在 `FactoryStructureGameTests`；“磁卡测试”是 `KeycardGameTests`，按每种锁后面几个来数。策划案和几个 `*_rooms.py` 开头的说明里也写着总数，一起改。
-- 海岸四座、铁工所、变电所只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
+- 海岸四座、铁工所、变电所、化工厂只有一版，其余都有林地 `woodland`、沙漠 `desert` 两版。两版的陈设是同一段代码，只换墙和地的材料。
 - 每个脚本最后都有一遍 `audit()`（地堡的叫 `_audit_bunker`），查三样：方块和状态对不对；锁着的房间封没封死（`locked_seeds`，每间写里面的一格）；从大门外（`entrance_seed`）走不走得到手写的一串坐标（`unlocked_targets`）。
 - 另外还查：基地和据点的武器、探照灯各几件；求生者地堡的吊轨全通电、电机 4 台；安全屋把木门和钉板窗当成空的再走一遍，看怪到不到得了发电机；医疗五座、商场、安全屋的发电机前面和一侧有没有空。
+- 化工厂的脚本分五个文件：`build_chemical_plant.py` 定标记、毒气、检查和导出，`chemical_plant_shell.py` 是外壳和外墙，`chemical_plant_floors.py` 是楼板、楼梯、锁房、地下，`_yard.py` 是室外的东西，`_rooms.py` 一间屋一个函数。外墙用 `Face`：告诉它朝哪边、在哪一面，再往上分柱、开窗、挂东西。它另外查：整个盒子写满（写了 `earthwork` 的建筑都要，不然坡地上露出一格厚的土墙）、没有露着的生土、天窗背后通到屋里、多格的东西不跨拼块、不进毒气也走得到总控室。
 - 写死的不只是箱子数：测试里还有门扇数（`MedicalBuildingGameTests.LEAVES`）、车占的格数、要走到的点。挪了东西先搜对应的测试。
 
 ### 别的结构
@@ -101,7 +103,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 
 ### 哪些是脚本写的，哪些是手写的
 
-| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、`export_jigsaw_tiles` 的 6 座 |
+| | 单块的 8 座 | 基地 | 地堡、灯塔、渔港、铁工所、变电所、`export_jigsaw_tiles` 的 7 座 |
 | --- | --- | --- | --- |
 | 模板 `structure/` | 脚本 | 脚本 | 脚本 |
 | 模板池 `worldgen/template_pool/` | 手写 | 脚本 | 脚本 |
@@ -314,7 +316,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | `window_frosted` 磨砂窗 | 同上，没有 `boarded` | 厕所、浴室 |
 | `shopfront_glass` 店面玻璃 | 同推拉窗 | 店面 |
 | `boarded_window` 木板封窗 | `broken=` `true`、`false` | 路卡、据点、安全屋 |
-| `mall_storefront_glass` | 自己和邻居接上 | 屋里的玻璃隔断 |
+| `mall_storefront_glass` | 自己和邻居接上 | 屋里的玻璃隔断。底下那格每隔几块印着一张 閉店セール，只给店面用；办公室、车间朝屋里的窗用 `window_sliding` |
 
 - `facing` 朝屋外，写法见[例子](#从头到尾的例子)。一排里好坏混着放，用 `fitter.py` 的 `Fitter(b, ()).windows("window_sliding", (3, 5), (2, 3), 9, "south", broken=(2, 3))`：坐标里的 `(3, 5)` 是从 3 到 5；`broken`、`boarded` 是第几格，从 0 数，一列里先下后上，这里是第二列的两格。
 - 多数两格高，窗台比脚下高一格。窗放两格厚的墙的里面那层，斜着也看得见；放外面那层，屋里多一道能放东西的深窗台，斜着看只是个凹洞。另一层挖空。
@@ -362,6 +364,7 @@ bash tools/preview/preview.sh build/preview/room.json
 | 铁工所（屋里） | 33 | 98% | 11 | 33 | 40% | 16 |
 | 变电所（屋里） | 31 | 88% | 6 | 30 | 43% | 12 |
 | 购物中心 | 13 | 60% | 18 | 67 | 19% | 144 |
+| 化工厂 | 20 | 91% | 11 | 52 | 35% | 20 |
 
 - **地面**：有顶、从外面走得到、站得住人的格，加上站着家具的格。门和三格以内的窄口把它分成一间间，不到 11 格的不算。
 - **家具**：脚下那一层里有碰撞的方块，不算墙、门、窗、隔断、楼梯、灯。纸、血迹、挂在墙上的不算。占满一格的家具（柜台、木箱）要列在 `room_kit.py` 的 `SOLID_FURNITURE` 里，不然当成墙。
@@ -418,6 +421,7 @@ bash tools/preview/preview.sh build/preview/camp.json
 | `coastal_lighthouse`、`fishing_pier` | `[0, -6, 0]` | 岸上 1，码头 2 |
 | `town_workshop` | `[0, 0, 0]` | 地面 1，阁楼和办公间的屋顶 6 |
 | `relay_substation` | `[0, -2, 0]` | 一楼 1，二楼 6，楼顶 11 |
+| `chemical_plant` | `[64, -6, 64]` | 地面 1，楼上和走道 7，总控室 12，反应坑 -1，罐区围堰和卸货坑 0，地下 -5 |
 
 - 沙漠版把名字换成 `apoc_facility:<建筑>_desert`，`at` 不变。
 - 单块的八座直接写 `{"template": "apoc_facility:clinic/woodland"}`，坐标就是脚本里的，`at` 不用写。屋里脚下的 y：诊所、路卡 2，隔离楼 2、8，安全屋、据点和帐篷里 1，哨塔的瞭望间 7。
@@ -480,6 +484,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | 地堡：地面、B1、B2、B3、B4、B5 | 10–12、14–18、22–25、26–30、32–34、40–42 | B1 18–22，B3 32–34，B4 38–40，B5 46–50 |
 | 商场 | 14–26，多数 15–18 | 26–42 |
 | 大港 | 地上 18–34，地下 24–32 | 28–42，总控室 50 |
+| 化工厂 | 多数 20–28，毒气里和爬上去才拿得到的 28–40 | 28–42，总控室 48–50 |
 | 求生者地堡：地面、地下 | 12–14、16–26 | 26–42 |
 | 码头 | 16–26 | 26–30 |
 | 灯塔、栈桥 | 12–20 | 22–25 |
@@ -508,9 +513,9 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `modern_base` | 蓝卡 | 3 | `vault_steel_door`（基地地下是 `blast_airlock_door`） | 基地地下、医院三楼、商场枪店 |
 | `bunker_core` | 红卡 | 4 | `blast_airlock_door` | 地堡 B4、求生者地堡、研究所 B2、商场金库 |
 | `magitech_containment` | 紫卡 | 5 | `blast_airlock_door` | 地堡 B5、研究所 B2 |
-| `industrial_ops` | 蓝工牌 | 1.5 | `vault_steel_door` | 码头、大港两间 |
-| `industrial_customs` | 紫工牌 | 2.5 | `blast_airlock_door` | 大港保税库 |
-| `industrial_director` | 金工牌 | 4 | `blast_airlock_door` | 大港总控室 |
+| `industrial_ops` | 蓝工牌 | 1.5 | `vault_steel_door` | 码头、大港两间、化工厂两间 |
+| `industrial_customs` | 紫工牌 | 2.5 | `blast_airlock_door` | 大港保税库、化工厂保税库 |
+| `industrial_director` | 金工牌 | 4 | `blast_airlock_door` | 大港总控室、化工厂总控室 |
 
 加一个新类别：`nbt_writer.py` 的 `LOOT_LOCKS`；raid 的 `loot_value` 里的倍率，不写就是 1；用钥匙开的，还要在 facility 的两个语言文件里加房间名 `apoc_facility.room.apoc_facility.<类别>`。准星提示里的名字是 raid 语言文件的 `apoc_raid.lock.apoc_facility.<类别>`，不写就显示编号，大港那三种现在就是这样。
 
@@ -528,7 +533,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 
 - **刷怪标记** `apoc_raid:spawn_marker`：有人出击走到 48 格内、又看不见那里时刷一批。一个区域纪元（地图刷新一次算一个）只刷一批，下个纪元才换，中间不消失。`nbt` 都可以不写：`pool` 刷怪池（不写用所在区域的）、`count` 一次几只（`[1, 3]`）、`radius` 几格内找地方站（4）、`chance` 每个纪元来不来（1）、`reach` 多近才刷（48）、`occupation` 和 `side` 只在某一方占着这座楼时刷。
   - 标记那格和上面一格是空气，脚下是整块、打得坏的方块，所以锁着的房间里放不了；这几条脚本会查，写在处理器 JSON 里的不查。旁边一圈不放挡人的。放在进门看不见的地方。
-  - 现在的数目：诊所、分诊营地、渔港 2；隔离楼、灯塔、基地、变电所 3；铁工所 2；据点 1；码头 5；医院 8；研究所 10；地堡 18，每层 3–4；商场感染体、土匪两方各 20；大港 30。哨塔、路卡、营地没有。
+  - 现在的数目：诊所、分诊营地、渔港 2；隔离楼、灯塔、基地、变电所 3；铁工所 2；据点 1；码头 5；医院 8；研究所 10；地堡 18，每层 3–4；商场感染体、土匪两方各 20；化工厂 24；大港 30。哨塔、路卡、营地没有。
   - 首领是单独一个标记：小队在据点、基地，安德烈在研究所和地堡门口，绮良在商场，老格雷格在求生者地堡。求生者地堡里不许有别的怪。
 - **巢穴标记** `apoc_raid:nest_marker`：四周 3×3、两格高要空，不然脚本报错（写在处理器 JSON 里的不查）；实际留 6–7 格见方，巢穴和首领才施展得开。`when` 写它等哪一方；同一座的几个标记最多来一个。样子见 `processor_list/clinic_woodland.json` 和 `apoc_raid/occupation/clinic_nest.json`。
 - **手术床**：模板里放 `military_hospital_bed` 的头和脚，生成时换成 medical 的。两格要在同一块里。
@@ -554,7 +559,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 - 单块的：模板池里同一个模板写两遍，废墟权重 2，完好 1，照 `template_pool/clinic/woodland.json` 抄。
 - 多块的：整座一起定。`export_jigsaw_tiles` 写出完好和 `ruined/` 两套池，结构 JSON 里用 `pool_aliases` 抽一次，每一块都要列到，这部分手写。照 `structure/general_hospital.json` 抄。
 - `breaches`：医院、隔离楼 4，商场 0（一个洞都不开），其余 3。
-- 只出完好的：安全屋、基地、求生者地堡、海岸四座、铁工所、变电所。
+- 只出完好的：安全屋、基地、求生者地堡、海岸四座、铁工所、变电所、化工厂。
 - 墙用了新方块，加进标签 `data/apoc_facility/tags/block/ruin/walls.json`，不然不开洞。挂在墙上的加 `mounted.json`，布和棚加 `torn.json`。
 - 哨塔、路卡、营地、据点 35%，隔离楼 70% 会把钥匙门换成普通木门（处理器 `apoc_facility:plain_doors`，排在 `ruin` 前面）。模板照常放锁着的门。
 
@@ -568,7 +573,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
    - 单块的：`template_pool/<建筑>/<版本>.json` 和 `processor_list/<建筑>_<版本>.json`（有标记、手术床、会换的门才要），照诊所抄。用 `export_jigsaw_tiles` 的不用写。
    - `structure/<建筑>.json`：`type` 写 `apoc_facility:level_ground`，`terrain_adaptation` 写 `beard_thin`；`max_slope` 小的 6，大的 9，基地 12。海边的用 `apoc_facility:coastal`，照灯塔。比 96 格宽的要写 `room`，照商场。
    - 有地基、往地下挖的：`start_height` 写 `{"absolute": 0}`，起始池用 `apoc_facility:sunk_pool_element` 加 `ground_level`（模板里和地面齐平的那一层，最底下是 0）。只有起始那块要写。没有地基的单块：`start_height` 写 `{"absolute": -1}`，最底下一层就是地面。
-   - `structure_set/military.json` 里加一条。都在这一个集里，不另开，不然会叠在一起。权重：常见的 8，少见的 4–6。商场 400、海边四座 125–600 是因为放得下它们的地方少，别照抄。
+   - `structure_set/military.json` 里加一条。都在这一个集里，不另开，不然会叠在一起。权重：常见的 8，少见的 4–6。商场 800、化工厂 60、海边四座 125–600 是因为放得下它们的地方少，别照抄。
    - 群系写在标签 `tags/worldgen/biome/has_structure/<建筑>_<版本>.json`，不写进结构。
 3. **名字**：两个语言文件加 `structure.apoc_facility.<建筑>`，沙漠版共用。不加，测试 `everyBuildingIsCalledSomething` 报错。
 4. **raid 的两份数据**（按[谁改哪些文件](../../CONTRIBUTING.md#谁改哪些文件)办）：`loot_value/default.json` 里写结构倍率，不写按 0.7；标签 `tags/worldgen/structure/renewed.json`，地图刷新时才会还原。医疗类的还有 `medical.json`。
@@ -592,7 +597,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `audit()` 里手写的几个点走得到 | 你新加的屋子，除非把点加进去 |
 | `assert_all_in_reach()`：每个箱子的前后左右有一格走得到（多格的两格），每扇门走得到，锁着的门当开着 | 被挡住视线。它只会走，不会爬梯子；斜着才够得到的也报 |
 
-`assert_all_in_reach` 只有八座在调（见[表](#固定建筑)）。改另外十二座时，自己在 `audit()` 后面、写模板前面加上，第三个参数填那座的 `entrance_seed`（大建筑里变量叫 `w`，不叫 `b`）：
+`assert_all_in_reach` 只有九座在调（见[表](#固定建筑)）。改另外十二座时，自己在 `audit()` 后面、写模板前面加上，第三个参数填那座的 `entrance_seed`（大建筑里变量叫 `w`，不叫 `b`）：
 
 ```python
 from room_kit import assert_all_in_reach

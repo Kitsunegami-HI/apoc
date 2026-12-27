@@ -470,7 +470,7 @@ def crash_barrier(k):
 | `ice_fall` | 整块，图按世界坐标 16 格一轮，前后错开的几层接得上。顶上自带雪檐；悬空的底下挂 `icicles`，朝向和冰面一样 |
 | `barn_boards_gaps` | 嵌在 `barn_boards` 里，二到六格一簇最好；上下叠着洞会连成一条。哪块板掉了按世界坐标 5 格一轮，指定不了。看得穿，子弹和人过不去 |
 | `barn_door` | 门板靠近格子的背面：摆在墙洞里是关着的，摆在墙前面一格是推开挂着的。`facing` 朝外 |
-| `silo_brick`、`silo_dome` | 塔外径 7 格，每行 3、5、7、7、7、5、3；铁箍在 y 除以 8 余 3 的那一格，一圈同高。圆顶直接压在砖圈上，中心对中心，`variant=1` 的破口朝 `facing` |
+| `silo_brick`、`silo_dome` | 塔外径 7 格，每行 3、5、7、7、7、5、3；铁箍在 y 除以 8 余 3 的那一格，一圈同高。圆顶直接压在砖圈上，中心对中心，`variant=1`、`3` 的破口朝 `facing`；`2`、`3` 是没有雪的，罐顶用 |
 | `cattle_stall`、`cow_name` | `facing` 是喂草的那边，牛站在背后；同朝向并排自动共用立柱。名牌挂墙上，或放在牛栏上半格的前面一格，朝向相同 |
 | `pasture_fence` | 木桩之间放一到三格铁丝，整排朝向相同；`facing` 是横过来的方向（朝北就沿 x 排）。断头的铁丝垂到地上，下面要有实地 |
 | `snowed_road`、`snowed_road_bare`、`snowed_road_line` | 换掉地面那一层。中间 `_line`（`axis` 沿路），两边 `_bare`，再外面 `snowed_road`，然后 `snow_ground`。`_bare` 的宽窄一格一格地变（每边 1 或 2 格），外沿压 `snow_drift`，不然从上面看有直边。线按世界坐标自己断，整排都摆 |

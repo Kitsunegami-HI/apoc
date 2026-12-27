@@ -314,7 +314,7 @@ def main():
     n += write(f"{D}tags/block/ground.json", {"values": [b if ":" in b else F + b for b in GROUND]})
     for id, way in WAYS.items(): n += write(f"{D}apoc_land/way/{id}.json", way)
     # What fits the land to itself only once that is there: how high it is near such a building nobody can tell beforehand.
-    n += write(f"{D}tags/worldgen/structure/shaping.json", {"values": [{"id": F + b, "required": False} for b in ("mega_mall", "mega_mall_desert")]})
+    n += write(f"{D}tags/worldgen/structure/shaping.json", {"values": [{"id": F + b, "required": False} for b in ("mega_mall", "mega_mall_desert", "chemical_plant")]})
     for f in ("ground", "cover"):
         n += write(f"{D}worldgen/configured_feature/{f}.json", {"type": f"apoc_land:{f}", "config": {}})
         n += write(f"{D}worldgen/placed_feature/{f}.json", {"feature": f"apoc_land:{f}", "placement": []})
