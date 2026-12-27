@@ -80,7 +80,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -451,6 +453,63 @@ public final class KitBlockGameTests {
                 h.destroyBlock(origin);
             }
             h.assertTrue(coats.size() > 1, "twelve of " + id(car) + " in a row are all of coat " + coats);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Machines stand in rows as cars do: put down one beside another they are not all alike, each the same in all of its cells, and off.
+     * What is laid end to end goes down whole and straight, wherever it is; only who builds a scene turns it.
+     */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void machinesInARowAreNotAllAlike(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        for (BigBlock machine : List.of(InteriorBlocks.STAMPING_PRESS.get(), InteriorBlocks.INDUSTRIAL_LATHE.get(), InteriorBlocks.CHEMICAL_REACTOR.get())) {
+            Property<Integer> variant = (machine == InteriorBlocks.CHEMICAL_REACTOR.get() ? Look.VARIANT : Look.VARIANT3).property();
+            Set<Integer> looks = new TreeSet<>();
+            for (int i = 0; i < 12; i++) {
+                BlockPos origin = new BlockPos(4 + 3 * i, 2, 24);
+                BlockState down = putDown(h, player, machine, origin, Direction.NORTH);
+                looks.add(down.getValue(variant));
+                if (machine == InteriorBlocks.STAMPING_PRESS.get()) h.assertTrue(down.getValue(PowerState.STATE) == PowerState.OFF, id(machine) + " is put down as " + down);
+                for (int cell = 0; cell < machine.cells(); cell++) h.assertValueEqual(h.getBlockState(machine.cell(origin, Direction.NORTH, cell)).getValue(variant), down.getValue(variant), "the look of cell " + cell + " of a " + id(machine));
+                h.destroyBlock(origin);
+            }
+            h.assertTrue(looks.size() > 1, "twelve of " + id(machine) + " in a row are all of look " + looks);
+        }
+        for (Block laid : List.of(InteriorBlocks.CONVEYOR_BELT.get(), InteriorBlocks.CABLE_TRENCH_GRATE.get(), InteriorBlocks.INSULATOR_FRAME.get())) {
+            for (int i = 0; i < 8; i++) {
+                BlockPos at = new BlockPos(4 + i, 2, 24);
+                BlockState down = putDown(h, player, laid, at, Direction.NORTH);
+                h.assertTrue(down.toString().contains("variant=0"), id(laid) + " is put down as " + down);
+                h.setBlock(at, Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Which cells of a tank wagon are ladders (the two columns in the middle of its flanks, no other), and that before each of them there is
+     *  room for a climber. Nobody climbs here. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void aTankWagonsLaddersAreClimbed(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BigBlock wagon = InteriorBlocks.RAIL_TANK_CAR.get();
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            BlockPos origin = new BlockPos(24, 2, 24);
+            BlockState down = putDown(h, player, wagon, origin, facing);
+            for (int cell = 0; cell < wagon.cells(); cell++) {
+                BlockPos at = wagon.cell(origin, facing, cell);
+                boolean beside = cell / 9 == 3 && cell % 3 != 1;
+                h.assertValueEqual(h.getBlockState(at).isLadder(h.getLevel(), h.absolutePos(at), player), beside, "whether one climbs cell " + cell + " of a wagon that looks " + facing);
+                if (!beside) continue;
+                Direction out = cell % 3 == 0 ? facing.getCounterClockWise() : facing.getClockWise();
+                boolean along = out.getAxis() == Direction.Axis.X;
+                AABB outer = AABB.ofSize(new Vec3(0.5 + 0.25 * out.getStepX(), 0.5, 0.5 + 0.25 * out.getStepZ()), along ? 0.48 : 0.98, 0.98, along ? 0.98 : 0.48);
+                VoxelShape body = h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at));
+                h.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(body, net.minecraft.world.phys.shapes.Shapes.create(outer), BooleanOp.AND),
+                        "no room for a climber in cell " + cell + " of a wagon that looks " + facing);
+            }
+            h.destroyBlock(origin);
         }
         h.succeed();
     }
