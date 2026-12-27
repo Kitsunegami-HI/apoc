@@ -61,8 +61,8 @@ public final class LandBlocks {
     public static final DeferredBlock<PlantBlock> DWARF_BAMBOO = LAND.plant("dwarf_bamboo", false, null);
     public static final DeferredBlock<SnowDriftBlock> SNOW_DRIFT = LAND.add("snow_drift", () -> new SnowDriftBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
             .replaceable().forceSolidOff().strength(0.1f).sound(SoundType.SNOW).pushReaction(PushReaction.DESTROY).noLootTable()));
-    /** What stands out from a bank over the water. It is no ice of the game's: nothing melts it, and none of its water comes free. */
-    public static final DeferredBlock<Block> SHORE_ICE = LAND.add("shore_ice", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f).friction(0.98f).sound(SoundType.GLASS)));
+    /** What stands out from a bank over the water. It is no ice of the game's: nothing melts it. Dug out over water it leaves water. */
+    public static final DeferredBlock<ShoreIceBlock> SHORE_ICE = LAND.add("shore_ice", () -> new ShoreIceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f).friction(0.98f).sound(SoundType.GLASS)));
 
     // --- Its railway (14): drawn by kits/train.py and railway.py, laid by apoc-land. The train is three pieces three blocks wide; what is in it is on the racks of a saloon. ---
     public static final DeferredBlock<BigBlock> RAILCAR_END = LAND.big("railcar_end", 3, 3, 4, Stuff.HULK, MapColor.SAND, Look.VARIANT2);

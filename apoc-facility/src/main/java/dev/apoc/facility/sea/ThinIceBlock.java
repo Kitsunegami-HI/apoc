@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -32,8 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A sheet of ice on the water, too thin to stand on. Whoever walks or stands on it upright cracks it: {@link #GIVES} after a
- * step it has gone by one of its three stages, and where it was at the last of them there is water. Whoever crouches does not,
- * whether a player, a companion or a monster. Its cracks stay.
+ * step it has gone by one of its three stages, and where it was at the last of them there is water. Whoever crouches or
+ * lies does not, whether a player, a companion or a monster. Its cracks stay.
  */
 public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterloggedBlock {
     /** How far it has given way. */
@@ -59,7 +60,7 @@ public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterlog
     /** The game asks this each tick of whatever is on it, also of what stands still. All of it that is under them gives together, or one that stands across two blocks would fall through neither. */
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (!level.isClientSide && entity instanceof LivingEntity && !crouches(entity)) {
+        if (!level.isClientSide && entity instanceof LivingEntity && !spares(entity)) {
             AABB box = entity.getBoundingBox().deflate(1e-5);
             for (BlockPos under : BlockPos.betweenClosed(Mth.floor(box.minX), pos.getY(), Mth.floor(box.minZ), Mth.floor(box.maxX), pos.getY(), Mth.floor(box.maxZ))) {
                 if (level.getBlockState(under).is(this) && !level.getBlockTicks().hasScheduledTick(under, this)) level.scheduleTick(under.immutable(), this, GIVES);
@@ -68,9 +69,10 @@ public class ThinIceBlock extends HalfTransparentBlock implements SimpleWaterlog
         super.stepOn(level, pos, state, entity);
     }
 
-    /** A player does with a key, a companion only by how she holds herself. */
-    private static boolean crouches(Entity entity) {
-        return entity.isSteppingCarefully() || entity.isCrouching();
+    /** Whoever crouches, a player by the key, a companion only by how she holds herself; and whoever lies: to shoot, because he is down, or senseless. */
+    private static boolean spares(Entity entity) {
+        Pose pose = entity.getPose();
+        return entity.isSteppingCarefully() || pose == Pose.CROUCHING || pose == Pose.SWIMMING || pose == Pose.SLEEPING;
     }
 
     @Override

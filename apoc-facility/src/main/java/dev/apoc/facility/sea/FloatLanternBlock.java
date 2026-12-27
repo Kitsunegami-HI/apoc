@@ -1,16 +1,20 @@
 package dev.apoc.facility.sea;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.facility.kit.Ice;
 import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -49,6 +53,12 @@ public class FloatLanternBlock extends PropBlock {
     @Override
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
         return !state.getValue(FROZEN) && super.placeLiquid(level, pos, state, fluid);
+    }
+
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity entity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, entity, tool);
+        if (state.getValue(FROZEN)) Ice.dugOut(level, pos);
     }
 
     @Override

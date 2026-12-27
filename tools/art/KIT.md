@@ -388,10 +388,11 @@ def crash_barrier(k):
   | `ROAD_SIGN` | `kind` | `stop` `speed` `no_parking` `crossing` `one_way` | `stop` |
   | `SIGNAL` | `kind` | `car` `walk` | `car` |
   | `VARIANT2` | `variant` | 0–1 | 按位置挑 |
+  | `VARIANT3` | `variant` | 0–2 | 按位置挑 |
   | `LID` | `lid` | `open` `shut` | `open` |
   | `SACKS` | `layers` | 1–3 | 1，拿着同样的再点往上加 |
 
-  只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
+  只给厂里一种方块用的 `BEND`、`BURST`（`variant` 0–1）、`TRENCH`（`variant` 0–3），手放下去都是 0。只给山里一两种方块用的（`COVER GATE FIGURE CHO GIANT GIANT_END LOG ROOT_RUN THING OFFERING GRAVE GRAVE_POST`），取值看图册或 `Look.java`。
 
 - **样子由谁挑**：随便哪个都行的一格小东西，用随机模型（`retail.looks`、`odd`）。占多格的、建筑里要写死的、一眼会被认出是“同一件”的（车、电线杆广告、门牌），用 `Look` 做成状态：结构里可以写死。
 
@@ -422,7 +423,7 @@ def crash_barrier(k):
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 296 种、占多格的 81 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……61 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 299 种、占多格的 84 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -440,6 +441,11 @@ def crash_barrier(k):
 | `road_line_dashed` | 两格线两格空，按世界坐标自己断：整排都摆它，不要隔着摆 |
 | `road_crossing`、`road_stop_line` | `facing` 沿着车走的方向。斑马线并排横着铺满路宽 |
 | `highway_parapet` | `facing` 朝车道。背面不要贴着路缘的背面，会闪 |
+| `cable_trench_grate`、`conveyor_belt` | 直的一排，`facing` 是**横过来**的方向：沿 x 排写 `north`，沿 z 排写 `east`；写反了断成一格一格。转角（盖板 `variant=2`，传送带 `variant=1`）通 `facing` 那边和它的右手边：`north` 通北和东，`east` 通东和南。丁字（盖板 `variant=3`）的 `facing` 是岔出去的那边。一排的两头自己收口 |
+| `rail_tank_car` | 放在 `rail_track` 上面一格，轮子往下伸到那一格的轨面，和 `railcar_*` 一样。下面没有轨道，轮子就埋在地里。挂在一起的两节，起点相距 7 格；隔 8 格就是没挂上。车号跟着样子走，挨着的两节换个 `variant`。两侧正中的梯子爬得上去，通到罐顶的走道 |
+| `chemical_reactor` | 正面朝北时，侧管口在东面第二层靠南那格的正中，排料口在西面最底层靠南那格的正中：旁边那格横放 `pipe_large` 就接上。`variant=3` 的人孔盖敞着，往前伸出四分之一格 |
+| `stamping_press` | `state=broken` 的油往正面流出大半格，前面那格留空。`variant=1` 没有电机，不配 `state=on` |
+| `sawtooth_skylight` | 沿 x 排写 `facing=north`。怎么碎由游戏按位置挑，挨着的不重样；碎的两三块一簇，底下放碎玻璃 |
 | `rail_track` | 三格宽，`facing` 是铁轨走的方向，下面要有实地 |
 | `timber_post`、`steel_post`、`burnt_beam`、`town_trunk` | 和**每个**挨着的同类都会连上：两组不相干的隔一格。`town_trunk` 四根 2×2 是一棵老树 |
 | `wall_number` | 写 `face=wall`，画出来 2 格宽 3 格高：从它那格往上下各伸一格、往左右各伸半格，所以身后 3×3 格都要是净墙。两位数放两个，坐标差 2（中间空一格） |
@@ -495,7 +501,7 @@ def crash_barrier(k):
 | 横招牌 `shop_sign_…` | `barber` 理容；`bath` ゆ **松の湯**（镇上的澡堂和狐沢温泉街的公共浴场共用）；`books` 本屋；`butcher` 精肉 牛 豚；`cafe` 喫茶 軽食；`cleaning` クリーニング；`clothes` 洋品 婦人服 紳士服；`conbini` **ミドリマート**；`electric` 電器 **ヒカリ**；`gas` **日ノ出石油**；`greengrocer` 青果 やさい；`ironmonger` 金物 合鍵 刃物；`izakaya` 居酒屋 炭火 焼鳥；`liquor` 酒 地酒・ビール 米・味噌・醤油；`pharmacy` くすり；`ramen` ラーメン |
 | 竖招牌 `blade_sign_…` | `books` 本・文具 **汐見堂**；`cleaning` クリーニング；`clinic` 歯科 予約制 2F；`hotel` 旅館 **みなと**；`izakaya` 居酒屋 **よし乃**；`pachinko` パチンコ；`pharmacy` くすり 処方箋；`snack` スナック **蘭** |
 | 行业竖招牌 `blade_sign_trade[of=…]` | `ramen` 中華そば **浜や**；`cafe` 珈琲 **かもめ**；`liquor` 地酒 **升屋**；`electric` 電器 **ヒカリ**；`barber` 理容 **ハマナス**；`greengrocer` 青果 **八百清**；`ironmonger` 金物 かじや；`clothes` 洋品 **スミレ**；`butcher` 精肉 **福**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`school` 学習塾 そろばん；`office` 会計事務所；`to_let` 貸室 空あり；`bar` バー **夜船**；`business_hotel` ホテル **汐風**；`parking` P 駐車場；`doctor` 只有图形；`street` **中央商店会** |
-| 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫 |
+| 门头名牌 `name_board[of=…]` | `post` 郵便局；`town_hall` 役場；`school` 第二中学校；`bank` **汐見信用金庫**；`market` スーパー **まるしお**；`tobacco` たばこ 切手 塩；`sweets` 駄菓子 **たまや**；`garage` 自動車整備 板金 塗装；`timber` **山川木材**；`bus` **汐見バス** 営業所；`freight` **ミナト運輸** 倉庫；厂名：`ironworks` **槌音鉄工所** 製缶 溶接 旋盤（只给有车床、焊机的小铁工所），`machinery` **汐見精機**（装配厂），`chemical` **白波化学工業**（化工厂） |
 | `koban_sign`、`checkpoint_sign` | 交番 KOBAN；検問所 立入禁止 |
 | `standing_board[text=…]` | 0 饭馆的菜单（本日の定食 さば味噌煮 650円），背面 営業中：只放饮食店。1 粉笔字冲没了，哪儿都能放。2 本日休業：只放店门口 |
 | `lantern_red[text=…]` | 0 酒：只放喝酒的店，不当祭典的灯笼。1 没有字。2 ラーメン |
@@ -503,12 +509,13 @@ def crash_barrier(k):
 | `inn_sign[of=…]` | 旅馆的匾，都是地名店名：`kitsunezawa` **狐沢温泉**（地名），`otonashi` **音無館**（雪里那座旅馆），`kitsunebi` **狐火楼**，`yukimachi` **雪待館**，`sekirei` **鶺鴒館**，`shimotsuki` **霜月楼**，`tsurara` **垂氷亭**，`okibi` **燠火屋** |
 | `nobori[text=…]` | 0 営業中，1 大売出し，2 ラーメン |
 | `wall_advert_soy`、`wall_advert_ramune` | **汐見**醤油；ラムネ 冷えてます |
+| `wall_advert_ironworks`、`substation_plate` | 漆在铁皮上的 **槌音鉄工所**；门柱上的竖名牌 **汐見変電所** |
 | `bus_stop_sign`、`price_sign` | **日ノ出町** バス停 時刻表；**日ノ出石油** レギュラー ハイオク 軽油 |
 | `road_sign[kind=…]` | `stop` 止まれ，`speed` 30，`one_way` 一方通行（箭头朝看的人的右边）；`no_parking`、`crossing` 只有图形 |
 | `gantry_sign_green[text=…]` | 高速路出口：0 **緑ヶ丘** 1km，1 **汐見港** 2km，2 **白波** 4km |
 | `gantry_sign_blue[text=…]` | 直行、左、右：0 **日ノ出町、港町、駅前**；1 **市民病院、本町、旧道**；2 **中央市場、団地、浜通り** |
 | `utility_pole[sheet=…]` | 0 光杆，1 質店，2 内科，3 学習塾，4 歯科（撕掉一半），5 门牌 **日ノ出町 3-12** |
-| 机器 | `drink_machine_red` つめたい，`_white` あったかい，`_blue` ドリンク；`vending_machine` つめた〜い 冷ドリンク；`fuel_pump` レギュラー 火気厳禁；`phone_booth` 公衆電話；`atm_kiosk` ATM 現金；`trash_cage` ごみ |
+| 机器 | `drink_machine_red` つめたい，`_white` あったかい，`_blue` ドリンク；`vending_machine` つめた〜い 冷ドリンク；`fuel_pump` レギュラー 火気厳禁；`phone_booth` 公衆電話；`atm_kiosk` ATM 現金；`trash_cage` ごみ；`rail_tank_car` 罐身 タキ 加车号、35t，两头一块 危 |
 | 车 | `bus_wreck` **汐見バス**，开往 **汐見駅前**；`box_truck_wreck` **ミナト運輸 汐見港**；`kei_van` **山川**；`kei_truck` **日ノ出**；`fishing_skiff_wreck` **汐丸**；车牌 **汐見**、**白波** |
 | 门窗上的告示 | `shop_door_glass` 閉店，每扇都有；隔几格自己出现的：`roller_shutter` 閉店，`shopfront_glass` 完好的 特売、钉板的 立入禁止，`mall_storefront_glass` 閉店 セール，`security_shutter` 何もない（喷漆） |
 | `mall_wayfinding_sign[symbol=…]`、`mall_neon_sign` | `anchor_blue` 家具，`anchor_red` 食品，`anchor_green` 工具，`electronics` 家電，`food` グルメ，`parking` 駐車場；カフェ |

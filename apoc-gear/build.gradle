@@ -8,6 +8,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PgearScenes: the client photographs the inventory screen and the rigs worn, and quits (see
 // dev.apoc.gear.client.gametest.LoadoutScenes).
+// -PgearScenes=weapons: the weapons for the hand (WeaponScenes).
 neoForge {
     runs {
         client {

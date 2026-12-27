@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:not", "value": { "type": "neoforge:mod_loaded", "modid": "apoc_gear" } }],
+  "theme": "apoc_raid:civil",
+  "sort": "household",
+  "items": [
+    {"item": "minecraft:iron_axe", "weight": 2, "worth": 14}
+  ]
+}

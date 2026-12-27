@@ -108,18 +108,21 @@ public final class SeaBlockGameTests {
                 .thenSucceed();
     }
 
-    /** Whoever crouches does it no harm, by the key as players do or by how they hold themselves as companions do, for as long as they like; and what is no creature weighs nothing. */
+    /** Whoever crouches does it no harm, by the key as players do or by how they hold themselves as companions do, nor whoever lies, awake or senseless, for as long as they like; and what is no creature weighs nothing. */
     @GameTest(template = ROOM, batch = BATCH, timeoutTicks = 300)
-    public static void thinIceHoldsWhoeverSneaks(GameTestHelper h) {
-        LivingEntity[] husk = new LivingEntity[2];
+    public static void thinIceHoldsWhoeverSneaksOrLies(GameTestHelper h) {
+        LivingEntity[] husk = new LivingEntity[4];
         pool(h).thenExecute(() -> {
             husk[0] = husk(h, ICE.getX() + 0.5, ICE.getZ() + 0.5);
             husk[0].setShiftKeyDown(true);
-            husk[1] = husk(h, ICE.getX() - 1.5, ICE.getZ() + 0.5);
-            husk[1].setPose(Pose.CROUCHING);
+            Pose[] low = {Pose.CROUCHING, Pose.SWIMMING, Pose.SLEEPING};
+            for (int i = 0; i < 3; i++) {
+                husk[i + 1] = husk(h, ICE.getX() - 1.5, ICE.getZ() - 1.5 + 2 * i);
+                husk[i + 1].setPose(low[i]);
+            }
             h.spawnItem(Items.ANVIL, new Vec3(ICE.getX() + 2.5, ICE.getY() + 1, ICE.getZ() + 0.5));
         }).thenIdle(ThinIceBlock.GIVES * 5).thenExecute(() -> {
-            for (LivingEntity one : husk) h.assertTrue(one.onGround(), one + " does not stand on it");
+            for (LivingEntity one : husk) h.assertTrue(one.onGround(), one + " (" + one.getPose() + ") is not on it");
             for (BlockPos at : BlockPos.betweenClosed(ICE.offset(-3, 0, -3), ICE.offset(3, 0, 3))) h.assertValueEqual(cracks(h, at), 0, "the ice at " + at);
             husk[0].setShiftKeyDown(false);                             // and now it stands up
         }).thenIdle(ThinIceBlock.GIVES * 4 + 8).thenExecute(() -> h.assertTrue(open(h, ICE), "it holds one who stood up")).thenSucceed();
@@ -160,7 +163,7 @@ public final class SeaBlockGameTests {
         SeaBlocks.THIN_ICE.get().stepOn(h.getLevel(), at, h.getBlockState(on), player);
     }
 
-    /** Broken by hand it leaves its water, or nothing where it was put down dry; and snow does not lie on it, nor on black ice, nor does anything melt them. */
+    /** Broken it leaves its water, or nothing where it was put down dry; and snow does not lie on it, nor on black ice, nor does anything melt them. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void iceLeavesTheWaterItLayOn(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -178,6 +181,29 @@ public final class SeaBlockGameTests {
             h.setBlock(at, ice);
             h.assertTrue(!Blocks.SNOW.defaultBlockState().canSurvive(level, h.absolutePos(at.above())), "snow lies on " + ice);
             h.assertTrue(!ice.defaultBlockState().isRandomlyTicking(), ice + " may melt");
+        }
+        h.succeed();
+    }
+
+    /** Whoever digs himself a hole through ice that lies on the sea has it full of water, and so can climb out of it again; over anything else there is nothing left. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void iceDugOutOverWaterLeavesWater(GameTestHelper h) {
+        @SuppressWarnings("removal")
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(1, 2, 1);
+        try {
+            for (Block ice : List.of(SeaBlocks.CLEAR_ICE.get(), SeaBlocks.FLOAT_LANTERN.get(), LandBlocks.SHORE_ICE.get())) {
+                for (Block under : List.of(Blocks.WATER, Blocks.STONE)) {
+                    h.setBlock(at.below(), under);
+                    h.setBlock(at, ice);
+                    h.assertTrue(player.gameMode.destroyBlock(h.absolutePos(at)), "he cannot dig out " + ice);
+                    h.assertTrue(under == Blocks.WATER ? open(h, at) : h.getBlockState(at).isAir(), ice + " over " + under + " left " + h.getBlockState(at));
+                }
+            }
+        } finally {
+            player.discard();
+            h.getLevel().getServer().getPlayerList().remove(player);
         }
         h.succeed();
     }

@@ -122,6 +122,8 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:rust_stain_decal",
     "apoc_facility:overhead_wires",
     "apoc_facility:service_drop",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:transformer_leads",
     "apoc_facility:noren",
     "apoc_facility:rebar_burst",
     "apoc_facility:toxic_gas_source",
@@ -356,6 +358,10 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:window_box_ac",
     "apoc_facility:caged_ladder",
     "apoc_facility:factory_safety_sign",
+    "apoc_facility:substation_plate",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:radiator",
+    "apoc_facility:ship_name",
 }
 
 # Drawn higher than their block: no full block over them.
@@ -469,6 +475,7 @@ BIG_SPECS = {
             "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas", "barber", "greengrocer", "ironmonger", "clothes",
             "butcher", "bath")},
         **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "cleaning", "izakaya", "pharmacy", "books", "trade")}, "name_board": (3, 1, 1),
+        "wall_advert_ironworks": (9, 2, 1), "substation_plate": (1, 2, 1), "transformer_leads": (2, 1, 1),
         "nobori": (1, 2, 1),
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
