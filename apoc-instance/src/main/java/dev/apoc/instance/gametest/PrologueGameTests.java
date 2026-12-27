@@ -144,6 +144,11 @@ public final class PrologueGameTests {
         return level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("lobby").orElseThrow()).inflate(64), e -> e.isAlive() && e.getTags().contains("apoc_instance." + tag));
     }
 
+    /** Those asleep by the wall. */
+    private static List<LivingEntity> asleep(GameTestHelper h, Instance[] his) {
+        return level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
+    }
+
     /** What lies on the guard's body, for whoever searches it. */
     private static List<ItemStack> onTheGuard(GameTestHelper h, Instance[] his) {
         List<Entity> bodies = level(h, his[0]).getEntitiesOfClass(Entity.class, new AABB(his[0].place("guard").orElseThrow()).inflate(2), e -> e.getTags().contains("apoc_instance.guard"));
@@ -254,9 +259,20 @@ public final class PrologueGameTests {
             go(player, his[0], "axe");
             // Long enough for the blood on him to be smelt: that would wake any other.
         }).thenWaitUntil(step(h, his, 4)).thenIdle(120).thenExecute(() -> {
-            List<LivingEntity> asleep = level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
+            List<LivingEntity> asleep = asleep(h, his);
             h.assertTrue(asleep.size() == 1 && asleep.getFirst().saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "by the wall there is nobody asleep, but " + asleep);
-            asleep.getFirst().kill();
+            // To fetching the axe, which is done as soon as he has it.
+            TestPlayers.goesOnTo(player, his[0].id(), 6);
+        }).thenIdle(10).thenExecute(() -> {
+            stays(h, his, 5, "without the axe");
+            TestPlayers.takesTheAxe(player, his[0].place("axe").orElseThrow());
+        }).thenWaitUntil(step(h, his, 6)).thenExecute(() -> TestPlayers.creepsBeside(player, asleep(h, his).getFirst())).thenIdle(30).thenExecute(() -> {
+            LivingEntity asleep = asleep(h, his).getFirst();
+            h.assertTrue(asleep.saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "creeping up to it he has woken it");
+            TestPlayers.strikesItsHead(player, asleep);
+            h.assertTrue(asleep.isDeadOrDying(), "struck in the side of its head with the fire axe, asleep, it has " + asleep.getHealth() + " left");
+            player.setShiftKeyDown(false);
+            player.getInventory().clearContent();
             // She was never told to stay, so there is nobody to call.
         }).thenWaitUntil(step(h, his, 8)).thenExecute(() -> go(player, his[0], "tunnel")).thenWaitUntil(step(h, his, 9)).thenExecute(() -> {
             h.assertFalse(level(h, his[0]).getBlockState(his[0].place("flat").orElseThrow().below()).isAir(), "there is no floor to fall through");
