@@ -49,6 +49,7 @@ public final class WalkCheck {
         Connection connection = (Connection) player.connection;
         // What was said before the client had the last word of the server's.
         if (connection.apoc_ark$awaiting() || b.unanswered >= 0 && walk.fix() != b.fix) return;
+        boolean answers = b.unanswered >= 0;
         b.unanswered = -1;
 
         BoatPose pose = boat.at(seen);
@@ -62,7 +63,9 @@ public final class WalkCheck {
             player.connection.teleport(was.x, was.y, was.z, player.getYRot(), player.getXRot());
             return;
         }
-        String wrong = fast ? "too quickly" : wrong(player, from, to, was, there);
+        // Where the server has just put them is not theirs to be blamed for.
+        String wrong = fast ? "too quickly" : comes ? wrong(player, from, to, was, there) : answers && to.equals(from) ? null
+                : Carrying.within(to) ? wrong(player, from, to, was, there) : "away from the boat while";
         if (wrong != null) {
             // Its picture of the boat has glided on past where that is here: no telling. The next will do.
             if (walk.seen() > boat.clock) return;

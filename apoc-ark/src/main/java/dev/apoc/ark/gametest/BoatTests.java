@@ -23,11 +23,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -357,6 +359,14 @@ public final class BoatTests {
                 // Not even in the open does one go eleven blocks at once.
                 sea.walks(player, FORE.add(0, 11, 0), 0);
                 sea.near(FORE, sea.on(player), 1e-6, "refused eleven blocks at once the player");
+                // Off the boat they are not aboard, and have no place on it to tell.
+                Vec3 stern = new Vec3(0, DECK, -5.5);
+                Carrying.put(player, boat, stern, 0);
+                sea.walks(player, stern, 0);
+                sea.walks(player, new Vec3(0, DECK, -6.6), 0);
+                sea.near(new Vec3(0, DECK, -6.6), sea.on(player), 1e-6, "over the ladder the player");
+                sea.walks(player, new Vec3(0, DECK, -7.1), 0);
+                sea.near(new Vec3(0, DECK, -6.6), sea.on(player), 1e-6, "refused a place beside the boat the player");
                 sea.done(player);
             });
         });
@@ -375,6 +385,16 @@ public final class BoatTests {
             sea.walks(player, at, 0);
             sea.walks(player, at.add(-0.9, 0, 0), 0);
             sea.near(at, sea.on(player), 1e-6, "refused the way into a post the player");
+            // Where the server puts them they are heard, though the boat has them in blocks since: else no answer would ever do, and they could not even leave.
+            for (int y = 0; y < 3; y++) Sea.set(sea.level(), post.above(y).north(2), Blocks.STONE);
+            BoatPose lay = boat.pose();
+            Carrying.put(player, boat, at.add(-0.9, 0, 0), 0);
+            boat.put(new BoatPose(lay.x(), lay.y(), lay.z() - 1, lay.yaw()));
+            sea.walks(player, at.add(-0.9, 0, 0), 0);
+            Vec3 there = player.position();
+            player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(there.x, there.y + 0.1, there.z, false));
+            h.assertTrue(Aboard.boat(player) == null, "they are not heard as they leave");
+            for (int y = 0; y < 3; y++) Sea.set(sea.level(), post.above(y).north(2), Blocks.AIR);
             for (int y = 0; y < 3; y++) Sea.set(sea.level(), post.above(y), Blocks.AIR);
             sea.done(player);
         });
@@ -480,6 +500,94 @@ public final class BoatTests {
         });
     }
 
+    /** Told where they are before they are in the level, they cannot be put aboard yet: it threw them out again, each time they tried. */
+    @GameTest(template = ROOM, batch = "boat_rejoined", timeoutTicks = 600)
+    public static void letsInWhoLoggedOutOnABoatThatLiesStill(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        sea.after(20, () -> {
+            ServerPlayer stays = sea.player(new Vec3(-1.2, DECK, -4)), player = sea.player(FORE);
+            sea.after(5, () -> {
+                TestPlayers.leave(player);
+                sea.after(5, () -> {
+                    ServerPlayer back = hears(TestPlayers.rejoin(player));
+                    h.assertTrue(Aboard.boat(back) == sea.boat() && Aboard.boat(stays) == sea.boat(), "they are not both aboard");
+                    sea.near(FORE, sea.on(back), 1e-6, "back again the player");
+                    sea.done(stays, back);
+                });
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_spectator", timeoutTicks = 600)
+    public static void doesNotHoldWhoGoesThroughEverything(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        Husk husk = sea.husk(new Vec3(-1, DECK + 0.1, 4));
+        sea.after(20, () -> {
+            h.assertTrue(Aboard.boat(husk) == sea.boat(), "the husk is not aboard");
+            husk.noPhysics = true;
+            husk.move(MoverType.SELF, new Vec3(0, 0.1, 0));
+            h.assertTrue(Aboard.boat(husk) == null, "going through everything it is still aboard");
+            ServerPlayer watches = join(sea.level());
+            watches.setGameMode(GameType.SPECTATOR);
+            Vec3 deck = sea.boat().pose().out(FORE);
+            watches.teleportTo(sea.level(), deck.x, deck.y, deck.z, 0, 0);
+            h.assertTrue(Aboard.boat(watches) == null, "a spectator is put aboard");
+            sea.near(deck, watches.position(), 1e-6, "the spectator");
+            husk.discard();
+            sea.done(watches);
+        });
+    }
+
+    /** Its chunk let go of and taken up again it is a boat as before; removed while nobody could see it, it is none. */
+    @GameTest(template = ROOM, batch = "boat_kept", timeoutTicks = 600)
+    public static void isKnownForAsLongAsItIsThere(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            boat.onRemovedFromLevel();
+            h.assertTrue(Boats.nearest(sea.level(), boat.position(), 5).isEmpty(), "it left the level, and is there");
+            sea.after(3, () -> {
+                h.assertTrue(Boats.nearest(sea.level(), boat.position(), 5).orElse(null) == boat, "it ticks, and is not there");
+                boat.discard();
+                boat.onAddedToLevel();
+                sea.after(3, () -> {
+                    h.assertTrue(Boats.nearest(sea.level(), boat.position(), 5).isEmpty(), "it is removed, and is there");
+                    sea.done();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_frozen", timeoutTicks = 600)
+    public static void liesAsHighFrozenIn(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        sea.after(20, () -> {
+            sea.rows(Blocks.ICE, 1 - LONG, LONG - 1, 0);
+            sea.after(80, () -> {
+                sea.near(sea.surface(), sea.boat().getY(), 0.02, "its height in the ice");
+                sea.done();
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_launched", timeoutTicks = 600)
+    public static void isLaunchedFromHighOverTheWater(GameTestHelper h) {
+        Sea sea = Sea.with(h, 16);
+        sea.after(20, () -> {
+            Vec3 high = Vec3.atCenterOf(sea.middle()).add(0, 25, 8);
+            CabinBoat second = Boats.launch(sea.level(), high, 90).orElse(null);
+            h.assertTrue(second != null, "from 25 blocks over the water there is no boat");
+            sea.near(sea.surface(), second.getY(), 0.01, "its height");
+            second.discard();
+            // Not through a floor.
+            Sea.set(sea.level(), BlockPos.containing(high).below(10), Blocks.STONE);
+            boolean under = Boats.launch(sea.level(), high, 90).isPresent();
+            Sea.set(sea.level(), BlockPos.containing(high).below(10), Blocks.AIR);
+            h.assertTrue(!under, "it went through a floor");
+            sea.done();
+        });
+    }
+
     @GameTest(template = ROOM, batch = "boat_moved_off", timeoutTicks = 600)
     public static void letsGoOfWhoeverIsTakenElsewhereOrLosesIt(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
@@ -498,9 +606,14 @@ public final class BoatTests {
             dies.hurt(sea.level().damageSources().genericKill(), 1000);
             ServerPlayer alive = sea.level().getServer().getPlayerList().respawn(dies, false, Entity.RemovalReason.KILLED);
             h.assertTrue(Aboard.boat(alive) == null, "they died aboard, and are aboard again");
-            player.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(sea.level().getServer().getLevel(net.minecraft.world.level.Level.NETHER), new Vec3(0, 100, 0), Vec3.ZERO, 0, 0,
+            player.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(sea.level().getServer().getLevel(net.minecraft.world.level.Level.NETHER), new Vec3(1000, 100, 1000), Vec3.ZERO, 0, 0,
                     net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
-            h.assertTrue(Aboard.boat(player) == null, "in another dimension they are still aboard");
+            h.assertTrue(player.level() != sea.level() && Aboard.boat(player) == null, "in another dimension they are still aboard");
+            // Back to where the boat lies: they come to its deck by themselves.
+            Vec3 deck = boat.pose().out(FORE);
+            player.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(sea.level(), deck, Vec3.ZERO, 0, 0, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            h.assertTrue(player.level() == sea.level(), "they did not get back to the boat's dimension");
+            sea.near(deck, player.position(), 1e-6, "back in the boat's dimension the player");
             sea.after(10, () -> {
                 h.assertTrue(Aboard.boat(husk) == boat, "the husk is not aboard");
                 boat.discard();

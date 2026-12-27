@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What a client has of boats and of who is aboard. The player's own is moved here and tells the server; all others are where
@@ -218,7 +219,8 @@ public final class Shown {
 
     static void fixed(Player player, BoatPayloads.Fix told) {
         waiting = null;
-        if (!(player.level().getEntity(told.boat()) instanceof CabinBoat boat)) {
+        // Not here yet, or not drawn yet: then there is nothing to put them on.
+        if (!(player.level().getEntity(told.boat()) instanceof CabinBoat boat) || boat.track.empty() || Double.isNaN(boat.track.time())) {
             waiting = told;
             return;
         }
@@ -234,6 +236,8 @@ public final class Shown {
         player.yRotO = player.getYRot();
         player.setXRot(told.pitch());
         player.setDeltaMovement(Vec3.ZERO);
+        // Answered at once: put beside the deck they are off the boat with their next step, and what they say then is no answer.
+        PacketDistributor.sendToServer(new BoatPayloads.Walk(boat.getId(), fix, told.local(), told.yaw(), told.pitch(), player.onGround(), boat.track.time()));
     }
 
     // ---- What the player tells.

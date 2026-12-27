@@ -53,6 +53,11 @@ public final class CabinBoat extends Entity {
         return all;
     }
 
+    /** Lets go of the server's that were removed while nobody could see them: then none is told that it leaves the level. */
+    static void sweep() {
+        SERVER.removeIf(Entity::isRemoved);
+    }
+
     static void gone(Level level) {
         (level.isClientSide() ? CLIENT : SERVER).removeIf(boat -> boat.level() == level);
     }
@@ -229,7 +234,11 @@ public final class CabinBoat extends Entity {
 
     @Override
     public void tick() {
-        if (!level().isClientSide()) return;
+        if (!level().isClientSide()) {
+            // Its chunk was let go of and taken up again before it was unloaded: it left the level, but did not join it anew.
+            if (!SERVER.contains(this)) SERVER.add(this);
+            return;
+        }
         xo = xOld = prev.x();
         yo = yOld = prev.y();
         zo = zOld = prev.z();

@@ -91,13 +91,14 @@ final class Waters {
             while (y > from - 4 && !wet(level, at.setY(y))) y--;
             FluidState fluid = level.getFluidState(at.setY(y));
             if (!fluid.is(FluidTags.WATER)) continue;
-            sum += y + fluid.getHeight(level, at);
+            // Frozen over she lies in the ice as high as she lay in the water.
+            sum += level.getBlockState(at.setY(y + 1)).is(BlockTags.ICE) ? y + 1 + 8 / 9.0 : y + fluid.getHeight(level, at.setY(y));
             n++;
         }
         return n == 0 ? OptionalDouble.empty() : OptionalDouble.of(sum / n);
     }
 
-    private static boolean wet(Level level, BlockPos at) {
+    static boolean wet(Level level, BlockPos at) {
         return level.getFluidState(at).is(FluidTags.WATER);
     }
 }

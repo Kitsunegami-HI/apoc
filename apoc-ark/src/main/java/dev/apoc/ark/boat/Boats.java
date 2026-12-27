@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -28,9 +30,14 @@ public final class Boats {
         TYPES.register(modBus);
     }
 
-    /** Puts a boat on the water about {@code at}, its bow towards {@code yaw}; empty if there is no water, or something is in the way. */
+    /** How far down the water may be from where a boat is asked for, in blocks. */
+    private static final int DROP = 32;
+
+    /** Puts a boat on the water at {@code at}, or open under it, its bow towards {@code yaw}; empty if there is no water, or something is in the way. */
     public static Optional<CabinBoat> launch(ServerLevel level, Vec3 at, float yaw) {
-        BoatPose pose = new BoatPose(at.x, at.y, at.z, yaw);
+        BlockPos.MutableBlockPos down = BlockPos.containing(at).mutable();
+        for (int i = 0; i < DROP && !Waters.wet(level, down) && level.getBlockState(down).getCollisionShape(level, down).isEmpty(); i++) down.move(Direction.DOWN);
+        BoatPose pose = new BoatPose(at.x, down.getY() + 0.5, at.z, yaw);
         OptionalDouble surface = Waters.surface(level, pose);
         if (surface.isEmpty()) return Optional.empty();
         pose = new BoatPose(at.x, surface.getAsDouble(), at.z, yaw);

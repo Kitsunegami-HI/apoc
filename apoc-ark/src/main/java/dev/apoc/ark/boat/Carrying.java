@@ -47,6 +47,7 @@ public final class Carrying {
     @SubscribeEvent
     static void levelTick(LevelTickEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !level.tickRateManager().runsNormally()) return;
+        CabinBoat.sweep();
         List<CabinBoat> boats = CabinBoat.in(level);
         for (CabinBoat boat : boats) {
             boat.advance(level);
@@ -159,7 +160,13 @@ public final class Carrying {
      */
     public static boolean teleported(ServerPlayer player, Vec3 to, float yaw, float pitch) {
         Aboard b = Aboard.of(player);
-        for (CabinBoat boat : CabinBoat.in(player.level())) {
+        // Logging in, back to life or off to another dimension they are told where they are before they are in the level: their
+        // chunks cannot go with them yet. Who logged out aboard is put back once they are there (loggedIn).
+        if (!player.isAddedToLevel()) {
+            if (b != null) forget(b);
+            return false;
+        }
+        for (CabinBoat boat : player.isSpectator() ? List.<CabinBoat>of() : CabinBoat.in(player.level())) {
             Vec3 local = boat.now.in(to);
             boolean stays = b != null && b.boat == boat && b.local.distanceToSqr(local) < 1.0E-4;
             if (player.isPassenger() || !stays && !over(player, local)) continue;
@@ -245,7 +252,8 @@ public final class Carrying {
         return AABB.ofSize(local.add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
     }
 
-    private static boolean within(Vec3 local) {
+    /** Whether one at {@code local} is still at the boat: on it, over it or on its ladder. */
+    static boolean within(Vec3 local) {
         return BoatShape.COLUMN.contains(local) || BoatShape.LADDER.contains(local);
     }
 
@@ -306,6 +314,12 @@ public final class Carrying {
     public static void moved(Entity e) {
         Aboard b = Aboard.of(e);
         if (b == null || !ours(e) || e.isPassenger()) return;
+        // Whoever goes through everything, a spectator, is not stopped by the deck, and has not been asked about it.
+        if (e.noPhysics) {
+            b.support = b.wall = null;
+            forget(b);
+            return;
+        }
         // Entity#move takes the speed along x and z from whoever a wall stops, by the world's axes: here it is by the boat's.
         if (b.hullOnly && b.wall != null) {
             Vec3 v = b.wall.now.turnIn(b.speed);
