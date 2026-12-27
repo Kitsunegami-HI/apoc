@@ -84,7 +84,9 @@ public final class HordeGameTests {
                 level.setBlock(at, at.getY() == middle.getY() - 1 ? Blocks.ICE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
             stage.after.add(() -> was.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
-            UUID id = request(h, p, 6, List.of(p.getUUID())).orElseThrow();
+            Optional<UUID> asked = request(h, p, 6, List.of(p.getUUID()));
+            stage.check(asked.isPresent(), "none comes over the ice");
+            UUID id = asked.orElseThrow();
             Map<Mob, Vec3> from = new HashMap<>();
             h.onEachTick(() -> {
                 for (Mob mob : Hordes.of(id)) if (from.putIfAbsent(mob, mob.position()) == null) stage.check(mob.getBlockY() == middle.getY() && level.getBlockState(mob.blockPosition().below()).is(Blocks.ICE), "one came up at " + mob.position() + ", the ice is at y " + (middle.getY() - 1));
@@ -102,9 +104,10 @@ public final class HordeGameTests {
                         p.moveTo(p.getX(), p.getY() - 3, p.getZ());
                         stage.check(p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER), "he is not in the water");
                         from.clear();
-                        UUID next = request(h, p, 3, List.of(p.getUUID())).orElseThrow();
+                        Optional<UUID> next = request(h, p, 3, List.of(p.getUUID()));
+                        stage.check(next.isPresent(), "none comes to one under the ice");
                         h.onEachTick(() -> {
-                            for (Mob mob : Hordes.of(next)) if (from.putIfAbsent(mob, mob.position()) == null) stage.check(mob.getBlockY() == middle.getY(), "to one under the ice one came up at " + mob.position());
+                            for (Mob mob : Hordes.of(next.orElseThrow())) if (from.putIfAbsent(mob, mob.position()) == null) stage.check(mob.getBlockY() == middle.getY(), "to one under the ice one came up at " + mob.position());
                         });
                     })
                     .thenWaitUntil(() -> h.assertTrue(from.size() == 3, from.size() + " came to one under the ice"))
