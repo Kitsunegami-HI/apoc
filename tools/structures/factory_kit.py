@@ -110,7 +110,7 @@ class Site(VoxelWorld):
                     wrong.append(f"{name} at {at} lies across its row")
             if name in ("apoc_facility:steel_post", "apoc_facility:timber_post") and props.get("axis") == "y" and self.get(x, y - 1, z)[0] in (AIR, VOID) and y > 0:
                 wrong.append(f"{name} at {at} stands on nothing")
-            if name in WALL_MOUNTED_BLOCKS and name != "apoc_facility:caged_ladder":
+            if name in WALL_MOUNTED_BLOCKS:
                 bx, _, bz = DIR_VEC[OPP[props["facing"]]]
                 if any(pane in self.get(x + bx, y, z + bz)[0] for pane in GLASS):
                     wrong.append(f"{name} at {at} hangs on a window")

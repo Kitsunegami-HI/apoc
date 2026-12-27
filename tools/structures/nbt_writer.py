@@ -358,6 +358,8 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:window_box_ac",
     "apoc_facility:caged_ladder",
     "apoc_facility:factory_safety_sign",
+    "apoc_facility:substation_plate",
+    "apoc_facility:wall_advert_ironworks",
 }
 
 # Drawn higher than their block: no full block over them.

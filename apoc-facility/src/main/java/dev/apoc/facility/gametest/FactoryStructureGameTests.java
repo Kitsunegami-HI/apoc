@@ -9,6 +9,7 @@ import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +17,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -24,12 +27,14 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The small factories: {@code town_workshop} (T1) and {@code relay_substation} (T2). That they are registered, how many
- * containers and markers they have, that the locked room is sealed and its door works, and that one gets everywhere on foot.
+ * containers and markers they have, that the locked room is sealed and its door works, and that one gets everywhere on foot
+ * or by what there is to climb.
  */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
@@ -122,7 +127,23 @@ public final class FactoryStructureGameTests {
                 new BlockPos(34, 8, 13),
                 new BlockPos(33, 8, 20),
                 new BlockPos(36, 8, 21)));
+        assertClimbs(h, relOrigin, new BlockPos(40, 3, 12), Direction.WEST, new BlockPos(38, 8, 12));      // the ivy, in at the broken pane of the control room
+        assertClimbs(h, relOrigin, new BlockPos(40, 3, 22), Direction.WEST, new BlockPos(38, 13, 22));     // the ladder to the roof
         h.succeed();
+    }
+
+    /** A player who stands at {@code from} and only keeps walking that way gets to {@code to}, or higher over it. */
+    private static void assertClimbs(GameTestHelper h, BlockPos relOrigin, BlockPos from, Direction way, BlockPos to) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 start = Vec3.atBottomCenterOf(h.absolutePos(relOrigin.offset(from)));
+        BlockPos goal = h.absolutePos(relOrigin.offset(to));
+        player.moveTo(start.x, start.y, start.z, way.toYRot(), 0);
+        for (int tick = 0; tick < 200; tick++) {
+            BlockPos at = player.blockPosition();
+            if (at.getX() == goal.getX() && at.getZ() == goal.getZ() && at.getY() >= goal.getY()) return;
+            player.travel(new Vec3(0, 0, .98));
+        }
+        h.fail("one does not climb from " + from + " to " + to + ", but stays at " + player.position().subtract(Vec3.atLowerCornerOf(h.absolutePos(relOrigin))), from);
     }
 
     /** Returns {@code [containers, securityDoors, jigsawBlocks]}. */

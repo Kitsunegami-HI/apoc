@@ -142,8 +142,8 @@ def house(w: Site) -> None:
             (39, 8, 15), (39, 7, 15), (39, 7, 16), (39, 6, 16), (39, 3, 12), (39, 3, 13), (39, 2, 12), (36, 7, 9), (37, 7, 9), (37, 8, 9), (31, 2, 9), (31, 3, 9), (32, 3, 9), (32, 4, 9), of=PLASTER)
     # The storeroom, inside the plaster: the walls nobody breaks are not to be seen from the yard.
     w.build_architectural_vault(28, -1, 10, 34, 5, 16)
-    # Its lid is the floor upstairs; outside the storeroom's own corners it is a floor like another.
-    w.box(28, 5, 10, 38, 5, 17, "mall_terrazzo_tile"), w.box(29, 5, 11, 33, 5, 15, "reinforced_architectural_floor")
+    # Its lid is the floor upstairs. The same tile goes on from wall to stairs, or it would show where the storeroom is.
+    w.box(28, 5, 10, 38, 5, 17, "mall_terrazzo_tile"), w.box(28, 5, 10, 35, 5, 15, "reinforced_architectural_floor")
     for x in (30, 31, 32):
         for y in (0, 1, 2, 3):
             for z in (15, 16):
@@ -163,7 +163,7 @@ def house(w: Site) -> None:
         for x in (37, 38):
             w.put(x, 1 + i, 16 - i, "steel_stairs north half=bottom shape=straight")
     w.box(36, 6, 12, 36, 6, 16, "catwalk_railing west"), w.box(37, 6, 17, 38, 6, 17, "catwalk_railing south")
-    w.box(40, 1, 21, 40, 12, 21, "caged_ladder east")
+    w.box(40, 1, 22, 40, 12, 22, "caged_ladder east")
     # Upstairs, the wall between the control room and where they slept, and theirs from the wash place.
     w.box(28, 6, 18, 38, 9, 18, PLASTER), w.box(35, 6, 19, 35, 9, 22, PLASTER)
     w.clear_air(33, 6, 18, 33, 7, 18), w.place_door(33, 6, 18, "apoc_facility:hospital_swing_door", "south")
@@ -193,7 +193,8 @@ def dress(w: Site) -> None:
     w.put(37, 1, 24, "ac_outdoor_unit south"), w.put(38, 2, 24, "electric_meter south"), w.put(34, 9, 24, "rust_stain_decal south face=wall"), w.put(34, 10, 24, "wall_vent south")
     w.box(26, 1, 15, 26, 10, 15, "downpipe west"), w.put(26, 1, 21, "rust_stain_decal west face=wall"), w.put(26, 6, 12, "rust_stain_decal west face=wall")
     w.put(28, 11, 11, "roof_vent north"), w.put(31, 11, 11, "roof_vent north")
-    w.climb("west", (40, 1, 12), (40, 2, 12), (40, 3, 12), (40, 4, 12), (40, 5, 12), (40, 1, 13), (40, 2, 13), (40, 3, 13), (40, 4, 11), (40, 5, 11), (40, 6, 11), (40, 1, 11), (40, 2, 11), (40, 3, 11))
+    # On the east it reaches up to the broken pane of the control room: one gets in there.
+    w.climb("west", (40, 1, 12), (40, 2, 12), (40, 3, 12), (40, 4, 12), (40, 5, 12), (40, 6, 12), (40, 1, 13), (40, 2, 13), (40, 3, 13), (40, 4, 11), (40, 5, 11), (40, 6, 11), (40, 1, 11), (40, 2, 11), (40, 3, 11))
     w.climb("east", (26, 1, 10), (26, 2, 10), (26, 3, 10), (26, 4, 10), (26, 1, 11), (26, 2, 11), (26, 1, 22), (26, 1, 23), (26, 2, 23), (26, 3, 23), (26, 4, 23), (26, 5, 23))
     w.climb("south", (36, 1, 8), (36, 4, 8), (36, 5, 8)), w.climb("north", (29, 1, 24), (28, 1, 24), (27, 1, 24), (27, 2, 24), (27, 3, 24), (27, 4, 24), (27, 5, 24), (28, 4, 24))
     w.climb("west", (3, 1, 24), (3, 1, 25), (3, 2, 25), (3, 1, 9)), w.climb("south", (27, 1, 31), (28, 1, 31), (28, 2, 31), (34, 1, 31), (35, 1, 31), (35, 2, 31)), w.climb("north", (20, 1, 3), (21, 1, 3), (21, 2, 3), (36, 1, 3))
@@ -208,7 +209,7 @@ def dress(w: Site) -> None:
 
 
 def furnish(w: Site) -> None:
-    keep = [(27, 1, 17), (27, 1, 18), (27, 1, 19), (28, 1, 17), (28, 1, 18), (28, 1, 19), (31, 1, 17), (34, 1, 22), (35, 1, 22), (34, 1, 24), (35, 1, 24), (38, 1, 18), (38, 1, 17), (37, 1, 17), (40, 1, 18), (37, 6, 10), (38, 6, 10), (37, 6, 11), (38, 6, 11), (36, 6, 11), (40, 1, 21), (40, 1, 22), (38, 11, 21)]
+    keep = [(27, 1, 17), (27, 1, 18), (27, 1, 19), (28, 1, 17), (28, 1, 18), (28, 1, 19), (31, 1, 17), (34, 1, 22), (35, 1, 22), (34, 1, 24), (35, 1, 24), (38, 1, 18), (38, 1, 17), (37, 1, 17), (40, 1, 18), (37, 6, 10), (38, 6, 10), (37, 6, 11), (38, 6, 11), (36, 6, 11), (40, 1, 22), (40, 1, 23), (38, 11, 22)]
     r = Rooms(w, markers=SPAWN_MARKERS, keep=keep)
 
     # The yard: the two with the van, where the wire lies.
@@ -298,7 +299,7 @@ def build() -> Site:
     unlocked, locked = w.audit(locked_seeds=[(31, 1, 13)], entrance_seed=way_in, unlocked_targets=[
         (22, 1, 28), (14, 1, 25), (13, 1, 18), (41, 1, 27),             # the yard, between the bays, where the fence is down
         (31, 1, 17), (30, 1, 22), (36, 1, 12),                          # before the storeroom, both sides of the switchgear, the stores
-        (34, 6, 13), (33, 6, 20), (36, 6, 21)], hanging=4 + 14)         # the control room, the bunks, the kitchen; hanging: struts of the pylon's foot, and wires from cell to cell aslant
+        (34, 6, 13), (33, 6, 20), (36, 6, 21)], hanging=4 + 12)         # the control room, the bunks, the kitchen; hanging: struts of the pylon's foot, and wires from cell to cell aslant
     assert_all_in_reach(w.cells, w.get, [way_in], w._has_support, but=[(34, 11, 16)])    # that one is up the ladder
     for name, room in {"switchgear": (28, 1, 17, 38, 22), "stores": (35, 1, 10, 38, 16), "control room": (28, 6, 10, 38, 17), "bunks": (28, 6, 19, 34, 22), "kitchen": (36, 6, 19, 38, 22)}.items():
         print(f"  {name}: {count(w, *room)}")
