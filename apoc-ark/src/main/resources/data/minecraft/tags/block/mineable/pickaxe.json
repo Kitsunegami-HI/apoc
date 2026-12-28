@@ -23,6 +23,19 @@
     "apoc_ark:ark_railing",
     "apoc_ark:ark_light_panel",
     "apoc_ark:ark_lamp",
-    "apoc_ark:ark_hazard_floor"
+    "apoc_ark:ark_hazard_floor",
+    "apoc_ark:bridge_marble",
+    "apoc_ark:bridge_border",
+    "apoc_ark:bridge_coffer",
+    "apoc_ark:bridge_beam",
+    "apoc_ark:bridge_chair",
+    "apoc_ark:bridge_rail",
+    "apoc_ark:bridge_window",
+    "apoc_ark:bridge_vault",
+    "apoc_ark:bridge_pier",
+    "apoc_ark:bridge_dial",
+    "apoc_ark:bridge_chamfer",
+    "apoc_ark:bridge_arms",
+    "apoc_ark:bridge_fascia"
   ]
 }

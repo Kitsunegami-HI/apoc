@@ -27,6 +27,12 @@ public final class WetPose {
                     ears = -.019F;
                     left = right = 0;
                 }
+                case GLIDER -> {
+                    ears = .08F;
+                    sweep = .09F * flick(t, 11);
+                    rotate(rig, "RightBun", fur, .04F, 0, -.09F * flick(t, 8));
+                    rotate(rig, "LeftBun", fur, .04F, 0, .09F * flick(t, 12));
+                }
                 case CURL -> {
                     sweep = .19F * flick(t, 5) - .13F * flick(t, 12);
                     left += .8F * flick(t, 13);
@@ -59,6 +65,7 @@ public final class WetPose {
         float flick = switch (profile.response) {
             case LOP -> .09F * flick(t, 18);
             case RETRIEVER -> .15F * flick(t, 21);
+            case GLIDER -> .12F * flick(t, 16);
             case CURL -> .30F * flick(t, 10);
             case TWINS -> .16F * flick(t, 14);
             case BREEZE -> .14F * pulse(t, 12, 21);

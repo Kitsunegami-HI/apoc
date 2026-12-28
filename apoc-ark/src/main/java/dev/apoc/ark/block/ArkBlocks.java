@@ -1,7 +1,12 @@
 package dev.apoc.ark.block;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.cabin.WorkshopUnit;
+import dev.apoc.ark.cabin.WorkshopDrive;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -35,11 +40,30 @@ public final class ArkBlocks {
             () -> new FacingBlock.DeliveryMachine(fixture()));
     public static final DeferredBlock<FacingBlock.FerryDesk> FERRY_DESK = BLOCKS.register("ferry_desk",
             () -> new FacingBlock.FerryDesk(fixture()));
-    public static final DeferredBlock<FacingBlock.ChartTable> CHART_TABLE = BLOCKS.register("chart_table",
-            () -> new FacingBlock.ChartTable(fixture()));
-    /** The cabin lift: on the hull it takes players up to the cabins; in each cabin's wall, back down. */
+    public static final DeferredBlock<BridgeStation.Table> CHART_TABLE = BLOCKS.register("chart_table",
+            () -> new BridgeStation.Table(fixture().lightLevel(s -> s.getValue(BridgeStation.Table.WIDE) ? 12 : 0)));
+    public static final DeferredBlock<BridgeStation.Wing> BRIDGE_WING = BLOCKS.register("bridge_wing",
+            () -> new BridgeStation.Wing(fixture().lightLevel(s -> 6)));
+    public static final DeferredBlock<BridgeStation.Console> BRIDGE_CONSOLE = BLOCKS.register("bridge_console",
+            () -> new BridgeStation.Console(fixture().lightLevel(s -> 10)));
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocArk.MODID);
+    public static final Supplier<BlockEntityType<BridgeStation.Projector>> PROJECTOR = ENTITIES.register("chart_projector",
+            () -> BlockEntityType.Builder.of(BridgeStation.Projector::new, CHART_TABLE.get(), BRIDGE_CONSOLE.get()).build(null));
+    /** The cabin lift: on the hull it takes players up to the cabins; in the foyer, back down. */
     public static final DeferredBlock<CabinLiftBlock> CABIN_LIFT = BLOCKS.register("cabin_lift",
-            () -> new CabinLiftBlock(fixture().noOcclusion().lightLevel(s -> 13).isValidSpawn((s, l, p, type) -> false)));
+            () -> new CabinLiftBlock(fixture().forceSolidOn().lightLevel(s -> 13).isValidSpawn((s, l, p, type) -> false)));
+    public static final DeferredBlock<LiftFrame> LIFT_FRAME = BLOCKS.register("lift_frame",
+            () -> new LiftFrame(fixture().forceSolidOn().lightLevel(s -> s.getValue(LiftFrame.CELL) == 31 ? 14 : 0)));
+    public static final DeferredBlock<RecoveryPod> RECOVERY_POD = BLOCKS.register("recovery_pod",
+            () -> new RecoveryPod(fixture().forceSolidOn().lightLevel(s -> 6)));
+    public static final DeferredBlock<WorkshopUnit> WORKSHOP = BLOCKS.register("workshop_unit",
+            () -> new WorkshopUnit(fixture().forceSolidOn().lightLevel(WorkshopUnit::light)));
+    public static final DeferredBlock<WorkshopDrive> WORKSHOP_DRIVE = BLOCKS.register("workshop_drive",
+            () -> new WorkshopDrive(fixture().forceSolidOn()));
+    public static final Supplier<BlockEntityType<WorkshopDrive.Motor>> WORKSHOP_MOTOR = ENTITIES.register("workshop_drive",
+            () -> BlockEntityType.Builder.of(WorkshopDrive.Motor::new, WORKSHOP_DRIVE.get()).build(null));
+    public static final DeferredBlock<SuiteDetail> SUITE_DETAIL = BLOCKS.register("suite_detail",
+            () -> new SuiteDetail(fixture().forceSolidOn().lightLevel(SuiteDetail::light)));
     /** The repair station, on the bridge: the ark's modules, and repairing them. */
     public static final DeferredBlock<FacingBlock.RepairStation> REPAIR_STATION = BLOCKS.register("repair_station",
             () -> new FacingBlock.RepairStation(fixture()));
@@ -69,5 +93,6 @@ public final class ArkBlocks {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
+        ENTITIES.register(modBus);
     }
 }

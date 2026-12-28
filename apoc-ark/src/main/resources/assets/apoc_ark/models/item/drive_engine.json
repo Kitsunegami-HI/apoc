@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_ark:block/bridge_marble"
+  },
+  "children": {
+    "bed": {
+      "parent": "apoc_ark:block/drive_bed"
+    },
+    "reactor": {
+      "parent": "apoc_ark:block/drive_reactor"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [22, 215, 0],
+      "scale": [0.19, 0.19, 0.19],
+      "translation": [0, -2.35, 0]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    },
+    "ground": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    },
+    "fixed": {
+      "rotation": [0, 45, 0],
+      "scale": [0.1045, 0.1045, 0.1045]
+    }
+  }
+}

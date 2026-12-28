@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/deployable_shield"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/deployable_shield"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:block/deployable_shield"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:block/deployable_shield"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:block/deployable_shield"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:block/deployable_shield"
+    },
+    "ground": {
+      "parent": "apoc_gear:block/deployable_shield"
+    },
+    "fixed": {
+      "parent": "apoc_gear:block/deployable_shield"
+    }
+  }
+}

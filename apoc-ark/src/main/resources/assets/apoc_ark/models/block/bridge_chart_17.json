@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bridge_chart",
+    "all": "apoc_ark:block/bridge_chart"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 13, 16],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 9,
+        "sky_light": 9,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "up": {
+          "uv": [1.2188, 2.2188, 2.2188, 3.2188],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.6562, 0.2188, 5.6562, 1.2188],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

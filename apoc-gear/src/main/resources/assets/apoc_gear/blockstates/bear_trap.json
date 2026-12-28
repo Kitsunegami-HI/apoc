@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "armed=true": {
+      "model": "apoc_gear:block/bear_trap_armed"
+    },
+    "armed=false": {
+      "model": "apoc_gear:block/bear_trap_sprung"
+    }
+  }
+}

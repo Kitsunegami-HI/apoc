@@ -101,8 +101,9 @@ class WetnessTest {
             // Akari's knee shading and small highlights share the thigh UV with the leg openings.
             boolean honeySoda = name.equals("uzuki_akari_beach") || name.equals("uzuki_akari_swim");
             boolean surf = name.equals("makino_haru_beach") || name.equals("makino_haru_swim");
-            Set<Integer> tones = surf ? Set.of(0xffe0cf, 0xffd5c8, 0xfff0df) : honeySoda ? Set.of(0xffe1d3, 0xffd5c8, 0xffefdd, 0xffe2d2, 0xffe3d9) : Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
-            Set<Integer> cloth = surf ? Set.of(0xee373c, 0xcb2537, 0x252942, 0x373855, 0xfff9ec, 0x20243d) : honeySoda ? Set.of(0x8dd5c9, 0x7bc8bd, 0xffd782) : Set.of(0x6aa9ea, 0x322b4c, 0x07808a, 0xcf2937);
+            boolean yui = name.startsWith("haibara_yui_");
+            Set<Integer> tones = surf || yui ? Set.of(0xffe0cf, 0xffd5c8, 0xfff0df) : honeySoda ? Set.of(0xffe1d3, 0xffd5c8, 0xffefdd, 0xffe2d2, 0xffe3d9) : Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
+            Set<Integer> cloth = yui ? Set.of(0x396a53, 0x4d997f, 0x22645d, 0x86cdbc, 0x393440) : surf ? Set.of(0xee373c, 0xcb2537, 0x252942, 0x373855, 0xfff9ec, 0x20243d) : honeySoda ? Set.of(0x8dd5c9, 0x7bc8bd, 0xffd782) : Set.of(0x6aa9ea, 0x322b4c, 0x07808a, 0xcf2937);
             for (String bone : List.of("UpperBody", "DownBody", "FieldTop", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg", "SprintBack", "Midriff", "BeltLine")) {
                 if (rig.bone(bone) == null) continue;
                 for (var cube : rig.bone(bone).getCubes()) {
@@ -117,6 +118,7 @@ class WetnessTest {
                     }
                 }
             }
+            if (yui) assertEquals(WetProfile.Response.GLIDER, p.response);
             if (name.startsWith("makino_haru_")) {
                 assertEquals(WetProfile.Response.RETRIEVER, p.response, name);
                 assertEquals(10, p.sections.size(), name);

@@ -50,7 +50,8 @@ public final class Reinforcements {
         int max = Math.min(event.size(), settings.maxSpawnsPerEvaluation());
         Director.Look look = Director.look(level, near, settings, pools, level.getRandom(), max, 0, RaidConfig.roles(), MobSpawnType.REINFORCEMENT);
         LivingEntity target = event.target();
-        if (target != null && target.isAlive()) for (Mob mob : look.spawned()) mob.setTarget(target);
+        // Not one in another dimension (the ark's gunner, who shelled a nest): there is no way to them.
+        if (target != null && target.isAlive() && target.level() == level) for (Mob mob : look.spawned()) mob.setTarget(target);
         event.setGranted(look.spawned().size());
         if (!look.spawned().isEmpty()) {
             LOG.debug("Reinforcements for {} at {}: {} of {}", event.cause(), event.pos().toShortString(), look.spawned().size(), event.size());

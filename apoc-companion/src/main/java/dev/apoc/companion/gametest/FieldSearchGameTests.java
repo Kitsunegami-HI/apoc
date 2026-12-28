@@ -97,6 +97,41 @@ public final class FieldSearchGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(templateNamespace=CompatTests.NAMESPACE,template=FIELD,batch="yui_crate",timeoutTicks=420)
+    public static void yuiRemembersOnlyAnActualSharedFind(GameTestHelper h) {
+        var player=player(h,20.5,16.5,0);
+        var c=CombatGameTests.loaded(companion(h,18.5,18.5,player,null,WeaponClass.RIFLE),WeaponClass.RIFLE);
+        c.setCharacter(dev.apoc.companion.character.Persona.YUI);
+        Hires hires = Hires.of(player.server);
+        hires.note(c.getUUID(),player.getUUID(),"haibara_yui");
+        var find = dev.apoc.companion.bond.Bond.Event.SHARED_FIND;
+        var other=hire(h,player,22,18);
+        var pos=box(h,18,20);
+        var chest=(Container)h.getLevel().getBlockEntity(pos);
+        var orders=Squads.orders(player);
+        h.startSequence().thenIdle(6).thenExecute(()->{
+            h.assertTrue(ItemValues.of(item("reactor_core"))==300,"Missing prices");
+            h.assertFalse(hires.bond(player.getUUID(),c.getUUID()).memories().containsKey(find), "premature credit");
+            orders.select(c.getUUID());
+            Squads.wheel(player,block(h,new BlockPos(18,0,20),Direction.NORTH),WheelEntry.SEARCH_AREA);
+            h.assertTrue(orders.search().assigned(c.getUUID()) && !orders.search().assigned(other.getUUID()),"Wrong recipients");
+        }).thenIdle(6).thenExecute(()->h.assertTrue(chest.getItem(1).isEmpty(),"Skipped the search"))
+        .thenWaitUntil(()->h.assertTrue(!chest.getItem(0).isEmpty(),"Did not start opening the box: "+job(c)))
+        .thenWaitUntil(()->{
+            var bag=Cargo.bag(c);
+            int value=0;
+            for(int i=0;i<bag.getSlots();i++) if(bag.getStackInSlot(i).is(item("reactor_core").getItem())) value+=bag.getStackInSlot(i).getCount();
+            h.assertTrue(value==1 && chest.getItem(1).isEmpty() && chest.getItem(0).is(item("screw_tin").getItem()),"Valuable was not transferred exactly once");
+        }).thenExecute(()->{
+            Squads.wheel(player,sky(),WheelEntry.REGROUP);
+            h.assertFalse(orders.search().assigned(c.getUUID()),"Regroup left the trip active");
+            var after = hires.bond(player.getUUID(), c.getUUID());
+            h.assertTrue(after.memories().containsKey(find) && dev.apoc.companion.bond.Bond.load(after.save()).equals(after), "lost find");
+            h.assertFalse(hires.bond(player.getUUID(),other.getUUID()).memories().containsKey(find), "shared credit");
+            cleanup(player,c,other);
+        }).thenSucceed();
+    }
+
     @GameTest(templateNamespace=CompatTests.NAMESPACE,template=FIELD,batch="field_follow",timeoutTicks=420)
     public static void pairSplitsAndRegroupStopsBoth(GameTestHelper h) {
         var p=player(h,20.5,18.5,0);

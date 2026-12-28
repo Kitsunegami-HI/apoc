@@ -167,7 +167,8 @@ public final class ReflexGoal extends Goal {
             if (tnt.position().distanceTo(at) < 4 + CLEAR) return tnt.position();
         }
         for (HazardZoneEntity zone : her.level().getEntitiesOfClass(HazardZoneEntity.class, her.getBoundingBox().inflate(LOOK))) {
-            if ((zone.kind() == HazardZoneEntity.Kind.FIRE || zone.kind() == HazardZoneEntity.Kind.CS_GAS) && zone.position().distanceTo(at) < zone.radius() + 1) {
+            boolean harms = zone.kind() == HazardZoneEntity.Kind.FIRE || zone.kind() == HazardZoneEntity.Kind.CS_GAS || zone.kind() == HazardZoneEntity.Kind.WHITE_PHOSPHORUS;
+            if (harms && zone.position().distanceTo(at) < zone.radius() + 1) {
                 return zone.position();
             }
         }

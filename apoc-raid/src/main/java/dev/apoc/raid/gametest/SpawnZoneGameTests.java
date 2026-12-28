@@ -34,6 +34,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -231,9 +232,14 @@ public final class SpawnZoneGameTests {
      * quiet underground (GameTest data, not in the jar).
      */
     private static void inABuilding(GameTestHelper h, Runnable test) {
+        inA(BuiltinStructures.DESERT_PYRAMID, h, test);
+    }
+
+    /** The same by another name. */
+    private static void inA(ResourceKey<Structure> building, GameTestHelper h, Runnable test) {
         ServerLevel level = h.getLevel();
         BlockPos low = h.absolutePos(new BlockPos(0, -10, 0)), high = h.absolutePos(new BlockPos(16, 10, 16));
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.DESERT_PYRAMID);
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(building);
         PoolElementStructurePiece piece = new PoolElementStructurePiece(level.getStructureManager(), StructurePoolElement.empty().apply(StructureTemplatePool.Projection.RIGID),
                 low, 11, Rotation.NONE, BoundingBox.fromCorners(low, high), LiquidSettings.IGNORE_WATERLOGGING);
         ChunkPos first = new ChunkPos(low);
@@ -278,6 +284,36 @@ public final class SpawnZoneGameTests {
     /** What may spawn naturally at {@code at}, of the one kind the biome would have. */
     private static WeightedRandomList<MobSpawnSettings.SpawnerData> natural(ServerLevel level, MobCategory category, BlockPos at) {
         return EventHooks.getPotentialSpawns(level, category, at, WeightedRandomList.create(new MobSpawnSettings.SpawnerData(EntityType.ZOMBIE, 1, 1, 1)));
+    }
+
+    /**
+     * In a building that is to be quiet in all its rooms (a jungle temple by name) the director may place nothing under a roof,
+     * however high the room lies, nor right beside it; on the roof, two blocks from it in the open, and under a roof in no such
+     * building it may. The world spawns no monsters in there either.
+     */
+    @GameTest(template = ARENA, batch = "spawn_zone_inside")
+    public static void someBuildingsAreQuietInside(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        // A room one block wide, three high, its floor five over the arena's.
+        BlockPos floor = new BlockPos(8, 5, 8), roof = floor.above(4);
+        for (BlockPos stone : List.of(floor, roof)) h.setBlock(stone, Blocks.STONE);
+        for (int side : List.of(1, 2)) h.setBlock(floor.east(side), Blocks.STONE);
+        BlockPos room = h.absolutePos(floor.above()), edge = room.east(), open = room.east(2), top = h.absolutePos(roof.above());
+        DirectorSettings none = settings();
+        veto(h, Director.Veto.NONE, none, room, "under a roof with no building there");
+        inA(BuiltinStructures.JUNGLE_TEMPLE, h, () -> {
+            for (BlockPos at : List.of(room, edge)) {
+                String where = at == room ? "in the room" : "at its edge";
+                veto(h, Director.Veto.NO_SPAWN_ZONE, none, at, where);
+                h.assertTrue(natural(level, MobCategory.MONSTER, at).isEmpty(), "monsters spawn naturally " + where);
+            }
+            for (BlockPos at : List.of(open, top)) {
+                String where = at == open ? "in the open beside it" : "on its roof";
+                veto(h, Director.Veto.NONE, none, at, where);
+                h.assertFalse(natural(level, MobCategory.MONSTER, at).isEmpty(), "no monsters spawn naturally " + where);
+            }
+        });
+        h.succeed();
     }
 
     /** Down there, round a player, the director finds no place for what it brings elsewhere; the building's own marker brings its boss. */
