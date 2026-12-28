@@ -292,6 +292,23 @@ public final class BuiltTownGameTests {
         h.succeed();
     }
 
+    /** The snow of a town lies on its roofs and streets, and on snow; through a grating it falls. */
+    @GameTest(template = EMPTY)
+    public static void theSnowFallsThroughGratings(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Dressing dressing = (Dressing) level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(ResourceKey.create(Registries.CONFIGURED_FEATURE, ApocCity.id("town_dressing"))).config();
+        Block drift = plant("snow_drift");
+        BlockPos at = new BlockPos(1, 2, 1);
+        for (Block under : List.of(plant("snowed_road"), plant("roof_snow"), plant("asphalt_road"), plant("metal_catwalk"))) {
+            boolean grating = under == plant("metal_catwalk");
+            h.setBlock(at.above(), Blocks.AIR);
+            h.setBlock(at, under);
+            boolean laid = dressing.snow().orElseThrow().lay(level, h.absolutePos(at.above()), 3);
+            h.assertTrue(laid != grating && h.getBlockState(at.above()).is(drift) != grating, "over " + under + " there is " + h.getBlockState(at.above()));
+        }
+        h.succeed();
+    }
+
     private static boolean snowy(ServerLevel level, ChunkPos chunk) {
         return Stream.of(chunk.getBlockAt(0, 0, 0), chunk.getBlockAt(15, 0, 15)).allMatch(p -> level.getUncachedNoiseBiome(p.getX() >> 2, level.getSeaLevel() + 16 >> 2, p.getZ() >> 2).is(SNOW_LAND));
     }

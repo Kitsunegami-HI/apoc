@@ -1,6 +1,7 @@
 package dev.apoc.facility.kit;
 
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.SandbagBlock;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -140,6 +141,11 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         TALL, SHORT, BLANK
     }
 
+    /** Whether the lid behind a porthole's glass is hooked up or screwed down over it. */
+    public enum Lid implements Named {
+        OPEN, SHUT
+    }
+
     /** Graphic industrial safety sign symbols (no readable text). */
     public enum SafetySign implements Named {
         TOXIC_GAS, HIGH_VOLTAGE, OVERHEAD_CRANE, HARD_HAT, FLAMMABLE, CORROSIVE
@@ -199,6 +205,9 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<GravePost> GRAVE_POST = kind("kind", GravePost.TALL);
     public static final Look<SafetySign> SAFETY_SIGN = kind("symbol", SafetySign.TOXIC_GAS);
     public static final Look<PowerState> MACHINE_STATE = new Look<>(PowerState.STATE, PowerState.OFF, false);
+    public static final Look<Lid> LID = kind("lid", Lid.OPEN);
+    /** How high sacks are stacked: as {@code sandbag}, up to three to a block. */
+    public static final Look<Integer> SACKS = new Look<>(SandbagBlock.LAYERS, 3, false);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {

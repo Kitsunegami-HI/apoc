@@ -40,7 +40,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<DecalBlock> STENCIL_DECAL = INTERIOR.decal("stencil_decal", Look.STENCIL);
     public static final DeferredBlock<DecalBlock> RUST_STAIN_DECAL = INTERIOR.decal("rust_stain_decal", null);
 
-    // --- 2. Homes and shops (20) ---
+    // --- 2. Homes and shops (21) ---
     public static final DeferredBlock<DirectionalFullBlock> TATAMI = INTERIOR.face("tatami", Stuff.STRAW, MapColor.SAND);
     public static final DeferredBlock<BigBlock> FUTON = INTERIOR.big("futon", 1, 1, 2, Stuff.CLOTH, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> LOW_TABLE = INTERIOR.prop("low_table", Stuff.WOOD, MapColor.WOOD);
@@ -61,6 +61,8 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> BARBER_CHAIR = INTERIOR.prop("barber_chair", Stuff.LIGHT, MapColor.COLOR_RED);
     public static final DeferredBlock<PropBlock> BATHTUB_HOME = INTERIOR.prop("bathtub_home", Stuff.CERAMIC, MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<PropBlock> TOILET_HOME = INTERIOR.prop("toilet_home", Stuff.CERAMIC, MapColor.QUARTZ);
+    /** Paper bags of thirty kilos: in a rice shop, and in ships' stores. */
+    public static final DeferredBlock<RiceSackBlock> RICE_SACK = INTERIOR.add("rice_sack", () -> new RiceSackBlock("rice_sack", BlockSet.thing(Stuff.SACK, MapColor.WOOD)));
 
     // --- 3. The port, ships and the hospital's scanner (23) ---
     public static final DeferredBlock<PropBlock> CONVEYOR_BELT = INTERIOR.prop("conveyor_belt", Stuff.STEEL, MapColor.METAL, Look.BEND);
@@ -78,7 +80,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> BUFFER_STOP = INTERIOR.prop("buffer_stop", Stuff.STEEL, MapColor.COLOR_RED);
     public static final DeferredBlock<Block> HULL_PLATING = INTERIOR.cube("hull_plating", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<Block> DECK_PLATE = INTERIOR.cube("deck_plate", Stuff.STEEL, MapColor.METAL);
-    public static final DeferredBlock<PropBlock> PORTHOLE = INTERIOR.prop("porthole", Stuff.STEEL, MapColor.METAL);
+    public static final DeferredBlock<PropBlock> PORTHOLE = INTERIOR.prop("porthole", Stuff.STEEL, MapColor.METAL, Look.LID);
     public static final DeferredBlock<PropBlock> SHIP_CONSOLE = INTERIOR.prop("ship_console", Stuff.TIN, MapColor.METAL);
     public static final DeferredBlock<PropBlock> HELM_WHEEL = INTERIOR.prop("helm_wheel", Stuff.WOOD, MapColor.WOOD);
     public static final DeferredBlock<PropBlock> ENGINE_CONTROL_PANEL = INTERIOR.prop("engine_control_panel", Stuff.TIN, MapColor.COLOR_GREEN);

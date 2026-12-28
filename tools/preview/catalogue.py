@@ -138,7 +138,7 @@ PAGES = [
     ("office", "办公室和仓库", [
         ("办公室", "", """office_desk swivel_chair cubicle_partition photocopier steel_bookshelf crt_monitor cctv_console folding_chair folding_table waiting_bench server_rack"""),
         ("仓库", "", """pallet_rack cargo_rack industrial_shelf crate_stack*2x2x1 pallet_cargo supply_pallet pallet_jack workbench_vise industrial_toolbox mechanical_parts_crate cable_reel oil_drum
-            fuel_jerrycan water_jerrycan"""),
+            fuel_jerrycan water_jerrycan rice_sack"""),
     ]),
     ("medical", "医院和实验室", [
         ("病房和诊室", "", """reception_counter hospital_ward_bed_head hospital_ward_bed_foot wheeled_gurney wheelchair scrub_sink xray_lightbox vital_monitor iv_stand crash_cart
@@ -170,7 +170,7 @@ PAGES = [
         ("浮在水上", "", "nav_buoy lifeboat"),
         ("冰", "4x1x4", "clear_ice thin_ice"),
         ("冰面上", "", "route_flag hand_air_pump float_lantern"),
-        ("船上", "", "ship_name radiator watertight_hatch"),
+        ("船上", "", "ship_name ship_name_large radiator watertight_hatch fuel_lattice*2x2x2"),
     ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
@@ -245,7 +245,7 @@ SAYS = {
     "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸／槌音鉄工所／汐見精機／白波化学工業",
     "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます", "wall_advert_ironworks": "槌音鉄工所", "substation_plate": "汐見変電所",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
-    "ship_name": "夕凪／ゆきしろ／汐見", "float_lantern": "はる／正一／ミツ／けんじ", "station_board": "おとなし／きつねざわ／ゆきむかえ／しおみ",
+    "ship_name": "夕凪／ゆきしろ／汐見", "ship_name_large": "ゆきしろ", "rice_sack": "米　30kg", "float_lantern": "はる／正一／ミツ／けんじ", "station_board": "おとなし／きつねざわ／ゆきむかえ／しおみ",
     "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
 }
 

@@ -15,7 +15,9 @@ import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
+import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.land.BareTrunkBlock;
 import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.sea.SeaBlocks;
@@ -48,6 +50,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -140,7 +144,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 83, big.size() + " big things");
+        h.assertTrue(big.size() == 84, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -350,6 +354,47 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
+    /** Sacks go down one course high and are stacked by hand up to three, each by one more of the item; one that is not said how high is full. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void sacksAreStackedByHand(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(1, 2, 1), on = h.absolutePos(at);
+        Block sacks = InteriorBlocks.RICE_SACK.get();
+        h.assertValueEqual(sacks.defaultBlockState().getValue(SandbagBlock.LAYERS), 3, "how high they are if nobody says");
+        h.assertValueEqual(putDown(h, player, sacks, at, Direction.NORTH).getValue(SandbagBlock.LAYERS), 1, "how high one is put down");
+        double low = 0;
+        for (int layers = 1; layers <= 3; layers++) {
+            double high = h.getBlockState(at).getCollisionShape(h.getLevel(), on).max(Direction.Axis.Y);
+            h.assertTrue(h.getBlockState(at).getValue(SandbagBlock.LAYERS) == layers && high > low, "with " + layers + " it is " + h.getBlockState(at) + ", " + high + " high");
+            low = high;
+            ItemStack more = new ItemStack(sacks, 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, more);
+            h.getBlockState(at).useItemOn(more, h.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+            h.assertValueEqual(more.getCount(), layers < 3 ? 4 : 5, "what is left of five in hand after stacking on " + layers);
+        }
+        // Not by a sandbag.
+        h.setBlock(at, sacks.defaultBlockState().setValue(SandbagBlock.LAYERS, 1));
+        ItemStack other = new ItemStack(MilitaryBlocks.SANDBAG.get());
+        h.getBlockState(at).useItemOn(other, h.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+        h.assertTrue(h.getBlockState(at).getValue(SandbagBlock.LAYERS) == 1 && other.getCount() == 1, "a sandbag went among the rice");
+        h.succeed();
+    }
+
+    /** A porthole of which nobody says how its lid is, as in all buildings from before there was one to shut, has it up; so has one that is put up by hand. Nobody gets through either. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aPortholeIsOpenUnlessSaid(GameTestHelper h) {
+        CompoundTag old = new CompoundTag(), properties = new CompoundTag();
+        properties.putString("facing", "east");
+        old.putString("Name", "apoc_facility:porthole");
+        old.put("Properties", properties);
+        BlockState drawn = NbtUtils.readBlockState(h.getLevel().holderLookup(Registries.BLOCK), old);
+        h.assertTrue(drawn.is(InteriorBlocks.PORTHOLE) && drawn.getValue(HorizontalDirectionalBlock.FACING) == Direction.EAST && drawn.getValue(Look.LID.property()) == Look.Lid.OPEN, "an old one is " + drawn);
+        BlockPos at = new BlockPos(1, 2, 1);
+        h.assertTrue(putDown(h, h.makeMockPlayer(GameType.CREATIVE), InteriorBlocks.PORTHOLE.get(), at, Direction.EAST) == drawn, "by hand it is " + h.getBlockState(at));
+        for (Look.Lid lid : Look.Lid.values()) h.assertTrue(Block.isShapeFullBlock(drawn.setValue(Look.LID.property(), lid).getCollisionShape(h.getLevel(), h.absolutePos(at))), "one gets through a porthole whose lid is " + lid);
+        h.succeed();
+    }
+
     /** What grows goes with what it is on, and a hanging vine all the way down. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void plantsGoWithWhatTheyAreOn(GameTestHelper h) {
@@ -521,7 +566,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 296, all.size() + " blocks");
+        h.assertTrue(all.size() == 299, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
