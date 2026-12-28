@@ -916,12 +916,44 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (getPose() != pose) setPose(pose);
     }
 
+    /** Medical seats are mounts. Use a recumbent hit box and eye line beneath the recovery pod's canopy. */
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) {
+        if (!super.startRiding(vehicle, force)) return false;
+        if (MedicalApi.get().onSurgeryBed(this)) refreshDimensions();
+        return true;
+    }
+
+    @Override
+    public void stopRiding() {
+        InBed here = getVehicle() == null ? null : bed();
+        super.stopRiding();
+        if (here == null || isPassenger()) return;
+        refreshDimensions();
+        if (level().isClientSide() || isRemoved() || !dev.apoc.companion.squad.Beds.pod(level().getBlockState(here.head()))) return;
+        // Vanilla dismounts on top of the pillow, inside the canopy. Step out through the foot instead.
+        var foot = here.head().relative(here.toHead().getOpposite());
+        for (int step = 1; step >= 0; step--) {
+            var at = foot.relative(here.toHead().getOpposite(), step);
+            if (!level().hasChunkAt(at)) continue;
+            var floor = step == 0 ? foot : at.below();
+            if (step > 0 && !level().getBlockState(floor).isFaceSturdy(level(), floor, net.minecraft.core.Direction.UP)) continue;
+            var feet = at.getBottomCenter().add(0, step == 0 ? .5625 : 0, 0);
+            var box = getType().getDimensions().makeBoundingBox(feet);
+            if (level().noCollision(this, box) && level().getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive()).isEmpty()) {
+                moveTo(feet);
+                break;
+            }
+        }
+    }
+
     /** Her size crouching, and lying prone (her standing size is her type's). */
     public static final net.minecraft.world.entity.EntityDimensions CROUCHING = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.1F).withEyeHeight(0.85F),
             PRONE = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 0.6F).withEyeHeight(0.4F);
 
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        if (getVehicle() != null && MedicalApi.get().onSurgeryBed(this)) return PRONE;
         return switch (pose) {
             case CROUCHING -> CROUCHING;
             case SWIMMING -> PRONE;

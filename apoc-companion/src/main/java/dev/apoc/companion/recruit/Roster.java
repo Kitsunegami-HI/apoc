@@ -166,7 +166,7 @@ public final class Roster {
             if (in && bed != null) {
                 in = false;
                 var current = Beds.at(level, bed.head());
-                if (bed.equals(current)) {
+                if (bed.equals(current) && Beds.operational(owner, current)) {
                     if (bed.surgery()) in = MedicalApi.get().lieOnSurgeryBed(her, bed.head());
                     else {
                         her.startSleeping(bed.head());

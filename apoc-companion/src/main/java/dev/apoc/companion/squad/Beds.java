@@ -1,15 +1,21 @@
 package dev.apoc.companion.squad;
 
+import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.MedicalApi;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +28,40 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Beds {
     private Beds() {}
+
+    private static final TagKey<Block> PODS = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("apoc_medical", "recovery_pods"));
+    private static final TagKey<Block> NEEDS_INFIRMARY = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("apoc_ark", "needs_infirmary"));
+    private static final ResourceLocation INFIRMARY = ResourceLocation.fromNamespaceAndPath("apoc_ark", "infirmary");
+
+    /** MedicalApi still validates the matching half, occupancy and the actual seat. */
+    public static boolean pod(BlockState state) {
+        return state.is(PODS);
+    }
+
+    /** Scan just the head of a pod and avoid resolving its other half in an unloaded chunk. */
+    public static boolean loadedPodHead(Level level, BlockPos pos, BlockState state) {
+        return state.hasProperty(BedBlock.PART) && state.hasProperty(BedBlock.FACING)
+                && state.getValue(BedBlock.PART) == BedPart.HEAD
+                && level.hasChunkAt(pos.relative(state.getValue(BedBlock.FACING).getOpposite()));
+    }
+
+    /** Ark's server-side mayInteract checks cabin ownership. Orders and the terminal bypass normal block use. */
+    public static boolean operational(ServerPlayer owner, Bed bed) {
+        var level = owner.serverLevel();
+        var state = level.getBlockState(bed.head());
+        if (pod(state) && (!level.mayInteract(owner, bed.head()) || !level.mayInteract(owner, bed.foot()))) return false;
+        return !state.is(NEEDS_INFIRMARY) || !ArkQuery.get().aboard(level)
+                || ArkQuery.get().moduleAvailable(owner.server, INFIRMARY);
+    }
+
+    /** The canopy starts 9/16 up the block above the pillow. Keep the lower half free on both sides. */
+    public static boolean clear(Level level, BlockPos half, boolean pod) {
+        BlockPos above = half.above();
+        var shape = level.getBlockState(above).getCollisionShape(level, above);
+        return shape.isEmpty() || pod && shape.min(Direction.Axis.Y) >= .5;
+    }
 
     /**
      * A bed.

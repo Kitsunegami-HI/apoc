@@ -269,7 +269,7 @@ public final class Squads {
      */
     private static void lieDown(ServerPlayer player, Orders orders, Spot spot, long now) {
         Beds.Bed bed = spot.target().block() == null ? null : Beds.at(player.level(), spot.target().block());
-        if (bed == null) return;
+        if (bed == null || !Beds.operational(player, bed)) return;
         UUID to = orders.selected();
         if (to == null) {
             List<Beds.Candidate> candidates = new ArrayList<>();

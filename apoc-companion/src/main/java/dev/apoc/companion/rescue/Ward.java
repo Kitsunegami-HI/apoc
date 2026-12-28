@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -35,33 +36,36 @@ public final class Ward {
 
     private static SquadControl.Outcome no(String key) { return SquadControl.Outcome.no(text(key)); }
 
-    // The future cabin can supply another destination here. Do not force-load a hospital or use another room through walls.
-    private static Beds.Bed destination(ServerPlayer player) {
+    /** Point at either half to choose. Otherwise prefer a visible recovery pod, leaving ordinary surgery beds alone. */
+    private static @Nullable Beds.Bed destination(ServerPlayer player) {
         var level = player.serverLevel();
-        if (Rescues.inDanger(player)) return null;
         var from = player.getEyePosition();
         var aimed = player.pick(6, 1, false);
         BlockPos target = aimed instanceof net.minecraft.world.phys.BlockHitResult b && b.getType() == HitResult.Type.BLOCK
                 ? b.getBlockPos() : null;
         Beds.Bed best = null;
-        double closest = 36;
+        boolean bestPod = false;
+        double closest = Double.POSITIVE_INFINITY;
         for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-6, -2, -6), player.blockPosition().offset(6, 2, 6))) {
-            if (!level.hasChunkAt(pos) || !pos.equals(target) && !level.getBlockState(pos).is(net.minecraft.tags.BlockTags.BEDS)) continue;
-            Beds.Bed bed = Beds.at(level, pos);
+            if (!level.hasChunkAt(pos)) continue;
+            var state = level.getBlockState(pos);
+            boolean pod = Beds.pod(state);
+            if (pod ? !Beds.loadedPodHead(level, pos, state) : !pos.equals(target) && !state.is(BlockTags.BEDS)) continue;
+            Beds.Bed bed = Beds.at(level, pos.immutable());
             if (bed == null || bed.taken() || !level.hasChunkAt(bed.head()) || !level.hasChunkAt(bed.foot())) continue;
             boolean pointed = bed.head().equals(target) || bed.foot().equals(target);
-            if (bed.surgery() && !pointed) continue;
-            if (!level.mayInteract(player, bed.head()) || !level.mayInteract(player, bed.foot())
-                    || RegionQuery.get().risk(level, bed.head()) || RegionQuery.get().risk(level, bed.foot())) continue;
-            if (!level.getBlockState(bed.head().above()).getCollisionShape(level, bed.head().above()).isEmpty()
-                    || !level.getBlockState(bed.foot().above()).getCollisionShape(level, bed.foot().above()).isEmpty()) continue;
+            if (bed.surgery() && !pod && !pointed) continue;
             Vec3 at = Vec3.atCenterOf(bed.head()).add(0, .45, 0);
             double d = from.distanceToSqr(at);
-            if (d > 36 || !pointed && d >= closest) continue;
+            if (d > 36 || !pointed && (bestPod && !pod || pod == bestPod && d >= closest)) continue;
+            if (!pod && (!level.mayInteract(player, bed.head()) || !level.mayInteract(player, bed.foot()))) continue;
+            if (!Beds.operational(player, bed) || RegionQuery.get().risk(level, bed.head()) || RegionQuery.get().risk(level, bed.foot())) continue;
+            if (!Beds.clear(level, bed.head(), pod) || !Beds.clear(level, bed.foot(), pod)) continue;
             if (level.clip(new ClipContext(from, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                     .getType() != HitResult.Type.MISS) continue;
             if (pointed) return bed;
             best = bed;
+            bestPod = pod;
             closest = d;
         }
         return best;
@@ -72,15 +76,17 @@ public final class Ward {
         UUID id = hire.companion();
         if (!owner.getUUID().equals(hire.owner()) || !hire.aboard() || hires.care(id) == null
                 || !hires.of(id).filter(hire::equals).isPresent() || Rescues.restLeft(hire) == 0) return no("busy");
+        String message = "stored";
         if (summon) {
             if (her != null || !hires.parked(id) || Rescues.inDanger(owner)) return no("safe");
             var target = destination(owner);
             if (target == null || !Roster.admitBed(owner, hire, target)) return no("no_bed");
+            message = Beds.pod(owner.level().getBlockState(target.head())) ? "pod" : "arrived";
         } else {
             if (her == null || MedicalApi.get().tended(her) || MedicalApi.get().isDowned(her) || MedicalApi.get().isOut(her) || !Roster.dischargeBed(hires, hire, her)) return no("busy");
         }
         Hires.write(owner.server);
-        return SquadControl.Outcome.done(text(summon ? "arrived" : "stored"));
+        return SquadControl.Outcome.done(text(message));
     }
 
     static void tick(MinecraftServer server, Hires.Hire hire, @Nullable CompanionEntity her) {
@@ -190,7 +196,7 @@ public final class Ward {
     private static void remark(CompanionEntity her, String line) {
         String key = her.character().getPath();
         if (switch (key) {
-            case "senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru" -> true;
+            case "senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru", "haibara_yui" -> true;
             default -> false;
         }) Speech.aside(her, "apoc_companion.care." + key + "." + line);
     }
