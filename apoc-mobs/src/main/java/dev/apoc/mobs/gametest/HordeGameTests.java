@@ -22,6 +22,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -44,7 +47,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class HordeGameTests {
     /** Outside the arena. */
-    private static final Vec3 OUTSIDE = new Vec3(8.5, 0, 60.5);
+    static final Vec3 OUTSIDE = new Vec3(8.5, 0, 60.5);
 
     private HordeGameTests() {}
 
@@ -258,12 +261,12 @@ public final class HordeGameTests {
         h.succeed();
     }
 
-    private static Optional<UUID> request(GameTestHelper h, ServerPlayer p, int size, List<UUID> players) {
+    static Optional<UUID> request(GameTestHelper h, ServerPlayer p, int size, List<UUID> players) {
         return HordeService.get().request(h.getLevel(), new HordeService.Request(p.blockPosition(), size, 1, Optional.empty(), ApocMobs.id("gametest")), players);
     }
 
     /** A player outside, the land round them running, and what is to be put right after. */
-    private static final class Stage {
+    static final class Stage {
         final List<Runnable> after = new ArrayList<>();
         final GameTestHelper h;
 
@@ -286,13 +289,31 @@ public final class HordeGameTests {
     }
 
     /** Runs {@code test} once the land for some 48 blocks round its player is running. */
-    private static void stage(GameTestHelper h, BiConsumer<Stage, ServerPlayer> test) {
+    static void stage(GameTestHelper h, BiConsumer<Stage, ServerPlayer> test) {
         Stage stage = new Stage(h);
+        // Failed by what is asserted, or timed out, it cleans up too: what it leaves would have the next ones fail.
+        h.testInfo.addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo test) {}
+
+            @Override
+            public void testPassed(GameTestInfo test, GameTestRunner runner) {}
+
+            @Override
+            public void testFailed(GameTestInfo test, GameTestRunner runner) {
+                stage.over();
+            }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo test, GameTestInfo again, GameTestRunner runner) {}
+        });
         ServerLevel level = h.getLevel();
         ServerPlayer p = TestPlayers.fighter(h, OUTSIDE);
         p.setInvulnerable(true);
         ChunkPos middle = new ChunkPos(p.blockPosition());
         List<ChunkPos> forced = ChunkPos.rangeClosed(middle, 4).filter(c -> level.setChunkForced(c.x, c.z, true)).toList();
+        // The test server ticks as fast as it can and waits for no land: all of it, and what is round it, before the first of those ticks.
+        ChunkPos.rangeClosed(middle, 6).forEach(c -> level.getChunk(c.x, c.z));
         stage.after.add(() -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)));
         stage.after.add(() -> TestPlayers.leave(p));
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);

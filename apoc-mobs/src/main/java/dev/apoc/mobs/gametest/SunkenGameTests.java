@@ -465,6 +465,18 @@ public final class SunkenGameTests {
         h.succeedWhen(() -> h.assertTrue(at(h, s).y > 19.9 && s.onGround(), "it is at " + at(h, s)));
     }
 
+    /** The same where it comes to the ladder's pole from behind: round that. */
+    @GameTest(template = SEA, batch = "sunken-pole", timeoutTicks = 500)
+    public static void roundThePoleOfALadder(GameTestHelper h) {
+        for (int y = 2; y < 19; y++) h.setBlock(new BlockPos(10, y, 12), Blocks.STONE);
+        for (int x = 8; x < 13; x++) for (int z = 12; z < 19; z++) h.setBlock(new BlockPos(x, 19, z), Blocks.STONE);
+        for (int y = 12; y < 20; y++) h.setBlock(new BlockPos(10, y, 11), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH).setValue(LadderBlock.WATERLOGGED, y < 16));
+        TestPlayers.onlooker(h);
+        WaterInfected s = asleep(h, new Vec3(10.5, BED, 16.5));
+        h.runAfterDelay(20, () -> noise(h, new Vec3(10.5, 20, 16.5), 40));
+        h.succeedWhen(() -> h.assertTrue(at(h, s).y > 19.9 && s.onGround(), "it is at " + at(h, s)));
+    }
+
     /** Up a beach on foot, from the bed to dry land, slowly once it is there. */
     @GameTest(template = SEA, batch = "sunken-beach", timeoutTicks = 600)
     public static void upABeach(GameTestHelper h) {

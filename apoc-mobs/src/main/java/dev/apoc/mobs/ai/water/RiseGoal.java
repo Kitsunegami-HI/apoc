@@ -31,6 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class RiseGoal extends Goal {
     /** So near below it, across, it goes up; and from so far aside it goes down again to come from below. In blocks. */
     private static final double UNDER = 1.2, ASIDE = 6;
+    /** So far from the middle of whom it cannot take hold of it keeps, to a side of its own: many come at one. In blocks. */
+    private static final double APART = 1.1;
     /** With less than this between them, up and down, it goes straight for it. */
     private static final double LEVEL = 2.5;
     /** How long before it comes up it is to be seen and heard at the top, in ticks. */
@@ -114,8 +116,9 @@ public class RiseGoal extends Goal {
         lingers = 0;
         BlockPos at = BlockPos.containing(to);
         up = mob.level().getFluidState(at).is(FluidTags.WATER) ? new Vec3(to.x, Math.min(to.y - 0.5, highest(at)), to.z) : opening(mob.level(), at);
-        // Too far from any water: towards it, and out where the ground comes up.
-        if (up == null) up = to;
+        // Too far from any water: out at the brink of what that is on, or where the ground comes up.
+        BlockPos brink = up == null ? OpenWater.brink(mob.level(), to, mob.position()) : null;
+        if (up == null) up = brink == null ? to : new Vec3(brink.getX() + 0.5, highest(brink), brink.getZ() + 0.5);
     }
 
     /** The highest its feet get in the water there is over {@code at}. */
@@ -241,6 +244,11 @@ public class RiseGoal extends Goal {
         if (after.y > up.y + 1 && on.length() > 0.8) {
             if (mob.horizontalCollision && haulsUp(on)) return;
             go(on.normalize().scale(pace() / 2).add(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
+        } else if (mob.getTarget() != null) {
+            double side = mob.getId() * 2.4;
+            Vec3 way = on.add(Math.cos(side) * APART, 0, Math.sin(side) * APART);
+            go(way.scale(Math.min(1, pace() / 2 / Math.max(way.length(), 0.01))).add(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
+            mob.face(mob.getTarget());
         } else {
             go(new Vec3(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
         }

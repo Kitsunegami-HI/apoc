@@ -1,0 +1,7 @@
+{
+  "entries": [{"entity": "apoc_mobs:shambler", "weight": 1}],
+  "water": [
+    {"entity": "apoc_mobs:sunken", "weight": 1},
+    {"entity": "apoc_mobs:hauler", "weight": 100000, "waters": {"shallow": 8, "deep": 13}}
+  ]
+}

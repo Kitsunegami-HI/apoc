@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * In what water one comes ({@link Instead.Entry}).
+ * In what water one comes ({@link Instead.Entry}, {@link dev.apoc.mobs.horde.HordeMix.Entry}).
  *
  * @param open     only in the open: at sea or where a river runs into it, nothing over it but the sky, water to all sides
  * @param shallow  the least it may be deep there, from its bed to its top, in blocks
@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 public record Waters(boolean open, int shallow, int deep) {
     public static final Waters ANY = new Waters(false, 0, Integer.MAX_VALUE);
-    static final Codec<Waters> CODEC = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<Waters> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.BOOL.optionalFieldOf("open", false).forGetter(Waters::open),
             Codec.intRange(0, 4096).optionalFieldOf("shallow", 0).forGetter(Waters::shallow),
             Codec.INT.optionalFieldOf("deep", Integer.MAX_VALUE).forGetter(Waters::deep)
