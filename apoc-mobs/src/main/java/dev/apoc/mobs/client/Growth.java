@@ -60,7 +60,10 @@ final class Growth {
         return new ModelLayerLocation(ApocMobs.id("infected"), "growth_" + id);
     }
 
-    /** All the growths there are, each baked as it is first drawn: a special kind's by its id, a strain's by the strain's. */
+    /**
+     * All the growths there are, each baked as it is first drawn: a special kind's by its id, a strain's by the strain's, and by
+     * {@code <type>_<strain>} what a strain is on that kind alone.
+     */
     static final class All {
         private final Function<ModelLayerLocation, ModelPart> bake;
         private final Map<String, Growth> growths = new HashMap<>();
@@ -71,7 +74,12 @@ final class Growth {
 
         /** What grows on one of {@code type} and {@code strain}; null for nothing. */
         @Nullable Growth of(ResourceLocation type, @Nullable ResourceLocation strain) {
-            ResourceLocation id = strain != null ? strain : type;
+            if (strain == null) return of(type);
+            Growth own = of(strain.withPrefix(type.getPath() + "_"));
+            return own != null ? own : of(strain);
+        }
+
+        @Nullable private Growth of(ResourceLocation id) {
             if (!id.getNamespace().equals(ApocMobs.MODID) || !Growths.ALL.containsKey(id.getPath())) return null;
             return growths.computeIfAbsent(id.getPath(), path -> new Growth(bake.apply(layer(path)), path + "_growth"));
         }

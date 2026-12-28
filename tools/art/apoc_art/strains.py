@@ -548,6 +548,7 @@ def java(built: dict[str, tuple[Growth, int]]) -> str:
 
 
 def export(root) -> list:
+    from . import drowned_kinds
     from .export import assets
     out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
     files, built = [], {}
@@ -569,6 +570,7 @@ def export(root) -> list:
             built[strain.id] = growth, 64
             files += [sheet.save(out / f'{strain.id}_growth.png'), lit.save(out / f'{strain.id}_growth_glow.png')]
     files += [gob().save(out.parent / 'gob.png'), acid_puddle().save(out.parent / 'puddle/acid.png'), scorched().save(out.parent / 'puddle/fire.png')]
+    built |= drowned_kinds.grown()
     path = root / 'apoc-mobs/src/main/java/dev/apoc/mobs/client/Growths.java'
     path.write_text(java(built), encoding='utf-8', newline='\n')
     return [*files, path]
