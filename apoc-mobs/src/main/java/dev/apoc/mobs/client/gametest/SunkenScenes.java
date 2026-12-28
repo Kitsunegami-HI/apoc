@@ -269,16 +269,16 @@ public final class SunkenScenes {
         Minecraft mc = Minecraft.getInstance();
         Vec3 floor = Vec3.atBottomCenterOf(bed), top = new Vec3(floor.x, TOP, floor.z);
         // Five on the bed, by night and by day, from a boat over them and from beside them.
-        for (long time : new long[] {18000, 6000}) {
+        for (long time : new long[] {15000, 6000}) {
             String when = time == 6000 ? "day" : "night";
-            SCENES.add(new Scene("boat_" + when, top.add(0, 0, -13.5), time, p -> {
+            SCENES.add(new Scene("boat_" + when, top.add(0, 0, -16), time, p -> {
                 five(p.serverLevel(), floor);
-                Boat boat = boat(p.serverLevel(), top.add(0, 0, -13.5), -90);
+                Boat boat = boat(p.serverLevel(), top.add(0, 0, -16), -90);
                 p.startRiding(boat, true);
             }, t -> {
                 // Over the side: straight down he would look at her boards.
-                look(mc, 0, 38);
-                mc.options.fov().set(40);
+                look(mc, 0, 37);
+                mc.options.fov().set(30);
             }, 100, 100));
             // Over them, from no boat: what there is to see at all.
             SCENES.add(new Scene("over_" + when, top.add(0, 1, -5), time, p -> five(p.serverLevel(), floor), t -> look(mc, 0, 66), 100, 100));
@@ -286,7 +286,7 @@ public final class SunkenScenes {
         }
         // The rise, seen from beside it, and from over the water where it comes up.
         int[] film = IntStream.rangeClosed(0, 32).map(i -> 20 + 3 * i).toArray();
-        SCENES.add(new Scene("rise", new Vec3(floor.x, floor.y + 4.5, floor.z - 11), 6000, p -> asleep(p.serverLevel(), floor), t -> {
+        SCENES.add(new Scene("rise", new Vec3(floor.x, floor.y + 5.5, floor.z - 14), 6000, p -> asleep(p.serverLevel(), floor), t -> {
             look(mc, 0, 0);
             if (t == 20) noise(mc, top.add(0, -0.4, 0));
         }, 120, film));

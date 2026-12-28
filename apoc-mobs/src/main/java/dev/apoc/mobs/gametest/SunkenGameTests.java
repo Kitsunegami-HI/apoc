@@ -139,10 +139,11 @@ public final class SunkenGameTests {
             if (high[0] == 0 && at.y > 14) high[0] = h.getTick();
         });
         h.succeedWhen(() -> {
-            h.assertTrue(high[0] > 0, "it is at " + at(h, s) + (s.isDormant() ? ", asleep" : ""));
+            h.assertTrue(high[0] > 0 && h.getTick() > high[0] + 8, "it is at " + at(h, s) + (s.isDormant() ? ", asleep" : ""));
             NeoForge.EVENT_BUS.unregister(hears);
             double speed = 9.0 * 20 / (high[0] - low[0]);
             h.assertTrue(speed > 5.5 && speed < 6.7, "it comes up " + speed + " blocks a second");
+            h.assertTrue(at(h, s).y < TOP - WaterInfected.UP_TO + 0.05, "it stands out of the water: " + at(h, s));
             h.assertTrue(told[0] > 0 && high[0] - told[0] >= 15 && high[0] - told[0] <= 40, "it was up at " + high[0] + ", told of at " + told[0]);
         });
     }

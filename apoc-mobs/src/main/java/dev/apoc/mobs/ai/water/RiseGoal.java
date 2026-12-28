@@ -107,9 +107,22 @@ public class RiseGoal extends Goal {
         after = to;
         lingers = 0;
         BlockPos at = BlockPos.containing(to);
-        up = mob.level().getFluidState(at).is(FluidTags.WATER) ? to.add(0, -0.5, 0) : opening(mob.level(), at);
+        up = mob.level().getFluidState(at).is(FluidTags.WATER) ? new Vec3(to.x, Math.min(to.y - 0.5, highest(at)), to.z) : opening(mob.level(), at);
         // Too far from any water: towards it, and out where the ground comes up.
         if (up == null) up = to;
+    }
+
+    /** The highest its feet get in the water there is over {@code at}. */
+    private double highest(BlockPos at) {
+        BlockPos.MutableBlockPos top = top(at);
+        return top.getY() + mob.level().getFluidState(top).getHeight(mob.level(), top) - WaterInfected.UP_TO;
+    }
+
+    /** The top block of the water over {@code at}, or as far up as it looks. */
+    private BlockPos.MutableBlockPos top(BlockPos at) {
+        BlockPos.MutableBlockPos top = at.mutable();
+        for (int i = 0; i < DOWN && mob.level().getFluidState(top.above()).is(FluidTags.WATER); i++) top.move(0, 1, 0);
+        return top;
     }
 
     /** Where the water nearest to {@code to} is open to the air, a little below its top; null if there is none beside it. */
@@ -207,9 +220,7 @@ public class RiseGoal extends Goal {
     private void tell() {
         if (told || !mob.rising() || waits + ticksToTop() > NOTICE + 2) return;
         told = true;
-        BlockPos.MutableBlockPos top = BlockPos.containing(up).mutable();
-        for (int i = 0; i < DOWN && mob.level().getFluidState(top.above()).is(FluidTags.WATER); i++) top.move(0, 1, 0);
-        mob.level().playSound(null, up.x, top.getY() + 1, up.z, MobsSounds.WATER_RISE.get(), SoundSource.HOSTILE, 1.5F, 0.9F + mob.getRandom().nextFloat() * 0.2F);
+        mob.level().playSound(null, up.x, top(BlockPos.containing(up)).getY() + 1, up.z, MobsSounds.WATER_RISE.get(), SoundSource.HOSTILE, 1.5F, 0.9F + mob.getRandom().nextFloat() * 0.2F);
     }
 
     /** It is where it heard it. If that is over the water, beside it, it tries to get out; else it feels about, and gives it up. */
