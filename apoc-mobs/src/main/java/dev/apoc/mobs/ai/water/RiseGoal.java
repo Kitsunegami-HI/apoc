@@ -1,9 +1,9 @@
 package dev.apoc.mobs.ai.water;
 
-import dev.apoc.lib.service.WalkableBoats;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.boat.Decks;
+import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -138,7 +138,7 @@ public class RiseGoal extends Goal {
         if (on == null) return false;
         after = to;
         was = on.position();
-        Vec3 side = WalkableBoats.get().side(on, mob.position());
+        Vec3 side = Boats.walkable().side(on, mob.position());
         up = side;
         double rising = Math.max(0, side.y - mob.getY()) / speed();
         for (int in = 0; sails() && in <= AHEAD; in += STEP) {

@@ -1,5 +1,6 @@
 package dev.apoc.mobs.ai.boat;
 
+import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Infected;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,11 +23,11 @@ public class StepOverGoal extends OverSideGoal {
     @Override
     public boolean canUse() {
         boat = null;
-        Entity after = Decks.after(mob);
+        Entity after = mob.boards() ? Decks.after(mob) : null;
         if (after == null || !mob.onGround() || mob.isLying() || mob.repelledFrom() != null || mob.fuseBurns() || mob.level().getGameTime() < next) return false;
         if (mob.aboard() != null) {
             if ((mob.tickCount + mob.getId()) % ASKS > 1 || Decks.boats().way(mob, mob.position()).isPresent()) return false;
-        } else if (Decks.boats().near((ServerLevel) mob.level(), mob.position(), REACH + mob.getBbWidth() / 2).orElse(null) != after || !Decks.room(after, mob)) {
+        } else if (Boats.near((ServerLevel) mob.level(), mob.position(), REACH + mob.getBbWidth() / 2) != after || !Decks.room(after, mob)) {
             return false;
         }
         if (Decks.boats().deck(after, mob).isEmpty()) return false;

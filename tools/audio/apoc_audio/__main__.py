@@ -8,6 +8,7 @@
     uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
     uv run --project tools/audio apoc-audio crow        # a crow and a flock of them (crow.py) -> apoc-mobs' sounds/crow
     uv run --project tools/audio apoc-audio infected    # the special infected (infected.py) -> apoc-mobs' sounds/infected
+    uv run --project tools/audio apoc-audio deep        # the special infected of the water (deep.py) -> apoc-mobs' sounds/infected_water
     uv run --project tools/audio apoc-audio crossing    # a level crossing that rings (crossing.py) -> apoc-facility's sounds/crossing
     uv run --project tools/audio apoc-audio firebell    # the bell of a fire watch tower (firebell.py) -> apoc-facility's sounds/fire_bell
     uv run --project tools/audio apoc-audio spring      # the bubbles of a hot spring (spring.py) -> apoc-facility's sounds/spring
@@ -41,7 +42,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import boat, crossing, crow, firebell, flare, geiger, infected, land, loudspeaker, reactor, safehouse, spring, supply, weapons
+from . import boat, crossing, crow, deep, firebell, flare, geiger, infected, land, loudspeaker, reactor, safehouse, spring, supply, weapons
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -85,6 +86,7 @@ def main() -> None:
     sub.add_parser("loudspeaker", help="make what a town's loudspeakers say, and its table, in apoc-facility")
     sub.add_parser("crow", help="make the crow's calls, its wings and the far flock in apoc-mobs")
     sub.add_parser("infected", help="make what the special infected sound like in apoc-mobs")
+    sub.add_parser("deep", help="make what the special infected of the water sound like in apoc-mobs")
     sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
     sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
     sub.add_parser("spring", help="make the bubbles of a hot spring in apoc-facility")
@@ -107,6 +109,10 @@ def main() -> None:
         return
     if args.command == "infected":
         for path in infected.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, infected.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "deep":
+        for path in deep.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, deep.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "crossing":

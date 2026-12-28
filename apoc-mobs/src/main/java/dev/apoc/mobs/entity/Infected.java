@@ -32,6 +32,7 @@ import dev.apoc.mobs.anatomy.AnatomyEvents;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.kind.Puddle;
@@ -323,6 +324,10 @@ public class Infected extends Monster {
     /** Only while it lies ({@link LyingPart}). */
     @Override
     public boolean isMultipartEntity() {
+        return inPieces();
+    }
+
+    private boolean inPieces() {
         return parts != null && getPose() == Pose.SWIMMING;
     }
 
@@ -350,7 +355,7 @@ public class Infected extends Monster {
      * be the leg beside. Where it meets none of them, what the game says.
      */
     public @Nullable LyingPart met(Vec3 from, Vec3 to) {
-        if (!isMultipartEntity()) return on;
+        if (!inPieces()) return on;
         double own = met(getBoundingBox(), from, to), first = Double.MAX_VALUE, off = 0;
         LyingPart met = null;
         for (LyingPart part : parts) {
@@ -412,7 +417,7 @@ public class Infected extends Monster {
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
-        if (isMultipartEntity()) for (LyingPart part : parts) part.follow();
+        if (inPieces()) for (LyingPart part : parts) part.follow();
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -504,6 +509,11 @@ public class Infected extends Monster {
 
     // --- boats one walks about on
 
+    /** Whether it comes aboard one: all those of the land do, and of those of the water the common ones, who hold her too. */
+    public boolean boards() {
+        return !archetype().ofTheWater() || archetype() == Archetype.SUNKEN;
+    }
+
     /** The boat it stands on; null if on none. On the server. */
     public @Nullable Entity aboard() {
         return aboard;
@@ -524,7 +534,7 @@ public class Infected extends Monster {
         findWay();
     }
 
-    /** Looks what it is on, and by that how it finds its way: once a tick. After somebody on a boat it goes as far as the water. */
+    /** Looks what it is on, and by that how it finds its way: once a tick. */
     protected void findWay() {
         if (level().isClientSide()) return;
         // In the water at her ladder it is not aboard yet.
@@ -535,18 +545,29 @@ public class Infected extends Monster {
             navigation.stop();
             navigation = now;
         }
-        float water = shunsWater() ? -1 : PathType.WATER.getMalus();
-        if (!archetype().ofTheWater() && getPathfindingMalus(PathType.WATER) != water) setPathfindingMalus(PathType.WATER, water);
+        mindWater();
+    }
+
+    /** After somebody on a boat one of the land goes as far as the water, and not into that. */
+    private void mindWater() {
+        if (archetype().ofTheWater()) return;
+        float water = aboard == null && !isInWater() && Decks.after(this) != null ? -1 : PathType.WATER.getMalus();
+        if (getPathfindingMalus(PathType.WATER) == water) return;
+        setPathfindingMalus(PathType.WATER, water);
+        // The way it is on may lead through some.
+        if (water < 0) navigation.stop();
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(target);
+        if (!level().isClientSide()) mindWater();
     }
 
     /** Up a boat's ladder it does not get if there are as many aboard as there can be. */
     @Override
     public boolean onClimbable() {
         return super.onClimbable() && !Decks.barred(this);
-    }
-
-    private boolean shunsWater() {
-        return aboard == null && !isInWater() && Decks.after(this) != null;
     }
 
     /** How it finds its way where there is no boat under it. */
@@ -611,7 +632,12 @@ public class Infected extends Monster {
         if (blast == null || fuse > 0 || Anatomies.state(this).coreGone()) return;
         fuse = blast.fuse();
         setAct(fuse);
-        playSound(MobsSounds.FUSE.get(), 1.6F, 20F / (10 + fuse));
+        playSound(fuseSound(), 1.6F, 20F / (10 + fuse));
+    }
+
+    /** What its fuse sounds like as it burns. */
+    protected SoundEvent fuseSound() {
+        return MobsSounds.FUSE.get();
     }
 
     /** Whether it is about to go off, dead or alive. */
@@ -646,7 +672,7 @@ public class Infected extends Monster {
 
     @Override
     public void die(DamageSource source) {
-        if (lights(Blast.Trigger.DEATH)) light();
+        if (lights(Blast.Trigger.DEATH) || lights(Blast.Trigger.DISTURBED)) light();
         boolean alreadyDead = dead;
         super.die(source);
         // Only a death accepted by the server spills acid. Losing the head is distinct from shattering the core.
@@ -910,6 +936,7 @@ public class Infected extends Monster {
         if (getTarget() != null || until <= level().getGameTime()) return;
         lead = Place.of(level(), where);
         leadUntil = until;
+        mindWater();
     }
 
     /** Done with its lead (arrived, gave up, or it went stale): it will not take the same one up again from the herd. */
@@ -1091,6 +1118,21 @@ public class Infected extends Monster {
     /** The share of its core left, 0–1, as clients and the server both see it. */
     public float coreLeft() {
         return entityData.get(DATA_CORE);
+    }
+
+    /** How high over its feet its neck is while it lies, in blocks: what is drawn and what is struck go by it. */
+    public double lies() {
+        return HitLocator.LYING_NECK.y;
+    }
+
+    /** How far down its face looks, in degrees: 90 is straight down. */
+    public float nod() {
+        return getXRot();
+    }
+
+    /** Where {@code piece} of its body is while it lies, seen from the neck, along the body: to its right, up from its feet, ahead. */
+    Vec3 lays(LyingPart.Piece piece) {
+        return piece.still() != null && dormancy() == LYING ? piece.still() : new Vec3(piece.right(), 0, piece.ahead());
     }
 
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */

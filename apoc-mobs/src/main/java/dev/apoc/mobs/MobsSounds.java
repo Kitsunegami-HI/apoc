@@ -49,6 +49,18 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_DEATH = sound("entity.infected_water.death");
     /** The water boiling where one is about to come up. */
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_RISE = sound("entity.infected_water.rise");
+    /** The rubber of a floater's jacket, filling; a lurer's lamp going out, and its call under water; a hauler's chain, swung, thrown and pulled taut. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> JACKET_FILLS = sound("entity.infected_water.jacket_fills");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LAMP_OUT = sound("entity.infected_water.lamp_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_CALL = sound("entity.infected_water.call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_RATTLE = sound("entity.infected_water.chain_rattle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_THROW = sound("entity.infected_water.chain_throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_TAUT = sound("entity.infected_water.chain_taut");
+    /** What can be broken of them, struck and breaking: a lamp, a helmet's window, a chain. Borrowed from vanilla. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLASS_HIT = sound("entity.infected_water.glass_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLASS_BREAK = sound("entity.infected_water.glass_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_HIT = sound("entity.infected_water.chain_hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_BREAK = sound("entity.infected_water.chain_break");
     /** An elite arriving: apoc-raid's director plays it where one spawns (its spawn pool entry's {@code sound}). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_ARRIVE = sound("entity.infected_elite.arrive");
     /** An elite calling for help. */

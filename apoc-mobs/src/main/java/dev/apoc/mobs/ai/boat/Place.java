@@ -1,6 +1,7 @@
 package dev.apoc.mobs.ai.boat;
 
 import dev.apoc.lib.service.WalkableBoats;
+import dev.apoc.mobs.entity.Boats;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -21,7 +22,7 @@ public record Place(@Nullable Entity on, Vec3 at) {
 
     /** What is at {@code at} now. */
     public static Place of(Level level, Vec3 at) {
-        return on(level instanceof ServerLevel server ? WalkableBoats.get().near(server, at, ON).orElse(null) : null, at);
+        return on(level instanceof ServerLevel server ? Boats.near(server, at, ON) : null, at);
     }
 
     /** What of {@code boat} is at {@code at} now. */

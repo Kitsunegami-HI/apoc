@@ -3,6 +3,7 @@ package dev.apoc.mobs.ai.boat;
 import dev.apoc.lib.service.WalkableBoats;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Targets;
+import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.List;
@@ -41,9 +42,9 @@ public class BoardGoal extends OverSideGoal {
     @Override
     public boolean canUse() {
         boat = null;
-        if (!mob.isInWater() || mob.isArmless() || mob.repelledFrom() != null || mob.quiet() || mob.level().getGameTime() < next) return false;
+        if (!mob.boards() || !mob.isInWater() || mob.isArmless() || mob.repelledFrom() != null || mob.quiet() || mob.level().getGameTime() < next) return false;
         Entity after = Decks.after(mob);
-        if (after == null || Decks.boats().near((ServerLevel) mob.level(), mob.position(), REACH).orElse(null) != after || Decks.holders(after).size() >= MobsConfig.boatHolders()) return false;
+        if (after == null || Boats.near((ServerLevel) mob.level(), mob.position(), REACH) != after || Decks.holders(after).size() >= MobsConfig.boatHolders()) return false;
         boat = after;
         return true;
     }

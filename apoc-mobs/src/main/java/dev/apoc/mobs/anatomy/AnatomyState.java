@@ -14,14 +14,15 @@ import javax.annotation.Nullable;
 public final class AnatomyState {
     private static final float UNTOUCHED = -1;
 
-    /** Saved form: the core's health, each limb's health and state (in {@link Limb} order), and whether the core broke or the body burst. */
-    private record Saved(float core, List<Float> limbHealth, List<Integer> limbStates, boolean shattered, boolean burst) {
+    /** Saved form: the core's health, each limb's health and state (in {@link Limb} order), whether the core broke or the body burst, and what the core's cover has taken. */
+    private record Saved(float core, List<Float> limbHealth, List<Integer> limbStates, boolean shattered, boolean burst, float cover) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.FLOAT.optionalFieldOf("core", UNTOUCHED).forGetter(Saved::core),
                 Codec.FLOAT.listOf().optionalFieldOf("limb_health", List.of()).forGetter(Saved::limbHealth),
                 Codec.INT.listOf().optionalFieldOf("limb_states", List.of()).forGetter(Saved::limbStates),
                 Codec.BOOL.optionalFieldOf("shattered", false).forGetter(Saved::shattered),
-                Codec.BOOL.optionalFieldOf("burst", false).forGetter(Saved::burst)
+                Codec.BOOL.optionalFieldOf("burst", false).forGetter(Saved::burst),
+                Codec.FLOAT.optionalFieldOf("cover", 0F).forGetter(Saved::cover)
         ).apply(i, Saved::new));
     }
 
@@ -32,6 +33,8 @@ public final class AnatomyState {
     private final Limb.State[] limbStates = new Limb.State[Limb.ALL.length];
     private boolean shattered;
     private boolean burst;
+    /** What the core's cover has taken so far. */
+    private float cover;
     /** Between the incoming-damage event and the damage event of one hit: where it landed. Not saved. */
     @Nullable Hit pending;
     /** The arrow or bullet that hit it last, and where; null once something else has. Not saved. */
@@ -86,6 +89,15 @@ public final class AnatomyState {
 
     void setCore(float health) {
         core = Math.max(0, health);
+    }
+
+    /** What is left of what is before the core; 0 for nothing. */
+    public float cover(Anatomy anatomy) {
+        return Math.max(0, anatomy.core().cover() - cover);
+    }
+
+    void strikeCover(float damage) {
+        cover += damage;
     }
 
     public float limbHealth(Anatomy anatomy, Limb limb) {
@@ -153,7 +165,7 @@ public final class AnatomyState {
             health.add(limbHealth[l.ordinal()]);
             states.add(limbStates[l.ordinal()].ordinal());
         }
-        return new Saved(core, health, states, shattered, burst);
+        return new Saved(core, health, states, shattered, burst, cover);
     }
 
     private static AnatomyState fromSaved(Saved s) {
@@ -166,6 +178,7 @@ public final class AnatomyState {
         }
         state.shattered = s.shattered();
         state.burst = s.burst();
+        state.cover = s.cover();
         return state;
     }
 

@@ -2,6 +2,7 @@ package dev.apoc.mobs.ai.boat;
 
 import dev.apoc.lib.service.WalkableBoats;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.ArrayList;
@@ -54,7 +55,7 @@ public final class Decks {
     private Decks() {}
 
     static WalkableBoats boats() {
-        return WalkableBoats.get();
+        return Boats.walkable();
     }
 
     /** The boat {@code e} stands on or sits in; null if on none. */
@@ -99,21 +100,21 @@ public final class Decks {
         return of(boat, o -> o != one && (under(o) == boat || o.overSide() == boat && !(o instanceof WaterInfected of && of.clings()))).size() < MobsConfig.aboard();
     }
 
-    /** Whether a boat's ladder is none to {@code one}: for there are as many aboard as there can be, or it lies flat and climbs nothing. */
+    /** Whether a boat's ladder is none to {@code one}: for it is of a kind that does not come aboard, or there are as many as there can be. */
     public static boolean barred(Infected one) {
         if (one.aboard() != null || one.getInBlockState().is(BlockTags.CLIMBABLE) || !(one.level() instanceof ServerLevel level)) return false;
-        Entity boat = boats().near(level, one.position(), LADDER).orElse(null);
-        return boat != null && (one.archetype().flat() || !room(boat, one));
+        Entity boat = Boats.near(level, one.position(), LADDER);
+        return boat != null && (!one.boards() || !room(boat, one));
     }
 
     /** Whether {@code one} is at a boat's side or her ladder, or on her. */
     public static boolean beside(Infected one) {
-        return one.level() instanceof ServerLevel level && boats().near(level, one.position(), LADDER).isPresent();
+        return one.level() instanceof ServerLevel level && Boats.near(level, one.position(), LADDER) != null;
     }
 
-    /** The finned are none of them, wherever they swim. */
+    /** Those that do not come aboard are none of them, wherever they swim. */
     private static List<Infected> of(Entity boat, Predicate<Infected> which) {
-        return boat.level().getEntitiesOfClass(Infected.class, AABB.ofSize(boat.position(), ACROSS, HIGH, ACROSS), o -> o.isAlive() && !o.archetype().flat() && which.test(o));
+        return boat.level().getEntitiesOfClass(Infected.class, AABB.ofSize(boat.position(), ACROSS, HIGH, ACROSS), o -> o.isAlive() && o.boards() && which.test(o));
     }
 
     // ---- Treading about.

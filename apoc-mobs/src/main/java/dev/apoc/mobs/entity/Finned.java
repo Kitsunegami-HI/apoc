@@ -3,8 +3,6 @@ package dev.apoc.mobs.entity;
 import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
-import dev.apoc.mobs.ai.boat.BoardGoal;
-import dev.apoc.mobs.ai.boat.StepOverGoal;
 import dev.apoc.mobs.ai.water.GripGoal;
 import dev.apoc.mobs.ai.water.PassGoal;
 import dev.apoc.mobs.ai.water.RiseGoal;
@@ -80,8 +78,8 @@ public class Finned extends WaterInfected {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        // It holds nobody and no boat, comes up under nobody, and on land goes nowhere but back.
-        goalSelector.removeAllGoals(g -> g instanceof GripGoal || g instanceof BoardGoal || g instanceof StepOverGoal || g instanceof RiseGoal || g instanceof BreachGoal || g instanceof GeneratorGoal || g instanceof InvestigateGoal);
+        // It holds nobody, comes up under nobody, and on land goes nowhere but back.
+        goalSelector.removeAllGoals(g -> g instanceof GripGoal || g instanceof RiseGoal || g instanceof BreachGoal || g instanceof GeneratorGoal || g instanceof InvestigateGoal);
         goalSelector.addGoal(2, new PassGoal(this));
     }
 
