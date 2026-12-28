@@ -1,5 +1,6 @@
 package dev.apoc.mobs.ai.water;
 
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.entity.WaterInfected;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -26,8 +27,8 @@ public class WaterMoveControl extends MoveControl {
         if (!mob.afloat()) {
             boolean goes = operation != Operation.WAIT;
             super.tick();
-            // Out of water it wades in: the game has a mob float up a bank, and this one does not float.
-            if (goes && mob.isInWater() && mob.horizontalCollision) mob.setDeltaMovement(mob.getDeltaMovement().with(Direction.Axis.Y, STEP_OUT));
+            // Out of water it wades in: the game has a mob float up a bank, and this one does not float. Up a boat's side it climbs, or not at all.
+            if (goes && mob.isInWater() && mob.horizontalCollision && !Decks.beside(mob)) mob.setDeltaMovement(mob.getDeltaMovement().with(Direction.Axis.Y, STEP_OUT));
             return;
         }
         if (operation != Operation.MOVE_TO) return;

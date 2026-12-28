@@ -1,6 +1,7 @@
 package dev.apoc.mobs.ai;
 
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.kind.Smash;
 import java.util.EnumSet;
@@ -42,7 +43,7 @@ public class SmashGoal extends Goal {
         smash = Smash.ALL.of(mob.getType());
         LivingEntity target = mob.getTarget();
         return smash != null && mob.hasSmashingArm() && target != null && target.isAlive() && mob.level().getGameTime() >= next
-                && gap(target) <= smash.reach() * 0.8 && Math.abs(target.getY() - mob.getY()) < 2.5 && mob.getSensing().hasLineOfSight(target);
+                && gap(target) <= smash.reach() * 0.8 && Math.abs(target.getY() - mob.getY()) < 2.5 && mob.getSensing().hasLineOfSight(target) && Decks.reaches(mob, target);
     }
 
     @Override
@@ -91,7 +92,7 @@ public class SmashGoal extends Goal {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(smash.reach(), 1, smash.reach()),
                 e -> e != mob && e.isAlive() && !e.isSpectator() && !mob.isAlliedTo(e) && gap(e) <= smash.reach())) {
             Vec3 to = e.position().subtract(mob.position()).multiply(1, 0, 1);
-            if (to.lengthSqr() > 1 && to.normalize().dot(way) < cos || !mob.getSensing().hasLineOfSight(e) || !e.hurt(source, smash.damage())) continue;
+            if (to.lengthSqr() > 1 && to.normalize().dot(way) < cos || !mob.getSensing().hasLineOfSight(e) || !Decks.reaches(mob, e) || !e.hurt(source, smash.damage())) continue;
             double push = 1.1 * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             e.push(way.x * push, 0.35 * push, way.z * push);
             e.hurtMarked = true;

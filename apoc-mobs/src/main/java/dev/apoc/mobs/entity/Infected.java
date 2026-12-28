@@ -21,6 +21,11 @@ import dev.apoc.mobs.ai.SmashGoal;
 import dev.apoc.mobs.ai.SpitGoal;
 import dev.apoc.mobs.ai.SwellGoal;
 import dev.apoc.mobs.ai.Targets;
+import dev.apoc.mobs.ai.boat.DeckNavigation;
+import dev.apoc.mobs.ai.boat.Decks;
+import dev.apoc.mobs.ai.boat.Place;
+import dev.apoc.mobs.ai.boat.StepOffGoal;
+import dev.apoc.mobs.ai.boat.StepOverGoal;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyEvents;
@@ -79,6 +84,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -88,6 +94,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -178,7 +185,7 @@ public class Infected extends Monster {
     // Made lazily, like archetype: goals ask for it during construction.
     private Set<Ability> abilities;
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
-    private @Nullable Vec3 lead;
+    private @Nullable Place lead;
     private long leadUntil;
     /** What it runs from, until then ({@link #repel}). */
     private @Nullable Vec3 repelledFrom;
@@ -193,8 +200,13 @@ public class Infected extends Monster {
     /** Going off, it hurts nobody, and it is after players only: one a story sends, which says itself who is hurt by it. Saved ({@code Harmless}), as put there with {@code /summon}. */
     private boolean harmless;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
-    private @Nullable Vec3 dropped;
+    private @Nullable Place dropped;
     private long droppedUntil;
+    /** The boat it stands on, as it last looked, and the one it hangs at the side of or goes over that ({@link Decks}). Not saved. */
+    private @Nullable Entity aboard, overSide;
+    /** How it finds its way: about a boat's deck, once it has been on one, and everywhere else. */
+    private @Nullable PathNavigation deck;
+    private final PathNavigation land;
     /** The pieces of its body while it lies; null before it first has. Their ids are the next after its own. */
     private @Nullable LyingPart[] parts;
     /** The piece being struck now; null for its own box. And what last struck it, when, and on which. */
@@ -204,6 +216,7 @@ public class Infected extends Monster {
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
+        land = navigation;
         this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
         // As the dragon does: ids kept for the parts, so that they are the same on the client as on the server.
         setId(ENTITY_COUNTER.getAndAdd(LyingPart.PIECES.size() + 1) + 1);
@@ -246,6 +259,8 @@ public class Infected extends Monster {
         goalSelector.addGoal(0, new SwellGoal(this));
         goalSelector.addGoal(1, new ClimbGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
+        goalSelector.addGoal(1, new StepOverGoal(this));
+        goalSelector.addGoal(1, new StepOffGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
         goalSelector.addGoal(2, new ScreamGoal(this));
         goalSelector.addGoal(2, new SmashGoal(this));
@@ -254,7 +269,8 @@ public class Infected extends Monster {
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
             @Override
             public boolean canUse() {
-                return canLeap() && super.canUse();
+                // Not over the water to somebody on a boat, nor off one.
+                return canLeap() && Decks.after(Infected.this) == aboard && super.canUse();
             }
         });
         goalSelector.addGoal(3, new ScaleGoal(this));
@@ -486,6 +502,63 @@ public class Infected extends Monster {
         }
     }
 
+    // --- boats one walks about on
+
+    /** The boat it stands on; null if on none. On the server. */
+    public @Nullable Entity aboard() {
+        return aboard;
+    }
+
+    /** The boat at whose side it hangs, or over whose side it is on its way; null if none. On the server. */
+    public @Nullable Entity overSide() {
+        return overSide;
+    }
+
+    public void overSide(@Nullable Entity boat) {
+        overSide = boat;
+    }
+
+    @Override
+    public void updateSwimming() {
+        super.updateSwimming();
+        findWay();
+    }
+
+    /** Looks what it is on, and by that how it finds its way: once a tick. After somebody on a boat it goes as far as the water. */
+    protected void findWay() {
+        if (level().isClientSide()) return;
+        // In the water at her ladder it is not aboard yet.
+        aboard = isInWater() ? null : Decks.under(this);
+        if (aboard != null && deck == null) deck = new DeckNavigation(this, level());
+        PathNavigation now = aboard != null ? deck : wayAbout();
+        if (now != navigation) {
+            navigation.stop();
+            navigation = now;
+        }
+        float water = shunsWater() ? -1 : PathType.WATER.getMalus();
+        if (!archetype().ofTheWater() && getPathfindingMalus(PathType.WATER) != water) setPathfindingMalus(PathType.WATER, water);
+    }
+
+    /** Up a boat's ladder it does not get if there are as many aboard as there can be. */
+    @Override
+    public boolean onClimbable() {
+        return super.onClimbable() && !Decks.barred(this);
+    }
+
+    private boolean shunsWater() {
+        return aboard == null && !isInWater() && Decks.after(this) != null;
+    }
+
+    /** How it finds its way where there is no boat under it. */
+    protected PathNavigation wayAbout() {
+        return land;
+    }
+
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return super.isWithinMeleeAttackRange(target) && Decks.reaches(this, target);
+    }
+
     // --- climbing
 
     /** On its way up a ladder or the others' backs, or held there. */
@@ -508,12 +581,12 @@ public class Infected extends Monster {
 
     @Override
     public boolean isPushable() {
-        return !scaling && super.isPushable();
+        return !scaling && overSide == null && super.isPushable();
     }
 
     @Override
     protected void doPush(Entity other) {
-        if (!scaling) super.doPush(other);
+        if (!scaling && overSide == null) super.doPush(other);
     }
 
     // --- going off
@@ -813,12 +886,18 @@ public class Infected extends Monster {
 
     /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */
     public boolean canBreak() {
-        return !isArmless() && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
+        // On a boat nothing that is in its way is a block.
+        return !isArmless() && aboard == null && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
     }
 
     /** Where it means to go and look, if anywhere (a stale lead is none, even before its AI next runs). */
     public @Nullable Vec3 lead() {
-        return lead != null && level().getGameTime() <= leadUntil ? lead : null;
+        return lead != null && level().getGameTime() <= leadUntil ? lead.now() : null;
+    }
+
+    /** The boat on which that is; null if on none. */
+    public @Nullable Entity leadOn() {
+        return lead() == null || lead.on() == null || lead.on().isRemoved() ? null : lead.on();
     }
 
     /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}: a fresh lead. */
@@ -829,7 +908,7 @@ public class Infected extends Monster {
     /** Sets out to look at {@code where} until game time {@code until}, unless it has a target. */
     public void follow(Vec3 where, long until) {
         if (getTarget() != null || until <= level().getGameTime()) return;
-        lead = where;
+        lead = Place.of(level(), where);
         leadUntil = until;
     }
 
@@ -883,7 +962,7 @@ public class Infected extends Monster {
         LivingEntity target = leader.getTarget();
         Vec3 where = target != null ? target.position() : leader.lead();
         long until = target != null ? level().getGameTime() + LEAD_TICKS : leader.leadUntil;
-        if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped) < SAME_LEAD * SAME_LEAD) return;
+        if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped.now()) < SAME_LEAD * SAME_LEAD) return;
         follow(where, until);
     }
 

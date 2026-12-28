@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,11 +60,13 @@ public final class Fittings {
         @Override
         public void startOpen(Player player) {
             play(boat, SoundEvents.COPPER_TRAPDOOR_OPEN, fixture, 0.4f, 0.8f);
+            boat.level().gameEvent(player, GameEvent.CONTAINER_OPEN, at());
         }
 
         @Override
         public void stopOpen(Player player) {
             play(boat, SoundEvents.COPPER_TRAPDOOR_CLOSE, fixture, 0.4f, 0.8f);
+            boat.level().gameEvent(player, GameEvent.CONTAINER_CLOSE, at());
         }
     }
 
@@ -82,6 +85,8 @@ public final class Fittings {
             return;
         }
         boat.set(fixture, on);
+        // Whatever listens hears a door of hers as it does one of blocks.
+        if (fixture.isDoor()) boat.level().gameEvent(player, on ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, boat.now.out(fixture.box.getCenter()));
         switch (fixture) {
             case DOOR_AFT, DOOR_FORE -> play(boat, on ? SoundEvents.COPPER_DOOR_OPEN : SoundEvents.COPPER_DOOR_CLOSE, fixture, 0.8f, 0.8f);
             case ENGINE -> play(boat, on ? Boats.ENGINE_START.get() : Boats.ENGINE_STOP.get(), fixture, 1, 1);

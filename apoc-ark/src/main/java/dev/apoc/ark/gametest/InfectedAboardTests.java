@@ -1,0 +1,644 @@
+package dev.apoc.ark.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.boat.Aboard;
+import dev.apoc.ark.boat.BoatPose;
+import dev.apoc.ark.boat.BoatShape;
+import dev.apoc.ark.boat.BoatShape.Fixture;
+import dev.apoc.ark.boat.CabinBoat;
+import dev.apoc.ark.boat.Carrying;
+import dev.apoc.ark.gametest.BoatTests.Sea;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.WalkableBoats;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+
+/**
+ * The boat with the infected of apoc-mobs there: {@code ./gradlew :apoc-ark:runGameTestServer -PcompatTests -ParkWith=apoc-mobs}. Those of the water hold her
+ * and climb aboard, those of the land step over; all of them get about on deck, pound at her doors, and get off again. A group of their own ({@link #NAMESPACE}),
+ * which the standalone check leaves out. What either mod knows of the other is the library's {@link WalkableBoats}; the tests look at the infected from outside.
+ */
+@PrefixGameTestTemplate(false)
+@SuppressWarnings("removal") // Bus.MOD: a mod-bus event
+@EventBusSubscriber(modid = ApocArk.MODID, bus = EventBusSubscriber.Bus.MOD)
+public final class InfectedAboardTests {
+    private static final Logger LOG = LogUtils.getLogger();
+    static final String NAMESPACE = "apoc_ark_compat";
+    private static final String ROOM = BoatTests.ROOM, MOBS = "apoc_mobs";
+    private static final double DECK = BoatShape.DECK;
+    /** Half the wide basin, and its bed under the water's top. */
+    private static final int BASIN = 36;
+    private static final double BED = -2.85;
+    /** Ticks a new player cannot be hurt in, and more. */
+    private static final int FRESH = 70;
+    /** What the infected go by: how long they hang before they climb, how long that takes, and how long a door stands. */
+    private static final int HANGS = 60, CLIMBS = 30, DOOR = 120;
+
+    private InfectedAboardTests() {}
+
+    @SubscribeEvent
+    static void register(RegisterGameTestsEvent event) {
+        if (ModList.get().isLoaded(MOBS)) event.register(InfectedAboardTests.class);
+    }
+
+    private static WalkableBoats boats() {
+        return WalkableBoats.get();
+    }
+
+    private static Sea wide(GameTestHelper h) {
+        return Sea.with(h, 21, -5, BASIN, BASIN);
+    }
+
+    /** One of {@code kind}, awake. */
+    private static Mob infected(Sea sea, String kind, Vec3 local) {
+        return puts(sea.level(), kind, sea.boat().pose().out(local));
+    }
+
+    public static Mob puts(ServerLevel level, String kind, Vec3 at) {
+        Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(MOBS, kind)).create(level);
+        mob.setPersistenceRequired();
+        mob.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    /** Takes a limb off it, as a blow would. */
+    public static void loses(Mob mob, String limb) {
+        try {
+            Class<?> anatomies = Class.forName("dev.apoc.mobs.anatomy.Anatomies"), limbs = Class.forName("dev.apoc.mobs.anatomy.Limb"), states = Class.forName("dev.apoc.mobs.anatomy.Limb$State");
+            Object state = anatomies.getMethod("state", Entity.class).invoke(null, mob), anatomy = anatomies.getMethod("of", net.minecraft.world.entity.EntityType.class).invoke(null, mob.getType());
+            Object which = Arrays.stream(limbs.getEnumConstants()).filter(l -> ((Enum<?>) l).name().equals(limb)).findFirst().orElseThrow();
+            Object gone = Arrays.stream(states.getEnumConstants()).filter(s -> ((Enum<?>) s).name().equals("SEVERED")).findFirst().orElseThrow();
+            Method set = state.getClass().getDeclaredMethod("setLimb", limbs, states);
+            set.setAccessible(true);
+            set.invoke(state, which, gone);
+            Arrays.stream(mob.getClass().getMethods()).filter(m -> m.getName().equals("anatomyChanged")).findFirst().orElseThrow().invoke(mob, anatomy, state, null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void noise(Sea sea, Vec3 at) {
+        NoiseEvent.post(sea.level(), at, 48, ApocArk.id("test"), null);
+    }
+
+    /** The same at the boat, once those who have just been put there can hear. */
+    private static void noise(Sea sea) {
+        sea.after(2, () -> noise(sea, sea.boat().position()));
+    }
+
+    /** Whether it is on her; in the water at her ladder it is not yet. */
+    private static boolean aboard(Sea sea, Entity e) {
+        return !e.isInWater() && boats().under(e).orElse(null) == sea.boat();
+    }
+
+    /** Whether it holds her, or is on its way over her side. */
+    private static boolean holds(Sea sea, Entity e) {
+        return e.isAlive() && Aboard.boat(e) == sea.boat() && boats().under(e).isEmpty();
+    }
+
+    /** It is on the deck, not over it nor in it, and in nothing: at the open stern a broad one may stand over the edge. */
+    private static void standsRight(Sea sea, Mob mob) {
+        Vec3 on = sea.on(mob);
+        sea.h().assertTrue(aboard(sea, mob) && on.y > DECK - 1e-3 && on.y < DECK + 1.2, mob.getType() + " is not on deck, but at " + on);
+        Vec3 room = boats().way(mob, mob.position()).orElseThrow().next();
+        sea.h().assertTrue(room.subtract(mob.position()).horizontalDistance() < 0.35, mob.getType() + " is in something at " + on);
+    }
+
+    /** Counts the blows somebody takes, and heals them. */
+    private static int[] blows(Sea sea, ServerPlayer player) {
+        int[] blows = {0};
+        sea.each(() -> {
+            if (player.getHealth() < player.getMaxHealth()) blows[0]++;
+            player.setHealth(player.getMaxHealth());
+        });
+        return blows;
+    }
+
+    /** A quay to port, {@code off} blocks from her middle, a block over the water. */
+    private static void quay(Sea sea, int off) {
+        for (int z = -10; z <= 10; z++) for (int x = off; x <= off + 5; x++) for (int y = -2; y <= 1; y++) Sea.set(sea.level(), sea.middle().offset(x, y, z), Blocks.STONE);
+    }
+
+    private static final double QUAY = 2 - 8 / 9.0;
+
+    private static void gone(List<? extends Entity> all) {
+        all.forEach(Entity::discard);
+    }
+
+    /** Nobody is aboard, but her engine runs: six come from the bed about her, four take hold, each at a place of its own, and she makes an eighth of her pace. With one arm none of them climbs. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_hold", timeoutTicks = 1600)
+    public static void fourHoldHerAndNoMore(GameTestHelper h) {
+        Sea sea = wide(h);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            List<Mob> six = new ArrayList<>();
+            for (Vec3 at : List.of(new Vec3(7, BED, 1), new Vec3(-7, BED, 2), new Vec3(8, BED, -4), new Vec3(-8, BED, -5), new Vec3(1, BED, 11), new Vec3(6, BED, 8))) {
+                Mob one = infected(sea, "sunken", at);
+                loses(one, "LEFT_ARM");
+                six.add(one);
+            }
+            int[] most = {0};
+            sea.each(() -> most[0] = Math.max(most[0], (int) six.stream().filter(one -> holds(sea, one)).count()));
+            sea.after(5, () -> h.assertTrue(six.stream().noneMatch(one -> holds(sea, one)), "they are at her side at once"));
+            boat.set(Fixture.ENGINE, true);
+            sea.after(320, () -> {
+                List<Mob> held = six.stream().filter(one -> holds(sea, one)).toList();
+                h.assertTrue(held.size() == 4 && most[0] == 4, held.size() + " hold her, at most " + most[0] + " did");
+                for (Mob one : held) {
+                    h.assertTrue(one.position().distanceTo(boats().side(boat, one.position())) < 0.15, "one is not at her side, but at " + sea.on(one));
+                    for (Mob other : held) h.assertTrue(one == other || one.distanceTo(other) > 0.85, "two are at one place: " + sea.on(one) + ", " + sea.on(other));
+                }
+                ServerPlayer player = sea.steers(1, 0, 300);
+                sea.after(100, () -> {
+                    sea.near(8 * Math.pow(0.6, 4), boat.speed() * 20, 0.02, "her pace with four at her side");
+                    h.assertTrue(six.stream().noneMatch(one -> aboard(sea, one)), "one with one arm got aboard");
+                    gone(six);
+                    sea.done(player);
+                });
+            });
+        });
+    }
+
+    /** Asleep on the bed before her as she comes at full speed, it hears her, and is there as she passes. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_meet", timeoutTicks = 900)
+    public static void oneBeforeHerMeetsHer(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0, 28, BASIN, BASIN);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            Mob one = infected(sea, "sunken", new Vec3(5, BED, 38));
+            ServerPlayer player = sea.steers(1, 0, 400);
+            int[] fastest = {0};
+            boolean[] held = {false};
+            sea.each(() -> {
+                fastest[0] = Math.max(fastest[0], (int) (boat.speed() * 200));
+                held[0] |= holds(sea, one);
+            });
+            sea.after(150, () -> {
+                h.assertTrue(held[0] && fastest[0] >= 79, "it did not get to her: she went at " + fastest[0] / 10.0 + ", and it is at " + sea.on(one));
+                one.discard();
+                sea.done(player);
+            });
+        });
+    }
+
+    /** Whoever is near the bulwark they claw, from the water; not through the wall of the cabin. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_claw", timeoutTicks = 700)
+    public static void theyClawOverTheBulwarkNotThroughTheCabin(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer deck = sea.player(new Vec3(1.7, DECK, 3.4)), cabin = sea.player(new Vec3(-1.85, DECK, 0.8));
+            sea.after(FRESH, () -> {
+                int[] onDeck = blows(sea, deck), inside = blows(sea, cabin);
+                List<Mob> two = List.of(infected(sea, "sunken", new Vec3(2.9, -0.6, 3.4)), infected(sea, "sunken", new Vec3(-2.95, -0.6, 0.8)));
+                two.forEach(one -> loses(one, "RIGHT_ARM"));
+                noise(sea);
+                sea.after(130, () -> {
+                    for (Mob one : two) h.assertTrue(holds(sea, one), "one does not hold her, but is at " + sea.on(one));
+                    h.assertTrue(onDeck[0] >= 2, "who stands at the bulwark was struck " + onDeck[0] + " times");
+                    h.assertTrue(inside[0] == 0, "who is in the cabin was struck " + inside[0] + " times");
+                    gone(two);
+                    sea.done(deck, cabin);
+                });
+            });
+        });
+    }
+
+    /**
+     * At full speed and turning: three seconds at her side, along that to where there is deck, a second and a half over it. Struck hard on the way over, or with
+     * an arm off, it is back in the water; with one arm it hangs there and gets no further.
+     */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_climb", timeoutTicks = 1600)
+    public static void theyClimbAboardUnlessStruckOff(GameTestHelper h) {
+        Sea sea = wide(h);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.steers(1, 1, 1500);
+            sea.after(70, () -> {
+                Vec3 beside = new Vec3(2.95, -0.6, -1), quarter = new Vec3(-2.8, -0.6, -4.6);
+                Mob climbs = infected(sea, "sunken", beside), one = infected(sea, "sunken", quarter);
+                loses(one, "LEFT_ARM");
+                noise(sea);
+                int[] ticks = {0, 0, 0};
+                Sea.Task watch = sea.each(() -> {
+                    ticks[0]++;
+                    if (ticks[1] == 0 && holds(sea, climbs)) ticks[1] = ticks[0];
+                    if (ticks[2] == 0 && aboard(sea, climbs)) ticks[2] = ticks[0];
+                    if (ticks[2] > 0) standsRight(sea, climbs);
+                });
+                sea.after(160, () -> {
+                    int took = ticks[2] - ticks[1];
+                    h.assertTrue(ticks[1] > 0 && ticks[2] > 0 && took >= HANGS + CLIMBS && took < HANGS + CLIMBS + 35, "from the water to the deck took it " + took + " ticks, and it is at " + sea.on(climbs));
+                    h.assertTrue(holds(sea, one), "one with one arm is not at her side, but at " + sea.on(one));
+                    sea.near(4.8, boat.speed() * 20, 0.05, "her pace with that one there");
+                    sea.tasks().remove(watch);
+                    gone(List.of(climbs, one));
+                    struck(sea, player, beside);
+                });
+            });
+        });
+    }
+
+    private static void struck(Sea sea, ServerPlayer player, Vec3 at) {
+        Mob over = infected(sea, "sunken", at), maimed = infected(sea, "sunken", new Vec3(-2.8, -0.6, -4.6));
+        noise(sea);
+        boolean[] hit = {false};
+        sea.each(() -> {
+            if (!hit[0] && holds(sea, over) && sea.on(over).y > DECK + 0.3) {
+                over.hurt(sea.level().damageSources().generic(), 6);
+                hit[0] = true;
+            }
+            sea.h().assertTrue(!aboard(sea, over) && !aboard(sea, maimed), "one got aboard that was struck off");
+        });
+        sea.after(40, () -> {
+            sea.h().assertTrue(holds(sea, maimed), "it does not hold her");
+            loses(maimed, "LEFT_ARM");
+            sea.after(12, () -> sea.h().assertTrue(!holds(sea, maimed) && maimed.isInWater(), "it lost an arm and is at " + sea.on(maimed)));
+        });
+        sea.after(160, () -> {
+            sea.h().assertTrue(hit[0] && over.isInWater() && !holds(sea, over), "it was " + (hit[0] ? "" : "not ") + "struck on its way over and is at " + sea.on(over));
+            gone(List.of(over, maimed));
+            sea.done(player);
+        });
+    }
+
+    /** One of each of these after another: from the quay beside her, and none gets wet. She lies four blocks off, and it stays where it is. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_quay", timeoutTicks = 1600)
+    public static void thoseOfTheLandStepOver(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        quay(sea, 4);
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(-1.2, DECK, -5));
+            blows(sea, player);
+            sea.after(FRESH, () -> steps(sea, player, new ArrayList<>(List.of("shambler", "runner", "bloater", "breaker", "spitter", "shambler_elite"))));
+        });
+    }
+
+    private static void steps(Sea sea, ServerPlayer player, List<String> kinds) {
+        GameTestHelper h = sea.h();
+        if (kinds.isEmpty()) {
+            CabinBoat boat = sea.boat();
+            boat.put(new BoatPose(boat.getX() - 3.5, boat.getY(), boat.getZ(), 0));
+            Mob waits = infected(sea, "shambler", new Vec3(8.8, QUAY, -4));
+            double[] edge = {99};
+            sea.each(() -> edge[0] = Math.min(edge[0], sea.on(waits).x));
+            sea.after(200, () -> {
+                h.assertTrue(waits.getTarget() == player && !waits.isInWater() && waits.onGround() && !aboard(sea, waits), "with her out of reach it is at " + sea.on(waits) + " after " + waits.getTarget());
+                h.assertTrue(edge[0] < 8, "it did not come to the edge of the quay, but is at " + sea.on(waits));
+                waits.discard();
+                sea.done(player);
+            });
+            return;
+        }
+        String kind = kinds.removeFirst();
+        Mob mob = infected(sea, kind, new Vec3(5.4, QUAY, -4.5));
+        int[] over = {0};
+        boolean[] on = {false};
+        Sea.Task watch = sea.each(() -> {
+            if (holds(sea, mob)) over[0]++;
+            on[0] |= aboard(sea, mob);
+            h.assertTrue(!mob.isInWater(), kind + " fell in the water at " + sea.on(mob));
+        });
+        sea.after(140, () -> {
+            h.assertTrue(on[0] && over[0] >= 8 && over[0] <= 11, kind + " was " + over[0] + " ticks over her side, and is at " + sea.on(mob));
+            standsRight(sea, mob);
+            sea.tasks().remove(watch);
+            mob.discard();
+            steps(sea, player, kinds);
+        });
+    }
+
+    /** A shut door stands six seconds, with one at it or two; whoever is behind it is not struck before. Left alone for a while it is as good as new, and it can be shut again. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_door", timeoutTicks = 2400)
+    public static void aShutDoorStandsSixSeconds(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(0.2, DECK, -1.5));
+            int[] blows = blows(sea, player);
+            sea.after(FRESH, () -> pounds(sea, 1, 0, () -> {
+                sea.after(60, () -> {
+                    h.assertTrue(blows[0] > 0, "the door is open, and nobody was struck");
+                    shutAgain(sea, blows);
+                    pounds(sea, 2, 0, () -> {
+                        shutAgain(sea, blows);
+                        pounds(sea, 1, 70, () -> {
+                            infectedIn(sea).forEach(Entity::discard);
+                            sea.done(player);
+                        });
+                    });
+                });
+            }));
+            sea.each(() -> h.assertTrue(boat.on(Fixture.DOOR_AFT) || blows[0] == 0, "who is in the cabin was struck through the door"));
+        });
+    }
+
+    private static void shutAgain(Sea sea, int[] blows) {
+        blows[0] = 0;
+        infectedIn(sea).forEach(Entity::discard);
+        sea.boat().set(Fixture.DOOR_AFT, false);
+    }
+
+    private static List<Mob> infectedIn(Sea sea) {
+        return sea.level().getEntitiesOfClass(Mob.class, new AABB(sea.middle()).inflate(BASIN + 4), e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(MOBS));
+    }
+
+    /** So many at the aft door: how long it stands. With {@code left}, one is at it for so long first, and gone for four seconds. */
+    private static void pounds(Sea sea, int many, int left, Runnable then) {
+        CabinBoat boat = sea.boat();
+        List<Mob> all = new ArrayList<>();
+        for (int i = 0; i < many; i++) all.add(infected(sea, "shambler", new Vec3(-0.35 + 0.7 * i, DECK, -3.6 - i)));
+        int[] at = {0};
+        Sea.Task[] watch = {null};
+        watch[0] = sea.each(() -> {
+            Vec3 door = new Vec3(0, DECK, -2.6);
+            if (at[0] > 0 || all.stream().anyMatch(one -> sea.on(one).distanceTo(door) < 0.36)) at[0]++;
+            if (left > 0 && at[0] == left) {
+                sea.tasks().remove(watch[0]);
+                gone(all);
+                sea.after(80, () -> pounds(sea, many, 0, then));
+            } else if (boat.on(Fixture.DOOR_AFT)) {
+                sea.tasks().remove(watch[0]);
+                sea.h().assertTrue(at[0] >= DOOR - 2 && at[0] <= DOOR + 12, "with " + many + " at it the door stood " + at[0] + " ticks");
+                then.run();
+            } else {
+                sea.h().assertTrue(at[0] < DOOR + 40, "the door stands after " + at[0] + " ticks, they are at " + all.stream().map(sea::on).toList());
+            }
+        });
+    }
+
+    /** At full speed and turning one of the water goes to where, on her, a door was opened, though she has sailed on; whoever stands still it walks past. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_hears", timeoutTicks = 1200)
+    public static void oneOfTheWaterGoesByWhatItHeardAboard(GameTestHelper h) {
+        Sea sea = wide(h);
+        CabinBoat boat = sea.boat();
+        boat.set(Fixture.DOOR_AFT, true);
+        sea.after(20, () -> {
+            ServerPlayer helmsman = sea.steers(1, 1, 1000);
+            sea.after(FRESH, () -> {
+                // Without her engine nothing else is to be heard: she has way on her, and it runs down.
+                ServerPlayer player = sea.player(new Vec3(1.3, DECK, 3.4));
+                boat.set(Fixture.ENGINE, false);
+                Mob one = infected(sea, "sunken", new Vec3(-1, DECK, -4.2));
+                int[] blows = blows(sea, player);
+                Vec3[] stood = {Vec3.ZERO};
+                sea.after(5, () -> stood[0] = sea.on(one));
+                sea.after(30, () -> {
+                    sea.near(stood[0], sea.on(one), 0.1, "with nothing to be heard aboard it");
+                    Vec3 was = boat.position();
+                    sea.uses(player, Fixture.DOOR_FORE);
+                    Carrying.put(player, boat, new Vec3(1.1, DECK, -3), 0);
+                    Vec3 door = new Vec3(1.4, DECK, 2.53);
+                    double[] nearest = {99};
+                    sea.each(() -> {
+                        // It has been there: hearing nothing more, it leaves her in the end.
+                        if (nearest[0] < 1) return;
+                        standsRight(sea, one);
+                        nearest[0] = Math.min(nearest[0], sea.on(one).distanceTo(door));
+                    });
+                    sea.after(280, () -> {
+                        h.assertTrue(nearest[0] < 1, "it got no nearer to the door than " + nearest[0] + ", and is at " + sea.on(one));
+                        h.assertTrue(blows[0] == 0, "it struck somebody who stands still");
+                        h.assertTrue(boat.position().distanceTo(was) > 3, "she did not sail");
+                        one.discard();
+                        sea.done(helmsman, player);
+                    });
+                });
+            });
+        });
+    }
+
+    /** Whom it is after goes ashore, and it goes after them, dry; then into the water on the other side, and it jumps in; one of the water that hears nothing more goes back into that. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_off", timeoutTicks = 1800)
+    public static void theyGetOffAgain(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        quay(sea, 4);
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(-1, DECK, -5.4));
+            blows(sea, player);
+            sea.after(FRESH, () -> {
+                Mob ashore = infected(sea, "shambler", new Vec3(1, DECK, 3.6));
+                sea.after(60, () -> {
+                    h.assertTrue(aboard(sea, ashore) && ashore.getTarget() == player, "it is not after them");
+                    Vec3 quay = boat.pose().out(new Vec3(7.5, QUAY, -4));
+                    player.teleportTo(sea.level(), quay.x, quay.y, quay.z, 0, 0);
+                    Sea.Task dry = sea.each(() -> h.assertTrue(!ashore.isInWater(), "it fell in the water at " + sea.on(ashore)));
+                    // The cabin is shut: over the side of the foredeck, though they are abreast of the stern.
+                    sea.after(200, () -> {
+                        h.assertTrue(!aboard(sea, ashore) && sea.on(ashore).x > 3.2 && ashore.onGround(), "it did not get ashore, but is at " + sea.on(ashore));
+                        h.assertTrue(!boat.on(Fixture.DOOR_FORE) && !boat.on(Fixture.DOOR_AFT), "it went through the cabin");
+                        sea.tasks().remove(dry);
+                        ashore.discard();
+                        Vec3 water = boat.pose().out(new Vec3(-7, -0.8, -4));
+                        player.teleportTo(sea.level(), water.x, water.y, water.z, 0, 0);
+                        Mob wet = infected(sea, "shambler", new Vec3(-1, DECK, -5));
+                        sea.after(120, () -> {
+                            h.assertTrue(!aboard(sea, wet) && wet.isInWater(), "it did not jump in after them, but is at " + sea.on(wet));
+                            wet.discard();
+                            // Out of reach of what sees nothing.
+                            player.teleportTo(sea.level(), quay.x, quay.y, quay.z, 0, 0);
+                            Mob sunken = infected(sea, "sunken", new Vec3(-1, DECK, -4.8));
+                            sea.after(5, () -> noise(sea, boat.pose().out(new Vec3(-1.4, DECK, -5))));
+                            sea.after(170, () -> h.assertTrue(aboard(sea, sunken), "it left before it was quiet long enough"));
+                            sea.after(420, () -> {
+                                h.assertTrue(!aboard(sea, sunken) && sea.on(sunken).y < -1.5 && sunken.isInWater(), "it did not go back into the water, but is at " + sea.on(sunken));
+                                sunken.discard();
+                                sea.done(player);
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** What a kind does it does aboard, and she takes no harm: one goes off, one smashes, one screams. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_kinds", timeoutTicks = 1200)
+    public static void aKindDoesWhatItDoesOnLand(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(-1.2, DECK, -5.3));
+            Set<String> by = new HashSet<>();
+            Consumer<LivingDamageEvent.Pre> hurt = e -> {
+                if (e.getEntity() != player) return;
+                by.add(e.getSource().typeHolder().getRegisteredName());
+                e.setNewDamage(0);
+            };
+            Consumer<PlayLevelSoundEvent.AtPosition> sounds = e -> {
+                if (e.getSound() != null) by.add(e.getSound().getRegisteredName());
+            };
+            NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Pre.class, hurt);
+            NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, sounds);
+            sea.after(FRESH, () -> {
+                Mob breaker = infected(sea, "breaker", new Vec3(0.6, DECK, -3));
+                sea.after(160, () -> {
+                    h.assertTrue(aboard(sea, breaker) && by.contains("apoc_mobs:smash"), "the breaker did not smash, but: " + by);
+                    breaker.discard();
+                    Mob screamer = infected(sea, "screamer", new Vec3(0, DECK, 5));
+                    sea.after(120, () -> {
+                        h.assertTrue(aboard(sea, screamer) && by.stream().anyMatch(s -> s.contains("scream")), "the screamer did not scream, but: " + by);
+                        screamer.discard();
+                        Mob bloater = infected(sea, "bloater", new Vec3(0.6, DECK, -4));
+                        sea.after(20, () -> bloater.hurt(sea.level().damageSources().generic(), bloater.getMaxHealth() * 0.6f));
+                        sea.after(140, () -> {
+                            NeoForge.EVENT_BUS.unregister(hurt);
+                            NeoForge.EVENT_BUS.unregister(sounds);
+                            h.assertTrue(bloater.isRemoved() && by.stream().anyMatch(s -> s.equals("apoc_mobs:blast")), "the bloater did not go off, but: " + by);
+                            h.assertTrue(!boat.isRemoved() && !boat.on(Fixture.DOOR_AFT), "she took harm");
+                            sea.done(player);
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** What the infected of a test take of the server's time, as they tick. */
+    private static final class Cost {
+        long nanos;
+        final Map<Entity, Long> from = new HashMap<>();
+        final Consumer<EntityTickEvent.Pre> before = e -> {
+            if (counts(e.getEntity())) from.put(e.getEntity(), System.nanoTime());
+        };
+        final Consumer<EntityTickEvent.Post> after = e -> {
+            Long at = from.remove(e.getEntity());
+            if (at != null) nanos += System.nanoTime() - at;
+        };
+        Cost() {
+            NeoForge.EVENT_BUS.addListener(EntityTickEvent.Pre.class, before);
+            NeoForge.EVENT_BUS.addListener(EntityTickEvent.Post.class, after);
+        }
+
+        private static boolean counts(Entity e) {
+            return !e.level().isClientSide() && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(MOBS);
+        }
+
+        /** Milliseconds a tick, over the last so many. */
+        String over(int ticks) {
+            String all = String.format("%.3f", nanos / 1e6 / ticks);
+            nanos = 0;
+            return all;
+        }
+
+        void done() {
+            NeoForge.EVENT_BUS.unregister(before);
+            NeoForge.EVENT_BUS.unregister(after);
+        }
+    }
+
+    /** Half a minute at full speed and turning, four of them after those aboard, who are never still: none goes overboard, or into anything. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_half_a_minute", timeoutTicks = 1600)
+    public static void fourAboardForHalfAMinute(GameTestHelper h) {
+        Sea sea = wide(h);
+        CabinBoat boat = sea.boat();
+        boat.set(Fixture.DOOR_AFT, true);
+        boat.set(Fixture.DOOR_FORE, true);
+        sea.after(20, () -> {
+            ServerPlayer helmsman = sea.steers(1, 1, 1000), other = sea.player(new Vec3(1, DECK, 4));
+            int[] blows = blows(sea, helmsman), others = blows(sea, other);
+            sea.after(FRESH, () -> {
+                List<Mob> four = List.of(infected(sea, "shambler", new Vec3(-1.3, DECK, -4.6)), infected(sea, "breaker", new Vec3(0.4, DECK, -4)), infected(sea, "spitter", new Vec3(-1.2, DECK, 3.6)), infected(sea, "sunken", new Vec3(0.6, DECK, -3)));
+                Vec3[] ends = {new Vec3(1, DECK, 4), new Vec3(-1.5, DECK, 3.4), new Vec3(1.2, DECK, 0.2), new Vec3(-0.6, DECK, -4.8)};
+                int[] ticks = {0};
+                double[] walked = {0};
+                Map<Mob, Vec3> last = new HashMap<>();
+                Cost[] cost = {null};
+                sea.after(5, () -> {
+                    cost[0] = new Cost();
+                    sea.each(() -> {
+                        if (ticks[0]++ % 100 == 99) Carrying.put(other, boat, ends[ticks[0] / 100 % 4], 0);
+                        for (Mob one : four) {
+                            standsRight(sea, one);
+                            Vec3 on = sea.on(one), was = last.put(one, on);
+                            if (was != null) {
+                                h.assertTrue(was.distanceTo(on) < 0.8, one.getType() + " went from " + was + " to " + on);
+                                walked[0] += was.distanceTo(on);
+                            }
+                        }
+                    });
+                });
+                // The server has never run any of it before: its second half is what it costs.
+                sea.after(305, () -> cost[0].over(300));
+                sea.after(605, () -> {
+                    LOG.info("four infected aboard: {} ms a tick in all; they walked {}, and struck {} and {} times", cost[0].over(300), (int) walked[0], blows[0], others[0]);
+                    cost[0].done();
+                    h.assertTrue(boat.pose().yaw() > 400, "she turned by only " + boat.pose().yaw());
+                    h.assertTrue(walked[0] > 20 && blows[0] + others[0] > 5, "they walked " + walked[0] + " and struck " + (blows[0] + others[0]) + " times; " + four.stream().map(one -> sea.on(one) + " after " + one.getTarget()).toList());
+                    gone(four);
+                    sea.done(helmsman, other);
+                });
+            });
+        });
+    }
+
+    /** Twenty of the water about her, and somebody aboard who makes a noise all the time: never more than four at her side, nor than six aboard. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_twenty", timeoutTicks = 2000)
+    public static void twentyAfterHer(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0, 0, BASIN, BASIN);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(0.4, DECK, -1));
+            blows(sea, player);
+            List<Mob> twenty = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                double way = i * 2.4, far = 7 + i;
+                twenty.add(infected(sea, "sunken", new Vec3(Math.sin(way) * far, BED, Math.cos(way) * far)));
+            }
+            int[] ticks = {0}, most = {0, 0};
+            Cost cost = new Cost();
+            sea.each(() -> {
+                if (ticks[0]++ % 40 == 0) noise(sea, player.position());
+                int on = 0, at = 0;
+                for (Mob one : twenty) {
+                    if (aboard(sea, one)) on++;
+                    // Those who are over the gunwale are on their way in.
+                    else if (holds(sea, one) && sea.on(one).y < DECK) at++;
+                }
+                most[0] = Math.max(most[0], on);
+                most[1] = Math.max(most[1], at);
+                h.assertTrue(on <= 6 && at <= 4, on + " are aboard, and " + at + " at her side");
+            });
+            sea.after(600, () -> cost.over(600));
+            sea.after(1200, () -> {
+                LOG.info("twenty after her: {} ms a tick in all, {} aboard and {} at her side at most", cost.over(600), most[0], most[1]);
+                cost.done();
+                h.assertTrue(most[0] == 6 && most[1] == 4, "at most " + most[0] + " came aboard, " + most[1] + " were at her side");
+                h.assertTrue(boat.on(Fixture.DOOR_AFT) || boat.on(Fixture.DOOR_FORE), "they did not get in");
+                gone(twenty);
+                sea.done(player);
+            });
+        });
+    }
+}

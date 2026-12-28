@@ -6,6 +6,8 @@ import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.ScaleGoal;
 import dev.apoc.mobs.ai.Targets;
+import dev.apoc.mobs.ai.boat.BoardGoal;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.ai.water.BackToWaterGoal;
 import dev.apoc.mobs.ai.water.GripGoal;
 import dev.apoc.mobs.ai.water.RiseGoal;
@@ -84,19 +86,21 @@ public class WaterInfected extends Infected {
     /** Whether it is on its way up: clients draw its arms raised and the bubbles before it. */
     private static final EntityDataAccessor<Boolean> DATA_RISING = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BOOLEAN);
 
-    /** The game's own ways: the one the others walk by, and the one of what lives in water, for when the straight way is barred. */
-    private final PathNavigation onLand, inWater;
+    /** The game's own way of what lives in water, for when the straight way is barred. */
+    private final PathNavigation inWater;
     /** When it last heard or felt anything. Not saved. */
     private long heard;
     /** Where it last was in water deep enough to sink in. */
     private @Nullable BlockPos shore;
+    /** Whether it hangs at the side of a boat one walks about on: clients draw it so, the boat has it go along. */
+    private static final EntityDataAccessor<Boolean> DATA_HANGS = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BOOLEAN);
+
     /** Whether something moves it through the water this tick; else it sinks. */
     private boolean swims;
 
     public WaterInfected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
         moveControl = new WaterMoveControl(this);
-        onLand = navigation;
         inWater = new AmphibiousPathNavigation(this, level);
         setPathfindingMalus(PathType.WATER, 0);
         heard = level.getGameTime();
@@ -108,6 +112,7 @@ public class WaterInfected extends Infected {
         builder.define(DATA_HOLDS, 0);
         builder.define(DATA_SIDE, (byte) 0);
         builder.define(DATA_RISING, false);
+        builder.define(DATA_HANGS, false);
     }
 
     @Override
@@ -119,6 +124,7 @@ public class WaterInfected extends Infected {
         targetSelector.removeAllGoals(g -> g instanceof HurtByTargetGoal || g instanceof HuntGoal);
         // In the water one of these has it, before all that walks; out of it none but the way back.
         goalSelector.addGoal(0, new GripGoal(this));
+        goalSelector.addGoal(0, new BoardGoal(this));
         goalSelector.addGoal(2, new RiseGoal(this));
         goalSelector.addGoal(5, new BackToWaterGoal(this, 1.0));
         goalSelector.addGoal(5, new SettleGoal(this));
@@ -151,7 +157,8 @@ public class WaterInfected extends Infected {
         double near = MobsConfig.touch();
         if (!getBoundingBox().inflate(near).intersects(e.getBoundingBox())) return false;
         if (e.isInWater() || Craft.under(e) != null || getBoundingBox().inflate(0.1).intersects(e.getBoundingBox())) return true;
-        return !e.isCrouching() && !e.isShiftKeyDown() && moves(e);
+        Entity boat = Decks.under(e);
+        return !e.isCrouching() && !e.isShiftKeyDown() && (boat != null ? Decks.treads(e, boat) : moves(e));
     }
 
     private static boolean moves(LivingEntity e) {
@@ -220,11 +227,12 @@ public class WaterInfected extends Infected {
 
     @Override
     public void updateSwimming() {
-        if (level().isClientSide()) return;
-        PathNavigation now = afloat() ? inWater : onLand;
-        if (now == navigation) return;
-        navigation.stop();
-        navigation = now;
+        findWay();
+    }
+
+    @Override
+    protected PathNavigation wayAbout() {
+        return afloat() ? inWater : super.wayAbout();
     }
 
     @Override
@@ -359,6 +367,15 @@ public class WaterInfected extends Infected {
     }
 
     // --- holding on
+
+    /** Whether it hangs at the side of a boat one walks about on ({@link BoardGoal}). Either side knows. */
+    public boolean hangs() {
+        return entityData.get(DATA_HANGS);
+    }
+
+    public void setHangs(boolean hangs) {
+        entityData.set(DATA_HANGS, hangs);
+    }
 
     /** Whom, or what boat, it holds on to; null for nobody. Either side knows. */
     public @Nullable Entity holds() {

@@ -1,7 +1,9 @@
 package dev.apoc.mobs.ai.water;
 
+import dev.apoc.lib.service.WalkableBoats;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -12,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
@@ -43,6 +46,8 @@ public class RiseGoal extends Goal {
     private static final int ASKED = 20, STOPS = 3;
     /** How long it feels about where it heard something, in ticks. */
     private static final int LINGERS = 30;
+    /** How far ahead it reckons where a boat that sails will be, in ticks, and in what steps. */
+    private static final int AHEAD = 100, STEP = 2;
     /** The columns round one, the nearest first. */
     private static final List<BlockPos> ROUND = new ArrayList<>();
 
@@ -61,6 +66,9 @@ public class RiseGoal extends Goal {
     /** How far it had to go when it was last asked. */
     private double left;
     private boolean told;
+    /** The boat it was after a tick ago, if it was one that is walked about on, where she was, and how far she got since. */
+    private @Nullable Entity boat;
+    private Vec3 was = Vec3.ZERO, sails = Vec3.ZERO;
 
     public RiseGoal(WaterInfected mob) {
         this.mob = mob;
@@ -91,7 +99,8 @@ public class RiseGoal extends Goal {
     public void start() {
         ticks = stops = lingers = hauls = claws = 0;
         left = Double.MAX_VALUE;
-        aim(after());
+        boat = null;
+        if (!aimsAtBoat(after())) aim(after());
     }
 
     @Override
@@ -116,6 +125,33 @@ public class RiseGoal extends Goal {
         up = mob.level().getFluidState(at).is(FluidTags.WATER) ? new Vec3(to.x, Math.min(to.y - 0.5, highest(at)), to.z) : opening(mob.level(), at);
         // Too far from any water: towards it, and out where the ground comes up.
         if (up == null) up = to;
+    }
+
+    /**
+     * To somebody or something aboard a boat it comes up at her side, where it takes hold of her ({@link
+     * dev.apoc.mobs.ai.boat.BoardGoal}). If she sails it goes to meet her; one that is not before her does not get there.
+     */
+    private boolean aimsAtBoat(Vec3 to) {
+        Entity on = Decks.after(mob);
+        sails = on == null || on != boat ? Vec3.ZERO : on.position().subtract(was).multiply(1, 0, 1);
+        boat = on;
+        if (on == null) return false;
+        after = to;
+        was = on.position();
+        Vec3 side = WalkableBoats.get().side(on, mob.position());
+        up = side;
+        double rising = Math.max(0, side.y - mob.getY()) / speed();
+        for (int in = 0; sails() && in <= AHEAD; in += STEP) {
+            Vec3 then = side.add(sails.scale(in));
+            if (then.subtract(mob.position()).horizontalDistance() > WaterMoveControl.PACE * (in - rising)) continue;
+            up = then;
+            break;
+        }
+        return true;
+    }
+
+    private boolean sails() {
+        return sails.horizontalDistance() > 0.02;
     }
 
     /** The highest its feet get in the water there is over {@code at}. */
@@ -152,7 +188,8 @@ public class RiseGoal extends Goal {
         Vec3 now = after();
         if (now == null) return;
         ticks++;
-        if (now.distanceToSqr(after) > 1 && (mob.getTarget() != null || ticks % 5 == 0)) aim(now);
+        boolean aboard = boat != null;
+        if (!aimsAtBoat(now) && (aboard || now.distanceToSqr(after) > 1 && (mob.getTarget() != null || ticks % 5 == 0))) aim(now);
         LivingEntity target = mob.getTarget();
         if (claws > 0) claws--;
         if (target != null && claws == 0 && mob.canStrike(target)) {
@@ -179,7 +216,8 @@ public class RiseGoal extends Goal {
         } else if (across < UNDER && way.y > 1) {
             mob.setRising(true);
             told = false;
-            waits = Math.max(0, NOTICE - ticksToTop());
+            // She does not wait for it.
+            waits = sails() ? 0 : Math.max(0, NOTICE - ticksToTop());
         } else if (across < UNDER && way.y > -1) {
             arrived();
         } else if (way.y > LEVEL && !mob.horizontalCollision) {
