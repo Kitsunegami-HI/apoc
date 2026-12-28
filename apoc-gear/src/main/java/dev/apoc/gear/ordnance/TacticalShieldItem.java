@@ -3,12 +3,16 @@ package dev.apoc.gear.ordnance;
 import dev.apoc.gear.ApocGear;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -28,6 +32,10 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class TacticalShieldItem extends ShieldItem {
     /** cos(50 deg): front 100-degree protection cone when raised. */
     public static final double CONE_COS = Math.cos(Math.toRadians(50.0));
+
+    /** What TaCZ's guns fire: not in {@code #minecraft:is_projectile}; the half of a bullet that pierces armour passes any shield. */
+    private static final TagKey<DamageType> BULLETS =
+            TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tacz", "bullets"));
 
     public enum Kind {
         RIOT(360, 0.0, 0.0, 0.0, 0.0F, 0.0F),
@@ -117,7 +125,7 @@ public final class TacticalShieldItem extends ShieldItem {
         if (!source.is(DamageTypeTags.BYPASSES_SHIELD)) return;
 
         float intercept = 0.0F;
-        if (source.is(DamageTypeTags.IS_PROJECTILE) && kind.apIntercept > 0.0F) {
+        if ((source.is(DamageTypeTags.IS_PROJECTILE) || source.is(BULLETS)) && kind.apIntercept > 0.0F) {
             intercept = Math.max(intercept, kind.apIntercept);
         }
         if (source.is(DamageTypeTags.IS_EXPLOSION) && kind.blastIntercept > 0.0F) {

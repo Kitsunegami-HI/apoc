@@ -62,6 +62,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -389,6 +390,24 @@ public final class OrdnanceBatch3GameTests {
         be.armForTest();
         MotionSensorBeaconBlockEntity.serverTick(h.getLevel(), beaconAbs, h.getLevel().getBlockState(beaconAbs), be);
         h.assertTrue(be.lastContacts() == 1, "walking non-sneaking target must trigger motion sensor beacon, got " + be.lastContacts());
+        h.succeed();
+    }
+
+    /** TaCZ's bullets are in {@code #tacz:bullets} and not in {@code #minecraft:is_projectile}: the half of one that pierces is stopped too. */
+    @GameTest(template = ARENA, batch = "batch3_shields")
+    public static void ballisticShieldStopsGunfire(GameTestHelper h) {
+        ServerPlayer holder = player(h, 6.5, 1.0, 6.5, 0.0F);
+        holder.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Ordnance.BALLISTIC_SHIELD.get()));
+        holder.startUsingItem(InteractionHand.OFF_HAND);
+        for (int i = 0; i < 8; i++) holder.doTick();
+        holder.invulnerableTime = 0;
+        float before = holder.getHealth();
+        holder.hurt(new DamageSource(h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, ApocGear.id("gametest/bullet"))),
+                null, null, holder.position().add(0.0, 1.0, 3.0)), 10.0F);
+        float lost = before - holder.getHealth();
+        remove(holder);
+        h.assertTrue(Math.abs(lost - 1.5F) < 0.2F, "the shield should take 85% of the piercing half of a bullet, 8.5 of 10; lost " + lost);
         h.succeed();
     }
 }
