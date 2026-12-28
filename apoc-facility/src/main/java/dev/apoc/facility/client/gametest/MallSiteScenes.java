@@ -3,6 +3,7 @@ package dev.apoc.facility.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
+import dev.apoc.facility.worldgen.SeaStructure;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,7 +16,10 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +34,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
@@ -46,12 +51,16 @@ import org.slf4j.Logger;
  * {@code ./gradlew :apoc-facility:runClient -PfacilityScenes=mall_site:<seed>:<x>,<z>[;<x>,<z>...]}, the blocks a mall
  * stands on in the world of that seed (one cell of {@code apoc_facility:military}); the screenshots are
  * {@code apoc-facility-mall_site-<x>_<z>-<side>-<air|ground>.png} in run/screenshots.
+ *
+ * <p>Or something at sea ({@link SeaStructure}), from the air, from a boat and from under water:
+ * {@code sea_site:<seed>:<its id>@<x>,<z>[;...]}. If the world put none there it is put there by hand, as {@code /place} does.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class MallSiteScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String MODE = System.getProperty("apoc.facility.scenes");
-    private static final boolean ON = MODE != null && MODE.startsWith("mall_site:");
+    private static final boolean SEA = MODE != null && MODE.startsWith("sea_site:"), ON = SEA || MODE != null && MODE.startsWith("mall_site:");
+    private static final String PREFIX = "apoc-facility-" + (SEA ? "sea" : "mall") + "_site-";
     /** Ticks for the land round a site to be made and drawn before it is looked for. */
     private static final int GENERATE_TICKS = 1200;
     private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 60;
@@ -63,6 +72,8 @@ public final class MallSiteScenes {
     private static Stage stage = Stage.TITLE;
     private static long seed;
     private static final List<int[]> sites = new ArrayList<>();
+    /** What is looked at, at sea. */
+    private static final List<ResourceLocation> ids = new ArrayList<>();
     private static int site = 0, ticks = 0, frames = 0, sceneTicks = 0, index = -1;
     private static volatile List<Shot> shots = null;
 
@@ -70,8 +81,9 @@ public final class MallSiteScenes {
         if (ON) {
             String[] parts = MODE.split(":");
             seed = Long.parseLong(parts[1]);
-            for (String s : parts[2].split(";")) {
-                String[] xz = s.split(",");
+            for (String s : MODE.substring(MODE.indexOf(':', MODE.indexOf(':') + 1) + 1).split(";")) {
+                if (SEA) ids.add(ApocFacility.id(s.substring(0, s.indexOf('@'))));
+                String[] xz = s.substring(s.indexOf('@') + 1).split(",");
                 sites.add(new int[] {Integer.parseInt(xz[0].trim()), Integer.parseInt(xz[1].trim())});
             }
         }
@@ -95,7 +107,7 @@ public final class MallSiteScenes {
                     mc.options.renderDistance().set(16);
                     mc.options.cloudStatus().set(CloudStatus.OFF);
                     mc.resizeDisplay();
-                    createWorld(mc);
+                    createWorld(mc, PREFIX + seed, seed);
                     stage = Stage.LOADING;
                 }
             }
@@ -113,7 +125,8 @@ public final class MallSiteScenes {
                 if (++ticks == GENERATE_TICKS) {
                     int[] at = sites.get(site);
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> shots = shotsOf(server.overworld(), at));
+                    ResourceLocation id = SEA ? ids.get(site) : null;
+                    server.execute(() -> shots = SEA ? shotsAtSea(server.overworld(), id, at) : shotsOf(server.overworld(), at));
                 }
                 if (ticks > GENERATE_TICKS && shots != null) {
                     if (shots.isEmpty()) {
@@ -162,7 +175,7 @@ public final class MallSiteScenes {
         double cx = (box.minX() + box.maxX() + 1) / 2.0, cz = (box.minZ() + box.maxZ() + 1) / 2.0;
         double hx = (box.maxX() - box.minX() + 1) / 2.0, hz = (box.maxZ() - box.minZ() + 1) / 2.0;
         List<Shot> list = new ArrayList<>();
-        String name = "apoc-facility-mall_site-" + at[0] + "_" + at[1] + "-";
+        String name = PREFIX + at[0] + "_" + at[1] + "-";
         Vec3 middle = new Vec3(cx, ground, cz);
         // Straight down from high over it, to see the whole bank round it at once.
         list.add(new Shot(name + "top-air.png", new Vec3(cx, ground + 140, cz + 0.01), middle));
@@ -177,6 +190,38 @@ public final class MallSiteScenes {
             double ey = Math.max(ground + 3, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(ex), Mth.floor(ez)) + 1.6);
             list.add(new Shot(name + side + "-ground.png", new Vec3(ex, ey, ez), edge.add(dz * 10, 1, -dx * 10)));
         }
+        return list;
+    }
+
+    /** The {@code id} that stands at {@code at}, and from where to look at it; put there now if the world has none. */
+    private static List<Shot> shotsAtSea(ServerLevel level, ResourceLocation id, int[] at) {
+        Holder.Reference<Structure> what = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, id));
+        List<StructurePiece> pieces = level.structureManager().startsForStructure(new ChunkPos(at[0] >> 4, at[1] >> 4), s -> s == what.value()).stream().findFirst().map(StructureStart::getPieces).orElse(null);
+        if (pieces == null) {
+            LOG.info("apoc-facility sea site: the world has no {} at {} {}: putting one there", id, at[0], at[1]);
+            var land = level.getChunkSource().getGenerator();
+            StructureStart start = what.value().generate(level.registryAccess(), land, land.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(),
+                    new ChunkPos(at[0] >> 4, at[1] >> 4), 0, level, biome -> true);
+            BoundingBox all = start.getBoundingBox();
+            ChunkPos.rangeClosed(new ChunkPos(all.minX() >> 4, all.minZ() >> 4), new ChunkPos(all.maxX() >> 4, all.maxZ() >> 4)).forEach(c -> {
+                level.getChunk(c.x, c.z);
+                start.placeInChunk(level, level.structureManager(), land, level.getRandom(), new BoundingBox(c.getMinBlockX(), level.getMinBuildHeight(), c.getMinBlockZ(), c.getMaxBlockX(), level.getMaxBuildHeight(), c.getMaxBlockZ()), c);
+            });
+            pieces = start.getPieces();
+        }
+        BoundingBox box = BoundingBox.encapsulatingBoxes(pieces.stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow();
+        int sea = level.getSeaLevel();
+        LOG.info("apoc-facility sea site {} {}: {} {}, its level at {}", at[0], at[1], id, box, LevelGroundStructure.groundFloor(pieces));
+        Vec3 middle = new Vec3((box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0);
+        double hx = box.getXSpan() / 2.0, hz = box.getZSpan() / 2.0, far = Math.max(hx, hz);
+        String name = PREFIX + id.getPath().replace('/', '_') + "-" + at[0] + "_" + at[1] + "-";
+        List<Shot> list = new ArrayList<>();
+        list.add(new Shot(name + "top.png", new Vec3(middle.x, sea + 1.6 * far + 25, middle.z + 0.01), middle));
+        list.add(new Shot(name + "air.png", new Vec3(middle.x - far - 18, sea + 0.8 * far, middle.z + far + 18), middle));
+        list.add(new Shot(name + "boat-south.png", new Vec3(middle.x - 8, sea + 1.2, middle.z + hz + 14), new Vec3(middle.x, sea + 1.5, middle.z)));
+        list.add(new Shot(name + "boat-east.png", new Vec3(middle.x + hx + 14, sea + 1.2, middle.z + 8), new Vec3(middle.x, sea + 1.5, middle.z)));
+        list.add(new Shot(name + "under-south.png", new Vec3(middle.x - 6, sea - 5, middle.z + hz + 7), new Vec3(middle.x, Math.min(sea - 4, middle.y), middle.z)));
+        list.add(new Shot(name + "under-west.png", new Vec3(middle.x - hx - 7, sea - 7, middle.z - 4), new Vec3(middle.x, Math.min(sea - 4, middle.y), middle.z)));
         return list;
     }
 
@@ -237,11 +282,12 @@ public final class MallSiteScenes {
         mc.player.xRotO = pitch;
     }
 
-    private static void createWorld(Minecraft mc) {
+    /** An ordinary world of that seed, in which nothing changes by itself. */
+    static void createWorld(Minecraft mc, String called, long seed) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {
-            name = FileUtil.findAvailableName(saves, "apoc-facility-mall_site-" + seed, "");
+            name = FileUtil.findAvailableName(saves, called, "");
         } catch (IOException e) {
             throw new IllegalStateException("Cannot allocate world dir in " + saves, e);
         }

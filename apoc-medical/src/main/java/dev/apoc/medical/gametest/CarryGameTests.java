@@ -479,8 +479,8 @@ public final class CarryGameTests {
     }
 
     /**
-     * Carrying, he has one hand: a bow is not drawn, nothing in his off hand is used; a pistol-like one-handed thing (a
-     * stick) is his to use. Put down, the bow draws.
+     * Carrying, he has one hand: a bow is not drawn, nor struck with, nothing in his off hand is used; a pistol-like one-handed
+     * thing (a stick) is his to use. Put down, the bow draws.
      */
     @GameTest(template = EMPTY)
     public static void carryingHeHasOneHand(GameTestHelper h) {
@@ -493,8 +493,10 @@ public final class CarryGameTests {
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SNOWBALL));
             player.startUsingItem(InteractionHand.MAIN_HAND);
             h.assertFalse(player.isUsingItem(), "carrying, he draws a bow");
+            h.assertTrue(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(player, player)).isCanceled(), "carrying, he strikes with a bow");
             h.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player, InteractionHand.OFF_HAND)).isCanceled(), "carrying, he uses his off hand");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            h.assertFalse(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(player, player)).isCanceled(), "carrying, he cannot strike with a stick");
             h.assertFalse(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND)).isCanceled(), "carrying, his main hand is refused");
             Carry.putDown(player);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));

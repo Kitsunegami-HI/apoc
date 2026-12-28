@@ -1,0 +1,22 @@
+{
+  "type": "apoc_facility:sea",
+  "seat": "bed",
+  "water": {
+    "least": 14,
+    "most": 40
+  },
+  "slope": 4,
+  "shore": 16,
+  "biomes": "#minecraft:is_ocean",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "start_pool": "apoc_facility:gametest/wreck/start",
+  "size": 1,
+  "start_height": {
+    "absolute": 0
+  },
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging"
+}

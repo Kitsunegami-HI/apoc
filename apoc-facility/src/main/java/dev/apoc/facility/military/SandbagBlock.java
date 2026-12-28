@@ -82,7 +82,12 @@ public class SandbagBlock extends Block implements SimpleWaterloggedBlock {
     @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(this.asItem())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return addCourse(stack, state, level, pos, player);
+    }
+
+    /** One more on top, if that is what is held and there is room for it: for all that is stacked as these are, by their {@link #LAYERS}. */
+    public static ItemInteractionResult addCourse(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
+        if (!stack.is(state.getBlock().asItem())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         int layers = state.getValue(LAYERS);
         if (layers >= 3) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide) {

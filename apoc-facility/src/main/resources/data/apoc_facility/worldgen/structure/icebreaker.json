@@ -1,0 +1,55 @@
+{
+  "type": "apoc_facility:sea",
+  "seat": "surface",
+  "water": {
+    "least": 12,
+    "most": 40
+  },
+  "shore": 48,
+  "icebergs": 0.2,
+  "clear": true,
+  "apart": [
+    {
+      "set": "minecraft:ocean_monuments",
+      "reach": 29
+    }
+  ],
+  "lane": {
+    "side": "east",
+    "reach": 32,
+    "wide": 29,
+    "block": {
+      "Name": "apoc_facility:thin_ice",
+      "Properties": {
+        "cracks": "0"
+      }
+    }
+  },
+  "outlying": [
+    {
+      "template": "apoc_facility:icebreaker/flag",
+      "x": -5,
+      "z": 40,
+      "sunk": 0
+    },
+    {
+      "template": "apoc_facility:icebreaker/flag",
+      "x": -14,
+      "z": 36,
+      "sunk": 0
+    }
+  ],
+  "biomes": "#apoc_facility:has_structure/icebreaker",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "start_pool": "apoc_facility:icebreaker/start",
+  "size": 6,
+  "start_height": {
+    "absolute": 0
+  },
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging",
+  "start_jigsaw_name": "apoc_facility:icebreaker_anchor"
+}

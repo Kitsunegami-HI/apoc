@@ -1,0 +1,10 @@
+{
+  "card": "apoc_facility:industrial_customs_card",
+  "structures": [
+    "apoc_facility:chemical_plant"
+  ],
+  "behind": [
+    "apoc_facility:industrial_ops"
+  ],
+  "chance": 0.12
+}

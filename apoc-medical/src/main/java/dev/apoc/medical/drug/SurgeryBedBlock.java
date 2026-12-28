@@ -1,6 +1,15 @@
 package dev.apoc.medical.drug;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.medical.ApocMedical;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -34,7 +43,30 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * <p>The default is a head, so one placed while the bed was a single block is a head without a foot: it can be lain on
  * and broken like any.
  */
+@EventBusSubscriber(modid = ApocMedical.MODID)
 public class SurgeryBedBlock extends HorizontalDirectionalBlock {
+    /** A compatible couch has bed part and horizontal facing properties, and a matching other half. */
+    public static final TagKey<Block> RECOVERY_PODS = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(ApocMedical.MODID, "recovery_pods"));
+
+    public static boolean recovery(BlockState state) {
+        return state.is(RECOVERY_PODS) && state.hasProperty(PART) && state.hasProperty(FACING);
+    }
+
+    /** Use the block phase so denied interactions, sneaking and item priority keep their usual semantics. */
+    @SubscribeEvent
+    static void usePod(UseItemOnBlockEvent event) {
+        if (event.getUsePhase() != UseItemOnBlockEvent.UsePhase.BLOCK || event.getHand() != InteractionHand.MAIN_HAND) return;
+        Player player = event.getPlayer();
+        if (player == null) return;
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        BlockState state = level.getBlockState(pos);
+        if (!recovery(state) || headOf(level, pos) == null) return;
+        useBed(state, pos, player);
+        event.cancelWithResult(ItemInteractionResult.sidedSuccess(level.isClientSide));
+    }
+
     public static final MapCodec<SurgeryBedBlock> CODEC = simpleCodec(SurgeryBedBlock::new);
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 9, 16);
@@ -119,7 +151,9 @@ public class SurgeryBedBlock extends HorizontalDirectionalBlock {
     /** Where one carried is laid on the bed at {@code pos} (either half): its head, and which way it faces. Null if it is no bed. */
     public static @javax.annotation.Nullable BlockPos headOf(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof SurgeryBedBlock ? head(state, pos) : null;
+        if (state.getBlock() instanceof SurgeryBedBlock) return head(state, pos);
+        if (!recovery(state)) return null;
+        return level.getBlockState(pos.relative(other(state))) == state.cycle(PART) ? head(state, pos) : null;
     }
 
     /** Which way the bed at {@code pos} faces, from its foot to its head. */
@@ -130,11 +164,15 @@ public class SurgeryBedBlock extends HorizontalDirectionalBlock {
     /** Lies the player down; carrying someone, he lays them on it instead ({@link dev.apoc.medical.downed.Carry#lay}). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        useBed(state, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static void useBed(BlockState state, BlockPos pos, Player player) {
         if (player instanceof ServerPlayer user && !(user instanceof FakePlayer) && dev.apoc.medical.downed.Carry.carried(user) != null) {
             dev.apoc.medical.downed.Carry.lay(user, pos);
         } else if (player instanceof ServerPlayer user && !(user instanceof FakePlayer) && !SurgeryBedSeat.lie(user, head(state, pos), state.getValue(FACING))) {
             user.displayClientMessage(Component.translatable("apoc_medical.surgery_bed.occupied"), true);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

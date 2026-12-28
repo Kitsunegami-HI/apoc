@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,half=bottom,open=false": {"model": "apoc_facility:block/watertight_hatch_bottom_shut"},
+    "facing=north,half=bottom,open=true": {"model": "apoc_facility:block/watertight_hatch_bottom_open"},
+    "facing=north,half=top,open=false": {"model": "apoc_facility:block/watertight_hatch_top_shut"},
+    "facing=north,half=top,open=true": {"model": "apoc_facility:block/watertight_hatch_top_open"},
+    "facing=east,half=bottom,open=false": {"model": "apoc_facility:block/watertight_hatch_bottom_shut", "y": 90},
+    "facing=east,half=bottom,open=true": {"model": "apoc_facility:block/watertight_hatch_bottom_open", "y": 90},
+    "facing=east,half=top,open=false": {"model": "apoc_facility:block/watertight_hatch_top_shut", "y": 90},
+    "facing=east,half=top,open=true": {"model": "apoc_facility:block/watertight_hatch_top_open", "y": 90},
+    "facing=south,half=bottom,open=false": {"model": "apoc_facility:block/watertight_hatch_bottom_shut", "y": 180},
+    "facing=south,half=bottom,open=true": {"model": "apoc_facility:block/watertight_hatch_bottom_open", "y": 180},
+    "facing=south,half=top,open=false": {"model": "apoc_facility:block/watertight_hatch_top_shut", "y": 180},
+    "facing=south,half=top,open=true": {"model": "apoc_facility:block/watertight_hatch_top_open", "y": 180},
+    "facing=west,half=bottom,open=false": {"model": "apoc_facility:block/watertight_hatch_bottom_shut", "y": 270},
+    "facing=west,half=bottom,open=true": {"model": "apoc_facility:block/watertight_hatch_bottom_open", "y": 270},
+    "facing=west,half=top,open=false": {"model": "apoc_facility:block/watertight_hatch_top_shut", "y": 270},
+    "facing=west,half=top,open=true": {"model": "apoc_facility:block/watertight_hatch_top_open", "y": 270}
+  }
+}

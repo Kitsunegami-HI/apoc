@@ -70,6 +70,7 @@ public final class LevelGroundStructure extends Structure {
     ).apply(i, LevelGroundStructure::new));
     private static final Supplier<StructureType<LevelGroundStructure>> TYPE = TYPES.register("level_ground", () -> () -> CODEC);
     static final Supplier<StructureType<CoastalStructure>> COASTAL_TYPE = TYPES.register("coastal", () -> () -> CoastalStructure.CODEC);
+    static final Supplier<StructureType<SeaStructure>> SEA_TYPE = TYPES.register("sea", () -> () -> SeaStructure.CODEC);
 
     private final JigsawStructure building;
     private final int maxSlope;
@@ -148,6 +149,7 @@ public final class LevelGroundStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         if (room.isPresent() && !room.get().mayStandIn(context)) return Optional.empty();
+        if (SeaStructure.openSea(context, 48)) return Optional.empty();
         Optional<GenerationStub> here = Optional.empty();
         // How far the building reaches from its chunk's corner. It is the same one in every chunk, so it is put together once, not nine times.
         BoundingBox[] reach = {null};

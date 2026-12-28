@@ -87,11 +87,11 @@ public record Snowfall(TagKey<Biome> in, ResourceLocation drift, List<Growth> ic
         return ridge.containsKey(id) || id.equals(flat) || ridge.values().stream().anyMatch(its -> its.block().equals(id));
     }
 
-    /** So many layers at {@code at}, if anything lies there at all. */
-    boolean lay(WorldGenLevel level, BlockPos at, float deep) {
-        BlockState there = level.getBlockState(at), under = level.getBlockState(at.below());
-        if (!there.isAir() && !there.is(Blocks.SNOW) || !under.isFaceSturdy(level, at.below(), Direction.UP)) return false;
+    /** So many layers at {@code at}, if anything lies there at all: what lies says itself on what. */
+    public boolean lay(WorldGenLevel level, BlockPos at, float deep) {
+        BlockState there = level.getBlockState(at), lies = BuiltInRegistries.BLOCK.get(drift).defaultBlockState();
+        if (!there.isAir() && !there.is(Blocks.SNOW) || !lies.canSurvive(level, at)) return false;
         int layers = Mth.clamp(Math.round(deep), 1, 7);
-        return level.setBlock(at, BuiltInRegistries.BLOCK.get(drift).defaultBlockState().setValue(BlockStateProperties.LAYERS, layers), Block.UPDATE_CLIENTS);
+        return level.setBlock(at, lies.setValue(BlockStateProperties.LAYERS, layers), Block.UPDATE_CLIENTS);
     }
 }

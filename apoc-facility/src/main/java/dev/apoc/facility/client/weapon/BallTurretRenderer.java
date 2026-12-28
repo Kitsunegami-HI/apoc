@@ -29,12 +29,14 @@ public class BallTurretRenderer implements BlockEntityRenderer<BallTurretBlockEn
     public static final ModelResourceLocation BASE_UNDERSLUNG = standalone("block/ark_aa_turret_underslung_base");
     public static final ModelResourceLocation BALL_UPRIGHT = standalone("block/ark_aa_turret_ball");
     public static final ModelResourceLocation BALL_UNDERSLUNG = standalone("block/ark_aa_turret_underslung_ball");
+    public static final ModelResourceLocation SEAT = standalone("block/ark_aa_turret_seat");
+    public static final ModelResourceLocation GLASS_UPRIGHT = standalone("block/ark_aa_turret_glass");
+    public static final ModelResourceLocation GLASS_UNDERSLUNG = standalone("block/ark_aa_turret_underslung_glass");
     public static final ModelResourceLocation TRUNNION = standalone("block/ark_aa_turret_trunnion");
     public static final ModelResourceLocation BARREL_L = standalone("block/ark_aa_turret_barrel_l");
     public static final ModelResourceLocation BARREL_R = standalone("block/ark_aa_turret_barrel_r");
 
     private static final float RECOIL = 0.14F;
-    private static final float BARREL_SHIFT_Z = -8.0F / 16.0F;
 
     public BallTurretRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -71,18 +73,20 @@ public class BallTurretRenderer implements BlockEntityRenderer<BallTurretBlockEn
         draw(blockRenderer, pose, buffers, state, models.getModel(hanging ? BASE_UNDERSLUNG : BASE_UPRIGHT), light, overlay);
         pose.popPose();
 
-        // 2. Yaw-rotating Sperry ball cockpit (opaque copper/navy armor + translucent glass canopy)
+        // The seat turns with the cockpit. Keep the ventral sight clear when looking straight down.
         pose.pushPose();
         pose.translate(BallTurretWeapon.PIVOT.x, BallTurretWeapon.PIVOT.y, BallTurretWeapon.PIVOT.z);
         pose.mulPose(Axis.YP.rotationDegrees(180.0F - aimYaw));
         pose.translate(-BallTurretWeapon.PIVOT.x, -BallTurretWeapon.PIVOT.y, -BallTurretWeapon.PIVOT.z);
         draw(blockRenderer, pose, buffers, state, models.getModel(hanging ? BALL_UNDERSLUNG : BALL_UPRIGHT), light, overlay);
-        pose.popPose();
+        boolean inside = gunner != null && gunner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        if (!inside) {
+            draw(blockRenderer, pose, buffers, state, models.getModel(SEAT), light, overlay);
+        }
 
-        // 3. Yaw + pitch trunnion cradle and independently recoiling twin barrels
+        // Pitch about the shared pivot. The kit mesh already reaches the muzzle in item and world space.
         pose.pushPose();
         pose.translate(BallTurretWeapon.PIVOT.x, BallTurretWeapon.PIVOT.y, BallTurretWeapon.PIVOT.z);
-        pose.mulPose(Axis.YP.rotationDegrees(180.0F - aimYaw));
         pose.mulPose(Axis.XP.rotationDegrees(-aimPitch));
 
         pose.pushPose();
@@ -94,6 +98,12 @@ public class BallTurretRenderer implements BlockEntityRenderer<BallTurretBlockEn
         renderBarrel(blockRenderer, pose, buffers, state, models.getModel(BARREL_R), be.recoil(false, partialTick), light, overlay);
 
         pose.popPose();
+
+        // Submit the single outer visor last, after all solid geometry.
+        if (!inside) {
+            draw(blockRenderer, pose, buffers, state, models.getModel(hanging ? GLASS_UNDERSLUNG : GLASS_UPRIGHT), light, overlay);
+        }
+        pose.popPose();
     }
 
     private static void renderBarrel(
@@ -103,7 +113,7 @@ public class BallTurretRenderer implements BlockEntityRenderer<BallTurretBlockEn
         pose.translate(
                 -BallTurretWeapon.PIVOT.x,
                 -BallTurretWeapon.PIVOT.y,
-                -BallTurretWeapon.PIVOT.z + BARREL_SHIFT_Z + RECOIL * recoil);
+                -BallTurretWeapon.PIVOT.z + RECOIL * recoil);
         draw(renderer, pose, buffers, state, model, light, overlay);
         pose.popPose();
     }

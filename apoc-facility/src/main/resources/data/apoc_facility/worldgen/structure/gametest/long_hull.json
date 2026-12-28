@@ -1,0 +1,58 @@
+{
+  "type": "apoc_facility:sea",
+  "seat": "surface",
+  "water": {
+    "least": 10,
+    "most": 40
+  },
+  "shore": 48,
+  "icebergs": 0.1,
+  "apart": [
+    {
+      "set": "minecraft:ocean_monuments",
+      "reach": 29
+    }
+  ],
+  "ice": {
+    "wide": 12,
+    "deep": 3
+  },
+  "lane": {
+    "side": "east",
+    "reach": 44,
+    "wide": 14,
+    "block": {
+      "Name": "minecraft:ice"
+    }
+  },
+  "outlying": [
+    {
+      "template": "apoc_facility:gametest/buoy",
+      "x": 70,
+      "z": -40,
+      "sunk": 3
+    },
+    {
+      "template": "apoc_facility:gametest/buoy",
+      "x": 70,
+      "z": 85,
+      "sunk": 3
+    }
+  ],
+  "biomes": [
+    "minecraft:frozen_ocean",
+    "minecraft:deep_frozen_ocean"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "start_pool": "apoc_facility:gametest/long_hull/start",
+  "size": 4,
+  "start_height": {
+    "absolute": 0
+  },
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging",
+  "start_jigsaw_name": "apoc_facility:long_hull_anchor"
+}

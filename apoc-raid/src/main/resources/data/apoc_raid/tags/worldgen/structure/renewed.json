@@ -8,6 +8,7 @@
     { "id": "apoc_facility:clinic", "required": false },
     { "id": "apoc_facility:clinic_desert", "required": false },
     { "id": "apoc_facility:coastal_lighthouse", "required": false },
+    { "id": "apoc_facility:chemical_plant", "required": false },
     { "id": "apoc_facility:container_port", "required": false },
     { "id": "apoc_facility:fishing_pier", "required": false },
     { "id": "apoc_facility:general_hospital", "required": false },
@@ -20,15 +21,19 @@
     { "id": "apoc_facility:prepper_bunker_desert", "required": false },
     { "id": "apoc_facility:quarantined_building", "required": false },
     { "id": "apoc_facility:quarantined_building_desert", "required": false },
+    { "id": "apoc_facility:relay_substation", "required": false },
     { "id": "apoc_facility:road_outpost", "required": false },
     { "id": "apoc_facility:road_outpost_desert", "required": false },
     { "id": "apoc_facility:small_camp", "required": false },
     { "id": "apoc_facility:small_camp_desert", "required": false },
     { "id": "apoc_facility:strongpoint", "required": false },
     { "id": "apoc_facility:strongpoint_desert", "required": false },
+    { "id": "apoc_facility:town_workshop", "required": false },
     { "id": "apoc_facility:triage_camp", "required": false },
     { "id": "apoc_facility:triage_camp_desert", "required": false },
     { "id": "apoc_facility:watch_outpost", "required": false },
-    { "id": "apoc_facility:watch_outpost_desert", "required": false }
+    { "id": "apoc_facility:watch_outpost_desert", "required": false },
+    { "id": "apoc_facility:oyster_raft", "required": false },
+    { "id": "apoc_facility:icebreaker", "required": false }
   ]
 }

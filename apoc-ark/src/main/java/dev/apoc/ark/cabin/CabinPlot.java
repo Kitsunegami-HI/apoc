@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * y {@value #FLOOR_Y}, and grows round the middle of its floor; the floor never moves.
  *
  * <p>The middle of the floor is on a chunk's corner, so a room of any tier, T5 too (27 blocks across with its walls),
- * stays in the four chunks round that corner ({@link #chunks}). Between two rooms there are 62 chunks, more than the
+ * and the fixed southern wing stay in six chunks ({@link #chunks}). Between plots there are at least 61 empty chunks, more than the
  * farthest anyone sees or keeps running (32): someone in one room never keeps the next one going, so a room runs only
  * while its owner is online and catching up covers just the time it stood still.
  *
@@ -57,10 +57,10 @@ public record CabinPlot(int index) {
         return inside(tier).inflatedBy(1);
     }
 
-    /** The lift in the middle of the south wall, at floor level, facing into the room ({@link #LIFT_FACING}). */
+    /** The fixed foyer lift facing toward the old room ({@link #LIFT_FACING}). */
     public BlockPos lift(CabinTier tier) {
         BlockPos c = centre();
-        return new BlockPos(c.getX(), FLOOR_Y, c.getZ() + tier.half() + 1);
+        return c.south(CabinAnnex.SOUTH - 1);
     }
 
     /** Which way the room's lift faces: north, into the room. */
@@ -68,14 +68,14 @@ public record CabinPlot(int index) {
 
     /** Where someone coming up by the lift stands: on the floor in front of it, facing into the room. */
     public BlockPos door(CabinTier tier) {
-        BlockPos c = centre();
-        return new BlockPos(c.getX(), FLOOR_Y, c.getZ() + tier.half());
+        return lift(tier).north(3);
     }
 
-    /** The four chunks round the middle of the floor, which hold the room at any tier. */
+    /** The original four chunks plus two containing the south wing. */
     public List<ChunkPos> chunks() {
         BlockPos c = centre();
         int x = c.getX() >> 4, z = c.getZ() >> 4;
-        return List.of(new ChunkPos(x - 1, z - 1), new ChunkPos(x, z - 1), new ChunkPos(x - 1, z), new ChunkPos(x, z));
+        return List.of(new ChunkPos(x - 1, z - 1), new ChunkPos(x, z - 1), new ChunkPos(x - 1, z), new ChunkPos(x, z),
+                new ChunkPos(x - 1, z + 1), new ChunkPos(x, z + 1));
     }
 }

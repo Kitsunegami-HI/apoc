@@ -30,7 +30,7 @@ public final class BankGameTests {
     @GameTest(template = "gametest/empty", timeoutTicks = 6000)
     public static void banksAreOfTheLandBesideThem(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE), other = TestLand.level(h.getLevel().getServer(), TestLand.OTHER);
-        List<Look> looks = level.registryAccess().registryOrThrow(Look.KEY).stream().toList();
+        List<Look> looks = Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).toList();
         List<String> wrong = new ArrayList<>();
         int seen = 0, rivers = 0;
         // Rivers with a land of ours on both sides, some way apart.

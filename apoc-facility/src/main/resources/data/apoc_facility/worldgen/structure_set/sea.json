@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:icebreaker",
+      "weight": 8
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 15,
+    "frequency": 0.95,
+    "salt": 28071944
+  }
+}

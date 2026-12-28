@@ -98,11 +98,11 @@
     },
     {
       "structure": "apoc_facility:mega_mall",
-      "weight": 400
+      "weight": 800
     },
     {
       "structure": "apoc_facility:mega_mall_desert",
-      "weight": 400
+      "weight": 800
     },
     {
       "structure": "apoc_facility:prepper_bunker",
@@ -127,6 +127,18 @@
     {
       "structure": "apoc_facility:container_port",
       "weight": 600
+    },
+    {
+      "structure": "apoc_facility:town_workshop",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:relay_substation",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:chemical_plant",
+      "weight": 60
     }
   ],
   "placement": {

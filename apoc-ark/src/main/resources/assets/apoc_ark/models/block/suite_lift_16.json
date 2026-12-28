@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/suite_lift",
+    "all": "apoc_ark:block/suite_lift"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [1.0312, 1.5938, 2.0312, 2.5938],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.0938, 1.5938, 5.0938, 2.5938],
+          "texture": "#all",
+          "cullface": "south"
+        }
+      }
+    },
+    {
+      "from": [2, 0, 13.6],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": {
+          "uv": [0.0312, 10.2188, 0.7812, 11.2188],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.8438, 10.2188, 0.8687, 11.2188],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.9375, 10.2188, 0.9625, 11.2188],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1.1875, 12.8125, 1.9375, 12.8375],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [4, 2, 13],
+      "to": [12, 12, 13.6],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 14,
+        "sky_light": 14,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [10.5938, 10.2188, 11.0938, 10.8438],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.8438, 10.2188, 12.8812, 10.8438],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.9688, 10.2188, 13.0062, 10.8438],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7.9688, 12.5625, 8.4688, 12.6],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8.5312, 12.5625, 9.0312, 12.6],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}
