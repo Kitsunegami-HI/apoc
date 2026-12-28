@@ -2,6 +2,7 @@ package dev.apoc.mobs.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WaterInfected;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -33,6 +34,7 @@ public class GrowthLayer extends RenderLayer<Infected, InfectedModel> {
         Growth growth = growths.of(type, entity.strainId());
         if (growth == null || entity.isInvisible()) return;
         getParentModel().carry(growth);
+        if (growth.water != null && entity instanceof WaterInfected of) growth.water.move(of, ageInTicks, partialTick);
         // Winding up to something it brightens and swells, and keeps so while it is at it.
         float act = entity.act() > 0 ? entity.actProgress(partialTick) : entity.act() < 0 ? 1 : 0;
         float throb = entity.archetype().goesOff() ? throb(act) : act;

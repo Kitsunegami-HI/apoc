@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_facility:thin_ice", "required": false},
+    {"id": "#apoc_mobs:gametest/thin_ice", "required": false}
+  ]
+}

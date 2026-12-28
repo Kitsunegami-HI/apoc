@@ -26,7 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 /** What is aboard a boat besides the deck: her doors, switches, lockers and engine, and the bench one is laid on. The server's. */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class Fittings {
-    /** How far the engine is heard: with way on her, and idling. */
+    /** How far the engine is heard: with way on her, or working against what holds her; and idling. */
     static final float UNDER_WAY = 48, IDLING = 16;
     /** Ticks between two noises of it, as of other things that go on. */
     static final int HEARD = 100;
@@ -89,6 +89,17 @@ public final class Fittings {
         }
     }
 
+    /** Throws open whichever shut door {@code reach}, in the boat's space, comes to; whether there was one. */
+    static boolean force(CabinBoat boat, AABB reach) {
+        for (Fixture door : new Fixture[] {Fixture.DOOR_AFT, Fixture.DOOR_FORE}) {
+            if (boat.on(door) || !door.box.intersects(reach)) continue;
+            boat.set(door, true);
+            play(boat, SoundEvents.COPPER_DOOR_OPEN, door, 1.4f, 0.6f);
+            return true;
+        }
+        return false;
+    }
+
     /** Whether somebody is where the door's leaf would be. */
     private static boolean stands(CabinBoat boat, Fixture door) {
         AABB leaf = door.box.inflate(0.02);
@@ -98,7 +109,7 @@ public final class Fittings {
 
     /** The engine is heard by whatever listens for people: the further, the faster it works. */
     static void heard(CabinBoat boat, ServerLevel level) {
-        NoiseEvent.post(level, boat.position(), Math.abs(boat.speed()) > 0.01 ? UNDER_WAY : IDLING, ENGINE, boat.helmsman());
+        NoiseEvent.post(level, boat.position(), Math.abs(boat.speed()) > 0.01 || boat.labours() ? UNDER_WAY : IDLING, ENGINE, boat.helmsman());
     }
 
     /** The heater takes its warmth from the engine: with a door open half of it is lost. */

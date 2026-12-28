@@ -83,6 +83,62 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.smash",
     "sounds": ["apoc_mobs:infected/smash"]
   },
+  "entity.infected_water.ambient": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.ambient",
+    "sounds": [{"name": "minecraft:entity.drowned.ambient_water", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected_water.hurt": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.hurt",
+    "sounds": [{"name": "minecraft:entity.drowned.hurt_water", "type": "event", "pitch": 0.85}]
+  },
+  "entity.infected_water.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.death",
+    "sounds": [{"name": "minecraft:entity.drowned.death_water", "type": "event", "pitch": 0.85}]
+  },
+  "entity.infected_water.rise": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.rise",
+    "sounds": [{"name": "minecraft:block.bubble_column.upwards_inside", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected_water.jacket_fills": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.jacket_fills",
+    "sounds": ["apoc_mobs:infected_water/jacket_fills"]
+  },
+  "entity.infected_water.lamp_out": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.lamp_out",
+    "sounds": ["apoc_mobs:infected_water/lamp_out"]
+  },
+  "entity.infected_water.call": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.call",
+    "sounds": ["apoc_mobs:infected_water/call"]
+  },
+  "entity.infected_water.chain_rattle": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.chain_rattle",
+    "sounds": ["apoc_mobs:infected_water/chain_rattle"]
+  },
+  "entity.infected_water.chain_throw": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.chain_throw",
+    "sounds": ["apoc_mobs:infected_water/chain_throw"]
+  },
+  "entity.infected_water.chain_taut": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.chain_taut",
+    "sounds": ["apoc_mobs:infected_water/chain_taut"]
+  },
+  "entity.infected_water.glass_hit": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.glass_hit",
+    "sounds": [{"name": "minecraft:block.glass.hit", "type": "event", "pitch": 0.9}]
+  },
+  "entity.infected_water.glass_break": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.glass_break",
+    "sounds": [{"name": "minecraft:block.glass.break", "type": "event", "pitch": 0.9}]
+  },
+  "entity.infected_water.chain_hit": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.chain_hit",
+    "sounds": [{"name": "minecraft:block.chain.hit", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected_water.chain_break": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.chain_break",
+    "sounds": [{"name": "minecraft:block.chain.break", "type": "event", "pitch": 0.7}]
+  },
   "entity.infected_elite.arrive": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.arrive",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6}]

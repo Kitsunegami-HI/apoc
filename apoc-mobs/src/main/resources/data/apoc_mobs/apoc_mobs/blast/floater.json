@@ -1,0 +1,8 @@
+{
+  "entities": ["apoc_mobs:floater"],
+  "trigger": "disturbed",
+  "fuse": 12,
+  "radius": 4,
+  "damage": 16,
+  "noise": 48
+}

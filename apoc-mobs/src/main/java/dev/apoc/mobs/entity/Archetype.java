@@ -31,7 +31,17 @@ public enum Archetype {
     /** A screamer gone further: its scream strikes, too. From threat 45. */
     RESONATOR("resonator", 28, 0.22, 2.0),
     /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
-    BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE);
+    BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE),
+    /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
+    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER),
+    /** The water's runner: swims round a noise, comes in from behind, claws once and is gone. On land it can only crawl. From threat 20. */
+    FINNED("finned", 18, 0.12, 2.5, Trait.OF_THE_WATER, Trait.FLAT),
+    /** Hangs at the top of the water like an empty life jacket, and goes off when anything touches it ({@link Floater}). From threat 15. */
+    FLOATER("floater", 20, 0, 0, Trait.GOES_OFF, Trait.OF_THE_WATER),
+    /** Its lamp over the water is a buoy's to look at; close by it calls those of the water ({@link Lurer}). From threat 30. */
+    LURER("lurer", 22, 0.15, 3.0, Trait.OF_THE_WATER),
+    /** Walks on the bed, and throws an anchor on a chain at boats and swimmers ({@link Hauler}). From threat 45. */
+    HAULER("hauler", 50, 0.12, 5.0, Trait.WIDE, Trait.OF_THE_WATER);
 
     private enum Trait {
         /** It has an elite of its own. */
@@ -48,7 +58,11 @@ public enum Archetype {
         ONLY_BITES,
         FIRE_PROOF,
         /** Broader than the rest, though not than a door. */
-        WIDE
+        WIDE,
+        /** It lives in the water, and hears only ({@link WaterInfected}). */
+        OF_THE_WATER,
+        /** It never stands: it swims, and on land it crawls ({@link Finned}). */
+        FLAT
     }
 
     private final String id;
@@ -107,7 +121,15 @@ public enum Archetype {
         return traits.contains(Trait.FIRE_PROOF);
     }
 
-    /** How wide it is; all are a zombie's height, or two-high doors would stop them. */
+    public boolean ofTheWater() {
+        return traits.contains(Trait.OF_THE_WATER);
+    }
+
+    public boolean flat() {
+        return traits.contains(Trait.FLAT);
+    }
+
+    /** How wide it is; all that stand are a zombie's height, or two-high doors would stop them. */
     public float width() {
         return traits.contains(Trait.WIDE) ? 0.9F : 0.6F;
     }

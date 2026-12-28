@@ -16,6 +16,8 @@ public record Hit(DamageSource source, Where where, @Nullable Limb limb, DamageC
     public enum Where {
         /** The core: damage ×2, and booked against the core; a blow heavy enough bursts the head round it. */
         CORE,
+        /** What is before the core, while it holds ({@link Anatomy.Core#cover}): it takes all of the blow, and the body none. */
+        COVER,
         /** The head outside the core, an arm or a leg: booked against that part. */
         LIMB,
         /** The rest of the body (the trunk, a stump): vanilla health only, unless the blow is heavy enough to burst it all. */

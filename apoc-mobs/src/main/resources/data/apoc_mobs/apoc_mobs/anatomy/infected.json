@@ -1,5 +1,5 @@
 {
-  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher", "apoc_mobs:screamer", "apoc_mobs:resonator"],
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:bloater", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher", "apoc_mobs:screamer", "apoc_mobs:resonator", "apoc_mobs:sunken", "apoc_mobs:finned", "apoc_mobs:floater", "apoc_mobs:lurer"],
   "core": {
     "health": 16,
     "multiplier": 2.0,

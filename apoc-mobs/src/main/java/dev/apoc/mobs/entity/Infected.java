@@ -27,6 +27,7 @@ import dev.apoc.mobs.anatomy.AnatomyEvents;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.kind.Puddle;
@@ -128,7 +129,7 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_LIMBS = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** The share of the core left, 0–1. */
     private static final EntityDataAccessor<Float> DATA_CORE = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.FLOAT);
-    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}. */
+    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}, {@link #STANDING}. */
     /** Whether its core shattered: clients draw the flash and the crumble from it. */
     private static final EntityDataAccessor<Boolean> DATA_SHATTERED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_DORMANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BYTE);
@@ -137,6 +138,8 @@ public class Infected extends Monster {
     public static final byte LEANING = 1;
     /** Dormant, lying face down on the ground, playing dead. */
     public static final byte LYING = 2;
+    /** Dormant, standing on the bed under water ({@link WaterInfected}). */
+    public static final byte STANDING = 3;
     /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** Whether it is on its way up something: clients draw it reaching. */
@@ -204,7 +207,7 @@ public class Infected extends Monster {
         super(type, level);
         this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
         // As the dragon does: ids kept for the parts, so that they are the same on the client as on the server.
-        setId(ENTITY_COUNTER.getAndAdd(LyingPart.PIECES.size() + 1) + 1);
+        setId(ENTITY_COUNTER.getAndAdd(LyingPart.pieces(archetype()).size() + 1) + 1);
     }
 
     /** What kind of infected it is, from its entity type. */
@@ -305,6 +308,10 @@ public class Infected extends Monster {
     /** Only while it lies ({@link LyingPart}). */
     @Override
     public boolean isMultipartEntity() {
+        return inPieces();
+    }
+
+    private boolean inPieces() {
         return parts != null && getPose() == Pose.SWIMMING;
     }
 
@@ -317,7 +324,7 @@ public class Infected extends Monster {
     private void findParts() {
         boolean lies = getPose() == Pose.SWIMMING;
         if (lies && parts == null) {
-            parts = LyingPart.PIECES.stream().map(piece -> new LyingPart(this, piece)).toArray(LyingPart[]::new);
+            parts = LyingPart.pieces(archetype()).stream().map(piece -> new LyingPart(this, piece)).toArray(LyingPart[]::new);
             setId(getId());
         }
         if (parts == null) return;
@@ -332,7 +339,7 @@ public class Infected extends Monster {
      * be the leg beside. Where it meets none of them, what the game says.
      */
     public @Nullable LyingPart met(Vec3 from, Vec3 to) {
-        if (!isMultipartEntity()) return on;
+        if (!inPieces()) return on;
         double own = met(getBoundingBox(), from, to), first = Double.MAX_VALUE, off = 0;
         LyingPart met = null;
         for (LyingPart part : parts) {
@@ -394,7 +401,7 @@ public class Infected extends Monster {
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
-        if (isMultipartEntity()) for (LyingPart part : parts) part.follow();
+        if (inPieces()) for (LyingPart part : parts) part.follow();
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -422,9 +429,14 @@ public class Infected extends Monster {
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
         if (everyHalfSecond && target != null && Targets.downed(target)) {
-            LivingEntity other = Targets.best(this);
+            LivingEntity other = prey();
             if (other != null && other != target && !Targets.downed(other)) setTarget(other);
         }
+    }
+
+    /** Whom it would hunt now, the best of them; null for nobody. */
+    public @Nullable LivingEntity prey() {
+        return Targets.best(this);
     }
 
     // --- what it is at
@@ -531,7 +543,12 @@ public class Infected extends Monster {
         if (blast == null || fuse > 0 || Anatomies.state(this).coreGone()) return;
         fuse = blast.fuse();
         setAct(fuse);
-        playSound(MobsSounds.FUSE.get(), 1.6F, 20F / (10 + fuse));
+        playSound(fuseSound(), 1.6F, 20F / (10 + fuse));
+    }
+
+    /** What its fuse sounds like as it burns. */
+    protected SoundEvent fuseSound() {
+        return MobsSounds.FUSE.get();
     }
 
     /** Whether it is about to go off, dead or alive. */
@@ -566,7 +583,7 @@ public class Infected extends Monster {
 
     @Override
     public void die(DamageSource source) {
-        if (lights(Blast.Trigger.DEATH)) light();
+        if (lights(Blast.Trigger.DEATH) || lights(Blast.Trigger.DISTURBED)) light();
         boolean alreadyDead = dead;
         super.die(source);
         // Only a death accepted by the server spills acid. Losing the head is distinct from shattering the core.
@@ -621,13 +638,17 @@ public class Infected extends Monster {
         return dormancy() != AWAKE;
     }
 
-    /** {@link #AWAKE}, {@link #LEANING} or {@link #LYING}, as clients and the server both see it. */
+    /** {@link #AWAKE}, {@link #LEANING}, {@link #LYING} or {@link #STANDING}, as clients and the server both see it. */
     public byte dormancy() {
         return entityData.get(DATA_DORMANT);
     }
 
+    protected void setDormancy(byte dormancy) {
+        entityData.set(DATA_DORMANT, dormancy);
+    }
+
     /** One near enough to wake it, a player (not in creative or spectating) or one of {@link #WAKERS}. */
-    private boolean wakerNear() {
+    protected boolean wakerNear() {
         double furthest = Math.max(MobsConfig.wakeRange(), MobsConfig.creepingWakeRange());
         return level().getNearestPlayer(getX(), getY(), getZ(), furthest, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
                 || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(furthest), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
@@ -861,7 +882,7 @@ public class Infected extends Monster {
         Infected leader = null;
         double best = HERD_RANGE * HERD_RANGE;
         for (Infected other : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(HERD_RANGE),
-                o -> o != this && o.isAlive() && (o.getTarget() != null || o.lead() != null))) {
+                o -> o != this && o.isAlive() && goesWith(o) && (o.getTarget() != null || o.lead() != null))) {
             double d = distanceToSqr(other);
             if (d < best) {
                 best = d;
@@ -874,6 +895,11 @@ public class Infected extends Monster {
         long until = target != null ? level().getGameTime() + LEAD_TICKS : leader.leadUntil;
         if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped) < SAME_LEAD * SAME_LEAD) return;
         follow(where, until);
+    }
+
+    /** Whether it would follow {@code other} wherever that is going. */
+    protected boolean goesWith(Infected other) {
+        return true;
     }
 
     @Override
@@ -914,7 +940,7 @@ public class Infected extends Monster {
         entityData.set(DATA_STRAIN, tag.getString("Strain"));
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
-        entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
+        entityData.set(DATA_DORMANT, !isElite() && dormant >= LEANING && dormant <= STANDING ? dormant : AWAKE);
         harmless = tag.getBoolean("Harmless");
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
@@ -998,9 +1024,29 @@ public class Infected extends Monster {
         return entityData.get(DATA_CORE);
     }
 
+    /** How high over its feet its neck is while it lies, in blocks: what is drawn and what is struck go by it. */
+    public double lies() {
+        return HitLocator.LYING_NECK.y;
+    }
+
+    /** How far down its face looks, in degrees: 90 is straight down. */
+    public float nod() {
+        return getXRot();
+    }
+
+    /** Where {@code piece} of its body is while it lies, seen from the neck, along the body: to its right, up from its feet, ahead. */
+    Vec3 lays(LyingPart.Piece piece) {
+        return piece.still() != null && dormancy() == LYING ? piece.still() : new Vec3(piece.right(), 0, piece.ahead());
+    }
+
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
         return dormancy() == LYING || isCrawling();
+    }
+
+    /** How far its body leans down (up below zero) as it lies, in degrees, round the neck: of one that swims so. */
+    public float bodyPitch() {
+        return 0;
     }
 
     /** A leg is gone, so it crawls. */

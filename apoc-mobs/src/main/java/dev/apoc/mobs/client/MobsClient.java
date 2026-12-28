@@ -1,5 +1,8 @@
 package dev.apoc.mobs.client;
 
+import dev.apoc.fx.client.light.Flicker;
+import dev.apoc.fx.client.light.LocalLight;
+import dev.apoc.fx.client.light.LocalLights;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.client.crow.CrowModel;
@@ -8,10 +11,12 @@ import dev.apoc.mobs.client.crow.FlockRenderer;
 import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.entity.LureLight;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -20,6 +25,12 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 @EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
 public final class MobsClient {
     private MobsClient() {}
+
+    /** A lurer's lamp, as apoc-facility has its buoys': the same colour, and all of the haze that is shared there by four blocks. */
+    @SubscribeEvent
+    static void lights(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> LocalLights.register(LureLight.BLOCK.get(), state -> new LocalLight(0xFFB040, 0.35F, LureLight.LIGHT, Flicker.STEADY, 0.55F)));
+    }
 
     @SubscribeEvent
     static void models(ModelEvent.RegisterAdditional event) {
@@ -47,6 +58,7 @@ public final class MobsClient {
         event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);
         event.registerEntityRenderer(InfectedTypes.GOB.get(), GobRenderer::new);
         event.registerEntityRenderer(InfectedTypes.PUDDLE.get(), PuddleRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.ANCHOR.get(), AnchorRenderer::new);
         event.registerEntityRenderer(Bandits.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(Bandits.BOSS.get(), BanditRenderer::new);
         event.registerEntityRenderer(Crows.CROW.get(), CrowRenderer::new);

@@ -47,15 +47,18 @@ public record Anatomy(List<ResourceLocation> entities, Core core, Optional<Limbs
      * @param neck        the head's pivot, from the feet, along the body's facing
      * @param offset      the core's centre from the pivot, along the head's facing (it turns and nods with the head)
      * @param size        the box's edge
+     * @param cover       how much what is before it takes before it lies open, a window; 0 for nothing. What of a round goes
+     *                    through armour goes through it
      */
-    public record Core(float health, float multiplier, float meleeCharge, Vec3 neck, Vec3 offset, float size) {
+    public record Core(float health, float multiplier, float meleeCharge, Vec3 neck, Vec3 offset, float size, float cover) {
         public static final Codec<Core> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ExtraCodecs.POSITIVE_FLOAT.fieldOf("health").forGetter(Core::health),
                 ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("multiplier", 2.0F).forGetter(Core::multiplier),
                 Codec.floatRange(0, 1).optionalFieldOf("melee_charge", 0.9F).forGetter(Core::meleeCharge),
                 Vec3.CODEC.optionalFieldOf("neck", new Vec3(0, 1.5, 0)).forGetter(Core::neck),
                 Vec3.CODEC.optionalFieldOf("offset", new Vec3(0, 0.33, 0.2)).forGetter(Core::offset),
-                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("size", 0.3F).forGetter(Core::size)
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("size", 0.3F).forGetter(Core::size),
+                Codec.floatRange(0, 1000).optionalFieldOf("cover", 0F).forGetter(Core::cover)
         ).apply(i, Core::new));
     }
 
