@@ -42,24 +42,31 @@ if (project.hasProperty('facilitySeed')) {
 // -PfacilityWith=apoc-raid,apoc-medical,apoc-mobs: those mods in the client and the GameTest server too, their jars as players have them (what the mods' own
 // GameTests stand in for each other with would clash), in a run directory of its own, run/with. -PcompatTests: runGameTestServer runs the GameTests with
 // those mods, and only those (namespace apoc_facility_compat; dev.apoc.facility.gametest.ReactorWithOthersTests): the reactor of the icebreaker with the real clock, boxes,
-// infected and wounds. The levels the tests make for her are cut into regions there and dangerous, so that their boxes can be searched, and what is blown up always lets its things out.
+// infected and wounds. The levels the tests make for her are cut into regions there and dangerous, so that their boxes can be searched and the markers in her bring theirs, and what is blown up always lets its things out.
 List<String> with = (project.findProperty('facilityWith') ?: '').toString().split(',')*.trim().findAll { it }
 if (with) {
     with.each { evaluationDependsOn(":${it}") }
-    File defaults = file('run/with/defaultconfigs/apoc_raid-server.toml')
-    def seedWith = tasks.register('seedWith', Sync) {
-        from(with.collect { project(":${it}").tasks.named('jar') })
-        into file('run/with/mods')
-        doLast {
-            defaults.parentFile.mkdirs()
-            defaults.text = """[regions]
+    File defaults = file('run/with/defaultconfigs/apoc_raid-server.toml'), kept = file('run/with/config/apoc_raid-server.toml')
+    String settings = """[director]
+dimensions = ["minecraft:overworld", "apoc_facility:gametest/icebreakers"]
+[regions]
 dimensions = ["minecraft:overworld", "apoc_facility:gametest/icebreakers"]
 [loot]
 explosionDropChance = 1.0
 [sortie]
+layer = "ON"
 riskDimensions = ["minecraft:overworld", "apoc_facility:gametest/icebreakers"]
 riskDistance = 0.0
 """
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        into file('run/with/mods')
+        // Written anew when it says something else, too; and what an earlier run made of it goes.
+        inputs.property('settings', settings)
+        doLast {
+            kept.delete()
+            defaults.parentFile.mkdirs()
+            defaults.text = settings
         }
     }
     ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }

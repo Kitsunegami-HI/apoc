@@ -37,6 +37,12 @@
       "x": 70,
       "z": 85,
       "sunk": 3
+    },
+    {
+      "template": "apoc_facility:gametest/stake",
+      "x": 100,
+      "z": 20,
+      "bed": true
     }
   ],
   "biomes": [

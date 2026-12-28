@@ -83,6 +83,22 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.smash",
     "sounds": ["apoc_mobs:infected/smash"]
   },
+  "entity.infected_water.ambient": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.ambient",
+    "sounds": [{"name": "minecraft:entity.drowned.ambient_water", "type": "event", "pitch": 0.8}]
+  },
+  "entity.infected_water.hurt": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.hurt",
+    "sounds": [{"name": "minecraft:entity.drowned.hurt_water", "type": "event", "pitch": 0.85}]
+  },
+  "entity.infected_water.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.death",
+    "sounds": [{"name": "minecraft:entity.drowned.death_water", "type": "event", "pitch": 0.85}]
+  },
+  "entity.infected_water.rise": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected_water.rise",
+    "sounds": [{"name": "minecraft:block.bubble_column.upwards_inside", "type": "event", "pitch": 0.8}]
+  },
   "entity.infected_elite.arrive": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.arrive",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.6}]

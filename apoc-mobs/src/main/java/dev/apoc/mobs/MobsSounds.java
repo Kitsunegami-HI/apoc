@@ -43,6 +43,12 @@ public final class MobsSounds {
     /** A breaker raising its arm, and bringing it down. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HEAVE = sound("entity.infected.heave");
     public static final DeferredHolder<SoundEvent, SoundEvent> SMASH = sound("entity.infected.smash");
+    // Those of the water, while they are in it: duller than on land.
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_AMBIENT = sound("entity.infected_water.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_HURT = sound("entity.infected_water.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_DEATH = sound("entity.infected_water.death");
+    /** The water boiling where one is about to come up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_RISE = sound("entity.infected_water.rise");
     /** An elite arriving: apoc-raid's director plays it where one spawns (its spawn pool entry's {@code sound}). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_ARRIVE = sound("entity.infected_elite.arrive");
     /** An elite calling for help. */

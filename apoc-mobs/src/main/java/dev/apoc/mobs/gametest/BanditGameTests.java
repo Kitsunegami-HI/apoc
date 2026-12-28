@@ -483,6 +483,8 @@ public final class BanditGameTests {
         b.load(tag);
         Vec3 where = h.absoluteVec(at);
         b.moveTo(where.x, where.y, where.z, 180, 0);
+        // As those the helper spawns: with a player anywhere in the world, some other test's, the game would take it away at once.
+        b.setPersistenceRequired();
         h.getLevel().addFreshEntity(b);
         return b;
     }

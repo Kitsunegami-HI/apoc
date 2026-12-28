@@ -128,7 +128,7 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_LIMBS = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** The share of the core left, 0–1. */
     private static final EntityDataAccessor<Float> DATA_CORE = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.FLOAT);
-    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}. */
+    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}, {@link #STANDING}. */
     /** Whether its core shattered: clients draw the flash and the crumble from it. */
     private static final EntityDataAccessor<Boolean> DATA_SHATTERED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_DORMANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BYTE);
@@ -137,6 +137,8 @@ public class Infected extends Monster {
     public static final byte LEANING = 1;
     /** Dormant, lying face down on the ground, playing dead. */
     public static final byte LYING = 2;
+    /** Dormant, standing on the bed under water ({@link WaterInfected}). */
+    public static final byte STANDING = 3;
     /** What it is at: winding up to something for so many ticks (above zero), or doing it for so many (below). */
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** Whether it is on its way up something: clients draw it reaching. */
@@ -422,9 +424,14 @@ public class Infected extends Monster {
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
         if (everyHalfSecond && target != null && Targets.downed(target)) {
-            LivingEntity other = Targets.best(this);
+            LivingEntity other = prey();
             if (other != null && other != target && !Targets.downed(other)) setTarget(other);
         }
+    }
+
+    /** Whom it would hunt now, the best of them; null for nobody. */
+    public @Nullable LivingEntity prey() {
+        return Targets.best(this);
     }
 
     // --- what it is at
@@ -621,13 +628,17 @@ public class Infected extends Monster {
         return dormancy() != AWAKE;
     }
 
-    /** {@link #AWAKE}, {@link #LEANING} or {@link #LYING}, as clients and the server both see it. */
+    /** {@link #AWAKE}, {@link #LEANING}, {@link #LYING} or {@link #STANDING}, as clients and the server both see it. */
     public byte dormancy() {
         return entityData.get(DATA_DORMANT);
     }
 
+    protected void setDormancy(byte dormancy) {
+        entityData.set(DATA_DORMANT, dormancy);
+    }
+
     /** One near enough to wake it, a player (not in creative or spectating) or one of {@link #WAKERS}. */
-    private boolean wakerNear() {
+    protected boolean wakerNear() {
         double furthest = Math.max(MobsConfig.wakeRange(), MobsConfig.creepingWakeRange());
         return level().getNearestPlayer(getX(), getY(), getZ(), furthest, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
                 || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(furthest), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
@@ -861,7 +872,7 @@ public class Infected extends Monster {
         Infected leader = null;
         double best = HERD_RANGE * HERD_RANGE;
         for (Infected other : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(HERD_RANGE),
-                o -> o != this && o.isAlive() && (o.getTarget() != null || o.lead() != null))) {
+                o -> o != this && o.isAlive() && goesWith(o) && (o.getTarget() != null || o.lead() != null))) {
             double d = distanceToSqr(other);
             if (d < best) {
                 best = d;
@@ -874,6 +885,11 @@ public class Infected extends Monster {
         long until = target != null ? level().getGameTime() + LEAD_TICKS : leader.leadUntil;
         if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped) < SAME_LEAD * SAME_LEAD) return;
         follow(where, until);
+    }
+
+    /** Whether it would follow {@code other} wherever that is going. */
+    protected boolean goesWith(Infected other) {
+        return true;
     }
 
     @Override
@@ -914,7 +930,7 @@ public class Infected extends Monster {
         entityData.set(DATA_STRAIN, tag.getString("Strain"));
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
-        entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
+        entityData.set(DATA_DORMANT, !isElite() && dormant >= LEANING && dormant <= STANDING ? dormant : AWAKE);
         harmless = tag.getBoolean("Harmless");
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");

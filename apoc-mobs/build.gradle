@@ -21,6 +21,9 @@ neoForge {
             if (project.hasProperty('crowOut')) systemProperty 'apoc.mobs.crows.out', project.property('crowOut')
             if (project.hasProperty('crowGo')) systemProperty 'apoc.mobs.crows.go', project.property('crowGo')
             if (project.hasProperty('crowOnly')) systemProperty 'apoc.mobs.crows.only', project.property('crowOnly')
+            // -PsunkenScenes=<seed>: the sunken in a sea of that world, with a real player in it (dev.apoc.mobs.client.gametest.SunkenScenes). -PsunkenOnly=<beginnings of scenes' names>.
+            if (project.hasProperty('sunkenScenes')) systemProperty 'apoc.mobs.sunken', project.property('sunkenScenes')
+            if (project.hasProperty('sunkenOnly')) systemProperty 'apoc.mobs.sunken.only', project.property('sunkenOnly')
         }
     }
 }
