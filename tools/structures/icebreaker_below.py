@@ -116,7 +116,8 @@ def diesels(w: Yard) -> None:
         . . . . . . j . . s
         . j . . . . . . . .
         . j . . p . . . . .
-    """, {"e": "engine_control_panel west", "a": BARE.format("east") + " x2", "c": "switchgear_cabinet south", "o": "oil_drum south", "t": ("industrial_toolbox west", loot_marks(base=14)),
+    """, {"e": "engine_control_panel west", "a": BARE.format("east") + " x2", "c": "switchgear_cabinet south", "o": "oil_drum south",
+          "t": ("industrial_toolbox west", loot_marks(base=14)),
           "w": "workbench_vise west", "j": "fuel_jerrycan south", "p": "sump_pump west", "s": BARE.format("west")})
     pipe(w, "x", *[(x, y, -9) for x in range(46, 52)])
     w.put("pipe_valve", 52, y, -9, "south")
@@ -165,7 +166,8 @@ def ballast(w: Yard) -> None:
         . . . . . . . . . .
         s . . . . . . . k .
         s . . p . p . . k k
-    """, {"c": "switchgear_cabinet south", "v": "fuel_pipe_manifold north", "u": "fuel_pipe_manifold south", "o": "oil_drum east", "k": "crate_stack", "s": BARE.format("east"), "p": "sump_pump south"})
+    """, {"c": "switchgear_cabinet south", "v": "fuel_pipe_manifold north", "u": "fuel_pipe_manifold south", "o": "oil_drum east", "k": "crate_stack",
+          "s": BARE.format("east"), "p": "sump_pump south"})
     pipe(w, "x", *[(x, y + 2, -6) for x in range(62, 76) if x != 69])
     w.put("pipe_valve", 69, y + 2, -6, "south")
     r.plan(62, y, 3, """
@@ -177,7 +179,8 @@ def ballast(w: Yard) -> None:
         . . . . .
         r . . . .
         . t p p p
-    """, {"e": "engine_control_panel east", "b": "workbench_vise east", "r": "coiled_mooring_rope east", "t": ("industrial_toolbox north", loot_marks(base=16)), "p": "fuel_pipe_manifold north"})
+    """, {"e": "engine_control_panel east", "b": "workbench_vise east", "r": "coiled_mooring_rope east", "t": ("industrial_toolbox north", loot_marks(base=16)),
+          "p": "fuel_pipe_manifold north"})
     r.plan(69, y, 9, "l l", {"l": "pipe_large axis=x"})
     r.plan(72, y, 0, """
         k . . . . k
@@ -320,7 +323,8 @@ def fore_hold(w: Yard) -> None:
         r . 2 4 4 c . . .
         r . b 3 3 2 . . .
         r . . . . . . . .
-    """, {"2": "crate_stack x2", "3": "crate_stack x3", "4": "crate_stack x4", "c": ("shipping_crate east", loot_marks(base=14)), "b": ("shipping_crate west", loot_marks(base=16)),
+    """, {"2": "crate_stack x2", "3": "crate_stack x3", "4": "crate_stack x4", "c": ("shipping_crate east", loot_marks(base=14)),
+          "b": ("shipping_crate west", loot_marks(base=16)),
           "r": BARE.format("east") + " + coiled_mooring_rope east", "o": "oil_drum south"})
     for x in (27, 28, 29):
         for k in range(2):
@@ -341,7 +345,8 @@ def fore_hold(w: Yard) -> None:
         . . . . . . . . . .
         . . . T T T T T T T
         . . . . . . . p p p
-    """, {"o": "oil_drum north", "g": "trailer_generator north state=off", "r": "cable_reel north", "e": ("export_supply_pallet south", loot_marks(base=14)), "T": "gantry_steel_truss",
+    """, {"o": "oil_drum north", "g": "trailer_generator north state=off", "r": "cable_reel north", "e": ("export_supply_pallet south", loot_marks(base=14)),
+          "T": "gantry_steel_truss",
           "p": "steel_post axis=x", "2": "crate_stack x2"})
     for x in range(28, 33):
         w.set(x, y + 1, 9, TRUSS)
@@ -458,7 +463,8 @@ def crew_room(w: Yard) -> None:
         . . . . . . . . . . .
         . . . t . . . t . . .
         u v . m . . . m . . X
-    """, {"B": "bunk north x2", "e": BARE.format("south"), "s": BARE.format("south") + " x2", "v": BARE.format("north"), "u": BARE.format("north") + " x2", "t": "folding_table north",
+    """, {"B": "bunk north x2", "e": BARE.format("south"), "s": BARE.format("south") + " x2", "v": BARE.format("north"), "u": BARE.format("north") + " x2",
+          "t": "folding_table north",
           "m": "mess_bench north", "W": ("steel_wardrobe south", loot_marks(base=12)), "X": ("steel_wardrobe north", loot_marks(base=14))})
     r.set("radiator", 64, y, -12, "south", state="off")
     r.set("radiator", 68, y, -12, "south", state="off")
@@ -490,7 +496,8 @@ def hot_crew_room(w: Yard) -> None:
         l . . t . . . .
         . . . m . . s s
         . . F . . . b b
-    """, {"r": "left_behind south thing=bedding", "b": "cargo_rack north condition=empty", "s": "cargo_rack north condition=empty", "L": ("crew_locker south", loot_marks(base=18)), "l": BARE.format("east") + " x2", "t": "folding_table north",
+    """, {"r": "left_behind south thing=bedding", "b": "cargo_rack north condition=empty", "s": "cargo_rack north condition=empty",
+          "L": ("crew_locker south", loot_marks(base=18)), "l": BARE.format("east") + " x2", "t": "folding_table north",
           "m": "mess_bench north", "F": ("steel_footlocker north", loot_marks(base=20))})
     r.set("radiator", 75, y, -2, "south", state="off")
     r.set("bunker_wall_clock", 73, y + 2, 2, "east", state="off")
@@ -562,7 +569,8 @@ def duty_room(w: Yard) -> None:
         s . . t . . . w
         . . . . . . . .
         v . B B f a . L
-    """, {"f": "left_behind north thing=flask", "e": "engine_control_panel south", "c": "ship_console south", "h": "swivel_chair north", "d": "office_desk south + radio_station south state=off", "s": SHELF.format("east") + " x2",
+    """, {"f": "left_behind north thing=flask", "e": "engine_control_panel south", "c": "ship_console south", "h": "swivel_chair north",
+          "d": "office_desk south + radio_station south state=off", "s": SHELF.format("east") + " x2",
           "t": "folding_table north", "w": "water_dispenser_military west", "v": "field_stove north state=off", "a": SHELF.format("north") + " x2",
           "L": ("crew_locker north", loot_marks(base=22)), "B": "mess_bench north"})
     r.set("bunker_wall_clock", 121, y + 2, 10, "north", state="off")
@@ -646,8 +654,10 @@ def bosun(w: Yard) -> None:
         . . C C o . . . .
         . . . . o o . . .
         . . . . . . n M .
-    """, {"C": "coiled_mooring_rope north", "R": BARE.format("east") + " + coiled_mooring_rope east", "W": BARE.format("west") + " + coiled_mooring_rope west", "w": "dock_cargo_winch east",
-          "b": "workbench_vise west", "o": "oil_drum north", "T": ("industrial_toolbox west", loot_marks(base=14)), "f": "dock_rubber_fender west", "n": "fishing_net_pile north",
+    """, {"C": "coiled_mooring_rope north", "R": BARE.format("east") + " + coiled_mooring_rope east", "W": BARE.format("west") + " + coiled_mooring_rope west",
+          "w": "dock_cargo_winch east",
+          "b": "workbench_vise west", "o": "oil_drum north", "T": ("industrial_toolbox west", loot_marks(base=14)), "f": "dock_rubber_fender west",
+          "n": "fishing_net_pile north",
           "M": ("mechanical_parts_crate north", loot_marks(base=16))})
     for x, z in ((20, -4), (20, 4), (16, 0)):
         r.set("chain_hoist", x, y + 3, z, "west")
@@ -673,7 +683,8 @@ def central_control(w: Yard) -> None:
         R . . c . . . . . . . c . Q
         C . . . . . . . . . . . . T
         . . b b . s s . . . F F . .
-    """, {"g": "broken_glass_debris south", "v": "cctv_console south", "c": "swivel_chair north", "b": "mess_bench north", "s": SHELF.format("north") + " x2", "R": "server_rack east state=off",
+    """, {"g": "broken_glass_debris south", "v": "cctv_console south", "c": "swivel_chair north", "b": "mess_bench north", "s": SHELF.format("north") + " x2",
+          "R": "server_rack east state=off",
           "Q": "server_rack west state=off", "C": ("contraband_case east", loot_marks(base=30, lock=CUSTOMS)), "T": ("transit_case west", loot_marks(base=30, lock=CUSTOMS)),
           "F": ("customs_file_cabinet north", loot_marks(base=30, lock=CUSTOMS))})
     r.set("military_bulletin_board", 47, y + 1, -5, "north")
@@ -706,7 +717,8 @@ def bath(w: Yard) -> None:
         # # # # # # # . . b .
         # # # # # # # . . . B
         # # # # # # # . . . .
-    """, {"s": BARE.format("south") + " x2", "m": "mess_bench north", "K": ("clothes_basket west", loot_marks(base=12)), "B": "barracks_washbasin west", "b": "bath_bucket west"})
+    """, {"s": BARE.format("south") + " x2", "m": "mess_bench north", "K": ("clothes_basket west", loot_marks(base=12)), "B": "barracks_washbasin west",
+          "b": "bath_bucket west"})
     r.put("bath_bucket east", 43, y + 1, 12)
     r.set("bunker_wall_clock", 49, y + 2, 3, "south", state="off")
 
@@ -733,7 +745,8 @@ def hazmat_store(w: Yard) -> None:
         . . . . t
         H . . . G
         g . h . F
-    """, {"t": BARE.format("west") + " x2", "G": "hazmat_rack west", "s": BARE.format("east") + " x2", "L": ("crew_locker west", loot_marks(base=16)), "k": "crate_stack", "H": "hazmat_rack east", "g": "biohazard_bin north", "h": "hepa_air_scrubber north state=off",
+    """, {"t": BARE.format("west") + " x2", "G": "hazmat_rack west", "s": BARE.format("east") + " x2", "L": ("crew_locker west", loot_marks(base=16)), "k": "crate_stack",
+          "H": "hazmat_rack east", "g": "biohazard_bin north", "h": "hepa_air_scrubber north state=off",
           "F": ("steel_footlocker north", loot_marks(base=18))})
     r.set("bunker_wall_clock", 65, y + 2, 3, "west", state="off")
     r.lamps(y + 3, [(63, 5), (63, 10)], off=[(63, 5), (63, 10)])
@@ -801,8 +814,10 @@ def dive_store(w: Yard) -> None:
         L . . . . . . . v
         s . . . . . . . .
         s . p . . . j k k
-    """, {"H": "hazmat_rack south", "d": "cryo_dewar south", "T": ("transit_case south", loot_marks(base=24)), "r": "cable_reel west", "b": "mess_bench north", "g": "field_generator west state=off",
-          "L": ("crew_locker east", loot_marks(base=22)), "v": "workbench_vise west", "s": BARE.format("east") + " x2", "p": "supply_pallet north", "j": "coiled_mooring_rope north", "k": "crate_stack"})
+    """, {"H": "hazmat_rack south", "d": "cryo_dewar south", "T": ("transit_case south", loot_marks(base=24)), "r": "cable_reel west", "b": "mess_bench north",
+          "g": "field_generator west state=off",
+          "L": ("crew_locker east", loot_marks(base=22)), "v": "workbench_vise west", "s": BARE.format("east") + " x2", "p": "supply_pallet north",
+          "j": "coiled_mooring_rope north", "k": "crate_stack"})
     r.set("life_ring_cabinet", 113, y + 1, -9, "east")
     r.set("soviet_gauge_panel", 121, y + 1, -10, "west", state="off")
     r.set("bunker_wall_clock", 119, y + 2, -4, "north", state="off")
@@ -823,8 +838,10 @@ def ship_store(w: Yard) -> None:
         L . . . .
         j . . . E
         o . . . p
-    """, {"X": ("shipping_crate south", loot_marks(base=30, lock=STORES)), "P": ("export_supply_pallet south", loot_marks(base=35, lock=STORES)), "E": ("export_supply_pallet west", loot_marks(base=30, lock=STORES)),
-          "T": ("transit_case west", loot_marks(base=32, lock=STORES)), "L": ("crew_locker east", loot_marks(base=30, lock=STORES)), "q": "crate_stack x2", "j": "fuel_jerrycan east", "o": "oil_drum north",
+    """, {"X": ("shipping_crate south", loot_marks(base=30, lock=STORES)), "P": ("export_supply_pallet south", loot_marks(base=35, lock=STORES)),
+          "E": ("export_supply_pallet west", loot_marks(base=30, lock=STORES)),
+          "T": ("transit_case west", loot_marks(base=32, lock=STORES)), "L": ("crew_locker east", loot_marks(base=30, lock=STORES)), "q": "crate_stack x2",
+          "j": "fuel_jerrycan east", "o": "oil_drum north",
           "p": "paper_box_stack west"})
     r.done()
 
@@ -844,7 +861,8 @@ def after_crew(w: Yard) -> None:
         B # i . . E
         . . . . . .
         F . e e . c
-    """, {"w": "left_behind west thing=work_boots", "i": "left_behind west thing=indoor_shoes","E": "bunk east x2", "L": ("crew_locker south", loot_marks(base=22)), "B": "bunk west x2", "s": BARE.format("west") + " x2", "t": "folding_table north", "m": "mess_bench north", "r": "laundry_rack west",
+    """, {"w": "left_behind west thing=work_boots", "i": "left_behind west thing=indoor_shoes", "E": "bunk east x2", "L": ("crew_locker south", loot_marks(base=22)),
+          "B": "bunk west x2", "s": BARE.format("west") + " x2", "t": "folding_table north", "m": "mess_bench north", "r": "laundry_rack west",
           "F": ("steel_footlocker north", loot_marks(base=22)), "e": BARE.format("north"), "c": "crate_stack"})
     r.done()
 
@@ -974,7 +992,8 @@ def workshop(w: Yard) -> None:
         a . . . . . . . v . . .
         . . . . . . . . . . . .
         k k . g g . M . . . . .
-    """, {"w": "workbench_vise south", "p": "sump_pump south", "s": BARE.format("south"), "o": "oil_drum south", "k": "crate_stack", "t": "workbench_vise west", "b": "folding_table north",
+    """, {"w": "workbench_vise south", "p": "sump_pump south", "s": BARE.format("south"), "o": "oil_drum south", "k": "crate_stack", "t": "workbench_vise west",
+          "b": "folding_table north",
           "H": ("hardware_shelf west condition=stocked", loot_marks(base=22)), "c": "switchgear_cabinet west", "l": "pipe_large axis=z", "a": BARE.format("east") + " x2",
           "v": "crate_stack x2", "M": ("mechanical_parts_crate north", loot_marks(base=24)), "g": "field_generator north state=off"})
     # The slings: hung up by their hooks, or on the shelves.
@@ -983,7 +1002,8 @@ def workshop(w: Yard) -> None:
         C . . . . . . . . . . r
         X . . . . . . . . . . .
         . s s . r r r . n . s s
-    """, {"C": BARE.format("east") + " + coiled_mooring_rope east", "r": "coiled_mooring_rope north", "X": ("industrial_toolbox east", loot_marks(base=26)), "n": "fishing_net_pile north",
+    """, {"C": BARE.format("east") + " + coiled_mooring_rope east", "r": "coiled_mooring_rope north", "X": ("industrial_toolbox east", loot_marks(base=26)),
+          "n": "fishing_net_pile north",
           "s": BARE.format("north")})
     for x in (116, 118, 120, 122):
         r.set("chain_hoist", x, y + 2, 7, "west")
