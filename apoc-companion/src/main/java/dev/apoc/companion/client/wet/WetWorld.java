@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,9 +27,10 @@ public final class WetWorld {
     private static final Map<CompanionEntity, WetWorld> TRACKED = new WeakHashMap<>();
     public final Wetness state = new Wetness();
     public final ShoreAction.Playback playback = new ShoreAction.Playback();
-    private final Vector3f[] tips = new Vector3f[5];
-    private final int[] sampled = new int[5];
-    private boolean warm;
+    private final Vector3f[] tips = new Vector3f[ShoreAction.TIP_COUNT];
+    private final int[] sampled = new int[ShoreAction.TIP_COUNT];
+    private final Vector3f[] previous = new Vector3f[ShoreAction.TIP_COUNT];
+    private boolean warm, earsCovered;
 
     private WetWorld() {}
 
@@ -37,7 +39,9 @@ public final class WetWorld {
     }
 
     /** Render samples give the next tick a world position relative to the feet. Never emit per render pass. */
-    public void tip(int i, int tick, Vector3f pos) {
+    public void tip(int i, int tick, Vector3f pos, boolean directional) {
+        // A bone may render several times in one tick. Never infer motion from a stale camera sample.
+        if (!directional || tick != sampled[i]) previous[i] = directional && tick == sampled[i] + 1 ? tips[i] : null;
         tips[i] = pos;
         sampled[i] = tick;
     }
@@ -70,6 +74,8 @@ public final class WetWorld {
         w.state.tick(water, rain, w.warm);
         var model = CompanionModels.of(her);
         ShoreAction action = model == null ? null : model.shore();
+        w.earsCovered = model != null && model.wet() != null && model.wet().response == WetProfile.Response.RETRIEVER
+                && her.outfit().showsGear() && !her.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         boolean blocked = her.downed() || her.limp() || !her.isAlive() || her.isPassenger() || her.hurtTime > 0
                 || her.talking() || !her.getMainHandItem().isEmpty() || !her.getOffhandItem().isEmpty()
                 || her.stance() != Doing.Stance.STAND || her.lean() != Doing.Lean.NONE || her.onClimbable()
@@ -114,6 +120,7 @@ public final class WetWorld {
     }
 
     private void emit(CompanionEntity her, int i, boolean spray) {
+        if (i < 2 && earsCovered) return;
         Vector3f tip = tips[i];
         if (tip == null || Math.abs(her.tickCount - sampled[i]) > 2 || state.beads(Wetness.band(tip.y * 32)) < .16F) return;
         var random = her.level().random;
@@ -123,7 +130,12 @@ public final class WetWorld {
         if (droplet != null) {
             droplet.scale(.38F);
             droplet.setColor(.66F, .87F, 1);
-            if (spray) droplet.setParticleSpeed((random.nextFloat() - .5) * .17, .08, (random.nextFloat() - .5) * .17);
+            if (spray) {
+                Vector3f last = previous[i];
+                double dx = last == null ? 0 : Math.clamp((tip.x - last.x) * .48, -.13, .13);
+                double dz = last == null ? 0 : Math.clamp((tip.z - last.z) * .48, -.13, .13);
+                droplet.setParticleSpeed(dx + (random.nextFloat() - .5) * .17, .08, dz + (random.nextFloat() - .5) * .17);
+            }
         }
     }
 }

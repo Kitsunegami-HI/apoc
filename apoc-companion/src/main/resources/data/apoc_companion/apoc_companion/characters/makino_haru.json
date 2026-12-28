@@ -6,5 +6,5 @@
   "chattiness": 0.83,
   "reaction": [0.1, 0.32],
   "recruit": "ask",
-  "outfits": ["field", "shop"]
+  "outfits": ["field", "shop", "beach", "swim"]
 }

@@ -66,15 +66,34 @@ public final class HitLocator {
         // Plain melee only (#apoc_mobs:melee): thorns, sonic booms, beams and the like come from a living thing too, but
         // not along its line of sight.
         if (source.is(MELEE) && direct instanceof LivingEntity attacker) {
-            Vec3 eye = attacker.getEyePosition();
-            Vec3 look = attacker.getViewVector(1.0F);
-            double reach = attacker.distanceTo(target) + 3;
+            // Whom a blow at somebody else only sweeps along it finds on the trunk, though he stands in line behind.
+            if (Strikes.swept(attacker, target)) return new Hit(source, Hit.Where.TRUNK, null, category);
+            // Unawares, the head is as good as the core, from any side.
+            if (Strikes.ambushes(attacker, target)) return new Hit(source, Hit.Where.CORE, anatomy.limbs().isPresent() ? Limb.HEAD : null, category);
+            Vec3 eye = attacker.getEyePosition(), to = sight(attacker, target);
             // Only players charge a blow; NeoForge resets the charge after the attack's damage events, so it reads true here.
             boolean charged = attacker instanceof Player player && player.getAttackStrengthScale(0.5F) >= anatomy.core().meleeCharge();
             // A line that misses the target is a sweep or a lagging swing: the trunk.
-            return onLine(target, anatomy, state, source, category, eye, eye.add(look.scale(reach)), charged, false);
+            return onLine(target, anatomy, state, source, category, eye, to, charged, false);
         }
         return new Hit(source, Hit.Where.UNAIMED, null, category);
+    }
+
+    /** Where {@code attacker}'s line of sight ends, a little past {@code target}. */
+    private static Vec3 sight(LivingEntity attacker, LivingEntity target) {
+        return attacker.getEyePosition().add(attacker.getViewVector(1.0F).scale(attacker.distanceTo(target) + 3));
+    }
+
+    /** Whether {@code attacker} looks at {@code target}'s head: an infected's (the core is in it) wherever it is now, anybody else's in the top quarter of the box. */
+    static boolean atHead(LivingEntity target, LivingEntity attacker) {
+        Vec3 eye = attacker.getEyePosition(), to = sight(attacker, target);
+        Anatomy anatomy = Anatomies.of(target.getType());
+        if (anatomy != null && anatomy.limbs().isPresent()) {
+            DamageSource any = attacker.damageSources().generic();
+            return onLine(target, anatomy, Anatomies.state(target), any, DamageCategory.NONE, eye, to, true, false).limb() == Limb.HEAD;
+        }
+        AABB box = target.getBoundingBox();
+        return box.clip(eye, to).filter(at -> at.y >= box.minY + box.getYsize() * HEAD_FROM).isPresent();
     }
 
     /**

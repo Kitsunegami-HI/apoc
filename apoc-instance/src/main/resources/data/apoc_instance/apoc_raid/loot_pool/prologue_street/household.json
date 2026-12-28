@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "theme": "apoc_instance:prologue_street",
+  "sort": "household",
+  "items": [
+    {"item": "minecraft:candle", "max": 4, "weight": 8, "worth": 1},
+    {"item": "minecraft:string", "max": 4, "weight": 6, "worth": 0.75},
+    {"item": "minecraft:bowl", "max": 2, "weight": 5, "worth": 0.2},
+    {"item": "minecraft:flower_pot", "weight": 4, "worth": 1},
+    {"item": "minecraft:painting", "weight": 4, "worth": 3},
+    {"item": "minecraft:item_frame", "weight": 3, "worth": 3.5},
+    {"item": "apoc_raid:sewing_kit", "worth": 18},
+    {"item": "minecraft:paper", "max": 6, "weight": 8, "worth": 0.3},
+    {"item": "minecraft:glass_bottle", "max": 3, "weight": 8, "worth": 0.5},
+    {"item": "minecraft:feather", "max": 4, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:charcoal", "max": 4, "weight": 5, "worth": 1},
+    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 12, "worth": 8}
+  ]
+}

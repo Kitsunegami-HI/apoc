@@ -52,7 +52,7 @@
 | --- | --- | --- |
 | `name` | 是 | 叫什么 |
 | `building` | 是 | 建筑起始那一块的模板池，如 `apoc_facility:container_port/start` |
-| `setting` | 是 | 放在哪个维度：`open_air` 露天，永远是傍晚（时刻 12800）；`indoors` 室内，没有天空，灯照不到的地方全黑，搭得也快一点。两个都不下雨、不打雷 |
+| `setting` | 是 | 放在哪个维度：`open_air` 露天，永远是傍晚（时刻 12500，太阳还没碰到地平线）；`indoors` 室内，没有天空，灯照不到的地方全黑，搭得也快一点。两个都不下雨、不打雷 |
 | `tier` | 是 | 里面的东西算几级，1 到 5：搜刮箱、能搜的方块、怪的尸体都照它出货 |
 | `most_players` | | 同时最多进几个人，默认 6；同伴不算 |
 | `entrances` | | 从哪里进，见[从哪里进](#从哪里进entrances)；不写就只能由别的东西开 |
@@ -157,6 +157,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 }
 ```
 
+顶层除了 `steps`，还可以写 `"atmosphere": "<命名空间>:<名字>"`：这个地方的空气，雾、天色、调色都在里面，是 `assets/<命名空间>/apoc_fx/atmosphere/` 里的一份大气。人在里面就有，从第一步到剧情走完以后都在，重进游戏、死了再来也在；出去就没了。不用在每一步里写命令。
+
 每一步：
 
 | 字段 | 写什么 |
@@ -182,15 +184,22 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
 | `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
+| `apoc_companion:give` | 玩家的同伴 `who` 得到这些东西：胸挂、背包没有就穿上，枪在手空着的时候拿在手里，别的放进胸挂和背包，放不下的掉在脚边。她不在就没有 | `who`；`items` 物品的列表，原版写法 |
+| `apoc_companion:follow` | 玩家的同伴 `who` 从现在起跟着他，不管他之前叫她在哪儿等着。她不在就没有 | `who` |
 | `apoc_companion:say` | 玩家的同伴说一句，马上说，打断正在说的。她不在、倒着就不说 | `who` 谁，如 `apoc_companion:kotoba`；`line` 语言文件的键；`seconds` 留几秒，默认 4 |
 | [委托的奖励](quest-content.md#奖励)里的种类 | 给东西、给钱、给经验、跑函数 | 写法一样 |
 
 常用的几条命令：
 
+- **`@e` 不写范围会找所有维度**，别人的副本、方舟上的都算：每次都写上 `distance=..200` 这样的范围。`sort=nearest,limit=1` 只在刚 `summon` 完、同一个位置用。
 - 给一处伤：`apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting`。`lasting` 是不会自己好，要等人治；不写就和平常一样，小出血 25 秒自己止住。
-- 让谁昏过去：`apoc_medical faint <谁> <多少秒>`，同伴也行。要人扶才醒的，秒数写得很大就行；醒来没有别的伤。
+- 让谁昏过去：`apoc_medical faint <谁> <多少秒>`，同伴也行。要人扶才醒的，秒数写得很大就行；醒来没有别的伤。直接让他醒用 `apoc_medical revive <谁>`。
+- 把一个部位定在上限的几成：`apoc_medical set @s right_leg 0`，手脚和腹部定成 0 就是失能，要做手术。部位写 `all` 是每个部位。头和胸不能定成 0。
+- 这几条对同伴也管用：`injure`、`set`、`cure`（清掉全部伤势）、`operate`（扶起来，致命伤也没了）、`revive`、`faint`。
+- 一次只看上去、听上去像真的爆炸：放一只扑爆者，写上 `Harmless: 1b`。它只追玩家，照样跑过来、照样炸，谁也不掉血；伤由下一步的命令给。再写 `Invulnerable: 1b`，半路上打不死它。
+- 一具能搜的尸体：`summon apoc_raid:mob_corpse ~ ~ ~ {mob: "apoc_mobs:bandit", died_at: 1000000000000L, search: {size: 9, Items: [{Slot: 0b, id: "…", count: 1}]}}`，`died_at` 写得很大就不会到时间消失；拿空了会消失。
 - 给他一名同伴：先 `summon apoc_companion:companion ~ ~ ~ {character: "apoc_companion:kotoba", outfit: "field", CustomName: '{"translate": "apoc_companion.kotoba"}', Tags: ["…"]}`，再 `apoc_companion recruit @e[tag=…,sort=nearest,limit=1] @s bare`。`bare` 是空着手来，不写就带枪、子弹和药。
-- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 4 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
+- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 2 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
 - 箱子里要有固定的东西，不用命令：在建筑里摆 `apoc_raid:loot_container`，`type` 写自己的一种，在 `data/<命名空间>/apoc_raid/container_type/` 里给它一张战利品表，照 `prologue_bandages.json` 抄。
 
 ### 等什么：until
@@ -202,20 +211,27 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:carries` | 身上有这样东西，胸挂和背包里的也算 | `item` 原版配料写法；`count` 几个，默认 1 |
 | `apoc_instance:empty_handed` | 身上什么都没有，穿的、挂的也没有 | |
 | `apoc_instance:switched_on` | 一个部署点激活了 | `at` 部署点的标记 |
-| `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算 |
+| `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算；`companion` 写 `true` 就不看他，看他在这里的同伴 |
+| `apoc_medical:disabled` | 有部位失能了（黑掉），要做手术才好；断掉的手脚也算 | `part` 哪个部位，不写就是哪里都算 |
 | `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |
-| `apoc_companion:companion` | 有这名同伴。只写 `who` 就只看有没有，不管她在哪；写了后面几样，她要在跟前这个世界里，而且都符合 | `who` 谁；`up`：`true` 站着，`false` 倒着或昏着；`within` 离玩家几格以内；`follows`：`true` 跟着他，`false` 他叫她留在原地 |
+| `apoc_guns:gun` | 身上有一把 TaCZ 的枪 | `rounds` 枪里至少几发，膛里那发也算；默认 0，空枪也行 |
+| `apoc_guns:magazine` | 身上有一个弹匣（不算枪里的） | `rounds` 里面至少几发，默认 1 |
+| `apoc_companion:companion` | 有这名同伴。只写 `who` 就只看有没有，不管她在哪；写了 `up`、`within`、`follows`，她要在跟前这个世界里，而且都符合 | `who` 谁；`up`：`true` 站着，`false` 倒着或昏着；`within` 离玩家几格以内；`follows`：`true` 跟着他，`false` 他叫她留在原地；`on_duty`：`true` 她在他的队里、没倒下待救，不管这一刻在不在跟前 |
 | [委托的 requires](quest-content.md#什么时候能接requires)里的种类 | 照那边的说法 | 写法一样 |
+
+**人会有一会儿不在**：玩家下线，同伴跟着收起来；他再上来，要过最多一秒她才回到身边，这时问她什么都是“没有”。等她身上的伤**没有**了，要和“她在跟前”（`within`）一起写，不然他一上线就算做完；再用 `any_of` 给她真的不来了（`on_duty` 不成立）留一条路。照 `prologue.json` 里敷药那一步抄。
 
 反过来等（伤**没有**了、人**不**在了）套一层 `{"type": "apoc:not", "condition": { … }}`；几样里有一样就行用 `apoc:any_of`。
 
-**要的种类没有**：能用命令做的先用 `apoc_instance:command`。别的在管那件事的模块里加：做公共库 `Reward`、`Condition` 的一种，在自己的注册表里登记，和 `apoc_medical` 的 `InjuryConditions`、`apoc_companion` 的 `StoryTypes` 一样。不用动公共库，也不用动这个模块。
+**要的种类没有**：能用命令做的先用 `apoc_instance:command`。别的在管那件事的模块里加：做公共库 `Reward`、`Condition` 的一种，在自己的注册表里登记，和 `apoc_medical` 的 `InjuryConditions`、`apoc_guns` 的 `GunConditions`、`apoc_companion` 的 `StoryTypes` 一样。不用动公共库，也不用动这个模块。
 
 ### 现成的例子：序章
 
-`story/prologue.json` 是新玩家序章的前五步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。
+`story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。正式的街先做了第一截，见 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md)，用 `/apoc_instance prologue street` 进，剧情只有前三步。
 
-从头再试一遍：`/clear`，把琴葉请走 `/kill @e[type=apoc_companion:companion]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去。
+从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
+
+它要的模组最多，少一个就没有这份副本。跑它的 GameTest 和客户端：`-PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion,apoc-guns`，带上 `apoc-guns` 就带上了 TaCZ。
 
 ## 自己检查
 

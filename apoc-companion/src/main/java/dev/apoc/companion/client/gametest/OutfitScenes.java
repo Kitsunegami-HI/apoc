@@ -66,15 +66,16 @@ import org.slf4j.Logger;
 public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean SURF = "haru_surf".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HARU = "haru".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HELMETS = "helmets".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU || SURF;
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final double GROUND = -60, SPACING = 1.17, OFF = 4.25;
+    private static final double GROUND = -60, SPACING = 1.17, OFF = 5.75;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
-    private static final int ROWS = 12, WALL = 5, COLUMNS = 24;
-    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari");
+    private static final int ROWS = 14, WALL = 7, COLUMNS = 24;
+    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru");
 
     private static double offset(int index) {
         return (index - (WHO.size() - 1) / 2.0) * SPACING;
@@ -233,6 +234,12 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (SURF) {
+            surf(level);
+            helmets(level, "makino_haru", Outfit.BEACH, ROWS * 2);
+            helmets(level, "makino_haru", Outfit.SWIM, ROWS * 3);
+            return;
+        }
         if (HARU) {
             String who = "makino_haru";
             helmets(level, who, Outfit.FIELD, ROWS);
@@ -276,6 +283,42 @@ public final class OutfitScenes {
         screens(level, -40);
     }
 
+    /** Compare both kits under identical lighting and record the shake at the waterline. */
+    private static void surf(ServerLevel level) {
+        int y = (int) GROUND;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-7, y, 5), new BlockPos(7, y + 5, 5)))
+            level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, y - 3, 7), new BlockPos(4, y - 1, 12)))
+            level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+        var pair = List.of(spawn(level, "makino_haru", .96, GROUND, .5, Outfit.BEACH),
+                spawn(level, "makino_haru", -.96, GROUND, .5, Outfit.SWIM));
+        pair.forEach(c -> c.setNoGravity(true));
+        SHOTS.add(new Shot("surf_dry", 0, GROUND + .84, -2.03, 0, 0, p -> {}, () -> {}, 1, 28, false));
+        SHOTS.add(new Shot("surf_pool", 0, GROUND + .55, 5, 0, 18,
+                p -> pair.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
+        SHOTS.add(new Shot("surf_out", 0, GROUND + .84, -2.03, 0, 0,
+                p -> pair.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 11, false));
+        for (int i = 1; i <= 9; i++)
+            SHOTS.add(new Shot("surf_beat_" + i, 0, GROUND + .84, -2.03, 0, 0, p -> {}, () -> {}, 1, 7, false));
+        SHOTS.add(new Shot("surf_wet", 0, GROUND + .84, -2.03, 0, 0, p -> {}, () -> {}, 1, 21, false));
+        SHOTS.add(new Shot("surf_back", 0, GROUND + .84, 3.04, 180, 0, p -> {}, () -> {}, 1, 16, false));
+        SHOTS.add(new Shot("surf_pack", 0, GROUND + .84, 3.04, 180, 0, p -> pair.forEach(c ->
+                BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("apoc_gear:hiking_pack"))
+                        .ifPresent(item -> Gear.of(c).set(GearSlot.BACKPACK, new ItemStack(item)))), () -> {}, 1, 18, false));
+        SHOTS.add(new Shot("surf_rig", 0, GROUND + .84, -2.03, 0, 0, p -> pair.forEach(c ->
+                BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("apoc_gear:d3crm_rig"))
+                        .ifPresent(item -> Gear.of(c).set(GearSlot.RIG, new ItemStack(item)))), () -> {}, 1, 18, false));
+        SHOTS.add(new Shot("surf_iron", 0, GROUND + .84, -2.03, 0, 0, p -> pair.forEach(c -> {
+            Gear.of(c).set(GearSlot.RIG, ItemStack.EMPTY);
+            Gear.of(c).set(GearSlot.BACKPACK, ItemStack.EMPTY);
+            c.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            c.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            c.setItemSlot(EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+            c.setItemSlot(EquipmentSlot.FEET, new ItemStack(net.minecraft.world.item.Items.IRON_BOOTS));
+        }), () -> {}, 1, 22, false));
+        SHOTS.add(new Shot("surf_iron_back", 0, GROUND + .84, 3.04, 180, 0, p -> {}, () -> {}, 1, 16, false));
+    }
+
     private static void helmets(ServerLevel level, String who, Outfit outfit, int z) {
         int y = (int) GROUND;
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-13, y, z + 3), new BlockPos(6, y + 4, z + 3)))
@@ -303,7 +346,7 @@ public final class OutfitScenes {
         int y = (int) GROUND;
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 10, y, WALL), new BlockPos(x + 10, y + 5, WALL)))
             level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
-        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 5, y - 3, 7), new BlockPos(x + 5, y - 1, 12)))
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x - 5, y - 3, 10), new BlockPos(x + 5, y - 1, 15)))
             level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
         List<CompanionEntity> group = new ArrayList<>();
         for (int i = 0; i < WHO.size(); i++) {
@@ -312,8 +355,8 @@ public final class OutfitScenes {
             group.add(her);
         }
         SHOTS.add(new Shot(prefix + "_dry", x, GROUND + .85, .5 - OFF, 0, 0, p -> {}, () -> {}, 1, 25, false));
-        SHOTS.add(new Shot(prefix + "_pool", x, GROUND + .55, 5, 0, 18,
-                p -> group.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 9)), () -> {}, 1, 48, false));
+        SHOTS.add(new Shot(prefix + "_pool", x, GROUND + .55, 8, 0, 18,
+                p -> group.forEach(c -> c.teleportTo(c.getX(), GROUND - 2.2, 12)), () -> {}, 1, 48, false));
         SHOTS.add(new Shot(prefix + "_shore", x, GROUND + .85, .5 - OFF, 0, 0,
                 p -> group.forEach(c -> c.teleportTo(c.getX(), GROUND, .5)), () -> {}, 1, 18, false));
         for (int beat = 1; beat <= 6; beat++) {

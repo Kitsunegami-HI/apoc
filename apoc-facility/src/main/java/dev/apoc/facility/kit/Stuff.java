@@ -29,6 +29,8 @@ public enum Stuff {
     LIGHT(0.8f, 2.0f, SoundType.METAL),
     GLASS(0.8f, 2.0f, SoundType.GLASS),
     CLOTH(0.5f, 1.0f, SoundType.WOOL),
+    /** Filled sacks: as {@code sandbag}. */
+    SACK(1.5f, 6.0f, SoundType.SAND),
     STRAW(0.8f, 1.5f, SoundType.GRASS);
 
     final float hardness, blast;

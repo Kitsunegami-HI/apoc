@@ -551,8 +551,9 @@ public final class EntranceGameTests {
         Instance house = instances(h).get(screen.instance()).orElseThrow();
         go(owner, screen, "gate");
         LivingEntity[] her = new LivingEntity[1];
-        closed(stands(h, house).thenExecute(() -> {
-            land(h, owner, ferry.trip);
+        // Whoever is put down where the chunk does not tick yet is found by nobody: not by the looks below, not by the commands.
+        closed(stands(h, house).thenExecute(() -> land(h, owner, ferry.trip))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(level(h, house).isPositionEntityTicking(owner.blockPosition()), "where he landed does not tick yet"))).thenExecute(() -> {
             MinecraftServer server = owner.server;
             server.getCommands().performPrefixedCommand(owner.createCommandSourceStack().withPermission(4), "apoc_companion shopkeeper");
             // One who keeps shop: taken on, another of her goes along, and she stays.

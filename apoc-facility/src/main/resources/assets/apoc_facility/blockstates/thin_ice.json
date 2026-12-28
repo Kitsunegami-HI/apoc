@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "cracks=0": {"model": "apoc_facility:block/thin_ice_0"},
+    "cracks=1": {"model": "apoc_facility:block/thin_ice_1"},
+    "cracks=2": {"model": "apoc_facility:block/thin_ice_2"},
+    "cracks=3": {"model": "apoc_facility:block/thin_ice_3"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/silo_dome_3", "all": "apoc_facility:block/silo_dome_3"},
+  "quads": [
+    {"texture": "#all", "points": [[2.4952, 2.0019, 13.452, 9.8438, 10.1875], [2.4124, 1.214, 13.3406, 9.8438, 10.2375], [2.526, 2.2946, 5.6099, 10.3317, 10.2375], [2.6088, 3.0825, 5.7212, 10.3317, 10.1875]]}
+  ]
+}

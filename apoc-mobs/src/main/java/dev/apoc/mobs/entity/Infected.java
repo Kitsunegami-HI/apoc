@@ -143,8 +143,6 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     /** The id of its {@link Strain}; empty for the common kind. */
     private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
-    /** How near a player wakes a dormant one, and how near one who creeps. */
-    static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
     public static final TagKey<EntityType<?>> WAKERS = TagKey.create(Registries.ENTITY_TYPE, ApocMobs.id("wakes_the_dormant"));
 
@@ -190,6 +188,8 @@ public class Infected extends Monster {
     private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
     private int fuse;
+    /** Going off, it hurts nobody, and it is after players only: one a story sends, which says itself who is hurt by it. Saved ({@code Harmless}), as put there with {@code /summon}. */
+    private boolean harmless;
     /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
     private @Nullable Vec3 dropped;
     private long droppedUntil;
@@ -539,6 +539,11 @@ public class Infected extends Monster {
         return fuse > 0 && !Anatomies.state(this).coreGone();
     }
 
+    /** Whether nobody is hurt when it goes off, and it is after players only: a story's. */
+    public boolean harmless() {
+        return harmless;
+    }
+
     private void burnFuse() {
         if (!(level() instanceof ServerLevel server)) return;
         if (!fuseBurns()) {
@@ -623,13 +628,14 @@ public class Infected extends Monster {
 
     /** One near enough to wake it, a player (not in creative or spectating) or one of {@link #WAKERS}. */
     private boolean wakerNear() {
-        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
-                || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WAKE_RANGE), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
+        double furthest = Math.max(MobsConfig.wakeRange(), MobsConfig.creepingWakeRange());
+        return level().getNearestPlayer(getX(), getY(), getZ(), furthest, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
+                || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(furthest), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
     }
 
-    /** Whether {@code e} is near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
+    /** Whether {@code e} is near enough to wake it: nearer if they creep ({@link MobsConfig}). */
     private boolean wakes(Entity e) {
-        double range = e.isShiftKeyDown() ? SNEAK_WAKE_RANGE : WAKE_RANGE;
+        double range = e.isShiftKeyDown() ? MobsConfig.creepingWakeRange() : MobsConfig.wakeRange();
         return distanceToSqr(e) <= range * range;
     }
 
@@ -888,6 +894,7 @@ public class Infected extends Monster {
         super.addAdditionalSaveData(tag);
         if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
+        if (harmless) tag.putBoolean("Harmless", true);
         if (calls > 0) {
             tag.putInt("Calls", calls);
             tag.putLong("LastCall", lastCall);
@@ -907,6 +914,7 @@ public class Infected extends Monster {
         byte dormant = tag.getByte("Dormant");
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
+        harmless = tag.getBoolean("Harmless");
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;

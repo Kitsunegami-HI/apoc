@@ -148,7 +148,7 @@ public final class BodyPanel implements StatusPanel {
             out.add(Line.of(Component.translatable(down.unconscious() ? "apoc_medical.hud.unconscious" : "apoc_medical.hud.downed",
                     HudMath.clock(down.downedSeconds())), 0xFFE03030));
         } else if (down.faintSeconds() > 0) {
-            out.add(Line.of(Component.translatable("apoc_medical.hud.fainted", HudMath.clock(down.faintSeconds())), 0xFFE0A040));
+            out.add(Line.of(HudMath.fainted(down.faintSeconds()), 0xFFE0A040));
         }
         if (down.lethal() && !down.downed()) {
             out.add(Line.of(down.stabilized() ? Component.translatable("apoc_medical.hud.lethal.stabilized")

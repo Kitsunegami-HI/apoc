@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/conveyor_belt"},
-    "facing=east": {"model": "apoc_facility:block/conveyor_belt", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/conveyor_belt", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/conveyor_belt", "y": 270}
+    "facing=north,variant=0": {"model": "apoc_facility:block/conveyor_belt"},
+    "facing=east,variant=0": {"model": "apoc_facility:block/conveyor_belt", "y": 90},
+    "facing=south,variant=0": {"model": "apoc_facility:block/conveyor_belt", "y": 180},
+    "facing=west,variant=0": {"model": "apoc_facility:block/conveyor_belt", "y": 270},
+    "facing=north,variant=1": {"model": "apoc_facility:block/conveyor_belt_corner"},
+    "facing=east,variant=1": {"model": "apoc_facility:block/conveyor_belt_corner", "y": 90},
+    "facing=south,variant=1": {"model": "apoc_facility:block/conveyor_belt_corner", "y": 180},
+    "facing=west,variant=1": {"model": "apoc_facility:block/conveyor_belt_corner", "y": 270}
   }
 }

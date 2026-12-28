@@ -214,12 +214,16 @@ def halt_deck(k):
 
 @makes('station_board')
 def station_board(k):
-    """The name of the halt, and what the next ones are called. 0 and 1 are two halts of one line, 2 has lost its paint to the wind."""
-    names = (('おとなし', '音無', 'しろほろ', 'きつねざわ'), ('きつねざわ', '狐沢', 'おとなし', 'しおみ'), ('ゆきむかえ', '雪迎', '', ''))
+    """The name of the halt, and what the next ones are called. 0 and 1 are two halts of one line, 2 has lost its paint to the wind. 3 is the last
+    station, down by the sea: no snow lies there, and after it there is nothing on the board."""
+    names = (('おとなし', '音無', 'しろほろ', 'きつねざわ'), ('きつねざわ', '狐沢', 'おとなし', 'しおみ'), ('ゆきむかえ', '雪迎', '', ''), ('しおみ', '汐見', 'きつねざわ', ''))
     def board(v):
-        s = Solid(f'station_board_{v}')
+        s, sea = Solid(f'station_board_{v}'), v == 3
+        silt = lambda p: p.lay('#5c604a', step(p.y + (p.cloud(6, 'silt', octaves=3) - .5) * 12, p.h * .55, p.h * .9) * .6)
         for x in (6, 42):
-            s.box((x - 1.4, 0, 6.6), (x + 1.4, 30.4, 9.4), 'timber_up:#6b6052', loose=True); s.box((x - 1.7, 30.4, 6.3), (x + 1.7, 31.8, 9.7), 'snow', skip=('down',))
+            s.box((x - 1.4, 0, 6.6), (x + 1.4, 30.4, 9.4), 'timber_up:#6b6052', loose=True, on={'side': silt} if sea else None)
+            if sea: continue
+            s.box((x - 1.7, 30.4, 6.3), (x + 1.7, 31.8, 9.7), 'snow', skip=('down',))
             s.cyl('y', (x, 8), 5, 0, 1.5, 'snow', sides=8, r2=2)
         kana, kanji, left, right = names[v]
         def face(p):
@@ -227,14 +231,17 @@ def station_board(k):
             words(p, kana, m, p.h * .3, 21 if len(kana) < 5 else 17, '#2d3438', False, worn=.16 + .3 * (v == 2), strength=.92, gap=3)
             words(p, kanji, m, p.h * .57, 8.6, '#2d3438', False, worn=.2, strength=.85, gap=3)
             p.lay('#8e3a32', p.box(1, p.h * .68, p.w - 1, p.h * .77, .2) * (1 - p.patches(.25, 8, 'w', edge=.1) * .9))
-            if left: words(p, left, p.w * .2, p.h * .88, 7.4, '#2d3438', False, worn=.25, strength=.85, gap=.3); words(p, right, p.w * .8, p.h * .88, 7.4, '#2d3438', False, worn=.25, strength=.85, gap=.3)
+            if left: words(p, left, p.w * .2, p.h * .88, 7.4, '#2d3438', False, worn=.25, strength=.85, gap=.3)
+            if right: words(p, right, p.w * .8, p.h * .88, 7.4, '#2d3438', False, worn=.25, strength=.85, gap=.3)
             rust(p, np.maximum(step(np.minimum(p.x, p.w - p.x), 3, 0), step(np.minimum(p.y, p.h - p.y), 2.4, 0)) * (.75 + .3 * (v == 2)), f'b{v}', .5)
             p.lay('#6d5b46', p.runs('b', v, count=5, top=0, length=(6, 24), width=(1, 3)) * .4)
             if v == 2: p.lay(SNOW, p.patches(.35, 14, 'plastered', edge=.05) * .95, .74)
+            if sea: p.lay('#7f7e64', step(p.y / p.h + (p.cloud(16, 'film', octaves=3) - .5) * .5, .62, 1.05) * .4)
         s.box((3, 11.6, 5.4), (45, 29, 6.6), 'enamel:#d2cdbd', on={'north': face, 'south': lambda p: rust(p, .35 * np.ones_like(p.x), 'back', .5)}, detail=2)
-        s.box((3, 29, 5.2), (45, 30.3, 6.8), 'snow', skip=('down',))
+        if sea: s.box((2.6, 29, 5.2), (45.4, 29.7, 6.8), 'timber:#6b6052')
+        else: s.box((3, 29, 5.2), (45, 30.3, 6.8), 'snow', skip=('down',))
         return s
-    k.big('station_board', (3, 2, 1), None, states={f'variant={v}': board(v) for v in range(3)}, shape=[(3, 0, 5, 45, 30, 10)])
+    k.big('station_board', (3, 2, 1), None, states={f'variant={v}': board(v) for v in range(4)}, shape=[(3, 0, 5, 45, 30, 10)])
 
 
 @makes('halt_house')

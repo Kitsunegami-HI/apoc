@@ -214,6 +214,25 @@ public final class MobCorpseGameTests {
         });
     }
 
+    /** One put there by a command, that says no epoch, is of the one it is put there in: it stays, and goes as that ends. */
+    @GameTest(template = EMPTY, batch = "apoc_raid_mob_corpse_put_there", timeoutTicks = 120)
+    public static void onePutThereIsOfItsEpoch(GameTestHelper h) {
+        Regions.endSurge(h.getLevel().getServer());
+        CompoundTag said = eliteCorpse(h).saveWithoutId(new CompoundTag());
+        for (String key : List.of("epoch", "UUID")) said.remove(key);
+        MobCorpse corpse = new MobCorpse(Corpses.MOB.get(), h.getLevel());
+        corpse.load(said);
+        h.getLevel().addFreshEntity(corpse);
+        h.runAfterDelay(45, () -> {
+            h.assertFalse(corpse.isRemoved(), "it is gone at once");
+            Regions.endSurge(h.getLevel().getServer());
+            h.runAfterDelay(25, () -> {
+                h.assertTrue(corpse.isRemoved(), "it outlived the epoch");
+                h.succeed();
+            });
+        });
+    }
+
     /** Saved and read again, it is what it was. */
     /**
      * A corpse is titled what the dead one was called, where that is other than its kind (a boss's own name: every boss is of

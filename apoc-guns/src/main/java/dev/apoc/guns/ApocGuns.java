@@ -269,6 +269,7 @@ public final class ApocGuns {
         ApocServices.provide(GunshotLoudness.KEY, new Loudness(), MODID);
         ApocServices.provide(GunRounds.KEY, new Fills(), MODID);
         ApocServices.provide(Severing.Shot.KEY, new Severings(), MODID);
+        GunConditions.register(modBus);
         COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

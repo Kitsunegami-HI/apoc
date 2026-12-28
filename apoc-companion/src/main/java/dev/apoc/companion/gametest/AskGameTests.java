@@ -51,7 +51,7 @@ public final class AskGameTests {
     }
 
     @GameTest(template = ARENA, batch = "ask_haru")
-    public static void haruJoinsWithOnlyHerTwoReadyOutfits(GameTestHelper h) {
+    public static void haruKeepsHerSummerOutfitAndArmourOnRecall(GameTestHelper h) {
         RecruitGameTests.noHires(h);
         CompanionEntity post = candidate(h, "makino_haru", 8.5, 8.5);
         ServerPlayer player = RecruitGameTests.player(h, 8.5, 11.5);
@@ -63,12 +63,19 @@ public final class AskGameTests {
             h.assertTrue(her.persona().specialty() == dev.apoc.companion.character.Specialty.SCOUT, "not a scout");
             h.assertTrue(her.senses().hearing() > 1.1 && her.senses().fov() > 150, "scout senses not loaded");
             var id = her.getUUID();
-            for (Outfit unavailable : List.of(Outfit.BEACH, Outfit.SWIM)) {
-                h.assertFalse(HubActions.act(player, HubActions.Kind.OUTFIT, java.util.Optional.of(id),
-                        java.util.Optional.of(unavailable)).done(), "accepted an unsupported outfit");
+            her.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            her.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            for (Outfit outfit : List.of(Outfit.BEACH, Outfit.SWIM, Outfit.FIELD)) {
+                h.assertTrue(HubActions.act(player, HubActions.Kind.OUTFIT, java.util.Optional.of(id),
+                        java.util.Optional.of(outfit)).done(), "cannot choose " + outfit);
+                h.assertTrue(Duty.set(player, id, false).done() && Duty.set(player, id, true).done(), "recall");
+                her = RecruitGameTests.follower(player);
+                h.assertTrue(her.getUUID().equals(id) && her.model().equals(ApocCompanion.id("makino_haru_" + outfit.serialName()))
+                        && her.outfit().showsGear(), "wrong return outfit " + outfit);
+                h.assertTrue(her.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                        && her.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE), "lost armour");
             }
-            h.assertTrue(Duty.set(player, id, false).done() && Duty.set(player, id, true).done(), "recall");
-            h.assertTrue(RecruitGameTests.follower(player).model().equals(ApocCompanion.id("makino_haru_field")), "wrong return outfit");
+            h.assertTrue(post.model().equals(ApocCompanion.id("makino_haru_shop")), "re-dressed public post");
             h.assertTrue(post.candidate() && post.getOwnerUUID() == null, "took the post");
         } finally {
             RecruitGameTests.leave(player);

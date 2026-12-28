@@ -83,7 +83,7 @@ class FaceClipsTest {
 
     @Test
     void haruAlwaysHasEyesOrClosedLidsDuringABlink() throws Exception {
-        for (String outfit : java.util.List.of("makino_haru_shop", "makino_haru_field")) {
+        for (String outfit : java.util.List.of("makino_haru_shop", "makino_haru_field", "makino_haru_beach", "makino_haru_swim")) {
             var blink = model(outfit).clips().get("act_blink");
             for (String side : java.util.List.of("Right", "Left")) {
                 float[] eye = new float[3], lid = new float[3];

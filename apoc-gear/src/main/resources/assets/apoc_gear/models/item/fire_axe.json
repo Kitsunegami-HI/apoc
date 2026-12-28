@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/fire_axe"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/fire_axe"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/fire_axe"
+    }
+  }
+}

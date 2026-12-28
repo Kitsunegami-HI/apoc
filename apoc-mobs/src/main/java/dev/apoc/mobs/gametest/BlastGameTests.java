@@ -7,6 +7,7 @@ import static dev.apoc.mobs.gametest.AnatomyGameTests.target;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
+import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
@@ -16,6 +17,7 @@ import dev.apoc.mobs.kind.Blast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -48,20 +50,23 @@ public final class BlastGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
             float lost = prey.getMaxHealth() - prey.getHealth();
-            h.assertTrue(lost > 43 && lost <= 85, "beside it, the charged blast took " + lost);
+            h.assertTrue(lost > 16 && lost <= 43, "beside it, the blast took " + lost);
             h.assertTrue(prey.getLastDamageSource() != null && prey.getLastDamageSource().is(Blast.DAMAGE), "it struck with " + prey.getLastDamageSource());
         });
     }
 
-    /** Vanilla power 6 and 3, at ground zero, halfway to the edge and beyond it. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "charged-blast")
-    public static void aLungerHitsLikeAChargedCreeper(GameTestHelper h) {
-        checkBlast(h, Archetype.LUNGER, 6, 85, 32.5F);
+    /**
+     * Vanilla power 3 and 6, at ground zero, halfway to the edge and beyond it. The charged one is the festerer's, slow and two
+     * seconds dead before it goes off, not the lunger's, which there is no running from (the lead, 2026-12-27).
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "ordinary-blast")
+    public static void aLungerHitsLikeACreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.LUNGER, 3, 43, 16.75F);
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "ordinary-blast")
-    public static void aFestererHitsLikeACreeper(GameTestHelper h) {
-        checkBlast(h, Archetype.FESTERER, 3, 43, 16.75F);
+    @GameTest(template = MobsGameTests.ARENA, batch = "charged-blast")
+    public static void aFestererHitsLikeAChargedCreeper(GameTestHelper h) {
+        checkBlast(h, Archetype.FESTERER, 6, 85, 32.5F);
     }
 
     private static void checkBlast(GameTestHelper h, Archetype kind, int power, float full, float half) {
@@ -75,6 +80,27 @@ public final class BlastGameTests {
         h.assertTrue(midway.getHealth() == midway.getMaxHealth() - half, "halfway out: " + midway.getHealth());
         h.assertTrue(out.getHealth() == out.getMaxHealth(), "the blast reached too far");
         h.succeed();
+    }
+
+    /** One a story sends ({@code Harmless}) goes off as any other does, and shoves whom it goes off at, but hurts nobody; read back, it is one still. */
+    @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 160)
+    public static void aHarmlessOneOnlyLooksIt(GameTestHelper h) {
+        Infected t = h.spawn(InfectedTypes.LUNGER.get(), new Vec3(8.5, 1, 13.5));
+        CompoundTag said = t.saveWithoutId(new CompoundTag());
+        h.assertFalse(said.contains("Harmless"), "an ordinary one says it is harmless");
+        said.putBoolean("Harmless", true);
+        t.load(said);
+        h.assertTrue(t.harmless() && t.saveWithoutId(new CompoundTag()).getBoolean("Harmless"), "it does not stay harmless");
+        Villager prey = h.spawn(EntityType.VILLAGER, new Vec3(8.5, 1, 3.5));
+        prey.setNoAi(true);
+        h.assertTrue(Targets.best(t) == null, "of itself it is after " + Targets.best(t));
+        t.setTarget(prey);
+        h.succeedWhen(() -> {
+            h.assertTrue(t.isRemoved(), "it has not gone off (yet), " + t.distanceTo(prey) + " from its prey, fuse " + t.fuseBurns());
+            h.assertTrue(prey.isAlive() && prey.getHealth() == prey.getMaxHealth() && prey.getLastDamageSource() == null, "it hurt him: " + prey.getHealth() + ", " + prey.getLastDamageSource());
+            // Upwards: bumping into him as it ran up would only have pushed him along.
+            h.assertTrue(prey.getDeltaMovement().y > 0.05, "it did not shove him, but " + prey.getDeltaMovement());
+        });
     }
 
     /** Killed before it has reached anyone, a lunger just dies. */
@@ -178,7 +204,7 @@ public final class BlastGameTests {
     }
 
     /** A festerer goes off two seconds after it died, longer than any other body lies. One whose core was broken crumbles. */
-    @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 80)
+    @GameTest(template = MobsGameTests.ARENA, batch = "festerer-dead", timeoutTicks = 80)
     public static void aFestererGoesOffDead(GameTestHelper h) {
         Infected t = target(h, Archetype.FESTERER);
         IronGolem by = golem(h, new Vec3(8.5, 1, 9.5));

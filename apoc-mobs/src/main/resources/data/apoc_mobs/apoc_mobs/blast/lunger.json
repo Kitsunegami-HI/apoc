@@ -3,5 +3,5 @@
   "trigger": "touch",
   "fuse": 10,
   "radius": 3,
-  "creeper_power": 6
+  "creeper_power": 3
 }

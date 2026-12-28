@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "theme": "apoc_instance:prologue_street",
+  "sort": "junk",
+  "items": [
+    {"item": "minecraft:paper", "max": 6, "weight": 8, "worth": 0.3},
+    {"item": "minecraft:glass_bottle", "max": 3, "weight": 8, "worth": 0.5},
+    {"item": "minecraft:string", "max": 4, "weight": 7, "worth": 0.75},
+    {"item": "minecraft:stick", "max": 6, "weight": 5, "worth": 0.1},
+    {"item": "minecraft:bowl", "max": 2, "weight": 4, "worth": 0.2},
+    {"item": "minecraft:leather", "max": 2, "weight": 4, "worth": 3},
+    {"item": "minecraft:feather", "max": 4, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:brick", "max": 4, "weight": 4, "worth": 0.5},
+    {"item": "minecraft:iron_nugget", "max": 8, "weight": 7, "worth": 0.45},
+    {"item": "minecraft:copper_ingot", "max": 3, "weight": 5, "worth": 1.25},
+    {"item": "minecraft:candle", "max": 2, "weight": 4, "worth": 1},
+    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 12, "worth": 8},
+    {"item": "apoc_raid:scrap_wiring", "max": 3, "weight": 6, "worth": 5},
+    {"item": "apoc_raid:screw_tin", "max": 2, "weight": 6, "worth": 6}
+  ]
+}

@@ -18,7 +18,7 @@ import org.joml.Vector3f;
 
 /** Bound once per reload. Decals have face-local coordinates independent of the (often shared) skin texel. */
 public final class WetProfile {
-    public enum Response { CURL, TWINS, BREEZE, FOX, LOP }
+    public enum Response { CURL, TWINS, BREEZE, FOX, LOP, RETRIEVER }
 
     public record Surface(Material material, int band, int tint, float variation) {}
     public record Mark(float u, float v, float width, float height, int sprite, float seed, boolean swap, boolean flip) {}
