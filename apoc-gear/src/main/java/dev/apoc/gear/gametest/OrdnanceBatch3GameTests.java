@@ -428,4 +428,28 @@ public final class OrdnanceBatch3GameTests {
         h.assertTrue(Math.abs(lost - 1.5F) < 0.2F, "the shield should take 85% of the piercing half of a bullet, 8.5 of 10; lost " + lost);
         h.succeed();
     }
+
+    /** A player's walking shows on the server only as his known movement: block entities tick after him, before his next packets. */
+    @GameTest(template = ARENA, batch = "batch3_misc")
+    public static void motionBeaconFeelsPlayersWalk(GameTestHelper h) {
+        BlockPos rel = new BlockPos(10, 1, 10);
+        BlockPos abs = h.absolutePos(rel);
+        h.setBlock(rel, Ordnance.MOTION_SENSOR_BEACON_BLOCK.get().defaultBlockState());
+        MotionSensorBeaconBlockEntity be = (MotionSensorBeaconBlockEntity) h.getLevel().getBlockEntity(abs);
+        ServerPlayer walker = player(h, 12.5, 1.0, 10.5, 0.0F);
+        walker.setDeltaMovement(Vec3.ZERO);
+        walker.setOldPosAndRot();
+        walker.setKnownMovement(new Vec3(0.2, 0.0, 0.0));
+        be.armForTest();
+        MotionSensorBeaconBlockEntity.serverTick(h.getLevel(), abs, h.getLevel().getBlockState(abs), be);
+        int walking = be.lastContacts();
+        walker.setKnownMovement(Vec3.ZERO);
+        be.armForTest();
+        MotionSensorBeaconBlockEntity.serverTick(h.getLevel(), abs, h.getLevel().getBlockState(abs), be);
+        int standing = be.lastContacts();
+        remove(walker);
+        h.assertTrue(walking == 1, "a player walking past should be felt, contacts " + walking);
+        h.assertTrue(standing == 0, "a player standing still should not be, contacts " + standing);
+        h.succeed();
+    }
 }

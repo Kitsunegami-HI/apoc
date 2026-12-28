@@ -79,7 +79,8 @@ public class MotionSensorBeaconBlockEntity extends BlockEntity {
             double mx = entity.getX() - entity.xOld;
             double mz = entity.getZ() - entity.zOld;
             double horizMoveSq = mx * mx + mz * mz;
-            double velSq = entity.getDeltaMovement().horizontalDistanceSqr();
+            // A player walks between ticks, by his packets: only his known movement tells.
+            double velSq = entity.getKnownMovement().horizontalDistanceSqr();
             if (horizMoveSq < 0.0004 && velSq < 0.0004) continue;
 
             contacts++;
