@@ -115,6 +115,11 @@ def faces(w: Yard) -> None:
         floor(w, x0, x1, z0, z1, y, "deck_plate")
     for x0, x1, z0, z1, y in ((52, 74, 9, 12, 13), (54, 60, -9, -3, 21), (62, 67, -9, -3, 21), (41, 53, 3, 9, 25)):
         floor(w, x0, x1, z0, z1, y, PLANK, type="double")
+    # And under the officers' walls, or the crew's ceilings are pieced together.
+    for x in range(56, 69):
+        for z in range(-9, -5):
+            if w.at(x, 20, z) != PLANK:
+                w.set(x, 20, z, PLANK, {"type": "double"})
 
 
 def sills(w: Yard) -> None:
@@ -828,6 +833,8 @@ def ice_room(w: Yard, r: Rooms) -> None:
     r.put("industrial_shelf north condition=empty", 47, y, 9)
     r.put("cable_reel north", 50, y, 9)
     r.put("crate_stack north", 51, y, 9)
+    r.put("cargo_rack west condition=empty", 52, y, 7)
+    r.put("cargo_rack west condition=empty", 52, y, 8)
     r.put("office_desk east", 41, y, 7)
     r.put("swivel_chair west", 42, y, 7)
     r.put("lab_microscope_set west", 48, y + 1, 1)
@@ -1012,6 +1019,8 @@ def upper_passage(w: Yard, r: Rooms) -> None:
     r.put("waiting_bench north", 51, y, 1)
     r.put(SHELF.format("south") + " x2", 53, y, 0)
     r.put("crate_stack north", 42, y, 1)
+    r.put("cable_reel north", 54, y, 1)
+    r.put("paper_box_stack south", 47, y, 0)
     r.set("fire_extinguisher", 50, y + 1, 0, "south")
     r.set("port_wayfinding_sign", 43, y + 1, 0, "south", symbol="anchor")
     r.set("life_ring_cabinet", 58, y + 1, 0, "south")
@@ -1030,8 +1039,12 @@ def bridge(w: Yard, r: Rooms) -> None:
     for z in (-8, -7, -5, -4):
         r.put("ship_console east", 40, y + 1, z)
     r.put("crane_seat west", 42, y + 1, -6)
-    r.put("cctv_console west", 44, y + 1, -9)
-    r.put("engine_control_panel west", 45, y + 1, -9)
+    r.put("cctv_console south", 43, y + 1, -9)
+    r.put("cctv_console south", 44, y + 1, -9)
+    r.put("engine_control_panel south", 45, y + 1, -9)
+    r.put(SHELF.format("south") + " x2", 48, y + 1, -9)
+    r.put("office_desk west", 48, y + 1, -5)
+    r.put("swivel_chair east", 47, y + 1, -5)
     for zz in (-6, -5):
         r.put("tactical_map_table east", 45, y + 1, zz)
     for z in (-10, -2, -1, 1, 2, 3, 9, 10):
@@ -1116,6 +1129,9 @@ def head_of_stairs(w: Yard, r: Rooms) -> None:
     """X 52..59, Z 2..10, feet at 29, between the bridge and the way out aft."""
     y = 29
     r.put("clothing_rack east", 52, y, 8)
+    r.put("crate_stack east x2", 52, y, 6)
+    r.put("coiled_mooring_rope north", 58, y, 10)
+    r.put("planter north", 59, y, 10)
     r.put(BARE.format("east") + " x2", 52, y, 10)
     r.put("mess_bench north", 55, y, 10)
     r.put("mess_bench north", 56, y, 10)
