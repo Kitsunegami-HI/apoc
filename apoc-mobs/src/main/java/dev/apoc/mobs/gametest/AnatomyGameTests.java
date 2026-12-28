@@ -372,9 +372,10 @@ public final class AnatomyGameTests {
         t.invulnerableTime = 0;
     }
 
-    /** One melee blow at {@code aim(t)}, charged or not, with the target put back in place first. */
+    /** One melee blow at {@code aim(t)}, charged or not, with the target put back in place first. It is after the one who strikes it: no ambush. */
     static void strike(GameTestHelper h, ServerPlayer p, Infected t, Function<Infected, Vec3> aim, boolean charged) {
         place(h, t);
+        t.setTarget(p);
         TestPlayers.charge(p, charged);
         TestPlayers.aim(p, aim.apply(t));
         p.attack(t);

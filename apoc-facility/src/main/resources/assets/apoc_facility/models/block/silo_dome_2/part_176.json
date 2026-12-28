@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/silo_dome_2", "all": "apoc_facility:block/silo_dome_2"},
+  "quads": [
+    {"texture": "#all", "points": [[8.3444, -1.6024, 7.3759, 8.376, 7.7666], [14.2276, 9.986, -1.4288, 8.707, 7.4045], [13.6534, 10.9304, -0.5695, 8.6747, 7.375], [7.7702, -0.658, 8.2352, 8.3438, 7.7371]], "shade": false, "ambientocclusion": false},
+    {"texture": "#all", "points": [[7.7702, -0.658, 8.2352, 9.1445, 7.7371], [13.6534, 10.9304, -0.5695, 8.8135, 7.375], [14.2276, 9.986, -1.4288, 8.7812, 7.4045], [8.3444, -1.6024, 7.3759, 9.1122, 7.7666]], "shade": false, "ambientocclusion": false}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:grey_sea",
+  "colours": {
+    "sky": "#a9b7bc",
+    "fog": "#b7c1c4",
+    "water": "#4750be",
+    "water_fog": "#232056"
+  }
+}

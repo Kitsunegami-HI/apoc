@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/station_board_3", "all": "apoc_facility:block/station_board_3"},
+  "elements": [
+    {"from": [4.6, 0, 6.6], "to": [7.4, 16, 9.4], "faces": {"north": {"uv": [11.5625, 6.3625, 11.9125, 8.3625], "texture": "#all"}, "south": {"uv": [12.0625, 6.3625, 12.4125, 8.3625], "texture": "#all"}, "west": {"uv": [12.5625, 6.3625, 12.9125, 8.3625], "texture": "#all"}, "east": {"uv": [13.0625, 6.3625, 13.4125, 8.3625], "texture": "#all"}, "down": {"uv": [0.0625, 9.0625, 0.4125, 9.4125], "texture": "#all", "cullface": "down"}}},
+    {"from": [3, 11.6, 5.4], "to": [16, 16, 6.6], "faces": {"north": {"uv": [7.3125, 3.3125, 10.5625, 4.4125], "texture": "#all"}, "south": {"uv": [0.0625, 7.8125, 3.3125, 8.9125], "texture": "#all"}, "west": {"uv": [10.6875, 7.8125, 10.9875, 8.9125], "texture": "#all"}, "down": {"uv": [1.5625, 9.0625, 4.8125, 9.3625], "texture": "#all"}}}
+  ]
+}

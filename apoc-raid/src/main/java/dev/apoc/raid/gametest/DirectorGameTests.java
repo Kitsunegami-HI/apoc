@@ -682,6 +682,41 @@ public final class DirectorGameTests {
     }
 
     /**
+     * Out on a frozen sea they come over the ice as over any ground, whoever has placement rules of its own and whoever has none, also to a player who swims under it; none starts in the water below, but
+     * what lives there, and that does not come up on the ice.
+     */
+    @GameTest(template = ARENA, batch = "director_ice", skyAccess = true)
+    public static void iceIsGround(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) for (int y = 0; y <= 3; y++) h.setBlock(x, y, z, y == 3 ? Blocks.ICE : Blocks.WATER);
+        int on = h.absolutePos(BlockPos.ZERO).getY() + 4;
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        try {
+            for (int above = 0; above <= 4; above += 4) {
+                player.moveTo(player.getX(), on - 4 + above, player.getZ(), 0, 0);
+                for (EntityType<?> type : List.of(EntityType.ZOMBIE, EntityType.VEX)) {
+                    int found = 0;
+                    for (int i = 0; i < 30; i++) {
+                        Optional<BlockPos> at = Director.findSpawnPos(level, List.of(player), type, settings(50, 50, 60, 300, 96), level.getRandom(), null);
+                        if (at.isEmpty()) continue;
+                        found++;
+                        h.assertTrue(at.get().getY() == on && level.getBlockState(at.get().below()).is(Blocks.ICE), "one stands at " + at.get().toShortString() + " on " + level.getBlockState(at.get().below()) + ", the ice is at y " + (on - 1));
+                    }
+                    h.assertTrue(found > 20, "a place for " + type + " was found on the ice " + found + " times of 30");
+                }
+            }
+            for (int i = 0; i < 30; i++) {
+                Optional<BlockPos> at = Director.findSpawnPos(level, List.of(player), EntityType.GUARDIAN, settings(50, 50, 60, 300, 96), level.getRandom(), null);
+                h.assertTrue(at.isEmpty() || at.get().getY() < on - 1, "a guardian comes up on the ice, at " + at);
+            }
+        } finally {
+            leave(h, player);
+            for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) for (int y = 3; y >= 0; y--) h.setBlock(x, y, z, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /**
      * Under a floor, what the director brings stands on the floor, the highest place there is; in a town as often under it.
      * Those that come together stand on the same.
      */

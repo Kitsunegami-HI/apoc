@@ -9,6 +9,8 @@ import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.TallPowerBlock;
+import dev.apoc.facility.sea.BuoyBlock;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.client.light.Flicker;
@@ -50,6 +52,14 @@ public final class LampLights {
             lamp(InteriorBlocks.PACHINKO_MACHINE.get(), 0xFFC890, 0.42f, 0.28f, upper);
             lamp(TownBlocks.BARBER_POLE.get(), 0xFFEFDC, 0.20f, 0.30f);
             lamp(WildBlocks.GAS_LAMP.get(), 0xFFD49A, 0.34f, 0.40f, upper);
+            // Its lamp stands where four blocks meet: a quarter of its haze round the middle of each.
+            LocalLights.register(SeaBlocks.NAV_BUOY.get(), state -> BuoyBlock.isRoundTheLamp(state) ? new LocalLight(0xFFB040, 0.35f, BuoyBlock.LIGHT, Flicker.STEADY, 0.22f) : null);
+            LocalLights.register(SeaBlocks.FLOAT_LANTERN.get(), state -> {
+                int reach = state.getLightEmission();
+                return reach == 0 ? null : new LocalLight(0xFFC070, 0.20f, reach, Flicker.STEADY, 0.35f);
+            });
+            // Blue near it and no further, or by day a whole deck would be blue over it. No haze round each: there are ninety in a heap.
+            LocalLights.register(SeaBlocks.FUEL_LATTICE.get(), state -> new LocalLight(0x58B4FF, 0.36f, 9, Flicker.STEADY, 0));
             // One of its two lamps is lit all the while it rings: the light on the ground stays, they blink over it (CrossingLamps).
             for (Block signal : new Block[] {TownBlocks.LEVEL_CROSSING_SIGNAL.get(), LandBlocks.LEVEL_CROSSING_SIGNAL_SNOW.get()}) LocalLights.register(signal, state -> {
                 int reach = state.getLightEmission();
