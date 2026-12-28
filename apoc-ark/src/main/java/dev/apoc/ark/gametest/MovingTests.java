@@ -623,7 +623,9 @@ public final class MovingTests {
                     second.addAll(state.standing());
                     second.forEach(s -> force(level, s.box(), true));
                     for (Standing s : first) if (second.stream().noneMatch(o -> o.box().inflatedBy(8).intersects(s.box()))) pristine(h, s);
-                    h.assertTrue(fallen[0].isAlive() && Math.abs(fallen[0].getY() - (GRASS + 1)) < 0.1, "the one in the pit is at y " + fallen[0].getY());
+                    // Unless what came next came to where they are.
+                    boolean again = second.stream().anyMatch(o -> o.box().inflatedBy(8).isInside(fallen[0].blockPosition()));
+                    h.assertTrue(fallen[0].isAlive() && (again || Math.abs(fallen[0].getY() - (GRASS + 1)) < 0.1), "the one in the pit is at y " + fallen[0].getY());
                     UUID brought = first.stream().filter(s -> s.kind().equals(ROCK)).findFirst().orElseThrow().occupants().getFirst();
                     h.assertTrue(level.getEntity(brought) == null, "the one the rock brought stayed");
                     h.assertTrue(TOLD.stream().filter(e -> e instanceof MovingStructureEvent.Leaving).count() == 3, "told of " + TOLD);

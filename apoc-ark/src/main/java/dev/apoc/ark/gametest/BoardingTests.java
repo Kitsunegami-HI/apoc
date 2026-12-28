@@ -406,7 +406,7 @@ public final class BoardingTests {
                 h.assertTrue(boats().under(it.mob()).isEmpty() && it.mob().onGround(), "it does not stand on the quay, but at " + sea.on(it.mob()));
                 h.assertTrue(boats().under(roof.mob()).isPresent() && boats().way(roof.mob(), boat.position().add(0, DECK, 4)).isEmpty(), "from the roof there is a way");
                 Vec3 off = boat.pose().in(boats().deck(boat, roof.mob()).orElseThrow());
-                h.assertTrue(off.y == DECK && (off.z < -2.4 || off.z > 2.8), "off the roof one gets to " + off);
+                h.assertTrue(Math.abs(off.y - DECK) < 1e-6 && (off.z < -2.4 || off.z > 2.8), "off the roof one gets to " + off);
                 // On her ladder one climbs that, unless they hold on to her: then they are moved, not climbing.
                 Husk ladder = sea.husk(new Vec3(0, -0.6, -6.4));
                 h.assertTrue(ladder.onClimbable(), "her ladder is none");
