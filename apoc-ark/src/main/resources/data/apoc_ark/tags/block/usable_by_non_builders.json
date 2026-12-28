@@ -36,6 +36,7 @@
     "apoc_ark:vector_thruster",
     "apoc_ark:machine_part",
     "apoc_ark:cabin_lift",
+    "apoc_ark:recovery_pod",
     "apoc_ark:repair_station"
   ]
 }

@@ -107,7 +107,7 @@ def main() -> None:
         ns = png.as_posix().partition('/assets/')[2].partition('/')[0]
         if re.search(r'_[ns]$', png.stem):
             continue
-        if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_')):
+        if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_', 'suite_', 'workshop_')):
             continue  # Bridge kit maps are generated alongside their geometry.
         if ns == 'apoc_facility' and not re.fullmatch(STRANGERS, png.stem):
             if not png.with_name(f'{png.stem}_n.png').exists():
