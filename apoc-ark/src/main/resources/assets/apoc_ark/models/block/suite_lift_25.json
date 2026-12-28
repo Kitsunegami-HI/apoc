@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/suite_lift",
+    "all": "apoc_ark:block/suite_lift"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [1.0312, 0.5938, 2.0312, 1.5938],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.0938, 0.5938, 5.0938, 1.5938],
+          "texture": "#all",
+          "cullface": "south"
+        }
+      }
+    },
+    {
+      "from": [1, 2, 13.3],
+      "to": [15, 9, 14],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 13,
+        "sky_light": 13,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [12.2812, 11.4062, 13.1562, 11.8438],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.9062, 11.4062, 14.95, 11.8438],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.0312, 11.4062, 15.075, 11.8438],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.0938, 12.5625, 3.9688, 12.6062],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.0312, 12.5625, 4.9062, 12.6062],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

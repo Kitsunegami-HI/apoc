@@ -61,7 +61,7 @@ public final class ArkHull {
             } else {
                 // The old placeholder had just the lower block, two east and three south of arrivals.
                 if (state.hull().filter(ApocArk.id("ark/placeholder_hull")::equals).isPresent()) {
-                    state.spot(ArkPoint.ARRIVALS).ifPresent(spot -> CabinLiftBlock.restoreDeckLift(ark, spot.pos().offset(2, 0, 3)));
+                    state.spot(ArkPoint.ARRIVALS).ifPresent(spot -> CabinLiftBlock.upgradeDeck(ark, spot.pos().offset(2, 0, 3)));
                 }
                 // Placed before its box was noted: where it would go now, for want of anything better.
                 if (state.box().isEmpty()) {
@@ -155,6 +155,8 @@ public final class ArkHull {
         if (!spots.containsKey(ArkPoint.ARRIVALS)) LOG.warn("Hull template {} has no {} marker: nobody can come aboard", templateId, ArkPoint.ARRIVALS.id());
         if (bounds.size() == 1) LOG.warn("Hull template {} has one {} marker; it needs two corners", templateId, INFIRMARY_BOUNDS);
         BoundingBox infirmary = bounds.size() >= 2 ? BoundingBox.encapsulatingPositions(bounds).orElse(null) : null;
+        if (templateId.equals(ApocArk.id("ark/placeholder_hull")) && spots.containsKey(ArkPoint.ARRIVALS))
+            CabinLiftBlock.upgradeDeck(ark, spots.get(ArkPoint.ARRIVALS).pos().offset(2, 0, 3));
         ArkState.get(server).placed(templateId, where, box(size, center), spots, berths, infirmary);
         LOG.info("Placed the ark's hull {} in {} at {} with {} and {} ferry berths", templateId, where.location(), corner, spots.keySet(), berths.size());
         sampleSilhouette(server);

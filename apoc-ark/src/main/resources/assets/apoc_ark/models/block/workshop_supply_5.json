@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/workshop_supply",
+    "all": "apoc_ark:block/workshop_supply"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [15, 2, 15],
+      "faces": {
+        "south": {
+          "uv": [10.9062, 5, 11.8438, 5.125],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.9062, 5.1875, 9.8438, 5.3125],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 2, 0],
+      "to": [15.5, 12, 15.6],
+      "faces": {
+        "south": {
+          "uv": [5, 3.125, 5.9688, 3.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8, 3.125, 8.975, 3.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.0312, 0.0312, 6, 1.0063],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 12, 0],
+      "to": [15.75, 14, 15.75],
+      "faces": {
+        "south": {
+          "uv": [14.9219, 4.7812, 15.9062, 4.9062],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [5, 5.1875, 5.9844, 5.3125],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [2.0156, 0.0312, 3, 1.0156],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 14, 0],
+      "to": [15.5, 16, 15.5],
+      "faces": {
+        "north": {
+          "uv": [12.0625, 0.9062, 13.0312, 1.0312],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [2, 2.9375, 2.9688, 3.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [4.0625, 2.9375, 5.0312, 3.0625],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

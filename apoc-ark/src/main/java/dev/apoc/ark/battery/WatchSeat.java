@@ -2,6 +2,7 @@ package dev.apoc.ark.battery;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkStyleBlocks;
+import dev.apoc.ark.block.SuiteDetail;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.event.PlayerActionEvent;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,8 @@ public final class WatchSeat extends Entity {
         var level = player.serverLevel();
         var state = level.getBlockState(pos);
         boolean gun = state.is(Machinery.MAIN_GUN.get());
-        if ((!gun && !state.is(ArkStyleBlocks.BRIDGE_CHAIR.get())) || player.isPassenger() || !player.isAlive()
+        boolean bench = SuiteDetail.bench(state);
+        if ((!gun && !bench && !state.is(ArkStyleBlocks.BRIDGE_CHAIR.get())) || player.isPassenger() || !player.isAlive()
                 || player.isSpectator() || !pos.getCenter().closerThan(player.position(), gun ? 2.65 : 4.5)
                 || level.players().stream().anyMatch(p -> p.getVehicle() instanceof WatchSeat s && s.blockPosition().equals(pos))) return false;
         Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
@@ -42,7 +44,7 @@ public final class WatchSeat extends Entity {
             if (!level.dimension().equals(ArkDimension.key()) || Math.abs(delta.dot(Vec3.atLowerCornerOf(facing.getClockWise().getNormal()))) > 1.35
                     || delta.y < -.7 || delta.y > 1 || delta.dot(Vec3.atLowerCornerOf(facing.getNormal())) > .9) return false;
         }
-        if (!PlayerActionEvent.allowed(player, ApocArk.id(gun ? "man_main_gun" : "sit_at_console"))) return false;
+        if (!PlayerActionEvent.allowed(player, ApocArk.id(gun ? "man_main_gun" : bench ? "sit_in_foyer" : "sit_at_console"))) return false;
         WatchSeat seat = new WatchSeat(Machinery.SEAT.get(), level);
         seat.entityData.set(GUN, gun);
         seat.moveTo(pos.getX() + .5, pos.getY() + (gun ? .89 : .56), pos.getZ() + .5, facing.toYRot(), 0);
@@ -53,7 +55,7 @@ public final class WatchSeat extends Entity {
         }
         player.setYRot(facing.toYRot());
         player.setYHeadRot(facing.toYRot());
-        player.setXRot(gun ? 70 : 29);
+        player.setXRot(gun ? 70 : bench ? 0 : 29);
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), facing.toYRot(), gun ? 70 : 29);
         return true;
     }
@@ -64,7 +66,7 @@ public final class WatchSeat extends Entity {
 
     public boolean valid() {
         BlockState state = level().getBlockState(blockPosition());
-        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get());
+        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get()) || SuiteDetail.bench(state);
     }
 
     @Override
