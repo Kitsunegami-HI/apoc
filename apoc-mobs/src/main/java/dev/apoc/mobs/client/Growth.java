@@ -33,6 +33,8 @@ final class Growth {
     private final List<ModelPart> sacs = new ArrayList<>();
     /** A screamer's pipes in their ranks, from foot to tip: they light one after another. */
     private final List<ModelPart> ranks = new ArrayList<>();
+    /** Of those of the water, what moves by itself or comes and goes; null where nothing of the kind grows. */
+    final @Nullable WaterGrowth water;
     private final RenderType skin, glow;
 
     private Growth(ModelPart root, String id) {
@@ -50,6 +52,7 @@ final class Growth {
                     .filter(on::hasChild).map(on::getChild).forEach(sacs::add);
         }
         for (int i = 1; body.hasChild("rank_" + i); i++) ranks.add(body.getChild("rank_" + i));
+        water = WaterGrowth.of(this);
     }
 
     private static ResourceLocation texture(String id) {
@@ -60,7 +63,10 @@ final class Growth {
         return new ModelLayerLocation(ApocMobs.id("infected"), "growth_" + id);
     }
 
-    /** All the growths there are, each baked as it is first drawn: a special kind's by its id, a strain's by the strain's. */
+    /**
+     * All the growths there are, each baked as it is first drawn: a special kind's by its id, a strain's by the strain's, and by
+     * {@code <type>_<strain>} what a strain is on that kind alone.
+     */
     static final class All {
         private final Function<ModelLayerLocation, ModelPart> bake;
         private final Map<String, Growth> growths = new HashMap<>();
@@ -71,7 +77,12 @@ final class Growth {
 
         /** What grows on one of {@code type} and {@code strain}; null for nothing. */
         @Nullable Growth of(ResourceLocation type, @Nullable ResourceLocation strain) {
-            ResourceLocation id = strain != null ? strain : type;
+            if (strain == null) return of(type);
+            Growth own = of(strain.withPrefix(type.getPath() + "_"));
+            return own != null ? own : of(strain);
+        }
+
+        @Nullable private Growth of(ResourceLocation id) {
             if (!id.getNamespace().equals(ApocMobs.MODID) || !Growths.ALL.containsKey(id.getPath())) return null;
             return growths.computeIfAbsent(id.getPath(), path -> new Growth(bake.apply(layer(path)), path + "_growth"));
         }
@@ -113,6 +124,7 @@ final class Growth {
     /** Draws what is on one {@code limb}, from that limb's pivot. */
     void render(Limb limb, PoseStack pose, MultiBufferSource buffers, int light) {
         part(limb).loadPose(PartPose.ZERO);
+        if (water != null) water.fallen();
         part(limb).render(pose, buffers.getBuffer(skin), light, OverlayTexture.NO_OVERLAY);
         glow(part(limb), pose, buffers, GrowthLayer.REST);
     }

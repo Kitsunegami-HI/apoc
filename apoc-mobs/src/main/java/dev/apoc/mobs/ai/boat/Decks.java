@@ -96,14 +96,14 @@ public final class Decks {
 
     /** Whether there is room for {@code one} aboard beside the others; whoever is on the way over her side or on her ladder counts. */
     static boolean room(Entity boat, Infected one) {
-        return of(boat, o -> o != one && (under(o) == boat || o.overSide() == boat && !(o instanceof WaterInfected of && of.hangs()))).size() < MobsConfig.aboard();
+        return of(boat, o -> o != one && (under(o) == boat || o.overSide() == boat && !(o instanceof WaterInfected of && of.clings()))).size() < MobsConfig.aboard();
     }
 
-    /** Whether a boat's ladder is none to {@code one}, for there are as many aboard as there can be. */
+    /** Whether a boat's ladder is none to {@code one}: for there are as many aboard as there can be, or it lies flat and climbs nothing. */
     public static boolean barred(Infected one) {
         if (one.aboard() != null || one.getInBlockState().is(BlockTags.CLIMBABLE) || !(one.level() instanceof ServerLevel level)) return false;
         Entity boat = boats().near(level, one.position(), LADDER).orElse(null);
-        return boat != null && !room(boat, one);
+        return boat != null && (one.archetype().flat() || !room(boat, one));
     }
 
     /** Whether {@code one} is at a boat's side or her ladder, or on her. */
@@ -111,8 +111,9 @@ public final class Decks {
         return one.level() instanceof ServerLevel level && boats().near(level, one.position(), LADDER).isPresent();
     }
 
+    /** The finned are none of them, wherever they swim. */
     private static List<Infected> of(Entity boat, Predicate<Infected> which) {
-        return boat.level().getEntitiesOfClass(Infected.class, AABB.ofSize(boat.position(), ACROSS, HIGH, ACROSS), o -> o.isAlive() && which.test(o));
+        return boat.level().getEntitiesOfClass(Infected.class, AABB.ofSize(boat.position(), ACROSS, HIGH, ACROSS), o -> o.isAlive() && !o.archetype().flat() && which.test(o));
     }
 
     // ---- Treading about.

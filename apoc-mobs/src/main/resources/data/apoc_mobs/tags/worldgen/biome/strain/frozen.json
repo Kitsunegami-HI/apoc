@@ -5,6 +5,7 @@
     {"id": "#apoc_land:high_snow", "required": false},
     {"id": "#c:is_snowy", "required": false},
     "minecraft:frozen_ocean",
-    "minecraft:deep_frozen_ocean"
+    "minecraft:deep_frozen_ocean",
+    "minecraft:frozen_river"
   ]
 }

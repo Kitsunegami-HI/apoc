@@ -3,6 +3,7 @@ package dev.apoc.mobs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.EnumMap;
@@ -132,10 +133,15 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
             play(InfectedAnimations.SLUMP, 0, 1.0F);
+        } else if (entity instanceof Finned && entity.dormancy() == Infected.STANDING) {
+            play(InfectedAnimations.HANG, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof Finned && entity.isInWater()) {
+            play(InfectedAnimations.LIE, 0, 1.0F);
+            animateWalk(InfectedAnimations.SWIM, limbSwing, limbSwingAmount, 1.2F, 1.5F);
         } else if (entity.dormancy() == Infected.STANDING) {
             // Each a little further on in it than the next, or a group of them would sway like one.
             play(InfectedAnimations.STAND_UNDER, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
-        } else if (entity instanceof WaterInfected of && (of.holds() != null || of.hangs())) {
+        } else if (entity instanceof WaterInfected of && (of.holds() != null || of.clings())) {
             play(InfectedAnimations.CLING, (long) (ageInTicks * 50), 1.0F);
         } else if (entity instanceof WaterInfected of && of.rising()) {
             play(InfectedAnimations.RISE, (long) (ageInTicks * 50), 1.0F);
@@ -159,7 +165,7 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         }
         if (entity.isClimbing()) play(InfectedAnimations.CLIMB, (long) (ageInTicks * 50), 1.0F);
         if (entity.act() != 0 && !entity.isDeadOrDying()) act(entity, ageInTicks);
-        animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
+        animate(entity.attackAnimation, entity instanceof Finned ? InfectedAnimations.SLASH : InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
     }
 

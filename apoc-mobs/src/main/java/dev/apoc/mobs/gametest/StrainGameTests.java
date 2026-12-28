@@ -153,7 +153,7 @@ public final class StrainGameTests {
         throw new net.minecraft.gametest.framework.GameTestAssertException("it only ever bites");
     }
 
-    private static void shoot(GameTestHelper h, Infected t, float damage, float worth) {
+    static void shoot(GameTestHelper h, Infected t, float damage, float worth) {
         Snowball round = new Snowball(EntityType.SNOWBALL, h.getLevel());
         round.setPos(onBody(t, 0.12, 0.4, 0).add(0, 0, -15));
         round.setDeltaMovement(0, 0, 25);

@@ -57,8 +57,9 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCREAMER = type(Archetype.SCREAMER, false, 0xBCB8A5, 0x35B1C0);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
-    // Those of the water (WaterInfected).
+    // Those of the water (WaterInfected; Finned).
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SUNKEN = type(Archetype.SUNKEN, false, 0x2F4A45, 0x7A62D8);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FINNED = type(Archetype.FINNED, false, 0x191F25, 0x3C6075);
 
     public static final DeferredHolder<EntityType<?>, EntityType<WreckMimic>> WRECK_MIMIC = TYPES.register("wreck_mimic", () ->
             EntityType.Builder.<WreckMimic>of(WreckMimic::new, MobCategory.MONSTER).sized(1.95F, 2.35F).eyeHeight(1.35F)
@@ -91,11 +92,11 @@ public final class InfectedTypes {
 
     private static DeferredHolder<EntityType<?>, EntityType<Infected>> type(Archetype archetype, boolean elite, int eggBase, int eggSpots) {
         String id = archetype.id(elite);
-        // A zombie's height and eyes, elites too (any taller and two-high doors would stop them).
+        // A zombie's height and eyes, elites too (any taller and two-high doors would stop them); one that never stands, a crawler's.
         DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(id, () -> {
-            EntityType.Builder<Infected> of = EntityType.Builder.<Infected>of(archetype.ofTheWater() ? WaterInfected::new : Infected::new, MobCategory.MONSTER)
-                    .sized(archetype.width(), 1.95F)
-                    .eyeHeight(1.74F)
+            EntityType.Builder<Infected> of = EntityType.Builder.<Infected>of(archetype.flat() ? Finned::new : archetype.ofTheWater() ? WaterInfected::new : Infected::new, MobCategory.MONSTER)
+                    .sized(archetype.width(), archetype.flat() ? Infected.CRAWLING.height() : 1.95F)
+                    .eyeHeight(archetype.flat() ? Infected.CRAWLING.eyeHeight() : 1.74F)
                     .clientTrackingRange(8);
             return (archetype.fireProof() ? of.fireImmune() : of).build(ApocMobs.MODID + ":" + id);
         });

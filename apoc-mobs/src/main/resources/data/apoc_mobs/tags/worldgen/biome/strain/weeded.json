@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:is_overworld"
+  ],
+  "remove": [
+    "#apoc_mobs:strain/frozen",
+    "#apoc_mobs:strain/barnacled"
+  ]
+}

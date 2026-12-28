@@ -60,7 +60,7 @@ public class BoardGoal extends OverSideGoal {
     public void start() {
         super.start();
         mob.setRising(false);
-        mob.setHangs(true);
+        mob.setClings(true);
         held = 0;
         claws = CLAWS / 2;
         climbs = falls = false;
@@ -70,7 +70,7 @@ public class BoardGoal extends OverSideGoal {
     @Override
     public void stop() {
         super.stop();
-        mob.setHangs(false);
+        mob.setClings(false);
         // It heard nothing more there: it does not come up for the same thing again.
         if (mob.quiet()) mob.dropLead();
     }
@@ -80,7 +80,7 @@ public class BoardGoal extends OverSideGoal {
         if (boat == null || done || comesDown()) return;
         if (struckOff()) {
             falls = true;
-            mob.setHangs(false);
+            mob.setClings(false);
         }
         holds(climbs || falls ? 1 : (float) MobsConfig.heldBoatSpeed());
         if (falls) {
@@ -91,14 +91,14 @@ public class BoardGoal extends OverSideGoal {
             hang();
             if (++held >= MobsConfig.boatHeldTicks() && held % ASKS == 0 && arms() == 2 && Decks.room(boat, mob) && Decks.boats().deck(boat, mob).isPresent()) {
                 climbs = true;
-                mob.setHangs(false);
+                mob.setClings(false);
             }
         }
     }
 
     private void hang() {
         WalkableBoats boats = Decks.boats();
-        if (held % ASKS == 0) others = Decks.holders(boat).stream().filter(o -> o != mob && ((WaterInfected) o).hangs()).toList();
+        if (held % ASKS == 0) others = Decks.holders(boat).stream().filter(o -> o != mob && ((WaterInfected) o).clings()).toList();
         Vec3 at = boats.side(boat, mob.position());
         for (Infected o : others) {
             Vec3 off = at.subtract(boats.side(boat, o.position())).multiply(1, 0, 1);
@@ -130,7 +130,7 @@ public class BoardGoal extends OverSideGoal {
         if (!goingOver()) {
             Vec3 side = boats.side(boat, mob.position()), along = boats.side(boat, deck).subtract(side).multiply(1, 0, 1);
             if (along.length() > THERE) {
-                goes(boats.side(boat, side.add(along.normalize().scale(SHUFFLES))).subtract(mob.position()));
+                goes(boats.side(boat, side.add(along.normalize().scale(SHUFFLES * mob.pace()))).subtract(mob.position()));
                 return;
             }
         }

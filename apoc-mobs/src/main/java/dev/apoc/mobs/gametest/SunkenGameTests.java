@@ -98,6 +98,7 @@ public final class SunkenGameTests {
     public static void asleepItCostsLittle(GameTestHelper h) {
         List<WaterInfected> all = IntStream.range(0, 50).mapToObj(i -> asleep(h, new Vec3(2.5 + i % 10 * 1.6, 3, 2.5 + i / 10 * 3))).toList();
         int[] before = new int[1];
+        WaterInfected[] struck = new WaterInfected[1];
         // Their chunks do not all tick at once.
         h.startSequence().thenWaitUntil(() -> h.assertTrue(all.stream().allMatch(Entity::onGround), "they do not stand yet")).thenExecute(() -> {
             // The game counts this down in each tick a mob does in full.
@@ -105,7 +106,9 @@ public final class SunkenGameTests {
         }).thenExecuteAfter(100, () -> {
             int full = all.stream().mapToInt(s -> 1000 - s.invulnerableTime).sum();
             h.assertTrue(full >= 450 && full <= 550, "fifty asleep for a hundred ticks did " + full + " of them in full");
-            WaterInfected one = all.getFirst();
+            // Not one whose turn it is in this very tick: these all count as the same.
+            WaterInfected one = all.stream().filter(s -> (s.tickCount + s.getId()) % 10 != 0).findFirst().orElseThrow();
+            struck[0] = one;
             int alone = one.getNoActionTime();
             for (int i = 0; i < 20; i++) one.tick();
             h.assertTrue(one.getNoActionTime() - alone == 20, "in twenty ticks the game thinks nobody was near for " + (one.getNoActionTime() - alone));
@@ -113,7 +116,7 @@ public final class SunkenGameTests {
             one.hurt(h.getLevel().damageSources().generic(), 1);
             before[0] = one.invulnerableTime;
         }).thenExecuteAfter(8, () -> {
-            WaterInfected one = all.getFirst();
+            WaterInfected one = struck[0];
             h.assertTrue(!one.isDormant() && before[0] - one.invulnerableTime >= 7, "struck, it does not tick as others do: " + (before[0] - one.invulnerableTime) + " of 8");
         }).thenSucceed();
     }
@@ -627,7 +630,7 @@ public final class SunkenGameTests {
     }
 
     /** Somebody in the water, whose tick is done here as his client would: a test player has none of his own. */
-    private static ServerPlayer swimmer(GameTestHelper h, Vec3 at) {
+    static ServerPlayer swimmer(GameTestHelper h, Vec3 at) {
         ServerPlayer p = TestPlayers.fighter(h, at);
         // Nothing hurts one who has only just joined.
         ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, p, 0, "spawnInvulnerableTime");

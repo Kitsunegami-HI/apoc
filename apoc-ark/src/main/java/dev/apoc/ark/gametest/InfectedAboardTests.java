@@ -292,6 +292,31 @@ public final class InfectedAboardTests {
         });
     }
 
+    /** The finned hold nobody and climb nothing: however many are at her side and her ladder, she is not held by them, none gets aboard, and one of the sunken finds its place as if they were not there. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_finned", timeoutTicks = 700)
+    public static void theFinnedLeaveHerAlone(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            boat.set(Fixture.ENGINE, true);
+            List<Mob> finned = new ArrayList<>();
+            for (Vec3 at : List.of(new Vec3(2.95, -0.8, -2), new Vec3(-2.95, -0.8, 1), new Vec3(2.9, -0.8, 3), new Vec3(-2.9, -0.8, -4), new Vec3(0, -0.8, -6.4), new Vec3(0.3, -0.8, -7), new Vec3(0, -0.8, 7))) finned.add(infected(sea, "finned", at));
+            Mob sunken = infected(sea, "sunken", new Vec3(5, BED, -3));
+            boolean[] climbed = {false};
+            sea.each(() -> {
+                climbed[0] |= aboard(sea, sunken);
+                for (Mob one : finned) h.assertTrue(!holds(sea, one) && !aboard(sea, one), "a finned one holds her, or is aboard, at " + sea.on(one));
+            });
+            noise(sea);
+            sea.after(300, () -> {
+                h.assertTrue(climbed[0], "the sunken did not get aboard, but is at " + sea.on(sunken));
+                gone(finned);
+                sunken.discard();
+                sea.done();
+            });
+        });
+    }
+
     /** One of each of these after another: from the quay beside her, and none gets wet. She lies four blocks off, and it stays where it is. */
     @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_quay", timeoutTicks = 1600)
     public static void thoseOfTheLandStepOver(GameTestHelper h) {

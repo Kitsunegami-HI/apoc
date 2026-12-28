@@ -143,7 +143,7 @@ public class RiseGoal extends Goal {
         double rising = Math.max(0, side.y - mob.getY()) / speed();
         for (int in = 0; sails() && in <= AHEAD; in += STEP) {
             Vec3 then = side.add(sails.scale(in));
-            if (then.subtract(mob.position()).horizontalDistance() > WaterMoveControl.PACE * (in - rising)) continue;
+            if (then.subtract(mob.position()).horizontalDistance() > pace() * (in - rising)) continue;
             up = then;
             break;
         }
@@ -168,7 +168,7 @@ public class RiseGoal extends Goal {
     }
 
     /** Where the water nearest to {@code to} is open to the air, a little below its top; null if there is none beside it. */
-    private static @Nullable Vec3 opening(Level level, BlockPos to) {
+    static @Nullable Vec3 opening(Level level, BlockPos to) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (BlockPos off : ROUND) {
             for (int down = -1; down <= DOWN; down++) {
@@ -222,12 +222,12 @@ public class RiseGoal extends Goal {
             arrived();
         } else if (way.y > LEVEL && !mob.horizontalCollision) {
             // Along the bed, close to the ground.
-            go(way.multiply(1, 0, 1).normalize().scale(WaterMoveControl.PACE).add(0, -0.08, 0));
+            go(way.multiply(1, 0, 1).normalize().scale(pace()).add(0, -0.08, 0));
         } else if (mob.horizontalCollision && !haulsUp(way)) {
             // Up over what stands in its way, as far as there is water.
-            go(way.multiply(1, 0, 1).normalize().scale(WaterMoveControl.PACE).add(0, mob.isEyeInFluid(FluidTags.WATER) ? WaterMoveControl.PACE : 0, 0));
+            go(way.multiply(1, 0, 1).normalize().scale(pace()).add(0, mob.isEyeInFluid(FluidTags.WATER) ? pace() : 0, 0));
         } else if (hauls == 0) {
-            go(way.lengthSqr() < 0.04 ? way : way.normalize().scale(WaterMoveControl.PACE));
+            go(way.lengthSqr() < 0.04 ? way : way.normalize().scale(pace()));
         }
     }
 
@@ -236,8 +236,12 @@ public class RiseGoal extends Goal {
         return Math.max(0, (int) ((up.y - mob.getY() - (mob.getBbHeight() - WaterInfected.UP_TO)) / speed()));
     }
 
-    private static double speed() {
-        return MobsConfig.riseSpeed() / 20;
+    private double speed() {
+        return MobsConfig.riseSpeed() / 20 * mob.pace();
+    }
+
+    private double pace() {
+        return WaterMoveControl.PACE * mob.pace();
     }
 
     private void go(Vec3 by) {
@@ -274,7 +278,7 @@ public class RiseGoal extends Goal {
         Vec3 on = after.subtract(mob.position()).multiply(1, 0, 1);
         if (after.y > up.y + 1 && on.length() > 0.8) {
             if (mob.horizontalCollision && haulsUp(on)) return;
-            go(on.normalize().scale(WaterMoveControl.PACE / 2).add(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
+            go(on.normalize().scale(pace() / 2).add(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
         } else {
             go(new Vec3(0, Math.clamp(up.y - mob.getY(), -0.1, 0.1), 0));
         }

@@ -219,7 +219,7 @@ public class Infected extends Monster {
         land = navigation;
         this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
         // As the dragon does: ids kept for the parts, so that they are the same on the client as on the server.
-        setId(ENTITY_COUNTER.getAndAdd(LyingPart.PIECES.size() + 1) + 1);
+        setId(ENTITY_COUNTER.getAndAdd(LyingPart.pieces(archetype()).size() + 1) + 1);
     }
 
     /** What kind of infected it is, from its entity type. */
@@ -335,7 +335,7 @@ public class Infected extends Monster {
     private void findParts() {
         boolean lies = getPose() == Pose.SWIMMING;
         if (lies && parts == null) {
-            parts = LyingPart.PIECES.stream().map(piece -> new LyingPart(this, piece)).toArray(LyingPart[]::new);
+            parts = LyingPart.pieces(archetype()).stream().map(piece -> new LyingPart(this, piece)).toArray(LyingPart[]::new);
             setId(getId());
         }
         if (parts == null) return;
@@ -1096,6 +1096,11 @@ public class Infected extends Monster {
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
         return dormancy() == LYING || isCrawling();
+    }
+
+    /** How far its body leans down (up below zero) as it lies, in degrees, round the neck: of one that swims so. */
+    public float bodyPitch() {
+        return 0;
     }
 
     /** A leg is gone, so it crawls. */
