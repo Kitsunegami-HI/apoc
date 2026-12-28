@@ -113,7 +113,7 @@ public final class InfectedAboardTests {
 
     /** The same at the boat, once those who have just been put there can hear. */
     private static void noise(Sea sea) {
-        sea.after(2, () -> noise(sea, sea.boat().position()));
+        for (int in = 2; in <= 6; in += 2) sea.after(in, () -> noise(sea, sea.boat().position()));
     }
 
     /** Whether it is on her; in the water at her ladder it is not yet. */
@@ -162,7 +162,7 @@ public final class InfectedAboardTests {
         CabinBoat boat = sea.boat();
         sea.after(20, () -> {
             List<Mob> six = new ArrayList<>();
-            for (Vec3 at : List.of(new Vec3(7, BED, 1), new Vec3(-7, BED, 2), new Vec3(8, BED, -4), new Vec3(-8, BED, -5), new Vec3(1, BED, 11), new Vec3(6, BED, 8))) {
+            for (Vec3 at : List.of(new Vec3(7, BED, 1), new Vec3(-7, BED, 2), new Vec3(7.7, BED, 1), new Vec3(-7.7, BED, 2), new Vec3(1, BED, 12), new Vec3(6, BED, 9))) {
                 Mob one = infected(sea, "sunken", at);
                 loses(one, "LEFT_ARM");
                 six.add(one);
@@ -455,6 +455,33 @@ public final class InfectedAboardTests {
                         h.assertTrue(nearest[0] < 1, "it got no nearer to the door than " + nearest[0] + ", and is at " + sea.on(one));
                         h.assertTrue(blows[0] == 0, "it struck somebody who stands still");
                         h.assertTrue(boat.position().distanceTo(was) > 3, "she did not sail");
+                        one.discard();
+                        sea.done(helmsman, player);
+                    });
+                });
+            });
+        });
+    }
+
+    /** At full speed somebody stands still beside one of the water, which does not know of them, though she takes them along; they walk, and it strikes. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_blind", timeoutTicks = 900)
+    public static void whoStandsStillOnABoatThatSailsIsNotFelt(GameTestHelper h) {
+        Sea sea = wide(h);
+        sea.after(20, () -> {
+            ServerPlayer helmsman = sea.steers(1, 1, 800);
+            Vec3 stands = new Vec3(-1.3, DECK, -4.6);
+            ServerPlayer player = sea.player(stands);
+            int[] blows = blows(sea, player), ticks = {0};
+            boolean[] walks = {false};
+            // Their client says so in each tick: they are where they were on her, or a step on.
+            sea.each(() -> sea.walks(player, walks[0] ? stands.add(0, 0, Math.sin(++ticks[0] * 0.2) * 0.5) : stands, 0));
+            sea.after(FRESH, () -> {
+                Mob one = infected(sea, "sunken", new Vec3(0.2, DECK, -3.2));
+                sea.after(90, () -> {
+                    h.assertTrue(aboard(sea, one) && one.distanceTo(player) < 3 && blows[0] == 0, "it struck somebody who stands still, " + blows[0] + " times, and is at " + sea.on(one));
+                    walks[0] = true;
+                    sea.after(90, () -> {
+                        h.assertTrue(blows[0] > 0, "they walk beside it, and it does not know, at " + sea.on(one));
                         one.discard();
                         sea.done(helmsman, player);
                     });
