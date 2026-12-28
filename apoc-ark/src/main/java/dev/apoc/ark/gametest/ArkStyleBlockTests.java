@@ -1,6 +1,8 @@
 package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.BridgeStation;
 import dev.apoc.ark.block.ArkPillarBlock;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import java.util.List;
@@ -50,7 +52,7 @@ public final class ArkStyleBlockTests {
         h.assertTrue(tab != null, "missing building tab");
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
         h.assertTrue(tab.getIconItem().is(ArkStyleBlocks.RUNE_PANEL.get().asItem()), "wrong building tab icon");
-        h.assertTrue(ArkStyleBlocks.BUILDING_BLOCKS.size() == 23, "expected 23 building materials and cuts");
+        h.assertTrue(ArkStyleBlocks.BUILDING_BLOCKS.size() == 36, "expected 36 building materials and cuts");
         for (var entry : ArkStyleBlocks.BUILDING_BLOCKS) {
             Block block = entry.get();
             h.assertTrue(block.asItem() instanceof BlockItem item && item.getBlock() == block, "missing block item for " + entry.getId());
@@ -227,6 +229,39 @@ public final class ArkStyleBlockTests {
         BlockState east = north.rotate(Rotation.CLOCKWISE_90);
         h.assertTrue(east.getValue(ArkPillarBlock.AXIS) == Direction.Axis.X, "beam did not turn east");
         checkEnds(h, east, false, true);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void bridgeStationsPlaceAndBreakAsOne(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = h.absolutePos(new BlockPos(3, 1, 3));
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+        BlockPos center = support.above();
+        Block table = ArkBlocks.CHART_TABLE.get();
+        Block console = ArkBlocks.BRIDGE_CONSOLE.get();
+        BlockPos obstruction = center.offset(2, 0, 2);
+        level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        BlockHitResult hit = new BlockHitResult(support.getCenter().add(0, .5, 0), Direction.UP, support, false);
+        h.assertTrue(table.getStateForPlacement(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(table), hit)) == null,
+                "would cover an occupied cell");
+        level.removeBlock(obstruction, false);
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            player.setYRot(front.getOpposite().toYRot());
+            for (Block block : List.of(table, console)) {
+                place(h, player, block, support, Direction.UP);
+                int count = 0;
+                for (BlockPos p : BlockPos.betweenClosed(center.offset(-2, 0, -2), center.offset(2, 0, 2))) {
+                    if (BridgeStation.connected(level, p)) count++;
+                }
+                h.assertTrue(count == (block == table ? 25 : 3), "wrong panel count for " + block + " " + front);
+                level.removeBlock(center.relative(front.getClockWise()), false);
+                for (BlockPos p : BlockPos.betweenClosed(center.offset(-2, 0, -2), center.offset(2, 0, 2))) {
+                    h.assertFalse(level.getBlockState(p).getBlock() instanceof BridgeStation, "orphan panel " + p);
+                }
+            }
+        }
         h.succeed();
     }
 

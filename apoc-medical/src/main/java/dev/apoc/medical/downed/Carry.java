@@ -69,7 +69,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Carry {
     /** The actions posted before each. */
     public static final ResourceLocation PICK_UP = ApocMedical.id("carry"), PUT_DOWN = ApocMedical.id("put_down"), LAY = ApocMedical.id("lay_on_bed");
-    /** What takes both hands, so not while carrying: {@code #apoc_medical:two_handed} (bows, crossbows, tridents by default). */
+    /** What takes both hands, so not while carrying, neither used nor swung ({@code injury.Severed}): {@code #apoc_medical:two_handed} (bows, crossbows, tridents; apoc-gear's bat and fire axe). */
     public static final TagKey<Item> TWO_HANDED = TagKey.create(Registries.ITEM, ApocMedical.id("two_handed"));
     /** The size of one carried: within the carrier's own space, below his eyes (and so off his crosshair). */
     public static final EntityDimensions CARRIED = EntityDimensions.fixed(0.4f, 0.5f).withEyeHeight(0.25f);

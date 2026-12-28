@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.anatomy.Anatomies;
+import dev.apoc.mobs.anatomy.Weapon;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
@@ -43,6 +44,7 @@ public final class ApocMobs {
         modBus.addListener(Throwing::register);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);
+        modBus.addListener(Weapon::register);
         AbilityLadder.register();
         Blast.ALL.register();
         Spit.ALL.register();

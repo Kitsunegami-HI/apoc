@@ -1,0 +1,13 @@
+{
+  "blocks": [
+    "apoc_facility:lifeboat[part=11]"
+  ],
+  "type": "apoc_raid:lifeboat",
+  "parts": [
+    { "block": "apoc_facility:lifeboat[part=10]", "main": "apoc_facility:lifeboat[part=11]", "side": "left" },
+    { "block": "apoc_facility:lifeboat[part=9]", "main": "apoc_facility:lifeboat[part=11]", "side": "up" },
+    { "block": "apoc_facility:lifeboat[part=7]", "main": "apoc_facility:lifeboat[part=11]", "side": "back" },
+    { "block": "apoc_facility:lifeboat[part=15]", "main": "apoc_facility:lifeboat[part=11]", "side": "front" },
+    { "block": "apoc_facility:lifeboat", "main": "apoc_facility:lifeboat[part=11]", "side": "down" }
+  ]
+}

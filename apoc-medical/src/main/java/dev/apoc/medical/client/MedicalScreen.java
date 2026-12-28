@@ -435,7 +435,7 @@ public final class MedicalScreen extends UiScreen {
             lines.add(TextBlock.Line.of(Component.translatable(down.unconscious() ? "apoc_medical.hud.unconscious" : "apoc_medical.hud.downed",
                     HudMath.clock(down.downedSeconds())), UiSkin.NEGATIVE));
         } else if (down.faintSeconds() > 0) {
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.fainted", HudMath.clock(down.faintSeconds())), UiSkin.NEGATIVE));
+            lines.add(TextBlock.Line.of(HudMath.fainted(down.faintSeconds()), UiSkin.NEGATIVE));
         } else if (down.lethal()) {
             lines.add(TextBlock.Line.of(down.stabilized() ? Component.translatable("apoc_medical.hud.lethal.stabilized")
                     : Component.translatable("apoc_medical.hud.lethal", HudMath.clock(down.lethalSeconds())), UiSkin.NEGATIVE));

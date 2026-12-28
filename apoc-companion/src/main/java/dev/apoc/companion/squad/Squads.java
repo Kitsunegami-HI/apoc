@@ -423,7 +423,7 @@ public final class Squads {
         }
     }
 
-    /** A summon must not send her back to a hold point from the previous deployment. */
+    /** She follows {@code owner} from now on. A summon must not send her back to a hold point from the previous deployment, nor a story that has brought her to him. */
     public static void returned(ServerPlayer owner, UUID id) {
         Orders orders = orders(owner);
         orders.give(new Order(OrderKind.FOLLOW, null, id, owner.level().getGameTime()));

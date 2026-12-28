@@ -1,6 +1,7 @@
 package dev.apoc.facility.kit;
 
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.SandbagBlock;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -140,6 +141,11 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
         TALL, SHORT, BLANK
     }
 
+    /** Whether the lid behind a porthole's glass is hooked up or screwed down over it. */
+    public enum Lid implements Named {
+        OPEN, SHUT
+    }
+
     /** Graphic industrial safety sign symbols (no readable text). */
     public enum SafetySign implements Named {
         TOXIC_GAS, HIGH_VOLTAGE, OVERHEAD_CRANE, HARD_HAT, FLAMMABLE, CORROSIVE
@@ -176,6 +182,14 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<Integer> VARIANT2 = new Look<>(IntegerProperty.create("variant", 0, 1), 0, true);
     /** Three of a kind. */
     public static final Look<Integer> VARIANT3 = new Look<>(IntegerProperty.create("variant", 0, 2), 0, true);
+    // Of works and substations (InteriorBlocks): what is laid in rows is put down whole and straight.
+    /** A belt that runs on, or turns: from its front to its right. */
+    public static final Look<Integer> BEND = new Look<>(IntegerProperty.create("variant", 0, 1), 0, false);
+    /** Insulators, all three whole or the middle one burst. */
+    public static final Look<Integer> BURST = new Look<>(IntegerProperty.create("variant", 0, 1), 0, false);
+    /** A trench in the floor: closed, pried open, a corner from its front to its right, a tee with its branch to the front. */
+    public static final Look<Integer> TRENCH = new Look<>(IntegerProperty.create("variant", 0, 3), 0, false);
+
     public static final Look<Cover> COVER = kind("make", Cover.GREY);
     public static final Look<Gate> GATE = kind("make", Gate.RED);
     public static final Look<Figure> FIGURE = kind("figure", Figure.BIB);
@@ -191,6 +205,9 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<GravePost> GRAVE_POST = kind("kind", GravePost.TALL);
     public static final Look<SafetySign> SAFETY_SIGN = kind("symbol", SafetySign.TOXIC_GAS);
     public static final Look<PowerState> MACHINE_STATE = new Look<>(PowerState.STATE, PowerState.OFF, false);
+    public static final Look<Lid> LID = kind("lid", Lid.OPEN);
+    /** How high sacks are stacked: as {@code sandbag}, up to three to a block. */
+    public static final Look<Integer> SACKS = new Look<>(SandbagBlock.LAYERS, 3, false);
 
     /** One of all those there are of a sort, {@code usual} when it is put down. */
     private static <T extends Enum<T> & StringRepresentable> Look<T> kind(String property, T usual) {

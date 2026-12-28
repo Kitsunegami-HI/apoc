@@ -7,23 +7,35 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * Where the radiation comes from ({@link RadiationQuery}): the radiation sources in loaded chunks, each with its
- * reach. Nothing scans for them, and nobody is told: they are neither seen nor heard.
+ * reach. Nothing scans for them, and nobody is told: they are neither seen nor heard, but for one that flares and asks for it
+ * ({@link Glow}).
  */
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class RadiationSources {
     private static final Map<ServerLevel, Set<RadiationSourceBlockEntity>> LOADED = new HashMap<>();
 
     /** What apoc-facility answers the other mods with. */
-    public static final RadiationQuery QUERY = (level, pos) -> {
-        double dose = 0;
-        for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.at(pos);
-        return dose;
+    public static final RadiationQuery QUERY = new RadiationQuery() {
+        @Override
+        public double at(ServerLevel level, Vec3 pos) {
+            double dose = 0;
+            for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.at(pos);
+            return dose;
+        }
+
+        @Override
+        public double most(ServerLevel level, Vec3 pos) {
+            double dose = 0;
+            for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.most(pos);
+            return dose;
+        }
     };
 
     private RadiationSources() {}

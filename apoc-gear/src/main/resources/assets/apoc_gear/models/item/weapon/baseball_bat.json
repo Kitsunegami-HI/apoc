@@ -1,0 +1,428 @@
+{
+  "textures": {
+    "particle": "apoc_gear:item/weapon/baseball_bat",
+    "all": "apoc_gear:item/weapon/baseball_bat"
+  },
+  "elements": [
+    {
+      "from": [6.3, -5, 6.878],
+      "to": [9.7, -3.6, 9.122],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [3.25, 8.25, 4.1, 8.6],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.75, 8.25, 5.6, 8.6],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [9.25, 8.25, 9.811, 8.6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.5, 8.25, 11.061, 8.6],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7.25, 5.5, 8.1, 6.061],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8.75, 5.5, 9.6, 6.061],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.878, -4.95, 6.3],
+      "to": [9.122, -3.65, 9.7],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [11.75, 8.25, 12.311, 8.575],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 8.25, 13.561, 8.575],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [6.25, 8.25, 7.1, 8.575],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7.75, 8.25, 8.6, 8.575],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [6.5, 3.25, 7.061, 4.1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [7.75, 3.25, 8.311, 4.1],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.95, -3.6, 7.307],
+      "to": [9.05, 5.8, 8.693],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 0.25, 0.775, 2.6],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [1.5, 0.25, 2.025, 2.6],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [5.25, 0.25, 5.5965, 2.6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6.25, 0.25, 6.5965, 2.6],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [7.307, -3.55, 6.95],
+      "to": [8.693, 5.75, 9.05],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [7.25, 0.25, 7.5965, 2.575],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8.25, 0.25, 8.5965, 2.575],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2.75, 0.25, 3.275, 2.575],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [4, 0.25, 4.525, 2.575],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.85, 5.8, 7.241],
+      "to": [9.15, 9.4, 8.759],
+      "faces": {
+        "north": {
+          "uv": [9, 3.25, 9.575, 4.15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.25, 3.25, 10.825, 4.15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1.5, 5.5, 1.8795, 6.4],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2.5, 5.5, 2.8795, 6.4],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.25, 8.25, 14.825, 8.6295],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [7.241, 5.85, 6.85],
+      "to": [8.759, 9.35, 9.15],
+      "faces": {
+        "north": {
+          "uv": [3.5, 5.5, 3.8795, 6.375],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.5, 5.5, 4.8795, 6.375],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11.5, 3.25, 12.075, 4.125],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.75, 3.25, 13.325, 4.125],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.25, 7, 13.6295, 7.575],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.55, 9.4, 7.043],
+      "to": [9.45, 12.2, 8.957],
+      "faces": {
+        "north": {
+          "uv": [3.25, 7, 3.975, 7.7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.5, 7, 5.225, 7.7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.25, 7, 14.7285, 7.7],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.25, 7, 15.7285, 7.7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.25, 9.5, 0.975, 9.9785],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [7.043, 9.45, 6.55],
+      "to": [8.957, 12.15, 9.45],
+      "faces": {
+        "north": {
+          "uv": [0.25, 8.25, 0.7285, 8.925],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [1.25, 8.25, 1.7285, 8.925],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [5.75, 7, 6.475, 7.675],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7, 7, 7.725, 7.675],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [2.25, 8.25, 2.7285, 8.975],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.25, 12.2, 6.845],
+      "to": [9.75, 14.6, 9.155],
+      "faces": {
+        "north": {
+          "uv": [10.25, 5.5, 11.125, 6.1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.75, 5.5, 12.625, 6.1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8.25, 7, 8.8275, 7.6],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [9.5, 7, 10.0775, 7.6],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.25, 5.5, 14.125, 6.0775],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.845, 12.25, 6.25],
+      "to": [9.155, 14.55, 9.75],
+      "faces": {
+        "north": {
+          "uv": [10.75, 7, 11.3275, 7.575],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12, 7, 12.5775, 7.575],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.75, 5.5, 15.625, 6.075],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.25, 7, 1.125, 7.575],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14, 3.25, 14.5775, 4.125],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [5.95, 14.6, 6.647],
+      "to": [10.05, 21.6, 9.353],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [9.25, 0.25, 10.275, 2],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11, 0.25, 12.025, 2],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.25, 3.25, 0.9265, 5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [1.5, 3.25, 2.1765, 5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.5, 5.5, 6.525, 6.1765],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.647, 14.65, 5.95],
+      "to": [9.353, 21.55, 10.05],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [2.75, 3.25, 3.4265, 4.975],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4, 3.25, 4.6765, 4.975],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.75, 0.25, 13.775, 1.975],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0.25, 15.525, 1.975],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.25, 3.25, 5.9265, 4.275],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.35, 21.6, 6.911],
+      "to": [9.65, 22.6, 9.089],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [1.5, 9.5, 2.325, 9.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3, 9.5, 3.825, 9.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.5, 9.5, 8.0445, 9.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.75, 9.5, 9.2945, 9.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1.75, 7, 2.575, 7.5445],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.911, 21.65, 6.35],
+      "to": [9.089, 22.55, 9.65],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [10, 9.5, 10.5445, 9.725],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.25, 9.5, 11.7945, 9.725],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4.5, 9.5, 5.325, 9.725],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6, 9.5, 6.825, 9.725],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.25, 5.5, 0.7945, 6.325],
+          "texture": "#all"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 10],
+      "translation": [0.0, 2.7, 0.68],
+      "scale": [0.578, 0.578, 0.578]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -10],
+      "translation": [0.0, 2.7, 0.68],
+      "scale": [0.578, 0.578, 0.578]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -90, 0],
+      "translation": [-0.07, 3.13, -0.4],
+      "scale": [0.462, 0.462, 0.462]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, 0],
+      "translation": [-0.07, 3.13, -0.4],
+      "scale": [0.462, 0.462, 0.462]
+    },
+    "ground": {
+      "rotation": [0, 0, -45],
+      "translation": [-0.24, 2.26, 0.0],
+      "scale": [0.422, 0.422, 0.422]
+    },
+    "fixed": {
+      "rotation": [0, 180, -45],
+      "translation": [0.37, -0.37, 0.0],
+      "scale": [0.646, 0.646, 0.646]
+    }
+  }
+}

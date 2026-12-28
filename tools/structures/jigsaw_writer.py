@@ -39,6 +39,7 @@ SECURITY_DOORS = {
 
 class VoxelWorld:
     """Global bounded voxel grid supporting full-building audits before Jigsaw tile slicing."""
+    afloat = False    # out at sea (sea_kit): at the waterline there is water where nothing is written, not ground to stand on
 
     def __init__(self, min_x: int, max_x: int, min_y: int, max_y: int, min_z: int, max_z: int) -> None:
         self.min_x, self.max_x = min_x, max_x
@@ -227,7 +228,7 @@ class VoxelWorld:
         if name in ("minecraft:water", "minecraft:lava"):
             return False
         if y == 1 and name == "minecraft:structure_void":
-            return True
+            return not self.afloat
         return collides(name, props)
 
     def assert_generator_clearance(self, gx: int, gy: int, gz: int, front_facing: str) -> None:
@@ -275,8 +276,10 @@ class VoxelWorld:
         allow_weapons: bool = False,
         allow_radiation: bool = False,
         hanging: int = 0,
+        reached=None,
     ) -> tuple[int, int]:
-        """Run full namespace, blockstate, vault seal, keycard reader, walkability, and container count checks."""
+        """Run full namespace, blockstate, vault seal, keycard reader, walkability, and container count checks. ``reached``: where
+        one gets to if that is not on foot alone (``sea_kit.swim``); nobody walks from ``entrance_seed`` then."""
         self.auto_connect_blocks()
         audit_blockstates(self.cells, self.in_bounds)
 
@@ -333,9 +336,9 @@ class VoxelWorld:
         def standable(px: int, py: int, pz: int) -> bool:
             return self._has_support(px, py, pz) and self._is_walkable_space(px, py, pz) and self._is_walkable_space(px, py + 1, pz)
 
-        assert standable(*entrance_seed), f"Entrance seed not standable: {entrance_seed}"
-        walked = {entrance_seed}
-        wq = deque([entrance_seed])
+        assert reached is not None or standable(*entrance_seed), f"Entrance seed not standable: {entrance_seed}"
+        walked = {entrance_seed} if reached is None else set(reached)
+        wq = deque([entrance_seed] if reached is None else [])
         while wq:
             cx, cy, cz = wq.popleft()
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -434,8 +437,10 @@ def export_jigsaw_tiles(
     write_pools_and_processors: bool = True,
     include_ruined: bool = True,
     nest_markers: list[tuple[int, int, int, dict]] = (),
+    other_mods: list[tuple] = (),
 ) -> list[dict]:
-    """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists."""
+    """Slice global VoxelWorld into <=48^3 Jigsaw tiles, stitch seams, and optionally emit pools & processor_lists.
+    ``other_mods``: any other block of another mod, (x, y, z, its state as {"Name": ..., "Properties": ...}, its data or None), in the place of what the world has there."""
     raw: dict[tuple[int, int, int], tuple[dict, dict, tuple[int, int, int]]] = {}
     for tk in active_tiles:
         _ox, _oy, _oz, sx, sy, sz = tile_bounds_fn(*tk)
@@ -569,6 +574,12 @@ def export_jigsaw_tiles(
         ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
         swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append(
             {"at": [x - ox, y - oy, z - oz], "state": {"Name": "apoc_raid:nest_marker"}, "nbt": data})
+
+    for x, y, z, state, data in other_mods:
+        assert world.get(x, y, z)[0] != "minecraft:structure_void", f"Nothing is written at {(x, y, z)}: without {state['Name']}'s mod there would be a hole"
+        tk = tile_of_fn(x, y, z)
+        ox, oy, oz, _, _, _ = tile_bounds_fn(*tk)
+        swaps_by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append({"at": [x - ox, y - oy, z - oz], "state": state, **({"nbt": data} if data else {})})
 
     for hx, hy, hz, facing, bed_id in surgery_beds:
         fdx, _, fdz = OPEN_DELTA[OPP[facing]]

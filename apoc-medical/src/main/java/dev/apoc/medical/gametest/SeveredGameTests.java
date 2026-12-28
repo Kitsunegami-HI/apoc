@@ -254,6 +254,10 @@ public final class SeveredGameTests {
         h.assertFalse(attacks(player), "with one arm one cannot strike");
         h.assertTrue(uses(player, InteractionHand.MAIN_HAND, Items.BREAD) && !uses(player, InteractionHand.MAIN_HAND, Items.BOW)
                 && !uses(player, InteractionHand.OFF_HAND, Items.BREAD), "with one arm one should use bread, not a bow, and nothing in the off hand");
+        for (net.minecraft.world.item.Item item : List.of(Items.IRON_SWORD, Items.TRIDENT)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            h.assertTrue(attacks(player) == (item == Items.TRIDENT) && digs(player) == (item == Items.IRON_SWORD), "with one arm " + item + " is swung: " + !attacks(player) + ", " + digs(player));
+        }
         h.assertTrue(NeoForge.EVENT_BUS.post(new LivingSwapItemsEvent.Hands(player)).isCanceled(), "the hands were swapped");
         // The other one at zero: it shakes as if both were.
         body.set(Part.LEFT_ARM, 0);
@@ -261,6 +265,10 @@ public final class SeveredGameTests {
         body.regrow(Part.RIGHT_ARM);
         Conditions.applyDebuffs(player);
         h.assertTrue(player.getMainArm() == HumanoidArm.RIGHT, "the right arm back, the main hand is still the left");
+        // Neither shaking: one that does may let go of it.
+        body.set(Part.LEFT_ARM, body.max(Part.LEFT_ARM));
+        body.set(Part.RIGHT_ARM, body.max(Part.RIGHT_ARM));
+        h.assertTrue(!attacks(player) && digs(player), "with both arms a trident is not swung");
         // Off again, then the other in its place at once; and a choice made meanwhile counts once both are back.
         without(player, Part.RIGHT_ARM);
         body.regrow(Part.RIGHT_ARM);
@@ -329,6 +337,11 @@ public final class SeveredGameTests {
     /** Whether an attack of {@code player}'s is refused. */
     private static boolean attacks(ServerPlayer player) {
         return NeoForge.EVENT_BUS.post(new AttackEntityEvent(player, player)).isCanceled();
+    }
+
+    private static boolean digs(ServerPlayer player) {
+        return !NeoForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickBlock(player, player.blockPosition().below(), net.minecraft.core.Direction.UP,
+                PlayerInteractEvent.LeftClickBlock.Action.START)).isCanceled();
     }
 
     private static boolean uses(ServerPlayer player, InteractionHand hand, net.minecraft.world.item.Item item) {

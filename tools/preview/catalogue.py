@@ -57,11 +57,11 @@ PAGES = [
     ]),
     ("signs", "招牌、路牌、写字的", [
         ("横招牌", "", """shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe shop_sign_conbini
-            shop_sign_gas shop_sign_barber shop_sign_greengrocer shop_sign_ironmonger shop_sign_clothes shop_sign_butcher shop_sign_bath koban_sign name_board"""),
+            shop_sign_gas shop_sign_barber shop_sign_greengrocer shop_sign_ironmonger shop_sign_clothes shop_sign_butcher shop_sign_bath koban_sign name_board substation_plate"""),
         ("竖招牌", "", """blade_sign_snack blade_sign_clinic blade_sign_hotel blade_sign_pachinko blade_sign_cleaning blade_sign_izakaya blade_sign_pharmacy blade_sign_books blade_sign_trade"""),
         ("店门口", "", "nobori standing_board lantern_red barber_pole mall_neon_sign"),
         ("路牌", "", "road_sign bus_stop_sign price_sign checkpoint_sign gantry_sign_green gantry_sign_blue"),
-        ("墙面旧广告、楼号、喷漆", "", "wall_advert_soy wall_advert_ramune wall_number stencil_decal"),
+        ("墙面旧广告、楼号、喷漆", "", "wall_advert_soy wall_advert_ramune wall_advert_ironworks wall_number stencil_decal"),
         ("屋里的牌子", "", """exit_sign mall_wayfinding_sign hospital_wayfinding_sign port_wayfinding_sign military_sign briefing_board military_bulletin_board quarantine_notice_board
             caution_a_frame factory_safety_sign"""),
     ]),
@@ -138,7 +138,7 @@ PAGES = [
     ("office", "办公室和仓库", [
         ("办公室", "", """office_desk swivel_chair cubicle_partition photocopier steel_bookshelf crt_monitor cctv_console folding_chair folding_table waiting_bench server_rack"""),
         ("仓库", "", """pallet_rack cargo_rack industrial_shelf crate_stack*2x2x1 pallet_cargo supply_pallet pallet_jack workbench_vise industrial_toolbox mechanical_parts_crate cable_reel oil_drum
-            fuel_jerrycan water_jerrycan"""),
+            fuel_jerrycan water_jerrycan rice_sack"""),
     ]),
     ("medical", "医院和实验室", [
         ("病房和诊室", "", """reception_counter hospital_ward_bed_head hospital_ward_bed_foot wheeled_gurney wheelchair scrub_sink xray_lightbox vital_monitor iv_stand crash_cart
@@ -164,7 +164,13 @@ PAGES = [
         ("船", "", "hull_plating*3x3x1 ship_console helm_wheel engine_control_panel marine_engine marine_junction_cabinet crew_locker crane_seat"),
         ("机房和管道", "", """transformer_unit switchgear_cabinet electric_breaker soviet_gauge_panel sump_pump pipe_large pipe_large_elbow pipe_valve fuel_pipe_manifold tank_shell*3x3x1 vent_duct
             vent_grate reinforced_vent_seal blast_vent_cluster bunker_wall_pipes bunker_cable_tray*1x1x3 magitech_conduit exhaust_fan chain_hoist ceiling_rail rail_motor warning_block*2x2x1"""),
-        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame cable_trench_grate*3x1x1 rail_tank_car"),
+        ("工厂和变电", "", "industrial_lathe stamping_press chemical_reactor insulator_frame transformer_leads cable_trench_grate rail_tank_car"),
+    ]),
+    ("sea", "海上和冰上", [
+        ("浮在水上", "", "nav_buoy lifeboat"),
+        ("冰", "4x1x4", "clear_ice thin_ice"),
+        ("冰面上", "", "route_flag hand_air_pump float_lantern"),
+        ("船上", "", "ship_name ship_name_large radiator watertight_hatch fuel_lattice*2x2x2"),
     ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
@@ -210,7 +216,7 @@ LAID = {
     "gas_lamp": ["gas_lamp_post 0 0-1 0", "$ 0 2 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
     "ivy": ["town_plaster_grey 0-2 0-2 1", "$ 0-2 0-2 0"], "blood_decal": ["$ 0 0 0"], "stencil_decal": ["weathered_concrete 0 0 1", "$ 0 0 0"],
-    "wall_advert_soy": ["town_plaster_white 0-3 0-4 1", "$ 0 0 0"], "wall_advert_ramune": ["town_plaster_white 0-4 0-2 1", "$ 0 0 0"],
+    "wall_advert_soy": ["town_plaster_white 0-3 0-4 1", "$ 0 0 0"], "wall_advert_ramune": ["town_plaster_white 0-4 0-2 1", "$ 0 0 0"], "wall_advert_ironworks": ["town_corrugated_blue 0-8 0-1 1", "$ 0 0 0"], "transformer_leads": [f"transformer_unit[part={n}] {n % 2} {n // 2} 0" for n in range(4)] + ["$ 0 2 0"],
     **{f"{b}_trunk[axis=y,top={t}]": [f"{b}_trunk[axis=y,top=trunk] 0 0-1 0", "$ 0 2 0"] + ([f"{b}_branch[root=none,down=true,up=true] 0 3 0"] if t == "branch" else []) for b in ("bare", "charred") for t in ("trunk", "branch", "broken")},
     **{f"{b}_branch": [f"{b}_trunk[axis=y,top=trunk] 2 0-2 1"] + [f"$[root={r},{','.join(f'{w}=true' for w in ways.split())}] {at}" for r, ways, at in (("west", "west east", "3 1 1"), ("none", "west up east", "4 1 1"),
         ("none", "west", "5 1 1"), ("none", "down up", "4 2 1"), ("none", "down", "4 3 1"), ("east", "east west", "1 2 1"), ("none", "east up", "0 2 1"), ("none", "down", "0 3 1"))] for b in ("town", "bare", "charred")},
@@ -226,7 +232,7 @@ VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (5
 SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30, 40), "decal": (15, 50)}
 # Drawn by a renderer of their own in the game: the models that takes, at rest.
 DRAWN = {**{b: [f"{b}_gun"] for b in ("heavy_machine_gun", "grenade_launcher", "recoilless_rifle")}, "mortar": ["mortar_tube"],
-         **{f"ark_aa_turret{u}": [f"ark_aa_turret{u}_base", f"ark_aa_turret{u}_ball", "ark_aa_turret_trunnion", "ark_aa_turret_barrel_l", "ark_aa_turret_barrel_r"] for u in ("", "_underslung")}}
+         **{f"ark_aa_turret{u}": [f"ark_aa_turret{u}_base", f"ark_aa_turret{u}_ball", "ark_aa_turret_seat", "ark_aa_turret_trunnion", "ark_aa_turret_barrel_l", "ark_aa_turret_barrel_r", f"ark_aa_turret{u}_glass"] for u in ("", "_underslung")}}
 UNSEEN = {"ark_aa_turret_part": "炮台占的其余各格，看不见", "light_point": "只有光，看不见", "radiation_source": "看不见；创造模式拿着它才有黄框", "toxic_gas_source": "看不见；创造模式拿着它才有灰绿框；发低矮毒雾"}
 # What is written on them.
 SAYS = {
@@ -236,9 +242,10 @@ SAYS = {
     "blade_sign_snack": "スナック蘭", "blade_sign_clinic": "歯科　予約制", "blade_sign_hotel": "旅館みなと", "blade_sign_pachinko": "パチンコ", "blade_sign_cleaning": "クリーニング", "blade_sign_izakaya": "居酒屋よし乃",
     "blade_sign_pharmacy": "くすり　処方箋", "blade_sign_books": "本・文具　汐見堂", "nobori": "営業中／大売出し／ラーメン", "standing_board": "0 本日の定食（菜单）；1 没有字；2 本日休業", "lantern_red": "0 酒；1 没有字；2 ラーメン", "noren": "0 めし　そば；1 没有字；2 ゆ　男；3 ゆ　女",
     "blade_sign_trade": "中華そば／珈琲／地酒／電器／理容／青果／金物／洋品／精肉／たばこ／駄菓子／学習塾／会計事務所／貸室／バー／ホテル／駐車場／（医生的没有字）／中央商店会",
-    "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸",
-    "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます",
+    "name_board": "郵便局／役場／第二中学校／汐見信用金庫／まるしお／たばこ／駄菓子／自動車整備／山川木材／汐見バス／ミナト運輸／槌音鉄工所／汐見精機／白波化学工業",
+    "bus_stop_sign": "日ノ出町", "price_sign": "日ノ出石油", "checkpoint_sign": "検問所　立入禁止", "wall_advert_soy": "汐見醤油", "wall_advert_ramune": "ラムネ　冷えてます", "wall_advert_ironworks": "槌音鉄工所", "substation_plate": "汐見変電所",
     "utility_pole": "質店／内科／学習塾／歯科／日ノ出町", "mall_neon_sign": "カフェ",
+    "ship_name": "夕凪／ゆきしろ／汐見", "ship_name_large": "ゆきしろ", "rice_sack": "米　30kg", "float_lantern": "はる／正一／ミツ／けんじ", "station_board": "おとなし／きつねざわ／ゆきむかえ／しおみ",
     "choishi": "三丁／二丁／一丁", "offering_box": "奉納", "gravestone": "先祖代々，只有洗过的那块看得清", "ema_rack": "字淋没了，只剩朝上的箭头",
 }
 

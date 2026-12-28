@@ -10,6 +10,7 @@ import static dev.apoc.instance.gametest.InstanceGameTests.stands;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.apoc.fx.net.FxPayloads;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
@@ -68,10 +69,13 @@ public final class StoryGameTests {
     // ---- Helpers.
 
     private static ServerPlayer join(GameTestHelper h) {
-        ServerPlayer player = TestPlayers.join(h.getLevel().getServer());
+        return seeing(TestPlayers.join(h.getLevel().getServer()));
+    }
+
+    /** As if their client had this mod and apoc-fx. */
+    private static ServerPlayer seeing(ServerPlayer player) {
         var channels = ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection());
-        channels.add(Shown.Hint.TYPE.id());
-        channels.add(Shown.Line.TYPE.id());
+        for (CustomPacketPayload.Type<?> type : List.of(Shown.Hint.TYPE, Shown.Line.TYPE, FxPayloads.SetAtmosphere.TYPE, FxPayloads.ClearAtmosphere.TYPE)) channels.add(type.id());
         return player;
     }
 
@@ -92,13 +96,23 @@ public final class StoryGameTests {
 
     /** What has been put on {@code player}'s screen since the last call. */
     private static List<CustomPacketPayload> shown(ServerPlayer player) {
+        return sent(player).stream().filter(what -> what instanceof Shown.Hint || what instanceof Shown.Line).toList();
+    }
+
+    /** The air given to {@code player} since the last call and taken from them, a profile for the one and nothing for the other. */
+    private static List<Optional<ResourceLocation>> aired(ServerPlayer player) {
+        return sent(player).stream().<Optional<ResourceLocation>>mapMulti((what, on) -> {
+            if (what instanceof FxPayloads.SetAtmosphere set && set.source().getNamespace().equals(ApocInstance.MODID)) on.accept(Optional.of(set.profile()));
+            else if (what instanceof FxPayloads.ClearAtmosphere clear && clear.source().filter(source -> source.getNamespace().equals(ApocInstance.MODID)).isPresent()) on.accept(Optional.empty());
+        }).toList();
+    }
+
+    private static List<CustomPacketPayload> sent(ServerPlayer player) {
         player.connection.resumeFlushing();
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
-        List<CustomPacketPayload> shown = new ArrayList<>();
-        for (Object message; (message = channel.readOutbound()) != null; ) {
-            if (message instanceof ClientboundCustomPayloadPacket packet && (packet.payload() instanceof Shown.Hint || packet.payload() instanceof Shown.Line)) shown.add(packet.payload());
-        }
-        return shown;
+        List<CustomPacketPayload> sent = new ArrayList<>();
+        for (Object message; (message = channel.readOutbound()) != null; ) if (message instanceof ClientboundCustomPayloadPacket packet) sent.add(packet.payload());
+        return sent;
     }
 
     private static Runnable step(GameTestHelper h, Instance[] tale, int step) {
@@ -184,6 +198,43 @@ public final class StoryGameTests {
             h.assertValueEqual(count(again, Items.APPLE), 2, "apples after he has been in it for a second in all");
             TestPlayers.leave(again);
         }), h, tale).thenSucceed();
+    }
+
+    /**
+     * Its air is on whoever is inside, whatever step is on, and given once: again after a login and on coming back from another
+     * dimension, for which a client forgets it, but not after a death in there; and it is taken away in one beside it that has none.
+     */
+    @GameTest(template = GROUND, batch = ALONE + "air", timeoutTicks = 20000)
+    public static void itsAirIsAlwaysOnThem(GameTestHelper h) {
+        Optional<ResourceLocation> air = Optional.of(ApocInstance.id("gametest/air"));
+        h.assertTrue(story().atmosphere().equals(air), "its air is " + story().atmosphere());
+        ServerPlayer[] player = {join(h)};
+        Instance tale = open(h, player[0]), house = InstanceGameTests.open(h, ApocInstance.id("gametest/house"));
+        GameTestSequence inside = stands(h, tale).thenWaitUntil(eachTick(() -> h.assertTrue(house.phase() == Instance.Phase.OPEN, "does not stand yet"))).thenExecute(() -> {
+            h.assertTrue(aired(player[0]).isEmpty(), "he has its air before he is in it");
+            Visits.enter(player[0], tale, "gate");
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertValueEqual(aired(player[0]), List.of(air), "the air given as he goes in");
+            Telling.go(level(h, tale), tale, story().steps().size());
+            dies(player);
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertTrue(player[0].level() == level(h, tale) && aired(player[0]).isEmpty(), "it is given or taken as he dies and comes back, or once its story is told");
+            TestPlayers.leave(player[0]);
+            player[0] = seeing(TestPlayers.rejoin(player[0]));
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertValueEqual(aired(player[0]), List.of(air), "the air given as he logs in again");
+            Visits.enter(player[0], house, "gate");
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertValueEqual(aired(player[0]), List.of(Optional.empty()), "the air given in the one beside it");
+            Visits.enter(player[0], tale, "gate");
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertValueEqual(aired(player[0]), List.of(air), "the air given as he comes back from it");
+            player[0].teleportTo(h.getLevel(), h.absolutePos(BlockPos.ZERO).getX(), h.absolutePos(BlockPos.ZERO).getY() + 2, h.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertTrue(aired(player[0]).isEmpty(), "something is sent for a dimension in which his client has none");
+            Visits.enter(player[0], tale, "gate");
+        }).thenIdle(12).thenExecute(() -> h.assertValueEqual(aired(player[0]), List.of(air), "the air given as he comes back from another dimension"));
+        closed(closed(inside, h, tale), h, house).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();
     }
 
     /** With two in it a step is over once all it waits for holds for one of them, and what the next has happen happens to that one. */

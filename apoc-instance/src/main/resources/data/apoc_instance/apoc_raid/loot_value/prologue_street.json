@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "structures": {
+    "apoc_instance:prologue_street": {"value": 0.5, "theme": "apoc_instance:prologue_street"}
+  }
+}

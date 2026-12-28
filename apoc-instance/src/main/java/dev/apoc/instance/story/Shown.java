@@ -1,6 +1,8 @@
 package dev.apoc.instance.story;
 
+import dev.apoc.fx.Atmosphere;
 import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +14,10 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -23,8 +28,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * What a {@link Story} puts at the bottom of the screen: the hint of the step that is on, for as long as it is and they are
- * inside, and the lines said ({@link Acts.Say}). No window, and nothing stops for it.
+ * What a {@link Story} puts on the screen. At the bottom of it: the hint of the step that is on, for as long as it is and they
+ * are inside, and the lines said ({@link Acts.Say}). No window, and nothing stops for it. And its air ({@link Story#atmosphere}),
+ * for as long as they are inside.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class Shown {
@@ -33,11 +39,34 @@ public final class Shown {
     /** The hint each player has on their screen; whoever has none is not in it. */
     private static final Map<UUID, Component> HINTS = new HashMap<>();
 
+    /** Whose air it is, to apoc-fx. */
+    static final ResourceLocation AIR = ApocInstance.id("story");
+    /** How many ticks it takes to come: as they arrive, and from one instance to another beside it. */
+    private static final int AT_ONCE = 6, EASE = 40;
+
+    /** The air a player was last given, and where: their client forgets it as they go to another dimension. */
+    private record Given(ResourceKey<Level> dimension, Optional<ResourceLocation> air) {}
+
+    private static final Map<UUID, Given> AIRS = new HashMap<>();
+
     private Shown() {}
 
     /** The hint {@code player} is to have on their screen now. */
     public static Optional<Component> hint(ServerPlayer player) {
         return !player.isAlive() ? Optional.empty() : Instances.around(player).flatMap(instance -> Telling.step(player.serverLevel(), instance)).flatMap(Story.Step::hint);
+    }
+
+    /** The air {@code player} is to have now. Unlike the hint the dead keep it: they see the place still, and may come back in it. */
+    public static Optional<ResourceLocation> air(ServerPlayer player) {
+        return Instances.around(player).flatMap(Instance::story).flatMap(Story::atmosphere);
+    }
+
+    private static void look(ServerPlayer player) {
+        Given now = new Given(player.level().dimension(), air(player)), had = AIRS.put(player.getUUID(), now);
+        boolean stayed = had != null && had.dimension == now.dimension;
+        if (now.air.equals(stayed ? had.air : Optional.empty())) return;
+        if (now.air.isPresent()) Atmosphere.set(player, AIR, now.air.get(), 1, stayed ? EASE : AT_ONCE);
+        else Atmosphere.clear(player, AIR, EASE);
     }
 
     @SubscribeEvent
@@ -47,6 +76,7 @@ public final class Shown {
             Component hint = hint(player).orElse(null);
             Component had = hint == null ? HINTS.remove(player.getUUID()) : HINTS.put(player.getUUID(), hint);
             if (hint == null ? had != null : !hint.equals(had)) send(player, new Hint(Optional.ofNullable(hint)));
+            look(player);
         }
     }
 
@@ -54,11 +84,13 @@ public final class Shown {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         HINTS.remove(event.getEntity().getUUID());
+        AIRS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     static void onStopped(ServerStoppedEvent event) {
         HINTS.clear();
+        AIRS.clear();
     }
 
     // ---- On the wire.

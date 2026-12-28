@@ -152,7 +152,8 @@ public final class SecurityGate {
             open(lock.autoCloseSeconds(), player);
             player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);
         } else {
-            String why = device || !lock.isLocked() ? "use_reader" : holdsCredential(player) ? "denied" : "locked";
+            // One that wants a card and has no reader is shut from its other side.
+            String why = device && lock.isLocked() && readerLocks().isEmpty() ? "bolted" : device || !lock.isLocked() ? "use_reader" : holdsCredential(player) ? "denied" : "locked";
             // In a building with a name, the key has one too.
             boolean named = site.isPresent() && !why.equals("use_reader") && !lock.keyRooms().isEmpty();
             player.displayClientMessage(named

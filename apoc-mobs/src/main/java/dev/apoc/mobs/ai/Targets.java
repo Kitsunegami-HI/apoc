@@ -101,6 +101,8 @@ public final class Targets {
         if (e instanceof Player player) {
             return !player.isCreative() && !player.isSpectator() && dev.apoc.mobs.npc.Smoke.sees(mob, player);
         }
+        // One a story sends is sent to the player: it is not led a dance by his companions.
+        if (mob.harmless()) return false;
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof Bandit || e.getType().is(ApocTags.Entities.COMPANION);
     }
 
