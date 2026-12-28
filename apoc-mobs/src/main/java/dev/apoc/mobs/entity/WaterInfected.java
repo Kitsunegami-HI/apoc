@@ -211,7 +211,7 @@ public class WaterInfected extends Infected {
         }
         // The game's water would hold it up and slow it down: it is as heavy as lead, or as quick as it is said to be.
         Vec3 by = getDeltaMovement();
-        if (!swims) by = new Vec3(by.x * 0.8, Math.max(by.y - 0.03, -SINKS), by.z * 0.8);
+        if (!swims && !isClimbing()) by = new Vec3(by.x * 0.8, Math.max(Math.min(by.y, 0) - 0.03, -SINKS), by.z * 0.8);
         swims = false;
         setDeltaMovement(by);
         move(MoverType.SELF, by);

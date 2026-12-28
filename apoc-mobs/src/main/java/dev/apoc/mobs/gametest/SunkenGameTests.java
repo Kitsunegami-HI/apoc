@@ -12,6 +12,7 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.kind.Instead;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -145,6 +146,27 @@ public final class SunkenGameTests {
             h.assertTrue(speed > 5.5 && speed < 6.7, "it comes up " + speed + " blocks a second");
             h.assertTrue(at(h, s).y < TOP - WaterInfected.UP_TO + 0.05, "it stands out of the water: " + at(h, s));
             h.assertTrue(told[0] > 0 && high[0] - told[0] >= 15 && high[0] - told[0] <= 40, "it was up at " + high[0] + ", told of at " + told[0]);
+        });
+    }
+
+    /** Up to its chest it comes out of the water and no further, from however deep: its way up is no jump. */
+    @GameTest(template = SEA, batch = "sunken-chest", timeoutTicks = 300)
+    public static void itStaysInTheWaterToItsChest(GameTestHelper h) {
+        List<WaterInfected> all = new ArrayList<>();
+        double[] most = new double[6];
+        // From heights that are no multiple of what it goes in a tick from one another.
+        for (int i = 0; i < most.length; i++) {
+            for (int y = 2; y < 2 + i % 3; y++) h.setBlock(new BlockPos(3 + 2 * i, y, 10), Blocks.STONE);
+            if (i > 2) h.setBlock(new BlockPos(3 + 2 * i, 2 + i % 3, 10), Blocks.SOUL_SAND);
+            all.add(asleep(h, new Vec3(3.5 + 2 * i, 7, 10.5)));
+        }
+        h.runAfterDelay(20, () -> all.forEach(s -> s.heard(h.absoluteVec(at(h, s).with(Direction.Axis.Y, 15.5)))));
+        h.onEachTick(() -> {
+            for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], at(h, all.get(i)).y);
+        });
+        h.runAfterDelay(110, () -> {
+            for (double y : most) h.assertTrue(Math.abs(y - (TOP - WaterInfected.UP_TO)) < 0.15, "their feet came as high as " + Arrays.toString(most) + ", not " + (TOP - WaterInfected.UP_TO));
+            h.succeed();
         });
     }
 

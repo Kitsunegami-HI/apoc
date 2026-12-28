@@ -100,6 +100,12 @@ public class RiseGoal extends Goal {
         mob.setClimbing(false);
         mob.getNavigation().stop();
         hauls = 0;
+        rest();
+    }
+
+    /** No further up: with the way it has on it would shoot out of the water. */
+    private void rest() {
+        mob.swim(mob.getDeltaMovement().multiply(1, 0, 1));
     }
 
     /** Works out where to come up for {@code to}. */
@@ -204,11 +210,13 @@ public class RiseGoal extends Goal {
         tell();
         if (across > ASIDE || way.y < 0.15) {
             mob.setRising(false);
+            rest();
             return;
         }
         if (mob.getFluidHeight(FluidTags.WATER) < WaterInfected.UP_TO) {
             // What it is after is over the water, and here is the top of that.
             up = new Vec3(up.x, mob.getY(), up.z);
+            rest();
             return;
         }
         Vec3 aside = way.multiply(0.2, 0, 0.2);
