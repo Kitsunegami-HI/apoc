@@ -3,6 +3,7 @@ package dev.apoc.gear.client.ordnance;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.client.FxClient;
+import dev.apoc.fx.client.view.Heat;
 import dev.apoc.fx.client.view.Views;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.ordnance.OptiwandItem;
@@ -359,18 +360,19 @@ public final class ReconClient {
         gfx.fill(cx - boxW / 2, 18, cx + boxW / 2, 32, 0x88081018);
         gfx.drawCenteredString(font, header, cx, 21, 0xFFEAF4FF);
 
-        // Hot-target lock bracket on nearest warm LivingEntity near crosshair within 64m
+        // Hot-target lock bracket on nearest warm LivingEntity in sight near crosshair within 64m
         Vec3 from = player.getEyePosition(pt);
         Vec3 look = player.getViewVector(pt).normalize();
         Vec3 end = from.add(look.scale(64.0));
         Entity locked = null;
         double bestDist = 64.0;
         for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(from, end).inflate(2.5), ent -> ent != player && ent.isAlive() && !ent.isSpectator())) {
+                new AABB(from, end).inflate(2.5), ent -> ent != player && ent.isAlive() && !ent.isSpectator()
+                        && !ent.isInvisible() && !ent.getType().is(Heat.COLD))) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(from);
             double d = to.length();
             if (d < 0.5 || d > bestDist) continue;
-            if (to.normalize().dot(look) > 0.965) {
+            if (to.normalize().dot(look) > 0.965 && player.hasLineOfSight(e)) {
                 bestDist = d;
                 locked = e;
             }
