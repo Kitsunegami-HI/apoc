@@ -130,6 +130,12 @@ public final class DeployableShieldBlock extends BaseEntityBlock {
         }
     }
 
+    /** A blast wears it and leaves it standing ({@link #onBlockExploded}): nothing to drop. */
+    @Override
+    public boolean dropFromExplosion(Explosion explosion) {
+        return false;
+    }
+
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         ItemStack stack = new ItemStack(Ordnance.DEPLOYABLE_SHIELD.get());

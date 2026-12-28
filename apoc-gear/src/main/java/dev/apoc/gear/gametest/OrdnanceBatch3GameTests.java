@@ -54,9 +54,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -390,6 +392,22 @@ public final class OrdnanceBatch3GameTests {
         be.armForTest();
         MotionSensorBeaconBlockEntity.serverTick(h.getLevel(), beaconAbs, h.getLevel().getBlockState(beaconAbs), be);
         h.assertTrue(be.lastContacts() == 1, "walking non-sneaking target must trigger motion sensor beacon, got " + be.lastContacts());
+        h.succeed();
+    }
+
+    /** An explosion that would blow the cover away only wears it: it must not drop one as well, as it does what it destroys. */
+    @GameTest(template = ARENA, batch = "batch3_shields")
+    public static void explosionWearsDeployableShieldAndDropsNone(GameTestHelper h) {
+        BlockPos rel = new BlockPos(5, 1, 5);
+        BlockPos abs = h.absolutePos(rel);
+        h.setBlock(rel, Ordnance.DEPLOYABLE_SHIELD_BLOCK.get().defaultBlockState());
+        Vec3 at = Vec3.atCenterOf(abs);
+        new Explosion(h.getLevel(), null, at.x, at.y, at.z, 6.0F, false, Explosion.BlockInteraction.DESTROY, java.util.List.of(abs))
+                .finalizeExplosion(false);
+        h.assertTrue(h.getLevel().getBlockEntity(abs) instanceof DeployableShieldBlockEntity be && be.damageTaken() == 35,
+                "the cover should stand, worn by 35");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(3.0)).isEmpty(),
+                "the cover still stands and dropped another");
         h.succeed();
     }
 
