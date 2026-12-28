@@ -256,7 +256,7 @@ public final class BedGameTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(her.bed() == null && !her.isPassenger(), "mended, she is still on the bed"))
                 .thenExecute(() -> {
-                    h.assertTrue(h.getTick() - mendedAt[0] <= 15, "mended, she took " + (h.getTick() - mendedAt[0]) + " ticks to get up");
+                    h.assertTrue(h.getTick() - mendedAt[0] >= 300 && h.getTick() - mendedAt[0] <= 322, "mended, she took " + (h.getTick() - mendedAt[0]) + " ticks to get up");
                     h.assertTrue(said(said, her, Lines.REVIVED_THANKS) != null, "mended, she did not thank them: " + events(said));
                 })
                 .thenWaitUntil(() -> h.assertTrue(SquadBrains.job(her).kind() == Job.Kind.FORMATION, "up, she does not follow again: " + what(her)))
@@ -447,5 +447,31 @@ public final class BedGameTests {
                     clean(h);
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "bed_rest", timeoutTicks = 800)
+    public static void voluntaryRestPersistsUntilTheOwnerReallyLeaves(GameTestHelper h) {
+        clean(h);
+        surgeryBed(h);
+        var owner = player(h, 20.5, 6.5, 0);
+        var her = hired(h, 15.5, 7.5, owner, "gametest/assault");
+        h.startSequence().thenIdle(10).thenExecute(() -> {
+            Squads.ping(owner, at(her));
+            Squads.ping(owner, block(h, SURGERY, Direction.UP));
+        }).thenWaitUntil(() -> h.assertTrue(onSurgeryBed(h, her), "not in bed"))
+          .thenIdle(60).thenExecute(() -> {
+              h.assertTrue(onSurgeryBed(h, her), "no surgical need woke her");
+              owner.moveTo(her.getX() + 18, her.getY(), her.getZ(), 0, 0);
+          }).thenIdle(100).thenExecute(() -> {
+              h.assertTrue(onSurgeryBed(h, her), "short absence");
+              owner.moveTo(her.getX() - 2, her.getY(), her.getZ(), 0, 0);
+          }).thenIdle(20).thenExecute(() -> owner.moveTo(her.getX() - 18, her.getY(), her.getZ(), 0, 0))
+          .thenIdle(140).thenExecute(() -> h.assertTrue(onSurgeryBed(h, her), "did not reset the absence"))
+          .thenIdle(85).thenExecute(() -> {
+              h.assertTrue(her.bed() == null, "did not leave after ten seconds");
+              leave(owner);
+              discard(her);
+              clean(h);
+          }).thenSucceed();
     }
 }

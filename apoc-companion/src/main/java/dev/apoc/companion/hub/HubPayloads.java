@@ -54,11 +54,16 @@ public final class HubPayloads {
     }
 
     /** A button: what, the player or companion it is about, if any, and the outfit picked for her, if it is that. */
-    public record Act(HubActions.Kind kind, Optional<UUID> target, Optional<Outfit> outfit) implements CustomPacketPayload {
+    public record Act(HubActions.Kind kind, Optional<UUID> target, Optional<Outfit> outfit, long episode, long value) implements CustomPacketPayload {
         public static final Type<Act> TYPE = new Type<>(ApocCompanion.id("hub_act"));
         public static final StreamCodec<FriendlyByteBuf, Act> STREAM_CODEC = StreamCodec.composite(
                 NeoForgeStreamCodecs.enumCodec(HubActions.Kind.class), Act::kind, ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Act::target,
-                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Outfit.class)), Act::outfit, Act::new);
+                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Outfit.class)), Act::outfit,
+                ByteBufCodecs.VAR_LONG, Act::episode, ByteBufCodecs.VAR_LONG, Act::value, Act::new);
+
+        public Act(HubActions.Kind kind, Optional<UUID> target, Optional<Outfit> outfit) {
+            this(kind, target, outfit, 0, -1);
+        }
 
         public Act(HubActions.Kind kind, Optional<UUID> target) {
             this(kind, target, Optional.empty());
@@ -95,7 +100,7 @@ public final class HubPayloads {
         int now = player.server.getTickCount();
         Integer last = ACTED.put(player, now);
         if (last != null && last == now) return;
-        var outcome = HubActions.act(player, act.kind(), act.target(), act.outfit());
+        var outcome = HubActions.act(player, act.kind(), act.target(), act.outfit(), act.episode(), act.value());
         if (player.connection != null && player.connection.hasChannel(Notice.TYPE)) {
             PacketDistributor.sendToPlayer(player, new Notice(outcome.done(), outcome.message()));
         }
@@ -124,7 +129,7 @@ public final class HubPayloads {
         event.registrar("1").optional().playToClient(BondReport.TYPE, BondReport.CODEC,
                 (p, ctx) -> dev.apoc.companion.client.hub.HubClient.book(p))
                 .playToClient(SkillReport.TYPE, SkillReport.STREAM_CODEC, (p, ctx) -> dev.apoc.companion.client.hub.HubClient.skills(p));
-        PayloadRegistrar r = event.registrar("3");
+        PayloadRegistrar r = event.registrar("4");
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) asked(player);
         }));
