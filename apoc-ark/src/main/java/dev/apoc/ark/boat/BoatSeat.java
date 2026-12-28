@@ -3,6 +3,7 @@ package dev.apoc.ark.boat;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -77,7 +78,24 @@ public final class BoatSeat extends Entity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || isVehicle()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer carrier && boat() instanceof CabinBoat boat) {
+            if (carries(player) instanceof LivingEntity carried) {
+                Fittings.lay(boat, carrier, carried, place());
+                return InteractionResult.CONSUME;
+            }
+            if (Fittings.lies(boat, place())) return InteractionResult.PASS;
+        }
         return level().isClientSide() || player.startRiding(this) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+    }
+
+    /** Whom {@code player} has on their shoulder, whoever put them there, if this is where one lays them; null if nobody. */
+    private @Nullable LivingEntity carries(Player player) {
+        return place().onBench() && player.getFirstPassenger() instanceof LivingEntity carried ? carried : null;
+    }
+
+    /** What the use key does here. */
+    public Component use(Player player) {
+        return Component.translatable("apoc_ark.boat.use." + (!place().onBench() ? "helm" : carries(player) != null ? "lay" : "sit"));
     }
 
     /** To the crosshair only: whatever flies goes by it, TaCZ's bullets too, which ask this on the server. */

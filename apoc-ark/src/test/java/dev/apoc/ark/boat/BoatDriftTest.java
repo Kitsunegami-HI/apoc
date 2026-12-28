@@ -46,12 +46,12 @@ class BoatDriftTest {
     void stopsBeforeAWall() {
         BoatPose at = new BoatPose(0, 0, 0, -90);
         for (int i = 0; i < 30; i++) at = ahead(quay(), at, 0.4, 0).pose();
-        assertEquals(4, at.x(), 0.05);
+        assertEquals(10 - BoatShape.BOW, at.x(), 0.05);
     }
 
     @Test
     void turnsOffAQuayItLiesAt() {
-        BoatPose at = new BoatPose(7.49, 0, 0, 0);
+        BoatPose at = new BoatPose(9.99 - BoatShape.BEAM, 0, 0, 0);
         for (int i = 0; i < 45; i++) {
             BoatDrift.Got got = new BoatDrift(at, quay()).go(at, 0, 0, 0, 1);
             assertTrue(got.turned(), "it could not turn at " + at);
@@ -73,13 +73,13 @@ class BoatDriftTest {
         assertEquals(0, ahead(List.of(Slab.of(new AABB(-3, 3, 5, 3, 4, 8))), from, 0.4, 0).aside());
         // The cabin is behind the bow: that passes under what would stop the cabin.
         assertEquals(0, ahead(List.of(Slab.of(new AABB(-3, 2, 5, 3, 4, 8))), from, 0.4, 0).aside());
-        assertEquals(180, Math.abs(ahead(List.of(Slab.of(new AABB(-9, 2, 2.8, 9, 4, 8))), from, 0.4, 0).aside()));
+        assertEquals(180, Math.abs(ahead(List.of(Slab.of(new AABB(-9, 2, 3.1, 9, 4, 8))), from, 0.4, 0).aside()));
     }
 
     @Test
     void doesNotRiseThroughACeilingNorSinkIntoTheGround() {
         BoatPose from = new BoatPose(0, 0, 0, 30);
-        assertFalse(new BoatDrift(from, List.of(Slab.of(new AABB(-9, 2.86, -9, 9, 4, 9)))).go(from, 0, 0.1, 0, 0).rose());
+        assertFalse(new BoatDrift(from, List.of(Slab.of(new AABB(-9, BoatShape.ROOF + 0.01, -9, 9, 4, 9)))).go(from, 0, 0.1, 0, 0).rose());
         BoatDrift.Got aground = new BoatDrift(from, List.of(Slab.of(new AABB(-9, -2, -9, 9, -0.76, 9)))).go(from, 0, -0.1, 0, 0);
         assertFalse(aground.rose());
         assertEquals(-0.06, aground.pose().y(), 0.005);

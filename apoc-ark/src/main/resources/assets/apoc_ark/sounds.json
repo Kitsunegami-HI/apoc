@@ -13,5 +13,21 @@
   "ferry.liftoff": {
     "subtitle": "subtitles.apoc_ark.ferry.liftoff",
     "sounds": [{"name": "apoc_ark:ferry/liftoff", "attenuation_distance": 48}]
+  },
+  "boat.start": {
+    "subtitle": "subtitles.apoc_ark.boat.start",
+    "sounds": [{"name": "apoc_ark:boat/start", "attenuation_distance": 24}]
+  },
+  "boat.idle": {
+    "subtitle": "subtitles.apoc_ark.boat.engine",
+    "sounds": [{"name": "apoc_ark:boat/idle", "attenuation_distance": 16}]
+  },
+  "boat.work": {
+    "subtitle": "subtitles.apoc_ark.boat.engine",
+    "sounds": [{"name": "apoc_ark:boat/work", "attenuation_distance": 48}]
+  },
+  "boat.stop": {
+    "subtitle": "subtitles.apoc_ark.boat.stop",
+    "sounds": [{"name": "apoc_ark:boat/stop", "attenuation_distance": 16}]
   }
 }

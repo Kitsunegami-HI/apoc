@@ -58,13 +58,15 @@ public final class DeckScript {
             new Part("stand late", 20, 0, 150, true, "stand"), new Part("walk late", 20, 0, 150, true, "walk"),
             new Part("stand at 15 ticks", 15, 0, 0, true, "stand"), new Part("walk at 15 ticks", 15, 0, 0, true, "walk"),
             new Part("stand through 0.5 s", 20, 0.5, 0, true, "stand"), new Part("stand through 1 s", 20, 1, 0, true, "stand"), new Part("walk through 1 s", 20, 1, 0, true, "walk"),
+            new Part("jump", 20, 0, 0, true, "jump"), new Part("jump late", 20, 0, 150, true, "jump"),
+            new Part("sit", 20, 0, 0, true, "sit"), new Part("sit late", 20, 0, 150, true, "sit"), new Part("doors", 20, 0, 0, true, "doors"), new Part("doors late", 20, 0, 150, true, "doors"),
             new Part("stand through 2 s", 20, 2, 0, true, "stand"), new Part("overboard", 20, 0, 0, true, "overboard"), new Part("overboard late", 20, 0, 150, true, "overboard"));
     /** Which of them, by name, divided by commas; all without it. */
     public static final String PARTS_ONLY = "apoc.ark.deck.parts";
     /** Seconds each is measured for. */
     private static final int SECONDS = 20;
     /** Where the two stand, and walk to and fro from; and where one leaves by the stern. */
-    public static final double[] LINES = {-1.5, 1.5};
+    public static final double[] LINES = {-1.1, 1.1};
     private static final Vec3 STERN = new Vec3(0, BoatShape.DECK, -4);
 
     private static final Logger LOG = LogUtils.getLogger();
@@ -196,6 +198,7 @@ public final class DeckScript {
         pause(5);
         run(s -> {
             boat = Boats.launch(level, middle, 0).orElseThrow();
+            boat.set(BoatShape.Fixture.ENGINE, true);
             helmsman = BoatTests.hears(TestPlayers.join(level, "Helmsman", p -> {}));
             ready(helmsman);
         });
@@ -226,7 +229,14 @@ public final class DeckScript {
             for (int i = 0; i < all.size(); i++) {
                 boolean goes = leaves && i == all.size() - 1;
                 tell(all.get(i), "line " + part.late());
-                Carrying.put(all.get(i), boat, goes ? STERN : new Vec3(LINES[i], BoatShape.DECK, leaves ? 0.5 : 4), goes ? 180 : LINES[i] < 0 ? -90 : 90);
+                // Whoever works the door stands before it, and the other in the cabin looks on; those who sit share the bench.
+                boolean doors = part.what().equals("doors");
+                Vec3 at = goes ? STERN : doors ? new Vec3(i == 0 ? 0 : 0.8, BoatShape.DECK, i == 0 ? -1.1 : 0.4) : new Vec3(LINES[i], BoatShape.DECK, leaves ? 0.5 : 3.5);
+                Carrying.put(all.get(i), boat, at, goes || doors ? 180 : LINES[i] < 0 ? -90 : 90);
+                if (!part.what().equals("sit")) continue;
+                BoatShape.Place place = i == 0 ? BoatShape.Place.BENCH_2 : BoatShape.Place.BENCH_4;
+                ServerPlayer sits = all.get(i);
+                boat.seats().stream().filter(seat -> seat.place() == place).forEach(seat -> seat.interact(sits, InteractionHand.MAIN_HAND));
             }
         });
         since = System.nanoTime();

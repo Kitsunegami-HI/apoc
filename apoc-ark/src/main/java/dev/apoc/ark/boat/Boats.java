@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.phys.Vec3;
@@ -24,10 +25,19 @@ public final class Boats {
     public static final Supplier<EntityType<BoatSeat>> SEAT = TYPES.register("boat_seat", () -> EntityType.Builder.<BoatSeat>of(BoatSeat::new, MobCategory.MISC)
             .sized(0.8f, 0.8f).noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false).build("boat_seat"));
 
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocArk.MODID);
+    /** The engine: caught, turning over, at work, run down. The two in the middle go on for as long as it does. */
+    public static final Supplier<SoundEvent> ENGINE_START = sound("start"), ENGINE_IDLES = sound("idle"), ENGINE_WORKS = sound("work"), ENGINE_STOP = sound("stop");
+
     private Boats() {}
+
+    private static Supplier<SoundEvent> sound(String name) {
+        return SOUNDS.register("boat." + name, () -> SoundEvent.createVariableRangeEvent(ApocArk.id("boat." + name)));
+    }
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        SOUNDS.register(modBus);
     }
 
     /** How far down the water may be from where a boat is asked for, in blocks. */

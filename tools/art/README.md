@@ -66,7 +66,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `drop_pod`、`landing_pod` 和方舟信标 `ark_beacon`（贴图和物品模型）；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
-| apoc-ark | 带舱室的船：`models/block/cabin_boat/<部件>.json`、`textures/block/cabin_boat/<部件>.png`（`apoc_fx:kit` 的面，坐标是船自己的：x 往左舷、z 往船头、y 0 是水面，单位是十六分之一格）；坏的那条是 `<部件>_wreck`，只换贴图。游戏里还没有代码读它们 | `cabin_boat.py` |
+| apoc-ark | 带舱室的船：`models/block/cabin_boat/<部件>.json`、`textures/block/cabin_boat/<部件>.png`（`apoc_fx:kit` 的面，坐标是船自己的：x 往左舷、z 往船头、y 0 是水面，单位是十六分之一格）；坏的那条是 `<部件>_wreck`，只换贴图。游戏里由 `client/boat/BoatRenderer` 画，挡人的盒子在 `boat/BoatShape`，改了船形两边都要改；坏的那条和它多出来的 `hole`、`engine`、`growth` 还没有代码读 | `cabin_boat.py` |
 | apoc-facility | 建筑方块不走 `export`：在 `tools/art` 里跑 `uv run python -X utf8 -m apoc_art.kits <类>`，见 [KIT.md](KIT.md) | `kits/` |
 | apoc-facility | 两把钥匙、七张门禁卡、三张港口证件、血迹的图标和贴图 | `facility.py` |
 | apoc-facility | 重机枪：`models/block/heavy_machine_gun_<mount、gun、gun_broken>.json`、同名贴图、物品模型、方块状态。枪身绕 (8, 19.6, 8) 转，改了它要一起改 `MachineGun.PIVOT`、`BARREL` 和 `MachineGunRenderer.SIGHTS`；枪身 `gun` 不能用任意角度的组（方块实体直接画它） | `emplacements.py` |

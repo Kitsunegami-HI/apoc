@@ -349,6 +349,16 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("boat");
+    }
+
+    private static final ModConfigSpec.DoubleValue BOAT_WARMTH = BUILDER
+            .comment("Server: degrees Celsius the heater in a cabin boat adds to how warm it feels in there (body temperature, apoc-medical's)",
+                    "while her engine runs; half of it with a door open.")
+            .defineInRange("warmth", 20.0, 0.0, 100.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -356,6 +366,11 @@ public final class ArkConfig {
     /** {@code [deck] cold}: what the open deck adds to how warm it feels, in degrees Celsius. */
     public static float deckCold() {
         return (float) (SPEC.isLoaded() ? DECK_COLD.getAsDouble() : DECK_COLD.getDefault());
+    }
+
+    /** {@code [boat] warmth}: what a cabin boat's heater adds in there, in degrees Celsius. */
+    public static float boatWarmth() {
+        return (float) (SPEC.isLoaded() ? BOAT_WARMTH.getAsDouble() : BOAT_WARMTH.getDefault());
     }
 
     /** What the guards go by: the config as loaded, or what a GameTest put in its place. */

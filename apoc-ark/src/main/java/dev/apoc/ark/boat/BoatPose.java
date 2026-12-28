@@ -35,6 +35,11 @@ public record BoatPose(double x, double y, double z, double yaw) {
         return turnIn(new Vec3(world.x - x, world.y - y, world.z - z));
     }
 
+    /** From {@code from} to here. */
+    public Vec3 minus(BoatPose from) {
+        return new Vec3(x - from.x, y - from.y, z - from.z);
+    }
+
     /** Between this at 0 and {@code to} at 1, or past them. */
     BoatPose lerp(BoatPose to, double t) {
         return new BoatPose(x + (to.x - x) * t, y + (to.y - y) * t, z + (to.z - z) * t, yaw + (to.yaw - yaw) * t);

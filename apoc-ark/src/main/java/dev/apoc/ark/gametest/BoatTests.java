@@ -6,10 +6,13 @@ import dev.apoc.ark.boat.BoatPayloads;
 import dev.apoc.ark.boat.BoatPose;
 import dev.apoc.ark.boat.BoatSeat;
 import dev.apoc.ark.boat.BoatShape;
+import dev.apoc.ark.boat.BoatShape.Fixture;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.boat.WalkCheck;
+import dev.apoc.lib.event.ClimateEvent;
+import dev.apoc.lib.event.NoiseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -34,6 +38,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -49,7 +54,7 @@ public final class BoatTests {
     /** Half the basin's width and length, and its depth, in blocks. */
     private static final int WIDE = 11, LONG = 26, DEEP = 3;
     private static final double DECK = BoatShape.DECK;
-    private static final Vec3 FORE = new Vec3(1.2, DECK, 4.5);
+    private static final Vec3 FORE = new Vec3(1, DECK, 4.5);
 
     private BoatTests() {}
 
@@ -142,12 +147,22 @@ public final class BoatTests {
 
         /** Someone at the helm, who keeps it so for {@code ticks}. */
         ServerPlayer steers(int ahead, int starboard, int ticks) {
+            boat.set(Fixture.ENGINE, true);
             ServerPlayer player = player(new Vec3(-0.9, DECK, 0.5));
-            BoatSeat helm = boat.seats().stream().filter(s -> s.place() == BoatShape.Place.HELM).findFirst().orElseThrow();
+            BoatSeat helm = seat(BoatShape.Place.HELM);
             helm.interact(player, InteractionHand.MAIN_HAND);
             h.assertTrue(player.getVehicle() == helm, "nobody sat down at the helm");
             hold(player, ahead, starboard, ticks);
             return player;
+        }
+
+        /** {@code player} uses a door, a switch or a locker by hand. */
+        void uses(ServerPlayer player, Fixture fixture) {
+            boat.interactAt(player, fixture.handle(boat.on(fixture)), InteractionHand.MAIN_HAND);
+        }
+
+        BoatSeat seat(BoatShape.Place place) {
+            return boat.seats().stream().filter(s -> s.place() == place).findFirst().orElseThrow();
         }
 
         void hold(ServerPlayer player, int ahead, int starboard, int ticks) {
@@ -243,8 +258,7 @@ public final class BoatTests {
         sea.after(20, () -> {
             ServerPlayer player = sea.steers(1, 0, 220);
             sea.after(215, () -> {
-                // Its bow is 6 before its middle.
-                sea.near(sea.middle().getZ() + 8 - 6, sea.boat().getZ(), 0.1, "it stopped with its middle at z, which");
+                sea.near(sea.middle().getZ() + 8 - BoatShape.BOW, sea.boat().getZ(), 0.1, "it stopped with its middle at z, which");
                 for (int z = -4; z <= 2; z++) h.assertTrue(sea.level().getBlockState(sea.middle().offset(0, 0, z)).is(Blocks.WATER), "there is no water where it broke the ice");
                 h.assertTrue(sea.level().getBlockState(sea.middle().offset(5, 0, 0)).is(Blocks.FROSTED_ICE), "it broke ice it did not touch");
                 h.assertTrue(sea.level().getBlockState(sea.middle().offset(0, 0, 8)).is(Blocks.PACKED_ICE), "it broke thick ice");
@@ -319,8 +333,8 @@ public final class BoatTests {
         // Its underside is 1.6 over the deck: more than the gunwale is high, less than whoever stands there, or the cabin.
         sea.rows(Blocks.STONE_BRICKS, -2, -1, 3);
         sea.after(20, () -> {
-            Husk husk = sea.husk(new Vec3(0, DECK, 5));
-            ServerPlayer player = sea.steers(1, 0, 150), stands = sea.player(new Vec3(1.5, DECK, 5));
+            Husk husk = sea.husk(new Vec3(-1, DECK, 4.6));
+            ServerPlayer player = sea.steers(1, 0, 150), stands = sea.player(new Vec3(1, DECK, 4.6));
             int[] inside = {0};
             sea.each(() -> {
                 if (!sea.level().noBlockCollision(husk, husk.getBoundingBox().deflate(1e-3)) || !sea.level().noBlockCollision(stands, stands.getBoundingBox().deflate(1e-3))) inside[0]++;
@@ -474,14 +488,14 @@ public final class BoatTests {
         CabinBoat boat = sea.boat();
         sea.after(20, () -> {
             ServerPlayer helmsman = sea.steers(1, 1, 60), player = sea.player(FORE), sits = sea.player(FORE);
-            sea.boat().seats().stream().filter(s -> s.place() == BoatShape.Place.BENCH_AFT).findFirst().orElseThrow().interact(sits, InteractionHand.MAIN_HAND);
+            sea.seat(BoatShape.Place.BENCH_1).interact(sits, InteractionHand.MAIN_HAND);
             h.assertTrue(sits.isPassenger(), "nobody sat down on the bench");
             sea.after(5, () -> {
                 TestPlayers.leave(player);
                 TestPlayers.leave(sits);
             });
             sea.after(80, () -> {
-                h.assertTrue(boat.seats().size() == 3 && boat.seats().stream().noneMatch(Entity::isRemoved), "a seat is gone with who sat there");
+                h.assertTrue(boat.seats().size() == BoatShape.Place.values().length && boat.seats().stream().noneMatch(Entity::isRemoved), "a seat is gone with who sat there");
                 ServerPlayer back = hears(TestPlayers.rejoin(player)), up = hears(TestPlayers.rejoin(sits));
                 h.assertTrue(Aboard.boat(back) == boat && Aboard.boat(up) == boat, "they are not aboard any more");
                 sea.near(FORE, sea.on(back), 1e-6, "back again the player");
@@ -593,7 +607,7 @@ public final class BoatTests {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
         sea.after(20, () -> {
-            ServerPlayer player = sea.player(FORE), other = sea.player(new Vec3(-1.2, DECK, -4)), dies = sea.player(new Vec3(1.2, DECK, -4));
+            ServerPlayer player = sea.player(FORE), other = sea.player(new Vec3(-1.2, DECK, -4)), dies = sea.player(new Vec3(0.6, DECK, -4));
             Husk husk = sea.husk(new Vec3(-1, DECK, 4));
             // Taken to somebody aboard one is aboard.
             Vec3 far = Vec3.atBottomCenterOf(sea.middle().offset(WIDE, 1, 0));
@@ -645,7 +659,7 @@ public final class BoatTests {
                 double turned = Math.toDegrees(Math.atan2(now.turnIn(arrow.getDeltaMovement()).z, now.turnIn(arrow.getDeltaMovement()).x));
                 h.assertTrue(turned < -2 && turned > -10, "it flies " + turned + " degrees off");
                 // Somebody aboard is in the way: from where both are, for the server.
-                Husk husk = sea.husk(new Vec3(-1.5, DECK, 4.5));
+                Husk husk = sea.husk(new Vec3(-1.1, DECK, 4.5));
                 sea.after(3, () -> {
                     Arrow at = shoot(sea, player, 90);
                     h.assertTrue(at.position().distanceTo(player.getEyePosition()) < 0.5, "at somebody aboard it starts at " + sea.on(at));
@@ -698,10 +712,190 @@ public final class BoatTests {
             sea.level().addFreshEntity(read);
             h.assertTrue(read.pose().equals(was), "saved at " + was + ", read at " + read.pose());
             sea.after(25, () -> {
-                h.assertTrue(read.pose().equals(was) && read.asleep() && read.seats().size() == 3, "left alone it is at " + read.pose());
+                h.assertTrue(read.pose().equals(was) && read.asleep() && read.seats().size() == BoatShape.Place.values().length, "left alone it is at " + read.pose());
                 read.discard();
                 sea.done();
             });
+        });
+    }
+
+    /** Shut a door stops whoever comes to it, a player by their own word and a mob by itself; it does not shut on one who stands in it. */
+    @GameTest(template = ROOM, batch = "boat_doors", timeoutTicks = 700)
+    public static void opensAndShutsItsDoorsForAll(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        Vec3 out = new Vec3(0, DECK, -2.8), door = new Vec3(0, DECK, -2.2), in = new Vec3(0, DECK, -1.6);
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(out);
+            for (Fixture it : new Fixture[] {Fixture.DOOR_AFT, Fixture.DOOR_FORE}) h.assertTrue(!boat.on(it), "a new boat's door is open");
+            sea.walks(player, out, 0);
+            sea.walks(player, in, 0);
+            sea.near(out, sea.on(player), 1e-6, "refused the way through the shut door the player");
+            sea.after(1, () -> {
+                sea.uses(player, Fixture.DOOR_AFT);
+                h.assertTrue(boat.on(Fixture.DOOR_AFT) && !boat.on(Fixture.DOOR_FORE), "the aft door did not open, or the other did");
+                h.assertTrue(boat.getEntityData().isDirty(), "nobody is told that it is open");
+                Carrying.put(player, boat, out, 0);
+                sea.walks(player, out, 0);
+                sea.walks(player, door, 0);
+                sea.near(door, sea.on(player), 1e-6, "in the doorway the player");
+                sea.uses(player, Fixture.DOOR_AFT);
+                h.assertTrue(boat.on(Fixture.DOOR_AFT), "it shut on who stands in it");
+                sea.walks(player, in, 0);
+                sea.uses(player, Fixture.DOOR_AFT);
+                h.assertTrue(!boat.on(Fixture.DOOR_AFT), "it did not shut behind them");
+                // Thrown against it from within.
+                Husk husk = sea.husk(new Vec3(0.3, DECK, -1));
+                sea.each(() -> husk.setDeltaMovement(0, husk.getDeltaMovement().y, -1.2));
+                // From out of reach.
+                Carrying.put(player, boat, new Vec3(-1, DECK, -5.5), 0);
+                ServerPlayer far = sea.player(new Vec3(0, DECK, 4.9));
+                far.setPos(boat.pose().out(new Vec3(0, DECK, 12)));
+                sea.uses(far, Fixture.DOOR_AFT);
+                h.assertTrue(!boat.on(Fixture.DOOR_AFT), "it opens to one who is ten blocks off");
+                sea.after(20, () -> {
+                    h.assertTrue(sea.on(husk).z > -2.2, "it went through the shut door, to " + sea.on(husk));
+                    husk.discard();
+                    sea.done(player, far);
+                });
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_engine", timeoutTicks = 900)
+    public static void goesAndIsHeardWhileItsEngineRuns(GameTestHelper h) {
+        Sea sea = Sea.with(h, 16);
+        CabinBoat boat = sea.boat();
+        List<Float> heard = new ArrayList<>();
+        java.util.function.Consumer<NoiseEvent> hears = e -> {
+            if (e.kind().equals(ApocArk.id("boat_engine")) && e.pos().closerThan(boat.position(), 1)) heard.add(e.loudness());
+        };
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.class, hears);
+        sea.after(20, () -> {
+            ServerPlayer player = sea.steers(1, 0, 400);
+            // Sitting down does not start it, nor does anything but the levers.
+            boat.set(Fixture.ENGINE, false);
+            sea.after(110, () -> {
+                h.assertTrue(boat.speed() == 0 && heard.isEmpty(), "with its engine off it goes at " + boat.speed() + " and is heard " + heard);
+                sea.uses(player, Fixture.ENGINE);
+                h.assertTrue(boat.on(Fixture.ENGINE), "the levers did not start it");
+                sea.after(90, () -> {
+                    sea.near(8, boat.speed() * 20, 0.01, "its speed");
+                    h.assertTrue(heard.equals(List.of(16f)), "at rest as it started it was heard " + heard);
+                    sea.after(20, () -> {
+                        h.assertTrue(heard.equals(List.of(16f, 48f)), "under way it is heard " + heard);
+                        sea.uses(player, Fixture.ENGINE);
+                        double way = boat.speed();
+                        sea.after(110, () -> {
+                            h.assertTrue(way > 0 && boat.speed() == 0 && heard.size() == 2, "off again it goes at " + boat.speed() + " and is heard " + heard);
+                            NeoForge.EVENT_BUS.unregister(hears);
+                            sea.done(player);
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_warmth", timeoutTicks = 600)
+    public static void isWarmInItsCabinWhileItsEngineRuns(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(1, DECK, 0)), sits = sea.player(new Vec3(1, DECK, 1)), deck = sea.player(FORE);
+            sea.seat(BoatShape.Place.BENCH_4).interact(sits, InteractionHand.MAIN_HAND);
+            h.assertTrue(warmth(player) == 0, "it is warm with the engine off");
+            boat.set(Fixture.ENGINE, true);
+            float shut = warmth(player);
+            h.assertTrue(shut > 10 && warmth(sits) == shut, "in the cabin it is warmer by " + shut + ", on the bench by " + warmth(sits));
+            h.assertTrue(warmth(deck) == 0, "it is warm on deck");
+            boat.set(Fixture.DOOR_FORE, true);
+            h.assertTrue(warmth(player) > 0 && warmth(player) < shut, "with a door open it is warmer by " + warmth(player));
+            sea.done(player, sits, deck);
+        });
+    }
+
+    private static float warmth(ServerPlayer player) {
+        return NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition())).total();
+    }
+
+    @GameTest(template = ROOM, batch = "boat_bench", timeoutTicks = 700)
+    public static void seatsFourOrWhoIsLaidThere(GameTestHelper h) {
+        Sea sea = Sea.with(h, 16);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            List<ServerPlayer> four = new ArrayList<>();
+            for (int i = 1; i <= 4; i++) {
+                ServerPlayer player = sea.player(new Vec3(1, DECK, 0));
+                sea.seat(BoatShape.Place.values()[i]).interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(player.getVehicle() == sea.seat(BoatShape.Place.values()[i]), "there is no place " + i + " on the bench");
+                four.add(player);
+            }
+            ServerPlayer carrier = sea.player(new Vec3(0.8, DECK, 0));
+            Husk husk = sea.husk(new Vec3(0.8, DECK, 0.5));
+            husk.startRiding(carrier, true);
+            BoatSeat aft = sea.seat(BoatShape.Place.BENCH_2), fore = sea.seat(BoatShape.Place.BENCH_3);
+            aft.interact(carrier, InteractionHand.MAIN_HAND);
+            h.assertTrue(husk.getVehicle() == carrier, "laid on who sits there");
+            four.get(0).stopRiding();
+            aft.interact(carrier, InteractionHand.MAIN_HAND);
+            h.assertTrue(husk.getVehicle() == carrier, "laid on the one who still sits there");
+            four.get(1).stopRiding();
+            aft.interact(carrier, InteractionHand.MAIN_HAND);
+            h.assertTrue(!husk.isPassenger() && !carrier.isPassenger() && Aboard.boat(husk) == boat, "nobody was laid on the bench");
+            Vec3 lies = sea.on(husk);
+            h.assertTrue(lies.x > 1.7 && lies.y > DECK + 0.4 && lies.z < -0.5, "they lie at " + lies);
+            // Nobody sits on them, but there is room beside.
+            sea.seat(BoatShape.Place.BENCH_1).interact(four.get(0), InteractionHand.MAIN_HAND);
+            aft.interact(four.get(1), InteractionHand.MAIN_HAND);
+            h.assertTrue(!four.get(0).isPassenger() && !four.get(1).isPassenger(), "somebody sits on who lies there");
+            h.assertTrue(fore.isVehicle(), "the other end of the bench is not as it was");
+            // And there they stay as the boat sails.
+            ServerPlayer steers = sea.steers(1, 1, 60);
+            sea.after(60, () -> {
+                sea.near(lies, sea.on(husk), 0.3, "under way who lies there");
+                husk.discard();
+                four.add(carrier);
+                four.add(steers);
+                sea.done(four.toArray(ServerPlayer[]::new));
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_lockers", timeoutTicks = 700)
+    public static void keepsWhatIsInItsLockersAndLeavesItWhereItWas(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer one = sea.player(new Vec3(-1, DECK, -0.8)), two = sea.player(new Vec3(-0.4, DECK, -0.8));
+            sea.uses(one, Fixture.LOCKER_TOOLS);
+            sea.uses(two, Fixture.LOCKER_TOOLS);
+            h.assertTrue(one.containerMenu instanceof ChestMenu a && two.containerMenu instanceof ChestMenu b && a.getContainer() == b.getContainer() && a.getContainer().getContainerSize() == 27, "they do not both look into the one locker");
+            // What the one puts in the other sees, and takes.
+            one.containerMenu.getSlot(26).set(new ItemStack(Items.IRON_INGOT, 5));
+            two.containerMenu.quickMoveStack(two, 26);
+            h.assertTrue(two.getInventory().countItem(Items.IRON_INGOT) == 5 && boat.locker(Fixture.LOCKER_TOOLS).isEmpty(), "the other did not get what the one put in");
+            boat.locker(Fixture.LOCKER_TOOLS).setItem(3, new ItemStack(Items.IRON_PICKAXE));
+            boat.locker(Fixture.LOCKER_LIFESAVING).setItem(20, new ItemStack(Items.BREAD, 7));
+            boat.set(Fixture.LAMP, true);
+            boat.set(Fixture.LIGHTS, true);
+            boat.set(Fixture.DOOR_FORE, true);
+            CompoundTag tag = new CompoundTag();
+            h.assertTrue(boat.save(tag), "it is not saved");
+            CabinBoat read = (CabinBoat) EntityType.loadEntityRecursive(tag, sea.level(), e -> e);
+            h.assertTrue(read.locker(Fixture.LOCKER_TOOLS).getItem(3).is(Items.IRON_PICKAXE) && read.locker(Fixture.LOCKER_LIFESAVING).getItem(20).getCount() == 7, "its lockers are not as they were saved");
+            h.assertTrue(read.on(Fixture.LAMP) && read.on(Fixture.LIGHTS) && read.on(Fixture.DOOR_FORE) && !read.on(Fixture.DOOR_AFT) && !read.on(Fixture.ENGINE), "its lamp, lights and doors are not as they were saved");
+            Vec3 lay = boat.position();
+            // One who goes away from it no longer looks in.
+            Carrying.put(two, boat, new Vec3(0, DECK, 5), 0);
+            two.setPos(boat.pose().out(new Vec3(0, DECK, 20)));
+            h.assertTrue(one.containerMenu.stillValid(one) && !two.containerMenu.stillValid(two), "the locker is open to one who is gone, or not to one who is there");
+            boat.discard();
+            h.assertTrue(!one.containerMenu.stillValid(one), "the locker of a boat that is gone is open");
+            List<ItemEntity> left = sea.level().getEntitiesOfClass(ItemEntity.class, new AABB(lay, lay).inflate(4));
+            h.assertTrue(left.stream().anyMatch(i -> i.getItem().is(Items.IRON_PICKAXE)) && left.stream().filter(i -> i.getItem().is(Items.BREAD)).mapToInt(i -> i.getItem().getCount()).sum() == 7, "there is left of it " + left);
+            left.forEach(Entity::discard);
+            sea.done(one, two);
         });
     }
 }

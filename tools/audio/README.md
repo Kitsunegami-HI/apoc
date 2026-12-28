@@ -73,6 +73,14 @@ uv run --project tools/audio apoc-audio flare
 
 `flare.py`，做法同上：水管响一下（`knock_1` 到 `knock_6`，灌着水的钢管被水锤打了一下，管卡跟着抖，船壳里嗡一声）、水沸着（`boil`，6 秒，首尾接得上，循环放）、平息下去（`fade`，8 秒：气泡稀了，汽泄掉，船壳呻吟一声，铁凉下来响三下），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/flare/`。钢管的几个音按两头自由的梁算，气泡的音高按大小算（Minnaert）。水管什么时候响、每一下多重写在 `radiation/Flare`，从哪响到哪写在辐射源的数据里（`radiation/Glow`）。
 
+## 舱室船发动机的声音
+
+```
+uv run --project tools/audio apoc-audio boat
+```
+
+`boat.py`，做法同上：后甲板底下一台两缸的老柴油机，发动（`start`，起动机带几转，着了）、怠速（`idle`，每秒 9 下，两缸轻重不一样，有点瘸）、开着走（`work`，每秒 27 下连成一片，加上船边的水声）、熄火（`stop`），写到 `apoc-ark/src/main/resources/assets/apoc_ark/sounds/boat/`。`idle` 和 `work` 各 4 秒，首尾接得上，循环放；两个之间怎么过渡、按船速变多少调写在 `client/boat/BoatSound`。
+
 ## 盖革计数器的声音
 
 ```

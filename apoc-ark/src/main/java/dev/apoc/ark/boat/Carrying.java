@@ -147,6 +147,25 @@ public final class Carrying {
         fix(player, b);
     }
 
+    /** Puts anybody somewhere on a boat, facing {@code yaw} from its bow. */
+    static void set(LivingEntity e, CabinBoat boat, Vec3 local, float yaw) {
+        if (e instanceof ServerPlayer player) {
+            put(player, boat, local, yaw);
+            return;
+        }
+        Aboard b = Aboard.make(e);
+        forget(b);
+        b.boat = boat;
+        boat.aboard.add(e);
+        Vec3 at = boat.now.out(local);
+        float faces = Mth.wrapDegrees((float) boat.now.yaw() + yaw);
+        e.moveTo(at.x, at.y, at.z, faces, e.getXRot());
+        e.setYBodyRot(faces);
+        e.setYHeadRot(faces);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.hasImpulse = true;
+    }
+
     /** Tells a player's client where on the boat they are. */
     static void fix(ServerPlayer player, Aboard b) {
         b.fix++;
@@ -169,7 +188,7 @@ public final class Carrying {
         for (CabinBoat boat : player.isSpectator() ? List.<CabinBoat>of() : CabinBoat.in(player.level())) {
             Vec3 local = boat.now.in(to);
             boolean stays = b != null && b.boat == boat && b.local.distanceToSqr(local) < 1.0E-4;
-            if (player.isPassenger() || !stays && !over(player, local)) continue;
+            if (player.isPassenger() || !stays && !over(player, boat, local)) continue;
             player.setXRot(pitch);
             if (stays) fix(player, b);
             else put(player, boat, local, (float) (yaw - boat.now.yaw()));
@@ -180,8 +199,8 @@ public final class Carrying {
     }
 
     /** Whether one at {@code local} stands on the boat, or would once they have dropped a block. */
-    private static boolean over(Entity e, Vec3 local) {
-        return within(local) && Boxes.in(BoatShape.SOLID, box(e, local).expandTowards(0, -1, 0));
+    private static boolean over(Entity e, CabinBoat boat, Vec3 local) {
+        return within(local) && Boxes.in(boat.solid(), box(e, local).expandTowards(0, -1, 0));
     }
 
     /** On no boat any more, as it is. */
@@ -284,17 +303,22 @@ public final class Carrying {
             b = Aboard.make(e);
             b.speed = e.getDeltaMovement();
             // Whoever the boat has run into is out of its way first, if there is room.
-            Vec3 out = Boxes.out(BoatShape.SOLID, box(e, local));
+            Vec3 out = Boxes.out(boat.solid(), box(e, local));
             if (out.lengthSqr() > 0 && !(e instanceof ServerPlayer)) {
                 go(e, boat.now.out(local.add(out)));
                 local = boat.now.in(e.position());
             }
-            Vec3 v = boat.now.turnIn(motion), got = Boxes.slide(BoatShape.SOLID, box(e, local), v, e.maxUpStep(), e.onGround());
-            if (got == v) continue;
+            AABB box = box(e, local);
+            Vec3 whole = boat.now.turnIn(motion);
+            boolean within = BoatShape.within(box, whole);
+            Vec3 v = within ? BoatShape.along(box, whole) : whole, got = within ? BoatShape.slide(boat.solid(true), box, v, e.maxUpStep(), e.onGround()) : Boxes.slide(boat.solid(), box, v, e.maxUpStep(), e.onGround());
+            if (got == whole) continue;
             if (v.y < 0 && got.y != v.y) b.support = boat;
             b.blockedX = Math.abs(got.x - v.x) > 1.0E-9;
             b.blockedZ = Math.abs(got.z - v.z) > 1.0E-9;
-            if (b.blockedX || b.blockedZ) {
+            // Along the bulwark they keep the speed that goes along it.
+            if (v != whole) b.speed = boat.now.turnOut(BoatShape.along(box, boat.now.turnIn(b.speed)));
+            if (b.blockedX || b.blockedZ || v != whole) {
                 b.wall = boat;
                 Vec3 turned = boat.now.turnOut(got);
                 motion = new Vec3(turned.x, got.y, turned.z);
@@ -360,7 +384,7 @@ public final class Carrying {
             Vec3 local = boat.now.in(e.position().add(dx, 0, dz));
             if (BoatShape.far(local, e.getBbWidth() + down)) continue;
             AABB box = box(e, local);
-            if (Boxes.in(BoatShape.SOLID, new AABB(box.minX, box.minY - down - 1.0E-5, box.minZ, box.maxX, box.minY, box.maxZ))) return true;
+            if (Boxes.in(boat.solid(), new AABB(box.minX, box.minY - down - 1.0E-5, box.minZ, box.maxX, box.minY, box.maxZ))) return true;
         }
         return false;
     }
@@ -371,7 +395,7 @@ public final class Carrying {
     public static int roof(Level level, int x, int z) {
         for (CabinBoat boat : CabinBoat.in(level)) {
             if (Math.abs(boat.now.x() - x) > 6 || Math.abs(boat.now.z() - z) > 6) continue;
-            if (BoatShape.ROOFED.contains(boat.now.in(new Vec3(x + 0.5, boat.now.y() + 1, z + 0.5)))) return Mth.ceil(boat.now.y() + BoatShape.ROOF);
+            if (BoatShape.ROOFED.contains(boat.now.in(new Vec3(x + 0.5, boat.now.y() + 1, z + 0.5)))) return Mth.ceil(boat.now.y() + BoatShape.ROOFED.maxY);
         }
         return Integer.MIN_VALUE;
     }

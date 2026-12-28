@@ -1,6 +1,10 @@
 package dev.apoc.ark.client.ferry;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.boat.BoatAim;
+import dev.apoc.ark.boat.BoatSeat;
+import dev.apoc.ark.boat.BoatShape;
+import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.ui.client.UiDraw;
 import dev.apoc.ui.client.UiSkin;
@@ -15,7 +19,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-/** Under the crosshair, in a ferry's cabin: what the use key does there, on a free place of a bench or on the panel ({@link FerryHull#use}). */
+/** Under the crosshair, in a ferry's cabin and on a boat: what the use key does there, on a free place of a bench, the panel ({@link FerryHull#use}), a door or a switch ({@link BoatAim}). */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: these are mod-bus events
 @EventBusSubscriber(modid = ApocArk.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FerryHint {
@@ -32,8 +36,13 @@ public final class FerryHint {
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || mc.player.isSpectator() || mc.screen != null) return;
-        if (!(mc.hitResult instanceof EntityHitResult on) || !(on.getEntity() instanceof FerryHull piece)) return;
-        Component use = piece.use();
+        if (!(mc.hitResult instanceof EntityHitResult on)) return;
+        Component use = switch (on.getEntity()) {
+            case FerryHull piece -> piece.use();
+            case BoatSeat seat -> seat.use(mc.player);
+            case CabinBoat boat when BoatAim.of(on) instanceof BoatShape.Aim aim -> boat.use(aim.fixture());
+            default -> null;
+        };
         if (use == null) return;
         UiSkin skin = UiSkin.get();
         Component line = Component.translatable("apoc_ark.ferry.hint", mc.options.keyUse.getTranslatedKeyMessage(), use);
