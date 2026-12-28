@@ -107,7 +107,7 @@ public final class MallSiteScenes {
                     mc.options.renderDistance().set(16);
                     mc.options.cloudStatus().set(CloudStatus.OFF);
                     mc.resizeDisplay();
-                    createWorld(mc);
+                    createWorld(mc, PREFIX + seed, seed);
                     stage = Stage.LOADING;
                 }
             }
@@ -282,11 +282,12 @@ public final class MallSiteScenes {
         mc.player.xRotO = pitch;
     }
 
-    private static void createWorld(Minecraft mc) {
+    /** An ordinary world of that seed, in which nothing changes by itself. */
+    static void createWorld(Minecraft mc, String called, long seed) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {
-            name = FileUtil.findAvailableName(saves, PREFIX + seed, "");
+            name = FileUtil.findAvailableName(saves, called, "");
         } catch (IOException e) {
             throw new IllegalStateException("Cannot allocate world dir in " + saves, e);
         }

@@ -198,6 +198,7 @@ public final class SeaStructure extends Structure {
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("slope", 4).forGetter(s -> s.slope),
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("shore", 16).forGetter(s -> s.shore),
             Codec.floatRange(0, 1).optionalFieldOf("icebergs", 1f).forGetter(s -> s.icebergs),
+            Codec.BOOL.optionalFieldOf("clear", false).forGetter(s -> s.clear),
             Apart.CODEC.listOf().optionalFieldOf("apart", List.of()).forGetter(s -> s.apart),
             Codec.BOOL.optionalFieldOf("legs", false).forGetter(s -> s.legs),
             Ice.CODEC.optionalFieldOf("ice").forGetter(s -> s.ice),
@@ -210,13 +211,15 @@ public final class SeaStructure extends Structure {
     private final Water water;
     private final int slope, shore;
     private final float icebergs;
+    /** Whether the icebergs that do stand in it go: see {@link #bergs}. */
+    private final boolean clear;
     private final List<Apart> apart;
     private final boolean legs;
     private final Optional<Ice> ice;
     private final Optional<Lane> lane;
     private final List<Outlying> outlying;
 
-    private SeaStructure(JigsawStructure building, Seat seat, Water water, int slope, int shore, float icebergs, List<Apart> apart, boolean legs, Optional<Ice> ice, Optional<Lane> lane,
+    private SeaStructure(JigsawStructure building, Seat seat, Water water, int slope, int shore, float icebergs, boolean clear, List<Apart> apart, boolean legs, Optional<Ice> ice, Optional<Lane> lane,
                          List<Outlying> outlying) {
         super(new StructureSettings(building.biomes(), building.spawnOverrides(), building.step(), building.terrainAdaptation()));
         this.building = building;
@@ -225,6 +228,7 @@ public final class SeaStructure extends Structure {
         this.slope = slope;
         this.shore = shore;
         this.icebergs = icebergs;
+        this.clear = clear;
         this.apart = apart;
         this.legs = legs;
         this.ice = ice;
@@ -481,15 +485,43 @@ public final class SeaStructure extends Structure {
 
     @Override
     public void afterPlace(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunk, ChunkPos chunkPos, PiecesContainer pieces) {
-        if (pieces.isEmpty() || !legs && ice.isEmpty() && lane.isEmpty() && outlying.isEmpty()) return;
+        if (pieces.isEmpty() || !clear && !legs && ice.isEmpty() && lane.isEmpty() && outlying.isEmpty()) return;
         List<StructurePiece> list = pieces.pieces();
         BoundingBox box = pieces.calculateBoundingBox();
         Rotation turned = list.getFirst().getRotation();
         int wide = ice.map(Ice::wide).orElse(0), top = seat == Seat.SURFACE ? LevelGroundStructure.groundFloor(list) : generator.getSeaLevel() - 1;
         Drawn drawn = new Drawn(level.getLevel().getStructureManager(), list, chunk, wide);
+        if (clear) bergs(level, drawn, box, chunk, top);
         if (legs) legs(level, drawn, box, chunk);
         if (ice.isPresent() || lane.isPresent()) ice(level, drawn, box, turned, chunk, top);
         for (Outlying o : outlying) put(level, generator, random, o, box, turned, chunk, top);
+    }
+
+    /**
+     * Of the icebergs, what stands over and under what the templates write in the sea's top layer, down to the bed: a hull lies in her own ice then, and none stands on
+     * her deck or in the way of who dives. Elsewhere in her square they stay; where they are cut off is as ragged as the edge of what is drawn.
+     */
+    private static void bergs(WorldGenLevel level, Drawn drawn, BoundingBox box, BoundingBox chunk, int top) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(chunk.minX(), box.minX()); x <= Math.min(chunk.maxX(), box.maxX()); x++) {
+            for (int z = Math.max(chunk.minZ(), box.minZ()); z <= Math.min(chunk.maxZ(), box.maxZ()); z++) {
+                if (!drawn.writes(x, top, z)) continue;
+                for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); y > top; y--) {
+                    if (!drawn.writes(x, y, z) && berg(level.getBlockState(pos.set(x, y, z)))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                for (int y = top - 1; y >= level.getMinBuildHeight(); y--) {
+                    if (drawn.writes(x, y, z)) continue;
+                    BlockState there = level.getBlockState(pos.set(x, y, z));
+                    if (berg(there)) level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    else if (there.getFluidState().isEmpty()) break;
+                }
+            }
+        }
+    }
+
+    /** What icebergs are of, and what lies on them. */
+    private static boolean berg(BlockState state) {
+        return state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.SNOW);
     }
 
     /** From each leg in the lowest layer straight down to the bed, through water and icebergs. */
