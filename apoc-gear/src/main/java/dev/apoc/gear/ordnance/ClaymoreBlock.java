@@ -62,7 +62,7 @@ public final class ClaymoreBlock extends BaseEntityBlock {
 
     private static final VoxelShape SHAPE_NS = Block.box(2.0, 0.0, 5.5, 14.0, 10.5, 10.5);
     private static final VoxelShape SHAPE_EW = Block.box(5.5, 0.0, 2.0, 10.5, 10.5, 14.0);
-    private static final double LETHAL_RANGE = 8.0;
+    private static final double LETHAL_RANGE = 10.0;
     private static final double BACKBLAST_RANGE = 1.5;
 
     public ClaymoreBlock(Properties properties) {
@@ -224,7 +224,7 @@ public final class ClaymoreBlock extends BaseEntityBlock {
             if (seen <= 0.0F) continue;
 
             float dmg = inFrontCone
-                    ? (float) (42.0 - 28.0 * (dist / LETHAL_RANGE))
+                    ? (float) (32.0 - 20.0 * (dist / LETHAL_RANGE))
                     : (float) (10.0 * (1.0 - dist / BACKBLAST_RANGE));
             target.hurt(OrdnanceDamage.directional(level, OrdnanceDamage.SHRAPNEL_BLAST, attacker, origin, norm), dmg * seen);
             double push = inFrontCone ? 0.9 * (1.0 - dist / LETHAL_RANGE) : 0.3;

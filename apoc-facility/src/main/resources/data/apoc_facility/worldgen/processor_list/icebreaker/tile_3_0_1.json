@@ -1,6 +1,8 @@
 {
   "processors": [
     {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [8, 5, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5}},
+      {"at": [15, 10, 21], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5}},
       {"at": [24, 23, 17], "state": {"Name": "apoc_raid:pickup_beacon"}}
     ]}
   ]

@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm"
+    },
+    "facing=up,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered"
+    },
+    "facing=down,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm",
+      "x": 180
+    },
+    "facing=down,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered",
+      "x": 180
+    },
+    "facing=north,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm",
+      "x": 90
+    },
+    "facing=north,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered",
+      "x": 90
+    },
+    "facing=east,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,triggered=false": {
+      "model": "apoc_gear:block/laser_trip_alarm",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,triggered=true": {
+      "model": "apoc_gear:block/laser_trip_alarm_triggered",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
