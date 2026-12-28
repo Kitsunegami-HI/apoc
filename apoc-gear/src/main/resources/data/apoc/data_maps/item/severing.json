@@ -3,6 +3,20 @@
     "apoc_gear:kitchen_knife": 0.6,
     "apoc_gear:baseball_bat": 0.1,
     "apoc_gear:fire_axe": 1.2,
-    "apoc_gear:combat_knife": 0.5
+    "apoc_gear:combat_knife": 0.5,
+    "apoc_gear:fluorescent_tube": 5.5,
+    "apoc_gear:crowbar": 0.25,
+    "apoc_gear:machete": 1.05,
+    "apoc_gear:tactical_baton": 0.1,
+    "apoc_gear:entrenching_shovel": 0.85,
+    "apoc_gear:m9_bayonet": 0.65,
+    "apoc_gear:kukri": 1.35,
+    "apoc_gear:tactical_tomahawk": 1.25,
+    "apoc_gear:red_rebel_icepick": 0.7,
+    "apoc_gear:karambit": 0.75,
+    "apoc_gear:butterfly_knife": 0.55,
+    "apoc_gear:reaver_dagger": 0.8,
+    "apoc_gear:uchigatana": 1.6,
+    "apoc_gear:thermal_katana": 1.85
   }
 }

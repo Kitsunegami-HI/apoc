@@ -3,6 +3,7 @@
     "#minecraft:swords",
     "#minecraft:axes",
     "#minecraft:shovels",
-    "apoc_gear:baseball_bat"
+    "apoc_gear:baseball_bat",
+    "apoc_gear:fluorescent_tube"
   ]
 }

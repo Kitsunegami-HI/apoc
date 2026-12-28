@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/uchigatana_yamato"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/uchigatana_yamato"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/uchigatana_yamato"
+    }
+  }
+}

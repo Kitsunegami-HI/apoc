@@ -1,0 +1,34 @@
+{
+  "weapon.thermal_sear": {
+    "sounds": [
+      {
+        "name": "apoc_gear:weapon/thermal_sear",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.tube_cut": {
+    "sounds": [
+      {
+        "name": "apoc_gear:weapon/tube_cut",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "weapon.tube_swing": {
+    "sounds": [
+      {
+        "name": "apoc_gear:weapon/tube_swing_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "apoc_gear:weapon/tube_swing_2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "apoc_gear:weapon/tube_swing_3",
+        "attenuation_distance": 14
+      }
+    ]
+  }
+}

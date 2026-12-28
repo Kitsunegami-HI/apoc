@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/fluorescent_tube_blue"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/fluorescent_tube_blue"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube_blue"
+    }
+  }
+}

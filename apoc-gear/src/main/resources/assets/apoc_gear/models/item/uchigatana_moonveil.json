@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/uchigatana_moonveil"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/uchigatana_moonveil"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/uchigatana_moonveil"
+    }
+  }
+}

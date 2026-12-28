@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/red_rebel_icepick"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/red_rebel_icepick"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/red_rebel_icepick"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package dev.apoc.gear.client;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Weapons;
 import dev.apoc.gear.client.ordnance.BouncingBettyRenderer;
 import dev.apoc.gear.client.ordnance.DoorBoobyTrapRenderer;
 import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
@@ -115,6 +116,8 @@ public final class GearClient {
             ApocGear.CARRIERS.forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ApocGear.WEARABLES.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            Weapons.PATTERNS.keySet().forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ResourceLocation blocking = ResourceLocation.withDefaultNamespace("blocking");
             for (var shield : java.util.List.of(Ordnance.RIOT_SHIELD, Ordnance.BALLISTIC_SHIELD, Ordnance.BRIEFCASE_SHIELD)) {

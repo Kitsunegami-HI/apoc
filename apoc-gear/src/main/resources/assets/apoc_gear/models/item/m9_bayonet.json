@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/m9_bayonet"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/m9_bayonet"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/m9_bayonet"
+    }
+  }
+}

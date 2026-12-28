@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/machete"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/machete"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/machete"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/machete"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/machete"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/machete"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/machete"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/machete"
+    }
+  }
+}
