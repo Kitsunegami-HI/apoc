@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:frosted_ice",
+    "minecraft:lily_pad",
+    {
+      "id": "apoc_facility:thin_ice",
+      "required": false
+    }
+  ]
+}
