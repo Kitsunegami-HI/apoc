@@ -39,7 +39,7 @@ public record Disposition(Map<String, Response> responses) {
                 int known = 0;
                 for (var event : Bond.Event.values()) {
                     if (d.responses.containsKey(event.key())) known++;
-                    else if (event != Bond.Event.BREACH && event != Bond.Event.JOINT_RESCUE) return DataResult.error(() -> "Missing " + event.key());
+                    else if (event != Bond.Event.BREACH && event != Bond.Event.JOINT_RESCUE && event != Bond.Event.SHARED_FIND) return DataResult.error(() -> "Missing " + event.key());
                 }
                 if (known != d.responses.size()) return DataResult.error(() -> "Unknown memory event");
                 return DataResult.success(d);

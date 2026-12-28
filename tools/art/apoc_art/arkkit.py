@@ -13,8 +13,7 @@ table (航图台), the cabin lift (舱室电梯) and the repair station (维修�
   cabin lift         a walk-in car with a gilded arch and a luminous house key
   cabin wall         plated shell, oak flooring and linen on the inside (cabin_wall.py)
   cabin skylight     a continuous glazed roof in an ivory reveal with four star lights (cabin_skylight.py)
-  repair station     an ivory console on a stone plinth: a keyboard of lit keys on its gold-edged top, and a screen at
-                     the back with the three modules' bars
+  bridge             the projector, repeaters, service desk and bridge materials are drawn by bridge.py
   fuel canister      a white-copper can with the office's navy band, a window on the mana fuel inside, a brass cap
 """
 from __future__ import annotations
@@ -32,9 +31,7 @@ GREEN = P.ramp('safe_green', '#0b2a18', '#12472a', '#1c7a41', '#2fb35f', '#5fe08
 
 # The ark style (design doc: art and atmosphere, the ark style; decision 74): ivory and light stone for the big faces,
 # champagne gold only for thin trim, graphite for small working parts, cyan for what is lit and what is shown.
-HOLO = P.ramp('ark_holo', '#06303a', '#0b5464', '#11819a', '#22b5cf', '#55dcef', '#9df1fb', '#e2fcff')
 WARN = P.ramp('ark_warn', '#5a3a04', '#8f6208', '#c88c0b', '#f2b705', '#ffd34d', '#ffeaa0')
-DANGER = P.ramp('ark_danger', '#4a0e0c', '#7c1814', '#b0241d', '#e53935', '#ff6f61', '#ffb4ab')
 
 
 # --- Surfaces -----------------------------------------------------------------------------------------------------------
@@ -372,7 +369,7 @@ def chart_table() -> Block:
     return b
 
 
-# --- The repair station -------------------------------------------------------------------------------------------------
+# --- The cabin finishes -------------------------------------------------------------------------------------------------
 
 def ivory(base: int = 4) -> Painter:
     """An ivory panel, lit along its top and left, with a faint seam now and then."""
@@ -394,48 +391,6 @@ def trimmed(under: Painter, top: bool = True) -> Painter:
             return CHAMPAGNE[5]
         return under(tx)
     return paint
-
-
-SCREEN = [                             # the station's screen, a texel a letter: the three modules, a label and a bar each
-    'w.cccccccc',
-    'w.aaaaa...',
-    'w.rr......',
-    '..........',
-]
-
-
-def repair_station() -> Block:
-    b = Block(NS + 'repair_station')
-    # The plinth: light stone, a line of gold round its top.
-    b.box((1, 0, 1), (15, 1.5, 15), {'side': trimmed(stone(3)), 'up': stone(4), 'down': stone(2)})
-    # The body: an ivory cabinet, its front a framed panel with a rune line across it and a gold pull.
-    front = ['gggggggggggg',
-             'g..........g',
-             'g..........g',
-             'g.cccccccc.g',
-             'g..........g',
-             'g....pp....g',
-             'g..........g',
-             'gggggggggggg']
-
-    def panel(tx: Tx) -> Colour:
-        ch = front[min(len(front) - 1, tx.j * len(front) // max(1, tx.h))][min(11, tx.i * 12 // max(1, tx.w))]
-        return {'g': CHAMPAGNE[4], 'c': HOLO[4], 'p': CHAMPAGNE[6]}.get(ch) or IVORY[4 + bevelled(tx)]
-    b.box((2, 1.5, 3), (14, 10, 14), {'north': panel, 'side': ivory(4), 'down': stone(2)}, skip=('up',))
-    b.box((4.5, 5, 2.9), (11.5, 5.5, 3), flat(HOLO[5]), lit=True, only=('north',))
-    # The worktop: an ivory slab over the cabinet, its edge gold, a graphite keyboard with lit keys on it.
-    b.box((1.5, 10, 2), (14.5, 11, 14.5), {'up': ivory(5), 'side': lambda tx: CHAMPAGNE[4 + (tx.j == 0)], 'down': ivory(2)})
-    b.box((4, 11, 4), (12, 11.5, 8), {'up': lambda tx: HOLO[3 + (tx.i + tx.j) % 2] if tx.edge > 0 and (tx.i + 2 * tx.j) % 3 else GRAPHITE[3],
-                                      'side': flat(GRAPHITE[2])}, skip=('down',))
-    # The screen at the back: an ivory frame with a gold top, the three modules' bars lit on dark glass.
-    b.box((2, 11, 11), (14, 16, 13), {'side': trimmed(ivory(4)), 'up': flat(CHAMPAGNE[5]), 'north': ivory(4)}, skip=('down',))
-    legend = {'w': HOLO[5], 'c': HOLO[4], 'a': WARN[4], 'r': DANGER[4]}
-
-    def screen(tx: Tx) -> Colour:
-        ch = SCREEN[min(len(SCREEN) - 1, tx.j)][min(9, tx.i)]
-        return legend.get(ch) or HOLO[1]
-    b.plane((3, 11.5, 10.9), (13, 15.5, 10.9), 'north', screen, lit=True)
-    return b
 
 
 # --- The cabin lift and the cabin's boundary ---------------------------------------------------------------------------
@@ -552,14 +507,14 @@ def fuel_canister() -> Canvas:
 
 
 BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine, 'chart_table': chart_table,
-          'cabin_lift': cabin_lift, 'cabin_wall': cabin_wall, 'repair_station': repair_station}
-# Blocks with no item model of their own here: the warehouse cabinet's is written by hand; a cabin's walls and skylight have no item.
-NO_ITEM = {'warehouse_cabinet', 'cabin_wall'}
+          'cabin_lift': cabin_lift, 'cabin_wall': cabin_wall}
+# Blocks with no item model of their own here: bridge.py draws the wide chart, the warehouse cabinet's is written by hand; a cabin's walls and skylight have no item.
+NO_ITEM = {'warehouse_cabinet', 'cabin_wall', 'chart_table'}
 
 
 def export(root) -> list:
-    from . import cabin_skylight, cabin_wall as interiors
+    from . import battery, bridge, cabin_skylight, cabin_wall as interiors, suite, workshop
     from .export import assets
     a = assets(root, 'ark', 'apoc_ark')
     return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name in NO_ITEM else name)] \
-        + lift_halves(a) + interiors.export(a) + cabin_skylight.export(a) + write_items(a, [('fuel_canister', fuel_canister)])
+        + bridge.export(root) + battery.export(root) + lift_halves(a) + suite.export(root) + workshop.export(root) + interiors.export(a) + cabin_skylight.export(a) + write_items(a, [('fuel_canister', fuel_canister)])

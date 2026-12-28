@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>方舟制造间 · 产线配置台</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <div class="wrap flex">
+    <div>
+      <small>ARK　 /　FABRICATION　 04 — 05</small>
+      <h1>个人制造间 · 产线配置台</h1>
+    </div>
+    <a href="#help">使用说明</a>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar flex">
+    <div role="group" aria-label="选择生产线">
+      <button id="ammunition">04　弹药</button>
+      <button id="supplies">05　物资</button>
+    </div>
+    <div>
+      <button id="load">导入 JSON</button>
+      <input id="files" hidden type="file" accept=".json,application/json" multiple>
+      <button id="add">＋ 产品</button>
+      <button id="save" class="primary">导出 JSON</button>
+    </div>
+  </div>
+  <output id="message" aria-live="polite"></output>
+  <section id="blank" hidden>
+    <h2>打开游戏配方</h2>
+    <p>点「导入 JSON」，选择 ammunition.json、supplies.json 或同时选中两个文件。</p>
+    <p>仓库内的配方位于 <code>apoc-ark/src/main/resources/data/apoc_ark/apoc_ark/workshop/</code></p>
+  </section>
+  <section id="catalog" hidden>
+    <h2>产品与工位</h2>
+    <p class="info">点击表格编辑。每级上行是<b>每批秒数</b>，下行是<em>单工位库存上限</em>。灰色等级未解锁。</p>
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>产品 ID / 显示名</th><th>解锁等级</th><th>每批数量</th>
+            <th>Lv.1<br>1 位</th><th>Lv.2<br>1 位</th><th>Lv.3<br>2 位</th>
+            <th>Lv.4<br>2 位</th><th>Lv.5<br>3 位</th><th>蓝图 ID（可空）</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <details open>
+      <summary>升级材料 · 每行对应一次升级</summary>
+      <p class="info">填写物品 ID 和数量，例如 <code>minecraft:iron_ingot=8, minecraft:copper_ingot=12</code>。每次升级需要 1 至 6 种材料。</p>
+      <div id="bills"></div>
+    </details>
+  </section>
+  <section id="help">
+    <h2>使用说明</h2>
+    <p>两条线的编辑内容互相独立，切换不会丢失修改。离开前分别导出。文件名与产线对应，导入其他文件名时会使用当前选中的产线。</p>
+    <p>每种产品占一行。蓝图栏可填写军方研究的解锁 ID，如 <code>apoc_ark:match_feed</code>。留空即无需研究。校验只检查格式与数值，实际可用性取决于服务器安装的模组和数据包。</p>
+    <p>把文件放进数据包的 <code>data/apoc_ark/apoc_ark/workshop/</code>，在服务端执行 <code>/reload</code> 后重新打开机器。工具仅在浏览器内处理文件，不改写源文件。</p>
+  </section>
+</main>
+<script type="application/json" id="defaults">{}</script>
+<script src="catalog.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

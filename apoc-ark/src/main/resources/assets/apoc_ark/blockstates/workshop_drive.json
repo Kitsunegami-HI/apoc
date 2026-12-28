@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "ammo=true": {
+      "model": "apoc_ark:block/workshop_ammo_1",
+      "y": 0
+    },
+    "ammo=false": {
+      "model": "apoc_ark:block/workshop_supply_1",
+      "y": 0
+    }
+  }
+}

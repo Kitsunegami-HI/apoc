@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/bridge_arms"
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/bridge_arms",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/bridge_arms",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/bridge_arms",
+      "y": 270
+    }
+  }
+}

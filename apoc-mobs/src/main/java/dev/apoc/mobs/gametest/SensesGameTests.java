@@ -9,6 +9,8 @@ import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.BanditTier;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
+import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.npc.Awareness;
 import dev.apoc.mobs.npc.Marksmanship;
 import dev.apoc.mobs.npc.Senses;
@@ -26,6 +28,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -35,6 +38,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -61,6 +65,23 @@ public final class SensesGameTests {
         Bandit b = BanditGameTests.bandit(h, at, BanditTier.THUG);
         b.setNoAi(true);
         return b;
+    }
+
+    /** Shelled from the ark, nobody on the ground goes to look for the gunner at the gunner's place aboard. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "shelled_from_the_ark")
+    public static void aGunnerInAnotherDimensionIsNotLookedForHere(GameTestHelper h) {
+        LivingEntity gunner = EntityType.VILLAGER.create(h.getLevel().getServer().getLevel(Level.NETHER));
+        gunner.setPos(-22, 201, 22);
+        Bandit b = still(h, BANDIT);
+        h.assertTrue(b.hurt(h.getLevel().damageSources().explosion(null, gunner), 1), "the shell did not hurt the bandit");
+        h.assertTrue(b.awareness().clue() == null && b.awareness().of(gunner) == null, "the bandit goes to look at " + b.awareness().clue());
+
+        Infected elite = h.spawn(InfectedTypes.RUNNER_ELITE.get(), BEFORE), about = h.spawn(InfectedTypes.RUNNER.get(), BEFORE.add(2, 0, 0));
+        elite.setNoAi(true);
+        about.setNoAi(true);
+        elite.callForHelp(h.getLevel(), gunner);
+        h.assertTrue(about.lead() != null && about.lead().distanceTo(elite.position()) < 1e-3, "called for help, the infected go to " + about.lead());
+        h.succeed();
     }
 
     /** How many looks it takes {@code b} to notice {@code p}, with {@code senses}; -1 if not in a hundred. */

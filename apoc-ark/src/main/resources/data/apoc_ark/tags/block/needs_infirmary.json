@@ -1,5 +1,6 @@
 {
   "values": [
+    "apoc_ark:recovery_pod",
     {"id": "apoc_medical:surgery_bed", "required": false},
     {"id": "apoc_medical:folding_surgery_bed", "required": false}
   ]

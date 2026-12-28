@@ -101,17 +101,22 @@ public final class BondAI {
         var response = profile.to(event);
         if (response == null) return false;
         boolean haru = Persona.HARU.equals(her.character());
-        boolean familiar = (haru || Persona.AKARI.equals(her.character())) && bond().close();
+        boolean yui = Persona.YUI.equals(her.character());
+        boolean familiar = (haru || yui || Persona.AKARI.equals(her.character())) && bond().close();
         if (!Hires.of(owner.server).remember(her, owner.getUUID(), event, response)) return false;
         // No combat barks or gestures on top of a casualty, an order, a warning or treatment.
-        if (event == Event.BREACH || event == Event.JOINT_RESCUE) return true; // Recall this at rest, never over a live entry.
+        if (event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND) return true; // Recall this at rest, never over a live entry.
         if (her.calm() && Duty.free(her) && her.distanceToSqr(owner) <= 64) {
-            face = familiar && event == Event.COMPANY ? Face.PRAISE : response.face();
+            face = !yui && familiar && event == Event.COMPANY ? Face.PRAISE : response.face();
             faceUntil = her.level().getGameTime() + 76;
             if (event == Event.FOOD || event == Event.MEAL || event == Event.COMPANY || event == Event.POINT) {
-                Speech.aside(her, Disposition.words(her.character(), event.key() + (familiar ? "_close" : "")));
-                if ((haru || Persona.AKARI.equals(her.character())) && her.relaxed() && her.stance() == Doing.Stance.SIT
-                        && her.meal().isEmpty() && her.body().job().kind() == Job.Kind.SOCIAL) {
+                boolean seated = her.relaxed() && her.stance() == Doing.Stance.SIT
+                        && her.meal().isEmpty() && her.body().job().kind() == Job.Kind.SOCIAL;
+                boolean cuddle = yui && seated && event == Event.COMPANY && !Squads.orders(owner).engagement().quiet();
+                Speech.aside(her, Disposition.words(her.character(), cuddle && familiar ? "tail_hug"
+                        : event.key() + (familiar ? "_close" : "")));
+                if (cuddle) her.act("act_tail_hug", 100);
+                else if ((haru || yui || Persona.AKARI.equals(her.character())) && seated) {
                     if (event == Event.POINT) her.act("act_listen", 52);
                     else if (event == Event.COMPANY && familiar) her.act("act_thanks", 44);
                 }
@@ -122,7 +127,7 @@ public final class BondAI {
 
     /** Called after Meals has checked idle state, orders, aim, terrain, threats and interruptions. */
     public void tick() {
-        if (Persona.HARU.equals(her.character())) reunion();
+        if (Persona.HARU.equals(her.character()) || Persona.YUI.equals(her.character())) reunion();
         if (!her.relaxed() || her.body().job().kind() != Job.Kind.SOCIAL || her.stance() != Doing.Stance.SIT
                 || !her.meal().isEmpty() || !(her.getOwner() instanceof ServerPlayer owner)
                 || !Squads.orders(owner).downtime().relaxed() || her.distanceToSqr(owner) > 25) {
@@ -197,7 +202,7 @@ public final class BondAI {
                 var order = Squads.orders(owner).standing(her.getUUID());
                 if (order.kind() == OrderKind.HOLD && order.givenAt() != waitedFor && her.body().job().kind() == Job.Kind.HOLD
                         && !her.talking() && her.meal().isEmpty() && safeToGreet(now)) {
-                    her.act("act_wait_captain", 64);
+                    if (Persona.HARU.equals(her.character())) her.act("act_wait_captain", 64);
                     waitedFor = order.givenAt();
                 }
             }
@@ -252,7 +257,7 @@ public final class BondAI {
             for (var memory : b.recent()) {
                 Event event = memory.event();
                 if (event == told || now - memory.last() < 180 || now - memory.last() > 48000) continue;
-                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH || event == Event.JOINT_RESCUE)) {
+                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND)) {
                     line = event.key();
                     recalled = event;
                     break;

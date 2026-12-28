@@ -67,15 +67,20 @@ public final class DamagePipeline {
         float damage = event.getNewDamage();
         if (!(damage > 0)) return;
         Body body = Reconciler.settle(player);
-        float absorbed = Math.min(player.getAbsorptionAmount(), damage);
-        float toBody = damage - absorbed;
         float before = player.getHealth();
         DamageSource source = event.getSource();
+        float absorbed;
+        float toBody;
         if (source.is(MedicalTags.PASSTHROUGH)) {
+            absorbed = Math.min(player.getAbsorptionAmount(), damage);
+            toBody = damage - absorbed;
             body.fitTo(before - toBody);
             if (before - toBody <= 0) body.setFatal(true);
         } else {
             Hits.Hit hit = Hits.of(player, event.getContainer());
+            float total = damage * hit.multiplier();
+            absorbed = Math.min(player.getAbsorptionAmount(), total);
+            toBody = total - absorbed;
             if (player instanceof ServerPlayer p) Infection.exposed(p, body, source, hit);
             book(player, body, source, hit.shares(), toBody);
         }

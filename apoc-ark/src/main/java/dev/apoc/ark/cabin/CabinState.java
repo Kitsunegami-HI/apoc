@@ -27,6 +27,8 @@ public final class CabinState extends SavedData {
 
     /** One player's cabin. */
     public static final class Cabin {
+        public final Production ammunition = new Production(true);
+        public final Production supplies = new Production(false);
         private final UUID owner;
         private String name;
         private final CabinPlot plot;
@@ -190,6 +192,8 @@ public final class CabinState extends SavedData {
             c.putString("name", cabin.name);
             c.putInt("plot", cabin.plot.index());
             c.putInt("tier", cabin.tier.number());
+            c.put("ammunition", cabin.ammunition.save());
+            c.put("supplies", cabin.supplies.save());
             for (CabinLayout layout : cabin.layouts) c.putBoolean("layout_" + layout.id(), true);
             for (CabinDesign design : cabin.chosen) c.putString("style_" + design.group, design.id());
             for (CabinDesign design : cabin.patterns) c.putBoolean("pattern_" + design.id(), true);
@@ -217,6 +221,8 @@ public final class CabinState extends SavedData {
             if (!c.hasUUID("owner")) continue;
             Cabin cabin = new Cabin(c.getUUID("owner"), c.getString("name"), new CabinPlot(Math.max(0, c.getInt("plot"))),
                     CabinTier.of(c.getInt("tier")).orElse(CabinTier.T1));
+            cabin.ammunition.load(c.getCompound("ammunition"));
+            cabin.supplies.load(c.getCompound("supplies"));
             for (CabinLayout layout : CabinLayout.values()) {
                 if (layout.premium && c.getBoolean("layout_" + layout.id())) cabin.layouts.add(layout);
             }

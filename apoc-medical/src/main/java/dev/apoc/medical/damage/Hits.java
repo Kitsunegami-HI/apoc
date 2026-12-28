@@ -3,6 +3,7 @@ package dev.apoc.medical.damage;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalTags;
 import dev.apoc.medical.Subsystem;
+import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import java.util.Collections;
 import java.util.Map;
@@ -28,10 +29,15 @@ public final class Hits {
     /**
      * Where a hit lands.
      *
-     * @param shares  of the damage, by part ordinal, summing to 1
-     * @param through the share of the hit the armour on those parts let through
+     * @param shares     of the damage, by part ordinal, summing to 1
+     * @param through    the share of the hit the armour on those parts let through
+     * @param multiplier exposed-part count for {@link MedicalTags#HITS_EACH_PART}; 1 for ordinary hits
      */
-    public record Hit(float[] shares, float through) {
+    public record Hit(float[] shares, float through, float multiplier) {
+        public Hit(float[] shares, float through) {
+            this(shares, through, 1.0F);
+        }
+
         /** The part it lands on most. */
         public Part part() {
             int most = 0;
@@ -56,6 +62,24 @@ public final class Hits {
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         DamageContainer container = event.getContainer();
+        if (Subsystem.PARTS.on() && source.is(MedicalTags.HITS_EACH_PART)) {
+            float[] exposure = HitLocation.exposure(player, source);
+            float count = 0.0F;
+            for (float v : exposure) count += v;
+            float[] shares = new float[Part.COUNT];
+            for (int i = 0; i < Part.COUNT; i++) shares[i] = exposure[i] / count;
+            final float mult = count;
+            HITS.put(container, new Hit(shares, 1, mult));
+            if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, vanilla) -> {
+                float[] landed = shares.clone();
+                float damage = c.getNewDamage();
+                float reduction = PartArmor.reductionEachPart(player, c.getSource(), damage, exposure, landed);
+                HITS.put(c, new Hit(landed, damage > 0 ? 1 - reduction / damage : 1, mult));
+                return reduction;
+            });
+            return;
+        }
         float[] shares = Gunfire.where(player, source).clone();
         HITS.put(container, new Hit(shares, 1));
         if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
@@ -70,6 +94,16 @@ public final class Hits {
     /** Where the hit lands: as decided when it came in, after armour; worked out now if it never came in that way. */
     public static Hit of(LivingEntity player, DamageContainer container) {
         Hit hit = HITS.remove(container);
-        return hit != null ? hit : new Hit(Gunfire.where(player, container.getSource()), 1);
+        if (hit != null) return hit;
+        DamageSource source = container.getSource();
+        if (Subsystem.PARTS.on() && source.is(MedicalTags.HITS_EACH_PART)) {
+            float[] exposure = HitLocation.exposure(player, source);
+            float count = 0.0F;
+            for (float v : exposure) count += v;
+            float[] shares = new float[Part.COUNT];
+            for (int i = 0; i < Part.COUNT; i++) shares[i] = exposure[i] / count;
+            return new Hit(shares, 1, count);
+        }
+        return new Hit(Gunfire.where(player, source), 1);
     }
 }

@@ -94,6 +94,7 @@ NON_COLLIDING_PASSABLE = {
     "minecraft:cave_air",
     "minecraft:void_air",
     "minecraft:structure_void",
+    "minecraft:light",
     "apoc_facility:razor_wire",
     "apoc_facility:bullet_holes",
     "apoc_facility:surface_cracks",
@@ -1296,6 +1297,7 @@ LOOT_LOCKS = {
     "apoc_facility:industrial_ops",
     "apoc_facility:industrial_customs",
     "apoc_facility:industrial_director",
+    "apoc_facility:ship_stores",
 }
 
 

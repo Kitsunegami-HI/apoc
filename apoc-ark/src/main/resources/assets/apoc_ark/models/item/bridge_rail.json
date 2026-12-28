@@ -1,0 +1,20 @@
+{
+  "parent": "apoc_ark:block/bridge_rail",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0.0, 0.15, 0],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 3.06, 0.0],
+      "scale": [0.25, 0.25, 0.25]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 0.12, 0.0],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  }
+}

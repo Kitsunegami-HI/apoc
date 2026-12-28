@@ -1,9 +1,11 @@
 package dev.apoc.ark;
 
+import dev.apoc.ark.battery.Machinery;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.cabin.WorkshopMenu;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.FerryCabin;
 import dev.apoc.ark.item.ArkItems;
@@ -36,6 +38,7 @@ public final class ApocArk {
     public ApocArk(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ArkConfig.SPEC);
         ArkBlocks.register(modBus);
+        Machinery.register(modBus);
         ArkStyleBlocks.register(modBus);
         ArkItems.register(modBus);
         Ferries.register(modBus);
@@ -44,6 +47,7 @@ public final class ApocArk {
         ArkRespawns.register(modBus);
         Warehouse.register(modBus);
         Cabins.register(modBus);
+        WorkshopMenu.register(modBus);
         StorageMenu.register(modBus);
         modBus.addListener(Fuel::register);
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);

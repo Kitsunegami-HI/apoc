@@ -26,7 +26,7 @@ public final class Lines {
             ACK_RETREAT = "ack_retreat", ACK_FOCUS = "ack_focus", ACK_ROE_FREE = "ack_roe_free", ACK_ROE_LEAD = "ack_roe_lead",
             ACK_ROE_HOLD = "ack_roe_hold", ACK_STACK = "ack_stack";
     /** Halted, crouching to watch; resting, a word or two; going to help someone up ({@code {name}}). */
-    public static final String TRAIL = "trail", HOMECOMING = "homecoming";
+    public static final String SALVAGE = "salvage", TRAIL = "trail", HOMECOMING = "homecoming";
     public static final String AT_EASE = "at_ease", AFTER_MEAL = "after_meal";
     public static final String HALT_WATCH = "halt_watch", REST_CHAT = "rest_chat", REVIVING = "reviving";
     /**
@@ -102,7 +102,7 @@ public final class Lines {
 
     /** How many lines {@code event} has, said aloud or quietly; 0 for none. */
     public static int count(String event, boolean quiet) {
-        if (!quiet && (TRAIL.equals(event) || HOMECOMING.equals(event))) return 2;
+        if (!quiet && (SALVAGE.equals(event) || TRAIL.equals(event) || HOMECOMING.equals(event))) return 2;
         return (quiet ? QUIET : COUNT).getOrDefault(event, 0);
     }
 

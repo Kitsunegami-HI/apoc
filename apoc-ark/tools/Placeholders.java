@@ -24,7 +24,7 @@ import java.util.zip.GZIPOutputStream;
  * on a pod base. Two ferry berths, each with its desk, lie between the pod bay and the infirmary: berth 1 east of the
  * pod bay, its ferry facing north, and berth 2 north of the infirmary, facing east. One mirrors the other across the
  * diagonal between them, so a desk there, halfway, is as near the one as the other. The bridge stands north-west of the
- * middle, its door to the south, with the chart table in it and the repair station against its west wall.
+ * middle, its entrance to the south, with the chart table in it and the repair station against its west wall.
  *
  * <p>{@code camp/placeholder_camp}, the camp under the ark: {@value #CAMP} blocks square, its bottom layer the floor. In
  * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
@@ -60,6 +60,9 @@ public final class Placeholders {
         Placeholders hull = new Placeholders(SIZE, HEIGHT), camp = new Placeholders(CAMP, CAMP_HEIGHT), nest = new Placeholders(NEST, NEST_HEIGHT);
         hull.hull();
         hull.write(Path.of(args[0], "ark", "placeholder_hull.nbt"));
+        Placeholders bridge = new Placeholders(17, HEIGHT);
+        bridge.bridge(8, 8);
+        bridge.write(Path.of(args[0], "ark", "bridge.nbt"));
         camp.camp();
         camp.write(Path.of(args[0], "camp", "placeholder_camp.nbt"));
         nest.sniperNest();
@@ -116,13 +119,124 @@ public final class Placeholders {
         berth(C + 14, C - 28, "north", C + 10, C - 24, "south");
         berth(C + 28, C - 14, "east", C + 24, C - 10, "west");
         // The bridge, north-west of the middle: the chart table in the room's middle, its front to the door.
-        room(C - 22, C - 22, "south");
-        set(C - 22, 1, C - 22, state("apoc_ark:chart_table", "facing", "south"));
-        // The repair station against the bridge's west wall, its front to the room.
-        set(C - 25, 1, C - 23, state("apoc_ark:repair_station", "facing", "east"));
+        bridge(C - 22, C - 22);
+        // Clear approaches from the centre to the aft battery and the paired drives.
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                set(C - 22 + x, 0, C + 22 + z, state("apoc_ark:ark_graphite_frame"));
+                set(C + 18 + x, 0, C + 24 + z, state("apoc_ark:bridge_marble"));
+            }
+        }
+        for (int s : new int[]{-1, 1}) {
+            for (int i = 0; i < 7; i++)
+                set(C - 25 + i, 0, C + 22 + s * 4, panel("border", "north"));
+        }
+        marker(C - 22, 1, C + 22, "apoc_ark:main_gun west");
+        marker(C + 18, 1, C + 24, "apoc_ark:drive_engine north");
+        marker(C + 15, 1, C + 30, "apoc_ark:vector_thruster south");
+        marker(C + 21, 1, C + 28, "apoc_ark:vector_thruster south");
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);
+    }
+
+    /** The same bridge can be placed alone by a builder. All dimensions below are relative to the projector. */
+    void bridge(int cx, int cz) {
+        int floor = state("apoc_ark:bridge_marble");
+        int ceiling = state("apoc_ark:bridge_coffer");
+        int dark = state("apoc_ark:ark_graphite_frame");
+        int ivory = state("apoc_ark:ark_ivory_panel");
+        int skirt = state("apoc_ark:ark_ivory_panel_trimmed");
+        int air = state("air");
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                int u = Math.abs(dx), v = Math.abs(dz), radius = Math.max(u, v);
+                if (u + v > 12) continue;
+                int x = cx + dx, z = cz + dz;
+                String in = u > v ? (dx > 0 ? "west" : "east") : (dz > 0 ? "north" : "south");
+                String out = u > v ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+                boolean aisle = dz >= 4 && u <= 1;
+                // Explicit air clears the old nine-wide bridge when the template is placed over it.
+                for (int y = 1; y <= 6; y++) set(x, y, z, air);
+                set(x, 0, z, radius <= 2 ? dark : radius == 3 || aisle && u == 1
+                        ? panel("border", aisle ? "west" : in) : floor);
+                set(x, 7, z, radius >= 7 || u + v >= 11 ? skirt : ceiling);
+
+                if (radius >= 5 && !aisle) {
+                    set(x, 1, z, radius == 5 && Math.min(u, v) <= 1
+                            ? state("apoc_ark:ark_stone_tiles_stairs", "facing", out, "half", "bottom", "shape", "straight", "waterlogged", "false")
+                            : radius == 5 ? panel("border", in) : floor);
+                    if (radius == 5 && Math.min(u, v) >= 2 && Math.min(u, v) <= 4) {
+                        set(x, 1, z, panel("fascia", in));
+                        set(x, 2, z, panel("rail", in));
+                    }
+                }
+                if (radius == 8 || u + v == 12) {
+                    int along = Math.min(u, v);
+                    if (aisle) {
+                        set(x, 5, z, panel("beam", in));
+                        set(x, 6, z, u == 0 ? state("apoc_ark:ark_rune_panel") : skirt);
+                    } else if (radius < 8) {
+                        String diagonal = dx > 0 ? (dz > 0 ? "north" : "west") : (dz > 0 ? "east" : "south");
+                        for (int y = 2; y <= 6; y++) {
+                            set(x, y, z, panel(y == 4 && u == v ? "arms" : "chamfer", diagonal));
+                        }
+                    } else if (radius == 8 && along < 4 && (dz != 8 || u > 2)) {
+                        set(x, 2, z, skirt);
+                        for (int y = 3; y <= 5; y++) set(x, y, z, panel("window", in));
+                        set(x, 6, z, panel("vault", in));
+                    } else {
+                        for (int y = 1; y <= 6; y++) {
+                            boolean jamb = radius == 8 && (along == 4 || dz == 8 && u == 2);
+                            set(x, y, z, jamb ? panel("pier", in)
+                                    : y == 1 || y == 6 ? skirt : y == 3 ? state("apoc_ark:ark_rune_panel") : ivory);
+                        }
+                    }
+                } else if (radius == 6 && u + v <= 10) {
+                    set(x, 6, z, panel("beam", in));
+                } else if (radius == 4 && Math.min(u, v) == 4) {
+                    set(x, 6, z, panel("dial", in));
+                }
+                if (radius == 3) set(x, 7, z, panel(u == v ? "dial" : "beam", in));
+            }
+        }
+        set(cx, 7, cz, panel("dial", "north"));
+
+        // A continuous five-by-five chart, with physical panels for every selectable cell.
+        for (int i = 0; i < 25; i++) {
+            set(cx + i % 5 - 2, 1, cz + i / 5 - 2, i == 12
+                    ? state("apoc_ark:chart_table", "facing", "north", "wide", "true") : wing(i, "north"));
+        }
+        for (int x : new int[] {-2, 2}) {
+            console(cx + x, cz - 7, "south", -1, 0);
+            set(cx + x, 2, cz - 6, panel("chair", "north"));
+        }
+        for (int sign : new int[] {-1, 1}) {
+            String front = sign < 0 ? "east" : "west";
+            console(cx + sign * 7, cz - 2, front, 0, -sign);
+            set(cx + sign * 6, 2, cz - 2, panel("chair", sign < 0 ? "west" : "east"));
+            if (sign < 0) {
+                set(cx - 7, 2, cz + 2, state("apoc_ark:repair_station", "facing", front));
+                set(cx - 7, 2, cz + 3, state("apoc_ark:warehouse_cabinet", "facing", front));
+            } else {
+                console(cx + 7, cz + 2, front, 0, -1);
+                set(cx + 6, 2, cz + 2, panel("chair", "east"));
+            }
+        }
+    }
+
+    int panel(String id, String facing) {
+        return state("apoc_ark:bridge_" + id, "facing", facing);
+    }
+
+    int wing(int index, String facing) {
+        return state("apoc_ark:bridge_wing", "facing", facing, "panel", Integer.toString(index));
+    }
+
+    void console(int x, int z, String front, int dx, int dz) {
+        set(x, 2, z, panel("console", front));
+        set(x - dx, 2, z - dz, wing(25, front));
+        set(x + dx, 2, z + dz, wing(26, front));
     }
 
     void camp() {
