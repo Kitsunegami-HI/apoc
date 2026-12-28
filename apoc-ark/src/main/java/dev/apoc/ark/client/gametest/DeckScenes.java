@@ -773,7 +773,6 @@ public final class DeckScenes {
         }).join();
     }
 
-    /** Nothing hurts them, and yet they are somebody to go for. */
     /** Twelve for somebody aboard, she lying still in open water eight blocks deep. */
     private static void horde() {
         MinecraftServer server = MC.getSingleplayerServer();
@@ -808,6 +807,7 @@ public final class DeckScenes {
         }
     }
 
+    /** Nothing hurts them, and yet they are somebody to go for. */
     private static void hardy(ServerPlayer player) {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4, false, false));
     }
