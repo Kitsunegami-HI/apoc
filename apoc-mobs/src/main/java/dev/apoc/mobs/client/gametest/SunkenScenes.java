@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Held;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
@@ -14,8 +15,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
@@ -28,21 +31,31 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -61,7 +74,8 @@ import org.slf4j.Logger;
  * player cannot give, whose client does not move him. {@code ./gradlew :apoc-mobs:runClient -PsunkenScenes=<seed>}, and
  * {@code -PsunkenOnly=<beginnings, commas between>} for some of them. In a fresh ordinary world it goes to a sea a dozen
  * blocks deep and to the nearest beach; pictures are {@code screenshots/sunken-<scene>-<tick>.png}; the log has how fast
- * somebody who is held goes down on his own client, and a boat he rows gets on.
+ * somebody who is held goes down on his own client, and a boat he rows gets on. The finned and the looks by water are here too;
+ * with apoc-facility in run/mods the ice in {@code ice} is its thin ice.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
 public final class SunkenScenes {
@@ -78,6 +92,8 @@ public final class SunkenScenes {
 
     private static Stage stage = Stage.TITLE;
     private static final Deque<Scene> SCENES = new ArrayDeque<>();
+    /** By name, on the bed, somewhere in each of some waters. */
+    private static final Map<String, Vec3> wild = new LinkedHashMap<>();
     private static @Nullable Scene scene;
     private static int ticks;
     private static boolean due;
@@ -180,6 +196,7 @@ public final class SunkenScenes {
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
             p.setHealth(p.getMaxHealth());
+            p.removeAllEffects();
             List<Entity> all = new ArrayList<>();
             level.getAllEntities().forEach(all::add);
             all.stream().filter(e -> e instanceof Mob || e instanceof Boat).forEach(Entity::discard);
@@ -228,6 +245,23 @@ public final class SunkenScenes {
                 }
             }
         }
+        // Where each of the looks belongs: four blocks of water or more, none too deep.
+        BlockPos from = sea;
+        Map<String, ResourceKey<Biome>> waters = new LinkedHashMap<>();
+        waters.put("frozen", Biomes.FROZEN_OCEAN);
+        waters.put("ocean", Biomes.OCEAN);
+        waters.put("river", Biomes.RIVER);
+        waters.put("lukewarm", Biomes.LUKEWARM_OCEAN);
+        if (ONLY == null || ONLY.contains("wild")) waters.forEach((name, biome) -> {
+            var found = level.findClosestBiome3d(b -> b.is(biome), from, 6400, 32, 64);
+            for (int i = 0; found != null && i < 2000; i++) {
+                BlockPos at = found.getFirst().offset((int) (Math.sin(i * 2.4) * Math.sqrt(i) * 3), 0, (int) (Math.cos(i * 2.4) * Math.sqrt(i) * 3));
+                int deep = depth(level, at);
+                if (deep < 4 || deep > 16 || !level.getBiome(at).is(biome) || !flat(level, at) || kelp(level, at)) continue;
+                wild.put(name, Vec3.atBottomCenterOf(at.atY(62 - deep + 1)));
+                break;
+            }
+        });
         LOG.info("Sunken scenes: a sea {} deep at {}, a beach at {}", depth(level, sea), sea, beach);
         scenes(sea.atY(62 - depth(level, sea) + 1), beach, out);
         if (ONLY != null) SCENES.removeIf(s -> Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
@@ -324,6 +358,73 @@ public final class SunkenScenes {
             });
             measure(mc, t, 20);
         }, 420, 90, 190, 290, 390));
+        // Side by side: as it is anywhere, frozen, barnacled, weeded; on the bed, coming up, and of the finned asleep and swimming.
+        String[] looks = {null, "frozen", "barnacled", "weeded"};
+        SCENES.add(new Scene("looks_bed", floor.add(0, 0.4, -4.4), 6000, p -> {
+            for (int i = 0; i < 4; i++) looks(asleep(p.serverLevel(), floor.add(2.4 - 1.6 * i, 0, 0)), looks[i], 180);
+        }, t -> look(mc, 0, 4), 60, 60));
+        SCENES.add(new Scene("looks_near", floor.add(0, 0.4, -3), 6000, p -> {
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1000, 0, false, false));
+            for (int i = 0; i < 4; i++) looks(awake(p.serverLevel(), floor.add(1.8 - 1.2 * i, 0.4, 0)), looks[i], 180).setNoAi(true);
+        }, t -> look(mc, 0, -8), 60, 60));
+        SCENES.add(new Scene("looks_finned", floor.add(0, 2.2, -4.4), 6000, p -> {
+            for (int i = 0; i < 4; i++) looks(finned(p.serverLevel(), floor.add(3 - 2 * i, 1.4, 0), 120), looks[i], 120).setNoAi(true);
+        }, t -> look(mc, 0, 22), 60, 60));
+        SCENES.add(new Scene("finned_sleeps", floor.add(-2.6, 1.6, -2.6), 6000, p -> finned(p.serverLevel(), floor.add(0, 1, 0), 100).fallDormant(), t -> look(mc, -45, 24), 80, 80));
+        // The boxes it is struck by, level and leaning, from the side.
+        for (int lean : new int[] {0, 40, -40}) {
+            SCENES.add(new Scene("finned_boxes" + lean, floor.add(-1, 3.2, -3.6), 6000, p -> {
+                Finned one = finned(p.serverLevel(), floor.add(0, 3.8, 0), 90);
+                one.setNoAi(true);
+            }, t -> {
+                look(mc, 0, 4);
+                // Of itself it comes level again.
+                onServer(mc, p -> p.serverLevel().getEntitiesOfClass(Finned.class, new AABB(floor, floor).inflate(8)).forEach(one -> one.setXRot(lean)));
+                mc.getEntityRenderDispatcher().setRenderHitBoxes(t < 80);
+            }, 100, 70, 100));
+        }
+        // Round a noise, seen from over the middle of it; and one time it comes in, from the side: a film.
+        SCENES.add(new Scene("finned_round", top.add(0, 9, 0.1), 6000, p -> finned(p.serverLevel(), top.add(-9, -2, -8), 0), t -> {
+            look(mc, 0, 88);
+            if (t % 60 == 10) noise(mc, top.add(0, -0.4, 0));
+        }, 300, IntStream.rangeClosed(4, 15).map(i -> 20 * i).toArray()));
+        int[] pass = IntStream.rangeClosed(20, 85).map(i -> 3 * i).toArray();
+        SCENES.add(new Scene("finned_pass", top.add(-1, -4.2, -6.5), 6000, p -> {
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1000, 0, false, false));
+            stands(p.serverLevel(), top.add(0, -1.9, 0), -90);
+            finned(p.serverLevel(), top.add(0, -2, 9), 180);
+        }, t -> {
+            look(mc, 0, -6);
+            if (t % 60 == 10) noise(mc, top.add(0, -0.9, 0));
+        }, 255, pass));
+        // What there is to see of that from over the water, before it comes.
+        SCENES.add(new Scene("finned_line", top.add(-3, 3.6, -6), 6000, p -> {
+            stands(p.serverLevel(), top.add(0, -1.5, 0), -90);
+            finned(p.serverLevel(), top.add(0, -2, 9), 180);
+        }, t -> {
+            look(mc, 0, 32);
+            if (t % 60 == 10) noise(mc, top.add(0, -0.9, 0));
+        }, 255, pass));
+        SCENES.add(new Scene("finned_boat", top.add(0, 0, 0), 6000, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.startRiding(boat(p.serverLevel(), top, 0), true);
+            finned(p.serverLevel(), top.add(0, -2, 9), 0);
+        }, t -> {
+            look(mc, 0, 24);
+            if (t % 60 == 10) noise(mc, top);
+        }, 240, IntStream.rangeClosed(12, 60).map(i -> 4 * i).toArray()));
+        ice(floor, top);
+        wild.forEach((name, at) -> SCENES.add(new Scene("wild_" + name, at.add(0, 0.6, -5), 6000, p -> {
+            for (int i = 0; i < 4; i++) {
+                WaterInfected one = i == 3 ? finned(p.serverLevel(), at.add(-2.2, 2, 0.6), 150) : awake(p.serverLevel(), at.add(1.6 - 1.6 * i, 1, i % 2));
+                one.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(one.blockPosition()), MobSpawnType.NATURAL, null);
+                float yaw = i == 3 ? 120 : 165 + 15 * i;
+                one.setYRot(yaw);
+                one.setYBodyRot(yaw);
+                one.setYHeadRot(yaw);
+                LOG.info("Sunken scenes: in {} a {} is {}", p.serverLevel().getBiome(one.blockPosition()).getRegisteredName(), one.getType().toShortString(), one.strainId());
+            }
+        }, t -> look(mc, 0, 6), 80, 80)));
         LurkerScenes.add(SCENES, floor, top);
         if (beach == null) return;
         Vec3 sand = Vec3.atBottomCenterOf(beach), off = Vec3.atLowerCornerOf(out.getNormal());
@@ -331,6 +432,43 @@ public final class SunkenScenes {
             look(mc, out.getClockWise().toYRot() - 12, 12);
             if (t % 60 == 10) noise(mc, sand.add(off.scale(-4)));
         }, 400, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400));
+        // Out of the water, near to, their hair down; and a finned on its way back.
+        SCENES.add(new Scene("looks_beach", sand.add(off.scale(3.6)).add(0, 0.6, 0), 6000, p -> {
+            Vec3 along = Vec3.atLowerCornerOf(out.getClockWise().getNormal());
+            for (int i = 0; i < 4; i++) looks(awake(p.serverLevel(), sand.add(along.scale(1.4 * i - 2.1))), looks[i], out.toYRot() + (i == 0 ? 0 : 25)).setNoAi(true);
+        }, t -> look(mc, out.getOpposite().toYRot(), 6), 60, 60));
+        SCENES.add(new Scene("looks_back", sand.add(off.scale(-3.6)).add(0, 1.6, 0), 6000, p -> {
+            Vec3 along = Vec3.atLowerCornerOf(out.getClockWise().getNormal());
+            for (int i = 0; i < 4; i++) looks(awake(p.serverLevel(), sand.add(along.scale(1.4 * i - 2.1))), looks[i], out.toYRot() + 20).setNoAi(true);
+        }, t -> look(mc, out.toYRot(), 8), 60, 60));
+        SCENES.add(new Scene("finned_crawl", sand.add(Vec3.atLowerCornerOf(out.getCounterClockWise().getNormal()).scale(3.4)).add(0, 0.4, 0), 6000, p -> finned(p.serverLevel(), sand.add(off.scale(-2)).add(0, 1, 0), out.toYRot()),
+                t -> look(mc, out.getClockWise().toYRot(), 24), 200, 20, 60, 100, 140, 180));
+    }
+
+    /** A floe over the sea, thin in its middle: he walks across it, and a frozen one is under it. */
+    private static void ice(Vec3 floor, Vec3 top) {
+        Minecraft mc = Minecraft.getInstance();
+        Block thin = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("apoc_facility:thin_ice")).orElse(Blocks.FROSTED_ICE);
+        BlockPos middle = BlockPos.containing(top.x, 62, top.z);
+        for (String name : List.of("ice_walks", "ice_creeps")) {
+            boolean creeps = name.endsWith("creeps");
+            SCENES.add(new Scene(name, top.add(-10, 0.2, 0), 6000, p -> {
+                for (BlockPos at : BlockPos.betweenClosed(middle.offset(-12, 0, -8), middle.offset(12, 0, 8))) p.serverLevel().setBlockAndUpdate(at, (Math.abs(at.getX() - middle.getX()) < 6 ? thin : Blocks.PACKED_ICE).defaultBlockState());
+                p.setGameMode(GameType.SURVIVAL);
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                looks(awake(p.serverLevel(), top.add(-5, -3, 0.5)), "frozen", 90);
+            }, t -> {
+                look(mc, -90, 24);
+                mc.options.setCameraType(creeps ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                mc.options.keyShift.setDown(creeps);
+                mc.options.keyUp.setDown(t > 30);
+                if (t % 20 == 0) LOG.info(String.format(Locale.ROOT, "Sunken scenes: %s tick %d: he is at %.1f %.1f, health %.1f", name, t, mc.player.getX() - top.x, mc.player.getY(), mc.player.getHealth()));
+            }, 160, IntStream.rangeClosed(8, 40).map(i -> 4 * i).toArray()));
+        }
+        SCENES.add(new Scene("thaws", top, 6000, p -> {
+            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-12, 0, -8), middle.offset(12, 0, 8))) p.serverLevel().setBlockAndUpdate(at, Blocks.WATER.defaultBlockState());
+        }, t -> mc.options.keyShift.setDown(false), 5));
     }
 
     static void look(Minecraft mc, float yaw, float pitch) {
@@ -396,7 +534,38 @@ public final class SunkenScenes {
         return one;
     }
 
-    static WaterInfected awake(ServerLevel level, Vec3 at) {
+    private static Finned finned(ServerLevel level, Vec3 at, float yaw) {
+        Finned one = (Finned) InfectedTypes.FINNED.get().create(level);
+        one.moveTo(at.x, at.y, at.z, yaw, 0);
+        one.setYBodyRot(yaw);
+        one.setYHeadRot(yaw);
+        one.setPersistenceRequired();
+        level.addFreshEntity(one);
+        return one;
+    }
+
+    /** Has {@code one} as {@code strain} makes it (null: the common one), facing {@code yaw}. */
+    private static WaterInfected looks(WaterInfected one, @Nullable String strain, float yaw) {
+        one.draw(0, true);
+        one.takeAfter(strain == null ? null : ApocMobs.id(strain));
+        one.setYRot(yaw);
+        one.setYBodyRot(yaw);
+        one.setYHeadRot(yaw);
+        return one;
+    }
+
+    /** Somebody in the water, who stays there. */
+    private static void stands(ServerLevel level, Vec3 at, float yaw) {
+        Villager one = EntityType.VILLAGER.create(level);
+        one.moveTo(at.x, at.y, at.z, yaw, 0);
+        one.setYHeadRot(yaw);
+        one.setNoAi(true);
+        one.setNoGravity(true);
+        one.setPersistenceRequired();
+        level.addFreshEntity(one);
+    }
+
+    private static WaterInfected awake(ServerLevel level, Vec3 at) {
         WaterInfected one = (WaterInfected) InfectedTypes.SUNKEN.get().create(level);
         one.moveTo(at.x, at.y, at.z, 150, 0);
         one.setPersistenceRequired();

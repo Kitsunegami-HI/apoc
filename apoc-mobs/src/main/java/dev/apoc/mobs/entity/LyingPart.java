@@ -3,6 +3,7 @@ package dev.apoc.mobs.entity;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.anatomy.Limb;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.AABB;
@@ -30,12 +31,20 @@ public final class LyingPart extends InfectedPiece<Infected> {
             new Piece(Limb.RIGHT_LEG, 0.13, -0.93, 0.4, 0.35, null), new Piece(Limb.RIGHT_LEG, 0.13, -1.32, 0.4, 0.35, null),
             new Piece(Limb.LEFT_LEG, -0.13, -0.93, 0.4, 0.35, null), new Piece(Limb.LEFT_LEG, -0.13, -1.32, 0.4, 0.35, null),
             new Piece(Limb.RIGHT_ARM, 0.38, 0.38, 0.4, 0.35, null), new Piece(Limb.LEFT_ARM, -0.38, 0.38, 0.4, 0.35, new Vec3(-0.4, 0, -0.4)));
+    /** Of a finned, whose left foot ends in a flipper. */
+    private static final List<Piece> WITH_FLIPPER = Stream.concat(PIECES.stream(), Stream.of(
+            new Piece(Limb.LEFT_LEG, -0.13, -1.7, 0.4, 0.35, null), new Piece(Limb.LEFT_LEG, -0.13, -2.07, 0.4, 0.35, null))).toList();
 
     private final Piece piece;
 
     LyingPart(Infected of, Piece piece) {
         super(of);
         this.piece = piece;
+    }
+
+    /** Those of an {@code archetype}. */
+    static List<Piece> pieces(Archetype archetype) {
+        return archetype == Archetype.FINNED ? WITH_FLIPPER : PIECES;
     }
 
     /** How many there are of one that lies. */
@@ -54,6 +63,11 @@ public final class LyingPart extends InfectedPiece<Infected> {
         double scale = of.getAgeScale() * of.getScale();
         Vec3 from = of.lays(piece);
         Vec3 at = of.position().add(HitLocator.alongBody(of.yBodyRot, from).scale(scale));
+        if (of.bodyPitch() != 0) {
+            // Askew in the water: the middle of it goes round the neck.
+            double up = piece.height / 2;
+            at = of.position().add(HitLocator.askew(of, from.add(0, up, 0)).subtract(0, up, 0).scale(scale));
+        }
         double half = piece.width * scale / 2;
         setPos(at);
         setOldPosAndRot();

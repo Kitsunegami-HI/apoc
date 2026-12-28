@@ -11,10 +11,8 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.Lurer;
 import javax.annotation.Nullable;
 import net.minecraft.client.animation.AnimationDefinition;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.util.Mth;
 
-/** How the special ones of the water hang, stand and throw ({@link InfectedAnimations} has the others'), and what of their growths moves or is gone. */
+/** How the special ones of the water hang, stand and throw ({@link InfectedAnimations} has the others'). */
 final class WaterAnimations {
     private WaterAnimations() {}
 
@@ -104,28 +102,5 @@ final class WaterAnimations {
     private static float since(Hauler hauler, float ageInTicks) {
         hauler.throwAnimation.updateTime(ageInTicks, 1);
         return hauler.throwAnimation.getAccumulatedTime() / 50F;
-    }
-
-    /** What is out, broken or thrown is not on {@code growth}, or does not shine; and the anchor hangs, drags or goes round. */
-    static void pose(Growth growth, Infected of, float ageInTicks) {
-        if (of instanceof Lurer lurer) {
-            ModelPart bulb = growth.named("rod").getChild("lamp").getChild("bulb");
-            bulb.visible = lurer.lamp() != Lurer.BROKEN;
-            growth.dark = lurer.lamp() == Lurer.OUT ? bulb : null;
-        } else if (of instanceof Hauler hauler) {
-            growth.named("glass").visible = hauler.hasGlass();
-            ModelPart anchor = growth.named("anchor");
-            anchor.visible = hauler.anchor() == Hauler.IN_HAND;
-            anchor.resetPose();
-            if (of.act() > 0) {
-                // It lags behind the hand, further out the faster it goes.
-                float round = ageInTicks / 10 * Mth.TWO_PI, out = 0.45F + 0.5F * of.actProgress(0);
-                anchor.xRot += out * Mth.sin(round);
-                anchor.zRot += out * Mth.cos(round);
-            } else {
-                anchor.xRot += 60 * Mth.DEG_TO_RAD;
-                anchor.zRot += 16 * Mth.DEG_TO_RAD;
-            }
-        }
     }
 }

@@ -45,7 +45,7 @@ public abstract class WaterLurker extends WaterInfected {
     public boolean hearsAbout(LivingEntity e, double within) {
         if (e.distanceToSqr(this) > within * within || !Targets.fair(this, e)) return false;
         Entity boat = Boats.under(e);
-        return boat != null && Boats.moves(boat) || !e.isPassenger() && !e.isShiftKeyDown() && Boats.goes(e);
+        return boat != null && Boats.moves(boat) || !e.isPassenger() && treads(e);
     }
 
     /** Who goes about nearest to it, no further off than {@code within}; null if it hears nobody. */

@@ -187,6 +187,10 @@ public final class MobsConfig {
             .comment("How far off they hear somebody swim fast (sprinting), in blocks. Slow swimming and paddles they do not hear.")
             .defineInRange("swimmingHeard", 28.0, 0.0, 128.0);
 
+    static final ModConfigSpec.DoubleValue STEPS_HEARD = BUILDER
+            .comment("How far off those of a strain at home under ice (data: under_ice) hear somebody walk or run on it, in blocks. Who creeps they do not hear.")
+            .defineInRange("stepsOnIceHeard", 24.0, 0.0, 128.0);
+
     static final ModConfigSpec.DoubleValue TOUCH = BUILDER
             .comment("How near somebody is before they know of them without a sound, in blocks. On land only of who walks upright.")
             .defineInRange("touch", 2.0, 0.0, 16.0);
@@ -424,6 +428,10 @@ public final class MobsConfig {
 
     public static double swimmingHeard() {
         return value(SWIMMING_HEARD);
+    }
+
+    public static double stepsOnIceHeard() {
+        return value(STEPS_HEARD);
     }
 
     public static double touch() {

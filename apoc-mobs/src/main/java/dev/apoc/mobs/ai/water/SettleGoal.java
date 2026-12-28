@@ -25,6 +25,6 @@ public class SettleGoal extends Goal {
 
     @Override
     public void tick() {
-        if (mob.onGround() && mob.quiet()) mob.fallDormant();
+        if (mob.atRest() && mob.quiet()) mob.fallDormant();
     }
 }

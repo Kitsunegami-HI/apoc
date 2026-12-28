@@ -29,7 +29,7 @@ public class BackToWaterGoal extends Goal {
     }
 
     private boolean idle() {
-        return !mob.afloat() && mob.getTarget() == null && mob.lead() == null && mob.quiet();
+        return !mob.afloat() && mob.getTarget() == null && mob.doneAshore();
     }
 
     @Override

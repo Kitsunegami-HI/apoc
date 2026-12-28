@@ -1093,6 +1093,24 @@ def weeded_finned():
     return weedy(finned_body()), infected.glow(A), g
 
 
+def tangled() -> Canvas:
+    """The effect's icon (``apoc_mobs:tangled``): a hand's breadth of weed wound round an ankle."""
+    c = Canvas(18, 18)
+    for y in range(18):                                                              # the leg
+        for x in range(6, 12):
+            c.put(x, y, DROWNED[2 if x == 6 else 4 if x < 9 else 3 if x < 11 else 1])
+    for k, (y0, lean) in enumerate(((3, 0.35), (8, -0.3), (13, 0.3))):               # three turns of it, in front of the leg
+        for x in range(2, 16):
+            y = round(y0 + lean * (x - 8.5) * 0.7)
+            for dy, tone in ((-1, 5), (0, 4), (1, 2)):
+                if dy == 1 and (x + k) % 5 == 0 or not 0 <= y + dy < 18:
+                    continue
+                c.put(x, y + dy, KELP[tone - (x in (2, 15))])
+    for x, y in ((3, 6), (2, 7), (14, 11), (15, 12), (14, 6), (15, 5), (3, 15), (2, 16)):   # its loose ends
+        c.put(x, y, KELP[3])
+    return c
+
+
 # --- Into the mod -------------------------------------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -1129,4 +1147,5 @@ def export(root) -> list:
         files += [c.save(out / f'{kind.id}{suffix}.png') for suffix, c in layers]
         if kind in KINDS:
             files.append(Canvas(64, 64).save(out / f'{kind.id}_outer.png'))
+    files.append(tangled().save(out.parents[1] / 'mob_effect/tangled.png'))
     return files

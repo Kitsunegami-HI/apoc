@@ -20,6 +20,7 @@ import dev.apoc.mobs.kind.Scream;
 import dev.apoc.mobs.kind.Smash;
 import dev.apoc.mobs.kind.Spit;
 import dev.apoc.mobs.kind.Strain;
+import dev.apoc.mobs.kind.Tangled;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -45,6 +46,7 @@ public final class ApocMobs {
         Crows.register(modBus);
         modBus.addListener(Throwing::register);
         MobsSounds.register(modBus);
+        Tangled.register(modBus);
         Anatomies.register(modBus);
         modBus.addListener(Weapon::register);
         AbilityLadder.register();

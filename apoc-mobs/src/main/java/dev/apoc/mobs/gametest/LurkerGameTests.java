@@ -578,9 +578,9 @@ public final class LurkerGameTests {
         return h.getLevel().getEntities((Entity) null, of.getBoundingBox().inflate(16), e -> e instanceof ChainPart part && part.getParent() == of && part.isPickable());
     }
 
-    /** What may come where a drowned would at {@code at}, whatever the threat. */
+    /** What may come where a drowned would at {@code at}, whatever the threat; the finned does wherever the sunken does. */
     private static List<String> comes(GameTestHelper h, BlockPos at) {
-        return Instead.ALL.of(EntityType.DROWNED).with().stream().filter(e -> e.fits(h.getLevel(), at)).map(e -> e.entity().getPath()).toList();
+        return Instead.ALL.of(EntityType.DROWNED).with().stream().filter(e -> e.fits(h.getLevel(), at)).map(e -> e.entity().getPath()).filter(id -> !id.equals("finned")).toList();
     }
 
     private static void fill(GameTestHelper h, BlockPos from, BlockPos to, ResourceKey<Biome> biome) {

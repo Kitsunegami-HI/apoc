@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -38,9 +39,9 @@ public final class Boats {
         return goes(boat.getControllingPassenger() instanceof ServerPlayer rows ? rows : boat);
     }
 
-    /** Whether {@code e} goes anywhere. Of a player the server knows what his client last told it. */
-    static boolean goes(Entity e) {
-        Vec3 by = e instanceof ServerPlayer p ? p.getKnownMovement() : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
+    /** Whether {@code e} goes anywhere. */
+    private static boolean goes(Entity e) {
+        Vec3 by = e instanceof LivingEntity one ? WaterInfected.goes(one) : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
         return by.horizontalDistanceSqr() > 1e-4;
     }
 
