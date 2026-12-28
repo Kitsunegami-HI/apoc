@@ -30,6 +30,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -60,7 +61,8 @@ import org.slf4j.Logger;
  *
  * {@code root}: the north-west lower corner of the piece it starts with, in its script's numbers. {@code round}: how many seconds into a round of the game time's 240 (that
  * of the icebreaker's reactor) the picture is taken. {@code nth}: not the nearest of them, but one after it. {@code "search": true}: if an iceberg is in the way, from the
- * nearest place as far off from which one does see what is looked at. The animals there are taken away.
+ * nearest place as far off from which one does see what is looked at. {@code "lamps": [[x, y, z], ...]}: light in these cells while the picture is taken, as if somebody stood
+ * there with a lamp: below her deck it is black. The animals there are taken away.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class SeaShotScenes {
@@ -69,7 +71,7 @@ public final class SeaShotScenes {
     private static final boolean ON = JOB.startsWith("sea_shots:");
     private static final int ROUND = 240 * 20;
 
-    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, boolean search, Path out) {}
+    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, boolean search, List<Vec3> lamps, Path out) {}
 
     private enum Stage { TITLE, LOADING, FINDING, GENERATING, SHOTS, DONE }
 
@@ -82,6 +84,8 @@ public final class SeaShotScenes {
     private static volatile Rotation turned = Rotation.NONE;
     /** From where the shot is taken, in the world. */
     private static volatile Vec3 eye = Vec3.ZERO;
+    /** Where there is a lamp for the picture that is being taken. */
+    private static final List<BlockPos> lit = new ArrayList<>();
 
     private SeaShotScenes() {}
 
@@ -99,7 +103,8 @@ public final class SeaShotScenes {
         for (JsonElement e : job.getAsJsonArray("shots")) {
             JsonObject o = e.getAsJsonObject();
             shots.add(new Shot(vec(o.get("eye")), vec(o.get("look")), o.has("fov") ? o.get("fov").getAsDouble() : 70, o.has("time") ? o.get("time").getAsLong() : 6000,
-                    o.has("round") ? 20 * o.get("round").getAsInt() : 0, o.has("settle") ? o.get("settle").getAsInt() : 60, o.has("search"), Path.of(o.get("out").getAsString())));
+                    o.has("round") ? 20 * o.get("round").getAsInt() : 0, o.has("settle") ? o.get("settle").getAsInt() : 60, o.has("search"),
+                    o.has("lamps") ? o.getAsJsonArray("lamps").asList().stream().map(SeaShotScenes::vec).toList() : List.of(), Path.of(o.get("out").getAsString())));
         }
     }
 
@@ -226,6 +231,12 @@ public final class SeaShotScenes {
         if (s.round > 0) ((ServerLevelData) level.getLevelData()).setGameTime((level.getGameTime() / ROUND + 1) * ROUND + s.round - s.settle);
         level.setDayTime(s.time);
         level.setWeatherParameters(100000, 0, false, false);
+        lit.forEach(p -> level.removeBlock(p, false));
+        lit.clear();
+        for (Vec3 lamp : s.lamps) {
+            BlockPos at = BlockPos.containing(there(lamp.add(0.5, 0.5, 0.5)));
+            if (level.getBlockState(at).isAir() && level.setBlockAndUpdate(at, Blocks.LIGHT.defaultBlockState())) lit.add(at);
+        }
         eye = s.search ? open(level, there(s.eye), there(s.look)) : there(s.eye);
         Vec3 way = there(s.look).subtract(eye);
         level.getEntitiesOfClass(Animal.class, new AABB(eye, eye).inflate(120)).forEach(Animal::discard);
