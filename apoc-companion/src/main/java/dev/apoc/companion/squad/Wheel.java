@@ -37,6 +37,20 @@ public final class Wheel {
         return result;
     }
 
+    public static WheelEntry[] company() {
+        WheelEntry[] page = new WheelEntry[SLOTS];
+        page[MAIN] = WheelEntry.LINGER;
+        page[SECOND] = WheelEntry.LAP;
+        page[THIRD] = WheelEntry.BRUSH;
+        page[FOURTH] = WheelEntry.COMB_TAIL;
+        page[FIFTH] = WheelEntry.END_MOMENT;
+        page[4] = WheelEntry.PARADE;
+        page[5] = WheelEntry.TOWEL;
+        page[7] = WheelEntry.ANSWER;
+        page[9] = WheelEntry.COMPLIMENT;
+        return page;
+    }
+
     public static WheelEntry[] social() {
         var result = slots(PingKind.MINE);
         result[MAIN] = WheelEntry.HUG;
