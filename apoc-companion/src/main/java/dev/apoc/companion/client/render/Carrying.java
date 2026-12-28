@@ -60,7 +60,8 @@ public final class Carrying {
     /** Where she is drawn from at {@code partialTick}, with {@code rig} her outfit's (its {@code AllBody} pivot). */
     public static Frame frame(CompanionEntity her, Rig rig, float partialTick) {
         CompanionEntity.InBed bed = her.bed();
-        if (bed != null) {
+        if (bed != null && com.mojang.blaze3d.systems.RenderSystem.getVertexSorting()
+                != com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z) {
             // On her back along the bed, her head at the pillow, in the middle of it, as one sleeping lies.
             net.minecraft.core.Direction toHead = bed.toHead();
             double along = PILLOW - height(rig);

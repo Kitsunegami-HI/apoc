@@ -5,6 +5,7 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubView;
+import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.ScrollList;
 import dev.apoc.ui.client.UiButton;
@@ -89,7 +90,7 @@ final class CompanionsPane {
         }
         list = screen.add(new ScrollList<HubView.Mate>(left).header(false)
                 .columns(List.of(ScrollList.Column.text(Component.empty(), 1, CompanionsPane::listName)))
-                .dimmed(m -> !m.onDuty() || m.state() == HubView.State.AWAY)
+                .dimmed(m -> !m.onDuty() && !m.visit().present() || m.state() == HubView.State.AWAY)
                 .onSelect(m -> {
                     if (!m.id().equals(selected)) recall.drop();
                     selected = m.id();
@@ -116,14 +117,46 @@ final class CompanionsPane {
             refresh();
         }));
         equipment = screen.add(new UiButton(three[2], Component.translatable("apoc_companion.hub.equipment"), b -> act(HubActions.Kind.EQUIPMENT)));
-        giveUp = screen.add(new UiButton(two[0], Component.translatable("apoc_companion.hub.give_up"), b -> act(HubActions.Kind.GIVE_UP))
+        giveUp = screen.add(new UiButton(two[0], Component.translatable("apoc_companion.hub.give_up"), b -> nurse())
                 .tooltip(Component.translatable("apoc_companion.hub.give_up.desc")));
-        revive = screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> act(HubActions.Kind.REVIVE))
+        revive = screen.add(new UiButton(two[1], Component.translatable("apoc_companion.hub.revive"), b -> pay())
                 .tooltip(Component.translatable("apoc_companion.hub.revive.desc")));
         if (journal && HubClient.book() != null) page = new BondPage(screen, top);
         else if (skills && HubClient.skills() != null) skillPage = new SkillPage(screen, top);
         else screen.draw(this::drawDetail);
         update();
+    }
+
+    private long paying, amount, opened;
+    private void pay() {
+        var m = mate();
+        if (m == null) return;
+        if (!m.visit().available()) {
+            act(HubActions.Kind.REVIVE);
+            return;
+        }
+        long now = net.minecraft.Util.getMillis();
+        if (paying != m.visit().episode() || amount != m.fee() || now - opened > 6000) {
+            paying = m.visit().episode();
+            amount = m.fee();
+            opened = now;
+            HubClient.notice(new HubPayloads.Notice(false, care("confirm", amount, HubText.clock(m.restLeft()))));
+        } else if (now - opened >= 400) {
+            HubClient.visit(HubActions.Kind.EXPEDITE, m, amount);
+            paying = 0;
+        }
+        refresh();
+    }
+
+    private void nurse() {
+        var m = mate();
+        if (m == null) return;
+        if (!m.visit().available()) act(HubActions.Kind.GIVE_UP);
+        else HubClient.visit(HubActions.Kind.NURSE, m, 2L * m.visit().stage() + (m.visit().attending() ? 1 : 0));
+    }
+
+    private static Component care(String key, Object... args) {
+        return Component.translatable("apoc_companion.care." + key, args);
     }
 
     private void act(HubActions.Kind kind) {
@@ -173,6 +206,26 @@ final class CompanionsPane {
         Component cannot = m.state() == HubView.State.RESTING ? Component.translatable("apoc_companion.duty.resting", m.name(), HubText.clock(m.restLeft()))
                 : !m.canAct() ? Component.translatable(m.state() == HubView.State.AWAY ? "apoc_companion.duty.away" : "apoc_companion.duty.cannot_act", m.name())
                 : null;
+        if (paying != m.visit().episode() || amount != m.fee() || net.minecraft.Util.getMillis() - opened > 6000) paying = 0;
+        if (m.visit().available()) {
+            var visit = m.visit();
+            giveUp.setMessage(care(visit.attending() ? "pause" : "stage." + visit.stage()));
+            giveUp.tooltip(care("hint." + visit.stage()));
+            giveUp.enabledUnless(!visit.present() ? care("first_bed") : !visit.near() ? care("closer") : null);
+            revive.setMessage(care(paying != 0 ? "confirm_button" : "quick", m.fee()));
+            revive.tooltip(care("confirm", m.fee(), HubText.clock(m.restLeft())));
+            revive.enabledUnless(m.fee() <= 0 ? care("unavailable") : !m.canPay() ? care("short") : null);
+            outfit.enabledUnless(cannot);
+            equipment.enabledUnless(cannot);
+            screen.outfits().shut();
+            recall.label(duty, m);
+            duty.enabledUnless(null);
+            return;
+        }
+        giveUp.setMessage(Component.translatable("apoc_companion.hub.give_up"));
+        giveUp.tooltip(Component.translatable("apoc_companion.hub.give_up.desc"));
+        revive.setMessage(Component.translatable("apoc_companion.hub.revive"));
+        revive.tooltip(Component.translatable("apoc_companion.hub.revive.desc"));
         giveUp.enabledUnless(m.state() == HubView.State.AWAITING ? null : Component.translatable("apoc_companion.hub.give_up.not_awaiting"));
         revive.enabledUnless(m.state() != HubView.State.INFIRMARY ? Component.translatable("apoc_companion.hub.revive.not_dead")
                 : m.canPay() ? null : Component.translatable("apoc_companion.hub.revive.poor", m.fee()));
@@ -185,6 +238,7 @@ final class CompanionsPane {
     }
 
     private static Component listName(HubView.Mate m) {
+        if (m.visit().available()) return care(m.visit().present() ? "in_bed" : "off", m.name());
         return m.onDuty() ? m.name() : Component.translatable("apoc_companion.hub.mate.off", m.name());
     }
 
@@ -209,7 +263,8 @@ final class CompanionsPane {
         Rect inside = figure.inset(2);
         if (her != null) {
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, inside.x(), inside.y(), inside.right(), inside.bottom(),
-                    Math.max(16, inside.height() / 2), 0.0625F, screen.pointerX(), screen.pointerY(), her);
+                    Math.max(16, her.bed() == null ? inside.height() / 2 : (int)(inside.height() * .45f)),
+                    her.bed() == null ? .0625f : .94f - her.getBbHeight() / 2, screen.pointerX(), screen.pointerY(), her);
         } else {
             // A plain card: her name, and that she is not here to see.
             UiDraw.textIn(g, m.name(), new Rect(inside.x(), inside.centreY() - LINE, inside.width(), LINE), skin.colour(UiSkin.TITLE), UiDraw.Align.CENTRE);
@@ -255,6 +310,16 @@ final class CompanionsPane {
             case INFIRMARY -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.fee", m.fee()), m.canPay() ? body : skin.colour(UiSkin.NEGATIVE)));
             case RESTING -> out.add(new Line(Component.translatable("apoc_companion.hub.mate.rest", HubText.clock(m.restLeft())), body));
             default -> {}
+        }
+        if (m.visit().available()) {
+            var visit = m.visit();
+            out.add(new Line(care("progress", visit.stage() + 1, care("stage." + visit.stage()), HubText.clock(visit.seconds())), body));
+            out.add(new Line(care(!visit.present() ? "first_bed" : visit.attending() ? (visit.near() ? "running" : "away") : "hint." + visit.stage()), body));
+            if (visit.attending()) out.add(new Line(care("hint." + visit.stage()), body));
+            if (visit.unstable()) out.add(new Line(care("unstable"), skin.colour(UiSkin.WARNING)));
+            if (visit.present()) out.add(new Line(Component.translatable("apoc_companion.hub.mate.where", HubText.where(m.spot(), false)), body));
+            if (m.fee() > 0) out.add(new Line(care("price", m.fee()), body));
+            return out;
         }
         if (m.state().inRoster()) {
             out.add(new Line(Component.translatable(m.onDuty() ? "apoc_companion.hub.duty.pending"

@@ -1,6 +1,8 @@
 package dev.apoc.mobs.entity;
 
 import dev.apoc.lib.service.WalkableBoats;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +20,11 @@ public final class Boats {
 
     private Boats() {}
 
+    /** Those one walks about on, and all there is to know of them. Server side. */
+    public static WalkableBoats walkable() {
+        return walkable.get();
+    }
+
     /** Whether {@code e} is one of the game's. */
     public static boolean is(Entity e) {
         return e.getType().is(WaterInfected.BOATS);
@@ -34,9 +41,25 @@ public final class Boats {
         return walkable.get().near(level, pos, within).orElse(null);
     }
 
+    /** Where one was when somebody last asked whether she is under way, and whether she was. */
+    private record Seen(long when, Vec3 at, boolean moves) {}
+
+    private static final Map<Entity, Seen> SEEN = new WeakHashMap<>();
+    /** So long after that it says nothing any more, in ticks; and how far she goes in a tick, at least, in blocks. */
+    private static final int STALE = 20;
+    private static final double GOES = 0.01;
+
     /** Whether {@code boat} is under way. */
     public static boolean moves(Entity boat) {
-        return goes(boat.getControllingPassenger() instanceof ServerPlayer rows ? rows : boat);
+        if (is(boat)) return goes(boat.getControllingPassenger() instanceof ServerPlayer rows ? rows : boat);
+        // Those one walks about on have moved before anything in the tick does: by itself it shows nothing of that.
+        long now = boat.level().getGameTime();
+        Seen last = SEEN.get(boat);
+        if (last != null && last.when == now) return last.moves;
+        boolean known = last != null && now > last.when && now - last.when <= STALE;
+        Seen seen = new Seen(now, boat.position(), known && boat.position().subtract(last.at).horizontalDistance() > GOES * (now - last.when));
+        SEEN.put(boat, seen);
+        return seen.moves;
     }
 
     /** Whether {@code e} goes anywhere. */

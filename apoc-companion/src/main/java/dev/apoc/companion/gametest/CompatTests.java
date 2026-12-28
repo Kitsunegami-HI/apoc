@@ -30,6 +30,7 @@ final class CompatTests {
         if (ModList.get().isLoaded("apoc_skills") && ModList.get().isLoaded("apoc_medical")) event.register(MedicSkillGameTests.class);
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) event.register(FerryGameTests.class);
+        if (ModList.get().isLoaded("apoc_ark") && ModList.get().isLoaded("apoc_medical")) event.register(PodGameTests.class);
         if (ModList.get().isLoaded("apoc_anomaly")) event.register(RelicGameTests.class);
     }
 }

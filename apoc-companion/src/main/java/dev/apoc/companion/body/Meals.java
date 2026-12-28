@@ -67,7 +67,7 @@ public final class Meals {
         her.setRelaxed(relaxed);
     }
 
-    private static int points(ItemStack food) {
+    public static int points(ItemStack food) {
         if (!food.is(RATIONS)) return 0;
         var properties = food.get(DataComponents.FOOD);
         if (properties == null || !properties.effects().isEmpty() || properties.usingConvertsTo().isPresent()) return 0;

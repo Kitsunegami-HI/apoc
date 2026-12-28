@@ -88,6 +88,11 @@ public final class HubClient {
     }
 
     /** The companion {@code her} is to wear {@code outfit}. */
+    static void visit(HubActions.Kind kind, HubView.Mate mate, long value) {
+        if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(kind, Optional.of(mate.id()),
+                Optional.empty(), mate.visit().episode(), value));
+    }
+
     static void wear(UUID her, Outfit outfit) {
         if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(HubActions.Kind.OUTFIT, Optional.of(her), Optional.of(outfit)));
     }

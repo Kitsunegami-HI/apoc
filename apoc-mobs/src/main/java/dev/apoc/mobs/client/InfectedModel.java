@@ -144,7 +144,7 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         } else if (entity.dormancy() == Infected.STANDING) {
             // Each a little further on in it than the next, or a group of them would sway like one.
             play(InfectedAnimations.STAND_UNDER, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
-        } else if (entity instanceof WaterInfected of && of.holds() != null) {
+        } else if (entity instanceof WaterInfected of && (of.holds() != null || of.clings())) {
             play(InfectedAnimations.CLING, (long) (ageInTicks * 50), 1.0F);
         } else if (entity instanceof WaterInfected of && of.rising()) {
             play(InfectedAnimations.RISE, (long) (ageInTicks * 50), 1.0F);

@@ -8,6 +8,7 @@ import dev.apoc.companion.rescue.CarriedSnapshot;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.rescue.Rescues;
 import dev.apoc.companion.squad.Squads;
+import dev.apoc.companion.squad.Beds;
 import dev.apoc.gear.Gear;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
@@ -71,9 +72,24 @@ public final class Roster {
 
     /** Snapshot before discard. No death, item drops, hire fee or fresh loadout. */
     public static boolean park(Hires hires, Hires.Hire hire, CompanionEntity her) {
+        return movable(hire) && store(hires, hire, her);
+    }
+
+    private static boolean patient(Hires.Hire hire) {
+        return hire.plight() == Plight.RESTING && hire.aboard();
+    }
+
+    public static boolean dischargeBed(Hires hires, Hires.Hire hire, CompanionEntity her) {
+        if (!patient(hire) || hires.care(hire.companion()) == null || !hires.of(hire.companion()).filter(hire::equals).isPresent()) return false;
+        hires.care(hire.companion()).pause();
+        return store(hires, hire, her);
+    }
+
+    private static boolean store(Hires hires, Hires.Hire hire, CompanionEntity her) {
         UUID id = her.getUUID();
-        if (!movable(hire) || !matches(hire, her) || !her.isAlive() || hires.parked(id)) return false;
+        if (!matches(hire, her) || !her.isAlive() || her.isRemoved() || hires.parked(id) || leftover(her)) return false;
         ServerPlayer carrier = her.getVehicle() instanceof ServerPlayer player ? player : null;
+        her.bedside(0);
         her.getUpFromBed();
         if (her.isPassenger()) her.stopRiding();
         her.ejectPassengers();
@@ -100,9 +116,18 @@ public final class Roster {
     }
 
     private static @Nullable CompanionEntity arrive(ServerPlayer owner, Hires.Hire hire, boolean back) {
+        return arrive(owner, hire, back, null);
+    }
+
+    public static boolean admitBed(ServerPlayer owner, Hires.Hire hire, Beds.Bed bed) {
+        if (!patient(hire) || Hires.of(owner.server).care(hire.companion()) == null || bed.taken()) return false;
+        return arrive(owner, hire, false, bed) != null;
+    }
+
+    private static @Nullable CompanionEntity arrive(ServerPlayer owner, Hires.Hire hire, boolean back, @Nullable Beds.Bed bed) {
         Hires hires = Hires.of(owner.server);
         UUID id = hire.companion();
-        if (!owner.getUUID().equals(hire.owner()) || !hires.of(id).filter(hire::equals).isPresent() || !movable(hire) || !hires.parked(id)
+        if (!owner.getUUID().equals(hire.owner()) || !hires.of(id).filter(hire::equals).isPresent() || !(bed == null ? movable(hire) : patient(hire)) || !hires.parked(id)
                 || Whereabouts.find(owner.server, id) != null) return null;
         CompoundTag tag = hires.snapshot(id).orElseThrow();
         if (!tag.hasUUID("UUID") || !tag.getUUID("UUID").equals(id) || !tag.hasUUID("owner")
@@ -121,6 +146,11 @@ public final class Roster {
             ChunkPos chunk = her.chunkPosition();
             level.getChunkSource().addRegionTicket(FETCH, chunk, 1, chunk);
             level.getChunk(chunk.x, chunk.z);
+        } else if (bed != null) {
+            her.bedside(1 + hires.care(id).stage());
+            her.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            her.moveTo(bed.head().getX() + .5, bed.head().getY() + .6, bed.head().getZ() + .5, bed.toHead().toYRot(), 0);
+            her.resetFallDistance();
         } else if (!Arrival.place(owner, her)) {
             return null;
         }
@@ -128,21 +158,36 @@ public final class Roster {
         her.getPersistentData().putLong(GENERATION, generation);
         // On duty as she joins the level: a full cabin of the ark's lets in his squad mates, no other creature.
         hires.leaving(id);
-        hires.setOnDuty(id, true);
+        if (bed == null) hires.setOnDuty(id, true);
         boolean in = false;
         ARRIVING.add(her);
         try {
             in = level.addFreshEntity(her);
+            if (in && bed != null) {
+                in = false;
+                var current = Beds.at(level, bed.head());
+                if (bed.equals(current) && Beds.operational(owner, current)) {
+                    if (bed.surgery()) in = MedicalApi.get().lieOnSurgeryBed(her, bed.head());
+                    else {
+                        her.startSleeping(bed.head());
+                        in = her.bed() != null && her.bed().head().equals(bed.head());
+                    }
+                }
+            }
         } finally {
             ARRIVING.remove(her);
             if (!in) {
+                if (bed != null && her.isAddedToLevel()) {
+                    her.getUpFromBed();
+                    her.discard();
+                }
                 hires.parkBackup(id);
                 hires.setOnDuty(id, hire.onDuty());
             }
         }
         if (!in) return null;
         hires.arrived(id, generation);
-        Squads.returned(owner, id);
+        if (bed == null) Squads.returned(owner, id);
         hires.seen(id, GlobalPos.of(level.dimension(), her.blockPosition()));
         return her;
     }
@@ -202,7 +247,14 @@ public final class Roster {
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
         Hires.Hire hire = hires.of(id).orElse(null);
-        if (hire == null || !movable(hire) || !matches(hire, her) || hires.parked(id) || her.getHealth() <= 0) return;
+        if (hire == null || !matches(hire, her) || hires.parked(id) || her.getHealth() <= 0) return;
+        if (patient(hire) && hires.care(id) != null && !leftover(her)) {
+            hires.care(id).pause();
+            her.getUpFromBed();
+            hires.remember(id, snapshot(her), true);
+            return;
+        }
+        if (!movable(hire)) return;
         if (her.getPersistentData().getLong(GENERATION) != hires.generation(id)) return;
         boolean park = (!hire.onDuty() || level.getServer().getPlayerList().getPlayer(hire.owner()) == null)
                 && !Rescues.inDanger(level.getServer(), hire, her);
@@ -234,6 +286,10 @@ public final class Roster {
             Hires.Hire hire = hires.of(id).orElseThrow();
             if (hires.parked(id)) continue;
             CompanionEntity her = Whereabouts.find(owner.server, id);
+            if (patient(hire) && her != null && dischargeBed(hires, hire, her)) {
+                parked = true;
+                continue;
+            }
             if (movable(hire) && Rescues.inDanger(owner.server, hire, her) && !(hire.onDuty() && Rescues.inDanger(owner))) continue;
             if (movable(hire) && (her != null ? park(hires, hire, her) : hires.parkBackup(id))) {
                 parked = true;

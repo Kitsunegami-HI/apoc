@@ -6,5 +6,6 @@
   "cover": {"affection": 2, "trust": 6, "mood": 8, "face": "smug"},
   "rescue": {"affection": 4, "trust": 12, "mood": 13, "face": "flustered"},
   "aid": {"affection": 3, "trust": 4, "mood": 6, "face": "worried"},
-  "hit": {"affection": -2, "trust": -5, "mood": -16, "face": "sad"}
+  "hit": {"affection": -2, "trust": -5, "mood": -16, "face": "sad"},
+  "recovery": {"affection": 4, "trust": 5, "mood": 13, "face": "content"}
 }
