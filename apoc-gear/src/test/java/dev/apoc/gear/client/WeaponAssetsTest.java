@@ -13,9 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-/** The weapons for the hand: each has its icon in the bag, its boxes in the hand, its name and what is said of it, and its numbers in the others' data. */
+/** The weapons for the hand: each has its icon in the bag, its mesh in the hand, its name and what is said of it, and its numbers in the others' data. */
 class WeaponAssetsTest {
     private static final List<String> ITEMS = List.of(
             "kitchen_knife", "baseball_bat", "fire_axe", "combat_knife",
@@ -32,7 +33,7 @@ class WeaponAssetsTest {
     @Test
     void eachHasItsIconAndItsModel() throws IOException {
         for (String id : ITEMS) {
-            for (String file : List.of("textures/item/" + id + ".png", "textures/item/weapon/" + id + ".png", "models/item/weapon/" + id + ".json")) assertNotNull(resource("/assets/apoc_gear/" + file), file);
+            checkArt(id);
             JsonObject model = json("/assets/apoc_gear/models/item/" + id + ".json");
             assertEquals("neoforge:separate_transforms", model.get("loader").getAsString(), id);
             assertEquals(PERSPECTIVES, model.getAsJsonObject("perspectives").keySet(), id);
@@ -56,11 +57,7 @@ class WeaponAssetsTest {
                 JsonObject ov = overrides.get(i).getAsJsonObject();
                 assertEquals(i + 1, ov.getAsJsonObject("predicate").get("apoc_gear:pattern").getAsInt(), id + "_" + pat);
                 assertEquals("apoc_gear:item/" + id + "_" + pat, ov.get("model").getAsString(), id + "_" + pat);
-                for (String file : List.of("textures/item/" + id + "_" + pat + ".png",
-                        "textures/item/weapon/" + id + "_" + pat + ".png",
-                        "models/item/weapon/" + id + "_" + pat + ".json")) {
-                    assertNotNull(resource("/assets/apoc_gear/" + file), file);
-                }
+                checkArt(id + "_" + pat);
                 JsonObject patModel = json("/assets/apoc_gear/models/item/" + id + "_" + pat + ".json");
                 assertEquals("neoforge:separate_transforms", patModel.get("loader").getAsString(), id + "_" + pat);
                 assertEquals(PERSPECTIVES, patModel.getAsJsonObject("perspectives").keySet(), id + "_" + pat);
@@ -96,13 +93,60 @@ class WeaponAssetsTest {
     @Test
     void customWeaponSoundsExist() throws IOException {
         JsonObject sounds = json("/assets/apoc_gear/sounds.json");
-        for (String event : List.of("weapon.tube_swing", "weapon.tube_cut", "weapon.thermal_sear")) {
+        for (String event : List.of("weapon.tube_ignite", "weapon.tube_swing", "weapon.tube_cut", "weapon.tube_extinguish", "weapon.thermal_sear")) {
             assertTrue(sounds.has(event), event);
             for (var element : sounds.getAsJsonObject(event).getAsJsonArray("sounds")) {
                 String name = element.getAsJsonObject().get("name").getAsString();
                 assertTrue(name.startsWith("apoc_gear:"), name);
                 String path = "/assets/apoc_gear/sounds/" + name.substring("apoc_gear:".length()) + ".ogg";
                 assertNotNull(resource(path), path);
+            }
+        }
+    }
+
+    private static void checkArt(String id) throws IOException {
+        String path = "item/weapon/" + id;
+        JsonObject wrapper = json("/assets/apoc_gear/models/item/" + id + ".json");
+        assertEquals("apoc_gear:item/" + id, wrapper.getAsJsonObject("base")
+                .getAsJsonObject("textures").get("layer0").getAsString(), id);
+        for (String view : PERSPECTIVES) {
+            assertEquals("apoc_gear:" + path, wrapper.getAsJsonObject("perspectives")
+                    .getAsJsonObject(view).get("parent").getAsString(), id + " " + view);
+        }
+        try (var icon = resource("/assets/apoc_gear/textures/item/" + id + ".png")) {
+            assertNotNull(icon, id);
+            var sprite = ImageIO.read(icon);
+            assertEquals(16, sprite.getWidth(), id);
+            assertEquals(16, sprite.getHeight(), id);
+        }
+
+        JsonObject model = json("/assets/apoc_gear/models/" + path + ".json");
+        assertEquals("apoc_fx:kit", model.get("loader").getAsString(), id);
+        assertEquals(PERSPECTIVES, model.getAsJsonObject("display").keySet(), id);
+        assertEquals("apoc_gear:" + path, model.getAsJsonObject("textures").get("all").getAsString(), id);
+        assertTrue(model.getAsJsonArray("quads").size() > 0, id);
+        for (var face : model.getAsJsonArray("quads")) {
+            var quad = face.getAsJsonObject().getAsJsonArray("points");
+            assertEquals(4, quad.size(), id);
+            for (var point : quad) {
+                var vertex = point.getAsJsonArray();
+                assertEquals(5, vertex.size(), id);
+                for (int k = 3; k <= 4; ++k) {
+                    float uv = vertex.get(k).getAsFloat();
+                    assertTrue(0 <= uv && uv <= 16, id);
+                }
+            }
+        }
+        try (var file = resource("/assets/apoc_gear/textures/" + path + ".png")) {
+            assertNotNull(file, path);
+            var base = ImageIO.read(file);
+            for (String kind : List.of("_n", "_s")) {
+                try (var in = resource("/assets/apoc_gear/textures/" + path + kind + ".png")) {
+                    assertNotNull(in, id + kind);
+                    var map = ImageIO.read(in);
+                    assertEquals(base.getWidth(), map.getWidth(), id + kind);
+                    assertEquals(base.getHeight(), map.getHeight(), id + kind);
+                }
             }
         }
     }
