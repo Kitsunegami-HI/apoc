@@ -1,0 +1,76 @@
+package dev.apoc.companion.bond;
+
+import dev.apoc.companion.bond.Together.Pose;
+import dev.apoc.companion.face.Face;
+import java.util.Locale;
+
+/** A preferred way of asking, and independent boundaries for ears and tail. */
+public enum Closeness {
+    SENRYOU(10, 19, 245, Pose.HAND, Pose.HUG, Face.SMUG, Face.HAPPY, 1.0f, .86f),
+    NEKOYASHIKI(18, 26, 405, Pose.LEAN, Pose.HAND, Face.DEFAULT, Face.CONTENT, .44f, .38f),
+    KOTOBA(9, 16, 295, Pose.LEAN, Pose.HUG, Face.SLEEPY, Face.CONTENT, .67f, .58f),
+    KOSAKA_AKANE(15, 23, 350, Pose.HAND, Pose.LEAN, Face.SMUG, Face.FLUSTERED, .78f, .63f),
+    UZUKI_AKARI(19, 14, 375, Pose.PAT, Pose.HAND, Face.FLUSTERED, Face.PRAISE, .57f, .88f),
+    MAKINO_HARU(6, 11, 210, Pose.HAND, Pose.HUG, Face.WELCOME, Face.HAPPY, 1.22f, 1.38f),
+    HAIBARA_YUI(12, 21, 315, Pose.PAT, Pose.LEAN, Face.PUZZLED, Face.GREEDY, .94f, .79f),
+    OTHER(16, 22, 360, Pose.PAT, Pose.HAND, Face.LISTEN, Face.HAPPY, .65f, .65f);
+
+    public enum Reply {
+        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE;
+        public String key() { return name().toLowerCase(Locale.ROOT); }
+        public boolean accepts() { return this == GENTLE || this == PLAYFUL; }
+    }
+
+    private final int earTrust, tailTrust, pause;
+    private final Pose usual, bright;
+    public final Face first, pleased;
+    public final float ears, tail;
+
+    Closeness(int earTrust, int tailTrust, int pause, Pose usual, Pose bright,
+              Face first, Face pleased, float ears, float tail) {
+        this.earTrust = earTrust;
+        this.tailTrust = tailTrust;
+        this.pause = pause;
+        this.usual = usual;
+        this.bright = bright;
+        this.first = first;
+        this.pleased = pleased;
+        this.ears = ears;
+        this.tail = tail;
+    }
+
+    public String key() { return name().toLowerCase(Locale.ROOT); }
+
+    public static Closeness of(String id) {
+        return switch (id) {
+            case "senryou" -> SENRYOU;
+            case "nekoyashiki" -> NEKOYASHIKI;
+            case "kotoba" -> KOTOBA;
+            case "kosaka_akane" -> KOSAKA_AKANE;
+            case "uzuki_akari" -> UZUKI_AKARI;
+            case "makino_haru" -> MAKINO_HARU;
+            case "haibara_yui" -> HAIBARA_YUI;
+            default -> OTHER;
+        };
+    }
+
+    public Reply respond(Pose part, Bond bond, long now) {
+        int mood = bond.mood(now);
+        if (!part.touch() || mood < -8 || bond.recent(Bond.Event.HIT, now, 1200)) return Reply.DECLINE;
+        int trust = part == Pose.EAR ? earTrust : tailTrust;
+        if (bond.trust() < trust || bond.affection() < (part == Pose.EAR ? 6 : 12)) return Reply.STARTLED;
+        return bond.affection() >= 24 && bond.trust() >= trust + 4 && mood >= 4 ? Reply.PLAYFUL : Reply.GENTLE;
+    }
+
+    public Pose proposal(Bond bond, long now) {
+        int mood = bond.mood(now);
+        if (this == OTHER || !bond.close() || !bond.confides() || mood < -6
+                || bond.recent(Bond.Event.HIT, now, 1200)) return Pose.NONE;
+        if (mood < 0) return bond.trust() >= 24 ? Pose.LEAN : Pose.NONE;
+        return mood >= 5 && bond.affection() >= 26 && bond.trust() >= 18 ? bright : usual;
+    }
+
+    public int pause(Bond bond, long now) {
+        return pause - Math.min(60, bond.affection()) - Math.clamp(bond.mood(now), -10, 10) * 3;
+    }
+}

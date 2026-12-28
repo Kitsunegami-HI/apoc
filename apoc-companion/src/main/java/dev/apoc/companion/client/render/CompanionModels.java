@@ -68,12 +68,14 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     @Override
     protected Map<ResourceLocation, Loaded> prepare(ResourceManager resources, ProfilerFiller profiler) {
         Map<ResourceLocation, Loaded> out = new HashMap<>();
-        Map<String, Clip> common = Map.of();
-        ResourceLocation dining = ApocCompanion.id("animations/common/meal.animation.json");
-        try {
-            if (resources.getResource(dining).isPresent()) common = Clip.read(read(resources, dining));
-        } catch (Exception e) {
-            LOGGER.warn("Ignoring invalid dining animation {}", dining, e);
+        Map<String, Clip> common = new HashMap<>();
+        for (String id : new String[]{"meal", "together"}) {
+            ResourceLocation file = ApocCompanion.id("animations/common/" + id + ".animation.json");
+            try {
+                if (resources.getResource(file).isPresent()) common.putAll(Clip.read(read(resources, file)));
+            } catch (Exception e) {
+                LOGGER.warn("Ignoring invalid common animation {}", file, e);
+            }
         }
         for (ResourceLocation file : resources.listResources("geo", CompanionModels::companionGeometry).keySet()) {
             String name = file.getPath().substring("geo/".length(), file.getPath().length() - ".geo.json".length());

@@ -111,6 +111,8 @@ final class WheelLayer {
             target = Component.translatable("apoc_companion.field.status", SquadClient.searching,
                     dev.apoc.companion.squad.FieldTrips.threshold(m, 3), dev.apoc.companion.squad.FieldTrips.threshold(m, 2),
                     dev.apoc.companion.squad.FieldTrips.threshold(m, 1));
+        } else if (hover == null && SquadClient.downtime() && on.kind() == PingKind.MINE) {
+            target = Component.translatable("apoc_companion.together.hint", mc.options.keySprint.getTranslatedKeyMessage());
         } else if (hover == null) target = Component.translatable("apoc_companion.field.hint", mc.options.keyShift.getTranslatedKeyMessage());
         boxed(g, font, target, cx, below, kindColour);
         if (hover != null) boxed(g, font, Labels.description(hover, selectedAlready), cx, below + 12, hover.enabled() ? Palette.TEXT : Palette.DIM);
@@ -120,7 +122,7 @@ final class WheelLayer {
     /** Whom an entry's order goes to: her, for the ones about one's own companion; the selected one; or all (null). */
     private static @Nullable Component recipient(@Nullable WheelEntry entry, @Nullable Entity on) {
         if (entry == WheelEntry.DOWNTIME) return null;
-        if ((entry == WheelEntry.OFFER_FOOD || entry == WheelEntry.HER_FOLLOW || entry == WheelEntry.HER_HOLD || entry == WheelEntry.SELECT) && on != null) return on.getDisplayName();
+        if ((entry != null && entry.social() || entry == WheelEntry.OFFER_FOOD || entry == WheelEntry.HER_FOLLOW || entry == WheelEntry.HER_HOLD || entry == WheelEntry.SELECT) && on != null) return on.getDisplayName();
         return SquadClient.selected() >= 0 ? SquadClient.selectedName() : null;
     }
 

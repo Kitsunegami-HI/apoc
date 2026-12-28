@@ -256,6 +256,13 @@ public final class CommandKey {
             wall = !mc.level.getBlockState(on.aim().block()).getCollisionShape(mc.level, on.aim().block()).isEmpty();
         }
         if (!staged && mc.options.keyShift.isDown()) return Wheel.field(on.kind());
+        if (!staged && mc.options.keySprint.isDown() && SquadClient.downtime()
+                && on.kind() == dev.apoc.companion.squad.PingKind.MINE) {
+            var choices = Wheel.social();
+            if (!(on.entity() instanceof dev.apoc.companion.CompanionEntity c)
+                    || c.togetherPose() != dev.apoc.companion.bond.Together.Pose.OFFER) choices[7] = WheelEntry.MARK;
+            return choices;
+        }
         return Wheel.slots(on.kind(), wall, SquadClient.ordered(on));
     }
 

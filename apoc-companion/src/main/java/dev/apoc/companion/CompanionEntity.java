@@ -106,6 +106,22 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SATIETY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> MEAL = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Long> REACTION = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.LONG);
+    public long reaction() { return entityData.get(REACTION); }
+    public void setReaction(long stamp) { entityData.set(REACTION, stamp); }
+
+    private static final EntityDataAccessor<Byte> TOGETHER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
+    private final dev.apoc.companion.bond.Together together = new dev.apoc.companion.bond.Together(this);
+
+    public dev.apoc.companion.bond.Together together() { return together; }
+    public dev.apoc.companion.bond.Together.Pose togetherPose() {
+        return Doing.of(dev.apoc.companion.bond.Together.Pose.class, entityData.get(TOGETHER));
+    }
+
+    public void setTogether(dev.apoc.companion.bond.Together.Pose pose) {
+        entityData.set(TOGETHER, (byte) pose.ordinal());
+    }
+
     private static final EntityDataAccessor<Boolean> RELAXED = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
     private final dev.apoc.companion.bond.BondAI rapport = new dev.apoc.companion.bond.BondAI(this);
     private final dev.apoc.companion.body.Meals meals = new dev.apoc.companion.body.Meals(this);
@@ -240,6 +256,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(SATIETY, 70);
         builder.define(MEAL, ItemStack.EMPTY);
         builder.define(RELAXED, false);
+        builder.define(REACTION, 0L);
+        builder.define(TOGETHER, (byte) 0);
     }
 
     @Override
@@ -912,6 +930,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 if (isRemoved()) return;
             }
             cargo.reconcile(this);
+            together.tick(level().getGameTime());
             meals.tick();
             rapport.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));

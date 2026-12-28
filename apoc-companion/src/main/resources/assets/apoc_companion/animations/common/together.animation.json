@@ -1,0 +1,746 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "carried_cradle": {
+      "loop": true,
+      "animation_length": 2.8,
+      "bones": {
+        "AllBody": {
+          "rotation": [
+            -5,
+            0,
+            1
+          ]
+        },
+        "DownBody": {
+          "rotation": [
+            2,
+            -2,
+            0
+          ]
+        },
+        "UpBody": {
+          "rotation": {
+            "0.0": [
+              -53,
+              -6,
+              -3
+            ],
+            "1.4": [
+              -55,
+              -4,
+              -5
+            ],
+            "2.8": [
+              -53,
+              -6,
+              -3
+            ]
+          }
+        },
+        "UpperBody": {
+          "rotation": [
+            8,
+            -10,
+            0
+          ]
+        },
+        "AllHead": {
+          "rotation": {
+            "0.0": [
+              23,
+              -22,
+              4
+            ],
+            "1.4": [
+              26,
+              -18,
+              6
+            ],
+            "2.8": [
+              23,
+              -22,
+              4
+            ]
+          }
+        },
+        "Head": {
+          "rotation": [
+            9,
+            -12,
+            2
+          ]
+        },
+        "Ear": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              2
+            ],
+            "1.4": [
+              4,
+              0,
+              -4
+            ],
+            "2.8": [
+              0,
+              0,
+              2
+            ]
+          }
+        },
+        "RightLeg": {
+          "rotation": [
+            -78,
+            1,
+            2
+          ]
+        },
+        "LeftLeg": {
+          "rotation": [
+            -83,
+            -1,
+            -2
+          ]
+        },
+        "RightLowerLeg": {
+          "rotation": {
+            "0.0": [
+              52,
+              0,
+              0
+            ],
+            "1.4": [
+              46,
+              0,
+              0
+            ],
+            "2.8": [
+              52,
+              0,
+              0
+            ]
+          }
+        },
+        "LeftLowerLeg": {
+          "rotation": {
+            "0.0": [
+              48,
+              0,
+              0
+            ],
+            "1.4": [
+              51,
+              0,
+              0
+            ],
+            "2.8": [
+              48,
+              0,
+              0
+            ]
+          }
+        },
+        "RightFoot": {
+          "rotation": [
+            14,
+            0,
+            3
+          ]
+        },
+        "LeftFoot": {
+          "rotation": [
+            11,
+            0,
+            -2
+          ]
+        },
+        "RightArm": {
+          "rotation": [
+            -29,
+            -22,
+            -26
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -16,
+            -12,
+            0
+          ]
+        },
+        "RightHand": {
+          "rotation": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            21,
+            -4,
+            25
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -56,
+            -2,
+            8
+          ]
+        },
+        "LeftHand": {
+          "rotation": [
+            -5,
+            0,
+            0
+          ]
+        },
+        "Tail": {
+          "rotation": [
+            12,
+            -25,
+            7
+          ]
+        }
+      }
+    },
+    "together_pat": {
+      "loop": true,
+      "animation_length": 1.26,
+      "bones": {
+        "UpBody": {
+          "rotation": [
+            6,
+            0,
+            2
+          ]
+        },
+        "Head": {
+          "rotation": {
+            "0.0": [
+              6,
+              4,
+              2
+            ],
+            "0.63": [
+              12,
+              -2,
+              7
+            ],
+            "1.26": [
+              6,
+              4,
+              2
+            ]
+          }
+        },
+        "Ear": {
+          "rotation": {
+            "0.0": [
+              -7,
+              0,
+              -5
+            ],
+            "0.63": [
+              11,
+              0,
+              7
+            ],
+            "1.26": [
+              -7,
+              0,
+              -5
+            ]
+          }
+        },
+        "RightArm": {
+          "rotation": [
+            -9,
+            -14,
+            -19
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -26,
+            0,
+            0
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -6,
+            20,
+            21
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -32,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "together_hug": {
+      "loop": true,
+      "animation_length": 2.6,
+      "bones": {
+        "UpBody": {
+          "rotation": {
+            "0.0": [
+              7,
+              -6,
+              4
+            ],
+            "1.3": [
+              10,
+              -7,
+              5
+            ],
+            "2.6": [
+              7,
+              -6,
+              4
+            ]
+          }
+        },
+        "AllHead": {
+          "rotation": [
+            -12,
+            -15,
+            12
+          ]
+        },
+        "Head": {
+          "rotation": [
+            -5,
+            -8,
+            4
+          ]
+        },
+        "RightArm": {
+          "rotation": [
+            -75,
+            15,
+            -30
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -47,
+            -33,
+            6
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -68,
+            -16,
+            28
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -45,
+            28,
+            -7
+          ]
+        },
+        "Ear": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              -2
+            ],
+            "1.3": [
+              7,
+              0,
+              3
+            ],
+            "2.6": [
+              0,
+              0,
+              -2
+            ]
+          }
+        }
+      }
+    },
+    "together_hand": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "UpperBody": {
+          "rotation": [
+            0,
+            0,
+            1
+          ]
+        },
+        "Head": {
+          "rotation": {
+            "0.0": [
+              -2,
+              9,
+              -1
+            ],
+            "1.0": [
+              -4,
+              24,
+              4
+            ],
+            "2.0": [
+              -2,
+              9,
+              -1
+            ]
+          }
+        },
+        "RightArm": {
+          "rotation": [
+            -8,
+            -5,
+            2
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -14,
+            0,
+            0
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -4,
+            0,
+            14
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -10,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "together_lean": {
+      "loop": true,
+      "animation_length": 3.5,
+      "bones": {
+        "UpBody": {
+          "rotation": [
+            1,
+            0,
+            -5.1
+          ]
+        },
+        "UpperBody": {
+          "rotation": [
+            0,
+            0,
+            -2.8
+          ]
+        },
+        "AllHead": {
+          "rotation": {
+            "0.0": [
+              -8,
+              10,
+              -8.4
+            ],
+            "1.75": [
+              -5,
+              5,
+              -11.2
+            ],
+            "3.5": [
+              -8,
+              10,
+              -8.4
+            ]
+          }
+        },
+        "RightArm": {
+          "rotation": [
+            -3,
+            0,
+            -28
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -4,
+            0,
+            0
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -8,
+            0,
+            18
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -23,
+            0,
+            0
+          ]
+        },
+        "Ear": {
+          "rotation": {
+            "0.0": [
+              -4,
+              0,
+              -2
+            ],
+            "1.75": [
+              2,
+              0,
+              5
+            ],
+            "3.5": [
+              -4,
+              0,
+              -2
+            ]
+          }
+        }
+      }
+    },
+    "together_ear": {
+      "loop": true,
+      "animation_length": 2.6,
+      "bones": {
+        "UpBody": {
+          "rotation": [
+            6,
+            0,
+            0
+          ]
+        },
+        "AllHead": {
+          "rotation": {
+            "0.0": [
+              3,
+              3,
+              3
+            ],
+            "0.65": [
+              9,
+              8,
+              12
+            ],
+            "1.3": [
+              7,
+              5,
+              8
+            ],
+            "1.95": [
+              8,
+              6,
+              11
+            ],
+            "2.6": [
+              3,
+              3,
+              3
+            ]
+          }
+        },
+        "RightArm": {
+          "rotation": [
+            -7,
+            -15,
+            -17
+          ]
+        },
+        "RightForeArm": {
+          "rotation": [
+            -42,
+            0,
+            2
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -10,
+            18,
+            24
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -58,
+            1,
+            2
+          ]
+        }
+      }
+    },
+    "together_tail": {
+      "loop": true,
+      "animation_length": 2.8,
+      "bones": {
+        "UpBody": {
+          "rotation": [
+            4,
+            16,
+            -3
+          ]
+        },
+        "UpperBody": {
+          "rotation": [
+            2,
+            17,
+            0
+          ]
+        },
+        "AllHead": {
+          "rotation": {
+            "0.0": [
+              0,
+              20,
+              6
+            ],
+            "1.4": [
+              -4,
+              35,
+              8
+            ],
+            "2.8": [
+              0,
+              20,
+              6
+            ]
+          }
+        },
+        "Head": {
+          "rotation": [
+            1,
+            19,
+            0
+          ]
+        },
+        "RightArm": {
+          "rotation": [
+            -6,
+            -4,
+            -18
+          ]
+        },
+        "LeftArm": {
+          "rotation": [
+            -14,
+            16,
+            23
+          ]
+        },
+        "LeftForeArm": {
+          "rotation": [
+            -38,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    "together_offer": {
+      "loop": true,
+      "animation_length": 3.4,
+      "bones": {
+        "UpperBody": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              1
+            ],
+            "1.7": [
+              5,
+              0,
+              2
+            ],
+            "3.4": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        "AllHead": {
+          "rotation": {
+            "0.0": [
+              -2,
+              2,
+              -2
+            ],
+            "1.7": [
+              -6,
+              3,
+              8
+            ],
+            "3.4": [
+              -2,
+              2,
+              -2
+            ]
+          }
+        },
+        "RightArm": {
+          "rotation": [
+            -27,
+            -3,
+            -16
+          ]
+        },
+        "RightForeArm": {
+          "rotation": {
+            "0.0": [
+              -50,
+              3,
+              3
+            ],
+            "0.85": [
+              -87,
+              3,
+              -7
+            ],
+            "1.7": [
+              -66,
+              1,
+              3
+            ],
+            "2.55": [
+              -80,
+              3,
+              -7
+            ],
+            "3.4": [
+              -50,
+              3,
+              3
+            ]
+          }
+        },
+        "LeftArm": {
+          "rotation": [
+            -4,
+            6,
+            17
+          ]
+        }
+      }
+    }
+  }
+}

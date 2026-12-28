@@ -1,0 +1,344 @@
+package dev.apoc.companion.bond;
+
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Doing;
+import dev.apoc.companion.body.Body;
+import dev.apoc.companion.bond.Closeness.Reply;
+import dev.apoc.companion.brain.Aiming;
+import dev.apoc.companion.brain.Job;
+import dev.apoc.companion.brain.SquadBrains;
+import dev.apoc.companion.face.Face;
+import dev.apoc.companion.hub.Duty;
+import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.speech.Speech;
+import dev.apoc.companion.squad.OrderKind;
+import dev.apoc.companion.squad.Squads;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.MedicalApi;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** Temporary invitations. Never changes the player's inventory, facing or position. */
+public final class Together {
+    public enum Pose {
+        NONE(0, 0, 0), CRADLE(0, 0, 0), PAT(0, .65, 54), HUG(0, .45, 78),
+        HAND(.74, .04, 1200), LEAN(.54, .02, 118),
+        EAR(0, .69, 52), TAIL(-.035, .645, 56), OFFER(.43, 1.02, 180);
+
+        public final double left, forward;
+        public final int duration;
+
+        Pose(double left, double forward, int duration) {
+            this.left = left;
+            this.forward = forward;
+            this.duration = duration;
+        }
+
+        public boolean touch() { return this == EAR || this == TAIL; }
+        public boolean paired() { return this != NONE && this != CRADLE; }
+
+        public Vec3 spot(Vec3 feet, float yaw) {
+            double a = Math.toRadians(yaw);
+            return feet.add(left * Math.cos(a) - forward * Math.sin(a), 0,
+                    left * Math.sin(a) + forward * Math.cos(a));
+        }
+    }
+
+    private static final net.minecraft.resources.ResourceLocation SOCIAL = ApocCompanion.id("social_invite");
+    private final CompanionEntity her;
+    private Pose wanted = Pose.NONE;
+    private long deadline, nextPath, joined, nextAsk, cooldown;
+    private boolean moving;
+    private Vec3 lastSpot;
+    private int calmTicks;
+    private Pose proposal = Pose.NONE;
+    private long touchAfter;
+    private boolean opposite;
+
+    public static long stamp(long now, Pose part, Reply reply) {
+        return (now << 9) | (part.ordinal() << 4) | reply.ordinal();
+    }
+
+    private static final Reply[] REPLIES = Reply.values();
+    private static final Pose[] PARTS = Pose.values();
+    public static Reply reply(long stamp) {
+        int id = (int) (stamp & 15);
+        return id < REPLIES.length ? REPLIES[id] : Reply.NONE;
+    }
+    public static Pose part(long stamp) {
+        int id = (int) (stamp >> 4 & 15);
+        return id < PARTS.length ? PARTS[id] : Pose.NONE;
+    }
+    public static long age(long stamp, long now) { return now - (stamp >>> 9); }
+
+    public static boolean opposite(long stamp) { return (stamp & 256) != 0; }
+
+    public void answer(ServerPlayer player) {
+        if (!player.getUUID().equals(her.getOwnerUUID())) return;
+        if (her.togetherPose() == Pose.OFFER && proposal != Pose.NONE
+                && player.level().getGameTime() < deadline) invite(player, proposal);
+        else player.displayClientMessage(Component.translatable("apoc_companion.together.no_offer"), true);
+    }
+
+    private Closeness style() { return Closeness.of(her.character().getPath()); }
+
+    private void line(ServerPlayer owner, String key) {
+        if (!Speech.aside(her, key) && !Squads.orders(owner).engagement().quiet())
+            owner.displayClientMessage(Component.translatable("apoc_companion.together.says",
+                    her.getDisplayName(), Component.translatable(key)), true);
+    }
+
+    private void touchLine(ServerPlayer owner, Pose part, Reply reaction) {
+        line(owner, "apoc_companion.touch." + voice() + (part == Pose.EAR ? ".ear." : ".tail.") + reaction.key());
+    }
+
+    public Together(CompanionEntity her) { this.her = her; }
+
+    public static boolean willing(Pose pose, Bond bond, long now) {
+        if (!pose.paired() || bond.mood(now) < -10) return false;
+        return pose == Pose.PAT || bond.close() || bond.confides();
+    }
+
+    private Bond bond(ServerPlayer owner) {
+        return Hires.of(owner.server).bond(owner.getUUID(), her.getUUID());
+    }
+
+    private boolean well(ServerPlayer p) {
+        var medical = MedicalApi.get();
+        return her.isAlive() && p.isAlive() && !p.isSpectator() && !her.isRemoved()
+                && p.level() == her.level() && p.getUUID().equals(her.getOwnerUUID()) && Duty.on(her)
+                && !her.downed() && !her.limp() && Duty.canAct(her) && !medical.tended(her) && !medical.isHeld(her)
+                && !medical.isDowned(p) && !medical.isOut(p) && !medical.isHeld(p) && !medical.tended(p)
+                && !her.body().tending() && her.hurtTime == 0 && p.hurtTime == 0 && her.calm()
+                && !Aiming.aiming(p) && !p.isUsingItem() && !p.swinging && !p.isSleeping()
+                && Squads.orders(p).downtime().relaxed();
+    }
+
+    private boolean safe(ServerPlayer p, long now) {
+        if (!well(p) || p.containerMenu != p.inventoryMenu || !Duty.free(her) || p.isPassenger() || p.isVehicle() || her.isPassenger()
+                || p.isShiftKeyDown() || p.isSprinting() || p.isSwimming() || p.isInWater() || her.isInWater()
+                || !p.onGround() || !her.onGround() || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()
+                || !her.meal().isEmpty() || p.distanceToSqr(her) > 16 || !p.hasLineOfSight(her)
+                || Math.abs(p.getY() - her.getY()) > .55) return false;
+        var orders = Squads.orders(p);
+        var brain = SquadBrains.of(her);
+        var id = her.getUUID();
+        var job = her.body().job().kind();
+        return brain != null && brain.quietFor(her, now) && (job == Job.Kind.FORMATION || job == Job.Kind.SOCIAL || job == Job.Kind.STAY)
+                && orders.standing(id).kind() == OrderKind.FOLLOW && orders.bed(id) == null && orders.help(id) == null
+                && !orders.supplies().going(id) && orders.downtime().place(p, id, now) == null;
+    }
+
+    public void invite(ServerPlayer p, Pose pose) { invite(p, pose, false); }
+
+    public void invite(ServerPlayer p, Pose pose, boolean otherEar) {
+        if (!p.getUUID().equals(her.getOwnerUUID())) return;
+        long now = p.level().getGameTime();
+        if (pose == Pose.NONE || wanted == pose) { end(); return; }
+        if (!pose.paired() || !safe(p, now) || now < cooldown) {
+            p.displayClientMessage(Component.translatable("apoc_companion.together.wait"), true);
+            return;
+        }
+        if (pose == Pose.OFFER || !PlayerActionEvent.allowed(p, SOCIAL)) return;
+        if (pose.touch() && pose == Pose.EAR && !her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) {
+            p.displayClientMessage(Component.translatable("apoc_companion.touch.helmet"), true);
+            return;
+        }
+        if (pose.touch()) {
+            if (now < touchAfter) return;
+            var reaction = style().respond(pose, bond(p), now);
+            if (!reaction.accepts()) {
+                end();
+                her.setReaction(stamp(now, pose, reaction));
+                touchLine(p, pose, reaction);
+                nextAsk = now + 2400;
+                touchAfter = now + 100;
+                return;
+            }
+            touchAfter = now + 65;
+        } else if (!willing(pose, bond(p), now)) {
+            p.displayClientMessage(Component.translatable("apoc_companion.together.later", her.getDisplayName()), true);
+            cooldown = now + 40;
+            return;
+        }
+        for (var other : p.level().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(5)))
+            if (p.getUUID().equals(other.getOwnerUUID())) other.together().end();
+        her.setReaction(0);
+        opposite = pose == Pose.EAR && otherEar;
+        wanted = pose;
+        deadline = now + 80;
+        nextPath = now;
+        nextAsk = now + 6000;
+        calmTicks = 0;
+    }
+
+    public boolean engaged() { return wanted != Pose.NONE; }
+
+    public void end() {
+        if (!engaged()) return;
+        if (moving) her.getNavigation().stop();
+        moving = false;
+        proposal = Pose.NONE;
+        her.setReaction(0);
+        wanted = Pose.NONE;
+        lastSpot = null;
+        her.setTogether(Pose.NONE);
+    }
+
+    private boolean stillWilling(ServerPlayer owner, long now) {
+        Bond history = bond(owner);
+        if (wanted.touch()) return style().respond(wanted, history, now).accepts()
+                && (wanted != Pose.EAR || her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
+        if (wanted == Pose.OFFER) return style().proposal(history, now) != Pose.NONE;
+        return willing(wanted, history, now);
+    }
+
+    /** Ground no more than a step below one standing at {@code at}. The last steps go straight there, off a roof's edge too. */
+    private boolean footing(Vec3 at) {
+        var box = her.getBoundingBox().move(at.subtract(her.position())).deflate(.1, 0, .1);
+        return !her.level().noCollision(her, new net.minecraft.world.phys.AABB(box.minX, box.minY - .6, box.minZ, box.maxX, box.minY, box.maxZ));
+    }
+
+    /** Called by Body only for ordinary jobs. Use her normal pathfinder, then the move control for the last step. */
+    public boolean approach(long now) {
+        if (!engaged()) return false;
+        if (!(her.getOwner() instanceof ServerPlayer owner) || !safe(owner, now) || now >= deadline
+                || !stillWilling(owner, now)) {
+            end();
+            return false;
+        }
+        var target = wanted.spot(owner.position(), owner.yBodyRot);
+        double d = target.distanceToSqr(her.position());
+        if ((her.togetherPose().paired() && d > (wanted == Pose.HAND ? 1.25 : .49))
+                || !her.level().noCollision(her, her.getBoundingBox().move(target.subtract(her.position())).deflate(.04))) {
+            end();
+            return false;
+        }
+        if (footing(her.position()) && !footing(target)) {
+            end();
+            return false;
+        }
+        her.setGun(Doing.Gun.LOWERED);
+        her.setLean(Doing.Lean.NONE);
+        her.setSprinting(false);
+        // Vanilla navigation can report arrival a full block short, especially by a resting spot.
+        // Finish directly only when the entire short corridor is free of blocks.
+        var corridor = her.getBoundingBox().expandTowards(target.subtract(her.position())).deflate(.04);
+        if (d > 4 || !her.level().noCollision(her, corridor)) {
+            if (now >= nextPath) {
+                her.getNavigation().moveTo(target.x, target.y, target.z, 1.05);
+                nextPath = now + 8;
+            }
+            moving = true;
+        } else {
+            her.getNavigation().stop();
+            if (d > .018) {
+                // Match her owner's measured walking pace, with a short catch-up margin as she starts or turns.
+                double pace = .12;
+                if (wanted == Pose.HAND && lastSpot != null) {
+                    double travel = lastSpot.subtract(owner.position()).horizontalDistance();
+                    pace = Math.clamp(travel + .22 * (Math.sqrt(d) - .16), .055, .285);
+                }
+                her.getMoveControl().setWantedPosition(target.x, target.y, target.z, Body.modifier(pace));
+            }
+            moving = d > .018;
+        }
+        if (d <= .145 && !her.togetherPose().paired()) {
+            her.setTogether(wanted);
+            deadline = now + wanted.duration;
+            joined = now;
+            lastSpot = owner.position();
+            if (wanted == Pose.OFFER) {
+                her.setReaction(stamp(now, proposal, Reply.INVITE));
+                String action = proposal == Pose.HAND ? "stroll" : proposal.name().toLowerCase(java.util.Locale.ROOT);
+                var offer = Component.translatable("apoc_companion.offer." + voice() + "." + action);
+                owner.displayClientMessage(Component.translatable("apoc_companion.together.prompt", her.getDisplayName(),
+                        offer, Component.translatable("apoc_companion.wheel." + action)), true);
+            } else if (wanted.touch()) {
+                Reply reaction = style().respond(wanted, bond(owner), now);
+                her.setReaction(stamp(now, wanted, reaction) | (opposite ? 256 : 0));
+                touchLine(owner, wanted, reaction);
+            } else line(owner, "apoc_companion.together." + voice() + "." + wanted.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        if (wanted == Pose.HAND && lastSpot != null) lastSpot = owner.position();
+        her.getLookControl().setLookAt(owner, 40, 35);
+        return true;
+    }
+
+    public void tick(long now) {
+        if (!engaged() && her.reaction() != 0 && (age(her.reaction(), now) >= 32 || her.isPassenger()
+                || !her.relaxed() || !her.calm() || !Duty.free(her))) her.setReaction(0);
+        if (!(her.getOwner() instanceof ServerPlayer owner)) {
+            end();
+            her.setTogether(Pose.NONE);
+            return;
+        }
+        if (her.getVehicle() instanceof Player carrier) {
+            end();
+            boolean cradle = carrier == owner && well(owner) && owner.getMainHandItem().isEmpty()
+                    && owner.getOffhandItem().isEmpty() && !owner.isSwimming() && !owner.isPassenger();
+            her.setTogether(cradle ? Pose.CRADLE : Pose.NONE);
+            return;
+        }
+        if (her.togetherPose() == Pose.CRADLE) her.setTogether(Pose.NONE);
+        if (engaged()) {
+            if (now >= deadline || !safe(owner, now) || lastSpot != null && wanted != Pose.HAND
+                    && lastSpot.distanceToSqr(owner.position()) > .12) end();
+            return;
+        }
+        if (!her.relaxed() || her.stance() != Doing.Stance.SIT || now < nextAsk || !her.meal().isEmpty()) {
+            calmTicks = 0;
+            return;
+        }
+        if (++calmTicks < 100 || calmTicks % 10 != 0) return;
+        var rest = Squads.orders(owner).downtime();
+        if (!rest.mayAsk(now) || Squads.orders(owner).engagement().quiet() || !safe(owner, now)) return;
+        var history = bond(owner);
+        if (calmTicks < style().pause(history, now)) return;
+        // A companion walks up and waits. Nobody makes contact until the owner answers.
+        Pose idea = style().proposal(history, now);
+        if (idea == Pose.NONE || !owner.level().getEntitiesOfClass(CompanionEntity.class,
+                owner.getBoundingBox().inflate(5), c -> c.together().engaged() && owner.getUUID().equals(c.getOwnerUUID())).isEmpty()) return;
+        calmTicks = 0;
+        if (!PlayerActionEvent.allowed(owner, SOCIAL)) return;
+        nextAsk = now + 12000;
+        rest.asked(now);
+        proposal = idea;
+        wanted = Pose.OFFER;
+        deadline = now + 80;
+        nextPath = now;
+        lastSpot = owner.position();
+    }
+
+    private String voice() { return style().key(); }
+
+    public Face expression(long now) {
+        if (her.togetherPose() == Pose.CRADLE) return Face.CONTENT;
+        long stamp = her.reaction();
+        if (stamp != 0) {
+            long t = age(stamp, now);
+            return switch (reply(stamp)) {
+                case INVITE -> t < 32 ? style().first : Face.LISTEN;
+                case DECLINE -> t < 14 ? Face.WORRIED : Face.DEFAULT;
+                case STARTLED -> t < 12 ? Face.STARTLED : style().first;
+                case GENTLE -> t < 14 ? style().first : Face.CONTENT;
+                case PLAYFUL -> t < 10 ? style().first : t < 38 ? style().pleased : Face.CONTENT;
+                default -> null;
+            };
+        }
+        if (!her.togetherPose().paired()) return null;
+        long t = now - joined;
+        return switch (voice()) {
+            case "senryou" -> t < 18 ? Face.SMUG : t < 44 ? Face.FLUSTERED : Face.HAPPY;
+            case "nekoyashiki" -> t < 25 ? Face.DEFAULT : Face.CONTENT;
+            case "kotoba" -> t < 22 ? Face.HAPPY : Face.CONTENT;
+            case "kosaka_akane" -> t < 30 ? Face.SMUG : Face.FLUSTERED;
+            case "uzuki_akari" -> t < 23 ? Face.FLUSTERED : Face.PRAISE;
+            case "makino_haru" -> t < 26 ? Face.WELCOME : Face.HAPPY;
+            default -> t < 15 ? Face.HAPPY : Face.CONTENT;
+        };
+    }
+}
