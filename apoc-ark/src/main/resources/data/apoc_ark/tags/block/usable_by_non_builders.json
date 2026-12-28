@@ -28,6 +28,13 @@
     "apoc_ark:delivery_machine",
     "apoc_ark:ferry_desk",
     "apoc_ark:chart_table",
+    "apoc_ark:bridge_wing",
+    "apoc_ark:bridge_console",
+    "apoc_ark:bridge_chair",
+    "apoc_ark:main_gun",
+    "apoc_ark:drive_engine",
+    "apoc_ark:vector_thruster",
+    "apoc_ark:machine_part",
     "apoc_ark:cabin_lift",
     "apoc_ark:repair_station"
   ]
