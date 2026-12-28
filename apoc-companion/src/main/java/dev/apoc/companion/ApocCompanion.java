@@ -43,6 +43,13 @@ public final class ApocCompanion {
     public static final DeferredHolder<EntityType<?>, EntityType<CompanionEntity>> COMPANION = ENTITIES.register("companion",
             () -> EntityType.Builder.<CompanionEntity>of(CompanionEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.6F).eyeHeight(1.3F).clientTrackingRange(10).build("companion"));
+    public static final java.util.Map<String, DeferredItem<Item>> MEMENTOS = new java.util.LinkedHashMap<>();
+    static {
+        for (String name : java.util.List.of("shop_pass", "shadow_charm", "snow_prescription", "moon_bell",
+                "paused_watch", "rescue_tags", "star_wrapper"))
+            MEMENTOS.put(name, ITEMS.registerItem(name, p -> new dev.apoc.companion.bond.Memento(p.stacksTo(1))));
+    }
+
     public static final DeferredItem<Item> COMPANION_EGG = ITEMS.registerItem("companion_spawn_egg",
             p -> new DeferredSpawnEggItem(COMPANION, 0xF2A55A, 0x1F6B73, p));
     /**
@@ -67,6 +74,7 @@ public final class ApocCompanion {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
+        dev.apoc.companion.story.StoryTypes.register(modBus);
         modBus.addListener(ApocCompanion::attributes);
         modBus.addListener(ApocCompanion::tabs);
         // The companions' characters and the scopes' powers, as data (the squad brain's).
@@ -85,6 +93,8 @@ public final class ApocCompanion {
 
     private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(dev.apoc.companion.character.Personas.LOADER);
+        event.addListener(dev.apoc.companion.character.Aptitudes.LOADER);
+        event.addListener(dev.apoc.companion.bond.Disposition.LOADER);
         event.addListener(dev.apoc.companion.brain.Scopes.LOADER);
         event.addListener(dev.apoc.companion.speech.VoiceTable.LOADER);
     }

@@ -2,6 +2,13 @@
   "values": [
     "apoc_ark:cabin_wall",
     "apoc_ark:cabin_skylight",
-    "apoc_ark:cabin_lift"
+    "apoc_ark:cabin_lift",
+    "apoc_ark:lift_frame",
+    "apoc_ark:recovery_pod",
+    "apoc_ark:suite_detail",
+    "apoc_ark:workshop_unit",
+    "apoc_ark:workshop_drive",
+    "apoc_ark:bath_fitting",
+    "apoc_ark:bath_aquarium"
   ]
 }

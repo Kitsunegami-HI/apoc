@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:list_pool_element",
+        "projection": "rigid",
+        "elements": [
+          {
+            "element_type": "minecraft:single_pool_element",
+            "location": "apoc_facility:container_port/tile_2_0_2",
+            "projection": "rigid",
+            "processors": "apoc_facility:container_port/tile_2_0_2"
+          },
+          {
+            "element_type": "minecraft:single_pool_element",
+            "location": "apoc_instance:gametest/port_marks",
+            "projection": "rigid",
+            "processors": "minecraft:empty"
+          }
+        ]
+      }
+    }
+  ]
+}

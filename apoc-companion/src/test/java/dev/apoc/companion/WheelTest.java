@@ -16,6 +16,24 @@ import org.junit.jupiter.api.Test;
 
 /** What the order wheel offers for each target, where, and which sector a pointer is over. */
 class WheelTest {
+    @Test
+    void gesturesAreOnlyForMyOwnCompanion() {
+        var page = Arrays.asList(Wheel.company());
+        for (var gesture : List.of(WheelEntry.PILLOW, WheelEntry.RUB, WheelEntry.CURL)) {
+            assertTrue(page.contains(gesture));
+            for (var target : PingKind.values()) assertEquals(target == PingKind.MINE, Wheel.offers(target, gesture));
+        }
+        var social = Arrays.asList(Wheel.social());
+        for (var entry : List.of(WheelEntry.PAT, WheelEntry.HUG, WheelEntry.STROLL, WheelEntry.LEAN, WheelEntry.END_MOMENT,
+                WheelEntry.EAR, WheelEntry.TAIL, WheelEntry.ANSWER, WheelEntry.CHEEK, WheelEntry.CUP, WheelEntry.NEST)) {
+            assertTrue(social.contains(entry));
+            assertFalse(offered(PingKind.MINE).contains(entry));
+            for (var target : PingKind.values()) assertEquals(target == PingKind.MINE, Wheel.offers(target, entry));
+        }
+        for (var entry : ALWAYS) assertTrue(offered(PingKind.MINE).contains(entry));
+        assertTrue(social.contains(WheelEntry.RETREAT));
+    }
+
     private static final WheelEntry[] ALWAYS = {WheelEntry.FOLLOW, WheelEntry.HOLD_HERE, WheelEntry.REGROUP, WheelEntry.RETREAT,
             WheelEntry.FREE_FIRE, WheelEntry.ON_MY_LEAD, WheelEntry.HOLD_FIRE};
 

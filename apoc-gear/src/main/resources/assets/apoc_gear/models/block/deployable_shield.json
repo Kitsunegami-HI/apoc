@@ -1,0 +1,39 @@
+{
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_gear:block/deployable_shield_frame"
+  },
+  "children": {
+    "frame": {
+      "parent": "apoc_gear:block/deployable_shield_frame",
+      "render_type": "minecraft:solid"
+    },
+    "visor": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "pane": "apoc_gear:block/deployable_shield_glass",
+        "particle": "#pane"
+      },
+      "elements": [
+        {
+          "from": [4.43, 10.7, 7.64],
+          "to": [11.57, 13.21, 7.64],
+          "faces": {
+            "north": {
+              "texture": "#pane",
+              "uv": [16.0, 0, 0.0, 16]
+            },
+            "south": {
+              "texture": "#pane",
+              "uv": [0.0, 0, 16.0, 16]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "item_render_order": [
+    "frame",
+    "visor"
+  ]
+}

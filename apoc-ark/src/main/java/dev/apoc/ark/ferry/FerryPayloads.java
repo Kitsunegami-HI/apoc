@@ -3,9 +3,12 @@ package dev.apoc.ark.ferry;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodLaunches;
+import dev.apoc.lib.service.FerryDestinations;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -31,14 +34,21 @@ public final class FerryPayloads {
      * @param berth      the number of the berth it sends off, to show; 0 when the ark has only the one
      * @param area       the landing area: the map is centred on its anchor, where the camp is
      * @param safehouses the safehouses it flies to, by their generators
+     * @param more       where other mods have it go
      */
-    public record OpenFerryScreen(BlockPos desk, int berth, LandingArea area, List<BlockPos> safehouses) implements CustomPacketPayload {
+    public record OpenFerryScreen(BlockPos desk, int berth, LandingArea area, List<BlockPos> safehouses, List<FerryDestinations.Destination> more) implements CustomPacketPayload {
         public static final Type<OpenFerryScreen> TYPE = new Type<>(ApocArk.id("ferry_screen"));
-        public static final StreamCodec<ByteBuf, OpenFerryScreen> STREAM_CODEC = StreamCodec.composite(
+        private static final StreamCodec<RegistryFriendlyByteBuf, FerryDestinations.Destination> DESTINATION = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, FerryDestinations.Destination::id,
+                ComponentSerialization.STREAM_CODEC, FerryDestinations.Destination::name,
+                ComponentSerialization.STREAM_CODEC, FerryDestinations.Destination::detail,
+                FerryDestinations.Destination::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenFerryScreen> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, OpenFerryScreen::desk,
                 ByteBufCodecs.VAR_INT, OpenFerryScreen::berth,
                 LandingArea.STREAM_CODEC, OpenFerryScreen::area,
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), OpenFerryScreen::safehouses,
+                DESTINATION.apply(ByteBufCodecs.list()), OpenFerryScreen::more,
                 OpenFerryScreen::new);
 
         @Override
@@ -48,7 +58,8 @@ public final class FerryPayloads {
     }
 
     /**
-     * Where the player sends the ferry: {@link PodLaunches#CAMP}, or {@link FerryBerth#SAFEHOUSE} with its generator.
+     * Where the player sends the ferry: {@link PodLaunches#CAMP}, {@link FerryBerth#SAFEHOUSE} with its generator, or
+     * the id of one of {@link OpenFerryScreen#more}, with any block.
      * Which ferry is the desk's, or the one they are in: the server looks that up again ({@link FerryDesks#choose}).
      */
     public record FerryChoice(BlockPos desk, ResourceLocation to, BlockPos target) implements CustomPacketPayload {
@@ -68,8 +79,8 @@ public final class FerryPayloads {
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        // 2: the ferry screen says which berth.
-        PayloadRegistrar r = event.registrar("2");
+        // 3: the ferry screen lists where other mods have it go.
+        PayloadRegistrar r = event.registrar("3");
         r.playToClient(OpenFerryScreen.TYPE, OpenFerryScreen.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.FerryScreen.open(p)));
         r.playToServer(FerryChoice.TYPE, FerryChoice.STREAM_CODEC,

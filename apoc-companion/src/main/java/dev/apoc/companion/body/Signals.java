@@ -50,6 +50,6 @@ public final class Signals {
 
     /** Whether she signals rather than speaks: her player has her hold fire. */
     public static boolean signalling(CompanionEntity her) {
-        return her.getOwnerUUID() != null && Squads.orders(her.getOwnerUUID()).engagement() == Engagement.HOLD_FIRE;
+        return her.getOwnerUUID() != null && Squads.orders(her.getOwnerUUID()).engagement().quiet();
     }
 }

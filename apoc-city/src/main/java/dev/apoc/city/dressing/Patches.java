@@ -49,6 +49,18 @@ final class Patches {
         return thickest;
     }
 
+    /** Smooth hills and hollows from 0 to 1, {@code wide} blocks from one to the next. */
+    static float waves(long seed, int x, int z, int wide) {
+        int i = Math.floorDiv(x, wide), k = Math.floorDiv(z, wide);
+        float u = ease((x - i * wide) / (float) wide), v = ease((z - k * wide) / (float) wide);
+        float a = roll(dice(seed, i, 5, k), 0), b = roll(dice(seed, i + 1, 5, k), 0), c = roll(dice(seed, i, 5, k + 1), 0), d = roll(dice(seed, i + 1, 5, k + 1), 0);
+        return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+    }
+
+    private static float ease(float t) {
+        return t * t * (3 - 2 * t);
+    }
+
     /** Half the width of a patch: from a quarter to half of its stretch, and never less than a block. */
     private static float half(long dice, int patch) {
         return Math.max(1, patch * (0.25f + 0.25f * roll(dice, 2)));

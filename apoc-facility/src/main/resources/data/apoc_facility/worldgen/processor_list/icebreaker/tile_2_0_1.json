@@ -1,0 +1,9 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [40, 15, 22], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5}},
+      {"at": [43, 20, 18], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5}},
+      {"at": [20, 13, 12], "state": {"Name": "apoc_anomaly:relic_marker"}, "nbt": {"chance": 0.6}}
+    ]}
+  ]
+}

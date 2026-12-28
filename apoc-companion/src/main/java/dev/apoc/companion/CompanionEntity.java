@@ -106,14 +106,42 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SATIETY = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> MEAL = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Long> REACTION = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.LONG);
+    public long reaction() { return entityData.get(REACTION); }
+    public void setReaction(long stamp) { entityData.set(REACTION, stamp); }
+
+    private static final EntityDataAccessor<Byte> TOGETHER = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BYTE);
+    private final dev.apoc.companion.bond.Together together = new dev.apoc.companion.bond.Together(this);
+
+    public dev.apoc.companion.bond.Together together() { return together; }
+    public dev.apoc.companion.bond.Together.Pose togetherPose() {
+        return Doing.of(dev.apoc.companion.bond.Together.Pose.class, entityData.get(TOGETHER));
+    }
+
+    public void setTogether(dev.apoc.companion.bond.Together.Pose pose) {
+        entityData.set(TOGETHER, (byte) pose.ordinal());
+    }
+
     private static final EntityDataAccessor<Boolean> RELAXED = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.BOOLEAN);
+    private final dev.apoc.companion.bond.BondAI rapport = new dev.apoc.companion.bond.BondAI(this);
     private final dev.apoc.companion.body.Meals meals = new dev.apoc.companion.body.Meals(this);
 
     public int satiety() { return entityData.get(SATIETY); }
     public void setSatiety(int amount) { entityData.set(SATIETY, Math.clamp(amount, 0, 100)); }
+    public dev.apoc.companion.bond.BondAI rapport() { return rapport; }
+
     public dev.apoc.companion.body.Meals meals() { return meals; }
     public ItemStack meal() { return entityData.get(MEAL); }
     public void showMeal(ItemStack prop) { entityData.set(MEAL, prop); }
+    // Pose 1..4 = bedside phase, bit 3 = active visit, bit 4 = response to a nearby marker.
+    private static final EntityDataAccessor<Integer> CARE = SynchedEntityData.defineId(CompanionEntity.class, EntityDataSerializers.INT);
+    public int bedside() { return entityData.get(CARE); }
+    public void bedside(int pose) {
+        if (bedside() == pose) return;
+        entityData.set(CARE, pose);
+        updateFace();
+    }
+
     public boolean relaxed() { return entityData.get(RELAXED); }
     public void setRelaxed(boolean value) { entityData.set(RELAXED, value); }
 
@@ -172,6 +200,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private boolean candidate;
     /** Her body at her job; whom she aims at this tick (worked out once a tick), and when. */
     private final Body body = new Body(this);
+    private final Cargo cargo = new Cargo();
+    public Cargo cargo() { return cargo; }
     private @Nullable LivingEntity aimedAt;
     private long aimedTick = Long.MIN_VALUE;
     /** Her weapon's class, and the tick it was read on. */
@@ -201,6 +231,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     public static AttributeSupplier.Builder attributes() {
         return PathfinderMob.createMobAttributes()
+                .add(Attributes.ATTACK_DAMAGE, 1)
+                .add(Attributes.ATTACK_SPEED, 4)
                 .add(Attributes.MAX_HEALTH, 20)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
                 // How far her ways reach: across a field to where she is sent (vanilla's villagers' reach).
@@ -233,6 +265,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         builder.define(SATIETY, 70);
         builder.define(MEAL, ItemStack.EMPTY);
         builder.define(RELAXED, false);
+        builder.define(REACTION, 0L);
+        builder.define(TOGETHER, (byte) 0);
+        builder.define(CARE, 0);
     }
 
     @Override
@@ -480,8 +515,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     /**
      * Lying in a bed awake: up, able to act, there (design doc: companions, 躺上去). She stays until her player's next
-     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, or, on a surgery bed,
-     * nothing is left there that surgery mends ({@link #nothingToMend}). Server side.
+     * order reaches her (her squad brain gets her up), she is hit, the bed goes or she is picked up, she finishes observation after surgery,
+     * or her owner leaves. Server side.
      */
     public boolean lyingAwake() {
         return bed() != null && dev.apoc.companion.hub.Duty.canAct(this);
@@ -491,29 +526,46 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void getUpFromBed() {
         if (isSleeping()) stopSleeping();
         if (getVehicle() != null && ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) stopRiding();
-        mended = false;
+        resetBedWatch(null);
     }
 
-    /** Whether surgery has mended something of hers since she lay down on a surgery bed (she thanks them as she gets up). */
-    private boolean mended;
+    private InBed watchedBed;
+    private long awaySince = -1, mendedAt = -1;
+    private boolean neededSurgery;
 
-    /**
-     * Lying awake on a surgery bed: once nothing is left there that surgery mends (no part at zero, no lethal wound:
-     * {@code squad.Beds#need}), she gets up, and thanks them if it mended something since she lay down. Checked now and
-     * then.
-     */
-    private void nothingToMend() {
-        if (!lyingAwake() || !ApocServices.get(MedicalApi.KEY).onSurgeryBed(this)) {
-            mended = false;
+    private void resetBedWatch(InBed bed) {
+        watchedBed = bed;
+        awaySince = mendedAt = -1;
+        neededSurgery = false;
+    }
+
+    /** Distinguish a request to rest from finishing a real operation. A recovering patient is managed by her ward. */
+    private void watchBed() {
+        InBed here = lyingAwake() ? bed() : null;
+        if (!java.util.Objects.equals(watchedBed, here)) resetBedWatch(here);
+        if (here == null) return;
+        var medical = MedicalApi.get();
+        boolean needed = medical.onSurgeryBed(this) && dev.apoc.companion.squad.Beds.need(this) > 0;
+        if (needed || medical.tended(this)) {
+            neededSurgery |= needed;
+            awaySince = mendedAt = -1;
             return;
         }
-        if (dev.apoc.companion.squad.Beds.need(this) > 0) {
-            mended = true;
+        long now = level().getGameTime();
+        if (neededSurgery) {
+            if (mendedAt < 0) mendedAt = now;
+            if (now - mendedAt >= 300) {
+                getUpFromBed();
+                say(Lines.REVIVED_THANKS);
+            }
             return;
         }
-        boolean thanks = mended;
-        getUpFromBed();
-        if (thanks) say(Lines.REVIVED_THANKS);
+        if (getOwnerUUID() == null) return;
+        var owner = getOwner();
+        double distance = owner == null || owner.level() != level() ? Double.MAX_VALUE : distanceToSqr(owner);
+        if (distance <= 12 * 12) awaySince = -1;
+        else if (distance > 16 * 16 && awaySince < 0) awaySince = now;
+        if (awaySince >= 0 && now - awaySince >= 200) getUpFromBed();
     }
 
     /** Nobody in her (out cold, or waiting to be rescued): her clients draw her as a ragdoll. */
@@ -539,6 +591,25 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         return limp() || isPassenger() || isSleeping() ? super.getBoundingBoxForCulling().inflate(1.5) : super.getBoundingBoxForCulling();
+    }
+
+    /** On a client: the box of her body where it is drawn, while that is not where she stands; null for her own. */
+    private @Nullable net.minecraft.world.phys.AABB drawn;
+
+    /**
+     * On a client: her body is drawn in {@code box} (her ragdoll, or lying down), so that is what is looked at and clicked
+     * (the lead, 2026-12-27: a ragdoll lies up to a block off, and she could hardly be picked up). As with anything clicked,
+     * the server only looks whether she is near enough. Null: she is drawn where she stands.
+     */
+    public void drawnAt(@Nullable net.minecraft.world.phys.AABB box) {
+        if (box == null && drawn == null) return;
+        drawn = box;
+        setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+        return drawn != null ? drawn : super.makeBoundingBox();
     }
 
     /** Who last hurt her (not one of her squad); null for none. */
@@ -680,7 +751,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
      */
     public void saying(String event, int ticks) {
         long now = level().getGameTime();
-        mood.said(event, ticks, now);
+        if (Persona.AKARI.equals(character)) mood.akariSaid(event, ticks, now);
+        else if (Persona.YUI.equals(character)) mood.yuiSaid(event, ticks, now);
+        else if (Persona.HARU.equals(character)) mood.haruSaid(event, ticks, now);
+        else mood.said(event, ticks, now);
         talkingUntil = now + ticks;
         entityData.set(TALKING, true);
         updateFace();
@@ -724,6 +798,8 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     public void setCharacter(net.minecraft.resources.ResourceLocation character) {
         this.character = character;
         entityData.set(CHARACTER, character.toString());
+        if (!level().isClientSide() && !persona().outfits().contains(outfit())) setOutfit(Outfit.FIELD);
+        dev.apoc.companion.character.Aptitudes.endow(this);
     }
 
     /** Her model in the outfit she wears now ({@link Outfit#model(ResourceLocation)}), on clients as on the server. */
@@ -791,6 +867,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     }
 
     public void setOutfit(Outfit outfit) {
+        if (!level().isClientSide() && !persona().outfits().contains(outfit)) outfit = Outfit.FIELD;
         entityData.set(OUTFIT, outfit.ordinal());
     }
 
@@ -839,12 +916,44 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         if (getPose() != pose) setPose(pose);
     }
 
+    /** Medical seats are mounts. Use a recumbent hit box and eye line beneath the recovery pod's canopy. */
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) {
+        if (!super.startRiding(vehicle, force)) return false;
+        if (MedicalApi.get().onSurgeryBed(this)) refreshDimensions();
+        return true;
+    }
+
+    @Override
+    public void stopRiding() {
+        InBed here = getVehicle() == null ? null : bed();
+        super.stopRiding();
+        if (here == null || isPassenger()) return;
+        refreshDimensions();
+        if (level().isClientSide() || isRemoved() || !dev.apoc.companion.squad.Beds.pod(level().getBlockState(here.head()))) return;
+        // Vanilla dismounts on top of the pillow, inside the canopy. Step out through the foot instead.
+        var foot = here.head().relative(here.toHead().getOpposite());
+        for (int step = 1; step >= 0; step--) {
+            var at = foot.relative(here.toHead().getOpposite(), step);
+            if (!level().hasChunkAt(at)) continue;
+            var floor = step == 0 ? foot : at.below();
+            if (step > 0 && !level().getBlockState(floor).isFaceSturdy(level(), floor, net.minecraft.core.Direction.UP)) continue;
+            var feet = at.getBottomCenter().add(0, step == 0 ? .5625 : 0, 0);
+            var box = getType().getDimensions().makeBoundingBox(feet);
+            if (level().noCollision(this, box) && level().getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive()).isEmpty()) {
+                moveTo(feet);
+                break;
+            }
+        }
+    }
+
     /** Her size crouching, and lying prone (her standing size is her type's). */
     public static final net.minecraft.world.entity.EntityDimensions CROUCHING = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.1F).withEyeHeight(0.85F),
             PRONE = net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 0.6F).withEyeHeight(0.4F);
 
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        if (getVehicle() != null && MedicalApi.get().onSurgeryBed(this)) return PRONE;
         return switch (pose) {
             case CROUCHING -> CROUCHING;
             case SWIMMING -> PRONE;
@@ -879,12 +988,15 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 dev.apoc.companion.recruit.Candidates.returnToPost(this);
                 if (isRemoved()) return;
             }
+            cargo.reconcile(this);
+            together.tick(level().getGameTime());
             meals.tick();
+            rapport.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);
             if ((tickCount + getId()) % 5 == 0) updateFace();
-            if ((tickCount + getId()) % 10 == 0) nothingToMend();
+            if ((tickCount + getId()) % 10 == 0) watchBed();
         }
     }
 
@@ -953,11 +1065,19 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || downed() || awaitingRescue()) return super.mobInteract(player, hand);
         UUID owner = getOwnerUUID();
+        if (owner != null && owner.equals(player.getUUID()) && bedside() != 0 && hand == InteractionHand.MAIN_HAND) {
+            if (player instanceof ServerPlayer server) {
+                if (server.getMainHandItem().isEmpty()) dev.apoc.companion.rescue.Ward.interact(server, this);
+                else dev.apoc.companion.rescue.Ward.offer(server, this);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (owner == null && (keepsShop() || candidate)) {
             if (player instanceof ServerPlayer server) {
                 Recruiting.open(server, this);
                 getLookControl().setLookAt(player, 30, 30);
-                act("act_greet", 30);
+                if (Persona.AKARI.equals(character) || Persona.HARU.equals(character) || Persona.YUI.equals(character)) act("act_welcome", 48);
+                else act("act_greet", 30);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -1033,12 +1153,12 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (ItemStack s : supplies) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         tag.put("supplies", carried);
         body.holster().save(tag);
+        cargo.save(this, tag);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setOutfit(Outfit.byName(tag.getString("outfit")));
         setSatiety(tag.contains("satiety") ? tag.getInt("satiety") : 70);
         meals.restore(tag.getInt("satietyTicks"));
         setKeepsShop(tag.getBoolean("shop"));
@@ -1049,6 +1169,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         setOwnerUUID(tag.hasUUID("owner") ? tag.getUUID("owner") : null);
         net.minecraft.resources.ResourceLocation who = tag.contains("character") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("character")) : null;
         setCharacter(who != null ? who : Persona.SENRYOU);
+        setOutfit(Outfit.byName(tag.getString("outfit")));
         candidate = tag.getBoolean("candidate");
         if (candidate) {
             net.minecraft.core.BlockPos home = tag.contains("candidate_at") ? net.minecraft.core.BlockPos.of(tag.getLong("candidate_at")) : blockPosition();
@@ -1058,6 +1179,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         for (net.minecraft.nbt.Tag t : tag.getList("supplies", net.minecraft.nbt.Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(supplies::add);
         openShopHere = tag.getBoolean("open_shop");
         body.holster().load(tag);
+        cargo.load(this, tag);
     }
 
     @Override

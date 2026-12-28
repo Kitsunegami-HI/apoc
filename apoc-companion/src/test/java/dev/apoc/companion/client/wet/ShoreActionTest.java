@@ -89,45 +89,61 @@ class ShoreActionTest {
     }
 
     @Test
+    void haruShakesHerEarsBeforeHerPonytailAndFinishesWithAWag() throws Exception {
+        for (String outfit : List.of("shop", "field", "beach", "swim")) {
+            var m = model("makino_haru_" + outfit);
+            var action = m.action;
+            assertTrue(action.body().tracks().keySet().containsAll(List.of("RightVelvet", "LeftVelvet", "Pony6", "Tail10")));
+            var first = new java.util.HashMap<Integer, Integer>();
+            for (var cue : action.sprays()) first.merge(cue.tip(), cue.tick(), Math::min);
+            int hair = first.get(ShoreAction.PONY);
+            assertTrue(first.get(0) < hair && first.get(1) < hair && hair < first.get(3));
+            assertTrue(action.faces().stream().anyMatch(f -> f.clip().name().equals("face_praise")));
+            float[] right = new float[3], left = new float[3];
+            var head = action.body().tracks().get("Head").rotation();
+            head.sample(.50F, right);
+            head.sample(.68F, left);
+            assertTrue(right[1] * left[1] < 0 && Math.abs(right[1] - left[1]) > 30, "no side-to-side shake");
+        }
+    }
+
+    @Test
     void allOutfitsSampleAllFacialAndBodyCuesAndReturnToIdle() throws Exception {
-        for (String actor : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane")) {
-            for (String outfit : List.of("shop", "field", "beach", "swim")) {
-                String name = actor + "_" + outfit;
-                Model m = model(name);
-                var clip = m.action.body();
-                assertTrue(clip.tracks().keySet().containsAll(List.of("RightArm", "LeftArm", "Head", "Tail", "Right_ear", "Left_ear")), name);
-                assertFalse(clip.tracks().containsKey("Root"));
-                assertEquals("face_default", m.action.face(clip.length()).name());
-                assertTrue(m.action.faces().size() >= 5);
-                assertFalse(m.action.sprays().isEmpty());
-                var animator = new Animator("rest", "base", "face", "shore");
-                animator.play("rest", m.clips.get("face_rest"), 0, 0);
-                animator.play("base", m.clips.get("idle"), 0, 0);
-                var physics = new SecondaryMotion();
-                Wetness wet = new Wetness();
-                for (int i = 0; i < 25; i++) wet.tick(2, false, false);
-                var clock = new ShoreAction.Playback();
-                for (int tick = 0; tick <= 110; tick++) {
-                    wet.tick(0, false, false);
-                    clock.tick(m.action, wet.shoreTicks(), true, false);
-                    float now = tick / 20F;
-                    if (clock.playing(m.action)) {
-                        animator.play("shore", clip, .12F, now, clock.time(0));
-                        animator.play("face", m.action.face(clock.time(0)), 0, now);
-                    } else {
-                        animator.stop("shore", .14F, now);
-                        animator.play("face", m.clips.get("face_default"), .12F, now);
-                    }
-                    animator.apply(m.rig, now);
-                    physics.apply(m.motion, now, 0, 64, 0, 180, 1, false, false, false, wet);
-                    for (var bone : m.rig.bones().values()) {
-                        assertTrue(Float.isFinite(bone.getRotX() + bone.getRotY() + bone.getRotZ() + bone.getPosY()), name);
-                    }
+        for (String name : dev.apoc.companion.ModelFiles.all()) {
+            Model m = model(name);
+            var clip = m.action.body();
+            assertTrue(clip.tracks().keySet().containsAll(List.of("RightArm", "LeftArm", "Head", "Tail", "Right_ear", "Left_ear")), name);
+            assertFalse(clip.tracks().containsKey("Root"));
+            assertEquals("face_default", m.action.face(clip.length()).name());
+            assertTrue(m.action.faces().size() >= 5);
+            assertFalse(m.action.sprays().isEmpty());
+            var animator = new Animator("rest", "base", "face", "shore");
+            animator.play("rest", m.clips.get("face_rest"), 0, 0);
+            animator.play("base", m.clips.get("idle"), 0, 0);
+            var physics = new SecondaryMotion();
+            Wetness wet = new Wetness();
+            for (int i = 0; i < 25; i++) wet.tick(2, false, false);
+            var clock = new ShoreAction.Playback();
+            for (int tick = 0; tick <= 110; tick++) {
+                wet.tick(0, false, false);
+                clock.tick(m.action, wet.shoreTicks(), true, false);
+                float now = tick / 20F;
+                if (clock.playing(m.action)) {
+                    animator.play("shore", clip, .12F, now, clock.time(0));
+                    animator.play("face", m.action.face(clock.time(0)), 0, now);
+                } else {
+                    animator.stop("shore", .14F, now);
+                    animator.play("face", m.clips.get("face_default"), .12F, now);
                 }
-                assertNull(animator.playing("shore"));
-                assertEquals(0, m.rig.bone("AllBody").getPosY(), .001);
-                assertEquals(0, m.rig.bone("RightArm").getRotX(), .001);
+                animator.apply(m.rig, now);
+                physics.apply(m.motion, now, 0, 64, 0, 180, 1, false, false, false, wet);
+                for (var bone : m.rig.bones().values()) {
+                    assertTrue(Float.isFinite(bone.getRotX() + bone.getRotY() + bone.getRotZ() + bone.getPosY()), name);
+                }
             }
+            assertNull(animator.playing("shore"));
+            assertEquals(0, m.rig.bone("AllBody").getPosY(), .001);
+            assertEquals(0, m.rig.bone("RightArm").getRotX(), .001);
         }
     }
 }

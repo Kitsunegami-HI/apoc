@@ -27,7 +27,7 @@ import net.minecraft.world.SimpleMenuProvider;
 public final class HubActions {
     /** The buttons. */
     public enum Kind {
-        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT, GIVE_UP, REVIVE, ABANDON;
+        INVITE, ACCEPT, DECLINE, LEAVE, KICK, DUTY_ON, DUTY_OFF, OUTFIT, EQUIPMENT, GIVE_UP, REVIVE, ABANDON, BED_IN, BED_OUT, EXPEDITE, NURSE;
 
         /**
          * The action posted before it: {@code apoc_companion:hub/<name>}, both duty buttons {@code hub/duty}, giving up her
@@ -50,6 +50,11 @@ public final class HubActions {
      * is the one picked, for {@link Kind#OUTFIT}.
      */
     public static SquadControl.Outcome act(ServerPlayer player, Kind kind, Optional<UUID> target, Optional<Outfit> outfit) {
+        return act(player, kind, target, outfit, 0, -1);
+    }
+
+    public static SquadControl.Outcome act(ServerPlayer player, Kind kind, Optional<UUID> target,
+                                           Optional<Outfit> outfit, long episode, long value) {
         if (!player.isAlive() || player.isSpectator()) return no("apoc_companion.hub.refused");
         PlayerActionEvent check = PlayerActionEvent.check(player, kind.action());
         if (check.isCanceled()) return SquadControl.Outcome.no(check.reason() != null ? check.reason() : Component.translatable("apoc_companion.hub.refused"));
@@ -68,6 +73,17 @@ public final class HubActions {
             case EQUIPMENT -> equipment(player, target);
             case GIVE_UP -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.giveUp(player, target.get());
             case REVIVE -> target.isEmpty() ? no("apoc_companion.hub.refused") : Rescues.pay(player, target.get());
+            case BED_IN, BED_OUT, EXPEDITE, NURSE -> {
+                if (target.isEmpty()) yield no("apoc_companion.hub.refused");
+                var id = target.get();
+                var hires = dev.apoc.companion.recruit.Hires.of(player.server);
+                var plan = hires.care(id);
+                if (plan == null || plan.episode != episode || hires.of(id).filter(h -> h.owner().equals(player.getUUID())).isEmpty())
+                    yield no("apoc_companion.care.busy");
+                if (kind == Kind.EXPEDITE) yield dev.apoc.companion.rescue.Ward.expedite(player, id, episode, value);
+                if (kind == Kind.NURSE) yield dev.apoc.companion.rescue.Ward.nurse(player, id, value);
+                yield Duty.set(player, id, kind == Kind.BED_IN);
+            }
             case ABANDON -> target.isEmpty() ? no("apoc_companion.hub.refused") : Duty.set(player, target.get(), false, true);
         };
     }
@@ -77,6 +93,7 @@ public final class HubActions {
         CompanionEntity her = his(player, target);
         if (her == null) return no("apoc_companion.duty.not_yours");
         if (!Duty.canAct(her)) return SquadControl.Outcome.no(Component.translatable("apoc_companion.duty.cannot_act", her.getDisplayName()));
+        if (!her.persona().outfits().contains(outfit)) return no("apoc_companion.hub.refused");
         outfit.putOn(her);
         return SquadControl.Outcome.done(Component.translatable("apoc_companion.hub.outfit.changed", her.getDisplayName(), outfit.label(her.character().getPath())));
     }

@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/factory_safety_sign_toxic_gas",
+    "all": "apoc_facility:block/factory_safety_sign_toxic_gas"
+  },
+  "elements": [
+    {"from": [2, 1.5, 15.1], "to": [14, 14.5, 16], "faces": {"north": {"uv": [0.125, 0.25, 6.125, 13.25], "texture": "#all"}, "south": {"uv": [6.375, 0.25, 12.375, 13.25], "texture": "#all", "cullface": "south"}, "west": {"uv": [12.625, 0.25, 13.075, 13.25], "texture": "#all"}, "east": {"uv": [13.375, 0.25, 13.825, 13.25], "texture": "#all"}, "up": {"uv": [0.125, 13.75, 6.125, 14.65], "texture": "#all"}, "down": {"uv": [6.375, 13.75, 12.375, 14.65], "texture": "#all"}}}
+  ]
+}

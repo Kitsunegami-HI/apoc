@@ -60,7 +60,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class BedScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "bed".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean WARD = "ward".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean ENABLED = WARD || "bed".equals(System.getProperty("apoc.companion.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int Y = -60;
     /** The ordinary bed's foot and head, and the surgery bed's: both along +x. */
@@ -106,10 +107,15 @@ public final class BedScenes {
                 MC.getTutorial().setStep(TutorialSteps.NONE);
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
-                onServer(BedScenes::setUp);
+                if (WARD) onServer(WardScenes::setUp);
+                else onServer(BedScenes::setUp);
                 next(0);
             }
             default -> {
+                if (WARD) {
+                    WardScenes.run(ticks);
+                    return;
+                }
                 if (stage >= SHOTS.size()) {
                     if (ticks > 20) MC.stop();
                     return;
@@ -133,7 +139,7 @@ public final class BedScenes {
         ticks = 0;
     }
 
-    private static void onServer(Consumer<ServerPlayer> task) {
+    static void onServer(Consumer<ServerPlayer> task) {
         MinecraftServer server = MC.getSingleplayerServer();
         if (server == null || MC.player == null) return;
         server.execute(() -> {
@@ -143,7 +149,7 @@ public final class BedScenes {
     }
 
     /** The camera at {@code eye}, looking at {@code at}: an armour stand of the client's, never in the world. */
-    private static void place(Vec3 eye, Vec3 at) {
+    static void place(Vec3 eye, Vec3 at) {
         if (MC.level == null) return;
         if (camera == null || camera.level() != MC.level) {
             camera = new ArmorStand(EntityType.ARMOR_STAND, MC.level);

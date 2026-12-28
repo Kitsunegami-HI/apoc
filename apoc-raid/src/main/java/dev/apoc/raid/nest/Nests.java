@@ -22,6 +22,7 @@ import dev.apoc.raid.director.Occupations;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.MedicalLoot;
 import dev.apoc.raid.noise.PlayerSide;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Sorties;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongComparator;
@@ -189,6 +190,13 @@ public final class Nests extends SavedData {
         List<ServerPlayer> everyone = Director.activePlayers(level);
         if (look) for (ServerPlayer p : everyone) stands(level, p, settings);
         for (Nest nest : List.copyOf(nests)) {
+            // Where there are no regions, another epoch means its building is gone, ground and all, or another stands there by
+            // now (an instance): so is what there was of the nest.
+            if (!Regions.tracks(level) && nest.epoch != Nest.MOVES && RegionQuery.get().at(level, nest.home).epoch() != nest.epoch) {
+                gone(level, nest);
+                nests.remove(nest);
+                continue;
+            }
             if (nest.torn != null) answer(level, nest, settings, everyone);
             switch (nest.state) {
                 case ALIVE -> {

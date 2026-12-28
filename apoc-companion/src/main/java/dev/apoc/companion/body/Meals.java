@@ -5,8 +5,8 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
+import dev.apoc.companion.bond.Bond;
 import dev.apoc.companion.speech.Speech;
-import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.brain.Aiming;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrains;
@@ -67,7 +67,7 @@ public final class Meals {
         her.setRelaxed(relaxed);
     }
 
-    private static int points(ItemStack food) {
+    public static int points(ItemStack food) {
         if (!food.is(RATIONS)) return 0;
         var properties = food.get(DataComponents.FOOD);
         if (properties == null || !properties.effects().isEmpty() || properties.usingConvertsTo().isPresent()) return 0;
@@ -97,6 +97,8 @@ public final class Meals {
         if (!player.getAbilities().instabuild) held.shrink(1);
         Carried.flush(her);
         her.meals().retry = 0;
+        if (her.satiety() <= HUNGRY || her.meals().missing && her.satiety() < 100)
+            her.rapport().record(player, Bond.Event.FOOD);
         if (her.meals().missing) {
             her.meals().missing = false;
             her.meals().lastInvitation = Long.MIN_VALUE;
@@ -125,7 +127,7 @@ public final class Meals {
         var brain = SquadBrains.of(her);
         Job job = her.body().job();
         var orders = Squads.orders(owner);
-        if (brain == null || !brain.quietFor(her, now) || Aiming.aiming(owner) || her.isPassenger() || her.isInWater()
+        if (her.together().engaged() || brain == null || !brain.quietFor(her, now) || Aiming.aiming(owner) || her.isPassenger() || her.isInWater()
                 || !owner.isAlive() || owner.isSpectator() || orders.standing(her.getUUID()).kind() != OrderKind.FOLLOW
                 || orders.help(her.getUUID()) != null || orders.bed(her.getUUID()) != null || orders.supplies().going(her.getUUID())
                 || job.kind() != Job.Kind.SOCIAL && job.kind() != Job.Kind.FORMATION) {
@@ -184,9 +186,11 @@ public final class Meals {
         }
         Carried.flush(her);
         her.setSatiety(her.satiety() + bonus);
-        her.enjoyedMeal();
-        if (invited && !Speech.busy(her)
-                && orders.engagement() != Engagement.HOLD_FIRE)
+        boolean shared = invited && owner.distanceToSqr(her) <= 64 && her.hasLineOfSight(owner)
+                && her.rapport().record(owner, Bond.Event.MEAL);
+        if (!shared) her.enjoyedMeal();
+        if (invited && !shared && !Speech.busy(her)
+                && !orders.engagement().quiet())
             her.say(Lines.AFTER_MEAL);
         if (invited) lastInvitation = table.invited();
         missing = false;

@@ -1,0 +1,11 @@
+{
+  "entities": ["minecraft:drowned"],
+  "with": [
+    {"entity": "apoc_mobs:sunken", "weight": 80},
+    {"entity": "apoc_mobs:finned", "weight": 20, "from": 20},
+    {"entity": "apoc_mobs:floater", "weight": 12, "from": 15, "waters": {"open": true, "shallow": 2}},
+    {"entity": "apoc_mobs:lurer", "weight": 5, "from": 30, "waters": {"open": true, "shallow": 4}, "apart": 64},
+    {"entity": "apoc_mobs:hauler", "weight": 5, "from": 45, "waters": {"shallow": 8, "deep": 13}}
+  ],
+  "structures": true
+}

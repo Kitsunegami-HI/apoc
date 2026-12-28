@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:mechanical_arm",
+  "tier": "standard",
+  "use_ticks": 200,
+  "target": "part",
+  "animation": "kit",
+  "parts": ["left_arm", "right_arm"],
+  "effects": [{"type": "apoc_medical:prosthetic"}]
+}

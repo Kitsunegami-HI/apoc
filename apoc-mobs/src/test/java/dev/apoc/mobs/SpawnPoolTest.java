@@ -11,8 +11,12 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -46,6 +50,22 @@ class SpawnPoolTest {
             }
         }
         assertEquals(2, eliteEntries, "one elite entry per archetype");
+    }
+
+    /** They are apoc-raid's to read: without it, none of them is loaded. */
+    @Test
+    void everyPoolIsForApocRaidOnly() throws IOException {
+        List<Path> pools;
+        try (Stream<Path> found = Files.walk(new File(DATA, "apoc_mobs/apoc_raid/spawn_pool").toPath())) {
+            pools = found.filter(f -> f.toString().endsWith(".json")).toList();
+        }
+        assertTrue(pools.size() > 5, "only " + pools);
+        for (Path pool : pools) {
+            JsonElement conditions = json(pool.toFile()).get("neoforge:conditions");
+            assertTrue(conditions != null && conditions.getAsJsonArray().asList().stream().map(JsonElement::getAsJsonObject)
+                    .anyMatch(c -> c.get("type").getAsString().equals("neoforge:mod_loaded") && c.get("modid").getAsString().equals("apoc_raid")),
+                    pool + " does not ask for apoc_raid");
+        }
     }
 
     private static JsonObject json(File file) throws IOException {

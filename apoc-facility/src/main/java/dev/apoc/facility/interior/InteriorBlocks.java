@@ -40,7 +40,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<DecalBlock> STENCIL_DECAL = INTERIOR.decal("stencil_decal", Look.STENCIL);
     public static final DeferredBlock<DecalBlock> RUST_STAIN_DECAL = INTERIOR.decal("rust_stain_decal", null);
 
-    // --- 2. Homes and shops (20) ---
+    // --- 2. Homes and shops (21) ---
     public static final DeferredBlock<DirectionalFullBlock> TATAMI = INTERIOR.face("tatami", Stuff.STRAW, MapColor.SAND);
     public static final DeferredBlock<BigBlock> FUTON = INTERIOR.big("futon", 1, 1, 2, Stuff.CLOTH, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> LOW_TABLE = INTERIOR.prop("low_table", Stuff.WOOD, MapColor.WOOD);
@@ -61,9 +61,11 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> BARBER_CHAIR = INTERIOR.prop("barber_chair", Stuff.LIGHT, MapColor.COLOR_RED);
     public static final DeferredBlock<PropBlock> BATHTUB_HOME = INTERIOR.prop("bathtub_home", Stuff.CERAMIC, MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<PropBlock> TOILET_HOME = INTERIOR.prop("toilet_home", Stuff.CERAMIC, MapColor.QUARTZ);
+    /** Paper bags of thirty kilos: in a rice shop, and in ships' stores. */
+    public static final DeferredBlock<RiceSackBlock> RICE_SACK = INTERIOR.add("rice_sack", () -> new RiceSackBlock("rice_sack", BlockSet.thing(Stuff.SACK, MapColor.WOOD)));
 
     // --- 3. The port, ships and the hospital's scanner (23) ---
-    public static final DeferredBlock<PropBlock> CONVEYOR_BELT = INTERIOR.prop("conveyor_belt", Stuff.STEEL, MapColor.METAL);
+    public static final DeferredBlock<PropBlock> CONVEYOR_BELT = INTERIOR.prop("conveyor_belt", Stuff.STEEL, MapColor.METAL, Look.BEND);
     public static final DeferredBlock<BigBlock> XRAY_TUNNEL = INTERIOR.big("xray_tunnel", 3, 3, 3, Stuff.HULK, MapColor.QUARTZ);
     public static final DeferredBlock<BigBlock> TRANSFORMER_UNIT = INTERIOR.big("transformer_unit", 2, 2, 1, Stuff.HULK, MapColor.COLOR_GREEN);
     public static final DeferredBlock<BigBlock> SWITCHGEAR_CABINET = INTERIOR.big("switchgear_cabinet", 1, 2, 1, Stuff.TIN, MapColor.METAL);
@@ -78,7 +80,7 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> BUFFER_STOP = INTERIOR.prop("buffer_stop", Stuff.STEEL, MapColor.COLOR_RED);
     public static final DeferredBlock<Block> HULL_PLATING = INTERIOR.cube("hull_plating", Stuff.STEEL, MapColor.METAL);
     public static final DeferredBlock<Block> DECK_PLATE = INTERIOR.cube("deck_plate", Stuff.STEEL, MapColor.METAL);
-    public static final DeferredBlock<PropBlock> PORTHOLE = INTERIOR.prop("porthole", Stuff.STEEL, MapColor.METAL);
+    public static final DeferredBlock<PropBlock> PORTHOLE = INTERIOR.prop("porthole", Stuff.STEEL, MapColor.METAL, Look.LID);
     public static final DeferredBlock<PropBlock> SHIP_CONSOLE = INTERIOR.prop("ship_console", Stuff.TIN, MapColor.METAL);
     public static final DeferredBlock<PropBlock> HELM_WHEEL = INTERIOR.prop("helm_wheel", Stuff.WOOD, MapColor.WOOD);
     public static final DeferredBlock<PropBlock> ENGINE_CONTROL_PANEL = INTERIOR.prop("engine_control_panel", Stuff.TIN, MapColor.COLOR_GREEN);
@@ -86,6 +88,16 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> CARGO_NET = INTERIOR.panel("cargo_net", Stuff.CLOTH, MapColor.COLOR_BROWN);
     public static final DeferredBlock<PropBlock> CRANE_SEAT = INTERIOR.prop("crane_seat", Stuff.LIGHT, MapColor.COLOR_BLACK);
     public static final DeferredBlock<BigBlock> CT_SCANNER = INTERIOR.big("ct_scanner", 3, 3, 3, Stuff.HULK, MapColor.QUARTZ);
+
+    // --- 4. Factories and substations (8) ---
+    public static final DeferredBlock<BigBlock> INDUSTRIAL_LATHE = INTERIOR.big("industrial_lathe", 2, 2, 1, Stuff.HULK, MapColor.COLOR_GREEN, Look.VARIANT3);
+    public static final DeferredBlock<StampingPressBlock> STAMPING_PRESS = INTERIOR.big("stamping_press", 2, 3, 2, StampingPressBlock::new, Stuff.HULK, MapColor.COLOR_GREEN);
+    public static final DeferredBlock<PropBlock> INSULATOR_FRAME = INTERIOR.prop("insulator_frame", Stuff.STEEL, MapColor.METAL, Look.BURST);
+    public static final DeferredBlock<PropBlock> CABLE_TRENCH_GRATE = INTERIOR.prop("cable_trench_grate", Stuff.STEEL, MapColor.METAL, Look.TRENCH);
+    public static final DeferredBlock<BigBlock> CHEMICAL_REACTOR = INTERIOR.big("chemical_reactor", 2, 3, 2, Stuff.HULK, MapColor.METAL, Look.VARIANT);
+    public static final DeferredBlock<TankWagonBlock> RAIL_TANK_CAR = INTERIOR.big("rail_tank_car", 3, 3, 7, TankWagonBlock::new, Stuff.HULK, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<PropBlock> SAWTOOTH_SKYLIGHT = INTERIOR.prop("sawtooth_skylight", Stuff.GLASS, MapColor.COLOR_LIGHT_BLUE, Look.PANE);
+    public static final DeferredBlock<PropBlock> FACTORY_SAFETY_SIGN = INTERIOR.loose("factory_safety_sign", true, Stuff.LIGHT, MapColor.COLOR_YELLOW, Look.SAFETY_SIGN);
 
     private InteriorBlocks() {}
 }

@@ -61,7 +61,7 @@ public final class Mood {
             Map.entry(Lines.BREACH_COUNTDOWN, faces(Face.FOCUS)), Map.entry(Lines.BREACH_GO, faces(Face.FOCUS)));
     /** The face of each action of hers that has one (her clips of the spec's action layer). */
     static final Map<String, Face> ACTIONS = Map.of("act_greet", Face.HAPPY, "act_hand_over", Face.HAPPY, "act_greedy", Face.GREEDY,
-            "act_yawn", Face.SLEEPY, "act_pain", Face.PAIN, "act_flashed", Face.FLASHED);
+            "act_yawn", Face.SLEEPY, "act_pain", Face.PAIN, "act_flashed", Face.FLASHED, "act_tail_hug", Face.CONTENT);
 
     private static Face[] faces(Face... f) {
         return f;
@@ -103,7 +103,49 @@ public final class Mood {
         if (f != null) cue(f, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
     }
 
-    /** She does {@code clip} (an action), taking {@code ticks}: its face, a little longer than it. */
+    /** A sudden report startles Akari. Once the task is clear, her attention is on it. */
+    public void akariSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.CONTACT, Lines.PLAYER_DOWNED -> faces(Face.STARTLED, Face.FOCUS);
+            case Lines.ACK_STACK, Lines.HALT_WATCH -> faces(Face.LISTEN);
+            case Lines.CHARGE_SET, Lines.BREACH_COUNTDOWN, Lines.BREACH_GO, Lines.REVIVING -> faces(Face.FOCUS);
+            case Lines.ROOM_CLEAR, Lines.FIGHT_OVER -> faces(Face.CONTENT, Face.HAPPY);
+            case Lines.RECRUITED -> faces(Face.FLUSTERED, Face.HAPPY);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
+    public void yuiSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.SALVAGE, Lines.FOUND_LOOT -> faces(Face.COLLECT, Face.HAPPY);
+            case Lines.PACK_FULL -> faces(Face.PUZZLED, Face.FLUSTERED);
+            case Lines.RECRUITED, Lines.HOMECOMING -> faces(Face.WELCOME, Face.CONTENT);
+            case Lines.AFTER_MEAL -> faces(Face.PECKISH, Face.CONTENT);
+            case Lines.ACK_MOVE, Lines.ACK_HOLD -> faces(Face.LISTEN);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
+    public void haruSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.RECRUITED, Lines.ACK_FOLLOW, Lines.ACK_REGROUP, Lines.HOMECOMING -> faces(Face.WELCOME, Face.HAPPY);
+            case Lines.ACK_HOLD -> faces(Face.WAIT, Face.LISTEN);
+            case Lines.HALT_WATCH, Lines.ACK_MOVE, Lines.ACK_STACK -> faces(Face.LISTEN);
+            case Lines.TRAIL, Lines.CONTACT, Lines.PLAYER_DOWNED -> faces(Face.ALERT, Face.FOCUS);
+            case Lines.REVIVING, Lines.HEALING_OTHER, Lines.COVERING -> faces(Face.FOCUS);
+            case Lines.FIGHT_OVER, Lines.ROOM_CLEAR -> faces(Face.CONTENT, Face.PRAISE);
+            case Lines.AFTER_MEAL -> faces(Face.HAPPY, Face.CONTENT);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
+    /** Her expression outlasts a one-off action by a short beat. */
     public void acted(String clip, int ticks, long now) {
         Face f = ACTIONS.get(clip);
         if (f == null) return;
@@ -161,7 +203,7 @@ public final class Mood {
         boolean near = owner != null && owner.isAlive() && owner.level() == her.level() && owner.distanceToSqr(her) < NEAR * NEAR;
         if (near && !fighting && !resting) {
             if (now >= nextMoment) {
-                moment = her.getRandom().nextInt(10) < 7 ? Face.CONTENT : Face.HAPPY;
+                moment = her.rapport().moment(now, her.getRandom().nextInt(10) < 7 ? Face.CONTENT : Face.HAPPY);
                 momentUntil = now + MOMENT + her.getRandom().nextInt(MOMENT_MORE);
                 nextMoment = momentUntil + MOMENT_GAP + her.getRandom().nextInt(MOMENT_GAP_MORE);
             }
@@ -169,7 +211,22 @@ public final class Mood {
             momentUntil = LONG_AGO;
             nextMoment = Math.max(nextMoment, now + MOMENT_GAP / 2);
         }
-        return choose(new Seen(out, her.hasEffect(MobEffects.BLINDNESS), her.downed(), now - hurtAt < PAIN, cue(now), fighting,
+        Face current = her.together().expression(now);
+        if (current == null) current = cue(now);
+        if (current == null && her.bedside() > 0 && her.bed() != null) {
+            int phase = her.bedside() & 7;
+            current = (her.bedside() & 8) == 0 ? (phase < 3 ? Face.SLEEPY : Face.DEFAULT)
+                    : switch (phase) {
+                        case 1 -> Face.LISTEN;
+                        case 2 -> Face.WORRIED;
+                        case 3 -> her.character().getPath().equals("senryou") ? Face.HAPPY : Face.CONTENT;
+                        default -> (her.bedside() & 16) != 0 ? Face.HAPPY : Face.FOCUS;
+                    };
+        }
+        if (current == null && near && !fighting && stance != Doing.Stance.LIE && owner.getHealth() >= owner.getMaxHealth() * BADLY_HURT) {
+            current = her.rapport().expression(now);
+        }
+        return choose(new Seen(out, her.hasEffect(MobEffects.BLINDNESS), her.downed(), now - hurtAt < PAIN, current, fighting,
                 near && !fighting && owner.getHealth() < owner.getMaxHealth() * BADLY_HURT,
                 resting && (stance == Doing.Stance.LIE || now - restingSince >= SLEEPY_AFTER), now < momentUntil ? moment : null));
     }

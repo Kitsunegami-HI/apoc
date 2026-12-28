@@ -1,6 +1,7 @@
 package dev.apoc.raid.noise;
 
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import javax.annotation.Nullable;
@@ -44,13 +45,13 @@ public final class NoiseSources {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) sprint(player, rules);
     }
 
-    /** A sprinting player is heard: on foot, not swimming or gliding or riding. */
+    /** A sprinting player is heard: on foot, not swimming or gliding or riding; the less far, the better they are at stealth (lib 1.55.0). */
     public static void sprint(ServerPlayer player, NoiseRules rules) {
         if (!player.isSprinting() || !player.isAlive() || player.isSpectator() || player.isSwimming() || player.isFallFlying()
                 || player.isPassenger()) {
             return;
         }
-        post(player.serverLevel(), player.position(), rules.sprint(), SPRINT, player);
+        post(player.serverLevel(), player.position(), rules.sprint() * Skills.get().times(player, Skills.SNEAKING, Skills.FOOTSTEPS), SPRINT, player);
     }
 
     /** Lowest priority and only if not cancelled: a break someone refused makes no noise. */

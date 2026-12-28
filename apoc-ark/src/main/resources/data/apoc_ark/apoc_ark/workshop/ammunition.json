@@ -1,0 +1,97 @@
+{
+  "upgrades": [
+    {
+      "minecraft:iron_ingot": 8,
+      "minecraft:copper_ingot": 12
+    },
+    {
+      "minecraft:iron_ingot": 16,
+      "minecraft:redstone": 12,
+      "minecraft:piston": 2
+    },
+    {
+      "minecraft:gold_ingot": 12,
+      "minecraft:comparator": 4,
+      "minecraft:piston": 4
+    },
+    {
+      "minecraft:diamond": 4,
+      "minecraft:iron_block": 6,
+      "minecraft:observer": 6
+    }
+  ],
+  "products": [
+    {
+      "id": "tacz:9mm",
+      "label": "9 mm",
+      "level": 1,
+      "batch": 6,
+      "seconds": [90, 78, 66, 54, 45],
+      "capacity": [30, 42, 54, 66, 90]
+    },
+    {
+      "id": "tacz:12g",
+      "label": "12 GA",
+      "level": 1,
+      "batch": 3,
+      "seconds": [90, 84, 75, 66, 57],
+      "capacity": [15, 18, 24, 30, 36]
+    },
+    {
+      "id": "minecraft:arrow",
+      "level": 1,
+      "batch": 4,
+      "seconds": [90, 75, 60, 48, 36],
+      "capacity": [20, 28, 36, 48, 64]
+    },
+    {
+      "id": "tacz:45acp",
+      "label": ".45 ACP",
+      "level": 2,
+      "batch": 5,
+      "seconds": [0, 105, 90, 78, 65],
+      "capacity": [0, 25, 30, 40, 50]
+    },
+    {
+      "id": "tacz:762x25",
+      "label": "7.62×25",
+      "level": 2,
+      "batch": 5,
+      "seconds": [0, 100, 85, 75, 60],
+      "capacity": [0, 25, 35, 45, 55]
+    },
+    {
+      "id": "tacz:545x39",
+      "label": "5.45×39",
+      "level": 3,
+      "batch": 5,
+      "seconds": [0, 0, 145, 124, 105],
+      "capacity": [0, 0, 20, 25, 35]
+    },
+    {
+      "id": "tacz:556x45",
+      "label": "5.56×45",
+      "level": 3,
+      "batch": 5,
+      "seconds": [0, 0, 155, 130, 110],
+      "capacity": [0, 0, 20, 25, 30]
+    },
+    {
+      "id": "tacz:762x39",
+      "label": "7.62×39",
+      "level": 4,
+      "batch": 4,
+      "seconds": [0, 0, 0, 155, 130],
+      "capacity": [0, 0, 0, 16, 24]
+    },
+    {
+      "id": "tacz:308",
+      "label": ".308 Win",
+      "level": 5,
+      "batch": 3,
+      "seconds": [0, 0, 0, 0, 210],
+      "capacity": [0, 0, 0, 0, 12],
+      "blueprint": "apoc_ark:match_feed"
+    }
+  ]
+}

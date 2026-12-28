@@ -64,7 +64,7 @@ public final class DrugHands implements IClientItemExtensions {
                 turn = 65;
                 roll = -15 * pull;
             }
-            case SPLINT -> {
+            case SPLINT, SEAR -> {
                 float press = use.pulse();
                 x = 0.2f;
                 y = -0.42f - 0.1f * press;

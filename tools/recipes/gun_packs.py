@@ -20,6 +20,8 @@ this, says where each gun is found, how likely, and what cannot be told from the
     rounds       what a round with no price costs
     big_bore     rounds made as apoc-guns makes the large calibres. Any other dearer than DEAR is only found
     penetration  how well a bullet of a calibre that is not TaCZ's gets through armour, as apoc-guns' penetration/tacz.json
+    severing     how well a bullet that is not TaCZ's takes a limb off, as apoc-guns' severing/tacz.json: a sword 1. What is not
+                 there takes nothing off, so each calibre has to be: 0 for what goes off. What burns or shocks need not
     colours      the colour of the magazines of a calibre that is not TaCZ's
     not_rounds   ammunition that is no cartridge: fuel, batteries, call-ins, missiles, arrows, nails, tokens. No special
                  round is pressed of it
@@ -305,7 +307,7 @@ def generate(args, out):
     bad = [f"{ammo}: {wrong}" for ammo in table if (wrong := unreadable(index.get(ammo)))]
     if bad:
         sys.exit("of these calibres' own ammunition TaCZ has nothing it can read: " + "; ".join(bad))
-    said = [*(family.split(" ")[0] for family in config["sizes"]), *config["big_bore"], *config["rounds"], *config["penetration"], *config["colours"],
+    said = [*(family.split(" ")[0] for family in config["sizes"]), *config["big_bore"], *config["rounds"], *config["penetration"], *config["severing"], *config["colours"],
             *config["not_rounds"], *(a for of in config["except"].values() for a in of), *(a for of in config["made_in"].values() for a in of)]
     bad = sorted({a for a in said if a in canon})
     if bad:
@@ -317,6 +319,9 @@ def generate(args, out):
     bad = [ammo for ammo in table if ammo not in armour and ammo not in config["penetration"]]
     if bad:
         sys.exit("gun_packs.json says nothing of how well these calibres get through armour: " + ", ".join(bad))
+    bad = sorted({ammo for ammo in [*table, *config["penetration"]] if ammo not in config["severing"]} - set(json.loads((GUNS / "severing" / "tacz.json").read_text(encoding="utf-8"))))
+    if bad:
+        sys.exit("gun_packs.json says nothing of how well these calibres take a limb off: " + ", ".join(bad))
     # apoc-guns' special rounds as the packs have them: made in their calibres too, where some are made only in some.
     kinds = {f"apoc_guns:{file.stem}": json.loads(file.read_text(encoding="utf-8")) for file in sorted((GUNS / "round").glob("*.json"))}
     widened = {}
@@ -432,6 +437,7 @@ def generate(args, out):
             says = {"ammo": ammo, "same": of["same"], **({"rounds": of["rounds"]} if of.get("rounds") else {})}
             write(data, "apoc_gunpacks:" + ammo.split(":", 1)[1], "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in says.items()) + "\n}\n", "apoc_guns/calibre")
     magazines.write("apoc_guns/penetration/gunpacks.json", **config["penetration"])
+    magazines.write("apoc_guns/severing/gunpacks.json", **config["severing"])
     colours = out / "assets" / "apoc_gunpacks" / "apoc_guns" / "calibres.json"
     colours.parent.mkdir(parents=True)
     colours.write_text("{\n" + ",\n".join(f"  {json.dumps(a)}: {json.dumps(c)}" for a, c in config["colours"].items()) + "\n}\n", encoding="utf-8", newline="\n")

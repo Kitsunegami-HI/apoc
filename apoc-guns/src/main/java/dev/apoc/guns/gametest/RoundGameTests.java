@@ -27,6 +27,7 @@ import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
+import dev.apoc.guns.severing.Severings;
 import dev.apoc.guns.tacz.GunEvents;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Loudness;
@@ -105,7 +106,7 @@ public final class RoundGameTests {
     /** A gun of a calibre subsonic rounds are made in, .357, that takes loose rounds as the taurus500 does. */
     private static final String REVOLVER = "rhino357";
     /** What TaCZ asks for that has no property of its own, and what this mod does. */
-    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", Penetrations.KEY, Loudness.KEY);
+    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", Penetrations.KEY, Severings.KEY, Loudness.KEY);
 
     private RoundGameTests() {}
 

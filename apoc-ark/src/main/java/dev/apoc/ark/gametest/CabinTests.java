@@ -11,6 +11,8 @@ import dev.apoc.ark.block.CabinWallBlock;
 import dev.apoc.ark.block.CabinWallBlock.Finish;
 import dev.apoc.ark.block.FacingBlock;
 import dev.apoc.ark.cabin.CabinBill;
+import dev.apoc.ark.cabin.BathDeck;
+import dev.apoc.ark.block.BathFitting;
 import dev.apoc.ark.cabin.CabinDesign;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.cabin.CabinGuard;
@@ -23,6 +25,12 @@ import dev.apoc.ark.cabin.CabinRoom;
 import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.cabin.WorkshopPlans;
+import dev.apoc.ark.cabin.Production;
+import net.minecraft.core.registries.BuiltInRegistries;
+import dev.apoc.ark.cabin.WorkshopDrive;
+import dev.apoc.ark.cabin.WorkshopMenu;
+import net.minecraft.nbt.CompoundTag;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkHull;
@@ -272,8 +280,12 @@ public final class CabinTests {
             if (inside.isInside(p)) continue;
             BlockState s = level.getBlockState(p);
             boolean ceiling = p.getY() == shell.maxY() && p.getX() > shell.minX() && p.getX() < shell.maxX() && p.getZ() > shell.minZ() && p.getZ() < shell.maxZ();
-            if (p.equals(plot.lift(tier)) || p.equals(plot.lift(tier).above())) {
-                h.assertTrue(s.is(ArkBlocks.CABIN_LIFT.get()) && s.getValue(FacingBlock.FACING) == Direction.NORTH, "no lift facing into the room at " + p + ": " + s);
+            if (p.getZ() == shell.maxZ() && Math.abs(p.getX() - plot.centre().getX()) <= 1
+                    && p.getY() >= inside.minY() && p.getY() < inside.minY() + 3) {
+                boolean open = p.getY() == inside.minY()
+                        ? s.is(ArkBlocks.SUITE_DETAIL.get()) && s.getValue(dev.apoc.ark.block.SuiteDetail.KIND) == dev.apoc.ark.block.SuiteDetail.SILL
+                        : s.isAir();
+                h.assertTrue(open, "blocked suite entrance at " + p + ": " + s);
             } else if (ceiling) {
                 h.assertTrue(s.is(ArkBlocks.CABIN_SKYLIGHT.get()), "the ceiling at " + p + " is " + s);
                 boolean endX = p.getX() == inside.minX() || p.getX() == inside.maxX();
@@ -490,7 +502,7 @@ public final class CabinTests {
             // The same button pressed again, its press arriving once the first was done: nothing more is bought.
             h.assertTrue(grow(player, plot.lift(CabinTier.T2), CabinTier.T2).isEmpty() && cabin.tier() == CabinTier.T2 && purse.money == 500,
                     "a second press of the T2 button grew the cabin again, or charged again");
-            h.assertTrue(level.getBlockState(oldWall).isAir() && level.getBlockState(plot.lift(CabinTier.T1)).isAir(), "the old wall or lift is still there");
+            h.assertTrue(level.getBlockState(oldWall).isAir() && level.getBlockState(plot.lift(CabinTier.T1)).is(ArkBlocks.CABIN_LIFT.get()), "wall remained or fixed foyer lift moved");
             assertBoundary(h, level, plot, CabinTier.T2);
             h.assertTrue(plot.inside(CabinTier.T2).minY() == CabinPlot.FLOOR_Y && plot.inside(CabinTier.T2).getYSpan() == 6, "a T2's floor moved, or it is not 6 high");
             h.assertTrue(level.getBlockState(corner).is(Blocks.CHEST) && ((ChestBlockEntity) level.getBlockEntity(corner)).getItem(0).getCount() == 5,
@@ -763,7 +775,7 @@ public final class CabinTests {
             assertBoundary(h, level, plot, CabinTier.T1);
             BoundingBox shell = plot.outside(CabinTier.T1);
             for (BlockPos p : BlockPos.betweenClosed(shell.minX() - 2, shell.minY() - 2, shell.minZ() - 2, shell.maxX() + 2, shell.maxY() + 3, shell.maxZ() + 2)) {
-                if (shell.isInside(p)) continue;
+                if (shell.isInside(p) || Cabins.shellAt(level, p).isPresent()) continue;
                 h.assertTrue(level.getBlockState(p).isAir(), "outside the room, at " + p + ", there is " + level.getBlockState(p));
             }
             TestPlayers.leave(player);
@@ -801,9 +813,9 @@ public final class CabinTests {
             guest.teleportTo(guest.serverLevel(), roof.getX() + 0.5, roof.getY(), roof.getZ() + 0.5, Set.of(), 0, 0);
             h.assertTrue(Cabins.visitors(h.getLevel().getServer(), cabin).contains(guest), "a guest on the roof is not among those in the cabin");
             h.assertTrue(Cabins.kick(owner, guest.getUUID()).isEmpty(), "the owner could not send the guest out (from the roof)");
-            h.assertTrue(guest.level() == ark(h) && guest.blockPosition().equals(lift.north()), "the guest went back down to " + guest.blockPosition() + ", not the lift they came by");
+            h.assertTrue(guest.level() == ark(h) && guest.blockPosition().equals(lift.north(3)), "the guest went back down to " + guest.blockPosition() + ", not the lift they came by");
             TestPlayers.leave(owner);
-            h.assertTrue(mate.level() == ark(h) && mate.blockPosition().equals(lift.north()), "the squad mate stayed in the cabin of an owner gone offline");
+            h.assertTrue(mate.level() == ark(h) && mate.blockPosition().equals(lift.north(3)), "the squad mate stayed in the cabin of an owner gone offline");
             standAt(guest, lift);
             h.assertTrue(visit(guest, lift, owner).isPresent() && guest.level() == ark(h), "the guest went into the cabin of an owner gone offline");
         } finally {
@@ -922,7 +934,7 @@ public final class CabinTests {
                     h.assertTrue(press(owner, lift, Act.HOME).isEmpty(), "the owner did not go up");
                     h.assertTrue(cow.isRemoved(), "the cow did not come up into a cabin with room for it");
                 })
-                .thenWaitUntil(() -> h.assertTrue(level.getEntities(EntityType.COW, AABB.of(plot.inside(CabinTier.T1)), e -> true).size() == 1,
+                .thenWaitUntil(() -> h.assertTrue(CabinRoom.counted(level, plot, cabin.tier()).stream().filter(Cow.class::isInstance).count() == 1,
                         "the cow that came up is not in the cabin"))
                 .thenExecute(() -> TestPlayers.leave(owner))
                 .thenSucceed();
@@ -1053,7 +1065,8 @@ public final class CabinTests {
         ServerPlayer player = aboard(h, name("walk"));
         ServerLevel ark = ark(h);
         BlockPos lift = hullLift(h);
-        player.teleportTo(lift.getX() + 0.5, lift.getY(), lift.getZ() - 0.5);
+        h.assertTrue(ark.getBlockState(lift).getValue(CabinLiftBlock.WIDE), "the default lift is still compact");
+        player.teleportTo(lift.getX() + 0.5, lift.getY(), lift.getZ() - 2.5);
         panel(player, lift, 8);
         h.assertTrue(player.level() == ark && press(player, lift, Act.HOME).isPresent(), "rode from outside");
         player.setOnGround(true);
@@ -1066,7 +1079,7 @@ public final class CabinTests {
         BlockPos back = cabin(h, player).plot().lift(CabinTier.T1);
         standAt(player, back);
         panel(player, back, 8);
-        h.assertTrue(player.level() == ark && player.blockPosition().equals(lift.north()), "return key failed");
+        h.assertTrue(player.level() == ark && player.blockPosition().equals(lift.north(3)), "return key failed");
         TestPlayers.leave(player);
         h.succeed();
     }
@@ -1083,7 +1096,7 @@ public final class CabinTests {
         CabinPlot plot = home(h, player).plot();
         BlockPos up = plot.lift(CabinTier.T1);
         standAt(player, up);
-        h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.level() == ark && player.blockPosition().equals(hall.north())
+        h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.level() == ark && player.blockPosition().equals(hall.north(3))
                 && Mth.degreesDifferenceAbs(player.getYRot(), 180) < 1, "down from the cabin is not at the arrivals hall's lift, facing away from it");
         // Out on the hull's deck, clear of its rooms and berths.
         BlockPos other = ArkConfig.ship().hullCenter().offset(20, 1, 20);
@@ -1108,6 +1121,368 @@ public final class CabinTests {
         }
         TestPlayers.leave(player);
         h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void fixedFoyerAndSixPodsSurviveEveryTier(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("suite"));
+        var cabin = home(h, owner);
+        var plot = cabin.plot();
+        var c = plot.centre();
+        var level = cabins(h);
+        var lift = plot.lift(cabin.tier());
+        var workshop = c.offset(10, 0, 20);
+        h.assertTrue(level.getBlockState(lift).getValue(CabinLiftBlock.WIDE), "foyer has no wide lift");
+        h.assertTrue(plot.chunks().size() == 6, "suite crossed the chunk budget");
+        int equipment = 0;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(6, 0, 15), c.offset(14, 4, 25))) {
+            if (level.getBlockState(p).is(ArkBlocks.SUITE_DETAIL.get())) continue;
+            if (level.getBlockState(p).isAir()) {
+                h.assertTrue(CabinGuard.mayEdit(owner, level, p), "workshop not usable at " + p);
+            } else {
+                h.assertTrue(!CabinGuard.mayEdit(owner, level, p), "station unprotected at " + p);
+                equipment++;
+            }
+        }
+        h.assertTrue(equipment == 77 && level.isEmptyBlock(workshop), "missing station or obstructed aisle");
+        level.setBlockAndUpdate(workshop, Blocks.CHEST.defaultBlockState());
+        ((ChestBlockEntity)level.getBlockEntity(workshop)).setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
+        for (var tier : CabinTier.values()) {
+            h.assertTrue(Cabins.grow(owner, tier) && plot.lift(tier).equals(lift), "lift moved at " + tier);
+            for (int z = tier.half() + 1; z <= 22; z++) {
+                var path = c.south(z);
+                h.assertTrue(Cabins.roomAt(level, path).isPresent()
+                        && (level.getBlockState(path).isAir() || z == tier.half() + 1 && level.getBlockState(path).is(ArkBlocks.SUITE_DETAIL.get()))
+                        && level.getBlockState(path.above()).isAir() && !level.getBlockState(path.below()).isAir(), "blocked route at " + path);
+            }
+            int halves = 0;
+            for (BlockPos p : BlockPos.betweenClosed(c.offset(-14, 0, 15), c.offset(-6, 0, 25))) {
+                if (level.getBlockState(p).is(ArkBlocks.RECOVERY_POD.get())) {
+                    halves++;
+                    h.assertTrue(Cabins.roomAt(level,p).isPresent() && !CabinGuard.mayEdit(owner,level,p), "unprotected pod");
+                }
+            }
+            h.assertTrue(halves == 12, "expected six recovery beds, got " + halves + " halves");
+            h.assertTrue(((ChestBlockEntity)level.getBlockEntity(workshop)).getItem(0).getCount() == 7, "lost workshop contents");
+        }
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void oldLiftBecomesAnEntranceWithoutMovingStorage(GameTestHelper h) {
+        var owner = aboard(h, name("old_suite"));
+        var cabin = home(h, owner);
+        var plot = cabin.plot();
+        var level = cabins(h);
+        var c = plot.centre();
+        var lift = plot.lift(CabinTier.T1);
+        var wall = ArkBlocks.CABIN_WALL.get().defaultBlockState();
+        // Restore the previous two-block control and a furnished interior, with no wing south of it.
+        for (var p : BlockPos.betweenClosed(c.offset(-15,-1,5), c.offset(15,5,26)))
+            if (!level.getBlockState(p).isAir()) level.removeBlock(p, false);
+        var legacy = c.south(4);
+        for (int side = -1; side <= 1; side++) for (int y = 0; y < 3; y++)
+            level.setBlockAndUpdate(legacy.offset(side,y,0), wall);
+        var lower = ArkBlocks.CABIN_LIFT.get().defaultBlockState();
+        level.setBlockAndUpdate(legacy, lower);
+        level.setBlockAndUpdate(legacy.above(), lower.cycle(CabinLiftBlock.HALF));
+        var chest = c.east();
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        var box = (ChestBlockEntity)level.getBlockEntity(chest);
+        box.setItem(1, new ItemStack(Items.DIAMOND, 5));
+        h.assertTrue(Cabins.home(owner, owner.getData(Cabins.CAME_FROM)).isEmpty(), "migration failed");
+        h.assertTrue(level.getBlockState(lift).getValue(CabinLiftBlock.WIDE)
+                && owner.blockPosition().equals(plot.door(CabinTier.T1)), "did not arrive in the foyer");
+        h.assertTrue(level.getBlockState(legacy.above()).isAir() && level.getBlockState(legacy).is(ArkBlocks.SUITE_DETAIL.get()),
+                "old controls still block the way");
+        h.assertTrue(level.getBlockEntity(chest) == box && box.getItem(1).getCount() == 5, "storage replaced");
+        var bench = c.offset(-2,0,25);
+        owner.teleportTo(bench.getX() + .5, bench.getY(), bench.getZ() - .5);
+        h.assertTrue(dev.apoc.ark.battery.WatchSeat.sit(owner, bench), "foyer bench could not be used");
+        owner.stopRiding();
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void productionSurvivesSavePauseAndFullInventory(GameTestHelper h) {
+        var owner = aboard(h, name("production"));
+        var room = home(h, owner);
+        var supply = room.supplies.job(0);
+        var inv = owner.getInventory();
+        inv.setItem(0, new ItemStack(Items.COAL, 6));
+        for (int n = 0; n < 5; n++) h.assertTrue(supply.feed(inv), "coal refused");
+        h.assertTrue(!supply.feed(inv) && inv.getItem(0).getCount() == 1, "fuel overflow");
+        for (int n = 0; n < 59; n++) supply.advance(owner);
+        h.assertTrue(supply.stock() == 0 && supply.progress() == 177, "early delivery");
+        supply.pause();
+        h.assertTrue(!supply.advance(owner) && supply.charges() == 5, "charged while stopped");
+        var registries = owner.registryAccess();
+        var saved = CabinState.get(owner.server).save(new CompoundTag(), registries);
+        var copy = CabinState.load(saved, registries).of(owner.getUUID()).orElseThrow().supplies.job(0);
+        h.assertTrue(copy.paused() && copy.progress() == 177 && copy.charges() == 5, "production lost on reload");
+        copy.pause();
+        h.assertTrue(copy.advance(owner) && copy.stock() == 1 && !copy.select(ResourceLocation.parse("minecraft:torch"), owner), "mixed products");
+        for (int n = 0; n < 400; n++) copy.advance(owner);
+        h.assertTrue(copy.stock() == 5 && copy.charges() == 0 && !copy.advance(owner), "unbounded output");
+        for (int i = 0; i < inv.items.size(); i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        h.assertTrue(!copy.collect(inv) && copy.stock() == 5, "full inventory lost goods");
+        inv.setItem(1, new ItemStack(Items.BREAD, 62));
+        h.assertTrue(copy.collect(inv) && copy.stock() == 3 && inv.getItem(1).getCount() == 64, "partial delivery");
+        inv.setItem(2, ItemStack.EMPTY);
+        h.assertTrue(copy.collect(inv) && inv.getItem(2).getCount() == 3 && !copy.collect(inv), "repeat delivery");
+        h.assertTrue(copy.advance(owner) && copy.select(ResourceLocation.parse("minecraft:torch"), owner) && copy.progress() == 0
+                && copy.id().equals(ResourceLocation.parse("minecraft:torch")), "recipe switch kept old work");
+        var ammo = room.ammunition.job(0);
+        for (int n = 0; n < 90; n++) ammo.advance(owner);
+        h.assertTrue(ammo.stock() == ammo.product().batch() && !WorkshopPlans.sample(true, ammo.id()).isEmpty(), "no free batch");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void workshopRetrofitAndControls(GameTestHelper h) {
+        var owner = aboard(h, name("factory"));
+        var level = cabins(h);
+        var room = home(h, owner);
+        var at = room.plot().centre().offset(12, 0, 24);
+        for (BlockPos p : BlockPos.betweenClosed(at.west(), at.east().above().south())) level.removeBlock(p, false);
+        level.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+        Cabins.home(owner, owner.getData(Cabins.CAME_FROM));
+        h.assertTrue(level.getBlockEntity(at) instanceof ChestBlockEntity && level.isEmptyBlock(at.east()), "partial retrofit");
+        level.removeBlock(at, false);
+        Cabins.home(owner, owner.getData(Cabins.CAME_FROM));
+        owner.teleportTo(at.getX() + .5, at.getY(), at.getZ() - 1);
+        var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false);
+        level.getBlockState(at).useWithoutItem(level, owner, hit);
+        h.assertTrue(owner.containerMenu instanceof WorkshopMenu, "line not usable");
+        WorkshopMenu menu = (WorkshopMenu)owner.containerMenu;
+        h.assertTrue(menu.clickMenuButton(owner, WorkshopMenu.LIMIT) && room.supplies.job(0).target() == 1, "target unchanged");
+        var other = aboard(h, name("foreign"));
+        h.assertTrue(!menu.clickMenuButton(other, WorkshopMenu.PAUSE) && !room.supplies.job(0).paused(), "visitor controlled line");
+        h.assertTrue(!menu.clickMenuButton(owner, 125), "unknown command");
+        level.removeBlock(at.east(), false);
+        h.assertTrue(!menu.stillValid(owner) && !menu.clickMenuButton(owner, WorkshopMenu.SELECT), "incomplete line");
+        TestPlayers.leave(other);
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 110)
+    public static void workshopRunsAwayFromHomeButNotOffline(GameTestHelper h) {
+        var owner = aboard(h, name("factorytimer"));
+        var room = home(h, owner);
+        var level = cabins(h);
+        var sign = room.plot().centre().offset(13, 2, 25);
+        var line = room.supplies.job(0);
+        line.cycleTarget();
+        for (int i = 1; i < line.product().seconds(1); i++) line.advance(owner);
+        h.assertTrue(Cabins.back(owner).isEmpty() && owner.level() != level, "still at home");
+        h.runAfterDelay(26, () -> {
+            h.assertTrue(line.stock() == 1 && line.progress() == 0, "no delivery while away");
+            h.assertTrue(level.getBlockState(sign).getValue(dev.apoc.ark.cabin.WorkshopUnit.CELL) == 58, "no full lamp");
+            h.assertTrue(room.ammunition.job(0).progress() > 0, "second lane did not run");
+            int elapsed = room.ammunition.job(0).progress();
+            TestPlayers.leave(owner);
+            h.runAfterDelay(26, () -> {
+                h.assertTrue(room.ammunition.job(0).progress() == elapsed, "offline production");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void workshopUpgradeAndIndependentJobs(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("shoptiers"));
+        var room = home(h, owner);
+        var level = cabins(h);
+        var machine = room.supplies;
+        BlockPos base = room.plot().centre().offset(12, 0, 24);
+        owner.teleportTo(base.getX() + .5, base.getY(), base.getZ() - 1);
+        level.getBlockState(base).useWithoutItem(level, owner,
+                new BlockHitResult(Vec3.atCenterOf(base), Direction.NORTH, base, false));
+        var panel = (WorkshopMenu)owner.containerMenu;
+        var drive = (WorkshopDrive.Motor)level.getBlockEntity(base);
+        var inv = owner.getInventory();
+        inv.clearContent();
+        inv.setItem(0, new ItemStack(Items.IRON_INGOT, 6));
+        h.assertTrue(!panel.clickMenuButton(owner, WorkshopMenu.UPGRADE) && inv.getItem(0).getCount() == 6,
+                "partial payment lost material");
+        h.assertTrue(!panel.clickMenuButton(owner, WorkshopMenu.STRIDE + WorkshopMenu.PAUSE), "locked job accessible");
+        var beef = ResourceLocation.parse("minecraft:cooked_beef");
+        h.assertTrue(!panel.clickMenuButton(owner, WorkshopMenu.SELECT + panel.sheet.index(beef)), "early product");
+        for (int n = 0; n < 90; n++) machine.job(0).advance(owner);
+        for (int tier = 2; tier <= 5; tier++) {
+            inv.clearContent();
+            for (var e : panel.sheet.bill().entrySet()) {
+                ItemStack material = new ItemStack(BuiltInRegistries.ITEM.get(e.getKey()), e.getValue());
+                inv.add(material);
+            }
+            h.assertTrue(panel.clickMenuButton(owner, WorkshopMenu.UPGRADE) && inv.isEmpty(), "bill at tier " + tier);
+            h.assertTrue(!panel.stillValid(owner), "old menu can replay payment");
+            panel = (WorkshopMenu)owner.containerMenu;
+            h.assertTrue(machine.tier() == tier && machine.slots() == (tier + 1) / 2, "wrong number of jobs");
+            h.assertTrue(machine.job(0).progress() == machine.job(0).product().seconds(tier) / 2, "work not rescaled");
+        }
+        h.assertTrue(!panel.clickMenuButton(owner, WorkshopMenu.UPGRADE) && room.ammunition.tier() == 1, "upgrade leak");
+        int two = WorkshopMenu.STRIDE, three = two * 2;
+        h.assertTrue(panel.clickMenuButton(owner, two + WorkshopMenu.SELECT + panel.sheet.index(beef)), "no beef");
+        h.assertTrue(panel.clickMenuButton(owner, three + WorkshopMenu.SELECT
+                + panel.sheet.index(ResourceLocation.parse("minecraft:pumpkin_pie"))), "no pie");
+        h.assertTrue(drive.rate() > 0, "motor idle");
+        panel.clickMenuButton(owner, two + WorkshopMenu.PAUSE);
+        for (int sec = 0; sec < 120; sec++) for (int i = 0; i < 3; i++) machine.job(i).advance(owner);
+        h.assertTrue(machine.job(0).stock() == 1 && machine.job(1).progress() == 0
+                && machine.job(2).stock() == 1 && drive.rate() > 0, "jobs not independent");
+        panel.clickMenuButton(owner, WorkshopMenu.PAUSE);
+        panel.clickMenuButton(owner, three + WorkshopMenu.PAUSE);
+        h.assertTrue(drive.rate() == 0 && drive.cycle(0) == drive.cycle(.99f), "paused motor drift");
+        var copy = new Production(false);
+        copy.load(machine.save());
+        h.assertTrue(copy.tier() == 5 && copy.job(1).id().equals(beef) && copy.job(2).paused()
+                && copy.job(2).stock() == 1 && copy.job(0).progress() == 75, "jobs lost after save");
+        panel.clickMenuButton(owner, two + WorkshopMenu.PAUSE);
+        h.assertTrue(drive.rate() > 0 && panel.clickMenuButton(owner, three + WorkshopMenu.TAKE)
+                && machine.job(0).stock() == 1 && inv.contains(new ItemStack(Items.PUMPKIN_PIE)), "wrong tray");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void workshopLegacySaveAndConfigGuards(GameTestHelper h) {
+        var legacy = new CompoundTag();
+        legacy.putString("product", "minecraft:torch");
+        legacy.putInt("stock", 12);
+        legacy.putInt("target", 4);
+        legacy.putInt("progress", 81);
+        legacy.putInt("charges", 2);
+        legacy.putBoolean("paused", true);
+        var line = new Production(false);
+        line.load(legacy);
+        var first = line.job(0);
+        h.assertTrue(line.slots() == 1 && first.stock() == 12 && first.progress() == 81 && first.limit() == 16
+                && first.charges() == 2 && first.paused() && line.job(1).id() == null, "migration lost old tray");
+        var plans = WorkshopPlans.get(true);
+        var win = plans.find(ResourceLocation.parse("tacz:308"));
+        h.assertTrue(win.level() == 5 && win.blueprint().isPresent() && !win.learned(null), "lost blueprint gate");
+        var json = WorkshopPlans.Plan.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, plans).getOrThrow().getAsJsonObject();
+        var products = json.getAsJsonArray("products");
+        products.add(products.get(0).deepCopy());
+        h.assertTrue(WorkshopPlans.Plan.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).isError(), "duplicate accepted");
+        products.remove(products.size() - 1);
+        products.get(0).getAsJsonObject().getAsJsonArray("seconds").set(0, new com.google.gson.JsonPrimitive(0));
+        h.assertTrue(WorkshopPlans.Plan.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).isError(), "zero time");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void bathDeckRoutesAndPatterns(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("bath"));
+        var room = home(h, owner);
+        var plot = room.plot();
+        var level = cabins(h);
+        var lift = plot.lift(room.tier());
+        var downstairs = BathDeck.lift(plot);
+        var c = BathDeck.centre(plot);
+        var bag = owner.getInventory();
+        var first = owner.getData(Cabins.CAME_FROM);
+        h.assertTrue(room.bath() == CabinDesign.PARLOUR && level.isEmptyBlock(c), "unexpected initial deck");
+        standAt(owner, lift);
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent(), "free template");
+        bag.setItem(7, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.ONSEN).get(), 2));
+        level.setBlockAndUpdate(c, Blocks.CHEST.defaultBlockState());
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent() && bag.getItem(7).getCount() == 2
+                && level.getBlockEntity(c) instanceof ChestBlockEntity && level.isEmptyBlock(downstairs), "destructive retrofit");
+        level.removeBlock(c, false);
+        h.assertTrue(press(owner, lift, Act.BATH).isEmpty() && owner.blockPosition().equals(downstairs.north(3)), "bath arrival");
+        h.assertTrue(Cabins.roomAt(level, c).orElseThrow() == room && !CabinGuard.mayEdit(owner, level, c)
+                && !CabinGuard.mayEdit(owner, level, c.below()), "unprotected bath");
+        for (var p : BlockPos.betweenClosed(c.offset(-8,-1,-7), c.offset(8,6,10)))
+            h.assertTrue(plot.chunks().contains(new ChunkPos(p)), "extra ticket outside plot " + p);
+        var valve = c.offset(7, 1, -2);
+        var spray = valve.west().above();
+        owner.teleportTo(valve.getX() - .75, c.getY(), valve.getZ() + 1.5);
+        for (int expected : new int[]{BathFitting.RUNNING, BathFitting.SHOWER}) {
+            level.getBlockState(valve).useWithoutItem(level, owner,
+                    new BlockHitResult(Vec3.atCenterOf(valve), Direction.WEST, valve, false));
+            h.assertTrue(level.getBlockState(spray).getValue(BathFitting.CELL) == expected, "shower switch");
+        }
+        h.assertTrue(press(owner, lift, Act.BATH).isPresent(), "remote travel");
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent() && bag.getItem(7).getCount() == 2, "occupied deck changed");
+        standAt(owner, downstairs);
+        for (var design : new CabinDesign[]{CabinDesign.SENTO, CabinDesign.THERMAE, CabinDesign.ONSEN,
+                CabinDesign.PARLOUR, CabinDesign.ONSEN}) {
+            if (design.pattern && design != CabinDesign.ONSEN)
+                bag.setItem(6, new ItemStack(ArkItems.PATTERNS.get(design).get()));
+            var action = new CabinPayloads.CabinAction(downstairs, Act.DECORATE, owner.getUUID(), design.id(), 0);
+            h.assertTrue(CabinLifts.act(owner, action).isEmpty() && room.bath() == design, "switch " + design);
+            h.assertTrue(level.noCollision(owner) && level.getBlockState(c.north(3)).is(Blocks.WATER), "blocked lift or missing pool");
+        }
+        h.assertTrue(bag.getItem(7).getCount() == 1 && room.selected(CabinDesign.IVORY), "pattern charged twice or changed ceiling");
+        for (var p : BlockPos.betweenClosed(c.offset(-6,0,-5), c.offset(6,0,2))) {
+            if (!level.getBlockState(p).is(Blocks.WATER)) continue;
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                var next = level.getBlockState(p.relative(direction));
+                h.assertTrue(next.is(Blocks.WATER) || next.is(ArkBlocks.BATH.get())
+                        && next.getValue(BathFitting.CELL) >= BathFitting.STONE_BANK + 12, "water above low step");
+            }
+        }
+        var state = CabinState.get(owner.server);
+        var saved = CabinState.load(state.save(new CompoundTag(), owner.registryAccess()), owner.registryAccess())
+                .of(owner.getUUID()).orElseThrow();
+        h.assertTrue(saved.bath() == CabinDesign.ONSEN && saved.unlocked(CabinDesign.THERMAE)
+                && saved.unlocked(CabinDesign.SENTO), "lost bath after save");
+        h.assertTrue(press(owner, downstairs, Act.BATH).isEmpty() && owner.blockPosition().equals(plot.door(room.tier()))
+                && first.equals(owner.getData(Cabins.CAME_FROM)), "lift lost origin");
+        h.assertTrue(Cabins.grow(owner, CabinTier.T5) && level.getBlockState(c.north(3)).is(Blocks.WATER), "growth damaged baths");
+        standAt(owner, lift);
+        h.assertTrue(press(owner, lift, Act.BACK).isEmpty() && owner.level() == ark(h), "could not leave");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void soakingAndGuestSafety(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("soak"));
+        var room = home(h, owner);
+        var plot = room.plot();
+        var level = cabins(h);
+        var lift = plot.lift(room.tier());
+        var c = BathDeck.centre(plot);
+        var guest = aboard(h, name("bguest"));
+        CabinState.get(owner.server).addGuest(room, guest.getUUID(), guest.getGameProfile().getName());
+        h.assertTrue(visit(guest, hullLift(h), owner).isEmpty(), "visit failed");
+        standAt(guest, lift);
+        h.assertTrue(press(guest, lift, Act.BATH).isEmpty(), "approved guest cannot enter");
+        var seat = c.north(3);
+        guest.teleportTo(seat.getX() + .5, seat.getY(), seat.getZ() + .5);
+        level.getBlockState(seat.below()).useWithoutItem(level, guest,
+                new BlockHitResult(Vec3.atCenterOf(seat.below()), Direction.UP, seat.below(), false));
+        h.assertTrue(guest.isPassenger() && level.getBlockState(seat).is(Blocks.WATER), "cannot soak");
+        h.assertTrue(!CabinGuard.mayTouch(owner, level, seat), "bucket can drain pool");
+        standAt(owner, lift);
+        owner.getInventory().setItem(6, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.SENTO).get()));
+        h.assertTrue(CabinDesign.apply(owner, "sento").isPresent() && !room.unlocked(CabinDesign.SENTO), "guest buried");
+        h.runAfterDelay(28, () -> {
+            h.assertTrue(guest.isPassenger(), "water dismounted guest");
+            for (var p : BlockPos.betweenClosed(c.offset(-7,0,-6), c.offset(7,0,9))) {
+                if (level.getBlockState(p).is(Blocks.WATER)) {
+                    var floor = level.getBlockState(p.below());
+                    h.assertTrue(floor.is(ArkBlocks.BATH.get()) && floor.getValue(BathFitting.CELL) <= BathFitting.HOT
+                            && level.getFluidState(p).isSource(), "uncontained pool at " + p);
+                }
+            }
+            guest.stopRiding();
+            standAt(guest, BathDeck.lift(plot));
+            h.assertTrue(CabinDesign.apply(guest, "sento").isPresent(), "guest redesigned host deck");
+            h.assertTrue(press(guest, BathDeck.lift(plot), Act.BATH).isEmpty(), "guest stranded");
+            h.assertTrue(CabinDesign.apply(owner, "sento").isEmpty(), "cannot redecorate after guest leaves");
+            h.assertTrue(level.isEmptyBlock(c.south(2)), "water escaped pool");
+            TestPlayers.leave(guest);
+            TestPlayers.leave(owner);
+            h.succeed();
+        });
     }
 
     // ---- Catching up.

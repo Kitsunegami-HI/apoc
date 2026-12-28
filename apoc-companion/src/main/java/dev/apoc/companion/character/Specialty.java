@@ -19,7 +19,11 @@ public enum Specialty implements StringRepresentable {
     /** 医疗: helps up and treats; in the middle, close to the player. */
     MEDIC,
     /** 爆破: charges on doors and walls; by the door when stacked, and no part of the formation of her own. */
-    BREACHER;
+    BREACHER,
+    /** Watches the open flank and gets stranded squadmates to cover. */
+    SCOUT,
+    /** Salvage surveyor. Searches and repairs equipment, stays near the guarded flank. */
+    RECLAIMER;
 
     public static final Codec<Specialty> CODEC = StringRepresentable.fromEnum(Specialty::values);
 

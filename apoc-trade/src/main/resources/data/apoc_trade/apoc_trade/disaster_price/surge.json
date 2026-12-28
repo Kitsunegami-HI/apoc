@@ -1,0 +1,5 @@
+{
+  "disaster": "apoc:surge",
+  "factor": 1.5,
+  "goods": {"tag": "apoc_medical:medical_supplies"}
+}

@@ -1,0 +1,9 @@
+{
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner"],
+  "biomes": "#apoc_mobs:strain/dried",
+  "health": 0.8,
+  "speed": 1.1,
+  "claw": {
+    "effects": [{"effect": "minecraft:weakness", "ticks": 80}]
+  }
+}

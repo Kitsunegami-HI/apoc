@@ -12,6 +12,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.injury.Severed;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -66,15 +67,20 @@ public final class DamagePipeline {
         float damage = event.getNewDamage();
         if (!(damage > 0)) return;
         Body body = Reconciler.settle(player);
-        float absorbed = Math.min(player.getAbsorptionAmount(), damage);
-        float toBody = damage - absorbed;
         float before = player.getHealth();
         DamageSource source = event.getSource();
+        float absorbed;
+        float toBody;
         if (source.is(MedicalTags.PASSTHROUGH)) {
+            absorbed = Math.min(player.getAbsorptionAmount(), damage);
+            toBody = damage - absorbed;
             body.fitTo(before - toBody);
             if (before - toBody <= 0) body.setFatal(true);
         } else {
             Hits.Hit hit = Hits.of(player, event.getContainer());
+            float total = damage * hit.multiplier();
+            absorbed = Math.min(player.getAbsorptionAmount(), total);
+            toBody = total - absorbed;
             if (player instanceof ServerPlayer p) Infection.exposed(p, body, source, hit);
             book(player, body, source, hit.shares(), toBody);
         }
@@ -91,7 +97,8 @@ public final class DamagePipeline {
     }
 
     /**
-     * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, and settles what it
+     * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, takes off a limb it is enough
+     * for ({@link Severed}), and settles what it
      * leads to (design doc, medical: downed and lethal wounds):
      *
      * <ul>
@@ -123,10 +130,14 @@ public final class DamagePipeline {
             if (shares[i] > shares[most]) most = i;
         }
         body.setLastHit(Part.ALL[most]);
+        boolean[] spent = Severed.spent(body);
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
         float[] sameShot = Gunfire.already(player, source, perPart);
-        if (!(player instanceof Player p && (p.isCreative() || p.isSpectator()))) Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
+        if (!(player instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+            Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
+            Severed.struck(player, body, source, spent, perPart);
+        }
         if (body.dead() && (wasDowned || wasLethal || !Subsystem.DOWNED.on())) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);

@@ -233,6 +233,11 @@ public class SummaryScreen extends UiScreen {
         return blocks;
     }
 
+    /** A dimension's name, if a mod gives one ({@code dimension.<namespace>.<path>}); else its id. */
+    private static Component dimension(ResourceLocation id) {
+        return Component.translatableWithFallback(id.toLanguageKey("dimension"), id.toString());
+    }
+
     /**
      * Where the corpse lies (where it was last seen, if it was not found there), the way there and how long it has, or
      * that it is gone.
@@ -242,7 +247,7 @@ public class SummaryScreen extends UiScreen {
         String key = corpse.mayHaveMoved() ? "apoc_raid.summary.corpse.last_pos" : "apoc_raid.summary.corpse.pos";
         text(blocks, wide, corpse.pos().dimension() == Level.OVERWORLD
                 ? Component.translatable(key, pos.getX(), pos.getY(), pos.getZ())
-                : Component.translatable(key + "_in", pos.getX(), pos.getY(), pos.getZ(), corpse.pos().dimension().location().toString()),
+                : Component.translatable(key + "_in", pos.getX(), pos.getY(), pos.getZ(), dimension(corpse.pos().dimension().location())),
                 UiSkin.BODY);
         if (corpse.region().isPresent()) {
             int rx = corpse.region().get().x();

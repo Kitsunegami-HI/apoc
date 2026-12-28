@@ -37,35 +37,32 @@ class SecondaryMotionTest {
 
     @Test
     void everyOutfitRunsOverRealClipsWithoutMovingBodyOrSockets() throws Exception {
-        for (String character : new String[]{"nekoyashiki", "kotoba", "kosaka_akane", "senryou"}) {
-            for (String outfit : new String[]{"field", "shop", "beach", "swim"}) {
-                String model = character + "_" + outfit;
-                Fixture f = open(model);
-                Map<String, Clip> clips = Clip.read(json("animations/" + model + ".animation.json"));
-                Animator player = new Animator("rest", "base", "face");
-                player.play("rest", clips.get("face_rest"), 0, 0);
-                player.play("base", clips.get("run"), 0, 0);
-                player.play("face", clips.get("face_happy"), 0, 0);
-                SecondaryMotion motion = new SecondaryMotion();
-                Map<String, Double> limits = new HashMap<>();
-                for (var joint : f.profile.joints) limits.put(joint.bone().getName(), joint.limit());
-                assertTrue(limits.containsKey("Right_ear") && limits.containsKey("Tail"));
-                boolean moved = false;
-                Map<String, double[]> raw = new HashMap<>();
-                for (int i = 0; i <= 48; i++) {
-                    float time = i / 40F;
-                    player.apply(f.rig, time);
-                    f.rig.bones().forEach((n,b) -> raw.put(n, RigFrames.local(b)));
-                    motion.apply(f.profile, time, 1000, 64, Math.min(time * 5, 3), i * 2, 1, false, false, false);
-                    for (GeoBone bone : f.rig.bones().values()) {
-                        String n = bone.getName();
-                        double angle = turn(raw.get(n), bone);
-                        assertTrue(angle <= limits.getOrDefault(n, 0.0) + 1e-5, () -> model + " " + n + ": " + angle);
-                        if (angle > .01) moved = true;
-                    }
+        for (String model : dev.apoc.companion.ModelFiles.all()) {
+            Fixture f = open(model);
+            Map<String, Clip> clips = Clip.read(json("animations/" + model + ".animation.json"));
+            Animator player = new Animator("rest", "base", "face");
+            player.play("rest", clips.get("face_rest"), 0, 0);
+            player.play("base", clips.get("run"), 0, 0);
+            player.play("face", clips.get("face_happy"), 0, 0);
+            SecondaryMotion motion = new SecondaryMotion();
+            Map<String, Double> limits = new HashMap<>();
+            for (var joint : f.profile.joints) limits.put(joint.bone().getName(), joint.limit());
+            assertTrue(limits.containsKey("Right_ear") && limits.containsKey("Tail"));
+            boolean moved = false;
+            Map<String, double[]> raw = new HashMap<>();
+            for (int i = 0; i <= 48; i++) {
+                float time = i / 40F;
+                player.apply(f.rig, time);
+                f.rig.bones().forEach((n,b) -> raw.put(n, RigFrames.local(b)));
+                motion.apply(f.profile, time, 1000, 64, Math.min(time * 5, 3), i * 2, 1, false, false, false);
+                for (GeoBone bone : f.rig.bones().values()) {
+                    String n = bone.getName();
+                    double angle = turn(raw.get(n), bone);
+                    assertTrue(angle <= limits.getOrDefault(n, 0.0) + 1e-5, () -> model + " " + n + ": " + angle);
+                    if (angle > .01) moved = true;
                 }
-                assertTrue(moved, model);
             }
+            assertTrue(moved, model);
         }
     }
 

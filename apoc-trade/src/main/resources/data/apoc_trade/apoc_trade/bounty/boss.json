@@ -1,4 +1,5 @@
 {
   "entity": "#apoc:boss",
-  "money": 50
+  "money": 50,
+  "kind": "tier"
 }

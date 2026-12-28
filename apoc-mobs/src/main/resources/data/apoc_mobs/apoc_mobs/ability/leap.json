@@ -1,1 +1,1 @@
-{"ability": "leap", "from": 35, "chance": 0.5, "certain_at": 55}
+{"ability": "leap", "from": 35, "chance": 0.5, "certain_at": 55, "entities": ["apoc_mobs:shambler", "apoc_mobs:shambler_elite", "apoc_mobs:runner", "apoc_mobs:runner_elite", "apoc_mobs:risen", "apoc_mobs:lunger", "apoc_mobs:festerer", "apoc_mobs:spitter", "apoc_mobs:scorcher"]}

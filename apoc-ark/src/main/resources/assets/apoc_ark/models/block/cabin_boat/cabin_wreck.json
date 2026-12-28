@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_ark:block/cabin_boat/cabin",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_ark:block/cabin_boat/cabin_wreck",
+    "all": "apoc_ark:block/cabin_boat/cabin_wreck"
+  }
+}

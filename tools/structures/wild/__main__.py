@@ -22,7 +22,7 @@ from pathlib import Path
 from . import wild_kit as kit
 
 HERE = Path(__file__).resolve().parent
-NOT_PLACES = {"__init__", "__main__", "wild_kit", "house_kit"}
+NOT_PLACES = {"__init__", "__main__", "wild_kit", "house_kit", "street_kit", "street_rooms_lower", "street_rooms_upper", "street_rooms_great"}
 
 
 def scenes() -> dict[str, object]:

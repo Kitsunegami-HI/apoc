@@ -1,0 +1,18 @@
+{
+  "entities": ["apoc_mobs:hauler"],
+  "core": {
+    "health": 16,
+    "multiplier": 2.0,
+    "melee_charge": 0.9,
+    "neck": [0, 1.49, 0.1],
+    "offset": [0, 0.33, 0.3],
+    "size": 0.36,
+    "cover": 12
+  },
+  "limbs": {
+    "arm": {"health": 12, "sever": 0.5},
+    "leg": {"health": 12, "sever": 0.5},
+    "head": {"health": 30, "sever": 0.6},
+    "arm_from": 0.28
+  }
+}

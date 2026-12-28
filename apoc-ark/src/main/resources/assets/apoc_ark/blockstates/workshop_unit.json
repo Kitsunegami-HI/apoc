@@ -1,0 +1,256 @@
+{
+  "variants": {
+    "cell=0": {
+      "model": "apoc_ark:block/workshop_press_0",
+      "y": 180
+    },
+    "cell=1": {
+      "model": "apoc_ark:block/workshop_press_1",
+      "y": 180
+    },
+    "cell=2": {
+      "model": "apoc_ark:block/workshop_press_2",
+      "y": 180
+    },
+    "cell=3": {
+      "model": "apoc_ark:block/workshop_press_3",
+      "y": 180
+    },
+    "cell=4": {
+      "model": "apoc_ark:block/workshop_press_4",
+      "y": 180
+    },
+    "cell=5": {
+      "model": "apoc_ark:block/workshop_press_5",
+      "y": 180
+    },
+    "cell=6": {
+      "model": "apoc_ark:block/workshop_assembly_0",
+      "y": 180
+    },
+    "cell=7": {
+      "model": "apoc_ark:block/workshop_assembly_1",
+      "y": 180
+    },
+    "cell=8": {
+      "model": "apoc_ark:block/workshop_assembly_2",
+      "y": 180
+    },
+    "cell=9": {
+      "model": "apoc_ark:block/workshop_assembly_3",
+      "y": 180
+    },
+    "cell=10": {
+      "model": "apoc_ark:block/workshop_assembly_4",
+      "y": 180
+    },
+    "cell=11": {
+      "model": "apoc_ark:block/workshop_assembly_5",
+      "y": 180
+    },
+    "cell=12": {
+      "model": "apoc_ark:block/workshop_repair_0",
+      "y": 270
+    },
+    "cell=13": {
+      "model": "apoc_ark:block/workshop_repair_1",
+      "y": 270
+    },
+    "cell=14": {
+      "model": "apoc_ark:block/workshop_repair_2",
+      "y": 270
+    },
+    "cell=15": {
+      "model": "apoc_ark:block/workshop_repair_3",
+      "y": 270
+    },
+    "cell=16": {
+      "model": "apoc_ark:block/workshop_repair_4",
+      "y": 270
+    },
+    "cell=17": {
+      "model": "apoc_ark:block/workshop_repair_5",
+      "y": 270
+    },
+    "cell=18": {
+      "model": "apoc_ark:block/workshop_ammo_0",
+      "y": 0
+    },
+    "cell=19": {
+      "model": "apoc_ark:block/workshop_ammo_1",
+      "y": 0
+    },
+    "cell=20": {
+      "model": "apoc_ark:block/workshop_ammo_2",
+      "y": 0
+    },
+    "cell=21": {
+      "model": "apoc_ark:block/workshop_ammo_3",
+      "y": 0
+    },
+    "cell=22": {
+      "model": "apoc_ark:block/workshop_ammo_4",
+      "y": 0
+    },
+    "cell=23": {
+      "model": "apoc_ark:block/workshop_ammo_5",
+      "y": 0
+    },
+    "cell=24": {
+      "model": "apoc_ark:block/workshop_ammo_6",
+      "y": 0
+    },
+    "cell=25": {
+      "model": "apoc_ark:block/workshop_ammo_7",
+      "y": 0
+    },
+    "cell=26": {
+      "model": "apoc_ark:block/workshop_ammo_8",
+      "y": 0
+    },
+    "cell=27": {
+      "model": "apoc_ark:block/workshop_ammo_9",
+      "y": 0
+    },
+    "cell=28": {
+      "model": "apoc_ark:block/workshop_ammo_10",
+      "y": 0
+    },
+    "cell=29": {
+      "model": "apoc_ark:block/workshop_ammo_11",
+      "y": 0
+    },
+    "cell=30": {
+      "model": "apoc_ark:block/workshop_supply_0",
+      "y": 0
+    },
+    "cell=31": {
+      "model": "apoc_ark:block/workshop_supply_1",
+      "y": 0
+    },
+    "cell=32": {
+      "model": "apoc_ark:block/workshop_supply_2",
+      "y": 0
+    },
+    "cell=33": {
+      "model": "apoc_ark:block/workshop_supply_3",
+      "y": 0
+    },
+    "cell=34": {
+      "model": "apoc_ark:block/workshop_supply_4",
+      "y": 0
+    },
+    "cell=35": {
+      "model": "apoc_ark:block/workshop_supply_5",
+      "y": 0
+    },
+    "cell=36": {
+      "model": "apoc_ark:block/workshop_supply_6",
+      "y": 0
+    },
+    "cell=37": {
+      "model": "apoc_ark:block/workshop_supply_7",
+      "y": 0
+    },
+    "cell=38": {
+      "model": "apoc_ark:block/workshop_supply_8",
+      "y": 0
+    },
+    "cell=39": {
+      "model": "apoc_ark:block/workshop_supply_9",
+      "y": 0
+    },
+    "cell=40": {
+      "model": "apoc_ark:block/workshop_supply_10",
+      "y": 0
+    },
+    "cell=41": {
+      "model": "apoc_ark:block/workshop_supply_11",
+      "y": 0
+    },
+    "cell=42": {
+      "model": "apoc_ark:block/workshop_header_0_0",
+      "y": 180
+    },
+    "cell=43": {
+      "model": "apoc_ark:block/workshop_header_0_1",
+      "y": 180
+    },
+    "cell=44": {
+      "model": "apoc_ark:block/workshop_header_0_2",
+      "y": 180
+    },
+    "cell=45": {
+      "model": "apoc_ark:block/workshop_header_1_0",
+      "y": 180
+    },
+    "cell=46": {
+      "model": "apoc_ark:block/workshop_header_1_1",
+      "y": 180
+    },
+    "cell=47": {
+      "model": "apoc_ark:block/workshop_header_1_2",
+      "y": 180
+    },
+    "cell=48": {
+      "model": "apoc_ark:block/workshop_header_2_0",
+      "y": 270
+    },
+    "cell=49": {
+      "model": "apoc_ark:block/workshop_header_2_1",
+      "y": 270
+    },
+    "cell=50": {
+      "model": "apoc_ark:block/workshop_header_2_2",
+      "y": 270
+    },
+    "cell=51": {
+      "model": "apoc_ark:block/workshop_header_3_0",
+      "y": 0
+    },
+    "cell=52": {
+      "model": "apoc_ark:block/workshop_header_3_1",
+      "y": 0
+    },
+    "cell=53": {
+      "model": "apoc_ark:block/workshop_header_3_2",
+      "y": 0
+    },
+    "cell=54": {
+      "model": "apoc_ark:block/workshop_header_4_0",
+      "y": 0
+    },
+    "cell=55": {
+      "model": "apoc_ark:block/workshop_header_4_1",
+      "y": 0
+    },
+    "cell=56": {
+      "model": "apoc_ark:block/workshop_header_4_2",
+      "y": 0
+    },
+    "cell=57": {
+      "model": "apoc_ark:block/workshop_header_5_0",
+      "y": 0
+    },
+    "cell=58": {
+      "model": "apoc_ark:block/workshop_header_6_0",
+      "y": 0
+    },
+    "cell=59": {
+      "model": "apoc_ark:block/workshop_header_7_0",
+      "y": 0
+    },
+    "cell=60": {
+      "model": "apoc_ark:block/workshop_column_0",
+      "y": 180
+    },
+    "cell=61": {
+      "model": "apoc_ark:block/workshop_column_0",
+      "y": 0
+    },
+    "cell=62": {
+      "model": "apoc_ark:block/workshop_column_0",
+      "y": 270
+    }
+  }
+}

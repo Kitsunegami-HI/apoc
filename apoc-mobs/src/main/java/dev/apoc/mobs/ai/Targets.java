@@ -47,9 +47,18 @@ public final class Targets {
 
     /** The same of any mob, among those of {@code prey} no more than {@code height} blocks above or below it. */
     public static @Nullable LivingEntity best(Mob mob, double height, Predicate<LivingEntity> prey) {
+        return best(mob, inRange(mob, height, prey));
+    }
+
+    /** The same among those of {@code prey} whose box is no more than {@code reach} blocks from its own: it need not see so far. */
+    public static @Nullable LivingEntity touched(Mob mob, double reach, Predicate<LivingEntity> prey) {
+        return best(mob, mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(reach), e -> e != mob && prey.test(e)));
+    }
+
+    private static @Nullable LivingEntity best(Mob mob, List<LivingEntity> of) {
         LivingEntity up = null, down = null;
         double upDist = Double.MAX_VALUE, downDist = Double.MAX_VALUE;
-        for (LivingEntity e : inRange(mob, height, prey)) {
+        for (LivingEntity e : of) {
             double d = mob.distanceToSqr(e);
             if (downed(e)) {
                 if (d < downDist) {
@@ -97,10 +106,15 @@ public final class Targets {
     }
 
     static boolean prey(Infected mob, LivingEntity e) {
+        return fair(mob, e) && (!(e instanceof Player) || dev.apoc.mobs.npc.Smoke.sees(mob, e));
+    }
+
+    /** Whether {@code e} is one of those the infected hunt, seen or not. */
+    public static boolean fair(Infected mob, LivingEntity e) {
         if (e == mob || !e.isAlive() || !e.canBeSeenAsEnemy() || mob.isAlliedTo(e)) return false;
-        if (e instanceof Player player) {
-            return !player.isCreative() && !player.isSpectator() && dev.apoc.mobs.npc.Smoke.sees(mob, player);
-        }
+        if (e instanceof Player player) return !player.isCreative() && !player.isSpectator();
+        // One a story sends is sent to the player: it is not led a dance by his companions.
+        if (mob.harmless()) return false;
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof Bandit || e.getType().is(ApocTags.Entities.COMPANION);
     }
 

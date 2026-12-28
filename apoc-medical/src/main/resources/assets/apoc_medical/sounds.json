@@ -63,6 +63,39 @@
       }
     ]
   },
+  "drug.burst": {
+    "subtitle": "subtitles.apoc_medical.drug.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "drug.sear": {
+    "subtitle": "subtitles.apoc_medical.drug.sear",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "severed": {
+    "subtitle": "subtitles.apoc_medical.severed",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.attack_wooden_door",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
   "drug.drink": {
     "subtitle": "subtitles.apoc_medical.drug.drink",
     "sounds": [

@@ -61,7 +61,13 @@ public final class MedicalKeys {
      */
     private static LivingEntity lookedAt(Minecraft mc, LocalPlayer player) {
         return mc.crosshairPickEntity instanceof LivingEntity other && Bodies.has(other) && !Downed.is(player)
-                && player.distanceTo(other) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE) ? other : player;
+                && near(player, other) ? other : player;
+    }
+
+    /** By how far they are, or by how far what is seen of them is: a companion lying there may be drawn a block from where she is. */
+    static boolean near(net.minecraft.world.entity.player.Player player, LivingEntity other) {
+        double range = MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+        return player.distanceTo(other) <= range || other.getBoundingBox().distanceToSqr(player.getEyePosition()) <= range * range;
     }
 
     private static void open(Minecraft mc, LivingEntity patient) {

@@ -33,6 +33,18 @@
       "required": false
     },
     {
+      "id": "apoc_land:onsen_street",
+      "required": false
+    },
+    {
+      "id": "apoc_land:snow_farm",
+      "required": false
+    },
+    {
+      "id": "apoc_land:winter_road",
+      "required": false
+    },
+    {
       "id": "apoc_land:railway",
       "required": false
     }

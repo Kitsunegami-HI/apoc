@@ -58,6 +58,7 @@
     "apoc_facility:roller_shutter",
     "apoc_facility:shoji_screen",
     "apoc_facility:timber_rail",
+    "apoc_facility:chain_post",
     "apoc_facility:bamboo_fence",
     "apoc_facility:lattice_panel",
     "apoc_facility:balcony_railing",
@@ -90,6 +91,17 @@
     "apoc_facility:low_table",
     "apoc_facility:tv_old",
     "apoc_facility:bar_stool",
-    "apoc_facility:cargo_net"
+    "apoc_facility:cargo_net",
+    "apoc_facility:barn_boards",
+    "apoc_facility:barn_boards_gaps",
+    "apoc_facility:barn_door",
+    "apoc_facility:pasture_fence",
+    "apoc_facility:sawtooth_skylight",
+    "apoc_facility:factory_safety_sign",
+    "apoc_facility:watertight_hatch",
+    "apoc_facility:radiator",
+    "apoc_facility:float_lantern",
+    "apoc_facility:route_flag",
+    "apoc_facility:rice_sack"
   ]
 }

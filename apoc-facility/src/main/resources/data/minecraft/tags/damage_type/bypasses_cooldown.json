@@ -5,6 +5,8 @@
     "apoc_facility:ordnance",
     "apoc_facility:recoilless",
     "apoc_facility:grenade_dud",
-    "apoc_facility:backblast"
+    "apoc_facility:backblast",
+    "apoc_facility:reactor_core",
+    "apoc_facility:reactor_blast"
   ]
 }

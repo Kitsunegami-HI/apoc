@@ -22,10 +22,20 @@
     "ServerLevelMixin",
     "ServerLevelWeatherMixin",
     "ServerPlayerMixin",
-    "WalkNodeEvaluatorMixin"
+    "WalkNodeEvaluatorMixin",
+    "boat.BoatConnectionMixin",
+    "boat.BoatEntityMixin",
+    "boat.BoatLevelMixin",
+    "boat.BoatLivingMixin",
+    "boat.BoatPlayerMixin",
+    "boat.BoatServerEntityMixin"
   ],
   "client": [
-    "LevelRendererCloudsMixin"
+    "LevelRendererCloudsMixin",
+    "boat.BoatLampMixin",
+    "boat.BoatLocalPlayerMixin",
+    "boat.BoatPickMixin",
+    "boat.BoatRainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

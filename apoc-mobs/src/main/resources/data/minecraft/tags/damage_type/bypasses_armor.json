@@ -1,0 +1,3 @@
+{
+  "values": ["apoc_mobs:voice", {"id": "#apoc_mobs:gametest/through_armor", "required": false}]
+}

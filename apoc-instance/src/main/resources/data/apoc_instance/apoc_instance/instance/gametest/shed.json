@@ -1,0 +1,9 @@
+{
+  "name": "The shed",
+  "building": "apoc_instance:gametest/shed",
+  "setting": "indoors",
+  "tier": 1,
+  "gate": "gate",
+  "deploy_points": [{"at": "in_the_air", "name": "In the air"}, {"at": "walled_in", "name": "Walled in"}],
+  "extracts": ["both", "nowhere"]
+}

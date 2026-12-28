@@ -32,11 +32,11 @@ def structure_file(place: str, variant: str | int, module: str = "facility", nam
 
 
 def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
-    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks and land.LandBlocks), so that nobody types them
+    """The blocks of the open country and the sea as they are registered (dev.apoc.facility.wild.WildBlocks, land.LandBlocks, sea.SeaBlocks), so that nobody types them
     twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
     how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
     out: dict[str, dict[str, tuple[int, ...]]] = {}
-    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks")):
+    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks"), ("SEA", "sea/SeaBlocks")):
         path = ROOT / f"apoc-facility/src/main/java/dev/apoc/facility/{file}.java"
         if not path.exists():
             continue
@@ -53,6 +53,7 @@ WILD_BLOCKS = {name for made in WILD.values() for name in made}
 
 INDESTRUCTIBLE_BLOCKS = {
     "apoc_facility:radiation_source",
+    "apoc_facility:toxic_gas_source",
     "apoc_facility:reinforced_bunker_concrete",
     "apoc_facility:reinforced_armor_lining",
     "apoc_facility:reinforced_floor_plate",
@@ -93,6 +94,7 @@ NON_COLLIDING_PASSABLE = {
     "minecraft:cave_air",
     "minecraft:void_air",
     "minecraft:structure_void",
+    "minecraft:light",
     "apoc_facility:razor_wire",
     "apoc_facility:bullet_holes",
     "apoc_facility:surface_cracks",
@@ -121,8 +123,12 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:rust_stain_decal",
     "apoc_facility:overhead_wires",
     "apoc_facility:service_drop",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:transformer_leads",
     "apoc_facility:noren",
     "apoc_facility:rebar_burst",
+    "apoc_facility:toxic_gas_source",
+    "apoc_facility:factory_safety_sign",
 }
 
 NON_COLLIDING_PASSABLE.update(*(WILD.get(made, {}) for made in ("loose", "plant", "decal", "PlantBlock", "DecalBlock")))
@@ -249,6 +255,8 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:town_roof_felt",
     "apoc_facility:town_fascia_stripes",
     "apoc_facility:town_fascia_red",
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:barn_boards_gaps",
     "apoc_facility:roof_tile_grey",
     "apoc_facility:roof_tin_red",
     "apoc_facility:sidewalk_paver",
@@ -306,7 +314,11 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
-    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice",
+    "minecraft:snow_block",
+    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice", "apoc_facility:fuel_lattice",
 }
 
 WALL_MOUNTED_BLOCKS = {
@@ -350,6 +362,11 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:mailbox_bank",
     "apoc_facility:window_box_ac",
     "apoc_facility:caged_ladder",
+    "apoc_facility:factory_safety_sign",
+    "apoc_facility:substation_plate",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:radiator",
+    "apoc_facility:ship_name",
 }
 
 # Drawn higher than their block: no full block over them.
@@ -380,6 +397,8 @@ HANGING_BLOCKS = {
 LONG_BEDS = {"apoc_facility:bunk_bed_frame", "apoc_facility:field_stretcher"}
 # Machines two blocks high: half=lower is what is searched, and has the loot marks.
 TALL_MACHINES = {"apoc_facility:display_cooler", "apoc_facility:vending_machine"}
+# Lamps of two halves, lower and upper (TallLampBlock).
+TALL_LAMPS = {name for name in WILD.get("TallLampBlock", {})}
 
 FRONT_FACING_FURNITURE = {
     "apoc_facility:tall_locker_bottom",
@@ -461,6 +480,7 @@ BIG_SPECS = {
             "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas", "barber", "greengrocer", "ironmonger", "clothes",
             "butcher", "bath")},
         **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "cleaning", "izakaya", "pharmacy", "books", "trade")}, "name_board": (3, 1, 1),
+        "wall_advert_ironworks": (9, 2, 1), "substation_plate": (1, 2, 1), "transformer_leads": (2, 1, 1),
         "nobori": (1, 2, 1),
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
@@ -470,6 +490,7 @@ BIG_SPECS = {
         "silver_grass": (1, 2, 1), "broken_slab": (3, 2, 3), "futon": (1, 1, 2), "home_fridge": (1, 2, 1),
         "xray_tunnel": (3, 3, 3), "transformer_unit": (2, 2, 1), "switchgear_cabinet": (1, 2, 1), "reefer_unit": (3, 3, 1),
         "marine_engine": (3, 3, 6), "ct_scanner": (3, 3, 3),
+        "industrial_lathe": (2, 2, 1), "stamping_press": (2, 3, 2), "chemical_reactor": (2, 3, 2), "rail_tank_car": (3, 3, 7),
     }.items()},
     **{name: size[:3] for made in ("big", "bigContainer", "BigBlock", "BigContainerBlock") for name, size in WILD.get(made, {}).items()},
 }
@@ -484,6 +505,7 @@ BIG_MAIN = {
     "apoc_facility:kei_truck": 12,
     "apoc_facility:army_truck": 58,
     "apoc_facility:bus_wreck": 40,
+    "apoc_facility:rail_tank_car": 31,
     **{name: size[3] for name, size in WILD.get("bigContainer", {}).items()},
 }
 
@@ -554,6 +576,7 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:crew_locker",
     "apoc_facility:customs_file_cabinet",
     "apoc_facility:contraband_case",
+    "apoc_facility:rail_tank_car",
     # the town's and the rooms'
     "apoc_facility:mailbox_bank",
     "apoc_facility:trash_bags",
@@ -920,7 +943,9 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
         return (c[0], c[1]) if c is not None else ("minecraft:structure_void", {})
 
     def blocked(px: int, py: int, pz: int) -> bool:
-        return collides(*nb_cell(px, py, pz))
+        # Not by water: in a flooded hold one swims up the stairs.
+        there = nb_cell(px, py, pz)
+        return there[0] != "minecraft:water" and collides(*there)
 
     errors: list[str] = []
 
@@ -1002,7 +1027,7 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             bn, bp = nb_cell(x, y - 1, z)
             if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
                 errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
-        elif name == "apoc_facility:bio_specimen_tank" or name in TALL_MACHINES:
+        elif name == "apoc_facility:bio_specimen_tank" or name in TALL_MACHINES or name in TALL_LAMPS:
             lower = props.get("half", "lower") == "lower"
             on, op = nb_cell(x, y + 1 if lower else y - 1, z)
             if (on != name or op.get("half", "lower") != ("upper" if lower else "lower") or op.get("facing", "north") != f
@@ -1272,6 +1297,7 @@ LOOT_LOCKS = {
     "apoc_facility:industrial_ops",
     "apoc_facility:industrial_customs",
     "apoc_facility:industrial_director",
+    "apoc_facility:ship_stores",
 }
 
 
@@ -1355,9 +1381,10 @@ def light_mast(b, x: int, y: int, z: int, poles: int, facing: str) -> None:
 
 class StructureBuilder:
     """Grid builder for MC 1.21.1 sparse StructureTemplate files with security, walkability, and clearance audits."""
+    LARGEST = 48    # what a structure block saves; a template that the game only reads may be larger (Wild)
 
     def __init__(self, sx: int, sy: int, sz: int):
-        assert 1 <= sx <= 48 and 1 <= sy <= 48 and 1 <= sz <= 48, f"Size exceeds 48^3: {(sx, sy, sz)}"
+        assert all(1 <= side <= self.LARGEST for side in (sx, sy, sz)), f"Size exceeds {self.LARGEST}^3: {(sx, sy, sz)}"
         self.sx = sx
         self.sy = sy
         self.sz = sz

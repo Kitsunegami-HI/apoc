@@ -23,8 +23,8 @@ _BOXES = _facts["boxes"]
 _QUIET = {"waterlogged": {"true", "false"}, "powered": {"true", "false"}, "persistent": {"true", "false"},
           "distance": set("1234567"), "level": set("012345678"), "age": {str(i) for i in range(26)},
           "live": {"true", "false"}, "occupied": {"true", "false"}, "triggered": {"true", "false"}}
-TALL = {"pachinko_machine", "vending_machine", "display_cooler", "tall_dry_grass", "dead_reeds"}      # two high, a `half` each: the canvas sets the upper one by itself
-OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass"}
+TALL = {"pachinko_machine", "gas_lamp", "vending_machine", "display_cooler", "tall_dry_grass", "dead_reeds"}      # two high, a `half` each: the canvas sets the upper one by itself
+OPEN_WHEN_BROKEN = {"window_sliding", "window_ribbon", "window_frosted", "shopfront_glass", "sawtooth_skylight"}
 LEAVES = {"town_leaves", "town_leaves_pine", "town_leaves_withered", "garden_hedge"}
 CROSS = {"up", "down"}
 
@@ -394,11 +394,11 @@ FLOOR = set("""office_desk swivel_chair cubicle_partition photocopier paper_box_
  box_truck_wreck ambulance forklift_wreck drink_machine_red drink_machine_white drink_machine_blue fuel_pump phone_booth price_sign guard_booth
  guardrail guard_pipe moss_carpet_patch leaf_litter weeds silver_grass shrub concrete_rubble rebar_burst broken_slab roof_debris wood_debris
  cash_register_counter vending_machine display_cooler pachinko_machine garden_hedge chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
- jersey_barrier sandbag traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
+ jersey_barrier sandbag rice_sack traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
  nobori highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
 CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp mall_ceiling_light cleanroom_light_panel".split())
 WALL = set("""awning_red awning_green awning_blue downpipe wall_vent gas_meter electric_meter mailbox_bank window_box_ac caged_ladder noren
  shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe
  shop_sign_conbini shop_sign_gas shop_sign_barber shop_sign_bath shop_sign_butcher shop_sign_clothes shop_sign_greengrocer shop_sign_ironmonger
- barber_pole wall_number wall_advert_soy wall_advert_ramune koban_sign name_board cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
+ barber_pole wall_number wall_advert_soy wall_advert_ramune wall_advert_ironworks substation_plate koban_sign name_board cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
 

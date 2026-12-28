@@ -2,7 +2,6 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Part;
-import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Collections;
 import java.util.List;
@@ -62,6 +61,11 @@ public class DrugItem extends Item {
                 server.displayClientMessage(Component.translatable("apoc_medical.drug.needs_bed"), true);
                 return InteractionResultHolder.fail(stack);
             }
+            Component lacks = drug.lacks(server, stack);
+            if (lacks != null) {
+                server.displayClientMessage(lacks, true);
+                return InteractionResultHolder.fail(stack);
+            }
             if (choice instanceof Drugs.On on && on.surgery()) OPERATIONS.put(server, new Operation(this, on.part(), on.site()));
         }
         player.startUsingItem(hand);
@@ -72,7 +76,7 @@ public class DrugItem extends Item {
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         DrugSync.Info info = DrugSync.info(this);
         if (info == null) return 0;
-        return Drugs.useTicks(Math.max(1, info.useTicks()), entity instanceof Player p && Downed.is(p));
+        return Drugs.useTicks(Math.max(1, info.useTicks()), entity, entity);
     }
 
     @Override
@@ -109,13 +113,14 @@ public class DrugItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!(entity instanceof ServerPlayer player)) return stack;
         ResourceLocation id = Drugs.idOf(this);
-        if (id == null) return stack;
+        Drug drug = id == null ? null : Drugs.get(id);
+        if (drug == null) return stack;
         Operation operation = OPERATIONS.remove(player);
         Drugs.Result result = operation != null && operation.item() == this ? Drugs.operate(player, player, id, operation.part(), operation.site())
                 : Drugs.administer(player, id);
         if (result == Drugs.Result.USED && !player.getAbilities().instabuild) {
             if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
-            else stack.shrink(1);
+            else stack.shrink(drug.count());
         }
         return stack;
     }
@@ -125,7 +130,8 @@ public class DrugItem extends Item {
         DrugSync.Info info = DrugSync.info(this);
         if (info == null) return;
         tooltip.add(Component.translatable("apoc_medical.drug.tier." + info.tier().getSerializedName()).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("apoc_medical.drug.target." + info.target().getSerializedName()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(info.rule().prosthetic() ? "apoc_medical.drug.target.prosthetic"
+                : "apoc_medical.drug.target." + info.target().getSerializedName()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("apoc_medical.drug.use_time", String.format(java.util.Locale.ROOT, "%.1f", info.useTicks() / 20f))
                 .withStyle(ChatFormatting.DARK_GRAY));
     }

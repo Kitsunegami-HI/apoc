@@ -35,7 +35,12 @@ public final class FireControl {
 
     private FireControl() {}
 
+    public static boolean silent(CompanionEntity her) {
+        return her.getOwnerUUID() != null && Squads.orders(her.getOwnerUUID()).engagement() == Engagement.SILENT;
+    }
+
     public static @Nullable LivingEntity target(CompanionEntity her) {
+        if (silent(her)) return null;
         long now = her.level().getGameTime();
         SquadBrain brain = SquadBrains.of(her);
         List<LivingEntity> seen = seen(her, brain, now);
@@ -57,7 +62,7 @@ public final class FireControl {
             }
             return nearest;
         }
-        if (rule == Engagement.HOLD_FIRE) return null;
+        if (rule.quiet()) return null;
         Order focus = orders.focus(her.getUUID());
         if (focus != null && focus.target() != null && focus.target().entity() != null) {
             for (LivingEntity e : seen) if (e.getUUID().equals(focus.target().entity())) return e;
@@ -79,11 +84,12 @@ public final class FireControl {
         UUID owner = her.getOwnerUUID();
         if (owner == null) return false;
         Orders orders = Squads.orders(owner);
+        if (orders.engagement() == Engagement.SILENT) return false;
         if (brain.clearing(her.getUUID())) return true;
         return switch (orders.engagement()) {
             case FREE_FIRE -> true;
             case ON_MY_LEAD -> brain.released(owner, now) || focus(her, orders) != null;
-            case HOLD_FIRE -> false;
+            case HOLD_FIRE, SILENT -> false;
         };
     }
 

@@ -8,7 +8,7 @@
   "reach": 1,
   "spread": 2,
   "default_intensity": 0.5,
-  "region_types": { "apoc_raid:frozen": 1.0 },
+  "region_types": { "apoc_raid:frozen": 1.0, "apoc_raid:ice_sea": 1.0 },
   "atmosphere": "apoc_raid:cold_wave",
   "warning_atmosphere": "apoc_raid:cold_wave_warning",
   "sounds": { "warning": "apoc_raid:disaster.cold_wave.warning", "loop": "apoc_raid:disaster.cold_wave.wind" },

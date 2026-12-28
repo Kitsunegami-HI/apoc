@@ -20,8 +20,9 @@ public final class InfectedDamage {
 
     private InfectedDamage() {}
 
-    public static DamageSource claw(LivingEntity attacker) {
-        return attacker.damageSources().source(CLAW, attacker);
+    /** A claw's, {@code type} being {@link #CLAW} or a strain's own ({@link dev.apoc.mobs.kind.Strain}). */
+    public static DamageSource claw(LivingEntity attacker, ResourceKey<DamageType> type) {
+        return attacker.damageSources().source(type, attacker);
     }
 
     public static DamageSource bite(LivingEntity attacker) {

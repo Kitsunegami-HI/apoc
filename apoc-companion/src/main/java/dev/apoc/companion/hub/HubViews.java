@@ -104,7 +104,7 @@ public final class HubViews {
         Orders orders = Squads.orders(owner);
         boolean parked = Hires.of(server).parked(companion);
         return new HubView.Member(companion, false, name(her, hire), Optional.of(Component.literal(name(server, owner))), false, his, onDuty,
-                state(her, hire, Hires.of(server)), health(her), parked ? Optional.empty() : parked ? Optional.empty() : spot(her, hire), Optional.of(orders.standing(companion).kind()), Optional.of(orders.engagement()));
+                state(her, hire, Hires.of(server)), health(her), parked ? Optional.empty() : spot(her, hire), Optional.of(orders.standing(companion).kind()), Optional.of(orders.engagement()));
     }
 
     private static HubView.Mate mate(ServerPlayer player, UUID companion, Orders orders) {
@@ -115,13 +115,18 @@ public final class HubViews {
         ItemStack held = her != null ? her.getMainHandItem().copy() : ItemStack.EMPTY;
         String specialty = her != null ? her.persona().specialty().getSerializedName() : hire != null ? Who.specialty(hire.who()).orElse("") : "";
         Plight plight = hire == null ? Plight.FINE : hire.plight();
-        long fee = plight == Plight.INFIRMARY ? Rescues.fee(player) : -1;
+        var plan = Hires.of(player.server).care(companion);
+        boolean resting = plight == Plight.RESTING && hire.aboard() && plan != null && (parked || her != null && her.bed() != null);
+        long fee = plight == Plight.INFIRMARY || resting ? Rescues.fee(player) : -1;
+        var visit = resting ? new HubView.Visit(plan.episode, plan.stage(), plan.left(), !parked, plan.attending(),
+                here && dev.apoc.companion.rescue.Ward.near(player, her), her != null && dev.apoc.companion.rescue.Ward.unstable(her))
+                : HubView.Visit.NONE;
         return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her, hire, Hires.of(player.server)), health(her),
                 here ? her.getId() : -1, held, Arms.gunClass(held), her != null ? Arms.loaded(her) : -1, her != null ? Arms.carried(her) : -1,
-                her != null ? Arms.medicine(her) : -1, spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
+                her != null ? Arms.medicine(her) : -1, parked ? Optional.empty() : spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
                 her != null && inReach(player, her), orders.standing(companion).kind(), fee,
                 fee >= 0 && (fee == 0 || Wallet.get().balance(player.getUUID()) >= fee), hire == null ? 0 : Rescues.restLeft(hire),
-                hire != null && Rescues.inDanger(player.server, hire, her) ? (int) (SquadConfig.restMillis() / 60_000) : -1);
+                hire != null && plight == Plight.FINE && Rescues.inDanger(player.server, hire, her) ? (int) (SquadConfig.restMillis() / 60_000) : -1, visit);
     }
 
     /** Whether {@code player} may have {@code her} equipment screen now: hers, near, up, keeping no shop. */

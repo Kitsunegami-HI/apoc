@@ -113,6 +113,8 @@ public final class ApocTags {
         public static final TagKey<DamageType> BLUNT = tag("blunt");
         /** Bites: infection. */
         public static final TagKey<DamageType> BITE = tag("bite");
+        /** Struck by hand, with a weapon or without: the game's own three to begin with, others' as they say. Lib 1.54.0. */
+        public static final TagKey<DamageType> MELEE = tag("melee");
         /**
          * Leaves nothing to save: a player dies of it outright, never downed, and a hired companion counts as dead at once
          * rather than waiting to be rescued (crushed by an anomaly). Lib 1.42.0.

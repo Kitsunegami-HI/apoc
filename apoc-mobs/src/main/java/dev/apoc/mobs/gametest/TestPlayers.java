@@ -9,6 +9,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
@@ -37,6 +38,7 @@ public final class TestPlayers {
     /** Longer than any test that uses one runs (900): one taken away before its test is over leaves nobody to shoot at. */
     static final int LIFETIME = 1200;
     private static final Map<ServerPlayer, Integer> JOINED = new HashMap<>();
+    private static final Map<ServerPlayer, GameTestInfo> ONLOOKERS = new HashMap<>();
 
     private TestPlayers() {}
 
@@ -57,8 +59,16 @@ public final class TestPlayers {
         return player;
     }
 
+    /** Someone the infected do not hunt (in creative), for what happens only with a player near; gone when the test is over. */
+    static void onlooker(GameTestHelper h) {
+        ServerPlayer player = fighter(h, new Vec3(0.5, 0, 0.5));
+        player.setGameMode(GameType.CREATIVE);
+        ONLOOKERS.put(player, h.testInfo);
+    }
+
     static void leave(ServerPlayer player) {
         JOINED.remove(player);
+        ONLOOKERS.remove(player);
         if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) player.server.getPlayerList().remove(player);
     }
 
@@ -68,6 +78,7 @@ public final class TestPlayers {
         int now = event.getServer().getTickCount();
         List<ServerPlayer> stale = JOINED.entrySet().stream().filter(e -> now - e.getValue() > LIFETIME).map(Map.Entry::getKey).toList();
         stale.forEach(TestPlayers::leave);
+        List.copyOf(ONLOOKERS.keySet()).stream().filter(p -> ONLOOKERS.get(p).isDone()).forEach(TestPlayers::leave);
     }
 
     /** Puts {@code weapon} in the main hand, with its attack damage and speed applied as vanilla would on the next tick. */

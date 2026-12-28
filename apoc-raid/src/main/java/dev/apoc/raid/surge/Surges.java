@@ -179,6 +179,12 @@ public final class Surges {
         return Optional.of(new Calm(c.surge(), now - c.elapsed(now), now + c.left(now)));
     }
 
+    /** Between two surges' ends, how long since the last and until the next; empty while the clock is off, or before the server has started. */
+    public static Optional<RegionQuery.Cycle> cycle(MinecraftServer server) {
+        SurgeClock c = clock(server);
+        return c == null || !RaidConfig.surge().enabled() ? Optional.empty() : Optional.of(c.cycle(Regions.now(server), RaidConfig.surge()));
+    }
+
     static @Nullable SurgeClock clock(MinecraftServer server) {
         SurgeClock c = clock;
         if (c != null || !server.isSameThread()) return c;

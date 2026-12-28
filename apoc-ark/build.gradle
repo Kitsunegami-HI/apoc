@@ -3,6 +3,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Only the gunsmith and ammunition adapter refers to TaCZ. The standalone ark still runs without it.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}
+
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
@@ -19,7 +30,12 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
+// -ParkScenes=battery: watch seats and live readings, the main gun, its remote sight and the aft drives.
+// -ParkScenes=bridge: tour the bridge, the watch stations and the current mooring's relief, then open the chart.
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
+// -ParkScenes=baths: ride the foyer lift, change all four bath plans and return upstairs.
+// -ParkScenes=factory: line controls, upgrades, research and idle states. factory_clip also captures one cycle.
+// -ParkScenes=suite: visit the private foyer, ward, six recovery pods and workshop. With apoc-medical, check use speed.
 // -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
 // -ParkScenes=aboard: at the ferry's helm, on its benches, and the take-off (AboardScenes; with companions, from apoc-companion).
@@ -31,13 +47,24 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // moving high-ground sniper nest sited and built in a default world (SniperNestScenes). -ParkScenes=moving
 // -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit, with the jars that have them in run/mods: any structures that change
 // place, sited by themselves in a default world (MovingScenes).
+// -ParkScenes=deck: standing and walking on a boat under way, measured, on a bad line and on a slow server too; -ParkScenes=deck_look:
+// pictures of it; -ParkScenes=deck_board: of zombies that hold her, climb aboard and come in. With two clients on a server of its own: :apoc-ark:runGameTestServer -ParkDeckServer, then runClient and
+// runGuest, each with -ParkScenes=deck_join (DeckScenes; -ParkDeckParts=<part>,... for some of its parts).
 neoForge {
     runs {
         client {
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', (project.property('arkScenes') ?: 'pods').toString()
             if (project.hasProperty('arkPregen')) systemProperty 'apoc.ark.scenes.pregen', project.property('arkPregen').toString()
             if (project.hasProperty('arkMoving')) systemProperty 'apoc.ark.scenes.moving', project.property('arkMoving').toString()
+            if (project.hasProperty('arkDeckParts')) systemProperty 'apoc.ark.deck.parts', project.property('arkDeckParts').toString()
             if (project.hasProperty('arkSeed')) systemProperty 'apoc.ark.scenes.seed', project.property('arkSeed').toString()
+        }
+        // The boat's own server, for as many players as -ParkDeckServer says, or two.
+        if (project.hasProperty('arkDeckServer')) gameTestServer {
+            gameDirectory = project.file('run/deck_server')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_ark_deck'
+            systemProperty 'apoc.ark.deck.players', (project.property('arkDeckServer') ?: '2').toString()
+            if (project.hasProperty('arkDeckParts')) systemProperty 'apoc.ark.deck.parts', project.property('arkDeckParts').toString()
         }
         // A second client beside it, with a run directory of its own.
         guest {
@@ -45,6 +72,28 @@ neoForge {
             gameDirectory = project.file('run/guest')
             programArguments.addAll('--username', 'Guest')
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', project.property('arkScenes').toString()
+        }
+    }
+}
+
+// -ParkWith=apoc-mobs: those mods in the client and the GameTest server too, their jars as players have them, in a run directory of its own, run/with.
+// -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_ark_compat; dev.apoc.ark.gametest.InfectedAboardTests):
+// the infected that hold on to the boat and come aboard. -ParkScenes=deck_infected or deck_horde with it: pictures of that (DeckScenes).
+List<String> with = (project.findProperty('arkWith') ?: '').toString().split(',')*.trim().findAll { it }
+if (with) {
+    with.each { evaluationDependsOn(":${it}") }
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        into file('run/with/mods')
+    }
+    ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
+    ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
+}
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') { systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_ark_compat' }
+    processResources {
+        from('src/main/resources/data/apoc_ark/structure/gametest') {
+            into 'data/apoc_ark_compat/structure/gametest'
         }
     }
 }

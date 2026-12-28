@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/workshop_press",
+    "all": "apoc_ark:block/workshop_press"
+  },
+  "elements": [
+    {
+      "from": [0, 15, 6],
+      "to": [16, 16, 15],
+      "faces": {
+        "north": {
+          "uv": [0.0625, 10.75, 2.0625, 10.875],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2.1875, 10.75, 4.1875, 10.875],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4.5625, 11.25, 5.6875, 11.375],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [5.8125, 11.25, 6.9375, 11.375],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [5.875, 7.5625, 7.875, 8.6875],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [8, 7.5625, 10, 8.6875],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": {"model": "apoc_facility:block/porthole"},
-    "facing=east": {"model": "apoc_facility:block/porthole", "y": 90},
-    "facing=south": {"model": "apoc_facility:block/porthole", "y": 180},
-    "facing=west": {"model": "apoc_facility:block/porthole", "y": 270}
+    "facing=north,lid=open": {"model": "apoc_facility:block/porthole"},
+    "facing=east,lid=open": {"model": "apoc_facility:block/porthole", "y": 90},
+    "facing=south,lid=open": {"model": "apoc_facility:block/porthole", "y": 180},
+    "facing=west,lid=open": {"model": "apoc_facility:block/porthole", "y": 270},
+    "facing=north,lid=shut": {"model": "apoc_facility:block/porthole_shut"},
+    "facing=east,lid=shut": {"model": "apoc_facility:block/porthole_shut", "y": 90},
+    "facing=south,lid=shut": {"model": "apoc_facility:block/porthole_shut", "y": 180},
+    "facing=west,lid=shut": {"model": "apoc_facility:block/porthole_shut", "y": 270}
   }
 }

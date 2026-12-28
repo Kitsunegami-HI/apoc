@@ -1,0 +1,8 @@
+{
+  "values": {
+    "#apoc_facility:full_gas_masks": { "protection": 1.0, "filter": true },
+    "#apoc_facility:tactical_respirators": { "protection": 0.75, "filter": true },
+    "#apoc_facility:half_respirators": { "protection": 0.5, "filter": true },
+    "#apoc_facility:cloth_masks": { "protection": 0.15, "filter": false }
+  }
+}

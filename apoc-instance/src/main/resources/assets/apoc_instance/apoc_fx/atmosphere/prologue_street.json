@@ -1,0 +1,7 @@
+{
+  "grade": {"tint": "#ECF6E2", "wash": "#747C74", "wash_amount": 0.12, "saturation": 0.76, "contrast": 1.12, "exposure": 0.5, "lift": 0.015},
+  "haze": {"color": "#BDC3C4", "visibility": 88, "falloff": 70, "sky": 0.94, "indoor": 10, "indoor_density": 0.35},
+  "clouds": {"dark": "#939CA2", "light": "#CDD3D8", "cover": 0.6, "amount": 0.9, "night": "#858790"},
+  "mist": {"color": "#C6CCC7", "density": 0.07, "height": 0.9, "patch": 34, "cover": 0.5, "drift": 0.3, "day": 0.9, "night": 1, "pool": "always"},
+  "night": "#93989A"
+}

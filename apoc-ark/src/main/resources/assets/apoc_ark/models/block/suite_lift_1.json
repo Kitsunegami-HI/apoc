@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/suite_lift",
+    "all": "apoc_ark:block/suite_lift"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 1, 16],
+      "faces": {
+        "north": {
+          "uv": [7.4688, 12.375, 8.4688, 12.4375],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "up": {
+          "uv": [9.5938, 3.5938, 10.5938, 4.5938],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 1, 0.36],
+      "to": [0.9, 2, 2],
+      "faces": {
+        "north": {
+          "uv": [4.9688, 12.5625, 5.025, 12.625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.35, 12.5625, 6.4062, 12.625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.9062, 12.5625, 15.0087, 12.625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.1, 11.9062, 12.1562, 12.0087],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [15.1, 1, 0.36],
+      "to": [16, 2, 2],
+      "faces": {
+        "north": {
+          "uv": [7.1, 12.5625, 7.1562, 12.625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7.2188, 12.5625, 7.275, 12.625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.0938, 12.5625, 15.1962, 12.625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.2188, 11.9062, 12.275, 12.0087],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.cabin.BathDeck;
 import dev.apoc.ark.cabin.CabinBill;
 import dev.apoc.lib.service.Wallet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +17,7 @@ import dev.apoc.ark.cabin.CabinPlot;
 import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.cabin.WorkshopMenu;
 import dev.apoc.ark.client.CabinScreen;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
@@ -71,16 +73,101 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class CabinScenes {
-    static final String MODE = "cabins";
+    static final String MODE = "cabins", SUITE = "suite";
+    private static final boolean FILM = "factory_clip".equals(System.getProperty("apoc.ark.scenes"));
+    static final boolean FACTORY = FILM || "factory".equals(System.getProperty("apoc.ark.scenes"));
+    static final boolean BATHS = "baths".equals(System.getProperty("apoc.ark.scenes"));
+    private static final boolean TOUR = BATHS || FACTORY || SUITE.equals(System.getProperty("apoc.ark.scenes"));
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.ark.scenes"));
+    private static final boolean ENABLED = TOUR || MODE.equals(System.getProperty("apoc.ark.scenes"));
     /** Ticks to let the world, then each scene, settle before its picture. */
-    private static final int WARM_UP_TICKS = 160, SETTLE_TICKS = 60;
+    private static final int WARM_UP_TICKS = TOUR ? 90 : 160, SETTLE_TICKS = TOUR ? 42 : 60;
 
     /** A picture: what the server does for it, and whether the interface shows. */
     private record Scene(String name, Consumer<ServerPlayer> set, boolean gui) {}
 
-    private static final List<Scene> SCENES = List.of(
+    private static final List<Scene> SCENES = BATHS ? List.of(
+            new Scene("bath_home", CabinScenes::t1, false),
+            new Scene("bath_controls", p -> {
+                var lift = plot(p).lift(CabinTier.T1);
+                standAt(p, lift);
+                for (var d : CabinDesign.values()) if (d.bath() && d.pattern)
+                    p.getInventory().add(new ItemStack(ArkItems.PATTERNS.get(d).get()));
+                CabinLifts.open(p, lift);
+            }, true),
+            new Scene("bath_decor", p -> {}, true),
+            new Scene("bath_parlour", p -> {
+                bathRide(p, false);
+                bathView(p, CabinDesign.PARLOUR);
+            }, false),
+            new Scene("bath_fish", p -> bathAngle(p, -1.12, .75, -1.6, .06, 2.64, -6), false),
+            new Scene("bath_shower", p -> {
+                var pos = BathDeck.centre(plot(p)).offset(7, 1, -2);
+                p.level().getBlockState(pos).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(
+                        Vec3.atCenterOf(pos), Direction.WEST, pos, false));
+                bathAngle(p, 4.7, .22, 1.82, 6.25, 1.5, -2.25);
+            }, false),
+            new Scene("bath_vanity", p -> bathAngle(p, -3.45, .14, 4.35, -7, 1.14, 2.68), false),
+            new Scene("bath_wc", p -> bathAngle(p, -5.5, .12, 7.6, -7, .82, 8.25), false),
+            new Scene("bath_sento", p -> bathView(p, CabinDesign.SENTO), false),
+            new Scene("bath_sauna", p -> bathAngle(p, 5, .02, .54, 5.78, 1.1, -2.1), false),
+            new Scene("bath_cedar", p -> bathAngle(p, 5, .05, -2.94, 6.13, 1.18, -1), false),
+            new Scene("bath_onsen", p -> bathView(p, CabinDesign.ONSEN), false),
+            new Scene("bath_spring", p -> bathAngle(p, 3.25, .64, 3.5, -1.95, 1.78, -3.72), false),
+            new Scene("bath_garden", p -> bathAngle(p, -1.4, .03, -.53, 1.05, 1.64, -5.8), false),
+            new Scene("bath_thermae", p -> bathView(p, CabinDesign.THERMAE), false),
+            new Scene("bath_columns", p -> bathAngle(p, -3.2, .76, 4.1, 1.92, 1.75, -3.7), false),
+            new Scene("bath_return", p -> bathRide(p, true), false)
+    ) : FACTORY ? List.of(
+            new Scene("suite_factory_home", CabinScenes::t1, false),
+            new Scene("suite_factory", p -> angle(p, 9.5, .6, 20.2, 10, 1.44, 24.35), false),
+            new Scene("suite_index", p -> angle(p, 8.4, .05, 21.8, 8, 1.15, 24), false),
+            new Scene("suite_seal", p -> angle(p, 11.34, .1, 21.9, 12, 1.15, 24), false),
+            new Scene("suite_bill", p -> factoryMenu(p, 8, 2, false), true),
+            new Scene("suite_catalog", p -> factoryMenu(p, 8, 5, false), true),
+            new Scene("suite_bays", p -> factoryMenu(p, 8, 5, true), true),
+            new Scene("suite_meals", p -> factoryMenu(p, 12, 5, true), true),
+            new Scene("suite_freeze", CabinScenes::stopLines, false),
+            new Scene("suite_frozen", p -> {}, false)
+    ) : TOUR ? List.of(
+            new Scene("suite_hall", p -> look(p, Vec3.atBottomCenterOf(CabinScenes.hullLift).add(-3.4, .56, -5.6),
+                    Vec3.atBottomCenterOf(CabinScenes.hullLift).add(-.69, 1.85, -.7), true), false),
+            new Scene("suite_panel", p -> look(p, Vec3.atBottomCenterOf(CabinScenes.hullLift).add(.1, .07, -1.86),
+                    Vec3.atBottomCenterOf(CabinScenes.hullLift).add(0, 1.68, .18), false), false),
+            new Scene("suite_home", CabinScenes::t1, false),
+            new Scene("suite_entry", p -> angle(p, -2.42, .44, 15.6, .44, 1.84, 23.6), false),
+            new Scene("suite_foyer", p -> angle(p, 0, .4, 23, 0, 1.6, 16), false),
+            new Scene("suite_ward", p -> angle(p, -4.8, .94, 20, -10.3, 1.2, 20), false),
+            new Scene("suite_plan", p -> angle(p, -10, 2.98, 20, -10.06, 0, 20), false),
+            new Scene("suite_beds", p -> angle(p, -6.4, .16, 19.9, -10.45, 1.35, 15.6), false),
+            new Scene("suite_pod", p -> angle(p, -8.52, .04, 19.05, -10.0, 1.13, 16.22), false),
+            new Scene("suite_workshop", p -> angle(p, 5.14, .6, 20, 11, 1.5, 20), false),
+            new Scene("suite_manual", p -> angle(p, 10.6, .4, 19.5, 10, 1.05, 15), false),
+            new Scene("suite_service", p -> angle(p, 9.7, .37, 18.04, 14, 1, 20), false),
+            new Scene("suite_lines", p -> angle(p, 9.15, .9, 19.6, 10, 1.08, 24.1), false),
+            new Scene("suite_press", p -> angle(p, 9.28, .23, 17.56, 8, 1.05, 15), false),
+            new Scene("suite_auto", p -> angle(p, 6.45, .44, 21.8, 8, 1.07, 24.2), false),
+            new Scene("suite_stock", p -> station(p, 8, 24), true),
+            new Scene("suite_packs", p -> station(p, 12, 24), true),
+            new Scene("suite_ready", p -> {
+                var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+                while (room.ammunition.job(0).advance(p)) {
+                    // Fill the tray in the dev tour so both lamp states can be inspected together.
+                }
+                angle(p, 10.7, .36, 20.55, 10, 1.44, 24.3);
+            }, false),
+            new Scene("suite_bench", p -> station(p, 8, 15), true),
+            new Scene("suite_build", p -> station(p, 12, 15), true),
+            new Scene("suite_check", p -> station(p, 14, 20), true),
+            new Scene("suite_aisle", p -> angle(p, .1, .14, 16.5, 0, 1.39, 2.5), false),
+            new Scene("suite_lift", p -> angle(p, .25, .2, 19.98, 0, 1.83, 24.88), false),
+            new Scene("suite_expanded", p -> {
+                p.stopRiding();
+                Cabins.grow(p, CabinTier.T5);
+                angle(p, 0, .45, 21.6, -.12, 1.52, 12.5);
+            }, false),
+            new Scene("suite_test", CabinScenes::tryPod, false)
+    ) : List.of(
             new Scene("cabin_lift", CabinScenes::lift, false),
             new Scene("cabin_panel", p -> standAt(p, CabinScenes.hullLift), false),
             new Scene("cabin_lift_screen", CabinScenes::liftScreen, true),
@@ -138,9 +225,9 @@ public final class CabinScenes {
                     mc.options.save();
                     mc.setScreen(new TitleScreen());
                 } else if (mc.screen instanceof TitleScreen) {
-                    mc.getWindow().setWindowed(1280, 960);
-                    mc.options.guiScale().set(4);
-                    mc.options.fov().set(80);
+                    mc.getWindow().setWindowed(TOUR ? 1600 : 1280, 960);
+                    mc.options.guiScale().set(TOUR ? 2 : 4);
+                    mc.options.fov().set(TOUR ? 71 : 80);
                     mc.resizeDisplay();
                     PodScenes.createWorld(mc, "apoc-ark-cabins", false);
                     stage = Stage.LOADING;
@@ -159,12 +246,25 @@ public final class CabinScenes {
                 MinecraftServer server = mc.getSingleplayerServer();
                 if (++ticks == 0) {
                     Scene scene = SCENES.get(index);
+                    if (TOUR) mc.options.fov().set(scene.name().equals("suite_plan") ? 96 : 71);
+                    if (BATHS && !scene.gui()) mc.options.fov().set(70);
                     mc.options.hideGui = !scene.gui();
                     if (!scene.gui() && mc.screen != null) mc.setScreen(null);
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
+                } else if (FACTORY && ticks == 20 && mc.screen instanceof dev.apoc.ark.client.WorkshopScreen screen) {
+                    String key = SCENES.get(index).name();
+                    int x = (screen.width - 312) / 2, y = (screen.height - 226) / 2;
+                    if (key.equals("suite_bill")) screen.mouseClicked(x + 255, y + 30, 0);
+                    if (key.equals("suite_catalog")) screen.mouseClicked(x + 30, y + 98, 0);
+                    if (key.equals("suite_bays") || key.equals("suite_meals")) screen.mouseClicked(x + 184, y + 32, 0);
+                } else if (FACTORY && (ticks == 25 || ticks == 30) && SCENES.get(index).name().equals("suite_catalog")
+                        && mc.screen instanceof dev.apoc.ark.client.WorkshopScreen screen) {
+                    screen.mouseClicked((screen.width - 312) / 2 + 116, (screen.height - 226) / 2 + 118, 0);
+                } else if (FILM && ticks >= 30 && ticks < 90 && SCENES.get(index).name().equals("suite_factory")) {
+                    Screenshot.grab(mc.gameDirectory, "apoc-ark-suite_frame_" + (ticks - 30) + ".png", mc.getMainRenderTarget(), msg -> {});
                 } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_t3_guests") && mc.screen instanceof CabinScreen screen) {
                     screen.showTab(1);
-                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_decor") && mc.screen instanceof CabinScreen screen) {
+                } else if (ticks == SETTLE_TICKS / 2 && (SCENES.get(index).name().equals("cabin_decor") || SCENES.get(index).name().equals("bath_decor")) && mc.screen instanceof CabinScreen screen) {
                     screen.showDecor(true);
                 } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_quotes") && mc.screen instanceof CabinScreen screen) {
                     screen.showFurniture();
@@ -183,6 +283,160 @@ public final class CabinScenes {
             }
             default -> {}
         }
+    }
+
+    private static void angle(ServerPlayer player, double x, double y, double z, double ax, double ay, double az) {
+        Vec3 room = Vec3.atBottomCenterOf(plot(player).centre());
+        look(player, room.add(x, y, z), room.add(ax, ay, az), true);
+    }
+
+    private static void bathRide(ServerPlayer p, boolean up) {
+        var lift = up ? BathDeck.lift(plot(p)) : plot(p).lift(CabinTier.T1);
+        standAt(p, lift);
+        CabinLifts.act(p, CabinPayloads.CabinAction.of(lift, CabinPayloads.Act.BATH))
+                .ifPresent(reason -> { throw new IllegalStateException(reason.getString()); });
+    }
+
+    private static void bathAngle(ServerPlayer p, double x, double y, double z, double ax, double ay, double az) {
+        var c = Vec3.atBottomCenterOf(BathDeck.centre(plot(p)));
+        look(p, c.add(x, y, z), c.add(ax, ay, az), true);
+    }
+
+    private static void bathView(ServerPlayer p, CabinDesign design) {
+        standAt(p, BathDeck.lift(plot(p)));
+        CabinDesign.apply(p, design.id()).ifPresent(reason -> { throw new IllegalStateException(reason.getString()); });
+        bathAngle(p, .03, .85, 6.48, 0, 1.45, -3.15);
+    }
+
+    private static void useStation(ServerPlayer p, int x, int z) {
+        p.closeContainer();
+        var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        var at = room.plot().centre().offset(x, 1, z);
+        Direction front = z == 24 ? Direction.NORTH : x == 14 ? Direction.WEST : Direction.SOUTH;
+        angle(p, x + 2 * front.getStepX(), 0, z + 2 * front.getStepZ(), x, 1, z);
+        var level = p.serverLevel();
+        level.getBlockState(at).useWithoutItem(level, p,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), front, at, false));
+        LOG.info("Workshop {},{} opened {}", x, z, p.containerMenu.getClass().getName());
+    }
+
+    private static void station(ServerPlayer p, int x, int z) {
+        useStation(p, x, z);
+        var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        if (x == 14 && net.neoforged.fml.ModList.get().isLoaded("apoc_guns")
+                && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("apoc_raid:gun_oil"))) checkRepair(p);
+        if (z != 24) return;
+        var menu = (WorkshopMenu)p.containerMenu;
+        var machine = x == 8 ? room.ammunition : room.supplies;
+        var line = machine.job(0);
+        if (x == 12 && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("apoc_medical:bandage"))) {
+            menu.clickMenuButton(p, WorkshopMenu.SELECT + menu.sheet.index(ResourceLocation.parse("apoc_medical:bandage")));
+        }
+        for (int i = 0; i < line.product().seconds(machine.tier()) * 2; i++) line.advance(p);
+        if (line.stock() == 0 || !menu.clickMenuButton(p, WorkshopMenu.TAKE)) throw new IllegalStateException("No delivery");
+        p.getInventory().add(new ItemStack(machine.fuel(), 4));
+        for (int i = 0; i < 3; i++) menu.clickMenuButton(p, WorkshopMenu.FEED);
+        for (int i = 0; i < line.product().seconds(machine.tier()) * 5 / 6; i++) line.advance(p);
+        LOG.info("Workshop {} in tray {}, charged {}", line.id(), line.stock(), line.charges());
+    }
+
+    private static void factoryMenu(ServerPlayer p, int x, int level, boolean fill) {
+        useStation(p, x, 24);
+        var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        var machine = x == 8 ? room.ammunition : room.supplies;
+        var menu = (WorkshopMenu)p.containerMenu;
+        while (machine.tier() < level) {
+            for (var e : menu.sheet.bill().entrySet())
+                p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(e.getKey()), e.getValue()));
+            if (!menu.clickMenuButton(p, WorkshopMenu.UPGRADE)) throw new IllegalStateException("Upgrade refused");
+            menu = (WorkshopMenu)p.containerMenu;
+        }
+        if (!fill) {
+            if (level == 2) for (var e : menu.sheet.bill().entrySet())
+                p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(e.getKey()), e.getValue()));
+            return;
+        }
+        var ids = x == 8 ? List.of("tacz:45acp", "tacz:556x45", "tacz:308")
+                : List.of("minecraft:baked_potato", "minecraft:cooked_beef", "apoc_raid:mre_ration");
+        for (int i = 0; i < ids.size(); i++) {
+            var id = ResourceLocation.parse(ids.get(i));
+            var recipe = machine.plan().find(id);
+            int index = menu.sheet.index(id);
+            if (index < 0) continue;
+            int command = WorkshopMenu.STRIDE * i + WorkshopMenu.SELECT + index;
+            if (recipe.blueprint().isPresent() && !recipe.learned(p)) {
+                if (menu.clickMenuButton(p, command)) throw new IllegalStateException("Missing blueprint accepted");
+                if (!net.neoforged.fml.ModList.get().isLoaded("apoc_trade")) continue;
+                var reward = new com.google.gson.JsonObject();
+                reward.addProperty("type", "apoc_trade:unlock");
+                reward.addProperty("unlock", recipe.blueprint().get().toString());
+                dev.apoc.lib.data.Reward.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, reward).getOrThrow().grant(p);
+                if (!recipe.learned(p)) throw new IllegalStateException("Research not applied");
+                useStation(p, x, 24);
+                menu = (WorkshopMenu)p.containerMenu;
+            }
+            if (machine.job(i).stock() != 0) menu.clickMenuButton(p, WorkshopMenu.STRIDE * i + WorkshopMenu.TAKE);
+            if (!menu.clickMenuButton(p, command)) throw new IllegalStateException("Product refused " + id);
+            for (int sec = 0; sec < recipe.seconds(level) * 3 / 2; sec++) machine.job(i).advance(p);
+            LOG.info("Factory {} Lv.{} bay {} stock {}", id, level, i, machine.job(i).stock());
+        }
+    }
+
+    private static void stopLines(ServerPlayer p) {
+        var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        for (int x : new int[]{8, 12}) {
+            useStation(p, x, 24);
+            var menu = (WorkshopMenu)p.containerMenu;
+            for (int i = 0; i < 3; i++) {
+                if (x == 8) while (room.ammunition.job(i).advance(p)) { /* fill one tray */ }
+                else menu.clickMenuButton(p, WorkshopMenu.STRIDE * i + WorkshopMenu.PAUSE);
+            }
+        }
+        p.closeContainer();
+        angle(p, 9.5, .6, 20.2, 10, 1.44, 24.35);
+    }
+
+    private static void checkRepair(ServerPlayer player) {
+        var wear = dev.apoc.lib.service.GunWear.get();
+        var gun = dev.apoc.ark.compat.tacz.gametest.ShopSample.rifle(player);
+        wear.wearTo(gun, .5);
+        player.getInventory().selected = 6;
+        player.getInventory().setItem(6, gun);
+        var oil = BuiltInRegistries.ITEM.get(ResourceLocation.parse("apoc_raid:gun_oil"));
+        var menu = player.containerMenu;
+        menu.setCarried(new ItemStack(oil, 2));
+        menu.clicked(33, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        if (wear.left(gun) <= .5 || wear.most(gun) >= 1 || menu.getCarried().getCount() != (player.hasInfiniteMaterials() ? 2 : 1))
+            throw new IllegalStateException("Workshop repair failed");
+        menu.clicked(34, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        LOG.info("Workshop service {} / {}", wear.left(gun), wear.most(gun));
+    }
+
+    /** Exercise a real use from the foot, including a cross-module speed comparison if medical is present. */
+    private static void tryPod(ServerPlayer p) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("apoc_medical")) {
+            angle(p, -8, .3, 19, -12, 1, 22);
+            return;
+        }
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        BlockPos pos = plot(p).centre().offset(-10, 0, 17);
+        p.teleportTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var drug = BuiltInRegistries.ITEM.get(ResourceLocation.parse("apoc_medical:bandage")).getDefaultInstance();
+        int plain = drug.getUseDuration(p);
+        for (int x = -13; x <= -7; x += 3) for (int z : new int[]{17, 23}) {
+            var foot = plot(p).centre().offset(x, 0, z);
+            var info = dev.apoc.lib.service.MedicalApi.get().surgeryBed(p.level(), foot);
+            if (info == null || info.taken() || !info.head().equals(foot.relative(z == 17 ? Direction.NORTH : Direction.SOUTH)))
+                throw new IllegalStateException("invalid recovery station " + foot);
+        }
+        p.gameMode.useItemOn(p, p.serverLevel(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        int assisted = drug.getUseDuration(p);
+        var api = dev.apoc.lib.service.MedicalApi.get();
+        LOG.info("Suite drug timing {} -> {}; on bed = {}; head = {}", plain, assisted, api.onSurgeryBed(p), api.surgeryBed(p.level(), pos));
+        if (!api.onSurgeryBed(p) || plain == 0 || assisted != Math.max(1, Math.round(plain * .5 / 1.7)))
+            throw new IllegalStateException("Recovery pod integration failed");
     }
 
     /** Noon, clear sky; aboard in the arrivals hall, its cabin lift noted. */

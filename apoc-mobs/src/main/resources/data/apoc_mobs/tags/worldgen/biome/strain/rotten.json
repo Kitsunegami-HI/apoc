@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "#apoc_land:dead_wood", "required": false},
+    {"id": "#apoc_land:mist_wood", "required": false},
+    {"id": "#apoc_land:cedar_hills", "required": false}
+  ]
+}

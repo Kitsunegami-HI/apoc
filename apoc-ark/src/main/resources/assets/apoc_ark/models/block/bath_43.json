@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_43",
+    "all": "apoc_ark:block/bath_43"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 14],
+      "to": [15, 16, 15.6],
+      "faces": {
+        "north": {
+          "uv": [0.25, 0.25, 7.25, 8.25],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.75, 0.25, 8.55, 8.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [9.25, 0.25, 10.05, 8.25],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.25, 8.75, 7.25, 9.55],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [7.75, 8.75, 14.75, 9.55],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

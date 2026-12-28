@@ -1,0 +1,71 @@
+{
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_gear:item/ordnance/ballistic_shield_frame"
+  },
+  "children": {
+    "frame": {
+      "parent": "apoc_gear:item/ordnance/ballistic_shield_frame",
+      "render_type": "minecraft:solid"
+    },
+    "visor": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "pane": "apoc_gear:block/ballistic_shield_glass",
+        "particle": "#pane"
+      },
+      "elements": [
+        {
+          "from": [4.09, 10.82, 7.35],
+          "to": [11.91, 13.86, 7.35],
+          "faces": {
+            "north": {
+              "texture": "#pane",
+              "uv": [16.0, 0, 0.0, 16]
+            },
+            "south": {
+              "texture": "#pane",
+              "uv": [0.0, 0, 16.0, 16]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "item_render_order": [
+    "frame",
+    "visor"
+  ],
+  "display": {
+    "firstperson_lefthand": {
+      "rotation": [0, -4, 0],
+      "translation": [-8.96, 4.82, -2],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -4, 0],
+      "translation": [-8.96, 4.82, -2],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [46, -45, 0],
+      "translation": [0, 2.6, 2.54],
+      "scale": [1.12, 1.12, 1.12]
+    },
+    "thirdperson_righthand": {
+      "rotation": [46, -45, 0],
+      "translation": [0, 2.6, 2.54],
+      "scale": [1.12, 1.12, 1.12]
+    },
+    "ground": {
+      "rotation": [90, 0, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.56, 0.56, 0.56]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.78, 0.78, 0.78]
+    }
+  }
+}

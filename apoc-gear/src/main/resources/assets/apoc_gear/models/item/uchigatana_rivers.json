@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/uchigatana_rivers"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/uchigatana_rivers"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/uchigatana_rivers"
+    }
+  }
+}

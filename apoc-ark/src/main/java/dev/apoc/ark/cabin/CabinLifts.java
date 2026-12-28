@@ -30,7 +30,8 @@ public final class CabinLifts {
         } else if (menu || !ArkConfig.rules().isArk(player.level().dimension())) {
             open(player, lift);
         } else {
-            act(player, CabinPayloads.CabinAction.of(lift, Cabins.inCabins(player.level()) ? CabinPayloads.Act.BACK : CabinPayloads.Act.HOME));
+            act(player, CabinPayloads.CabinAction.of(lift, !Cabins.inCabins(player.level()) ? CabinPayloads.Act.HOME
+                    : BathDeck.lower(lift) ? CabinPayloads.Act.BATH : CabinPayloads.Act.BACK));
         }
     }
 
@@ -92,7 +93,7 @@ public final class CabinLifts {
     /** Whether {@code player} stands at a cabin lift at {@code lift}, looked at only once it is known to be near them. */
     static boolean at(ServerPlayer player, BlockPos lift) {
         Level level = player.level();
-        return ArkConfig.rules().isArk(level.dimension()) && player.blockPosition().equals(lift) && level.isLoaded(lift)
+        return ArkConfig.rules().isArk(level.dimension()) && player.blockPosition().closerThan(lift, 3.25) && level.isLoaded(lift)
                 && CabinLiftBlock.inside(player, lift);
     }
 
@@ -119,6 +120,7 @@ public final class CabinLifts {
         Optional<Component> refused = switch (action.act()) {
             case HOME -> Cabins.home(player, from);
             case VISIT -> Cabins.visit(player, action.who(), from);
+            case BATH -> BathDeck.ride(player, action.lift());
             case BACK -> Cabins.back(player);
             case UPGRADE -> Cabins.upgrade(player, CabinTier.of(action.tier()).orElseThrow(), action.name());
             case ADD_GUEST -> Cabins.addGuest(player, action.name());
@@ -129,12 +131,12 @@ public final class CabinLifts {
             case PREVIEW, REFRESH -> Optional.empty();
         };
         refused.ifPresent(why -> player.displayClientMessage(why, true));
-        boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK);
+        boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK || action.act() == CabinPayloads.Act.BATH);
         BlockPos lift = action.lift();
         if (refused.isEmpty() && action.act() == CabinPayloads.Act.UPGRADE) {
             player.displayClientMessage(Component.translatable("apoc_ark.cabin.upgraded", mine.tier().number(), mine.tier().width(), mine.tier().width(),
                     mine.tier().height()), true);
-            // Grown from its own lift, that lift is gone: the screen answers for the one in the new wall.
+            // A legacy address can disappear as the entrance moves out of the old wall.
             if (!player.level().getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get()) && Cabins.inCabins(player.level())
                     && CabinPlot.at(lift).map(p -> p.equals(mine.plot())).orElse(false)) {
                 lift = mine.plot().lift(mine.tier());

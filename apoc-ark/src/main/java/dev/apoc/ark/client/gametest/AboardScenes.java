@@ -4,12 +4,16 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryHull;
+import dev.apoc.ark.gametest.StandInDestinations;
 import dev.apoc.ark.gametest.TestPlayers;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.lib.service.FerryDestinations;
 import dev.apoc.lib.service.PickupQuery;
+import dev.apoc.ui.client.ScrollList;
+import dev.apoc.ui.client.UiSkin;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +25,7 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,37 +98,42 @@ public final class AboardScenes {
             });
             case 4 -> after(15, () -> {
                 shoot("screen");
+                pickLast();
+            });
+            // Somewhere another mod has it go, picked.
+            case 5 -> after(5, () -> {
+                shoot("screen_elsewhere");
                 MC.setScreen(null);
                 onServer(p -> stand(p, 0, 0.8, 90, 40));
             });
             // A bench to the right, and on it.
-            case 5 -> after(20, () -> {
+            case 6 -> after(20, () -> {
                 shoot("bench");
                 use();
             });
-            case 6 -> after(20, () -> {
+            case 7 -> after(20, () -> {
                 MC.player.setYRot(MC.player.getVehicle() == null ? 0 : MC.player.getVehicle().getYRot());
                 MC.player.setXRot(5);
             });
-            case 7 -> after(100, () -> {
+            case 8 -> after(100, () -> {
                 LOG.info("apoc-ark aboard: he rides {}", MC.player.getVehicle());
                 shoot("seated");
                 MC.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             });
-            case 8 -> after(10, () -> {
+            case 9 -> after(10, () -> {
                 shoot("seated_front");
                 MC.options.setCameraType(CameraType.FIRST_PERSON);
                 MC.player.setYRot(MC.player.getYRot() - 55);
             });
-            case 9 -> after(10, () -> {
+            case 10 -> after(10, () -> {
                 shoot("seated_left");
                 MC.player.setYRot(MC.player.getYRot() + 110);
             });
-            case 10 -> after(10, () -> {
+            case 11 -> after(10, () -> {
                 shoot("seated_right");
                 onServer(p -> LOG.info("apoc-ark aboard: {}", FerryBerth.depart(p, 0, PodLaunches.CAMP, BlockPos.ZERO)));
             });
-            case 11 -> {
+            case 12 -> {
                 if (ticks < FerryBerth.COUNTDOWN - 10) return;
                 if (ticks % 4 == 0) shoot(String.format("off_%03d", frame++));
                 if (MC.level != null && MC.level.dimension() == Level.OVERWORLD && ++landed > AFTER) {
@@ -156,6 +166,12 @@ public final class AboardScenes {
         else LOG.warn("apoc-ark aboard: nothing to use there, but {}", MC.hitResult == null ? null : MC.hitResult.getType());
     }
 
+    /** Picks the last place on the ferry's screen. */
+    private static void pickLast() {
+        ScrollList<?> list = MC.screen.children().stream().filter(ScrollList.class::isInstance).map(c -> (ScrollList<?>) c).findFirst().orElseThrow();
+        MC.screen.mouseClicked(list.getX() + 4, list.getY() + UiSkin.get().rowHeight() * 1.5, 0);
+    }
+
     private static void onServer(Consumer<ServerPlayer> act) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
@@ -178,6 +194,7 @@ public final class AboardScenes {
         BlockPos beacon = new BlockPos(area.centerX(), -61, area.centerZ());
         for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-3, 0, -3), beacon.offset(3, 0, 3))) surface.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
         FerryBerth.setTestPads(in -> in == surface ? List.of(new PickupQuery.Pad(beacon, 3)) : List.of());
+        StandInDestinations.LISTED.add(new FerryDestinations.Destination(ApocArk.id("scenes"), Component.literal("货运港"), Component.literal("里面 2 人")));
         var berth = FerryBerth.berths(server).getFirst();
         ServerPlayer other = TestPlayers.join(surface, p -> {});
         for (ServerPlayer one : List.of(player, other)) {

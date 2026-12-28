@@ -156,7 +156,7 @@ public final class Body {
     public boolean urgent() {
         Job j = job();
         if (j.kind() == Job.Kind.STAY || j.kind().fighting()) return false;
-        if (j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
+        if (j.kind() == Job.Kind.SEARCH || j.kind() == Job.Kind.HELP_UP || j.kind() == Job.Kind.TREAT || j.kind() == Job.Kind.RESCUE || j.kind() == Job.Kind.BREACH
                 || j.kind() == Job.Kind.PIE || j.kind() == Job.Kind.BED) return true;
         SquadBrain brain = SquadBrains.of(her);
         if (brain != null && Spots.inLineOfFire(her, brain, true) != null) return true;
@@ -173,6 +173,8 @@ public final class Body {
     }
 
     public void stop() {
+        if (job != null && job.kind() == Job.Kind.SEARCH && her.getOwnerUUID() != null)
+            Squads.orders(her.getOwnerUUID()).search().pause(her.getUUID());
         her.getNavigation().stop();
         her.meals().interrupt();
         care.cancel();
@@ -244,6 +246,16 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (her.together().approach(now)) {
+            if (lying || her.stance() != Doing.Stance.STAND) getUp();
+            return;
+        }
+        if (j.kind() == Job.Kind.SEARCH) {
+            if (lying || her.stance() == Doing.Stance.SIT) getUp();
+            if (her.getOwner() instanceof ServerPlayer owner)
+                Squads.orders(owner).search().work(owner, her, j, now);
+            return;
+        }
         if (j.kind() == Job.Kind.RESUPPLY && her.getOwner() instanceof ServerPlayer owner
                 && Squads.orders(owner).supplies().collect(owner, her, j, brain)) {
             her.getNavigation().stop();
@@ -496,6 +508,8 @@ public final class Body {
         }
         if (hurry) return run(leader);
         boolean sneaks = leader != null && leader.sneaking();
+        if (!sneaks && job != null && job.kind() == Job.Kind.SOCIAL && lag > 3
+                && dev.apoc.companion.character.Persona.HARU.equals(her.character())) return JOG_PACE;
         if (!following) return sneaks ? CREEP_PACE : d > WELL_BEHIND ? JOG_PACE : STROLL_PACE;
         Vec3 me = her.position(), travel = leader.travel();
         double behind = (place.x - me.x) * travel.x + (place.z - me.z) * travel.z, off = flat(me, place);
@@ -512,7 +526,7 @@ public final class Body {
     }
 
     /** The modifier of her movement speed at which she goes {@code pace} blocks a tick on level ground, once up to speed. */
-    static double modifier(double pace) {
+    public static double modifier(double pace) {
         return Math.sqrt(pace / GROUND) / SPEED;
     }
 
@@ -552,11 +566,14 @@ public final class Body {
                 var meal = Squads.orders(owner).downtime().place(owner, her.getUUID(), now);
                 Vec3 centre = meal == null ? owner.position() : meal.centre();
                 var mark = Squads.orders(owner).ping(now);
-                boolean notice = mark != null && mark.order() == null && now - mark.givenAt() < 80;
+                boolean notice = mark != null && mark.order() == null && her.rapport().stillLooking(mark, now);
                 Vec3 lookAt = notice ? mark.target().pos() : centre;
                 face(Formation.yaw(lookAt.subtract(her.position())));
                 if (notice) her.getLookControl().setLookAt(lookAt.x, lookAt.y, lookAt.z, 24, 20);
-                else if (meal == null) her.getLookControl().setLookAt(owner, 18, 12);
+                else if (meal == null) {
+                    Vec3 eyes = her.rapport().eyeContact(owner, now);
+                    her.getLookControl().setLookAt(eyes.x, eyes.y, eyes.z, 18, 12);
+                }
                 boolean settled = there >= (meal == null ? 58 : 8) && her.distanceToSqr(centre) <= 4.5 * 4.5;
                 her.setStance(settled ? Doing.Stance.SIT : Doing.Stance.STAND);
                 if (settled) her.meals().atRest(meal);
@@ -641,6 +658,10 @@ public final class Body {
         her.getNavigation().stop();
         // Only on her player's order still standing (not a job left over from before she last lay down).
         if (!(her.getOwner() instanceof ServerPlayer owner) || dev.apoc.companion.squad.Squads.orders(owner).bed(her.getUUID()) == null) return;
+        if (!dev.apoc.companion.squad.Beds.operational(owner, bed)) {
+            dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
+            return;
+        }
         boolean lies = bed.surgery() ? MedicalApi.get().lieOnSurgeryBed(her, bed.head()) : sleep(bed);
         if (lies) dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
     }

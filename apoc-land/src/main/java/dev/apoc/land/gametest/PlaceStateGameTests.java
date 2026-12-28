@@ -99,7 +99,7 @@ public final class PlaceStateGameTests {
         return BlockPos.betweenClosed(box.minX() - 12, box.minY(), box.minZ() - 12, box.maxX() + 12, box.maxY(), box.maxZ() + 12);
     }
 
-    /** One candle in four burns; in the templates themselves none does. */
+    /** One candle in four burns, where a rule goes with the template; in the templates themselves none does. */
     @GameTest(template = EMPTY)
     public static void oneCandleInFourBurns(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -108,6 +108,7 @@ public final class PlaceStateGameTests {
             StructureTemplate template = level.getStructureManager().get(its.id()).orElseThrow();
             List<StructureTemplate.StructureBlockInfo> candles = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.CANDLE, false);
             h.assertTrue(candles.stream().noneMatch(c -> lit(c.state())), "a candle burns in " + its.id() + " itself");
+            if (its.processors().isEmpty()) continue;
             StructurePlaceSettings settings = new StructurePlaceSettings();
             its.processors().ifPresent(list -> list.value().list().forEach(settings::addProcessor));
             for (int i = 0; i < 200 && !candles.isEmpty(); i++) {

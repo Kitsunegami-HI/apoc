@@ -27,8 +27,9 @@ import net.minecraft.world.level.block.Block;
  * @param corner how many times as likely it is by a corner between two walls
  * @param bank   how many times as likely it is on a wall that holds a higher part of the town
  * @param on     on the ground, only on blocks of this tag
+ * @param snow   whether it is so in the snow as well ({@link Snowfall})
  */
-public record Rule(Where where, List<Growth> things, float chance, int patch, float fill, InclusiveRange<Integer> length, float north, float corner, float bank, Optional<TagKey<Block>> on) {
+public record Rule(Where where, List<Growth> things, float chance, int patch, float fill, InclusiveRange<Integer> length, float north, float corner, float bank, Optional<TagKey<Block>> on, boolean snow) {
     /** The kinds of places in a town. All are out of doors. */
     public enum Where implements StringRepresentable {
         /** Up a wall, from its foot. */
@@ -70,7 +71,8 @@ public record Rule(Where where, List<Growth> things, float chance, int patch, fl
             Codec.floatRange(0, 16).optionalFieldOf("north", 1f).forGetter(Rule::north),
             Codec.floatRange(0, 16).optionalFieldOf("corner", 1f).forGetter(Rule::corner),
             Codec.floatRange(0, 16).optionalFieldOf("bank", 1f).forGetter(Rule::bank),
-            TagKey.hashedCodec(Registries.BLOCK).optionalFieldOf("on").forGetter(Rule::on)
+            TagKey.hashedCodec(Registries.BLOCK).optionalFieldOf("on").forGetter(Rule::on),
+            Codec.BOOL.optionalFieldOf("snow", false).forGetter(Rule::snow)
     ).apply(i, Rule::new));
 
     /** How likely a patch is here. {@code wall} is the way from here to the wall; null where there is none. */

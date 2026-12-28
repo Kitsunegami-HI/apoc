@@ -19,16 +19,30 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * @param road     whether a street runs over it
  * @param ground   the height of its streets and ground floors: the first block one stands in is over it
  * @param ruined   whether the building has come down in part
+ * @param deck     the height one stands at on the highway that passes over it, about; {@link #NO_DECK} without one
  */
-public record Lot(boolean town, boolean building, boolean road, int ground, boolean ruined) {
-    private static final Lot NONE = new Lot(false, false, false, 0, false);
+public record Lot(boolean town, boolean building, boolean road, int ground, boolean ruined, int deck) {
+    public static final int NO_DECK = Integer.MIN_VALUE;
+    private static final Lot NONE = new Lot(false, false, false, 0, false, NO_DECK);
 
     /** The lot at {@code chunk}, asked as {@code level} is generated; no town where The Lost Cities builds nothing. */
     public static Lot of(WorldGenLevel level, @Nullable IDimensionInfo of, ChunkPos chunk) {
         if (of == null || !town(of, chunk)) return NONE;
         BuildingInfo info = plan(level, of, chunk);
         if (!info.isCity) return NONE;
-        return new Lot(true, info.hasBuilding, info.doesRoadExtendTo(), info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()));
+        return new Lot(true, info.hasBuilding, info.doesRoadExtendTo(), info.getCityGroundLevel(), info.hasBuilding && (info.getRuinLevel() >= 0 || !info.getExplosions().isEmpty()), deck(info));
+    }
+
+    private static int deck(BuildingInfo info) {
+        int high = Math.max(info.getHighwayXLevel(), info.getHighwayZLevel());
+        return high < 0 ? NO_DECK : info.groundLevel + 6 * high + 2;
+    }
+
+    /** The height one stands at on what The Lost Cities leads through a chunk outside its towns, a street's bridge or a highway; {@link #NO_DECK} if there is none. */
+    public static int carried(WorldGenLevel level, @Nullable IDimensionInfo of, ChunkPos chunk) {
+        if (of == null) return NO_DECK;
+        BuildingInfo info = plan(level, of, chunk);
+        return info.isCity ? NO_DECK : info.hasBridge(of) ? info.profile.GROUNDLEVEL + 1 : deck(info);
     }
 
     /**

@@ -1,5 +1,7 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.gas.ToxicGasSourceBlock;
+import dev.apoc.facility.gas.ToxicGasSourceBlockEntity;
 import dev.apoc.facility.radiation.RadiationSourceBlock;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
 import dev.apoc.facility.safehouse.RepellerBlock;
@@ -102,13 +104,20 @@ public final class FacilityBlocks {
     public static final Supplier<BlockEntityType<RepellerBlock.Entity>> INFECTED_REPELLER_ENTITY = BLOCK_ENTITIES.register(
             "infected_repeller", () -> BlockEntityType.Builder.of(RepellerBlock.Entity::new, INFECTED_REPELLER.get()).build(null));
 
-    // --- 4. The radiation source (seen only by who builds with it) ---------------------------------------------------
+    // --- 4. The radiation source and toxic gas source (seen only by who builds with them) -----------------------------
     public static final DeferredBlock<RadiationSourceBlock> RADIATION_SOURCE = registerSimple("radiation_source",
             () -> new RadiationSourceBlock(indestructible(MapColor.NONE, SoundType.STONE).noCollission().noOcclusion()));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<RadiationSourceBlockEntity>> RADIATION_SOURCE_ENTITY = BLOCK_ENTITIES.register(
             "radiation_source", () -> BlockEntityType.Builder.of(RadiationSourceBlockEntity::new, RADIATION_SOURCE.get()).build(null));
+
+    public static final DeferredBlock<ToxicGasSourceBlock> TOXIC_GAS_SOURCE = registerSimple("toxic_gas_source",
+            () -> new ToxicGasSourceBlock(indestructible(MapColor.NONE, SoundType.STONE).noCollission().noOcclusion()));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<ToxicGasSourceBlockEntity>> TOXIC_GAS_SOURCE_ENTITY = BLOCK_ENTITIES.register(
+            "toxic_gas_source", () -> BlockEntityType.Builder.of(ToxicGasSourceBlockEntity::new, TOXIC_GAS_SOURCE.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<SecurityLockBlockEntity>> LOCK_BLOCK_ENTITY = BLOCK_ENTITIES.register(
@@ -129,7 +138,10 @@ public final class FacilityBlocks {
         BLOCK_ENTITIES.register(modBus);
         SafehouseSounds.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(RADIATION_SOURCE.get());
+            if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
+                event.accept(RADIATION_SOURCE.get());
+                event.accept(TOXIC_GAS_SOURCE.get());
+            }
         });
     }
 

@@ -60,6 +60,10 @@ public final class M57DetonatorItem extends Item {
             } else if (level.getBlockEntity(pos) instanceof ClaymoreBlockEntity claymore) {
                 claymore.triggerIn(1);
                 triggered++;
+            } else if (level.getBlockEntity(pos) instanceof SlamMineBlockEntity slam
+                    && player.getUUID().equals(slam.ownerInfo().uuid())) {
+                slam.triggerIn(1);
+                triggered++;
             }
         }
         return triggered;

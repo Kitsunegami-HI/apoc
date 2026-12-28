@@ -59,6 +59,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *       {@code tremorOneArm} (I), both at {@code tremorBothArms} (IV). The hand on a disabled arm may let go of what it
  *       holds: the main hand on an attack (the blow does not land), the off hand when used (raising a shield, placing or
  *       using what it holds), at {@code dropOneArm}, or {@code dropBothArms} with both arms disabled.</li>
+ *   <li><b>Off</b> ({@link Severed}): a leg that has come off leaves the player crawling, painkiller or not. An arm that has
+ *       does not tremble, being gone; the other does as if both were disabled, if it is.</li>
  *   <li>A wound with a grade on a disabled limb (an unsplinted fracture) puts that limb's limp or tremor a level up.</li>
  * </ul>
  *
@@ -71,7 +73,7 @@ public final class Limbs {
     public static final ResourceLocation LIMP = ApocMedical.id("limp");
     /** The tremor: on attack damage, attack speed and block breaking speed. */
     public static final ResourceLocation TREMOR = ApocMedical.id("tremor");
-    /** No jumping on two disabled legs, crawling or not. */
+    /** No jumping on two disabled legs or without one, crawling or not. */
     public static final ResourceLocation NO_JUMP = ApocMedical.id("legs_disabled_no_jump");
     /** A jump or a sprint on a disabled leg: in {@code #apoc_medical:lingering}, so it is no new hit on a lethal wound. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("strain"));
@@ -92,9 +94,18 @@ public final class Limbs {
         SOUNDS.register(modBus);
     }
 
-    /** Both legs disabled and nothing dulling the pain enough to stand on them: the player crawls. */
+    /** Both legs disabled and nothing dulling the pain enough to stand on them, or a leg off: the player crawls. */
     public static boolean cannotStand(Body body) {
-        return body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) && !(Drugs.painRelief(body) > 0);
+        return legOff(body) || noLegs(body) && !(Drugs.painRelief(body) > 0);
+    }
+
+    /** No legs to run or jump on: both disabled, or one off. */
+    static boolean noLegs(Body body) {
+        return legOff(body) || body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG);
+    }
+
+    private static boolean legOff(Body body) {
+        return body.severed(Part.LEFT_LEG) || body.severed(Part.RIGHT_LEG);
     }
 
     /**
@@ -103,7 +114,7 @@ public final class Limbs {
      */
     public static int limp(Body body) {
         boolean left = body.disabled(Part.LEFT_LEG), right = body.disabled(Part.RIGHT_LEG);
-        if (!left && !right || left && right && cannotStand(body)) return 0;
+        if (!left && !right || cannotStand(body)) return 0;
         int level = MedicalConfig.value(left && right ? MedicalConfig.LIMP_BOTH_LEGS : MedicalConfig.LIMP_ONE_LEG);
         return level > 0 ? level + grade(body, Part.LEFT_LEG, Part.RIGHT_LEG) : 0;
     }
@@ -114,7 +125,8 @@ public final class Limbs {
      */
     public static int tremor(Body body) {
         boolean left = body.disabled(Part.LEFT_ARM), right = body.disabled(Part.RIGHT_ARM);
-        if (!left && !right) return 0;
+        // Only an arm that is there trembles.
+        if (!(left && !body.severed(Part.LEFT_ARM)) && !(right && !body.severed(Part.RIGHT_ARM))) return 0;
         int level = left && right ? MedicalConfig.value(MedicalConfig.TREMOR_BOTH_ARMS) : MedicalConfig.value(MedicalConfig.TREMOR_ONE_ARM);
         return level > 0 ? level + grade(body, Part.LEFT_ARM, Part.RIGHT_ARM) : 0;
     }
@@ -153,8 +165,8 @@ public final class Limbs {
         hold(player, Attributes.ATTACK_DAMAGE, TREMOR, -WEAKNESS * tremor, AttributeModifier.Operation.ADD_VALUE);
         hold(player, Attributes.ATTACK_SPEED, TREMOR, -Math.min(1, FATIGUE_ATTACK * tremor), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         hold(player, Attributes.BLOCK_BREAK_SPEED, TREMOR, miningFactor(tremor) - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        boolean noLegs = body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG);
-        hold(player, Attributes.JUMP_STRENGTH, NO_JUMP, noLegs ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        hold(player, Attributes.JUMP_STRENGTH, NO_JUMP, noLegs(body) ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        Severed.tick(player, body);
     }
 
     private static void hold(LivingEntity player, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation op) {
@@ -193,8 +205,8 @@ public final class Limbs {
         if (body == null || body.downed() || body.fainted() || player.getAbilities().invulnerable || player.isDeadOrDying()) return;
         float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0f);
         float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0f);
-        float leftFactor = body.disabled(Part.LEFT_LEG) ? 1f : leftFrac;
-        float rightFactor = body.disabled(Part.RIGHT_LEG) ? 1f : rightFrac;
+        float leftFactor = body.severed(Part.LEFT_LEG) ? 0f : body.disabled(Part.LEFT_LEG) ? 1f : leftFrac;
+        float rightFactor = body.severed(Part.RIGHT_LEG) ? 0f : body.disabled(Part.RIGHT_LEG) ? 1f : rightFrac;
         float sum = leftFactor + rightFactor;
         if (sum <= 0) return;
         float[] shares = new float[Part.COUNT];
@@ -252,9 +264,9 @@ public final class Limbs {
         return arm == HumanoidArm.RIGHT ? Part.RIGHT_ARM : Part.LEFT_ARM;
     }
 
-    /** The chance that the hand on {@code arm} lets go when used: none unless that arm is disabled. */
+    /** The chance that the hand on {@code arm} lets go when used: none unless that arm is disabled, and there. */
     public static float dropChance(Body body, Part arm) {
-        if (!body.disabled(arm)) return 0;
+        if (!body.disabled(arm) || body.severed(arm)) return 0;
         boolean both = body.disabled(Part.LEFT_ARM) && body.disabled(Part.RIGHT_ARM);
         return (float) (double) MedicalConfig.value(both ? MedicalConfig.DROP_BOTH_ARMS : MedicalConfig.DROP_ONE_ARM);
     }

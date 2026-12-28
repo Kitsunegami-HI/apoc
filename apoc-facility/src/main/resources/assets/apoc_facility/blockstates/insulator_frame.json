@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,variant=0": {"model": "apoc_facility:block/insulator_frame"},
+    "facing=east,variant=0": {"model": "apoc_facility:block/insulator_frame", "y": 90},
+    "facing=south,variant=0": {"model": "apoc_facility:block/insulator_frame", "y": 180},
+    "facing=west,variant=0": {"model": "apoc_facility:block/insulator_frame", "y": 270},
+    "facing=north,variant=1": {"model": "apoc_facility:block/insulator_frame_burst"},
+    "facing=east,variant=1": {"model": "apoc_facility:block/insulator_frame_burst", "y": 90},
+    "facing=south,variant=1": {"model": "apoc_facility:block/insulator_frame_burst", "y": 180},
+    "facing=west,variant=1": {"model": "apoc_facility:block/insulator_frame_burst", "y": 270}
+  }
+}

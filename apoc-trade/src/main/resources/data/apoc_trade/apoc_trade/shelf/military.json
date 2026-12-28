@@ -88,6 +88,13 @@
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "combat_knife",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:combat_knife"}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
       "id": "45_70",
       "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 12, "components": {"minecraft:custom_data": {"AmmoId": "tacz:45_70"}}}},
@@ -802,6 +809,24 @@
       "limit": 4,
       "category": "sortie",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "mechanical_arm",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_arm"}},
+      "category": "medical"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "mechanical_leg",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_leg"}},
+      "category": "medical"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "cautery_iron",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:cautery_iron"}},
+      "category": "medical"
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],

@@ -8,6 +8,7 @@ import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.GunSeat;
 import dev.apoc.facility.weapon.MachineGun;
 import dev.apoc.facility.weapon.MachineGunBlockEntity;
+import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.tag.ApocTags;
@@ -212,6 +213,7 @@ public final class MachineGunGameTests {
                 DamageSource source = first.getLastDamageSource();
                 h.assertTrue(source != null && source.getEntity() == gunner && source.is(DamageTypeTags.IS_PROJECTILE)
                         && source.is(ApocTags.DamageTypes.PIERCING), "the round was " + source);
+                h.assertTrue(Severing.of(source) == 3, "against a limb it is worth " + Severing.of(source));
                 h.assertTrue(first.getKillCredit() == gunner, "it is not the gunner's");
                 // What struck lies on the way in, for mods that look where on the body it did.
                 Vec3 at = source.getDirectEntity().position(), on = source.getDirectEntity().getDeltaMovement();

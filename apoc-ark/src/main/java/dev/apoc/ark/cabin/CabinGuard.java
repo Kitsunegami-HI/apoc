@@ -96,6 +96,9 @@ public final class CabinGuard {
     public static boolean mayEdit(@Nullable Entity actor, Level level, BlockPos pos) {
         CabinState.Cabin room = Cabins.roomAt(level, pos).orElse(null);
         if (room == null) return false;
+        // The shell and fitted stations stay. Free floor remains usable, including obstructed retrofit sites.
+        if (WorkshopUnit.fixed(level, room.plot(), pos)) return false;
+        if (!room.plot().inside(room.tier()).isInside(pos) && !CabinAnnex.workshop(room.plot(), pos)) return false;
         Entity who = actor;
         if (who instanceof TraceableEntity traceable && traceable.getOwner() != null) who = traceable.getOwner();
         if (who == null) return true;
@@ -109,7 +112,8 @@ public final class CabinGuard {
      * {@link #mayEdit}).
      */
     public static boolean mayTouch(Player player, Level level, BlockPos pos) {
-        return Cabins.shellAt(level, pos).map(c -> c.owner().equals(player.getUUID())).orElse(false);
+        return Cabins.shellAt(level, pos).map(c -> c.owner().equals(player.getUUID())
+                && !BathDeck.contains(c.plot(), pos, true)).orElse(false);
     }
 
     /** Whether {@code player} is the owner of the cabin whose plot holds {@code pos}. */

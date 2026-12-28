@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,loaded=false": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 0
+    },
+    "facing=east,loaded=false": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 90
+    },
+    "facing=south,loaded=false": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 180
+    },
+    "facing=west,loaded=false": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 270
+    },
+    "facing=north,loaded=true": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 0
+    },
+    "facing=east,loaded=true": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 90
+    },
+    "facing=south,loaded=true": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 180
+    },
+    "facing=west,loaded=true": {
+      "model": "apoc_gear:block/door_booby_trap",
+      "y": 270
+    }
+  }
+}

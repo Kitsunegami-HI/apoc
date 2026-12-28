@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.shader.ShaderBlocks;
@@ -25,12 +26,24 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Our plants in the wind of a shader pack. */
+/** Our plants in the wind of a shader pack, and our lights whose colour it does not know. */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class ShaderPlantGameTests {
     /** What lies flat on the ground no wind moves, nor ice. */
-    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get());
+    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get(), WildBlocks.LOOSE_HAY.get());
+
+    /** To a shader pack the fuel is one of the blue lights it knows: else its light would be a torch's there. */
+    @GameTest(template = "gametest/empty")
+    public static void theFuelIsBlueToAShaderPack(GameTestHelper h) throws IOException {
+        ShaderBlocks blocks = new ShaderBlocks();
+        try (var in = new InputStreamReader(ApocFacility.class.getResourceAsStream("/assets/apoc_facility/apoc_fx/shader_blocks/lights.json"), StandardCharsets.UTF_8)) {
+            List<String> wrong = blocks.add(JsonParser.parseReader(in).getAsJsonObject());
+            h.assertTrue(wrong.isEmpty(), "lines of no use: " + wrong);
+        }
+        h.assertTrue(blocks.as(SeaBlocks.FUEL_LATTICE.get().defaultBlockState()) == Blocks.SOUL_LANTERN.defaultBlockState(), "it is told as " + blocks.as(SeaBlocks.FUEL_LATTICE.get().defaultBlockState()));
+        h.succeed();
+    }
 
     @GameTest(template = "gametest/empty")
     public static void everyPlantSwaysAsOneOfVanillas(GameTestHelper h) throws IOException {

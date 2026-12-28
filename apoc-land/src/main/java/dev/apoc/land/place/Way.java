@@ -23,11 +23,12 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * @param across what lies on it, from the middle outwards
  * @param steps  stairs, a straight row of them as wide as the way, set into the land where it climbs: it does so only where it runs along the blocks. One without has bare steps, wherever
+ * @param sill   what lies on the edge of a bare step instead of what is on the way: its side is all one sees of it from below
  * @param worn   how much of it is gone at its far end, and the land's own ground is there again; at the door it is whole, and so it is before and behind each stair
  * @param beside what stands beside it now and then
  * @param along  strokes on its middle line. <b>From batch 4.</b>
  */
-public record Way(List<Ring> across, Optional<BlockState> steps, float worn, List<Beside> beside, List<Stroke> along) {
+public record Way(List<Ring> across, Optional<BlockState> steps, Optional<BlockState> sill, float worn, List<Beside> beside, List<Stroke> along) {
     public static final ResourceKey<Registry<Way>> KEY = ResourceKey.createRegistryKey(ApocLand.id("way"));
 
     /**
@@ -107,6 +108,7 @@ public record Way(List<Ring> across, Optional<BlockState> steps, float worn, Lis
     public static final Codec<Way> CODEC = RecordCodecBuilder.<Way>create(i -> i.group(
             Ring.CODEC.listOf().optionalFieldOf("across", List.of()).forGetter(Way::across),
             BlockState.CODEC.optionalFieldOf("steps").forGetter(Way::steps),
+            BlockState.CODEC.optionalFieldOf("sill").forGetter(Way::sill),
             Codec.floatRange(0, 1).optionalFieldOf("worn", 0f).forGetter(Way::worn),
             Beside.CODEC.listOf().optionalFieldOf("beside", List.of()).forGetter(Way::beside),
             Look.from(4, Stroke.CODEC.listOf()).optionalFieldOf("along", List.of()).forGetter(Way::along)

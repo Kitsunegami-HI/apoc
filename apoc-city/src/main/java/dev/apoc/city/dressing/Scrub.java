@@ -3,6 +3,7 @@ package dev.apoc.city.dressing;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.ChunkPos;
@@ -36,11 +37,12 @@ public record Scrub(BlockState trunk, List<BlockState> leaves, float chance, int
         return thick > 0 && Patches.roll(Patches.dice(level.getSeed(), ground.getX(), 40, ground.getZ()), 0) < fill * thick;
     }
 
-    void grow(WorldGenLevel level, BlockPos foot) {
+    /** {@code white}: of what its crown is instead, in the snow. */
+    void grow(WorldGenLevel level, BlockPos foot, Optional<BlockState> white) {
         long dice = Patches.dice(level.getSeed(), foot.getX(), 41, foot.getZ());
         int high = 3 + (int) (4 * Patches.roll(dice, 0)), big = high > 4 ? 2 : 1, dx = (int) (3 * Patches.roll(dice, 1)) - 1, dz = (int) (3 * Patches.roll(dice, 2)) - 1;
         for (int y = 0; y < high; y++) if (!Growth.free(level, foot.above(y)) && !level.getBlockState(foot.above(y)).canBeReplaced()) return;
-        BlockState leaf = leaves.get((int) (leaves.size() * Patches.roll(dice, 3)));
+        BlockState leaf = white.orElse(leaves.get((int) (leaves.size() * Patches.roll(dice, 3))));
         BlockPos top = foot.above(high - 1);
         lump(level, top.above(), big, leaf, dice);
         lump(level, top.offset(2 * dx, -1, 2 * dz), 1, leaf, dice >>> 7);

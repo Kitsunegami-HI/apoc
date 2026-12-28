@@ -1,33 +1,63 @@
 {
   "variants": {
-    "facing=north,half=lower": {
+    "wide=false,half=lower,facing=north": {
       "model": "apoc_ark:block/cabin_lift_lower"
     },
-    "facing=east,half=lower": {
+    "wide=false,half=lower,facing=east": {
       "model": "apoc_ark:block/cabin_lift_lower",
       "y": 90
     },
-    "facing=south,half=lower": {
+    "wide=false,half=lower,facing=south": {
       "model": "apoc_ark:block/cabin_lift_lower",
       "y": 180
     },
-    "facing=west,half=lower": {
+    "wide=false,half=lower,facing=west": {
       "model": "apoc_ark:block/cabin_lift_lower",
       "y": 270
     },
-    "facing=north,half=upper": {
+    "wide=true,half=lower,facing=north": {
+      "model": "apoc_ark:block/suite_lift_7"
+    },
+    "wide=true,half=lower,facing=east": {
+      "model": "apoc_ark:block/suite_lift_7",
+      "y": 90
+    },
+    "wide=true,half=lower,facing=south": {
+      "model": "apoc_ark:block/suite_lift_7",
+      "y": 180
+    },
+    "wide=true,half=lower,facing=west": {
+      "model": "apoc_ark:block/suite_lift_7",
+      "y": 270
+    },
+    "wide=false,half=upper,facing=north": {
       "model": "apoc_ark:block/cabin_lift_upper"
     },
-    "facing=east,half=upper": {
+    "wide=false,half=upper,facing=east": {
       "model": "apoc_ark:block/cabin_lift_upper",
       "y": 90
     },
-    "facing=south,half=upper": {
+    "wide=false,half=upper,facing=south": {
       "model": "apoc_ark:block/cabin_lift_upper",
       "y": 180
     },
-    "facing=west,half=upper": {
+    "wide=false,half=upper,facing=west": {
       "model": "apoc_ark:block/cabin_lift_upper",
+      "y": 270
+    },
+    "wide=true,half=upper,facing=north": {
+      "model": "apoc_ark:block/suite_lift_16"
+    },
+    "wide=true,half=upper,facing=east": {
+      "model": "apoc_ark:block/suite_lift_16",
+      "y": 90
+    },
+    "wide=true,half=upper,facing=south": {
+      "model": "apoc_ark:block/suite_lift_16",
+      "y": 180
+    },
+    "wide=true,half=upper,facing=west": {
+      "model": "apoc_ark:block/suite_lift_16",
       "y": 270
     }
   }

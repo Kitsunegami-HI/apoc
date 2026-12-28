@@ -52,7 +52,15 @@ public enum WheelEntry {
     RESUPPLY,
     DOWNTIME,
     MEAL,
-    OFFER_FOOD;
+    OFFER_FOOD, SILENT, SEARCH_AREA, SEARCH_FOLLOW, SEARCH_STOP, SEARCH_VALUE,
+    PAT, HUG, STROLL, LEAN, END_MOMENT, EAR, TAIL, ANSWER, EAR_OTHER, CHEEK, CUP, NEST, LINGER, LAP, BRUSH, COMB_TAIL, PARADE, COMPLIMENT, TOWEL, GIFT, PILLOW, RUB, CURL;
+
+    public boolean social() {
+        return this == PAT || this == HUG || this == STROLL || this == LEAN || this == END_MOMENT
+                || this == EAR || this == EAR_OTHER || this == TAIL || this == ANSWER
+                || this == CHEEK || this == CUP || this == NEST || this == LINGER || this == LAP
+                || this == BRUSH || this == COMB_TAIL || this == PARADE || this == COMPLIMENT || this == TOWEL || this == GIFT || this == PILLOW || this == RUB || this == CURL;
+    }
 
     /** Whether it can be given: all can now (breaching was greyed until phase 2 came). */
     public boolean enabled() {
@@ -65,12 +73,13 @@ public enum WheelEntry {
             case FREE_FIRE -> Engagement.FREE_FIRE;
             case ON_MY_LEAD -> Engagement.ON_MY_LEAD;
             case HOLD_FIRE -> Engagement.HOLD_FIRE;
+            case SILENT -> Engagement.SILENT;
             default -> null;
         };
     }
 
     /** Its name in lang keys: {@code apoc_companion.wheel.<key>} and {@code apoc_companion.wheel.<key>.desc}. */
     public String key() {
-        return name().toLowerCase(Locale.ROOT);
+        return this == EAR_OTHER ? "ear" : name().toLowerCase(Locale.ROOT);
     }
 }

@@ -1,5 +1,7 @@
 {
   "values": [
-    "apoc_ark:ferry_hull"
+    "apoc_ark:ferry_hull",
+    "apoc_ark:cabin_boat",
+    "apoc_ark:boat_seat"
   ]
 }

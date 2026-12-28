@@ -111,7 +111,7 @@ item['display']={key:{'rotation':rotation,'translation':[0,0,0],'scale':[size]*3
     ('gui',[30,145,0],.46),('ground',[0,0,0],.28),('fixed',[0,90,0],.45),
     ('firstperson_righthand',[10,140,0],.3),('thirdperson_righthand',[70,30,0],.28)]}
 write('models/item/bathtub.json',item)
-for bottle in ['bathwater', 'cat_bathwater']:
+for bottle in ['bathwater', 'cat_bathwater', 'companion_bathwater']:
     write(f'models/item/{bottle}.json',{'parent':'minecraft:item/generated','textures':{
         'layer0':'minecraft:item/potion_overlay','layer1':'minecraft:item/potion'}})
 write('particles/pink_bubble.json',{'textures':['apoc_meme:pink_bubble']})

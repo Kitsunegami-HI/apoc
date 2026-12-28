@@ -149,7 +149,8 @@ public final class CalibreGameTests {
         config.getAsJsonArray("mixins").forEach(name -> listed.add(name.getAsString()));
         config.getAsJsonArray("client").forEach(name -> client.add(name.getAsString()));
         h.assertTrue(listed.equals(checked), "Tacz checks " + checked + ", and there are " + listed);
-        h.assertTrue(client.equals(Set.of("client.LocalPlayerUnloadMixin")), "the client's are " + client + ", and it checks LocalPlayerUnloadMixin");
+        h.assertTrue(client.equals(Set.of("client.LocalPlayerUnloadMixin", "client.ObjectAnimationRunnerMixin", "client.SoundPlayManagerMixin")),
+                "the client's are " + client + ", and it checks LocalPlayerUnloadMixin, ObjectAnimationRunnerMixin and SoundPlayManagerMixin");
         try {
             Method check = Tacz.class.getDeclaredMethod("check", Map.class);
             check.setAccessible(true);

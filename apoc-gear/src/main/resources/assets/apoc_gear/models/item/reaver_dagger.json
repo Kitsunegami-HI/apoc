@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/reaver_dagger"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/reaver_dagger"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/reaver_dagger"
+    }
+  }
+}

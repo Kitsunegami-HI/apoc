@@ -5,8 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,12 +20,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** One ephemeral, non-sleeping ride per soak. Only the batch survives unloading. */
 @EventBusSubscriber(modid = ApocMeme.MODID)
 public final class BathSeat extends Entity {
-    private int elapsed;
+    private final Soak soak = new Soak();
     private int sample = -1;
     private Tub tub;
     private Pose previous;
-    private MobEffectInstance regeneration;
-    private long expires;
 
     public BathSeat(EntityType<?> type, Level level) {
         super(type, level);
@@ -40,6 +36,9 @@ public final class BathSeat extends Entity {
         Level level = player.level();
         BlockPos head = tub.getBlockPos();
         if (!level.getEntitiesOfClass(BathSeat.class, new AABB(head), Entity::isVehicle).isEmpty()) return false;
+        if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(head),
+                e -> e.isAlive() && e.getSleepingPos().filter(head::equals).isPresent()).isEmpty()) return false;
+        if (player.isVehicle()) return tub.guest.enter(player, head);
         BathSeat seat = new BathSeat(ApocMeme.SEAT.get(), level);
         seat.tub = tub;
         Direction facing = tub.getBlockState().getValue(TubBlock.FACING);
@@ -56,6 +55,7 @@ public final class BathSeat extends Entity {
 
     static void empty(Tub tub) {
         if (tub.getLevel() == null) return;
+        tub.guest.empty(tub.getBlockPos());
         for (BathSeat seat : tub.getLevel().getEntitiesOfClass(BathSeat.class, new AABB(tub.getBlockPos()))) {
             if (seat.tub == tub) {
                 seat.ejectPassengers();
@@ -82,14 +82,7 @@ public final class BathSeat extends Entity {
             discard();
             return;
         }
-        // Align healing with world ticks so jumping in and out cannot trigger extra pulses.
-        if (!rider.hasEffect(MobEffects.REGENERATION)) {
-            int duration = 50 + Math.floorMod(-level().getGameTime(), 50);
-            expires = level().getGameTime() + duration;
-            regeneration = new MobEffectInstance(MobEffects.REGENERATION, duration, 0, true, false, true);
-            rider.addEffect(regeneration);
-        }
-        if (++elapsed > 60 && !tub.ready() && sample >= 0) {
+        if (soak.tick(rider) && !tub.ready() && sample >= 0) {
             tub.infuse(rider.getGameProfile().getName(), sample);
         }
     }
@@ -114,15 +107,8 @@ public final class BathSeat extends Entity {
     @Override
     protected void removePassenger(Entity entity) {
         super.removePassenger(entity);
-        elapsed = 0;
         sample = -1;
-        // A stronger or longer potion can have updated the same instance in place.
-        if (entity instanceof Player rider && regeneration != null && rider.getEffect(MobEffects.REGENERATION) == regeneration
-                && regeneration.getAmplifier() == 0 && regeneration.isAmbient() && !regeneration.isVisible()
-                && !regeneration.isInfiniteDuration() && level().getGameTime() + regeneration.getDuration() <= expires + 1) {
-            rider.removeEffect(MobEffects.REGENERATION);
-        }
-        regeneration = null;
+        if (entity instanceof Player player) soak.leave(player);
         if (entity instanceof Player player && player.getForcedPose() == Pose.SLEEPING) {
             player.setForcedPose(previous);
             player.setPose(previous == null ? Pose.STANDING : previous);

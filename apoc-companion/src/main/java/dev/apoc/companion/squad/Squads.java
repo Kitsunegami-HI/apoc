@@ -2,6 +2,7 @@ package dev.apoc.companion.squad;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.bond.Together.Pose;
 import dev.apoc.companion.body.Meals;
 import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
@@ -72,7 +73,8 @@ public final class Squads {
 
     /** Drops {@code leader}'s orders from memory (used by apoc-rltrainer when cleaning up a simulated leader). */
     public static void forget(UUID leader) {
-        ORDERS.remove(leader);
+        Orders removed = ORDERS.remove(leader);
+        if (removed != null) removed.search().cancel(null, true);
     }
 
     // --- what comes from the client
@@ -84,6 +86,15 @@ public final class Squads {
         if (spot == null) return;
         Orders orders = orders(player);
         long now = player.level().getGameTime();
+        if (spot.entity() instanceof CompanionEntity patient && patient.bedside() != 0
+                && player.getUUID().equals(patient.getOwnerUUID())) {
+            dev.apoc.companion.rescue.Ward.interact(player, patient);
+            return;
+        }
+        if (spot.kind() == PingKind.GROUND && dev.apoc.companion.rescue.Ward.point(player, spot.target().pos())) {
+            mark(player, orders, spot, null, null, now);
+            return;
+        }
         switch (spot.kind()) {
             // One's own companion: select her, or let her go if she was.
             case MINE -> select(player, orders, spot.entity().getUUID().equals(orders.selected()) ? null : spot.entity());
@@ -122,7 +133,12 @@ public final class Squads {
             return;
         }
         switch (entry) {
+            case SEARCH_FOLLOW, SEARCH_STOP, SEARCH_AREA, SEARCH_VALUE -> {
+                orders.search().command(player, entry, to, spot.target().block());
+                sendState(player);
+            }
             case DOWNTIME -> {
+                orders.search().cancel(null, true);
                 orders.downtime().toggle();
                 sendState(player);
                 player.displayClientMessage(Component.translatable(orders.downtime().relaxed()
@@ -135,11 +151,51 @@ public final class Squads {
                     player.displayClientMessage(Component.translatable("apoc_companion.downtime.far"), true);
                     return;
                 }
+                orders.search().cancel(to, false);
                 int guests = orders.downtime().invite(player, to, point, false);
                 if (guests > 0) {
                     mark(player, orders, new Spot(PingKind.GROUND, Target.at(point), null), OrderKind.MEAL, to, now);
                     player.displayClientMessage(Component.translatable("apoc_companion.downtime.invited", guests), true);
                 } else player.displayClientMessage(Component.translatable("apoc_companion.downtime.none"), true);
+            }
+            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, CHEEK, CUP, NEST, LINGER, LAP, BRUSH, COMB_TAIL, PARADE, COMPLIMENT, TOWEL, GIFT, PILLOW, RUB, CURL, END_MOMENT -> {
+                if (spot.entity() instanceof CompanionEntity her && orders.downtime().relaxed()) {
+                    if (entry == WheelEntry.GIFT) {
+                        her.together().askGift(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.TOWEL) {
+                        her.together().dryHair(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.COMPLIMENT) {
+                        her.together().compliment(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.ANSWER) {
+                        her.together().answer(player);
+                        return;
+                    }
+                    her.together().invite(player, switch (entry) {
+                        case EAR, EAR_OTHER -> Pose.EAR;
+                        case TAIL -> Pose.TAIL;
+                        case PAT -> Pose.PAT;
+                        case CHEEK -> Pose.CHEEK;
+                        case CUP -> Pose.CUP;
+                        case NEST -> Pose.NEST;
+                        case LINGER -> Pose.LINGER;
+                        case LAP -> Pose.LAP;
+                        case PILLOW -> Pose.PILLOW;
+                        case RUB -> Pose.RUB;
+                        case CURL -> Pose.CURL;
+                        case BRUSH, COMB_TAIL -> Pose.BRUSH;
+                        case PARADE -> Pose.PARADE;
+                        case HUG -> Pose.HUG;
+                        case STROLL -> Pose.HAND;
+                        case LEAN -> Pose.LEAN;
+                        default -> Pose.NONE;
+                    }, entry == WheelEntry.EAR_OTHER || entry == WheelEntry.COMB_TAIL);
+                }
             }
             case OFFER_FOOD -> {
                 if (spot.entity() instanceof CompanionEntity her) Meals.offer(player, her);
@@ -220,7 +276,7 @@ public final class Squads {
      */
     private static void lieDown(ServerPlayer player, Orders orders, Spot spot, long now) {
         Beds.Bed bed = spot.target().block() == null ? null : Beds.at(player.level(), spot.target().block());
-        if (bed == null) return;
+        if (bed == null || !Beds.operational(player, bed)) return;
         UUID to = orders.selected();
         if (to == null) {
             List<Beds.Candidate> candidates = new ArrayList<>();
@@ -321,6 +377,10 @@ public final class Squads {
     // --- what an order does
 
     private static void order(ServerPlayer player, Orders orders, Order order, @Nullable Spot shown) {
+        if (orders.engagement() == Engagement.SILENT && order.kind().explosive()) {
+            player.displayClientMessage(Component.translatable("apoc_companion.field.hold"), true);
+            return;
+        }
         if (order.kind() == OrderKind.RESUPPLY) {
             if (shown == null || shown.entity() == null) return;
             int sent = orders.supplies().dispatch(player, shown.entity(), order.to(), order.givenAt());
@@ -331,6 +391,7 @@ public final class Squads {
             }
             // As any order that reaches her, it ends one to lie down she has not yet carried out.
             for (Entity e : recipients(player)) if (orders.supplies().going(e.getUUID())) {
+                orders.search().cancel(e.getUUID(), false);
                 orders.bedDone(e.getUUID());
                 orders.downtime().cancel(e.getUUID());
             }
@@ -354,6 +415,10 @@ public final class Squads {
 
     private static void engage(ServerPlayer player, Orders orders, Engagement engagement) {
         orders.engage(engagement);
+        if (engagement == Engagement.SILENT) {
+            for (Entity entity : recipients(player)) if (entity instanceof CompanionEntity her)
+                dev.apoc.companion.speech.Reactions.hush(her);
+        }
         NeoForge.EVENT_BUS.post(new SquadEvent.Engaged(player, engagement));
         toSquad(player, new SquadPayloads.NotePayload(player.getUUID(), player.getGameProfile().getName(), Optional.empty(), Optional.empty(),
                 Optional.of(engagement)));
@@ -387,7 +452,9 @@ public final class Squads {
         Entity her = selected != null ? player.serverLevel().getEntity(selected) : null;
         SquadPayloads.StatePayload state = new SquadPayloads.StatePayload(orders.engagement(), her != null ? her.getId() : -1,
                 selected == null ? Optional.empty() : Optional.of(her != null ? her.getDisplayName() : Component.translatable("apoc_companion.squad.companion")),
-                orders.downtime().relaxed());
+                orders.downtime().relaxed(), selected == null
+                        ? (int) recipients(player).stream().filter(e -> orders.search().following(e.getUUID())).count()
+                        : orders.search().following(selected) ? 1 : 0, orders.search().valueMode());
         if (player.connection != null && player.connection.hasChannel(state)) PacketDistributor.sendToPlayer(player, state);
     }
 
@@ -397,6 +464,7 @@ public final class Squads {
         if (orders == null) return;
         orders.downtime().cancel(id);
         orders.supplies().cancel(id);
+        orders.search().cancel(id, true);
         if (id.equals(orders.selected())) {
             orders.select(null);
             ServerPlayer player = server.getPlayerList().getPlayer(owner);
@@ -404,7 +472,7 @@ public final class Squads {
         }
     }
 
-    /** A summon must not send her back to a hold point from the previous deployment. */
+    /** She follows {@code owner} from now on. A summon must not send her back to a hold point from the previous deployment, nor a story that has brought her to him. */
     public static void returned(ServerPlayer owner, UUID id) {
         Orders orders = orders(owner);
         orders.give(new Order(OrderKind.FOLLOW, null, id, owner.level().getGameTime()));
@@ -415,10 +483,18 @@ public final class Squads {
 
     /** Focus fire on the dead, and helping them up, ends; a dead companion is no longer selected. */
     @SubscribeEvent
+    static void unloaded(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof CompanionEntity c)) return;
+        Orders owner = ORDERS.get(c.getOwnerUUID());
+        if (owner != null) owner.search().pause(c.getUUID());
+    }
+
+    @SubscribeEvent
     static void died(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide() || ORDERS.isEmpty()) return;
         UUID dead = event.getEntity().getUUID();
         ORDERS.forEach((leader, orders) -> {
+            orders.search().cancel(dead.equals(leader) ? null : dead, true);
             orders.end(dead, OrderKind.Slot.FOCUS);
             orders.end(dead, OrderKind.Slot.HELP);
             if (dead.equals(orders.selected())) {
@@ -445,6 +521,7 @@ public final class Squads {
     static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             orders(player).downtime().cancel(null);
+            orders(player).search().cancel(null, true);
             sendState(player);
         }
     }
@@ -462,12 +539,14 @@ public final class Squads {
             orders.clearPing();
             orders.downtime().cancel(null);
             orders.supplies().cancel(null);
+            orders.search().cancel(null, true);
         }
     }
 
     /** The orders belong to the server that kept them: a single player client keeps running after it stops. */
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
+        ORDERS.values().forEach(o -> o.search().cancel(null, true));
         ORDERS.clear();
     }
 }

@@ -127,7 +127,9 @@ public final class CompanionMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         int outfit = id - CHANGE_OUTFIT;
         if (outfit < 0 || outfit >= Outfit.values().length || companion == null || !stillValid(player)) return false;
-        Outfit.values()[outfit].putOn(companion);
+        Outfit chosen = Outfit.values()[outfit];
+        if (!player.level().isClientSide() && !companion.persona().outfits().contains(chosen)) return false;
+        chosen.putOn(companion);
         return true;
     }
 

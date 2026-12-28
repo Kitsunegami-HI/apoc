@@ -11,10 +11,13 @@
 | `palette.py` | 全部色阶：感染体肤色、术式核与裂纹、血 → 灰、魔导城市（凝灰岩、铜、铜绿、紫水晶、方解石、铁、木）、旧职业服装、发色；HUD 的三套状态色 |
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
+| `drowned_kinds.py`、`drowned_sheet.py` | apoc-mobs 水里的五种感染体（沉者、泅者、浮胀者、引灯者、拖锚者），沉者和泅者按水域换的三种样子，画法同 `strains.py`；给负责人看的样张 |
 | `crow.py` | apoc-mobs 的乌鸦：`CrowModel` 的贴图（每单位两像素），同一张上还有鸦群远看用的 `CrowFar`；颜色是压暗的蓝灰，亮处只在背、头顶、嘴脊和翅膀的羽边 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
+| `cabin_boat.py` | apoc-ark 的带舱室的船：船体、驾驶舱外面、舱里各一个模型，会动、会亮、可有可无的（舵轮、雷达、桨、门、机舱盖、灯……）各是一个，画在它在船上的位置；修好的和码头边那条坏的用同一批模型，换贴图。单独画：在 `tools/art` 里 `uv run python -X utf8 -m apoc_art.cabin_boat [部件…]` |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
+| `deploy.py` | apoc-instance 的部署点：柱子没激活和激活了的两个模型，和方舟撤离信标是一家的材质 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
 | `kits/`、`solid.py`、`surface.py`、`materials.py`、`marks.py` | apoc-facility 的建筑方块全在这里画，一个文件一类，说明见 [KIT.md](KIT.md)；不走 `export`，单独跑。画成什么样算好见[场景美术规范](../../docs/scene-content.md) |
 | `belongs.py` | 查一个颜色、一张画完的方块贴图合不合这套灰绿的样子；规范里的色板也是它画的。用法见 [KIT.md](KIT.md) 的“颜色” |
@@ -25,11 +28,13 @@
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `senryou.py`、`senryou_layout.py` | apoc-trade 的千两屋：黄色轻型货车（货箱一侧打开成屋台，一个方块分成 3×5×7 格，每格一个模型），和摊子上的招财猫、暖帘、红灯笼、魔晶提灯；`senryou_layout.py` 记着哪些格子留给这些摆设，结构脚本 `tools/structures/build_senryou_ya.py` 也读它 |
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 画外伤包扎、夹板和手术器材，`drugs.py` 画内服药、辐射药剂、抗感染药和扫描仪 |
+| `limbs.py` | apoc-medical 的断肢：烙铁的图标，残端上缠的绷带（浸透的和烧过的），血崩和断肢痛的记号；机械手臂和机械腿的图标，装在身上的贴图（形状在 `client/MechanicalLimbs`，两边写着同一张表） |
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
 | `medical_loot.py` | apoc-raid 的生物和医疗战利品：21 个物品图标，三件能摆能把玩的（始祖毒株三联安瓿箱、人工心脏、体外膜肺机）的图标和方块模型 |
 | `anomaly.py` | apoc-anomaly 的螺栓图标和一张白像素；遗物不画贴图，是客户端现算的几何体（`client/Solids.java`、`RelicLooks.java`） |
 | `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：九件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
+| `weapons.py`、`weapon_models.py` | apoc-gear 的 18 把近战武器和 11 个配色变体。前者画 16×16 图标、定握姿和换色顺序，后者用 `Solid` 画刀刃截面、握把和材质。刃口朝西，沿 Y 轴从手柄画到刀尖 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
 | `ui.py` | apoc-ui 的三套界面皮肤（#133）：每套 27 张 GUI 精灵和一份样式 json |
@@ -62,6 +67,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `drop_pod`、`landing_pod` 和方舟信标 `ark_beacon`（贴图和物品模型）；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
+| apoc-ark | 带舱室的船：`models/block/cabin_boat/<部件>.json`、`textures/block/cabin_boat/<部件>.png`（`apoc_fx:kit` 的面，坐标是船自己的：x 往左舷、z 往船头、y 0 是水面，单位是十六分之一格）；坏的那条是 `<部件>_wreck`，只换贴图。游戏里由 `client/boat/BoatRenderer` 画，挡人的盒子在 `boat/BoatShape`，改了船形两边都要改；坏的那条和它多出来的 `hole`、`engine`、`growth` 还没有代码读 | `cabin_boat.py` |
 | apoc-facility | 建筑方块不走 `export`：在 `tools/art` 里跑 `uv run python -X utf8 -m apoc_art.kits <类>`，见 [KIT.md](KIT.md) | `kits/` |
 | apoc-facility | 两把钥匙、七张门禁卡、三张港口证件、血迹的图标和贴图 | `facility.py` |
 | apoc-facility | 重机枪：`models/block/heavy_machine_gun_<mount、gun、gun_broken>.json`、同名贴图、物品模型、方块状态。枪身绕 (8, 19.6, 8) 转，改了它要一起改 `MachineGun.PIVOT`、`BARREL` 和 `MachineGunRenderer.SIGHTS`；枪身 `gun` 不能用任意角度的组（方块实体直接画它） | `emplacements.py` |
@@ -69,11 +75,14 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-guns | 复装台三档（`wooden`、`steel`、`arcane`）：`models/block/<档>_reloading_bench.json` 是台子，`…_lever.json` 是拉杆（竖直建模，绕 (2.75, 15.25, 7.5) 沿 x 轴转：平时 14°，拉到底 −81°），同名贴图，物品模型（带杆），方块状态（只按 `facing`，正面朝它） | `bench.py` |
 | apoc-guns | `textures/gui/sprites/`：子弹剖面 `cutaway/<形状>/<层>.png`（120×36；先画 `dark`，再依次叠 `case`、`primer`、`powder`、`bullet`，特种弹最后一层换成 `bullet_<弹种>`），形状有 `rifle`、`pistol`、`shell`、`grenade`、`rocket`；拉杆 `reloading/lever_<up、half、down>.png`（34×74）；特种弹的记号 `round/<弹种>.png`（7×9） | `rounds.py` |
 | apoc-guns | 弹匣的图标：六种形状 × 三档大小，`textures/item/magazine/<形状>_<大小>_<层>.png`（`body`、`band`、`half`、`full` 四层，`band` 是灰的，游戏按口径上色），`models/item/magazine/` 54 个模型，`models/item/magazine.json` 按 `apoc_guns:shape`、`size`、`fill` 挑 | `mags.py` |
+| apoc-gear | 近战武器图标 `textures/item/<名字>.png`、`models/item/weapon/` 里的立体模型、`textures/item/weapon/` 的贴图和材质图。物品通过 `neoforge:separate_transforms` 区分背包与手持、掉落、展示。改灯管或刀刃曲线要一并核对 `client/BladeGlow`。用 `-PgearScenes=weapons` 拍全套，`-PgearScenes=weapon_lights` 只拍灯光和命中 | `weapons.py`、`weapon_models.py` |
+| apoc-instance | 部署点：`models/block/deploy_point.json`、`deploy_point_on.json` 和同名贴图、方块状态（正面朝 `facing`，`lit` 是激活了） | `deploy.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
-| apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
+| apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88）；断面的结晶 `cut`，各种感染体共用；特殊感染体的身体，和长在身上的东西（`_growth`，连形状写成 `Growths.java`） | `infected.py`、`strains.py` |
+| apoc-mobs | 水里的感染体：`textures/entity/infected/` 的 `sunken`、`finned`、`floater`、`lurer`、`hauler`，`sunken_`、`finned_` 加 `frozen`、`barnacled`、`weeded`，各有身体、`_glow`、`_glow_flash`、`_growth`、`_growth_glow`（五种另有全透明的 `_outer`）。沉者、泅者和它们的三种样子已经在游戏里；另外三种还没有代码读。形状由 `grown()` 交给 `strains.java` 写进 `Growths.java`。另有藻尸“缠住”的效果图标 `textures/mob_effect/tangled.png` | `drowned_kinds.py` |
 | apoc-mobs | 首领的皮肤：`textures/entity/boss/<名字>.png`，玩家皮肤的排法（宽手臂，外层留空），名字是首领档次 `apoc_mobs:<名字>` 的；现在有绮良 `kirara`（黑运动服、袖子和裤腿三道白杠、黑手套、黑白运动鞋） | `boss.py` |
 | apoc-optics | 手电、头灯、枪灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯、枪灯亮着时另一张 `_on`）；枪灯只有图标，别的还有模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
@@ -95,6 +104,12 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 
 ```
 uv run --project tools/art apoc-art optics-sheet <目录>
+```
+
+水里的感染体的样张（夜里、正反面、各自的动作、按水域换的样子）：
+
+```
+uv run --project tools/art apoc-art drowned-sheet <文件.jpg>
 ```
 
 要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。

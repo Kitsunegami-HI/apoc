@@ -15,9 +15,12 @@ import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
+import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.land.BareTrunkBlock;
 import dev.apoc.facility.land.BranchBlock;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
@@ -47,6 +50,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +85,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -89,7 +96,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
-/** The town's blocks, those of its rooms and of the country round it ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}): what holds for all of a kind. */
+/** The town's blocks, those of its rooms, of the country round it and of the sea ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}, {@link SeaBlocks}): what holds for all of a kind. */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class KitBlockGameTests {
@@ -104,7 +111,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND).flatMap(set -> set.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -137,7 +144,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 72, big.size() + " big things");
+        h.assertTrue(big.size() == 84, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -237,7 +244,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<JsonObject> files = searchables(level);
-        h.assertTrue(bigContainers().size() == 10, bigContainers().size() + " big containers");
+        h.assertTrue(bigContainers().size() == 12, bigContainers().size() + " big containers");
         for (BigContainerBlock block : bigContainers()) {
             String name = "apoc_facility:" + id(block), main = name + "[part=" + block.main() + "]";
             List<JsonObject> of = files.stream().filter(file -> file.getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().split("\\[")[0].equals(name))).toList();
@@ -347,6 +354,47 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
+    /** Sacks go down one course high and are stacked by hand up to three, each by one more of the item; one that is not said how high is full. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void sacksAreStackedByHand(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos at = new BlockPos(1, 2, 1), on = h.absolutePos(at);
+        Block sacks = InteriorBlocks.RICE_SACK.get();
+        h.assertValueEqual(sacks.defaultBlockState().getValue(SandbagBlock.LAYERS), 3, "how high they are if nobody says");
+        h.assertValueEqual(putDown(h, player, sacks, at, Direction.NORTH).getValue(SandbagBlock.LAYERS), 1, "how high one is put down");
+        double low = 0;
+        for (int layers = 1; layers <= 3; layers++) {
+            double high = h.getBlockState(at).getCollisionShape(h.getLevel(), on).max(Direction.Axis.Y);
+            h.assertTrue(h.getBlockState(at).getValue(SandbagBlock.LAYERS) == layers && high > low, "with " + layers + " it is " + h.getBlockState(at) + ", " + high + " high");
+            low = high;
+            ItemStack more = new ItemStack(sacks, 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, more);
+            h.getBlockState(at).useItemOn(more, h.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+            h.assertValueEqual(more.getCount(), layers < 3 ? 4 : 5, "what is left of five in hand after stacking on " + layers);
+        }
+        // Not by a sandbag.
+        h.setBlock(at, sacks.defaultBlockState().setValue(SandbagBlock.LAYERS, 1));
+        ItemStack other = new ItemStack(MilitaryBlocks.SANDBAG.get());
+        h.getBlockState(at).useItemOn(other, h.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+        h.assertTrue(h.getBlockState(at).getValue(SandbagBlock.LAYERS) == 1 && other.getCount() == 1, "a sandbag went among the rice");
+        h.succeed();
+    }
+
+    /** A porthole of which nobody says how its lid is, as in all buildings from before there was one to shut, has it up; so has one that is put up by hand. Nobody gets through either. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aPortholeIsOpenUnlessSaid(GameTestHelper h) {
+        CompoundTag old = new CompoundTag(), properties = new CompoundTag();
+        properties.putString("facing", "east");
+        old.putString("Name", "apoc_facility:porthole");
+        old.put("Properties", properties);
+        BlockState drawn = NbtUtils.readBlockState(h.getLevel().holderLookup(Registries.BLOCK), old);
+        h.assertTrue(drawn.is(InteriorBlocks.PORTHOLE) && drawn.getValue(HorizontalDirectionalBlock.FACING) == Direction.EAST && drawn.getValue(Look.LID.property()) == Look.Lid.OPEN, "an old one is " + drawn);
+        BlockPos at = new BlockPos(1, 2, 1);
+        h.assertTrue(putDown(h, h.makeMockPlayer(GameType.CREATIVE), InteriorBlocks.PORTHOLE.get(), at, Direction.EAST) == drawn, "by hand it is " + h.getBlockState(at));
+        for (Look.Lid lid : Look.Lid.values()) h.assertTrue(Block.isShapeFullBlock(drawn.setValue(Look.LID.property(), lid).getCollisionShape(h.getLevel(), h.absolutePos(at))), "one gets through a porthole whose lid is " + lid);
+        h.succeed();
+    }
+
     /** What grows goes with what it is on, and a hanging vine all the way down. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void plantsGoWithWhatTheyAreOn(GameTestHelper h) {
@@ -423,9 +471,9 @@ public final class KitBlockGameTests {
     public static void oneClimbsThroughAWindowWithoutGlass(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 2, 1);
         Vec3 before = h.absoluteVec(new Vec3(1.5, 2.6, 0.5)), behind = h.absoluteVec(new Vec3(1.5, 2.6, 2.5));
-        for (Block window : List.of(TownBlocks.WINDOW_SLIDING.get(), TownBlocks.WINDOW_RIBBON.get(), TownBlocks.WINDOW_FROSTED.get(), TownBlocks.SHOPFRONT_GLASS.get())) {
+        for (Block window : List.of(TownBlocks.WINDOW_SLIDING.get(), TownBlocks.WINDOW_RIBBON.get(), TownBlocks.WINDOW_FROSTED.get(), TownBlocks.SHOPFRONT_GLASS.get(), InteriorBlocks.SAWTOOTH_SKYLIGHT.get())) {
             h.assertTrue(window.defaultBlockState().is(Tags.Blocks.GLASS_PANES), id(window) + " is no pane");
-            Property<Look.Condition> condition = (window == TownBlocks.WINDOW_FROSTED.get() ? Look.PANE : Look.WINDOW).property();
+            Property<Look.Condition> condition = (window == TownBlocks.WINDOW_FROSTED.get() || window == InteriorBlocks.SAWTOOTH_SKYLIGHT.get() ? Look.PANE : Look.WINDOW).property();
             for (Look.Condition look : condition.getPossibleValues()) {
                 h.setBlock(at, window.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH).setValue(condition, look));
                 boolean stopped = h.getLevel().clip(new ClipContext(before, behind, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() != HitResult.Type.MISS;
@@ -455,13 +503,70 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
+    /**
+     * Machines stand in rows as cars do: put down one beside another they are not all alike, each the same in all of its cells, and off.
+     * What is laid end to end goes down whole and straight, wherever it is; only who builds a scene turns it.
+     */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void machinesInARowAreNotAllAlike(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        for (BigBlock machine : List.of(InteriorBlocks.STAMPING_PRESS.get(), InteriorBlocks.INDUSTRIAL_LATHE.get(), InteriorBlocks.CHEMICAL_REACTOR.get())) {
+            Property<Integer> variant = (machine == InteriorBlocks.CHEMICAL_REACTOR.get() ? Look.VARIANT : Look.VARIANT3).property();
+            Set<Integer> looks = new TreeSet<>();
+            for (int i = 0; i < 12; i++) {
+                BlockPos origin = new BlockPos(4 + 3 * i, 2, 24);
+                BlockState down = putDown(h, player, machine, origin, Direction.NORTH);
+                looks.add(down.getValue(variant));
+                if (machine == InteriorBlocks.STAMPING_PRESS.get()) h.assertTrue(down.getValue(PowerState.STATE) == PowerState.OFF, id(machine) + " is put down as " + down);
+                for (int cell = 0; cell < machine.cells(); cell++) h.assertValueEqual(h.getBlockState(machine.cell(origin, Direction.NORTH, cell)).getValue(variant), down.getValue(variant), "the look of cell " + cell + " of a " + id(machine));
+                h.destroyBlock(origin);
+            }
+            h.assertTrue(looks.size() > 1, "twelve of " + id(machine) + " in a row are all of look " + looks);
+        }
+        for (Block laid : List.of(InteriorBlocks.CONVEYOR_BELT.get(), InteriorBlocks.CABLE_TRENCH_GRATE.get(), InteriorBlocks.INSULATOR_FRAME.get())) {
+            for (int i = 0; i < 8; i++) {
+                BlockPos at = new BlockPos(4 + i, 2, 24);
+                BlockState down = putDown(h, player, laid, at, Direction.NORTH);
+                h.assertTrue(down.toString().contains("variant=0"), id(laid) + " is put down as " + down);
+                h.setBlock(at, Blocks.AIR);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Which cells of a tank wagon are ladders (the two columns in the middle of its flanks, no other), and that before each of them there is
+     *  room for a climber. Nobody climbs here. */
+    @GameTest(template = ROOM, batch = BATCH)
+    public static void aTankWagonsLaddersAreClimbed(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BigBlock wagon = InteriorBlocks.RAIL_TANK_CAR.get();
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            BlockPos origin = new BlockPos(24, 2, 24);
+            BlockState down = putDown(h, player, wagon, origin, facing);
+            for (int cell = 0; cell < wagon.cells(); cell++) {
+                BlockPos at = wagon.cell(origin, facing, cell);
+                boolean beside = cell / 9 == 3 && cell % 3 != 1;
+                h.assertValueEqual(h.getBlockState(at).isLadder(h.getLevel(), h.absolutePos(at), player), beside, "whether one climbs cell " + cell + " of a wagon that looks " + facing);
+                if (!beside) continue;
+                Direction out = cell % 3 == 0 ? facing.getCounterClockWise() : facing.getClockWise();
+                boolean along = out.getAxis() == Direction.Axis.X;
+                AABB outer = AABB.ofSize(new Vec3(0.5 + 0.25 * out.getStepX(), 0.5, 0.5 + 0.25 * out.getStepZ()), along ? 0.48 : 0.98, 0.98, along ? 0.98 : 0.48);
+                VoxelShape body = h.getBlockState(at).getCollisionShape(h.getLevel(), h.absolutePos(at));
+                h.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(body, net.minecraft.world.phys.shapes.Shapes.create(outer), BooleanOp.AND),
+                        "no room for a climber in cell " + cell + " of a wagon that looks " + facing);
+            }
+            h.destroyBlock(origin);
+        }
+        h.succeed();
+    }
+
     /** None drops anything but the ground ({@link LandBlockGameTests}); each has a name in both languages. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void eachHasItsNameAndDropsNothing(GameTestHelper h) throws IOException {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 275, all.size() + " blocks");
+        h.assertTrue(all.size() == 299, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

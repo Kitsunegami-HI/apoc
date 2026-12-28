@@ -135,7 +135,7 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
      */
     public record Mate(UUID id, Component name, String who, String specialty, boolean onDuty, State state, float health, int entity, ItemStack held, String gunClass,
                        int loaded, int carried, int medicine, Optional<Spot> spot, Outfit outfit, boolean canAct, boolean inReach, OrderKind order,
-                       long fee, boolean canPay, int restLeft, int abandon) {
+                       long fee, boolean canPay, int restLeft, int abandon, Visit visit) {
         static final StreamCodec<RegistryFriendlyByteBuf, Mate> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, m.id);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, m.name);
@@ -159,13 +159,36 @@ public record HubView(boolean squads, int room, boolean leads, List<Member> squa
             buf.writeBoolean(m.canPay);
             buf.writeVarInt(m.restLeft);
             buf.writeVarInt(m.abandon + 1);
+            m.visit.write(buf);
         }, buf -> new Mate(UUIDUtil.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readUtf(32), buf.readBoolean(),
                 buf.readEnum(State.class), buf.readFloat(), buf.readVarInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readUtf(32), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readOptional(Spot.STREAM_CODEC::decode), buf.readEnum(Outfit.class), buf.readBoolean(),
-                buf.readBoolean(), buf.readEnum(OrderKind.class), buf.readVarLong() - 1, buf.readBoolean(), buf.readVarInt(), buf.readVarInt() - 1));
+                buf.readBoolean(), buf.readEnum(OrderKind.class), buf.readVarLong() - 1, buf.readBoolean(), buf.readVarInt(), buf.readVarInt() - 1, Visit.read(buf)));
     }
 
     /** A player he may ask into his squad: online and in none. Only the name. */
+    public record Visit(long episode, int stage, int seconds, boolean present, boolean attending, boolean near, boolean unstable) {
+        public static final Visit NONE = new Visit(0, -1, 0, false, false, false, false);
+        public boolean available() { return stage >= 0; }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(available());
+            if (!available()) return;
+            buf.writeLong(episode);
+            buf.writeByte(stage);
+            buf.writeVarInt(seconds);
+            buf.writeBoolean(present);
+            buf.writeBoolean(attending);
+            buf.writeBoolean(near);
+            buf.writeBoolean(unstable);
+        }
+
+        private static Visit read(FriendlyByteBuf buf) {
+            return buf.readBoolean() ? new Visit(buf.readLong(), buf.readUnsignedByte(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()) : NONE;
+        }
+    }
+
     public record Candidate(UUID id, String name) {
         static final StreamCodec<FriendlyByteBuf, Candidate> STREAM_CODEC = StreamCodec.of((buf, c) -> {
             UUIDUtil.STREAM_CODEC.encode(buf, c.id);

@@ -1,4 +1,5 @@
 {
+  "neoforge:conditions": [{"type": "neoforge:not", "value": {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}}],
   "dimensions": ["minecraft:overworld"],
   "entries": [
     {"entity": "minecraft:zombie", "weight": 40, "time": "night", "max_count": 3},

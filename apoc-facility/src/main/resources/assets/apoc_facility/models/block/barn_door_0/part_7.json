@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/barn_door_0", "all": "apoc_facility:block/barn_door_0"},
+  "elements": [
+    {"from": [0, 0, 13], "to": [16, 16, 14.2], "faces": {"north": {"uv": [1.0063, 1.3875, 2.0063, 3.3875], "texture": "#all"}, "south": {"uv": [4.0375, 1.3875, 5.0375, 3.3875], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[23.9, 20.6, 12.1, 7.125, 0.0625], [27.4, 20.6, 12.1, 6.9062, 0.0625], [-7.9, 0, 12.1, 9.1125, 2.6375], [-11.4, 0, 12.1, 9.3313, 2.6375]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-7.9, 0, 13, 6.6562, 5.1714], [-7.9, 0, 12.1, 6.7125, 5.1714], [27.4, 20.6, 12.1, 6.7125, 0.0625], [27.4, 20.6, 13, 6.6562, 0.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[23.9, 20.6, 13, 6.8375, 0.0625], [23.9, 20.6, 12.1, 6.7812, 0.0625], [-11.4, 0, 12.1, 6.7812, 5.1714], [-11.4, 0, 13, 6.8375, 5.1714]], "ambientocclusion": false}
+  ]
+}

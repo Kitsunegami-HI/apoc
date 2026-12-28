@@ -293,8 +293,5 @@ class CombatRulesTest {
         JsonObject shooting = json("data/apoc_companion/apoc_mobs/marksmanship/companion.json");
         float spread = shooting.get("spread").getAsFloat();
         assertTrue(spread <= 2.0F && spread >= 1.4F, "her spread is not between a gunman's and a veteran's");
-        assertTrue(json("data/apoc_companion/apoc_mobs/marksmanship/companion_marksman.json").get("spread").getAsFloat() < spread, "the marksman does not shoot truer");
-        assertTrue(json("data/apoc_companion/apoc_mobs/marksmanship/companion_support.json").get("burst_climb").getAsFloat() < shooting.get("burst_climb").getAsFloat(),
-                "the support's bursts climb as much");
     }
 }

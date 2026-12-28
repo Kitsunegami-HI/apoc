@@ -10,6 +10,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import mcjty.lostcities.worldgen.IDimensionInfo;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
@@ -55,8 +57,9 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
      * @param scrub the trees among it
      * @param shore what lies in the water before a quay
      * @param ways  the ways out of the streets
+     * @param snow  what is otherwise where the land is under snow
      */
-    public record Banks(BlockState wall, Growth cover, BlockState turf, BlockState soil, Rule grown, Scrub scrub, Shore shore, Ways ways) implements FeatureConfiguration {
+    public record Banks(BlockState wall, Growth cover, BlockState turf, BlockState soil, Rule grown, Scrub scrub, Shore shore, Ways ways, Optional<White> snow) implements FeatureConfiguration {
         static final Codec<Banks> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("wall").forGetter(Banks::wall),
                 Growth.CODEC.fieldOf("cover").forGetter(Banks::cover),
@@ -65,8 +68,26 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
                 Rule.CODEC.fieldOf("grown").forGetter(Banks::grown),
                 Scrub.CODEC.fieldOf("scrub").forGetter(Banks::scrub),
                 Shore.CODEC.fieldOf("shore").forGetter(Banks::shore),
-                Ways.CODEC.fieldOf("ways").forGetter(Banks::ways)
+                Ways.CODEC.fieldOf("ways").forGetter(Banks::ways),
+                White.CODEC.optionalFieldOf("snow").forGetter(Banks::snow)
         ).apply(i, Banks::new));
+    }
+
+    /**
+     * In the snow nothing covers a wall.
+     *
+     * @param in     the land
+     * @param ground instead of turf and soil
+     * @param grown  what comes through it
+     * @param leaves the crowns of the trees
+     */
+    public record White(TagKey<Biome> in, BlockState ground, Rule grown, BlockState leaves) {
+        static final Codec<White> CODEC = RecordCodecBuilder.create(i -> i.group(
+                TagKey.hashedCodec(Registries.BIOME).fieldOf("in").forGetter(White::in),
+                BlockState.CODEC.fieldOf("ground").forGetter(White::ground),
+                Rule.CODEC.fieldOf("grown").forGetter(White::grown),
+                BlockState.CODEC.fieldOf("leaves").forGetter(White::leaves)
+        ).apply(i, White::new));
     }
 
     /**
@@ -144,13 +165,14 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             float away = away(its, x, z);
             if (away <= OFF) any |= shore(level, context.config().shore, ground, here);
             boolean kept = within(clear, x, z, 0);
-            if (fade(level, context.config(), ground, lowest, 1 - (away - OURS) / (THEIRS - OURS), !kept)) {
+            Optional<White> snow = context.config().snow.filter(s -> level.getBiome(ground).is(s.in));
+            if (fade(level, context.config(), snow, ground, lowest, 1 - (away - OURS) / (THEIRS - OURS), !kept)) {
                 any = true;
                 if (context.config().scrub.here(level, ground, here) && away > Scrub.REACH && !within(clear, x, z, Scrub.REACH)) trees.add(ground.above());
             }
-            if (!kept) for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
+            if (!kept && snow.isEmpty()) for (Map.Entry<Direction, Integer> side : below.entrySet()) if (top - side.getValue() >= GROWN) any |= cover(level, context.config(), ground, side.getKey(), side.getValue());
         }
-        for (BlockPos tree : trees) context.config().scrub.grow(level, tree);
+        for (BlockPos tree : trees) context.config().scrub.grow(level, tree, context.config().snow.filter(s -> level.getBiome(tree).is(s.in)).map(White::leaves));
         return any;
     }
 
@@ -212,17 +234,19 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     }
 
     /** Makes a column of the land one of the town's, down to where its side ends, and lets something grow on it if it {@code grows}; {@code ours}: how much of the ground there is. */
-    private static boolean fade(WorldGenLevel level, Banks banks, BlockPos ground, int lowest, float ours, boolean grows) {
+    private static boolean fade(WorldGenLevel level, Banks banks, Optional<White> snow, BlockPos ground, int lowest, float ours, boolean grows) {
         long seed = level.getSeed(), dice = Patches.dice(seed, ground.getX(), 3, ground.getZ());
         if (!level.getBlockState(ground).is(LAND) || !level.getFluidState(ground.above()).isEmpty()) return false;
         if (ours < 1 && Patches.across(seed ^ BLEND, ground.getX(), ground.getZ(), BLEND, ours) <= 0 && Patches.roll(dice, 0) >= ours * ours) return false;
         boolean bare = Patches.across(seed ^ PATCH, ground.getX(), ground.getZ(), PATCH, 0.4f) > 0.2f;
         // The next chunk's grass and flowers may be here already.
         for (int up = 2; up > 0; up--) if (level.getBlockState(ground.above(up)).getBlock() instanceof BushBlock) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(ground, bare ? banks.soil : banks.turf, Block.UPDATE_CLIENTS);
-        for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (level.getBlockState(ground.atY(y)).is(LAND)) level.setBlock(ground.atY(y), banks.soil, Block.UPDATE_CLIENTS);
-        float thick = Patches.across(seed, ground.getX(), ground.getZ(), banks.grown.patch(), banks.grown.chance(null, false));
-        if (grows && thick > 0 && Patches.roll(dice, 1) < Math.min(1, 0.4f + ours) * banks.grown.fill() * (0.35f + 0.65f * thick)) banks.grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
+        BlockState turf = snow.map(White::ground).orElse(banks.turf), soil = snow.map(White::ground).orElse(banks.soil);
+        Rule grown = snow.map(White::grown).orElse(banks.grown);
+        level.setBlock(ground, bare ? soil : turf, Block.UPDATE_CLIENTS);
+        for (int y = ground.getY() - 1; y > Math.max(lowest, ground.getY() - MOST); y--) if (level.getBlockState(ground.atY(y)).is(LAND)) level.setBlock(ground.atY(y), soil, Block.UPDATE_CLIENTS);
+        float thick = Patches.across(seed, ground.getX(), ground.getZ(), grown.patch(), grown.chance(null, false));
+        if (grows && thick > 0 && Patches.roll(dice, 1) < Math.min(1, 0.4f + ours) * grown.fill() * (0.35f + 0.65f * thick)) grown.pick(dice >>> 48).ifPresent(t -> t.place(level, ground.above(), null, dice));
         return true;
     }
 

@@ -109,6 +109,42 @@ public final class CarryGameTests {
     }
 
     /**
+     * One down who is no player may lie, as the players see it, a block from where it is: it is picked up and treated from
+     * that much further off than one on its feet is, and no further.
+     */
+    @GameTest(template = EMPTY)
+    public static void oneDownIsReachedWhereItsBodyMayLie(GameTestHelper h) {
+        Sheep sheep = down(h, 1.5, 0.5, true);
+        ServerPlayer player = survivor(h);
+        h.runAtTickTime(4, () -> {
+            double treat = MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+            at(player, sheep, treat + 1.4);
+            h.assertTrue(dev.apoc.medical.drug.Treatments.near(player, sheep), "down, it cannot be treated from " + (treat + 1.4));
+            at(player, sheep, treat + 1.6);
+            h.assertFalse(dev.apoc.medical.drug.Treatments.near(player, sheep), "down, it can be treated from " + (treat + 1.6));
+            at(player, sheep, 6.2);
+            h.assertFalse(Carry.pickUp(player, sheep), "picked up from 6.2 blocks off");
+            at(player, sheep, 5.8);
+            h.assertTrue(Carry.pickUp(player, sheep) && sheep.getVehicle() == player, "not picked up from 5.8 blocks off");
+            Carry.putDown(player);
+            Sheep up = EntityType.SHEEP.create(h.getLevel());
+            up.moveTo(h.absoluteVec(new Vec3(1.5, 1, 0.5)));
+            up.setNoAi(true);
+            h.getLevel().addFreshEntity(up);
+            at(player, up, treat + 0.2);
+            h.assertFalse(dev.apoc.medical.drug.Treatments.near(player, up), "on its feet, it can be treated from " + (treat + 0.2));
+            up.discard();
+            sheep.discard();
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    private static void at(ServerPlayer player, Sheep sheep, double off) {
+        player.setPos(sheep.getX(), sheep.getY(), sheep.getZ() + off);
+    }
+
+    /**
      * Crouched under fire, something in hand (a stick stands in for a gun), the use key held on one down helps them up as
      * ever, in the rescue time: never picked up. Sneaking empty-handed, the use key on one down picks them up.
      */
@@ -443,8 +479,8 @@ public final class CarryGameTests {
     }
 
     /**
-     * Carrying, he has one hand: a bow is not drawn, nothing in his off hand is used; a pistol-like one-handed thing (a
-     * stick) is his to use. Put down, the bow draws.
+     * Carrying, he has one hand: a bow is not drawn, nor struck with, nothing in his off hand is used; a pistol-like one-handed
+     * thing (a stick) is his to use. Put down, the bow draws.
      */
     @GameTest(template = EMPTY)
     public static void carryingHeHasOneHand(GameTestHelper h) {
@@ -457,8 +493,10 @@ public final class CarryGameTests {
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SNOWBALL));
             player.startUsingItem(InteractionHand.MAIN_HAND);
             h.assertFalse(player.isUsingItem(), "carrying, he draws a bow");
+            h.assertTrue(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(player, player)).isCanceled(), "carrying, he strikes with a bow");
             h.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player, InteractionHand.OFF_HAND)).isCanceled(), "carrying, he uses his off hand");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            h.assertFalse(NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(player, player)).isCanceled(), "carrying, he cannot strike with a stick");
             h.assertFalse(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND)).isCanceled(), "carrying, his main hand is refused");
             Carry.putDown(player);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));

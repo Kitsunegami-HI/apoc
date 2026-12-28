@@ -508,7 +508,12 @@ public final class MovingTests {
         for (Standing s : all) {
             BoundingBox b = s.box();
             h.assertTrue(s.cycle().equals(cycle), "of another cycle: " + s.cycle());
-            for (Standing o : all) if (o != s) h.assertTrue(!o.box().intersects(b.inflatedBy(47).minX(), b.inflatedBy(47).minZ(), b.inflatedBy(47).maxX(), b.inflatedBy(47).maxZ()), "too near: " + b + " " + o.box());
+            for (Standing o : all) {
+                if (o == s) continue;
+                // As the crow flies: two that lie aslant of each other may be nearer along either axis.
+                int dx = Math.max(0, Math.max(o.box().minX() - b.maxX(), b.minX() - o.box().maxX())), dz = Math.max(0, Math.max(o.box().minZ() - b.maxZ(), b.minZ() - o.box().maxZ()));
+                h.assertTrue(dx * dx + dz * dz >= 47 * 47, "too near: " + b + " " + o.box());
+            }
             boolean pit = s.kind().equals(PIT);
             h.assertTrue(pit ? b.minY() == GRASS + 1 - DEPTH : b.minY() >= GRASS + 1 + LOW && b.minY() <= GRASS + 1 + HIGH, "at a wrong height: " + b);
             int solid = 0, joined = 0, torches = 0, beds = 0;
@@ -618,7 +623,9 @@ public final class MovingTests {
                     second.addAll(state.standing());
                     second.forEach(s -> force(level, s.box(), true));
                     for (Standing s : first) if (second.stream().noneMatch(o -> o.box().inflatedBy(8).intersects(s.box()))) pristine(h, s);
-                    h.assertTrue(fallen[0].isAlive() && Math.abs(fallen[0].getY() - (GRASS + 1)) < 0.1, "the one in the pit is at y " + fallen[0].getY());
+                    // Unless what came next came to where they are.
+                    boolean again = second.stream().anyMatch(o -> o.box().inflatedBy(8).isInside(fallen[0].blockPosition()));
+                    h.assertTrue(fallen[0].isAlive() && (again || Math.abs(fallen[0].getY() - (GRASS + 1)) < 0.1), "the one in the pit is at y " + fallen[0].getY());
                     UUID brought = first.stream().filter(s -> s.kind().equals(ROCK)).findFirst().orElseThrow().occupants().getFirst();
                     h.assertTrue(level.getEntity(brought) == null, "the one the rock brought stayed");
                     h.assertTrue(TOLD.stream().filter(e -> e instanceof MovingStructureEvent.Leaving).count() == 3, "told of " + TOLD);

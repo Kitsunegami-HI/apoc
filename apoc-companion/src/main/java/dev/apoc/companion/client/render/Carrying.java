@@ -1,6 +1,8 @@
 package dev.apoc.companion.client.render;
 
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.bond.Together.Pose;
+import net.minecraft.world.phys.Vec3;
 import dev.apoc.companion.geo.cache.object.GeoBone;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -58,7 +60,8 @@ public final class Carrying {
     /** Where she is drawn from at {@code partialTick}, with {@code rig} her outfit's (its {@code AllBody} pivot). */
     public static Frame frame(CompanionEntity her, Rig rig, float partialTick) {
         CompanionEntity.InBed bed = her.bed();
-        if (bed != null) {
+        if (bed != null && com.mojang.blaze3d.systems.RenderSystem.getVertexSorting()
+                != com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z) {
             // On her back along the bed, her head at the pillow, in the middle of it, as one sleeping lies.
             net.minecraft.core.Direction toHead = bed.toHead();
             double along = PILLOW - height(rig);
@@ -67,16 +70,39 @@ public final class Carrying {
                     bed.head().getZ() + 0.5 + toHead.getStepZ() * along, turn, true);
         }
         Player p = carrier(her);
+        Pose pair = her.togetherPose();
+        if (p == null && pair.paired() && her.getOwner() instanceof Player owner && !her.isPassenger()) {
+            float yaw = Mth.rotLerp(partialTick, owner.yBodyRotO, owner.yBodyRot);
+            Vec3 at = pair.spot(owner.getPosition(partialTick), yaw);
+            Vec3 feet = her.getPosition(partialTick);
+            // Never move a distant model onto the player, including during a delayed dismount packet.
+            if (at.distanceToSqr(feet) < .64) {
+                float turn = switch (pair) { case HUG, PAT, EAR, CHEEK, CUP -> 180; case PILLOW, RUB -> 180;
+                    case CURL -> her.character().getPath().equals("uzuki_akari") ? 180 : 9;
+                    case NEST -> 104; case LAP -> -90; case LINGER -> 117;
+                    case BRUSH -> 3; case PARADE -> 180; case OFFER -> 157; case TAIL -> 18; case LEAN -> 14; default -> 0; };
+                return new Frame(at.x, feet.y, at.z, yaw + turn);
+            }
+        }
         if (p == null) {
             return new Frame(Mth.lerp(partialTick, her.xo, her.getX()), Mth.lerp(partialTick, her.yo, her.getY()), Mth.lerp(partialTick, her.zo, her.getZ()),
                     Mth.rotLerp(partialTick, her.yBodyRotO, her.yBodyRot));
         }
         float yaw = Mth.rotLerp(partialTick, p.yBodyRotO, p.yBodyRot);
+        if (pair == Pose.CRADLE && !her.downed() && !her.limp()) {
+            Vec3 at = cradle(p.getPosition(partialTick), yaw, p.getBbHeight(), middle(rig));
+            return new Frame(at.x, at.y, at.z, yaw + 88);
+        }
         double rad = yaw * Mth.DEG_TO_RAD;
         // Facing yaw 0 (south, +z), his left hand is to the east (+x).
         double x = Mth.lerp(partialTick, p.xo, p.getX()) + Math.cos(rad) * SIDE, z = Mth.lerp(partialTick, p.zo, p.getZ()) + Math.sin(rad) * SIDE;
         double y = Mth.lerp(partialTick, p.yo, p.getY()) + p.getBbHeight() * SHOULDER - middle(rig);
         return new Frame(x, y, z, yaw + TURN);
+    }
+
+    static Vec3 cradle(Vec3 feet, float yaw, float height, double middle) {
+        double rad = yaw * Mth.DEG_TO_RAD;
+        return feet.add(-Math.sin(rad) * .44, height - .77 - middle, Math.cos(rad) * .44);
     }
 
     /** How tall she is at rest, her head's top over her feet (blocks): twice her middle's height, near enough. */

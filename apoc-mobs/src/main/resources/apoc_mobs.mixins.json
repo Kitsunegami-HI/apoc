@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.apoc.mobs.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityHeld",
+    "ServerLevelParts"
+  ],
+  "client": [
+    "ClientLevelParts"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

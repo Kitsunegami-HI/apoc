@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "item": "apoc_raid:drive_belt",
+  "improvised": true,
+  "tier": "mild",
+  "use_ticks": 40,
+  "target": "part",
+  "animation": "tighten",
+  "parts": ["left_arm", "right_arm", "left_leg", "right_leg"],
+  "seeks": ["apoc_medical:heavy_bleed"],
+  "curve": {"hold": -1},
+  "effects": [{"type": "apoc_medical:stop_bleeding", "level": 1}],
+  "side_effects": [{"type": "apoc_medical:drain", "per_second": 0.05}],
+  "note": {"translate": "apoc_medical.drug.note.strap"}
+}

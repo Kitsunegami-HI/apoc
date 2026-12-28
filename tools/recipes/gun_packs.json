@@ -39,6 +39,13 @@
     "eft:9x39_fmj": 30, "eft:127x55_ps12a": 40, "eft:9x21_sp12": 25, "eft:366_tkm_fmj": 30, "eft:2070_75": 4, "eft:22lr": 10, "ww2:762x33": 22, "ww2:792x33": 30,
     "bluearchivejp:38ammo": 45, "bluearchivejp:99ammo": 50, "bluearchivejp:380t": 12, "bluearchivejp:hiyori_ammo": 80, "bluearchivejp:ml139": 80
   },
+  "severing": {
+    "eft:22lr": 0.5, "bluearchivejp:380t": 0.5, "eft:9x21_sp12": 0.5, "ww2:762x33": 0.9, "ww2:792x33": 1, "eft:366_tkm_fmj": 1, "eft:9x39_fmj": 1, "eft:2070_75": 1,
+    "eft:127x55_ps12a": 1.5, "bluearchivejp:38ammo": 1.5, "bluearchivejp:99ammo": 1.5, "bluearchivejp:hiyori_ammo": 3, "bluearchivejp:ml139": 3,
+    "bluearchivejp:eimi_sr_ammo": 3, "bluearchivejp:eoh_s_ammo": 1, "bluearchivejp:al1s_ar_ammo": 1, "bluearchivejp:toki_hg_ammo": 0.5, "bluearchivejp:rb556x23mm": 0.5,
+    "bluearchivejp:gasolene": 1.5, "lradd:2mm_ec": 3, "lradd:fusion_cell": 1, "lradd:arrow": 0.5, "lradd:nail": 0.3, "lradd:flintlock_bullet": 1,
+    "tacz:40mm": 0, "tacz:rpg_rocket": 0
+  },
   "colours": {
     "eft:9x39_fmj": "#6B7F2A", "eft:127x55_ps12a": "#E0C030", "eft:9x21_sp12": "#F2D4A0", "eft:366_tkm_fmj": "#B0503A", "eft:2070_75": "#7FD6E8", "eft:22lr": "#C8A0E8",
     "ww2:762x33": "#5E7C9A", "ww2:792x33": "#A04070", "bluearchivejp:38ammo": "#E8E070", "bluearchivejp:99ammo": "#606030", "bluearchivejp:380t": "#F0A0A0"

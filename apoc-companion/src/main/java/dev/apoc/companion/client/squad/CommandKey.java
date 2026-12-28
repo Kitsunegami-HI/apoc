@@ -49,6 +49,7 @@ public final class CommandKey {
     private static final KeyGesture GESTURE = new KeyGesture();
     /** What the wheel opened on; null while it is shut. */
     private static @Nullable Aiming.Aimed wheelOn;
+    private static boolean companyPage;
     /** Where the mouse was taken from (screen pixels), and the pointer, in GUI pixels from the wheel's middle. */
     private static double originX, originY;
     private static float pointerX, pointerY;
@@ -79,6 +80,11 @@ public final class CommandKey {
         event.setCanceled(true);
         double dy = event.getScrollDeltaY();
         if (dy == 0) return;
+        if (wheelOn != null && mc.options.keySprint.isDown() && !mc.options.keyShift.isDown()
+                && SquadClient.downtime() && wheelOn.kind() == dev.apoc.companion.squad.PingKind.MINE) {
+            companyPage = dy < 0;
+            return;
+        }
         GESTURE.scrolled();
         if (connected(mc)) PacketDistributor.sendToServer(new SquadPayloads.RecipientPayload(dy < 0 ? 1 : -1));
     }
@@ -174,6 +180,7 @@ public final class CommandKey {
     }
 
     private static void open(Minecraft mc) {
+        companyPage = false;
         wheelOn = Aiming.aim(mc, SquadConfig.range(), mc.getTimer().getGameTimeDeltaPartialTick(true));
         if (wheelOn == null) {
             GESTURE.abort();
@@ -254,6 +261,14 @@ public final class CommandKey {
         if (on.kind() == dev.apoc.companion.squad.PingKind.GROUND && on.aim().what() == dev.apoc.companion.squad.Seen.What.BLOCK
                 && on.aim().face().getAxis().isHorizontal() && mc.level != null) {
             wall = !mc.level.getBlockState(on.aim().block()).getCollisionShape(mc.level, on.aim().block()).isEmpty();
+        }
+        if (!staged && mc.options.keyShift.isDown()) return Wheel.field(on.kind());
+        if (!staged && mc.options.keySprint.isDown() && SquadClient.downtime()
+                && on.kind() == dev.apoc.companion.squad.PingKind.MINE) {
+            var choices = companyPage ? Wheel.company() : Wheel.social();
+            if (!(on.entity() instanceof dev.apoc.companion.CompanionEntity c)
+                    || c.togetherPose() != dev.apoc.companion.bond.Together.Pose.OFFER) choices[7] = WheelEntry.MARK;
+            return choices;
         }
         return Wheel.slots(on.kind(), wall, SquadClient.ordered(on));
     }

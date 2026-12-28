@@ -4,17 +4,21 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,7 +27,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * What the infected may break, and the budget they break it from (design doc, mobs: breaching; the data is apoc-mobs'
- * own). Only blocks in {@code #apoc:breakable}; never in a safe zone; the mobGriefing rule unless the pack turned that
+ * own). Only while a player is within {@link #PLAYER_RANGE} blocks (decision 37: a camp's chunks may be kept loaded with
+ * nobody there); only blocks in {@code #apoc:breakable}, and for one that takes down walls ({@link #wall}) common blocks too; never in a safe zone; the mobGriefing rule unless the pack turned that
  * off for its own budget; protection always asked ({@code LivingDestroyBlockEvent}, which the ark's hull and claim mods
  * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk.
  * The budget lives in memory: a restart starts it afresh, and so does a server stopping (single player changing worlds).
@@ -32,6 +37,11 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class Breaking {
     /** Ticks the chunk budget runs over. */
     static final int CHUNK_WINDOW = 200;
+    /** Walls that not even a breaker takes down. */
+    public static final TagKey<Block> SPARED = TagKey.create(Registries.BLOCK, ApocMobs.id("spared_by_breakers"));
+
+    /** With no player this near nothing is broken, in blocks. */
+    public static final double PLAYER_RANGE = 64;
 
     private static long second = -1;
     private static int brokenThisSecond;
@@ -40,12 +50,22 @@ public final class Breaking {
 
     private Breaking() {}
 
-    /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, safe zones, griefing and protection. */
+    /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, a player near, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
-        if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)) return false;
+        if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)
+                && !(mob instanceof Infected infected && infected.hasSmashingArm() && wall(level, pos, state))) return false;
+        if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, PLAYER_RANGE, e -> !e.isSpectator()) == null) return false;
         if (regions.get().at(level, pos).safeZone()) return false;
         if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
         return EventHooks.onEntityDestroyBlock(mob, pos, state);
+    }
+
+    /**
+     * What a breaker takes down with its arm: any block that stands in the way and can be broken at all, but those that hold
+     * something (a chest, a machine) and those in {@link #SPARED}.
+     */
+    static boolean wall(ServerLevel level, BlockPos pos, BlockState state) {
+        return state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity() && !state.is(SPARED) && !state.getCollisionShape(level, pos).isEmpty();
     }
 
     /** Whether the budget has room for one more block at {@code pos} now. */
@@ -89,6 +109,11 @@ public final class Breaking {
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
         resetBudget();
+    }
+
+    /** Where safe zones are: the provider, or a test's. */
+    public static RegionQuery regions() {
+        return regions.get();
     }
 
     /** For tests: where safe zones are, in place of the region provider; null puts the provider back. */

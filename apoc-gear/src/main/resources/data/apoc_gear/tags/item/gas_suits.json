@@ -1,0 +1,9 @@
+{
+  "values": [
+    {"id": "apoc_medical:hazmat_helmet", "required": false},
+    {"id": "apoc_medical:hazmat_chestplate", "required": false},
+    {"id": "apoc_medical:hazmat_leggings", "required": false},
+    {"id": "apoc_medical:hazmat_boots", "required": false},
+    {"id": "#apoc_gear:gametest/gas_suits", "required": false}
+  ]
+}

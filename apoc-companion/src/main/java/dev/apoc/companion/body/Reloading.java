@@ -3,11 +3,13 @@ package dev.apoc.companion.body;
 import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
+import dev.apoc.companion.GunSkill;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrain;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.brain.TopOff;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
@@ -57,7 +59,7 @@ final class Reloading {
                 brain.toppedOff(her);
                 return;
             }
-            int ticks = Math.max(1, f.reload(her));
+            int ticks = GunSkill.ticks(her, f.reload(her), Skills.RELOAD_TIME);
             doneAt = now + ticks;
             gun = held;
             her.reloading(ticks, false);

@@ -2,9 +2,11 @@ package dev.apoc.companion.client.hub;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.Outfit;
+import dev.apoc.companion.hub.BondReport;
 import dev.apoc.companion.hub.HubActions;
 import dev.apoc.companion.hub.HubPayloads;
 import dev.apoc.companion.hub.HubView;
+import dev.apoc.companion.hub.SkillReport;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -26,7 +28,23 @@ public final class HubClient {
     private static boolean noticeDone;
     private static long noticeAt;
 
+    private static @Nullable BondReport book;
+
     private HubClient() {}
+
+    public static void book(BondReport report) { book = report; }
+    static @Nullable BondReport book() { return book; }
+
+    private static @Nullable SkillReport skills;
+
+    public static void skills(SkillReport report) {
+        skills = report;
+    }
+
+    /** What his companions are good at; null where nobody learns anything (no apoc-skills). */
+    static @Nullable SkillReport skills() {
+        return skills;
+    }
 
     public static void view(HubView v) {
         view = v;
@@ -70,6 +88,11 @@ public final class HubClient {
     }
 
     /** The companion {@code her} is to wear {@code outfit}. */
+    static void visit(HubActions.Kind kind, HubView.Mate mate, long value) {
+        if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(kind, Optional.of(mate.id()),
+                Optional.empty(), mate.visit().episode(), value));
+    }
+
     static void wear(UUID her, Outfit outfit) {
         if (served()) PacketDistributor.sendToServer(new HubPayloads.Act(HubActions.Kind.OUTFIT, Optional.of(her), Optional.of(outfit)));
     }
@@ -77,6 +100,8 @@ public final class HubClient {
     @SubscribeEvent
     static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         view = null;
+        book = null;
+        skills = null;
         notice = null;
     }
 }

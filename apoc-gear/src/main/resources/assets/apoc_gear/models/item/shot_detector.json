@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/shot_detector"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/shot_detector"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/shot_detector"
+    }
+  }
+}

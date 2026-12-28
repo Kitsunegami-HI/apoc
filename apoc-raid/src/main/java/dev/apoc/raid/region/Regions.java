@@ -5,6 +5,7 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.RegionImpactEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -15,6 +16,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
@@ -62,10 +64,10 @@ public final class Regions {
 
     private Regions() {}
 
-    /** {@link RegionQuery}: the region {@code pos} is in, now. Neutral outside the dimensions cut into regions. */
+    /** {@link RegionQuery}: the region {@code pos} is in, now. Neutral outside the dimensions cut into regions, but for {@link #standing}. */
     public static RegionQuery.Info info(ServerLevel level, BlockPos pos) {
         RegionRules rules = RaidConfig.regions();
-        if (!tracks(level, rules)) return RegionQuery.Info.NEUTRAL;
+        if (!tracks(level, rules)) return RegionQuery.Info.NEUTRAL.withEpoch(standing(level, pos));
         RegionPos region = RegionPos.of(pos);
         Optional<RegionProfile> profile = RegionProfiles.of(level, region);
         RegionState s = stateAt(level, region, now(level.getServer()), rules);
@@ -74,11 +76,29 @@ public final class Regions {
     }
 
     /**
+     * The epoch of a place where there are no regions: that of the building there which says its own tier, one put up for a
+     * while (an instance), and 0 where none is. So one that is over, or another on the same ground, is a new epoch: whoever
+     * lies there waiting to be rescued is not saved, and what was brought or searched there is brought and searched anew.
+     */
+    private static long standing(ServerLevel level, BlockPos pos) {
+        BuildingQuery buildings = BuildingQuery.get();
+        return buildings.tierAt(level, pos).isEmpty() ? 0 : buildings.at(level, pos).map(BuildingQuery.Building::key).orElse(0L);
+    }
+
+    /**
      * What loot at {@code pos} is rolled by: the region it is in, with the epoch its building goes by
-     * ({@link RegionQuery#epochAt}), so that one over a border has its containers fill together.
+     * ({@link RegionQuery#epochAt}), so that one over a border has its containers fill together, and the tier its building
+     * says, if it does ({@link BuildingQuery#tierAt}).
      */
     public static RegionQuery.Info forLoot(ServerLevel level, BlockPos pos) {
-        return RegionQuery.get().at(level, pos).withEpoch(RegionQuery.get().epochAt(level, pos));
+        return ofItsBuilding(level, pos).withEpoch(RegionQuery.get().epochAt(level, pos));
+    }
+
+    /** The region {@code pos} is in, but with the tier its building says, if it does: what is found there goes by that. */
+    public static RegionQuery.Info ofItsBuilding(ServerLevel level, BlockPos pos) {
+        RegionQuery.Info r = RegionQuery.get().at(level, pos);
+        OptionalInt tier = BuildingQuery.get().tierAt(level, pos);
+        return tier.isEmpty() ? r : new RegionQuery.Info(r.miasma(), r.depletion(), tier.getAsInt(), r.regionType(), r.surge(), r.safeZone(), r.epoch());
     }
 
     /** The region at active tick {@code now}, worked out from what it last settled at (its base, if it has no state). */

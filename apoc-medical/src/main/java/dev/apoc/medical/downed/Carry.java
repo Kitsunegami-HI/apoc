@@ -6,6 +6,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.drug.SurgeryBedSeat;
+import dev.apoc.medical.injury.Severed;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -68,7 +69,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Carry {
     /** The actions posted before each. */
     public static final ResourceLocation PICK_UP = ApocMedical.id("carry"), PUT_DOWN = ApocMedical.id("put_down"), LAY = ApocMedical.id("lay_on_bed");
-    /** What takes both hands, so not while carrying: {@code #apoc_medical:two_handed} (bows, crossbows, tridents by default). */
+    /** What takes both hands, so not while carrying, neither used nor swung ({@code injury.Severed}): {@code #apoc_medical:two_handed} (bows, crossbows, tridents; apoc-gear's bat and fire axe). */
     public static final TagKey<Item> TWO_HANDED = TagKey.create(Registries.ITEM, ApocMedical.id("two_handed"));
     /** The size of one carried: within the carrier's own space, below his eyes (and so off his crosshair). */
     public static final EntityDimensions CARRIED = EntityDimensions.fixed(0.4f, 0.5f).withEyeHeight(0.25f);
@@ -142,14 +143,14 @@ public final class Carry {
 
     /**
      * {@code carrier} picks {@code target} up: one down he could get up ({@link Rescue#canRescue}), or his own companion up
-     * ({@link #own}), within reach, not on someone else's shoulder, while he is up, carries nobody and rides nothing. Off a
+     * ({@link #own}), within reach, not on someone else's shoulder, while he is up, has an arm, carries nobody and rides nothing. Off a
      * bed too (a surgery bed, or an ordinary one she lies in). Whether he did.
      */
     public static boolean pickUp(ServerPlayer carrier, LivingEntity target) {
         if (carrier.level().isClientSide() || target == carrier || !Bodies.has(target) || !target.isAlive()) return false;
-        if (!Downed.is(target) && !own(carrier, target)) return false;
+        if (!Downed.is(target) && !own(carrier, target) || Severed.lostArms(carrier) == 2) return false;
         if (carried(carrier) != null || carrier.isPassenger() || target.isVehicle() || carrier(target) != null) return false;
-        if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.REACH) return false;
+        if (!Rescue.canRescue(carrier, target) || carrier.level() != target.level() || carrier.distanceTo(target) > Rescue.reach(target)) return false;
         PlayerActionEvent action = PlayerActionEvent.check(carrier, PICK_UP);
         if (action.isCanceled()) {
             if (action.reason() != null) carrier.displayClientMessage(action.reason(), true);

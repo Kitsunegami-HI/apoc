@@ -9,7 +9,8 @@
     "size": 0.3
   },
   "limbs": {
-    "arm": 12,
-    "leg": 12
+    "arm": {"health": 12, "sever": 0.5},
+    "leg": {"health": 12, "sever": 0.5},
+    "head": {"health": 24, "sever": 0.25}
   }
 }

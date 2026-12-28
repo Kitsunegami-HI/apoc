@@ -60,6 +60,7 @@
     "apoc_facility:inn_sign",
     "apoc_facility:ema_rack",
     "apoc_facility:timber_rail",
+    "apoc_facility:chain_post",
     "apoc_facility:bamboo_fence",
     "apoc_facility:lattice_panel",
     "apoc_facility:heavy_timber",
@@ -71,6 +72,12 @@
     "apoc_facility:tree_root",
     "apoc_facility:great_log",
     "apoc_facility:great_stump",
-    "apoc_facility:wooden_footbridge"
+    "apoc_facility:wooden_footbridge",
+    "apoc_facility:barn_boards",
+    "apoc_facility:barn_boards_gaps",
+    "apoc_facility:barn_door",
+    "apoc_facility:cow_name",
+    "apoc_facility:pasture_fence",
+    "apoc_facility:route_flag"
   ]
 }

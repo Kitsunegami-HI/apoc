@@ -94,17 +94,22 @@ public final class HeldGameTests {
         Sheep held = sheep(h, 1.5, 1.5, true), plain = sheep(h, 3.5, 1.5, false);
         downAndRunOut(held);
         downAndRunOut(plain);
-        h.runAtTickTime(5, () -> {
-            h.assertTrue(plain.isDeadOrDying() && TestEvents.seen(plain).equals(List.of("down", "die")), "the sheep not to be held did not bleed out");
-            isHeld(h, held, "its clock run out");
-            h.assertTrue(TestEvents.dying(held) == 1 && TestEvents.seen(held).equals(List.of("down")), "dying " + TestEvents.dying(held) + ", " + TestEvents.seen(held));
-        });
-        h.runAtTickTime(45, () -> {
-            isHeld(h, held, "40 ticks on");
-            h.assertTrue(TestEvents.dying(held) == 1, "its death was tried again: " + TestEvents.dying(held));
-            held.discard();
-            h.succeed();
-        });
+        // Both clocks run out on their next tick, which is not always the test's next: once the one had not ticked in five.
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(plain.isDeadOrDying() && TestEvents.dying(held) > 0,
+                        "their clocks have not run out: " + plain.tickCount + " and " + held.tickCount + " ticks old"))
+                .thenExecute(() -> {
+                    h.assertTrue(TestEvents.seen(plain).equals(List.of("down", "die")), "the sheep not to be held did not bleed out: " + TestEvents.seen(plain));
+                    isHeld(h, held, "its clock run out");
+                    h.assertTrue(TestEvents.dying(held) == 1 && TestEvents.seen(held).equals(List.of("down")), "dying " + TestEvents.dying(held) + ", " + TestEvents.seen(held));
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    isHeld(h, held, "40 ticks on");
+                    h.assertTrue(TestEvents.dying(held) == 1, "its death was tried again: " + TestEvents.dying(held));
+                    held.discard();
+                })
+                .thenSucceed();
     }
 
     /**
@@ -156,7 +161,7 @@ public final class HeldGameTests {
     /**
      * A hand does not get one held up, however long it is held on it (twice the rescue time, and more), on a surgery bed or
      * not; a surgery kit in hand does nothing off a bed either (twice the kit's time), and no charge goes; on a bed it
-     * brings it round in the kit's own use time: up with a lethal wound (the chest at a tenth), the revival credited to the
+     * brings it round in half the kit's own use time, as a bed does: up with a lethal wound (the chest at a tenth), the revival credited to the
      * rescuer, a charge of the kit spent.
      */
     @GameTest(template = EMPTY, timeoutTicks = 1000)
@@ -166,7 +171,7 @@ public final class HeldGameTests {
         downAndRunOut(sheep);
         ServerPlayer rescuer = survivor(h);
         int handFor = 2 * MedicalConfig.rescueTicks() + 20;
-        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks() / 2; // on the bed
         long[] kitFrom = {-1};
         h.onEachTick(() -> {
             if (h.getTick() > 3 && h.getTick() % 4 == 0 && Downed.is(sheep)) rescuer.interactOn(sheep, InteractionHand.MAIN_HAND);
@@ -179,8 +184,8 @@ public final class HeldGameTests {
             h.assertFalse(MedicalApi.get().onSurgeryBed(sheep), "taken off the bed, it still lies on it");
             rescuer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MedicalItems.SURGERY_KIT.get()));
         });
-        h.runAtTickTime(4 + handFor + 2 * kitTicks, () -> {
-            isHeld(h, sheep, "a kit held on it off a bed " + 2 * kitTicks + " ticks");
+        h.runAtTickTime(4 + handFor + 4 * kitTicks, () -> {
+            isHeld(h, sheep, "a kit held on it off a bed " + 4 * kitTicks + " ticks");
             h.assertTrue(rescuer.getMainHandItem().getDamageValue() == 0, "a charge went off a bed");
             onBed(h, sheep);
             kitFrom[0] = h.getTick();
@@ -215,7 +220,7 @@ public final class HeldGameTests {
         downAndRunOut(held);
         hurt(down, down.damageSources().magic(), 30);
         ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
-        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks() / 2; // on the bed
         MedicalApi api = MedicalApi.get();
         long[] from = {-1}, upAt = {-1};
         h.runAtTickTime(4, () -> {
@@ -279,7 +284,7 @@ public final class HeldGameTests {
         ServerPlayer player = survivor(h);
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MedicalItems.SURGERY_KIT.get()));
         ItemStack hers = new ItemStack(MedicalItems.SURGERY_KIT.get());
-        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks() / 2; // on the bed
         long[] from = {-1}, upAt = {-1};
         h.runAtTickTime(4, () -> {
             isHeld(h, held, "before the kits");
@@ -373,7 +378,7 @@ public final class HeldGameTests {
         ServerPlayer medic = survivor(h);
         ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
         medic.getInventory().setItem(0, kit);
-        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks();
+        int kitTicks = Drugs.get(ApocMedical.id("surgery_kit")).useTicks() / 2; // on the bed
         h.runAtTickTime(4, () -> {
             isHeld(h, sheep, "before the surgery");
             onBed(h, sheep);

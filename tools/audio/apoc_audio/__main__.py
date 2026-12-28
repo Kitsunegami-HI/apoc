@@ -7,9 +7,15 @@
     uv run --project tools/audio apoc-audio loudspeaker # what a town's loudspeakers say (loudspeaker.py) -> apoc-facility's sounds/loudspeaker
     uv run --project tools/audio apoc-audio land        # the wind over each land (land.py) -> apoc-land's sounds
     uv run --project tools/audio apoc-audio crow        # a crow and a flock of them (crow.py) -> apoc-mobs' sounds/crow
+    uv run --project tools/audio apoc-audio infected    # the special infected (infected.py) -> apoc-mobs' sounds/infected
+    uv run --project tools/audio apoc-audio deep        # the special infected of the water (deep.py) -> apoc-mobs' sounds/infected_water
     uv run --project tools/audio apoc-audio crossing    # a level crossing that rings (crossing.py) -> apoc-facility's sounds/crossing
     uv run --project tools/audio apoc-audio firebell    # the bell of a fire watch tower (firebell.py) -> apoc-facility's sounds/fire_bell
     uv run --project tools/audio apoc-audio spring      # the bubbles of a hot spring (spring.py) -> apoc-facility's sounds/spring
+    uv run --project tools/audio apoc-audio flare       # a broken reactor that flares (flare.py) -> apoc-facility's sounds/flare
+    uv run --project tools/audio apoc-audio boat        # the cabin boat's engine (boat.py) -> apoc-ark's sounds/boat
+    uv run --project tools/audio apoc-audio reactor     # one that blows up (reactor.py) -> apoc-facility's sounds/reactor
+    uv run --project tools/audio apoc-audio weapons     # melee weapon sounds (weapons.py) -> apoc-gear's sounds/weapon
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
 from the folder given and writes, in apoc-companion's resources:
@@ -36,7 +42,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import crossing, crow, firebell, geiger, land, loudspeaker, safehouse, spring, supply
+from . import boat, crossing, crow, deep, firebell, flare, geiger, infected, land, loudspeaker, reactor, safehouse, spring, supply, weapons
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -79,16 +85,34 @@ def main() -> None:
     sub.add_parser("land", help="make the wind over each land and the small sounds in it in apoc-land")
     sub.add_parser("loudspeaker", help="make what a town's loudspeakers say, and its table, in apoc-facility")
     sub.add_parser("crow", help="make the crow's calls, its wings and the far flock in apoc-mobs")
+    sub.add_parser("infected", help="make what the special infected sound like in apoc-mobs")
+    sub.add_parser("deep", help="make what the special infected of the water sound like in apoc-mobs")
     sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
     sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
     sub.add_parser("spring", help="make the bubbles of a hot spring in apoc-facility")
+    sub.add_parser("flare", help="make the knocking pipes and the boiling water of a reactor that flares in apoc-facility")
+    sub.add_parser("boat", help="make the sounds of the cabin boat's engine in apoc-ark")
+    sub.add_parser("reactor", help="make the horn, the blast and what comes after it of a reactor that blows up in apoc-facility")
+    sub.add_parser("weapons", help="make the fluorescent tube and thermal katana sounds in apoc-gear")
     args = parser.parse_args()
+    if args.command == "boat":
+        for path in boat.write(ROOT / "apoc-ark/src/main/resources", lambda *sound: write(*sound, boat.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
     if args.command == "loudspeaker":
         for path in loudspeaker.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, loudspeaker.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "crow":
         for path in crow.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, crow.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "infected":
+        for path in infected.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, infected.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "deep":
+        for path in deep.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, deep.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "crossing":
@@ -101,6 +125,18 @@ def main() -> None:
         return
     if args.command == "spring":
         for path in spring.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, spring.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "flare":
+        for path in flare.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, flare.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "reactor":
+        for path in reactor.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, reactor.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "weapons":
+        for path in weapons.write(ROOT / "apoc-gear/src/main/resources", lambda *sound: write(*sound, weapons.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "land":

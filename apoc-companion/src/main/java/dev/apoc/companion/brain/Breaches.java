@@ -98,6 +98,13 @@ final class Breaches {
         b.room = Rooms.get(level, b.door, b.out, extra);
         his(brain, b, now);
         places(brain, b);
+        if (b.phase == Breach.Phase.BLAST && b.installedBy != null && b.fired && b.charge != null
+                && !charged(level, b.charge) && !Sightings.door(level.getBlockState(b.door)) && open(level, b)) {
+            CompanionEntity installer = member(group, b.installedBy);
+            if (installer != null && p.getUUID().equals(installer.getOwnerUUID()) && installer.distanceToSqr(p) <= 32 * 32)
+                installer.rapport().record(p, dev.apoc.companion.bond.Bond.Event.BREACH);
+            b.installedBy = null;
+        }
         move(brain, b, group, now);
         jobs(specs, p, b, group, now);
     }
@@ -854,6 +861,7 @@ final class Breaches {
                 }
                 case PLACE -> {
                     b.placed = true;
+                    b.installedBy = her.getUUID();
                     Signals.say(her, Lines.CHARGE_SET, Map.of(), Signals.Signal.STOP);
                 }
                 case FIRE -> {

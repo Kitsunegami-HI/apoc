@@ -100,6 +100,7 @@ public final class ApocRaid {
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
         // A squad as a screen shows it, and what is done about it there (lib 1.25.0): the squad commands' rules.
         ApocServices.provide(SquadControl.KEY, RaidSquadControl.INSTANCE, MODID);
+        ApocServices.provide(dev.apoc.lib.service.FieldSearch.KEY, new dev.apoc.raid.loot.world.FieldSearchAccess(), MODID);
         ApocServices.provide(SupplyPod.KEY, PodAccess.INSTANCE, MODID);
         RegionType.register(modBus);
         Surges.register(modBus);

@@ -22,6 +22,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -376,11 +377,15 @@ public final class Ragdolls {
                 Vector3f hit = her.lastHit();
                 if (s.mode == Mode.LIMP && s.doll != null && hit.lengthSquared() > 1e-8) s.doll.impact(new double[] {hit.x(), hit.y(), hit.z()}, hit.length());
             }
-            if (!s.active() || s.setup == null) continue;
+            if (!s.active() || s.setup == null) {
+                her.drawnAt(null);
+                continue;
+            }
             double range = s.setup.config.range();
             Vec3 at = her.position();
             if (at.distanceToSqr(camera) > range * range || at.distanceToSqr(Vec3.atLowerCornerOf(s.origin)) > FAR * FAR) {
                 stop(s);
+                her.drawnAt(null);
                 continue;
             }
             try {
@@ -395,7 +400,28 @@ public final class Ragdolls {
                 s.broken = s.setup;
                 stop(s);
             }
+            her.drawnAt(her.isPassenger() ? null : box(s));
         }
+    }
+
+    /** The box round her body as {@code s} has it, her tail left out; null while she is drawn where she stands. */
+    private static @Nullable AABB box(State s) {
+        List<Seg> body = s.mode == Mode.LIMP ? s.curr : s.mode == Mode.TAIL && s.clipBody != null ? s.clipBody.segs() : null;
+        return body == null || body.isEmpty() ? null : box(body, s.origin);
+    }
+
+    /** The box round the capsules of {@code body} (solver frame about {@code origin}), in the world. */
+    static AABB box(List<Seg> body, BlockPos origin) {
+        double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (Seg g : body) {
+            double[] half = rot(g.q, g.h);
+            for (int k = 0; k < 3; k++) {
+                double reach = Math.abs(half[k]) + g.r;
+                lo[k] = Math.min(lo[k], g.p[k] - reach);
+                hi[k] = Math.max(hi[k], g.p[k] + reach);
+            }
+        }
+        return new AABB(lo[0] / 32, lo[1] / 32, lo[2] / 32, hi[0] / 32, hi[1] / 32, hi[2] / 32).move(origin);
     }
 
     private static void limp(CompanionEntity her, State s) {

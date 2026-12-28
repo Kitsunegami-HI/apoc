@@ -4,6 +4,7 @@
   "changes": {
     "bullet_amount": 1,
     "penetration": 25,
+    "severing": {"multiply": 1.5},
     "damage": {"multiply": 0.75},
     "ammo_speed": {"multiply": 1.1},
     "inaccuracy": {"multiply": 0.6},

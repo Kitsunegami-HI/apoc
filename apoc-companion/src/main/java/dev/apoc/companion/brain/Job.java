@@ -108,7 +108,8 @@ public record Job(Kind kind, String key, @Nullable UUID leader, Vec3 anchor, flo
         /** Approach a marked pod to collect the assigned portion, then resume the standing job. */
         RESUPPLY,
         /** At ease with the owner, or gathering at a meal. Never a standing tactical order. */
-        SOCIAL;
+        SOCIAL,
+        SEARCH;
 
         /** Whether it is fought out by her fighting body ({@code body.Fight}): a position in a fight, a bound back, a drag. */
         public boolean fighting() {

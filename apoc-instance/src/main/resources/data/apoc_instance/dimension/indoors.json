@@ -1,0 +1,7 @@
+{
+  "type": "apoc_instance:indoors",
+  "generator": {
+    "type": "apoc_instance:plots",
+    "biome": "apoc_instance:indoors"
+  }
+}

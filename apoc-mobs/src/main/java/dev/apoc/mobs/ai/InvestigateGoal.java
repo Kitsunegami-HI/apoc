@@ -12,6 +12,8 @@ import net.minecraft.world.phys.Vec3;
 public class InvestigateGoal extends Goal {
     /** Close enough to have had a look. */
     static final double ARRIVED = 2.5;
+    /** The same on a boat, where one is soon as near as that to all there is: behind a shut door, too. */
+    private static final double ARRIVED_ABOARD = 0.8;
     /** How often it sets out again after stopping short before it gives the lead up. */
     static final int MAX_STALLS = 3;
 
@@ -46,7 +48,7 @@ public class InvestigateGoal extends Goal {
     public void tick() {
         Vec3 lead = mob.lead();
         if (lead == null) return;
-        if (mob.position().distanceToSqr(lead) < ARRIVED * ARRIVED) {
+        if (mob.position().distanceTo(lead) < (mob.aboard() == null ? ARRIVED : ARRIVED_ABOARD)) {
             mob.dropLead();
         } else if (mob.getNavigation().isDone() && (mob.tickCount + mob.getId()) % 20 == 0) {
             // Stopped short (no way there: a roof, a wall): try again a few times, then give it up.

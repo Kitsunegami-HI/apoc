@@ -9,14 +9,20 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
+import dev.apoc.facility.kit.TallLampBlock;
+import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.military.PowerStateBlock;
+import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.town.SlidingDoorBlock;
 import dev.apoc.facility.town.TownGroundBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -134,6 +140,42 @@ public final class WildBlocks {
             () -> new PlantBlock("icicles", true, InnLooks.ICE, BlockSet.plant().mapColor(MapColor.ICE).sound(SoundType.GLASS)));
     public static final DeferredBlock<BigBlock> KARAHAFU_PORCH = WILD.big("karahafu_porch", 5, 4, 2, Stuff.TIMBER, MapColor.PODZOL, Look.VARIANT2);
     public static final DeferredBlock<BigBlock> INN_SIGN = WILD.big("inn_sign", 3, 1, 1, Stuff.WOOD, MapColor.PODZOL, InnLooks.INN);
+
+    // --- street: what the street of the hot springs has besides (4): painter spring_street ---
+    public static final DeferredBlock<PropBlock> CHAIN_POST = WILD.prop("chain_post", Stuff.TIMBER, MapColor.PODZOL, InnLooks.KERB);
+    /** Two mantles under one hood, on as many posts as one likes. Of gas there is none any more: broken it gives no light at all. */
+    public static final DeferredBlock<TallLampBlock> GAS_LAMP = WILD.add("gas_lamp", () -> new TallLampBlock("gas_lamp", BlockSet.thing(Stuff.STEEL, MapColor.COLOR_BLACK)
+            .lightLevel(s -> s.getValue(PowerStateBlock.STATE) == PowerState.ON && s.getValue(TallPowerBlock.HALF) == DoubleBlockHalf.UPPER ? 14 : 0)));
+    public static final DeferredBlock<PropBlock> GAS_LAMP_POST = WILD.prop("gas_lamp_post", Stuff.STEEL, MapColor.COLOR_BLACK);
+    /** A waterfall as the winter left it. No ice of the game's: nothing melts it, and none of its water comes free. */
+    public static final DeferredBlock<Block> ICE_FALL = WILD.cube("ice_fall", Stuff.GLASS, MapColor.ICE);
+
+    // --- farm: a dairy farm in the snow (13): painter farm ---
+    public static final DeferredBlock<Block> BARN_BOARDS = WILD.cube("barn_boards", Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY);
+    /** The same where boards have come off: one looks through. */
+    public static final DeferredBlock<Block> BARN_BOARDS_GAPS = WILD.add("barn_boards_gaps", () -> new Block(BlockSet.thing(Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY)));
+    public static final DeferredBlock<BigBlock> BARN_DOOR = WILD.big("barn_door", 3, 4, 1, Stuff.WOOD, MapColor.TERRACOTTA_LIGHT_GRAY, Look.VARIANT2);
+    public static final DeferredBlock<Block> SILO_BRICK = WILD.cube("silo_brick", Stuff.WALL, MapColor.TERRACOTTA_RED);
+    public static final DeferredBlock<BigBlock> SILO_DOME = WILD.big("silo_dome", 7, 4, 7, Stuff.TIN, MapColor.TERRACOTTA_BROWN, Look.VARIANT);
+    public static final DeferredBlock<BigBlock> HAY_ROLL = WILD.big("hay_roll", 2, 2, 2, Stuff.STRAW, MapColor.SNOW, FarmLooks.HAY);
+    public static final DeferredBlock<PlantBlock> LOOSE_HAY = WILD.add("loose_hay", () -> new PlantBlock("loose_hay", false, null, BlockSet.plant().mapColor(MapColor.COLOR_YELLOW)));
+    public static final DeferredBlock<BigBlock> CATTLE_STALL = WILD.big("cattle_stall", 2, 2, 1, Stuff.STEEL, MapColor.METAL, FarmLooks.STALL);
+    public static final DeferredBlock<PropBlock> COW_NAME = WILD.loose("cow_name", true, Stuff.WOOD, MapColor.NONE, FarmLooks.COW);
+    public static final DeferredBlock<PropBlock> HALTER = WILD.loose("halter", true, Stuff.CLOTH, MapColor.NONE);
+    public static final DeferredBlock<PropBlock> MILK_CAN = WILD.prop("milk_can", Stuff.TIN, MapColor.METAL, FarmLooks.CAN);
+    public static final DeferredBlock<PropBlock> PASTURE_FENCE = WILD.prop("pasture_fence", Stuff.WOOD, MapColor.WOOD, FarmLooks.PASTURE);
+    public static final DeferredBlock<BigBlock> FARM_TRACTOR = WILD.big("farm_tractor", 2, 2, 3, Stuff.HULK, MapColor.TERRACOTTA_RED);
+
+    // --- snowroad: the road that is shut in winter, and what was left on it (7): painter snowroad ---
+    public static final DeferredBlock<Block> SNOWED_ROAD = WILD.cube("snowed_road", Stuff.ROAD, MapColor.SNOW);
+    public static final DeferredBlock<Block> SNOWED_ROAD_BARE = WILD.cube("snowed_road_bare", Stuff.ROAD, MapColor.COLOR_BLACK);
+    /** With the stroke in the middle of the road, along {@code axis}. */
+    public static final DeferredBlock<RotatedPillarBlock> SNOWED_ROAD_LINE = WILD.add("snowed_road_line", () -> new RotatedPillarBlock(BlockSet.material(Stuff.ROAD, MapColor.COLOR_BLACK)));
+    /** The one that never came: its cab is searched. */
+    public static final DeferredBlock<BigContainerBlock> SNOWPLOUGH = WILD.bigContainer("snowplough", 3, 4, 8, 40, Stuff.HULK, MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<BigContainerBlock> SNOWED_CAR = WILD.bigContainer("snowed_car", 2, 2, 4, 12, Stuff.HULK, MapColor.SNOW, FarmLooks.BURIED);
+    public static final DeferredBlock<BigBlock> SNOW_FENCE = WILD.big("snow_fence", 2, 3, 1, Stuff.STEEL, MapColor.METAL, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> WINTER_SIGN = WILD.big("winter_sign", 3, 3, 1, Stuff.STEEL, MapColor.COLOR_BLUE, FarmLooks.WINTER);
 
     private WildBlocks() {}
 }

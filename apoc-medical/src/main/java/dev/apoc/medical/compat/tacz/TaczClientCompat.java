@@ -10,8 +10,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * TaCZ on the client, loaded only with it: carrying someone on the shoulder ({@link Carry}), no gun but a pistol is
- * aimed. TaCZ has no event to refuse an aim by; its own operator lets go of one, as TaCZ itself does when the gun is put
+ * TaCZ on the client, loaded only with it: carrying someone on the shoulder ({@link Carry}), or with an arm off, a gun too
+ * long to fire ({@link TaczCompat#tooLong}) is not aimed. TaCZ has no event to refuse an aim by; its own operator lets go of one, as TaCZ itself does when the gun is put
  * away. After TaCZ's own aim key each tick, so the aim never takes.
  */
 public final class TaczClientCompat {
@@ -24,7 +24,7 @@ public final class TaczClientCompat {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void noAim(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || !Carry.oneHanded(player) || TaczCompat.oneHanded(player.getMainHandItem())) return;
+        if (player == null || !TaczCompat.tooLong(player, player.getMainHandItem())) return;
         IClientPlayerGunOperator operator = IClientPlayerGunOperator.fromLocalPlayer(player);
         if (operator.isAim()) operator.aim(false);
     }

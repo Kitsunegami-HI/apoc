@@ -4,5 +4,6 @@
   "specialty": "breacher",
   "bravery": 0.5,
   "chattiness": 1.0,
-  "reaction": [0.2, 0.6]
+  "reaction": [0.2, 0.6],
+  "outfits": ["field", "shop"]
 }

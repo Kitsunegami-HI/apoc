@@ -7,6 +7,22 @@ public final class FacilityConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     static {
+        BUILDER.comment("Reactors that blow up by themselves: so far the icebreaker's port one.").push("reactor");
+    }
+
+    public static final ModConfigSpec.BooleanValue REACTOR_BLOWS_UP = BUILDER
+            .comment("Whether they do. By hand one can be blown up in any case.")
+            .define("blowsUp", true);
+    public static final ModConfigSpec.DoubleValue REACTOR_CHANCE = BUILDER
+            .comment("How likely, each of the three times it is drawn between two refreshes of the map: when somebody comes within 120 blocks",
+                    "for the first time ten minutes after one, in the second half, and in the last half hour.")
+            .defineInRange("chance", 0.1, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Security doors, shutters and keycard readers.").push("security");
     }
 
@@ -714,6 +730,14 @@ public final class FacilityConfig {
 
     public static float springWarmth() {
         return (float) (SPEC.isLoaded() ? SPRING_WARMTH.get() : 50.0);
+    }
+
+    public static boolean reactorBlowsUp() {
+        return !SPEC.isLoaded() || REACTOR_BLOWS_UP.get();
+    }
+
+    public static double reactorChance() {
+        return SPEC.isLoaded() ? REACTOR_CHANCE.get() : 0.1;
     }
 
     public static boolean crossingRings() {

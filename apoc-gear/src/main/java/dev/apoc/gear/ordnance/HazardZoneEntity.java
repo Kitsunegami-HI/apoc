@@ -43,7 +43,8 @@ public class HazardZoneEntity extends Entity {
         SMOKE_GREEN,
         SMOKE_RED,
         SMOKE_GREY,
-        CS_GAS;
+        CS_GAS,
+        WHITE_PHOSPHORUS;
 
         public boolean isCloud() {
             return this != FIRE;
@@ -53,6 +54,10 @@ public class HazardZoneEntity extends Entity {
             return this == CS_GAS;
         }
 
+        public boolean isWhitePhosphorus() {
+            return this == WHITE_PHOSPHORUS;
+        }
+
         public int rgb() {
             return switch (this) {
                 case SMOKE_WHITE -> 0xE4E8EC;
@@ -60,6 +65,7 @@ public class HazardZoneEntity extends Entity {
                 case SMOKE_RED -> 0xDC483E;
                 case SMOKE_GREY -> 0xB8B6AE;
                 case CS_GAS -> 0xC6D286;
+                case WHITE_PHOSPHORUS -> 0xF5F7FA;
                 default -> 0xFF8822;
             };
         }
@@ -107,9 +113,14 @@ public class HazardZoneEntity extends Entity {
         zone.entityData.set(DATA_DURATION, durationTicks);
         zone.entityData.set(DATA_AGE, 0);
         zone.remainingTicks = durationTicks;
-        zone.damagePerPulse = kind.isTearGas() ? 1.0F : 0.0F;
+        zone.damagePerPulse = kind.isTearGas() ? 1.0F : (kind.isWhitePhosphorus() ? 3.5F : 0.0F);
         zone.ownerUuid = owner == null ? null : owner.getUUID();
         return zone;
+    }
+
+    public static HazardZoneEntity whitePhosphorus(
+            ServerLevel level, Vec3 center, @Nullable Entity owner, double radius, int durationTicks) {
+        return cloud(level, center, owner, Kind.WHITE_PHOSPHORUS, radius, durationTicks);
     }
 
     public float radius() {
@@ -192,6 +203,8 @@ public class HazardZoneEntity extends Entity {
             tickFire(serverLevel, age);
         } else if (kind == Kind.CS_GAS) {
             tickTearGas(serverLevel, age);
+        } else if (kind == Kind.WHITE_PHOSPHORUS) {
+            tickWhitePhosphorus(serverLevel, age);
         } else {
             tickSmokeScreen(serverLevel, age);
         }
@@ -217,6 +230,25 @@ public class HazardZoneEntity extends Entity {
                         getY() + 0.3,
                         getZ() + Math.sin(ang) * dist,
                         0.0, 0.035, 0.0);
+            }
+        } else if (kind == Kind.WHITE_PHOSPHORUS && remainingTicks > 20) {
+            for (int i = 0; i < 3; i++) {
+                double ang = random.nextDouble() * Math.TAU;
+                double dist = Math.sqrt(random.nextDouble()) * (r * 0.78);
+                level().addParticle(i == 0 ? ParticleTypes.FIREWORK : ParticleTypes.FLAME,
+                        getX() + Math.cos(ang) * dist,
+                        getY() + 0.1 + random.nextDouble() * 0.85,
+                        getZ() + Math.sin(ang) * dist,
+                        (random.nextDouble() - 0.5) * 0.04, 0.03 + random.nextDouble() * 0.05, (random.nextDouble() - 0.5) * 0.04);
+            }
+            if (tickCount % 3 == 0) {
+                double ang = random.nextDouble() * Math.TAU;
+                double dist = Math.sqrt(random.nextDouble()) * (r * 0.55);
+                level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                        getX() + Math.cos(ang) * dist,
+                        getY() + 0.35 + random.nextDouble() * 0.6,
+                        getZ() + Math.sin(ang) * dist,
+                        0.0, 0.03, 0.0);
             }
         } else if (tickCount % 4 == 0 && remainingTicks > 20) {
             // Subtle drifting aerosol wisps complementing SmokeClouds volumetric volume.
@@ -251,6 +283,33 @@ public class HazardZoneEntity extends Entity {
         if (age % 20 == 1) {
             serverLevel.playSound(null, getX(), getY(), getZ(),
                     SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 0.85F, 0.9F + random.nextFloat() * 0.2F);
+        }
+    }
+
+    private void tickWhitePhosphorus(ServerLevel serverLevel, int age) {
+        tickSmokeScreen(serverLevel, age);
+        float r = radius();
+        if (age % 15 == 1) {
+            Vec3 center = position();
+            AABB box = new AABB(center.x - r, center.y - 1.2, center.z - r,
+                    center.x + r, center.y + Math.max(2.6, r * 0.8), center.z + r);
+            double rSq = r * r;
+            Entity owner = OrdnanceBlast.resolveOwner(serverLevel, ownerUuid);
+            for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                    e -> e.isAlive() && !e.isSpectator())) {
+                double dx = target.getX() - center.x;
+                double dz = target.getZ() - center.z;
+                if (dx * dx + dz * dz > rSq) continue;
+                if (Explosion.getSeenPercent(center.add(0, 0.35, 0), target) <= 0.0F) continue;
+                target.hurt(OrdnanceDamage.hazard(serverLevel, OrdnanceDamage.THERMITE_FIRE, owner), damagePerPulse);
+                target.igniteForSeconds(4);
+            }
+            FireEvent.post(serverLevel, center, r, 2.6, owner);
+        }
+        if (age % 25 == 1) {
+            serverLevel.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.5, getZ(), 8, r * 0.45, 0.4, r * 0.45, 0.06);
+            serverLevel.playSound(null, getX(), getY(), getZ(),
+                    SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 0.9F, 1.35F);
         }
     }
 
@@ -291,7 +350,7 @@ public class HazardZoneEntity extends Entity {
                 double dz = target.getZ() - center.z;
                 if (dx * dx + dz * dz > rSq) continue;
                 if (Explosion.getSeenPercent(center.add(0, 0.4, 0), target) <= 0.0F) continue;
-                if (OrdnanceBlast.tryFilterTearGas(target, spendFilter)) continue;
+                if (OrdnanceBlast.tryFilterTearGas(target, spendFilter) || OrdnanceBlast.wearsGasSuit(target)) continue;
 
                 // Never below 2 HP: it stings, it does not kill.
                 float sting = Math.min(damagePerPulse, target.getHealth() - 2.0F);

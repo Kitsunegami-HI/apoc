@@ -77,8 +77,8 @@ class LinesTest {
         // (2026-12-19: sent to lie down in a bed), out_of_repairs (the same day: the last thing she had that mends armour
         // used), jammed and covering (the same day: her gun jammed in a fight; covering one whose gun is), and sidearm and
         // gun_broken (the same day: her sidearm drawn; her gun worn out).
-        // Two further events for a peaceful pause and the end of a shared meal.
-        assertEquals(50, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the lines have 50 events");
+        // Four further events for a pause, a meal, a valuable find and a full backpack.
+        assertEquals(52, numbers.keySet().stream().filter(k -> !k.endsWith(".quiet")).count(), "the lines have 52 events");
     }
 
     @Test

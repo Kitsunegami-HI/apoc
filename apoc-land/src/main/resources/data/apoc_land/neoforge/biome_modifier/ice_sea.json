@@ -1,0 +1,19 @@
+{
+  "type": "apoc_land:land",
+  "biomes": "#apoc_land:ice_sea",
+  "climate": {
+    "rain": true,
+    "temperature": 0.0,
+    "downfall": 0.5,
+    "temperature_modifier": "none"
+  },
+  "colours": {
+    "sky": "#b9c4ca",
+    "fog": "#c6cfd3",
+    "water": "#343f9a",
+    "water_fog": "#161945"
+  },
+  "without": [
+    "creature"
+  ]
+}

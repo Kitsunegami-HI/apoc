@@ -1,6 +1,8 @@
 package dev.apoc.companion.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.recruit.Hires;
@@ -21,8 +23,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *
  * <ul>
  *   <li>{@code /apoc_companion shopkeeper}: 千两 opens shop where the one who runs it stands;</li>
- *   <li>{@code /apoc_companion recruit <companion> <player>}: she becomes that player's companion as if he had paid her
- *   price, without taking a public post or another player's companion;</li>
+ *   <li>{@code /apoc_companion recruit <companion> <player> [bare]}: she becomes that player's companion as if he had paid her
+ *   price, without taking a public post or another player's companion; {@code bare}, for one who is nobody's: with what she
+ *   has on her, and no kit;</li>
  *   <li>{@code /apoc_companion hires}: who has taken on whom, and how each is (well, waiting to be rescued, in the infirmary, resting).</li>
  * </ul>
  */
@@ -46,21 +49,8 @@ public final class CompanionCommands {
                     return 1;
                 }))
                 .then(Commands.literal("recruit").then(Commands.argument("companion", EntityArgument.entity())
-                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
-                            Entity target = EntityArgument.getEntity(c, "companion");
-                            ServerPlayer player = EntityArgument.getPlayer(c, "player");
-                            if (!(target instanceof CompanionEntity her)) {
-                                c.getSource().sendFailure(Component.translatable("commands.apoc_companion.recruit.not_companion", target.getDisplayName()));
-                                return 0;
-                            }
-                            Recruiting.Outcome result = Recruiting.grant(player, her);
-                            if (!result.ok()) {
-                                c.getSource().sendFailure(Recruiting.told(result, player));
-                                return 0;
-                            }
-                            c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.recruit", her.getDisplayName(), player.getDisplayName()), true);
-                            return 1;
-                        }))))
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> recruit(c, false))
+                                .then(Commands.literal("bare").executes(c -> recruit(c, true))))))
                 .then(Commands.literal("candidates").executes(c -> {
                     // The characters who join when asked, stood about the operator as they would stand about the ark's arrivals.
                     var stood = dev.apoc.companion.recruit.Candidates.stand(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition()));
@@ -79,5 +69,21 @@ public final class CompanionCommands {
                     }
                     return hires.size();
                 })));
+    }
+
+    private static int recruit(CommandContext<CommandSourceStack> c, boolean bare) throws CommandSyntaxException {
+        Entity target = EntityArgument.getEntity(c, "companion");
+        ServerPlayer player = EntityArgument.getPlayer(c, "player");
+        if (!(target instanceof CompanionEntity her)) {
+            c.getSource().sendFailure(Component.translatable("commands.apoc_companion.recruit.not_companion", target.getDisplayName()));
+            return 0;
+        }
+        Recruiting.Outcome result = Recruiting.grant(player, her, bare);
+        if (!result.ok()) {
+            c.getSource().sendFailure(Recruiting.told(result, player));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_companion.recruit", her.getDisplayName(), player.getDisplayName()), true);
+        return 1;
     }
 }

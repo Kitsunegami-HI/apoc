@@ -1,0 +1,41 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/riot_shield"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/riot_shield"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/riot_shield"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "blocking": 1
+      },
+      "model": "apoc_gear:item/riot_shield_blocking"
+    }
+  ]
+}

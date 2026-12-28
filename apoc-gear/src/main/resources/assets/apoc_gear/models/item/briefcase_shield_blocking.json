@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/briefcase_shield"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/briefcase_shield"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/briefcase_shield_blocking"
+    }
+  }
+}

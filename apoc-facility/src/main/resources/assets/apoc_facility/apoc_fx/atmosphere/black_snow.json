@@ -1,0 +1,10 @@
+{
+  "grade": {"saturation": 0.72, "contrast": 0.96, "exposure": -0.18, "vignette": 0.12},
+  "haze": {"color": "#4B5157", "visibility": 260, "falloff": 60, "sky": 0.45, "indoor": 12, "indoor_density": 0.2},
+  "particles": [
+    {"shape": "flake", "color": "#101012", "alpha": 0.95, "size": [0.016, 0.042], "count": 5200, "radius": 14, "fall": 1.5, "wind": 0.7, "flutter": 0.6},
+    {"shape": "flake", "color": "#1D1C1F", "alpha": 0.8, "size": [0.045, 0.075], "count": 240, "radius": 12, "fall": 1.0, "wind": 0.8, "flutter": 0.9}
+  ],
+  "wind": {"speed": 1.6, "gust": 0.3, "gust_period": 200},
+  "night": 0.3
+}

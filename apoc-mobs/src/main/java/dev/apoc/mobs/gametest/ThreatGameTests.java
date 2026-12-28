@@ -128,6 +128,7 @@ public final class ThreatGameTests {
     /** Doors at T0: it breaks a closed wooden door between it and its target. */
     @GameTest(template = MobsGameTests.ARENA, batch = "door", timeoutTicks = 500)
     public static void itBreaksADoor(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         BlockPos door = wall(h, Blocks.STONE.defaultBlockState(), true);
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 3.5));
@@ -140,6 +141,7 @@ public final class ThreatGameTests {
     /** Glass takes the T20 ability: without it the wall holds; with it, it comes down. */
     @GameTest(template = MobsGameTests.ARENA, batch = "glass", timeoutTicks = 400)
     public static void glassNeedsBreach(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         wall(h, Blocks.GLASS.defaultBlockState(), false);
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 3.5));
@@ -159,6 +161,7 @@ public final class ThreatGameTests {
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "griefing")
     public static void breakingRulesAndBudget(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 8.5));
         BlockPos glass = h.absolutePos(new BlockPos(1, 0, 1));
@@ -197,6 +200,7 @@ public final class ThreatGameTests {
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "griefing-2")
     public static void safeZonesVetoesAndTheServerBudget(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 8.5));
         BlockPos glass = h.absolutePos(new BlockPos(2, 0, 2));
@@ -235,6 +239,7 @@ public final class ThreatGameTests {
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "door-close", timeoutTicks = 500)
     public static void itBreaksTheDoorItsTargetHidesBehind(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         BlockPos door = wall(h, Blocks.STONE.defaultBlockState(), true);
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));
@@ -251,6 +256,7 @@ public final class ThreatGameTests {
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "door-after", timeoutTicks = 500)
     public static void itOutlivesTheDoorItBreaks(GameTestHelper h) {
+        TestPlayers.onlooker(h);
         Breaking.resetBudget();
         BlockPos door = wall(h, Blocks.STONE.defaultBlockState(), true);
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));

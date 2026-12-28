@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/concertina_wire"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/concertina_wire"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
+    }
+  }
+}

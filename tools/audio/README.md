@@ -25,6 +25,14 @@ uv run --project tools/audio apoc-audio voices "<录音文件夹>" [--character 
 - 新角色：照 `voices/senryou.toml` 写一份 `voices/<角色 id 的路径>.toml`，跑一遍，然后 `./gradlew :apoc-companion:test` 查（`VoicesTest`：表、声音事件、文件、台词键对得上，文件是单声道、长度和表一致）。
 - 台词键必须是她台词表里有的句子（中英两份都在）；字幕显示的就是这一句，录音和字幕要对得上。
 
+## 近战武器的声音
+
+```
+uv run --project tools/audio apoc-audio weapons
+```
+
+`apoc_audio/torch/` 中的三个 FLAC 是用 Sound 原创的点火、撞击和喷焰关阀声，已剪成单声道。脚本混入扫频、风声与火星，输出灯管的点火、三种挥动、命中、熄火和热能太刀的灼烧声，同时更新 `apoc_gear/sounds.json`。声音在服务端触发，灯管切换手持状态时才点火或熄火。
+
 ## 空投的声音
 
 ```
@@ -41,6 +49,22 @@ uv run --project tools/audio apoc-audio safehouse
 
 `safehouse.py`，做法同上：闸门升起和落下（`gate_open`、`gate_close`）、电网电人（`shock_1` 到 `shock_3`）、驱赶机的脉冲（`repel`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/safehouse/`。
 
+## 特殊感染体的声音
+
+```
+uv run --project tools/audio apoc-audio infected
+```
+
+`infected.py`，做法同上：尖啸者吸气（`draw_breath`，1.7 秒，越来越高，游戏里按蓄力长短变速）、尖叫（`scream`）、震啸者的音波（`strike`）、喉囊翻涌、吐酸、落地（`gurgle`、`spit`、`splash`）、吸气和喷火（`inhale`、`breath`）、破障者抡臂和砸地（`heave`、`smash`），写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/infected/`。会炸的几种仍用原版苦力怕的嘶声：一听就懂。
+
+## 水里的特殊感染体的声音
+
+```
+uv run --project tools/audio apoc-audio deep
+```
+
+`deep.py`，做法同上：救生衣鼓胀（`jacket_fills`，0.7 秒，和浮胀者的引信一样长）、灯灭（`lamp_out`）、水下的呼唤（`call`，带海底的回声）、抡锚时的铁链（`chain_rattle`，1.5 秒，抡三圈）、抛出（`chain_throw`）、绷紧（`chain_taut`），写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/infected_water/`。玻璃碎和铁链断用原版的。
+
 ## 铁道口的声音
 
 ```
@@ -56,6 +80,30 @@ uv run --project tools/audio apoc-audio firebell
 ```
 
 `firebell.py`，做法同上：火之见櫓上的铁钟（半钟）敲一下，三种轻重。照一口复原铁钟量到的三个分音（364、993、1878 赫兹）的比例做，整体高一截，因为火警钟只有一臂高；每个分音是差几赫兹的两个，听起来微微地晃。每一下写两个文件，游戏一起放：`stroke` 是钟底下听到的，`far` 是空气吃掉高音、几座山先后送回来的。写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/fire_bell/`，能听多远写在 `wild/BellBlock` 和 `sounds.json`（两边的数要一样）。
+
+## 坏堆亮起来的声音
+
+```
+uv run --project tools/audio apoc-audio flare
+```
+
+`flare.py`，做法同上：水管响一下（`knock_1` 到 `knock_6`，灌着水的钢管被水锤打了一下，管卡跟着抖，船壳里嗡一声）、水沸着（`boil`，6 秒，首尾接得上，循环放）、平息下去（`fade`，8 秒：气泡稀了，汽泄掉，船壳呻吟一声，铁凉下来响三下），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/flare/`。钢管的几个音按两头自由的梁算，气泡的音高按大小算（Minnaert）。水管什么时候响、每一下多重写在 `radiation/Flare`，从哪响到哪写在辐射源的数据里（`radiation/Glow`）。
+
+## 舱室船发动机的声音
+
+```
+uv run --project tools/audio apoc-audio boat
+```
+
+`boat.py`，做法同上：后甲板底下一台两缸的老柴油机，发动（`start`，起动机带几转，着了）、怠速（`idle`，每秒 9 下，两缸轻重不一样，有点瘸）、开着走（`work`，每秒 27 下连成一片，加上船边的水声）、熄火（`stop`），写到 `apoc-ark/src/main/resources/assets/apoc_ark/sounds/boat/`。`idle` 和 `work` 各 4 秒，首尾接得上，循环放；两个之间怎么过渡、按船速变多少调写在 `client/boat/BoatSound`。
+
+## 堆舱炸了的声音
+
+```
+uv run --project tools/audio apoc-audio reactor
+```
+
+`reactor.py`，做法同上：推一下燃料束（`clunk`）、汽笛（`horn`，三支一起，最低的 104 赫兹，5 秒）、近处的爆炸（`blast`，先一声没有音高的裂响，再是地面滚过来的低音，钢板撕开，东西陆续掉下来）、几百格外听到的（`far`，高音都被空气吃掉了，滚几遍）、耳鸣（`ringing`）、堆盖砸在冰上（`lid`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/reactor/`。预兆里的水管用上面 `flare` 的，响的时刻在 `reactor/Course`；爆炸声什么时候传到、用哪一个在 `client/radiation/ReactorNoise`。
 
 ## 盖革计数器的声音
 

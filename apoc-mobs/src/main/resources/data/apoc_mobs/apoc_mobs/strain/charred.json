@@ -1,0 +1,10 @@
+{
+  "entities": ["apoc_mobs:shambler", "apoc_mobs:runner"],
+  "biomes": "#apoc_mobs:strain/charred",
+  "fire_proof": true,
+  "claw": {
+    "damage": "apoc_mobs:burning_claw",
+    "ignite": 0.3,
+    "burns": 3
+  }
+}

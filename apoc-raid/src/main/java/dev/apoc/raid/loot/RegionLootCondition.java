@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.region.Regions;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -20,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code apoc_raid:region}: a loot condition on the region the loot is rolled in (from the lib's {@link RegionQuery}; a
- * neutral region until apoc-raid's region state is there). Every field is optional; an entry or pool with it is rolled
+ * neutral region until apoc-raid's region state is there), with the tier of the building there if it has one of its own
+ * ({@link dev.apoc.lib.service.BuildingQuery#tierAt}). Every field is optional; an entry or pool with it is rolled
  * only when the region matches all of them. With it a container's loot table gives better finds in higher tiers, keeps
  * the rare entries for regions not yet picked over, and adds what only a surge brings.
  *
@@ -92,7 +94,7 @@ public record RegionLootCondition(int minTier, int maxTier, float minMiasma, flo
         @Nullable Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
         if (region == null) {
             if (origin == null) return false;
-            region = RegionQuery.get().at(context.getLevel(), BlockPos.containing(origin));
+            region = Regions.ofItsBuilding(context.getLevel(), BlockPos.containing(origin));
         }
         if (!matches(region)) return false;
         if (disasters.isEmpty()) return true;

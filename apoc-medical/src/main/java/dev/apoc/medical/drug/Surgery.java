@@ -1,6 +1,7 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.lib.data.Milestones;
+import dev.apoc.lib.service.Skills;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalTags;
@@ -9,6 +10,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,10 +53,12 @@ public final class Surgery {
 
     /**
      * Whether there is anything to operate on there. On a surgery bed ({@code bed}): a part at zero (not the head), the
-     * chest of a lethal wound, or a part that lost some of its maximum to surgery off a bed. Off one: an arm, a leg or the
-     * abdomen at zero.
+     * chest of a lethal wound, a part that lost some of its maximum to surgery off a bed, or the bleeding stump of a limb
+     * that came off. Off one: an arm, a leg or the abdomen at zero.
      */
     public static boolean needed(Part part, BodyState.PartState state, boolean lethal, boolean bed) {
+        // A limb that is off is not brought back: a bed stops its stump bleeding.
+        if (state.severed()) return bed && state.has(Injuries.HEMORRHAGE);
         if (bed) return part == Part.CHEST && lethal || part != Part.HEAD && (state.disabled() || state.reduced());
         return (part.limb() || part == Part.ABDOMEN) && state.disabled();
     }
@@ -70,14 +74,29 @@ public final class Surgery {
 
     /**
      * The part is an ordinary heavily hurt one again, with at least a tenth back. On a bed the lethal wound ends (on the
-     * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first.
+     * chest) and the part's whole maximum is back; off one, a part at zero loses {@code drug}'s share of its maximum first,
+     * less of it the more {@code by} has operated (lib 1.55.0 {@link Skills}).
+     * A prosthetic takes the place of the limb that is off, whole.
      */
-    static void operate(LivingEntity patient, Part part, Site site, Drug drug) {
+    static void operate(LivingEntity by, LivingEntity patient, Part part, Site site, Drug drug) {
         boolean bed = site == Site.BED;
         if (bed && part == Part.CHEST) Downed.operate(patient);
         Body body = Reconciler.settle(patient);
+        if (drug.has(Drug.EffectTypes.PROSTHETIC)) {
+            body.fit(part);
+            Bodies.apply(patient, body);
+            Bodies.sync(patient);
+            if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);
+            return;
+        }
+        if (body.severed(part)) {
+            // Closed as it should be: no burn, no more pain than there was.
+            body.removeWound(part, Injuries.HEMORRHAGE);
+            if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);
+            return;
+        }
         if (bed) body.restore(part);
-        else if (body.disabled(part)) body.reduce(part, drug.maxLoss());
+        else if (body.disabled(part)) body.reduce(part, (float) (drug.maxLoss() * Skills.get().times(by, Skills.SURGERY, Skills.MAX_LOSS)));
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));
         Bodies.apply(patient, body);
         if (patient instanceof ServerPlayer player) Milestones.grant(player, Firsts.SURGERY);

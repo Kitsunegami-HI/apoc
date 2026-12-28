@@ -8,6 +8,7 @@ import dev.apoc.trade.point.PlayerSlots;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.recycler.Recycling;
 import dev.apoc.trade.shelf.Shelf;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.TradeWallet;
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ public final class Buyback {
                     BuybackList.Entry e = group.items().get(i);
                     boolean wanted = urgent.contains(key(list, name, i));
                     ItemStack icon = e.icon().orElseGet(() -> icon(e.ingredient()));
-                    double price = e.icon().isPresent() && e.price().isEmpty() ? 0 : e.price(icon);
+                    double price = e.icon().isPresent() && e.price().isEmpty() ? 0 : e.price(icon) * DisasterPrices.factor(icon);
                     lines.add(new BuybackView.Line(icon, price * urgently(wanted), n, wanted));
                     entries.add(e);
                 }
@@ -72,7 +73,7 @@ public final class Buyback {
         if (stack.isEmpty() || RecyclerProfile.holdsItems(stack)) return BuybackView.Quote.NONE;
         for (int i = 0; i < entries.size(); i++) {
             if (!entries.get(i).ingredient().test(stack)) continue;
-            double price = entries.get(i).price(stack) * urgently(lines.get(i).urgent()) * Values.left(stack);
+            double price = entries.get(i).price(stack) * DisasterPrices.factor(stack) * urgently(lines.get(i).urgent()) * Values.left(stack);
             return price > 0 ? new BuybackView.Quote(price, lines.get(i).group()) : BuybackView.Quote.NONE;
         }
         return BuybackView.Quote.NONE;

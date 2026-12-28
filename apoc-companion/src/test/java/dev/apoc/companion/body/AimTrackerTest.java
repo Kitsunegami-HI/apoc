@@ -19,6 +19,15 @@ class AimTrackerTest {
         assertTrue(a.error() > 150);
     }
 
+    /** One practised reacts in as much less time, to the nearest tick; before that she is not ready however well she points. */
+    @Test void theSkilledReactSooner() {
+        for (double[] reacts : new double[][] {{1, 9}, {0.75, 7}}) {
+            AimTracker a = new AimTracker();
+            for (int i = 0; i < reacts[1]; i++) assertFalse(a.track(i, 1, 0, 0, 178, 0, 0, reacts[0]), "ready after " + i);
+            assertTrue(a.track((long) reacts[1], 1, 0, 0, 178, 0, 0, reacts[0]), "not ready after " + reacts[1]);
+        }
+    }
+
     @Test void sustainedFireCapsAndRecovers() {
         AimTracker a = new AimTracker();
         for (int i = 0; i < 80; i++) {

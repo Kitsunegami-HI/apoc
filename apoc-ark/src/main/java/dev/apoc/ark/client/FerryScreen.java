@@ -4,6 +4,7 @@ import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryPayloads;
 import dev.apoc.ark.landing.Bearing;
 import dev.apoc.ark.landing.PodLaunches;
+import dev.apoc.lib.service.FerryDestinations;
 import dev.apoc.ui.client.Panel;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.ScrollList;
@@ -22,8 +23,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The ferry screen: the map, and beside it the places the ferry flies to: the camp, and each safehouse under the ark,
- * with which way and how far from the camp it is. Picking one and pressing the button (or a double click) sends it off;
- * the server checks again. With more than one berth aboard, its title says which the desk sends off.
+ * with which way and how far from the camp it is; then where other mods have it go, with what they say of it. Picking one
+ * and pressing the button (or a double click) sends it off, or goes on to what that mod asks first; the server checks
+ * again. With more than one berth aboard, its title says which the desk sends off.
  */
 public final class FerryScreen extends UiScreen {
     /** Somewhere the ferry flies to. */
@@ -32,6 +34,8 @@ public final class FerryScreen extends UiScreen {
     private final FerryPayloads.OpenFerryScreen open;
     private final List<Place> places = new ArrayList<>();
     private Place chosen;
+    private UiButton go;
+    private TextBlock hint;
 
     private FerryScreen(FerryPayloads.OpenFerryScreen open) {
         super(open.berth() > 0 ? Component.translatable("apoc_ark.ferry_screen.berth", open.berth()) : Component.translatable("apoc_ark.ferry_screen.title"));
@@ -42,6 +46,7 @@ public final class FerryScreen extends UiScreen {
             Bearing from = Bearing.of(generator.getX() - open.area().centerX(), generator.getZ() - open.area().centerZ());
             places.add(new Place(LandingMap.safehouse(i), from.text(), FerryBerth.SAFEHOUSE, generator));
         }
+        for (FerryDestinations.Destination more : open.more()) places.add(new Place(more.name(), more.detail(), more.id(), BlockPos.ZERO));
         chosen = places.getFirst();
     }
 
@@ -60,8 +65,9 @@ public final class FerryScreen extends UiScreen {
         Rect beside = LandingMap.beside(panel);
         Rect button = beside.bottom(skin.buttonHeight());
         Rect hint = beside.withoutBottom(button.height() + skin.gap()).bottom(3 * (font.lineHeight + 1));
-        addRenderableWidget(new UiButton(button, Component.translatable("apoc_ark.ferry_screen.go"), b -> go(chosen)));
-        addRenderableWidget(new TextBlock(hint)).lines(List.of(TextBlock.Line.of(Component.translatable("apoc_ark.ferry_screen.hint"), UiSkin.MUTED)));
+        go = addRenderableWidget(new UiButton(button, Component.empty(), b -> go(chosen)));
+        this.hint = addRenderableWidget(new TextBlock(hint));
+        choose(chosen);
         Rect list = beside.withoutBottom(button.height() + hint.height() + 2 * skin.gap());
         addRenderableWidget(new ScrollList<Place>(list)
                 .columns(List.of(
@@ -70,8 +76,16 @@ public final class FerryScreen extends UiScreen {
                 .header(false)
                 .rows(places)
                 .select(chosen)
-                .onSelect(place -> chosen = place)
+                .onSelect(this::choose)
                 .onActivate(this::go));
+    }
+
+    /** The ark's own places it leaves for at once; what comes first for another is that mod's to say. */
+    private void choose(Place place) {
+        chosen = place;
+        boolean own = place.to().equals(PodLaunches.CAMP) || place.to().equals(FerryBerth.SAFEHOUSE);
+        go.setMessage(Component.translatable(own ? "apoc_ark.ferry_screen.go" : "apoc_ark.ferry_screen.choose"));
+        hint.lines(own ? List.of(TextBlock.Line.of(Component.translatable("apoc_ark.ferry_screen.hint"), UiSkin.MUTED)) : List.of());
     }
 
     private void go(Place place) {

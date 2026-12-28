@@ -1,0 +1,7 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "apoc_medical:bandage", "functions": [{"function": "minecraft:set_count", "count": 2}]}]}
+  ]
+}

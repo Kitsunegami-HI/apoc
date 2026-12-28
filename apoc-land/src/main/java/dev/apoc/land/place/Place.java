@@ -82,7 +82,7 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
      * @param spread how far apart in height its parts may stand
      * @param rise   {@code slope}: by how much the back row is higher than the front, from and to
      * @param side   how uneven a row may be
-     * @param dig    how far off the land its rim may be
+     * @param dig    how far off the land its rim may be: no further than its bank reaches
      * @param water  how much of it is wet; none if it says nothing
      * @param high   the highest such ground there is, not the best
      */
@@ -93,7 +93,7 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
                 Codec.intRange(0, 64).optionalFieldOf("spread", 24).forGetter(Site::spread),
                 Codec.INT.listOf(2, 2).optionalFieldOf("rise", List.of(0, 0)).forGetter(Site::rise),
                 Codec.intRange(0, 32).optionalFieldOf("side", 0).forGetter(Site::side),
-                Codec.intRange(0, 9).optionalFieldOf("dig", 0).forGetter(Site::dig),
+                Codec.intRange(0, Rims.BANK).optionalFieldOf("dig", 0).forGetter(Site::dig),
                 Water.CODEC.optionalFieldOf("water").forGetter(Site::water),
                 Codec.BOOL.optionalFieldOf("high", false).forGetter(Site::high),
                 Open.CODEC.optionalFieldOf("open").forGetter(Site::open)

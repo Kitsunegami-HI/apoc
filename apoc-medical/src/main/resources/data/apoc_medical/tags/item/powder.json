@@ -1,0 +1,6 @@
+{
+  "values": [
+    "minecraft:gunpowder",
+    {"id": "apoc_raid:military_powder", "required": false}
+  ]
+}

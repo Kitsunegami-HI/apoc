@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+  "structures": ["apoc_facility:icebreaker"],
+  "sort": "medicine",
+  "chance": 0.6,
+  "items": [
+    {"item": "apoc_medical:iodine_tablets", "weight": 5},
+    {"item": "apoc_medical:radiation_medicine", "weight": 4},
+    {"item": "apoc_medical:chelating_injector", "weight": 1}
+  ]
+}

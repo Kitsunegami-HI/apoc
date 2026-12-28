@@ -6,6 +6,7 @@ import dev.apoc.guns.GunsConfig;
 import dev.apoc.guns.armour.Armours;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.GunWear;
+import dev.apoc.lib.service.Skills;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -69,10 +70,15 @@ public final class Repairs {
 
     /**
      * How much the own repairs of {@code by} (a player, or one not a player, lib 1.34.0) take off what a gun can have again,
-     * as a share of what they give it back.
+     * as a share of what they give it back: the less, the better they are at it (lib 1.55.0 {@link Skills}).
      */
     public static double loss(LivingEntity by) {
-        return GunsConfig.ownLoss(); // where a player's skill is to come in
+        return GunsConfig.ownLoss() * Skills.get().times(by, Skills.REPAIRING, Skills.REPAIR_LOSS);
+    }
+
+    /** {@code by} gave a piece back {@code given} by a repair of their own: practice, a point for each hundredth of a new one. */
+    public static void did(LivingEntity by, double given) {
+        Skills.get().did(by, Skills.REPAIRING, given * 100);
     }
 
     @SubscribeEvent
@@ -83,7 +89,9 @@ public final class Repairs {
         double gives = gives(with, slot.getItem());
         if (gives <= 0 || !slot.allowModification(player)) return;
         // Not before: some slots give out a copy each time they are asked, and keep the last as they are told of a change.
-        if (GunWear.get().repair(slot.getItem(), gives, loss(player)) <= 0) return;
+        double given = GunWear.get().repair(slot.getItem(), gives, loss(player));
+        if (given <= 0) return;
+        did(player, given);
         slot.setChanged();
         if (!player.hasInfiniteMaterials()) with.shrink(1);
         player.playSound(SoundEvents.SMITHING_TABLE_USE, 0.6F, 1.3F);

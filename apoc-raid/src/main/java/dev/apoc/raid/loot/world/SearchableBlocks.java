@@ -366,6 +366,21 @@ public final class SearchableBlocks {
     public static boolean open(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
         Found found = find(level, pos, state, false);
         if (found == null || !searchable(level, pos, state, found) || !mayUse(player, level, pos, found)) return false;
+        WorldContainer target = prepare(player, level, pos, state, found);
+        boolean first = target.search().searchers().isEmpty();
+        SearchMenu.open(player, target, ContainerType.name(found.kind()));
+        if (first && !target.search().searchers().isEmpty()) lid(level, target.position(), true);
+        return true;
+    }
+
+    static @Nullable WorldContainer prepareForFollower(ServerPlayer player, BlockPos pos) {
+        ServerLevel level = player.serverLevel();
+        BlockState state = level.getBlockState(pos);
+        Found found = find(level, pos, state, false);
+        return found != null && mayOpen(player, level, pos, state) ? prepare(player, level, pos, state, found) : null;
+    }
+
+    private static WorldContainer prepare(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, Found found) {
         BlockPos at = keptAt(level, found.main(), found.mainState());
         BlockState atState = level.getBlockState(at);
         clearOwnLoot(level.getBlockEntity(at));
@@ -375,10 +390,7 @@ public final class SearchableBlocks {
         WorldContainers.Pile pile = chunk.getData(DATA).pileFor(at, atState);
         pile.prepare(level, at, found.kind(), other != null ? 2 : 1, Regions.forLoot(level, at), player, marksAt(level, pos, state));
         chunk.setUnsaved(true);
-        boolean first = pile.search().searchers().isEmpty();
-        SearchMenu.open(player, new WorldContainer(level, at, atState.getBlock(), pile.search()), ContainerType.name(found.kind()));
-        if (first && !pile.search().searchers().isEmpty()) lid(level, at, true);
-        return true;
+        return new WorldContainer(level, at, atState.getBlock(), pile.search());
     }
 
     private static void clearOwnLoot(@Nullable BlockEntity entity) {

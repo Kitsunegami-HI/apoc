@@ -1,0 +1,109 @@
+{
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_gear:item/ordnance/riot_shield_frame"
+  },
+  "children": {
+    "frame": {
+      "parent": "apoc_gear:item/ordnance/riot_shield_frame",
+      "render_type": "minecraft:solid"
+    },
+    "visor": {
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "pane": "apoc_gear:block/riot_shield_glass",
+        "particle": "#pane"
+      },
+      "elements": [
+        {
+          "from": [2.52, 0.3, 7.39],
+          "to": [4.12, 15.7, 7.39],
+          "faces": {
+            "north": {
+              "texture": "#pane",
+              "uv": [2.33577, 0, 0.0, 16]
+            },
+            "south": {
+              "texture": "#pane",
+              "uv": [0.0, 0, 2.33577, 16]
+            }
+          },
+          "rotation": {
+            "axis": "y",
+            "angle": 22.5,
+            "origin": [4.12, 8, 7.39]
+          }
+        },
+        {
+          "from": [4.12, 0.3, 7.39],
+          "to": [11.88, 15.7, 7.39],
+          "faces": {
+            "north": {
+              "texture": "#pane",
+              "uv": [13.66423, 0, 2.33577, 16]
+            },
+            "south": {
+              "texture": "#pane",
+              "uv": [2.33577, 0, 13.66423, 16]
+            }
+          }
+        },
+        {
+          "from": [11.88, 0.3, 7.39],
+          "to": [13.48, 15.7, 7.39],
+          "faces": {
+            "north": {
+              "texture": "#pane",
+              "uv": [16.0, 0, 13.66423, 16]
+            },
+            "south": {
+              "texture": "#pane",
+              "uv": [13.66423, 0, 16.0, 16]
+            }
+          },
+          "rotation": {
+            "axis": "y",
+            "angle": -22.5,
+            "origin": [11.88, 8, 7.39]
+          }
+        }
+      ]
+    }
+  },
+  "item_render_order": [
+    "frame",
+    "visor"
+  ],
+  "display": {
+    "firstperson_lefthand": {
+      "rotation": [0, -4, 0],
+      "translation": [-8.96, 4.82, -2],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -4, 0],
+      "translation": [-8.96, 4.82, -2],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [46, -45, 0],
+      "translation": [0, 2.6, 2.54],
+      "scale": [1.12, 1.12, 1.12]
+    },
+    "thirdperson_righthand": {
+      "rotation": [46, -45, 0],
+      "translation": [0, 2.6, 2.54],
+      "scale": [1.12, 1.12, 1.12]
+    },
+    "ground": {
+      "rotation": [90, 0, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.56, 0.56, 0.56]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.78, 0.78, 0.78]
+    }
+  }
+}

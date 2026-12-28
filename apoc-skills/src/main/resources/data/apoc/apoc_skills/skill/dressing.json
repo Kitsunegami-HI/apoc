@@ -1,0 +1,16 @@
+{
+  "player": {
+    "practice": [3, 5, 7, 10, 14, 18, 24, 30, 36, 45],
+    "tires": 15,
+    "times": {
+      "apoc:use_time": 0.75
+    }
+  },
+  "companion": {
+    "practice": [3, 5, 7, 10, 14, 18, 24, 30, 36, 45, 55, 65],
+    "tires": 15,
+    "times": {
+      "apoc:use_time": 0.75
+    }
+  }
+}

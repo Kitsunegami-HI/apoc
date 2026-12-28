@@ -153,12 +153,12 @@ public final class Cabins {
 
     /** The cabin whose room (inside its walls) holds {@code pos}. */
     public static Optional<CabinState.Cabin> roomAt(Level level, BlockPos pos) {
-        return plotAt(level, pos).filter(c -> c.plot().inside(c.tier()).isInside(pos));
+        return plotAt(level, pos).filter(c -> c.plot().inside(c.tier()).isInside(pos) || CabinAnnex.contains(c.plot(), c.tier(), pos, false));
     }
 
     /** The cabin whose room, walls included, holds {@code pos}. */
     public static Optional<CabinState.Cabin> shellAt(Level level, BlockPos pos) {
-        return plotAt(level, pos).filter(c -> c.plot().outside(c.tier()).isInside(pos));
+        return plotAt(level, pos).filter(c -> c.plot().outside(c.tier()).isInside(pos) || CabinAnnex.contains(c.plot(), c.tier(), pos, true));
     }
 
     /** Whether {@code player} is on {@code cabin}'s plot: in its room, or on its roof. */
@@ -252,6 +252,7 @@ public final class Cabins {
      * down by; from one cabin to another, the first lift still is.
      */
     private static Optional<Component> enter(ServerPlayer player, ServerLevel level, CabinState.Cabin cabin, GlobalPos from) {
+        CabinAnnex.ensure(level, cabin.plot(), cabin.tier());
         CabinLiftBlock.restoreRoomLift(level, cabin.plot().lift(cabin.tier()));
         boolean fromOutside = player.level() != level;
         if (!travel(player, level, cabin.plot().door(cabin.tier()), CabinPlot.LIFT_FACING.toYRot())) return refusal("apoc_ark.cabin.cannot_now");
@@ -267,7 +268,7 @@ public final class Cabins {
             BlockState lift = there.getBlockState(from.pos());
             if (lift.is(ArkBlocks.CABIN_LIFT.get())) {
                 Direction facing = lift.getValue(CabinLiftBlock.FACING);
-                if (!travel(player, there, from.pos().relative(facing), facing.toYRot())) return false;
+                if (!travel(player, there, from.pos().relative(facing, lift.getValue(CabinLiftBlock.WIDE) ? 3 : 1), facing.toYRot())) return false;
                 player.removeData(CAME_FROM);
                 return true;
             }
@@ -281,7 +282,7 @@ public final class Cabins {
         return true;
     }
 
-    private static boolean travel(ServerPlayer player, ServerLevel to, BlockPos at, float yaw) {
+    static boolean travel(ServerPlayer player, ServerLevel to, BlockPos at, float yaw) {
         ServerLevel origin = player.serverLevel();
         if (player.level() != to) TravelPermit.grant(player, to.dimension(), PERMIT_TICKS, ISSUER);
         player.teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, 0);
@@ -428,6 +429,12 @@ public final class Cabins {
         // Logged out in somebody's cabin, and they are not here now (or no longer let them in): back down.
         CabinState.Cabin there = plotAt(player.level(), player.blockPosition()).orElse(null);
         if (there != null && !mayVisit(player, there)) sendBack(player);
+        else if (there != null && BathDeck.contains(there.plot(), player.blockPosition(), false)
+                && !player.serverLevel().noCollision(player)) {
+            // The owner may have changed the layout while this guest was offline.
+            var landing = BathDeck.lift(there.plot()).north(3);
+            player.teleportTo(landing.getX() + .5, landing.getY(), landing.getZ() + .5);
+        }
     }
 
     @SubscribeEvent
@@ -446,6 +453,7 @@ public final class Cabins {
 
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 == 0) WorkshopUnit.tick(event.getServer());
         if (CATCHING_UP.isEmpty()) return;
         MinecraftServer server = event.getServer();
         ServerLevel level = level(server);
@@ -457,6 +465,7 @@ public final class Cabins {
             if (cabin == null) {
                 it.remove();
             } else if (loaded(level, cabin.plot())) {
+                CabinAnnex.ensure(level, cabin.plot(), cabin.tier());
                 CabinRoom.finishInterior(level, cabin.plot(), cabin.tier());
                 catchUp(level, cabin, e.getValue());
                 // Caught up: should the server go down now, the owner was online until then, with nothing to catch up on.

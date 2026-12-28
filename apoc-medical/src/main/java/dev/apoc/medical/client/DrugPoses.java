@@ -56,6 +56,10 @@ public final class DrugPoses {
                 set(model, item, right, -0.8f + 0.3f * press, 0.4f, 0);
                 set(model, free, !right, -0.8f + 0.3f * press, 0.4f, 0);
             }
+            case SEAR -> {
+                float press = use.pulse();
+                set(model, item, right, -0.8f + 0.3f * press, 0.55f, 0);
+            }
             case PILL -> {
                 float r = use.raise();
                 set(model, item, right, -0.3f - 1.55f * r, 0.75f * r, 0);

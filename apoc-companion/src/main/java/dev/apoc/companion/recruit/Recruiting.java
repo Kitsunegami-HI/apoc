@@ -7,6 +7,8 @@ import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Lines;
 import dev.apoc.companion.Outfit;
 import dev.apoc.companion.character.Recruitment;
+import dev.apoc.companion.character.Persona;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.companion.shop.ShopGear;
 import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.gear.ApocGear;
@@ -146,12 +148,21 @@ public final class Recruiting {
         return createFollower(player, post, paid ? price() : 0);
     }
 
-    /** Operator grant: bypass price and proximity, but never steal an owned entity or consume a public post. */
+    /** {@link #grant(ServerPlayer, CompanionEntity, boolean)}, with her kit. */
     public static Outcome grant(ServerPlayer player, CompanionEntity source) {
+        return grant(player, source, false);
+    }
+
+    /**
+     * Operator grant: bypass price and proximity, but never steal an owned entity or consume a public post.
+     *
+     * @param bare one who is nobody's joins him with what she has on her, no kit given
+     */
+    public static Outcome grant(ServerPlayer player, CompanionEntity source, boolean bare) {
         if (!source.isAlive() || source.getOwnerUUID() != null || source.downed()) return Outcome.NOT_FOR_HIRE;
         if (Hires.of(player.server).has(player.getUUID(), who(source))) return Outcome.HAS_ONE;
         if (source.candidate() || source.keepsShop()) return createFollower(player, source, 0);
-        join(source, player.getUUID());
+        join(source, player.getUUID(), bare);
         return Outcome.HIRED;
     }
 
@@ -164,7 +175,7 @@ public final class Recruiting {
         Firearm gun = her.firearm();
         if (gun != null) gun.load(her);
         UUID owner = player.getUUID();
-        prepare(her, owner);
+        prepare(her, owner, false);
         if (!player.serverLevel().addFreshEntity(her)) return Outcome.REFUSED;
         // Never charge for a rejected spawn. A failed payment discards the kit without drops.
         Hires hires = Hires.of(player.server);
@@ -178,7 +189,8 @@ public final class Recruiting {
         }
         Roster.markNew(her);
         hires.note(her.getUUID(), owner, who(her));
-        her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
+        if (Persona.AKARI.equals(her.character()) || Persona.HARU.equals(her.character()) || Persona.YUI.equals(her.character())) her.act("act_thanks", 44);
+        else her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
         her.say(Lines.RECRUITED);
         LOG.info("{} recruited {} ({}) for {}", player.getGameProfile().getName(), who(her), her.getUUID(), fee);
         return Outcome.HIRED;
@@ -190,7 +202,11 @@ public final class Recruiting {
      * taken on, as who she is.
      */
     public static void join(CompanionEntity her, UUID owner) {
-        prepare(her, owner);
+        join(her, owner, false);
+    }
+
+    private static void join(CompanionEntity her, UUID owner, boolean bare) {
+        prepare(her, owner, bare);
         MinecraftServer server = her.getServer();
         if (server != null) {
             Roster.markNew(her);
@@ -198,14 +214,14 @@ public final class Recruiting {
         }
     }
 
-    private static void prepare(CompanionEntity her, UUID owner) {
+    private static void prepare(CompanionEntity her, UUID owner, boolean bare) {
         her.setOwnerUUID(owner);
         her.leaveShop();
         her.setCandidate(false);
         her.setOutfit(Outfit.FIELD);
         if (her.getItemBySlot(EquipmentSlot.CHEST).is(ApocCompanion.SHOP_LINING.get())) her.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         her.getNavigation().stop();
-        kit(her);
+        if (!bare) kit(her);
     }
 
     /**
@@ -222,6 +238,10 @@ public final class Recruiting {
             } catch (LinkageError e) {
                 dev.apoc.mobs.bandit.gun.Firearms.unlinked(e);
             }
+        }
+        if (Persona.AKARI.equals(her.character())) {
+            kit.add(new ItemStack(Ordnance.C2_CHARGE.get()));
+            kit.add(new ItemStack(Ordnance.M57_DETONATOR.get()));
         }
         kit.addAll(ShopGear.supplies());
         Gear gear = Gear.of(her);

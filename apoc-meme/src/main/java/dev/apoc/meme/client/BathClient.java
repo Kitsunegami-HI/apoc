@@ -30,7 +30,7 @@ public final class BathClient {
     static void colors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 0
                 ? 0xff000000 | stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor()
-                : -1, ApocMeme.BOTTLE.get(), ApocMeme.CAT_BOTTLE.get());
+                : -1, ApocMeme.BOTTLE.get(), ApocMeme.CAT_BOTTLE.get(), ApocMeme.COMPANION_BOTTLE.get());
     }
 
     @SubscribeEvent

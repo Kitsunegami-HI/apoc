@@ -6,6 +6,7 @@ import dev.apoc.companion.Lines;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.Squads;
+import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -109,12 +110,17 @@ public final class Speech {
         RULES.put(Lines.OUTFIT_FIELD, new Rule(100, 70, Weight.NORMAL));
         RULES.put(Lines.HALT_WATCH, new Rule(1200, 50, Weight.NORMAL));
         RULES.put(Lines.REST_CHAT, new Rule(0, 110, Weight.CHATTER));
+        RULES.put(Lines.SALVAGE, new Rule(300, 45, Weight.NORMAL));
+        RULES.put(Lines.TRAIL, new Rule(200, 55, Weight.ORDER));
+        RULES.put(Lines.HOMECOMING, new Rule(1200, 60, Weight.CHATTER));
         RULES.put(Lines.AT_EASE, new Rule(600, 80, Weight.CHATTER));
         RULES.put(Lines.AFTER_MEAL, new Rule(400, 60, Weight.CHATTER));
         RULES.put(Lines.CONTACT, new Rule(100, 60, Weight.NORMAL));
         RULES.put(Lines.CONTACT_REPLY, new Rule(200, 45, Weight.NORMAL));
         RULES.put(Lines.RELOADING, new Rule(200, 40, Weight.NORMAL));
         RULES.put(Lines.ENEMY_DOWN, new Rule(300, 40, Weight.CHATTER));
+        RULES.put(Lines.FOUND_LOOT, new Rule(160, 45, Weight.NORMAL));
+        RULES.put(Lines.PACK_FULL, new Rule(300, 45, Weight.NORMAL));
         RULES.put(Lines.FIGHT_OVER, new Rule(1200, 60, Weight.NORMAL, 2400));
         for (String warning : List.of(Lines.FRAG_OUT, Lines.FLASH_OUT, Lines.SMOKE_OUT)) RULES.put(warning, new Rule(0, 45, Weight.URGENT));
         RULES.put(Lines.CANT_REACH, new Rule(300, 50, Weight.URGENT));
@@ -176,6 +182,19 @@ public final class Speech {
 
     private Speech() {}
 
+    private static final String ASIDE = "bond_aside";
+
+    /** Personal remarks respect squad turn-taking but only reach the owner. No queue, no competing with orders. */
+    public static boolean aside(CompanionEntity her, String key) {
+        if (!(her.level() instanceof ServerLevel level) || !(her.getOwner() instanceof ServerPlayer owner)
+                || owner.distanceToSqr(her) > 144 || Squads.orders(owner).engagement().quiet()
+                || owner.connection == null || !owner.connection.hasChannel(dev.apoc.companion.hub.BondReport.TYPE)
+                || !owner.connection.hasChannel(SubtitlePayload.TYPE)) return false;
+        long now = level.getGameTime();
+        if (now - her.voice().spoke < OWN_GAP || now - her.voice().said.getOrDefault(ASIDE, Long.MIN_VALUE / 2) < 120) return false;
+        return take(her, ASIDE, Line.shown(key), Map.of(), true, new Rule(120, 80, Weight.CHATTER), now, () -> {});
+    }
+
     /**
      * She says a line of {@code event} ({@link Lines}), with {@code fills} for its placeholders (without braces). Whether
      * it was taken: shown now, or waiting its turn; not when she said it too lately, or it is chatter and another speaks.
@@ -228,6 +247,14 @@ public final class Speech {
         return take(her, key, Line.shown(key), fills, quiet(her), new Rule(again, 60, Weight.NORMAL), now, () -> {});
     }
 
+    /**
+     * She says {@code key} (a translation key), a line of a story and not of her table, shown for {@code ticks}: at once, as an
+     * answer to an order is said, for the story has its own time for each.
+     */
+    public static void tell(CompanionEntity her, String key, int ticks) {
+        if (her.level() instanceof ServerLevel level) take(her, key, Line.shown(key), Map.of(), quiet(her), new Rule(0, ticks, Weight.ORDER), level.getGameTime(), () -> {});
+    }
+
     private static boolean take(CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long now,
                                 Runnable picked) {
         Channel channel = CHANNELS.computeIfAbsent(channelOf(her), k -> new Channel());
@@ -253,7 +280,9 @@ public final class Speech {
 
     private static void show(Channel channel, CompanionEntity her, String event, Line line, Map<String, Component> fills, boolean quiet, Rule rule, long now) {
         // Recorded: shown as long as it runs, the squad's turn held as long, up to VOICE_HOLD past the line's own time.
-        boolean voiced = line.voice() != null;
+        boolean silent = dev.apoc.companion.brain.FireControl.silent(her);
+        quiet |= silent;
+        boolean voiced = !silent && line.voice() != null;
         int shows = voiced ? Math.max(rule.ticks(), line.voiceTicks() + VOICE_TAIL) : rule.ticks();
         channel.busyUntil = now + (voiced ? Math.min(shows, rule.ticks() + VOICE_HOLD) : rule.ticks());
         her.voice().spoke = now;
@@ -264,11 +293,14 @@ public final class Speech {
         SubtitlePayload payload = new SubtitlePayload(her.getId(), her.getDisplayName(), line.key(), names, values, quiet, shows,
                 voiced ? line.voice().toString() : "", rule.priority());
         List<ServerPlayer> heard = new ArrayList<>();
-        for (ServerPlayer p : hearers(her)) {
+        List<ServerPlayer> audience = ASIDE.equals(event)
+                ? her.getOwner() instanceof ServerPlayer owner ? List.of(owner) : List.of()
+                : hearers(her);
+        for (ServerPlayer p : audience) {
             heard.add(p);
             if (p.connection != null && p.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(p, payload);
         }
-        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, line.key(), quiet, shows, now, List.copyOf(heard), Map.copyOf(fills), line.voice()));
+        NeoForge.EVENT_BUS.post(new LineSpoken(her, event, line.key(), quiet, shows, now, List.copyOf(heard), Map.copyOf(fills), voiced ? line.voice() : null));
     }
 
     /** Her squad's players near her: her owner's online squad, in her world, within {@link #HEARD}. */
@@ -284,7 +316,7 @@ public final class Speech {
     /** Whether she speaks quietly now: her owner sneaks, or has her hold fire. */
     public static boolean quiet(CompanionEntity her) {
         if (!(her.getOwner() instanceof ServerPlayer owner)) return false;
-        return owner.isShiftKeyDown() || Squads.orders(owner).engagement() == Engagement.HOLD_FIRE;
+        return owner.isShiftKeyDown() || Squads.orders(owner).engagement().quiet();
     }
 
     /** Her squad's turn to speak is kept by its key; she has one of her own when her owner is away. */
@@ -300,7 +332,7 @@ public final class Speech {
         return channel != null && (her.level().getGameTime() < channel.busyUntil || !channel.waiting.isEmpty());
     }
 
-    /** Lines waiting their turn take it as it comes; those waited too long are dropped. */
+    /** Lines waiting their turn take it as it comes; those waited too long are dropped, and those of one who is out cold by then. */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         if (CHANNELS.isEmpty()) return;
@@ -311,7 +343,7 @@ public final class Speech {
                 long now = next.her().level().getGameTime();
                 if (now < channel.busyUntil) break;
                 channel.waiting.poll();
-                if (now > next.until() || next.her().isRemoved() || !next.her().isAlive()) continue;
+                if (now > next.until() || next.her().isRemoved() || !next.her().isAlive() || MedicalApi.get().isOut(next.her())) continue;
                 show(channel, next.her(), next.event(), next.line(), next.fills(), next.quiet(), next.rule(), now);
                 break;
             }

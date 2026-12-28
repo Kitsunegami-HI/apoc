@@ -1,0 +1,65 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/fluorescent_tube"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/fluorescent_tube"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/fluorescent_tube"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_gear:pattern": 1
+      },
+      "model": "apoc_gear:item/fluorescent_tube_blue"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 2
+      },
+      "model": "apoc_gear:item/fluorescent_tube_green"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 3
+      },
+      "model": "apoc_gear:item/fluorescent_tube_red"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 4
+      },
+      "model": "apoc_gear:item/fluorescent_tube_gold"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 5
+      },
+      "model": "apoc_gear:item/fluorescent_tube_purple"
+    }
+  ]
+}

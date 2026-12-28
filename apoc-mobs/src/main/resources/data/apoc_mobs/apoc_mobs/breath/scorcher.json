@@ -1,0 +1,11 @@
+{
+  "entities": ["apoc_mobs:scorcher"],
+  "range": 5,
+  "angle": 25,
+  "wind_up": 20,
+  "ticks": 40,
+  "cooldown": 80,
+  "turn": 2.5,
+  "damage_per_second": 4,
+  "puddle": {"of": "fire", "radius": 1, "ticks": 80, "damage_per_second": 2}
+}

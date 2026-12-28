@@ -3,6 +3,7 @@ package dev.apoc.facility;
 import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.crossing.Crossings;
+import dev.apoc.facility.gas.GasProtection;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.land.LandBlocks;
@@ -10,8 +11,11 @@ import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.radiation.FlareSounds;
 import dev.apoc.facility.radiation.RadiationSources;
+import dev.apoc.facility.reactor.ReactorSounds;
 import dev.apoc.facility.safehouse.Safehouses;
+import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.spring.Springs;
 import dev.apoc.facility.town.TownBlocks;
@@ -59,9 +63,12 @@ public final class ApocFacility {
         LandBlocks.LAND.register(modBus);
         WildBlocks.WILD.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
+        SeaBlocks.SEA.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);
         Springs.register(modBus);
+        FlareSounds.register(modBus);
+        ReactorSounds.register(modBus);
         BellBlock.register(modBus);
         FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);
@@ -69,6 +76,7 @@ public final class ApocFacility {
         LevelGroundStructure.register(modBus);
         SunkPoolElement.register(modBus);
         SiteKeys.register(modBus);
+        GasProtection.register(modBus);
         CeilingRailNetwork.register();
     }
 

@@ -7,7 +7,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.TownQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.loot.ContainerType;
@@ -19,6 +18,7 @@ import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.loot.LootValues;
 import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.loot.world.SearchableBlocks;
+import dev.apoc.raid.region.Regions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -158,7 +158,7 @@ public final class LootCommands {
                 main.toShortString(), Component.translatable(searchable ? "commands.apoc_raid.loot.searchable" : "commands.apoc_raid.loot.not_here"),
                 marks.describe(level, main)), false);
         if (kind.isEmpty()) return 1;
-        LootByValue.Budget budget = LootByValue.Budget.of(level, main, kind.get(), RegionQuery.get().at(level, main).tier(), marks);
+        LootByValue.Budget budget = LootByValue.Budget.of(level, main, kind.get(), Regions.ofItsBuilding(level, main).tier(), marks);
         Component lock = budget.lockMarked() ? LootMarks.lockName(marks.lock().flatMap(LootMarks.Lock::category))
                 : Component.translatable("apoc_raid.loot_marks.auto", LootMarks.lockName(LootValues.best(budget.locks())));
         Component structure = budget.placed().structure().<Component>map(id -> Component.literal(id.toString()))

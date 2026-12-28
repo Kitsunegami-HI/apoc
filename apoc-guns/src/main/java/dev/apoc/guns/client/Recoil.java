@@ -7,17 +7,18 @@ import com.tacz.guns.api.modifier.ParameterizedCache;
 import com.tacz.guns.api.modifier.ParameterizedCachePair;
 import com.tacz.guns.resource.modifier.AttachmentCacheProperty;
 import com.tacz.guns.resource.pojo.data.attachment.Modifier;
-import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
+import dev.apoc.guns.skill.GunSkills;
 import dev.apoc.guns.tacz.Loads;
+import dev.apoc.lib.service.Skills;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * How hard a special round kicks ({@code recoil}). TaCZ works the kick out of what the gun's attachments come to, as it
- * hears the gun fired: for that long they come to as much more.
+ * How hard a special round kicks ({@code recoil}), and how much of any kick the player's skill with the gun takes off it
+ * ({@link GunSkills}). TaCZ works the kick out of what the gun's attachments come to, as it hears the gun fired: for that long
+ * they come to as much more, or less.
  */
 final class Recoil {
     private static ParameterizedCachePair<Float, Float> was;
@@ -26,14 +27,14 @@ final class Recoil {
 
     static void kick(GunFireEvent event) {
         if (!event.getLogicalSide().isClient() || event.getShooter() != Minecraft.getInstance().player) return;
-        Optional<RoundType> round = Loads.next(event.getGunItemStack()).flatMap(RoundTypes::get);
         AttachmentCacheProperty cache = IGunOperator.fromLivingEntity(event.getShooter()).getCacheProperty();
         ResourceLocation ammo = Loads.ammo(event.getGunItemStack());
-        if (round.isEmpty() || cache == null || ammo == null) return;
-        double times = round.get().change("recoil", ammo, 1.0);
-        if (times == 1) return;
+        if (cache == null || ammo == null) return;
+        double skill = GunSkills.times(event.getShooter(), Skills.RECOIL);
+        double times = skill * Loads.next(event.getGunItemStack()).flatMap(RoundTypes::get).map(round -> round.change("recoil", ammo, 1.0)).orElse(1.0);
+        if (times == 1 && skill == 1) return;
         was = cache.getCache(GunProperties.RECOIL.name());
-        set(cache, ParameterizedCachePair.of(List.of(times(was.left(), times)), List.of(times(was.right(), 1)), was.left().getDefaultValue(), was.right().getDefaultValue()));
+        set(cache, ParameterizedCachePair.of(List.of(times(was.left(), times)), List.of(times(was.right(), skill)), was.left().getDefaultValue(), was.right().getDefaultValue()));
     }
 
     static void kicked(GunFireEvent event) {

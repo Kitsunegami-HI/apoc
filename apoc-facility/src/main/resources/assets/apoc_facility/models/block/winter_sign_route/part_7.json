@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/winter_sign_route", "all": "apoc_facility:block/winter_sign_route"},
+  "elements": [
+    {"from": [0, 0, 6.2], "to": [16, 13, 6.9], "faces": {"north": {"uv": [3.6875, 0.0625, 7.6875, 3.3125], "texture": "#all"}, "south": {"uv": [2.5, 6.1875, 4.5, 7.8125], "texture": "#all"}}},
+    {"from": [0, 7.8, 6.9], "to": [16, 9.4, 7.9], "faces": {"south": {"uv": [7.0625, 13.125, 9.0625, 13.325], "texture": "#all"}, "up": {"uv": [7.0625, 14.125, 9.0625, 14.25], "texture": "#all"}, "down": {"uv": [1.6875, 14.375, 3.6875, 14.5], "texture": "#all"}}},
+    {"from": [0, 13, 5.4], "to": [11, 14.8, 7.9], "shade": false, "faces": {"north": {"uv": [10.8125, 13.125, 12.1875, 13.35], "texture": "#all"}, "south": {"uv": [12.9375, 13.125, 14.3125, 13.35], "texture": "#all"}, "up": {"uv": [3.125, 12.625, 4.5, 12.9375], "texture": "#all"}, "down": {"uv": [4.9375, 12.625, 6.3125, 12.9375], "texture": "#all"}}},
+    {"from": [11, 13, 5.4], "to": [16, 15.7, 7.9], "shade": false, "faces": {"north": {"uv": [7.7125, 6.1875, 8.3375, 6.525], "texture": "#all"}, "south": {"uv": [8.5, 6.1875, 9.125, 6.525], "texture": "#all"}, "west": {"uv": [1.9375, 12.625, 2.25, 12.9625], "texture": "#all"}, "up": {"uv": [9.8125, 12.625, 10.4375, 12.9375], "texture": "#all"}, "down": {"uv": [11.375, 12.625, 12, 12.9375], "texture": "#all"}}}
+  ]
+}

@@ -34,13 +34,21 @@ public final class FireGoal extends GuardGoal {
      */
     @Override
     protected boolean on() {
-        return her.getOwnerUUID() != null && !her.keepsShop() && !her.body().job().kind().fighting() && !dev.apoc.companion.brain.Jams.jammed(her)
+        return her.getOwnerUUID() != null && !dev.apoc.companion.brain.FireControl.silent(her)
+                && !dev.apoc.companion.brain.WorkCover.protectedWork(her)
+                && her.body().job().kind() != dev.apoc.companion.brain.Job.Kind.SEARCH
+                && !her.keepsShop() && !her.body().job().kind().fighting() && !dev.apoc.companion.brain.Jams.jammed(her)
                 && !her.body().holster().switching() && !dev.apoc.companion.brain.Guns.wornOut(her.getMainHandItem());
     }
 
     @Override
     protected boolean endless() {
         return false;
+    }
+
+    @Override
+    protected double skilled(double plain, net.minecraft.resources.ResourceLocation what) {
+        return plain * dev.apoc.companion.GunSkill.times(her, what);
     }
 
     /**

@@ -1,0 +1,5 @@
+{
+  "entities": ["minecraft:skeleton", "minecraft:stray", "minecraft:bogged"],
+  "with": [{"entity": "apoc_mobs:spitter", "from": 25}],
+  "otherwise": "apoc_mobs:shambler"
+}

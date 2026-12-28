@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/kukri"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/kukri"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/kukri"
+    }
+  }
+}

@@ -224,6 +224,7 @@ public final class ApocGear {
         Gear.register(modBus);
         GroundBackpacks.register(modBus);
         Ordnance.register(modBus);
+        Weapons.register(modBus);
         LoadoutMenu.register(modBus);
         LoadoutPackets.register(modBus);
         Reach.register(modBus);

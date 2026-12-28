@@ -50,5 +50,18 @@ public final class Wetness {
         else if (shore < 1000) shore++;
     }
 
+    public boolean dampFur(boolean tail) {
+        for (int i = tail ? 2 : 6; i < (tail ? 6 : BANDS); i++)
+            if (at(Material.FUR, i) > .025f) return true;
+        return false;
+    }
+
+    /** A dry towel only wicks water from fur in the selected height bands. */
+    public void groom(boolean tail) {
+        float[] row = amount[Material.FUR.ordinal()];
+        for (int i = tail ? 2 : 6; i < (tail ? 6 : BANDS); i++)
+            row[i] = Math.max(0, row[i] - .006f);
+    }
+
     private static final Material[] MATERIALS = Material.values();
 }

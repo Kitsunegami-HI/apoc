@@ -7,10 +7,12 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.fx.ScreenStun;
+import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.FilterItem;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.event.AreaStrikeEvent;
+import dev.apoc.lib.event.FireEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
@@ -25,12 +27,14 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,6 +43,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -72,6 +77,9 @@ public final class OrdnanceBlast {
             return uuid == null ? null : level.getEntity(uuid);
         }
     }
+
+    /** {@code #apoc_gear:gas_suits}: suits that let no gas in, the four pieces worn together ({@link #wearsGasSuit}); apoc-medical's hazmat suit is one. */
+    public static final TagKey<Item> GAS_SUITS = TagKey.create(Registries.ITEM, ApocGear.id("gas_suits"));
 
     private OrdnanceBlast() {}
 
@@ -111,6 +119,45 @@ public final class OrdnanceBlast {
                 SoundSource.BLOCKS, 2.8F, 0.9F + level.random.nextFloat() * 0.15F);
         NoiseEvent.post(level, center, noiseLoudness, kind, attacker);
         AreaStrikeEvent.post(level, center, (float) radius, maxDamage, kind, attacker);
+    }
+
+    /** White phosphorus burst: incandescent flash, burning splash, glass shatter, and persistent burning smoke cloud. */
+    public static void detonateWhitePhosphorus(
+            ServerLevel level, OrdnanceOwner owner, Vec3 center, OrdnanceSpec spec) {
+        Entity attacker = owner.resolve(level);
+        FlashBursts.emit(level, center, 8.0F, 0.85F, 5);
+        double radius = spec.radius;
+        AABB area = new AABB(center, center).inflate(radius);
+        double rSq = radius * radius;
+        for (Entity target : level.getEntities((Entity) null, area,
+                e -> e instanceof LivingEntity && !e.isSpectator() && e.isAlive())) {
+            double distSq = target.getBoundingBox().distanceToSqr(center);
+            if (distSq > rSq) continue;
+            float seen = Explosion.getSeenPercent(center, target);
+            if (seen <= 0.0F) continue;
+            double dist = Math.sqrt(distSq);
+            double falloff = Math.max(0.25, 1.0 - 0.75 * (dist / radius)) * seen;
+            target.hurt(OrdnanceDamage.hazard(level, OrdnanceDamage.THERMITE_FIRE, attacker),
+                    (float) (spec.maxDamage * falloff));
+            target.igniteForSeconds(6);
+        }
+        shatterGlass(level, owner, center, spec.glassRadius);
+        HazardZoneEntity wp = HazardZoneEntity.whitePhosphorus(
+                level, center.subtract(0.0, 0.15, 0.0), attacker, 5.0, spec.cloudDurationTicks());
+        level.addFreshEntity(wp);
+
+        level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+        level.sendParticles(ParticleTypes.FIREWORK, center.x, center.y + 0.35, center.z, 40, 1.4, 0.9, 1.4, 0.25);
+        level.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.25, center.z, 16, 1.1, 0.5, 1.1, 0.15);
+        level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.2, center.z, 24, 1.2, 0.6, 1.2, 0.12);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 0.4, center.z, 14, 0.9, 0.6, 0.9, 0.06);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(),
+                SoundSource.BLOCKS, 2.2F, 1.15F);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRECHARGE_USE,
+                SoundSource.BLOCKS, 1.6F, 0.85F);
+        NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, attacker);
+        FireEvent.post(level, center, 5.0, 3.0, attacker);
+        AreaStrikeEvent.post(level, center, (float) radius, spec.maxDamage, spec.noiseKind, attacker);
     }
 
     /** Non-lethal rubber-ball Stinger blast: low blunt sting, high knockback, brief slow + weakness + blur. */
@@ -325,6 +372,19 @@ public final class OrdnanceBlast {
         return false;
     }
 
+    /**
+     * Whether {@code target} wears a whole {@code #apoc_gear:gas_suits}, a piece on each of head, chest, legs and feet. One
+     * piece missing or worn through, and the gas gets in; a piece at its last point of durability is worn through, as the
+     * hazmat suit, which does not break, stays.
+     */
+    public static boolean wearsGasSuit(LivingEntity target) {
+        for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+            ItemStack piece = target.getItemBySlot(slot);
+            if (!piece.is(GAS_SUITS) || piece.isDamageableItem() && piece.getDamageValue() >= piece.getMaxDamage() - 1) return false;
+        }
+        return true;
+    }
+
     private static boolean hasUsableFilter(ItemStack stack) {
         if (stack.isEmpty() || !stack.is(FilterItem.TAKES_FILTERS)) return false;
         if (stack.has(DataComponents.UNBREAKABLE)) return true;
@@ -508,7 +568,7 @@ public final class OrdnanceBlast {
         return otherState.is(state.getBlock()) && otherState.getValue(DoorBlock.HALF) != half ? other : null;
     }
 
-    /** Arms any adjacent placed charges within {@code radius} with a short 2-tick sympathetic fuse. */
+    /** Arms any adjacent placed charges and mines within {@code radius} with a short sympathetic fuse. */
     public static void armNearbyCharges(ServerLevel level, Vec3 center, double radius) {
         int r = Mth.ceil(radius);
         double rSq = radius * radius;
@@ -519,6 +579,14 @@ public final class OrdnanceBlast {
                 charge.arm(2);
             } else if (level.getBlockEntity(pos) instanceof ClaymoreBlockEntity claymore) {
                 claymore.triggerIn(2);
+            } else if (level.getBlockEntity(pos) instanceof PressureMineBlockEntity mine) {
+                mine.triggerIn(2);
+            } else if (level.getBlockEntity(pos) instanceof BouncingBettyBlockEntity betty) {
+                betty.triggerLeap();
+            } else if (level.getBlockEntity(pos) instanceof SlamMineBlockEntity slam) {
+                slam.triggerIn(2);
+            } else if (level.getBlockEntity(pos) instanceof IedChargeBlockEntity ied) {
+                ied.triggerIn(2);
             }
         }
     }

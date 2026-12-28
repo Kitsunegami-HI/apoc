@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/factory_safety_sign_toxic_gas",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [4.88, -2.44, 0], "scale": [0.91, 0.91, 0.91]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 3.0, -2.32], "scale": [0.31, 0.31, 0.31]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, 0.0, -4.65], "scale": [0.62, 0.62, 0.62]}
+  }
+}

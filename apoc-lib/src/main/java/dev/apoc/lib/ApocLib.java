@@ -1,6 +1,7 @@
 package dev.apoc.lib;
 
 import dev.apoc.lib.attach.ApocAttachments;
+import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.hook.FunctionHooks;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,7 @@ public final class ApocLib {
         container.registerConfig(ModConfig.Type.SERVER, ApocConfig.SPEC);
         ApocRegistries.register(modBus);
         ApocAttachments.register(modBus);
+        Severing.register(modBus);
         FunctionHooks.register();
     }
 

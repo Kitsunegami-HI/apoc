@@ -141,6 +141,49 @@
       {"name": "apoc_facility:spring/bubble_5", "attenuation_distance": 12}
     ]
   },
+  "flare.knock": {
+    "subtitle": "subtitles.apoc_facility.flare.knock",
+    "sounds": [
+      "apoc_facility:flare/knock_1",
+      "apoc_facility:flare/knock_2",
+      "apoc_facility:flare/knock_3",
+      "apoc_facility:flare/knock_4",
+      "apoc_facility:flare/knock_5",
+      "apoc_facility:flare/knock_6"
+    ]
+  },
+  "flare.boil": {
+    "subtitle": "subtitles.apoc_facility.flare.boil",
+    "sounds": ["apoc_facility:flare/boil"]
+  },
+  "flare.fade": {
+    "subtitle": "subtitles.apoc_facility.flare.fade",
+    "sounds": ["apoc_facility:flare/fade"]
+  },
+  "reactor.clunk": {
+    "subtitle": "subtitles.apoc_facility.reactor.clunk",
+    "sounds": [{"name": "apoc_facility:reactor/clunk", "attenuation_distance": 48}]
+  },
+  "reactor.horn": {
+    "subtitle": "subtitles.apoc_facility.reactor.horn",
+    "sounds": ["apoc_facility:reactor/horn"]
+  },
+  "reactor.blast": {
+    "subtitle": "subtitles.apoc_facility.reactor.blast",
+    "sounds": ["apoc_facility:reactor/blast"]
+  },
+  "reactor.far": {
+    "subtitle": "subtitles.apoc_facility.reactor.far",
+    "sounds": ["apoc_facility:reactor/far"]
+  },
+  "reactor.ringing": {
+    "subtitle": "subtitles.apoc_facility.reactor.ringing",
+    "sounds": ["apoc_facility:reactor/ringing"]
+  },
+  "reactor.lid": {
+    "subtitle": "subtitles.apoc_facility.reactor.lid",
+    "sounds": [{"name": "apoc_facility:reactor/lid", "attenuation_distance": 32}]
+  },
   "fire_bell.stroke": {
     "subtitle": "subtitles.apoc_facility.fire_bell",
     "sounds": [

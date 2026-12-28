@@ -1,3 +1,3 @@
 {
-  "values": ["apoc_mobs:claw"]
+  "values": ["apoc_mobs:claw", "apoc_mobs:frost_claw"]
 }

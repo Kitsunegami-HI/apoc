@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/snowplough", "all": "apoc_facility:block/snowplough"},
+  "quads": [
+    {"texture": "#all", "points": [[-2.9, 18.5, 6.25, 4.3125, 8.7812], [-2.9, 6.4, 6.25, 4.3125, 9.1594], [18.9, 6.4, 6.25, 4.9938, 9.1594], [18.9, 18.5, 6.25, 4.9938, 8.7812]], "ambientocclusion": false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_raid" }],
+  "theme": "apoc_raid:civil",
+  "sort": "junk",
+  "items": [
+    {"item": "apoc_anomaly:bolt", "max": 6, "weight": 4, "worth": 0.6}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "card": "apoc_facility:industrial_worker_card",
+  "structures": [
+    "apoc_facility:town_workshop",
+    "apoc_facility:relay_substation"
+  ],
+  "chance": 0.04
+}

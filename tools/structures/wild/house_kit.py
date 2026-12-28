@@ -30,6 +30,26 @@ def rows(art: str) -> list[str]:
     return out
 
 
+def letters(art: list[str]):
+    """What letter a plan has at (i, k): a space outside it."""
+    return lambda i, k: art[k][i] if 0 <= k < len(art) and 0 <= i < len(art[0]) else " "
+
+
+def floor_of(at, i: int, k: int) -> str:
+    """What the floor is under a thing: as the nearest cell of its room that says so."""
+    seen, todo = {(i, k)}, [(i, k)]
+    while todo:
+        p, q = todo.pop(0)
+        if at(p, q) in FLOORS:
+            return at(p, q)
+        for dx, dz in SIDES.values():
+            n = (p + dx, q + dz)
+            if n not in seen and at(*n) not in WALLS + " ":
+                seen.add(n)
+                todo.append(n)
+    return "."
+
+
 class House:
     """One house; (x0, z0) the plans' north-western corner. ``wall``: outside, ``low``: its lowest row (None: as the rest); ``inner``: walls inside; ``fate``: of its windows how
     many are whole, broken, boarded up."""
@@ -47,21 +67,7 @@ class House:
     def storey(self, art: str, y: int, base: bool = False, more: dict | None = None, turn: dict | None = None, glass: dict | None = None) -> None:
         """A storey whose floor lies at ``y``, three high. ``base``: it stands on the ground, on a footing of stone. ``glass``: how a window at a cell is, whatever chance says."""
         b, art, more, turn, glass = self.b, rows(art), more or {}, turn or {}, glass or {}
-        at = lambda i, k: art[k][i] if 0 <= k < len(art) and 0 <= i < len(art[0]) else " "
-
-        def floor_of(i, k):
-            """What the floor is under a thing: as the nearest cell of its room that says so."""
-            seen, todo = {(i, k)}, [(i, k)]
-            while todo:
-                p, q = todo.pop(0)
-                if at(p, q) in FLOORS:
-                    return at(p, q)
-                for dx, dz in SIDES.values():
-                    n = (p + dx, q + dz)
-                    if n not in seen and at(*n) not in WALLS + " ":
-                        seen.add(n)
-                        todo.append(n)
-            return "."
+        at = letters(art)
 
         for k, row in enumerate(art):
             for i, ch in enumerate(row):
@@ -78,7 +84,7 @@ class House:
                 if ch in WALLS:
                     self._wall(at, i, k, x, y, z, ch, base, glass)
                     continue
-                floor = floor_of(i, k)
+                floor = floor_of(at, i, k)
                 if base:
                     b.set(x, y - 1, z, "valley_stone")
                 if ch in "<>^v":
@@ -102,27 +108,38 @@ class House:
                     b.set(x, y, z, AIR)
                 else:
                     b.set(x, y, z, FLOORS[floor], {"facing": ("south", "east")[(i // 2 + k) % 2]} if floor == "," else None)
-                if ch in FLOORS:
-                    continue
-                up = y if floor == "_" else y + 1
-                if ch == "q" and "q" not in more:
-                    if (i, k) not in beds:
-                        deep = at(i, k + 1) == "q"
-                        beds |= {(i, k), (i, k + 1) if deep else (i + 1, k)}
-                        b.thing("futon", x, up, z, turn.get((i, k)) or ("south" if deep else "east"))
-                    continue
-                what = more.get((i, k)) or more.get(ch) or THINGS.get(ch)
-                assert what, f"no such letter: {ch!r} at {(i, k)}"
-                name, *find = what if isinstance(what, tuple) else (what,)
-                near = [s for s, (dx, dz) in SIDES.items() if at(i + dx, k + dz) in SOLID]
-                way = turn.get((i, k)) or turn.get(ch) or (list(SIDES)[int(4 * self._luck(x, y, z))] if ch in LOOSE else OPP[near[0]] if near else "south")
-                plain, props = split(name)
-                if find:
-                    b.find(x, z, up, name, find[0], find[1], way, find[2] if len(find) > 2 else "")
-                elif plain in BIG_SPECS:
-                    b.thing(plain, x, up, z, way, **props)
-                else:
-                    b.set(x, up, z, plain, {**props, **({"facing": way} if "facing" in (_states(plain) or {}) else {})})
+                if ch not in FLOORS:
+                    self._thing(at, i, k, ch, floor, y, beds, more, turn)
+
+    def things(self, art: str, y: int, more: dict | None = None, turn: dict | None = None) -> None:
+        """Only the things of a plan, into a storey that stands: its walls, floors and stairs are left as they are."""
+        art, beds = rows(art), set()
+        at = letters(art)
+        for k, row in enumerate(art):
+            for i, ch in enumerate(row):
+                if ch not in WALLS + " 0~<>^v" and ch not in FLOORS:
+                    self._thing(at, i, k, ch, floor_of(at, i, k), y, beds, more or {}, turn or {})
+
+    def _thing(self, at, i, k, ch, floor, y, beds, more, turn) -> None:
+        b, x, z, up = self.b, self.x0 + i, self.z0 + k, y if floor == "_" else y + 1
+        if ch == "q" and "q" not in more:
+            if (i, k) not in beds:
+                deep = at(i, k + 1) == "q"
+                beds |= {(i, k), (i, k + 1) if deep else (i + 1, k)}
+                b.thing("futon", x, up, z, turn.get((i, k)) or ("south" if deep else "east"))
+            return
+        what = more.get((i, k)) or more.get(ch) or THINGS.get(ch)
+        assert what, f"no such letter: {ch!r} at {(i, k)}"
+        name, *find = what if isinstance(what, tuple) else (what,)
+        near = [s for s, (dx, dz) in SIDES.items() if at(i + dx, k + dz) in SOLID]
+        way = turn.get((i, k)) or turn.get(ch) or (list(SIDES)[int(4 * self._luck(x, y, z))] if ch in LOOSE else OPP[near[0]] if near else "south")
+        plain, props = split(name)
+        if find:
+            b.find(x, z, up, name, find[0], find[1], way, find[2] if len(find) > 2 else "")
+        elif plain in BIG_SPECS:
+            b.thing(plain, x, up, z, way, **props)
+        else:
+            b.set(x, up, z, plain, {**props, **({"facing": way} if "facing" in (_states(plain) or {}) else {})})
 
     def _wall(self, at, i, k, x, y, z, ch, base, glass) -> None:
         b = self.b

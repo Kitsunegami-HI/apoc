@@ -7,6 +7,7 @@ import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.shelf.Shelf;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.value.Recipes;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
@@ -23,9 +24,10 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 /**
  * Looks for money from nothing in the loaded data: something bought off the shelves, or made by recipe from what is,
- * that sells for more than it cost (to a buyback list on a good day, over a shelf, or to a recycler). What has to be
- * gathered is not counted, nor is what limits how often (daily caps, limits, full groups): a loop is a loop. It goes by
- * kinds of item, and does not see to special recipes (dyeing), fuel, or the bottles and buckets recipes give back.
+ * that sells for more than it cost (to a buyback list on a good day, and with the disaster on that makes it dearest though
+ * it was bought in calm; over a shelf; or to a recycler). What has to be gathered is not counted, nor is what limits how
+ * often (daily caps, limits, full groups): a loop is a loop. It goes by kinds of item, and does not see to special recipes
+ * (dyeing), fuel, or the bottles and buckets recipes give back.
  */
 public final class Arbitrage {
     /** Rounds of working costs out through recipes: a longer chain of them than this is not followed. */
@@ -129,7 +131,7 @@ public final class Arbitrage {
             for (BuybackList.Group group : list.groups().values()) {
                 for (BuybackList.Entry e : group.items()) {
                     if (!e.ingredient().test(stack)) continue;
-                    double pays = e.price(stack) * (Buyback.mayBeUrgent(e) ? TradeConfig.rules().market().urgentPrice() : 1);
+                    double pays = e.price(stack) * DisasterPrices.most(stack, which) * (Buyback.mayBeUrgent(e) ? TradeConfig.rules().market().urgentPrice() : 1);
                     out.merge("list " + id, pays, Math::max);
                 }
             }

@@ -1,9 +1,11 @@
 package dev.apoc.mobs.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
-import dev.apoc.mobs.entity.Archetype;
+import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WaterInfected;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -43,7 +45,7 @@ import org.joml.Vector3f;
  * pixel, the rest by a quarter) and without the core, posed by the same animations. Its texture leaves the hood clear in
  * front of the core ({@link #CORE_WINDOW}).
  */
-public class InfectedModel extends HierarchicalModel<Infected> {
+public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.Joints {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocMobs.id("infected"), "main");
     public static final ModelLayerLocation OUTER = new ModelLayerLocation(ApocMobs.id("infected"), "outer");
     /**
@@ -69,6 +71,7 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         limbs.put(Limb.LEFT_ARM, body.getChild("left_arm"));
         limbs.put(Limb.RIGHT_LEG, root.getChild("right_leg"));
         limbs.put(Limb.LEFT_LEG, root.getChild("left_leg"));
+        limbs.put(Limb.HEAD, head);
         ModelPart rightArm = limbs.get(Limb.RIGHT_ARM);
         this.crystals = rightArm.hasChild("crystals") ? rightArm.getChild("crystals") : null;
     }
@@ -123,13 +126,28 @@ public class InfectedModel extends HierarchicalModel<Infected> {
     @Override
     public void setupAnim(Infected entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        // A severed limb is not drawn.
-        limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
-        if (crystals != null) crystals.visible = entity.isElite();
-        if (entity.dormancy() == Infected.LYING) {
+        // What came off is not drawn.
+        limbs.forEach((limb, part) -> part.visible = !entity.limb(limb).gone());
+        showCrystals(entity.isElite());
+        WaterAnimations.Now own = WaterAnimations.of(entity, ageInTicks);
+        if (own != null) {
+            play(own.animation(), own.millis(), 1.0F);
+        } else if (entity.dormancy() == Infected.LYING) {
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
             play(InfectedAnimations.SLUMP, 0, 1.0F);
+        } else if (entity instanceof Finned && entity.dormancy() == Infected.STANDING) {
+            play(InfectedAnimations.HANG, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof Finned && entity.isInWater()) {
+            play(InfectedAnimations.LIE, 0, 1.0F);
+            animateWalk(InfectedAnimations.SWIM, limbSwing, limbSwingAmount, 1.2F, 1.5F);
+        } else if (entity.dormancy() == Infected.STANDING) {
+            // Each a little further on in it than the next, or a group of them would sway like one.
+            play(InfectedAnimations.STAND_UNDER, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && (of.holds() != null || of.clings())) {
+            play(InfectedAnimations.CLING, (long) (ageInTicks * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && of.rising()) {
+            play(InfectedAnimations.RISE, (long) (ageInTicks * 50), 1.0F);
         } else if (entity.isLying()) {
             // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
             play(InfectedAnimations.LIE, 0, 1.0F);
@@ -141,15 +159,71 @@ public class InfectedModel extends HierarchicalModel<Infected> {
             // where it stood (the sway stops at the moment of death).
             float swayAt = entity.isShattered() ? ageInTicks - entity.deathTime : ageInTicks;
             play(InfectedAnimations.IDLE, (long) (swayAt * 50), 1.0F);
-            AnimationDefinition gait = entity.archetype() == Archetype.RUNNER && entity.isSprinting()
+            AnimationDefinition gait = entity.archetype().sprints() && entity.isSprinting()
                     ? InfectedAnimations.RUN : InfectedAnimations.SHAMBLE;
             animateWalk(gait, limbSwing, limbSwingAmount, 2.0F, 2.5F);
             // The head turns as the entity looks, less the lean of the trunk it rides on.
             head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
             head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
         }
-        animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
+        if (entity.isClimbing()) play(InfectedAnimations.CLIMB, (long) (ageInTicks * 50), 1.0F);
+        if (entity.act() != 0 && !entity.isDeadOrDying()) act(entity, ageInTicks);
+        animate(entity.attackAnimation, entity instanceof Finned ? InfectedAnimations.SLASH : InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
+    }
+
+    /** What it is at: winding up played out over as long as that takes, going at it over and over. */
+    private void act(Infected entity, float ageInTicks) {
+        long now = (long) (ageInTicks * 50);
+        boolean windingUp = entity.act() > 0;
+        switch (entity.archetype()) {
+            case LUNGER, BLOATER, FESTERER, FLOATER -> play(InfectedAnimations.SWELL, now, 1);
+            case SPITTER -> play(InfectedAnimations.RETCH, through(entity, ageInTicks, InfectedAnimations.RETCH), 1);
+            case SCORCHER -> {
+                if (windingUp) play(InfectedAnimations.INHALE, through(entity, ageInTicks, InfectedAnimations.INHALE), 1);
+                else play(InfectedAnimations.BREATHE, now, 1);
+            }
+            case SCREAMER, RESONATOR, LURER -> {
+                if (windingUp) play(InfectedAnimations.DRAW_BREATH, through(entity, ageInTicks, InfectedAnimations.DRAW_BREATH), 1);
+                else play(InfectedAnimations.SCREAM, now, 1);
+            }
+            case BREAKER -> {
+                AnimationDefinition swing = windingUp ? InfectedAnimations.HEAVE : InfectedAnimations.SMASH;
+                play(swing, through(entity, ageInTicks, swing), 1);
+            }
+            default -> {}
+        }
+    }
+
+    /** As far into {@code animation}, in milliseconds, as the entity is through what it is at. */
+    private static long through(Infected entity, float ageInTicks, AnimationDefinition animation) {
+        return (long) (entity.actProgress(ageInTicks - entity.tickCount) * animation.lengthInSeconds() * 1000);
+    }
+
+    /** The head, an arm or a leg, with all that hangs on it. */
+    ModelPart part(Limb limb) {
+        return limbs.get(limb);
+    }
+
+    /** Has {@code growth}'s limbs as this body's are now. */
+    void carry(Growth growth) {
+        growth.body.copyFrom(body);
+        limbs.forEach((limb, part) -> {
+            ModelPart over = growth.part(limb);
+            over.copyFrom(part);
+            over.visible = part.visible;
+        });
+    }
+
+    /** Whether to draw an elite's shoulder crystals. */
+    void showCrystals(boolean show) {
+        if (crystals != null) crystals.visible = show;
+    }
+
+    @Override
+    public void toJoint(Limb limb, PoseStack pose) {
+        if (!limb.isLeg()) body.translateAndRotate(pose);
+        limbs.get(limb).translateAndRotate(pose);
     }
 
     private void play(AnimationDefinition animation, long millis, float scale) {

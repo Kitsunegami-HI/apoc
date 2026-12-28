@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.apoc.instance.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ChunkMapAccess",
+    "EntityManagerAccess",
+    "EntityStorageAccess",
+    "LevelWeatherMixin",
+    "PoolElementAccess",
+    "SectionStorageAccess",
+    "ServerLevelAccess",
+    "ServerLevelWeatherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

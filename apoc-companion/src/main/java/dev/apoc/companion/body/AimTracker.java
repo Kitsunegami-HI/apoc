@@ -26,6 +26,11 @@ final class AimTracker {
     }
 
     boolean track(long tick, int id, double facing, double looking, double wantYaw, double wantPitch, float sample) {
+        return track(tick, id, facing, looking, wantYaw, wantPitch, sample, 1);
+    }
+
+    /** @param reacts her time to react, times this */
+    boolean track(long tick, int id, double facing, double looking, double wantYaw, double wantPitch, float sample, double reacts) {
         if (acquiring(id, tick)) {
             if (tick - lastSeen > 1) {
                 yaw = facing;
@@ -33,7 +38,7 @@ final class AimTracker {
                 turn = tilt = 0;
             }
             double angle = Math.hypot(wrap(wantYaw - yaw), wantPitch - pitch);
-            ready = tick + reaction(angle, tracked == id && tick - lastSeen <= 30, sample);
+            ready = tick + Math.round(reaction(angle, tracked == id && tick - lastSeen <= 30, sample) * reacts);
             tracked = id;
         }
         lastSeen = tick;

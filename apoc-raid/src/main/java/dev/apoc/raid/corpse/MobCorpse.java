@@ -48,8 +48,9 @@ public class MobCorpse extends Corpse {
     /** Vanilla's dying time: the dead monster is taken away after it. */
     public static final int DYING_TICKS = 20;
 
-    /** The region's epoch as it died. */
+    /** The region's epoch as it died; {@link #UNKNOWN} until the first tick for one that says none, put there by a command. */
     private long epoch;
+    private static final long UNKNOWN = Long.MIN_VALUE;
     /** What the dead one was called, where that is not just what its kind is: a boss's own name, its type every boss's. */
     private @Nullable Component called;
 
@@ -69,7 +70,7 @@ public class MobCorpse extends Corpse {
         List<ItemEntity> taken = drops.stream().limit(SearchState.MAX_SLOTS).toList();
         List<ItemStack> loot = new ArrayList<>(taken.stream().map(ItemEntity::getItem).toList());
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            int tier = RegionQuery.get().at(level, corpse.blockPosition()).tier();
+            int tier = Regions.ofItsBuilding(level, corpse.blockPosition()).tier();
             CorpseLoot.roll(level, corpse.blockPosition(), dead.getType(), tier, level.getRandom()).stream().limit(SearchState.MAX_SLOTS - loot.size()).forEach(loot::add);
         }
         while (loot.isEmpty() || loot.size() % 9 != 0) loot.add(ItemStack.EMPTY);
@@ -135,6 +136,7 @@ public class MobCorpse extends Corpse {
 
     @Override
     public void tick() {
+        if (epoch == UNKNOWN && level() instanceof ServerLevel level) epoch = epochNow(level);
         super.tick();
         if (level() instanceof ServerLevel level && dying() && tickCount >= DYING_TICKS) {
             entityData.set(DYING, false);
@@ -155,7 +157,7 @@ public class MobCorpse extends Corpse {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(MOB, tag.getString("mob"));
-        epoch = tag.getLong("epoch");
+        epoch = tag.contains("epoch") ? tag.getLong("epoch") : UNKNOWN;
         called = tag.contains("called") ? Component.Serializer.fromJson(tag.getString("called"), registryAccess()) : null;
     }
 
@@ -163,7 +165,7 @@ public class MobCorpse extends Corpse {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("mob", entityData.get(MOB));
-        tag.putLong("epoch", epoch);
+        if (epoch != UNKNOWN) tag.putLong("epoch", epoch);
         if (called != null) tag.putString("called", Component.Serializer.toJson(called, registryAccess()));
     }
 }

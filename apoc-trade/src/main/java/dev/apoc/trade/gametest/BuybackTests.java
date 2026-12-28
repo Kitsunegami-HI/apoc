@@ -1,5 +1,6 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.service.GearQuery;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -31,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -246,7 +248,31 @@ public final class BuybackTests {
         });
     }
 
-    /** Nothing that ships can be bought, or made from what is bought, and sold for more. */
+    /**
+     * While a disaster is on, merchants pay as much more for what it makes wanted as the shelves ask, and nothing more for the
+     * rest; a sale at the price shown before it came does not go through. (The GameTest data doubles iron for a storm.)
+     */
+    @GameTest(template = EMPTY, batch = "trade_disaster_prices")
+    public static void disastersRaiseWhatIsPaid(GameTestHelper h) {
+        at(h, 9, player -> {
+            ResourceLocation storm = ApocTrade.id("gametest/storm");
+            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT));
+            player.getInventory().setItem(1, new ItemStack(Items.COPPER_INGOT));
+            long calm = quote(player, 0);
+            try {
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(player.server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 1));
+                BuybackView.Line iron = view(player).lines().stream().filter(l -> l.icon().is(Items.IRON_INGOT)).findFirst().orElseThrow();
+                h.assertTrue(calm == 10 && quote(player, 0) == 20 && iron.price() == 20, "iron fetches " + quote(player, 0) + " in the storm, " + calm + " before, shown at " + iron.price());
+                h.assertTrue(quote(player, 1) == 10, "copper fetches " + quote(player, 1) + " in the storm");
+                h.assertTrue(Buyback.sell(player, MARKET, List.of(0), calm).outcome() == Recycling.Outcome.CHANGED, "sold at the price before the storm");
+            } finally {
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(player.server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+            }
+            h.assertTrue(quote(player, 0) == 10, "iron still fetches " + quote(player, 0) + " once calm");
+        });
+    }
+
+    /** Nothing that ships can be bought, or made from what is bought, and sold for more: not even in a disaster, bought before it. */
     @GameTest(template = EMPTY)
     public static void thereIsNoFreeMoney(GameTestHelper h) {
         List<String> loops = Arbitrage.find(h.getLevel().getServer(), id -> !id.getPath().startsWith("gametest/"));

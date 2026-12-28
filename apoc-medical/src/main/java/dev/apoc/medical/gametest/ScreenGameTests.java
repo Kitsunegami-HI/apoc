@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.DrugSync;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.Surgery;
 import dev.apoc.medical.injury.Injuries;
@@ -29,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -98,7 +100,9 @@ public final class ScreenGameTests {
     @GameTest(template = EMPTY)
     public static void drugsSurviveTheWire(GameTestHelper h) {
         Map<ResourceLocation, DrugSync.Info> drugs = new java.util.HashMap<>();
-        for (DeferredItem<?> item : MedicalItems.ALL) drugs.put(BuiltInRegistries.ITEM.getKey(item.get()), DrugSync.info(item.get()));
+        // Every one there is, another item's than medical's too: what a use takes, needs and costs goes along.
+        Drugs.all().values().forEach(d -> d.item().items().forEach(item -> drugs.put(BuiltInRegistries.ITEM.getKey(item), DrugSync.info(item))));
+        h.assertTrue(drugs.size() > MedicalItems.ALL.size() && drugs.get(BuiltInRegistries.ITEM.getKey(Items.GUNPOWDER)).note().isPresent(), "drugs: " + drugs.keySet());
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         DrugSync.Payload.STREAM_CODEC.encode(buf, new DrugSync.Payload(drugs));
         Map<ResourceLocation, DrugSync.Info> back = DrugSync.Payload.STREAM_CODEC.decode(buf).drugs();

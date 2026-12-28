@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_gable",
+    "all": "apoc_ark:block/bath_gable"
+  },
+  "elements": [
+    {
+      "from": [0, 7, 8],
+      "to": [16, 16, 15.75],
+      "faces": {
+        "north": {
+          "uv": [8.6562, 1.0312, 9.6562, 1.5938],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9.7188, 1.0312, 10.7188, 1.5938],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11.3438, 1.0312, 11.8281, 1.5938],
+          "texture": "#all",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [0, 5, 7],
+      "to": [16, 7, 15.8],
+      "faces": {
+        "north": {
+          "uv": [5.3438, 5.5312, 6.3438, 5.6562],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.4062, 5.5312, 7.4062, 5.6562],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2.5312, 5.7188, 3.0812, 5.8438],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [3.1562, 5.7188, 3.7062, 5.8438],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [4.2812, 4.1562, 5.2812, 4.7062],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.3438, 4.1562, 6.3438, 4.7062],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0.35, 4.35, 8],
+      "to": [15.65, 5, 11],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 13,
+        "sky_light": 13,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [8.2812, 5.9062, 9.2375, 5.9469],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9.3125, 5.9062, 10.2688, 5.9469],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1.0312, 6.0312, 1.2188, 6.0719],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [1.2812, 6.0312, 1.4688, 6.0719],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.5625, 4.7812, 14.5188, 4.9688],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

@@ -17,8 +17,18 @@
     "apoc_facility:roof_snow_stairs",
     "apoc_facility:roof_snow_slope",
     "apoc_facility:valley_stone",
+    "apoc_facility:ice_fall",
     "apoc_facility:valley_stone_stairs",
     "apoc_facility:valley_stone_slab",
-    "apoc_facility:halt_house"
+    "apoc_facility:halt_house",
+    "apoc_facility:snowed_road",
+    "apoc_facility:snowed_road_bare",
+    "apoc_facility:snowed_road_line",
+    "apoc_facility:silo_dome",
+    "apoc_facility:clear_ice",
+    "apoc_facility:thin_ice",
+    "apoc_facility:float_lantern",
+    "apoc_facility:metal_catwalk",
+    "apoc_facility:fuel_lattice"
   ]
 }

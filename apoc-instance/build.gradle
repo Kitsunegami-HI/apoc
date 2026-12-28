@@ -1,0 +1,64 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PinstanceScenes: the client puts an instance up in a world of its own, goes in, photographs it, has it closed, and logs how
+// long each took (dev.apoc.instance.client.gametest.InstanceScenes). -PinstanceKind=<id>: which; by default the house of the
+// GameTests; apoc_instance:gametest/port with apoc-facility there. -PinstanceTimes=<n>: so many times over, three if not said.
+// -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
+// to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
+// -PinstanceScenes=prologue with those and apoc-guns: the prologue's first steps, walked through (PrologueScenes);
+// -PinstanceFrom=<step>: from there, by /apoc_instance step; -PinstanceDetour: he finds the surgery kit too soon, and leaves
+// the game and comes back while she lies there burnt.
+// -PinstanceScenes=street with the same mods: the sample of the prologue's street, from the places its script draws it from (StreetScenes);
+// -PinstanceScenes=street_walk: gone through on foot (StreetWalk).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('instanceScenes')) systemProperty 'apoc.instance.scenes', (project.property('instanceScenes') ?: 'show').toString()
+            if (project.hasProperty('instanceKind')) systemProperty 'apoc.instance.kind', project.property('instanceKind').toString()
+            if (project.hasProperty('instanceTimes')) systemProperty 'apoc.instance.times', project.property('instanceTimes').toString()
+            if (project.hasProperty('instanceFrom')) systemProperty 'apoc.instance.from', project.property('instanceFrom').toString()
+            if (project.hasProperty('instanceDetour')) systemProperty 'apoc.instance.detour', 'true'
+        }
+    }
+}
+
+// -PinstanceWith=apoc-facility,apoc-raid: those mods in the client and the GameTest server too, for the instances made of
+// their blocks (apoc-guns brings Timeless and Classics Zero). Their jars, as players have them, for what the mods' own
+// GameTests stand in for each other with would clash; so in a run directory of its own, run/with.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+List<String> with = (project.findProperty('instanceWith') ?: '').toString().split(',')*.trim().findAll { it }
+if (with) {
+    with.each { evaluationDependsOn(":${it}") }
+    configurations { theirs { transitive = false } }
+    if (with.contains('apoc-guns')) dependencies { theirs 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        from(configurations.theirs)
+        into file('run/with/mods')
+    }
+    // -PinstanceSeed=<dir>, as apoc-fx's -PfxSeed (README): the mods and shader packs of <dir> too, its config over run/with/config, to photograph it over Sodium and Iris.
+    if (project.hasProperty('instanceSeed')) {
+        def seed = file(project.property('instanceSeed'))
+        seedWith.configure { from(new File(seed, 'mods')) }
+        def seedShaders = tasks.register('seedShaders', Copy) {
+            from(seed) { include 'shaderpacks/**', 'config/**' }
+            into file('run/with')
+        }
+        tasks.matching { it.name == 'runClient' }.configureEach { dependsOn seedShaders }
+    }
+    ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
+    // The lib's GameTests log in players TaCZ cannot send its guns to (TestPlayers): those run without it.
+    if (with.contains('apoc-guns')) neoForge.runs.named('gameTestServer') { systemProperty 'neoforge.enabledGameTestNamespaces', mod_id }
+    ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
+}

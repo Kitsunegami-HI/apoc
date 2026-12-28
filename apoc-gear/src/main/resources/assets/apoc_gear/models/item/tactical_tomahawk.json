@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/tactical_tomahawk"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/tactical_tomahawk"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/tactical_tomahawk"
+    }
+  }
+}

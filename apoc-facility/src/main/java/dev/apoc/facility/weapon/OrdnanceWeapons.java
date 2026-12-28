@@ -3,6 +3,7 @@ package dev.apoc.facility.weapon;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.SandbagBlock;
+import dev.apoc.facility.reactor.Reactors;
 import dev.apoc.lib.event.NoiseEvent;
 import java.util.Comparator;
 import javax.annotation.Nullable;
@@ -159,7 +160,7 @@ public final class OrdnanceWeapons {
 
         AABB area = new AABB(nozzle, nozzle.add(backDir.scale(range))).inflate(2.5);
         for (Entity target : level.getEntities(seat, area,
-                e -> e != gunner && e.canBeHitByProjectile() && !e.isSpectator())) {
+                e -> e != gunner && whole(e) == e && e.canBeHitByProjectile() && !e.isSpectator())) {
             Vec3 center = target.getBoundingBox().getCenter();
             Vec3 delta = center.subtract(nozzle);
             double dist = delta.length();
@@ -171,15 +172,21 @@ public final class OrdnanceWeapons {
         }
     }
 
+    /** Whom {@code e} is a piece of, if it is one of a living thing's (a lying infected's leg); else {@code e}. A blast finds it once, not each piece. */
+    private static Entity whole(Entity e) {
+        return e instanceof net.neoforged.neoforge.entity.PartEntity<?> part && part.getParent() instanceof LivingEntity body ? body : e;
+    }
+
     /** Deals cover-occluded HE blast damage and shatters fragile glass without breaking structural blocks. */
     public static void detonate(
             ServerLevel level, @Nullable Entity attacker, Vec3 center, @Nullable Entity directTarget,
             float maxDamage, double radius, double glassBreakRadius) {
         if (radius > 0.0 && maxDamage > 0.0F) {
+            Entity struck = directTarget == null ? null : whole(directTarget);
             AABB area = new AABB(center, center).inflate(radius);
             double radiusSq = radius * radius;
             for (Entity target : level.getEntities((Entity) null, area,
-                    e -> e != directTarget
+                    e -> e != struck && whole(e) == e
                             && !(e instanceof EmplacementSeat) && !(e instanceof BallTurretSeat)
                             && e.canBeHitByProjectile() && !e.isSpectator())) {
                 double distSq = target.getBoundingBox().distanceToSqr(center);
@@ -201,6 +208,8 @@ public final class OrdnanceWeapons {
         level.playSound(null, center.x, center.y, center.z, FixedWeapons.ORDNANCE_EXPLODE.get(),
                 SoundSource.BLOCKS, 2.5F, 0.9F + level.random.nextFloat() * 0.15F);
         NoiseEvent.post(level, center, 64.0F, FixedWeapons.ORDNANCE_NOISE, attacker);
+        // It is no explosion of the game's, which tell of themselves.
+        Reactors.struck(level, center);
         sendTracking(level, BlockPos.containing(center), WeaponPayloads.OrdnanceBlast.TYPE,
                 new WeaponPayloads.OrdnanceBlast(center, (float) radius, false));
     }

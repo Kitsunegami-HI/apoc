@@ -395,7 +395,7 @@ public final class FerryAboardTests {
     }
 
     /** A wolf {@code owner} has taken on, as a companion. */
-    private static Wolf wolf(ServerPlayer owner, BlockPos at) {
+    static Wolf wolf(ServerPlayer owner, BlockPos at) {
         Wolf wolf = EntityType.WOLF.create(owner.serverLevel());
         wolf.moveTo(Vec3.atBottomCenterOf(at));
         wolf.tame(owner);
@@ -407,7 +407,7 @@ public final class FerryAboardTests {
         return wolf;
     }
 
-    private static List<Mob> theirs(ServerPlayer player) {
+    static List<Mob> theirs(ServerPlayer player) {
         return player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(8), e -> player.getUUID().equals(CompanionQuery.get().ownerOf(e)));
     }
 }

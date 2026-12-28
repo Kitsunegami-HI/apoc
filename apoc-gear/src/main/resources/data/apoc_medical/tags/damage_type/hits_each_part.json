@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_gear:shrapnel_blast",
+    "apoc_gear:high_explosive"
+  ]
+}

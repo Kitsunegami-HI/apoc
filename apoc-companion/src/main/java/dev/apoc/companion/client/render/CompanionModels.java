@@ -47,15 +47,16 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
         return loaded.get(model);
     }
 
-    /** Her model in what she wears; 千两's in that outfit if hers was not read (a character without models of her own). */
+    /** Keep her own field model if the selected outfit is missing; only then fall back to the trader. */
     public static @Nullable Loaded of(CompanionEntity her) {
-        Loaded own = loaded.get(her.model());
-        return own != null ? own : loaded.get(her.outfit().model(Persona.SENRYOU));
+        return loaded.get(drawn(her));
     }
 
     /** The model {@code her} is drawn as ({@link #of(CompanionEntity)}'s): for her texture. */
     public static ResourceLocation drawn(CompanionEntity her) {
-        return loaded.containsKey(her.model()) ? her.model() : her.outfit().model(Persona.SENRYOU);
+        if (loaded.containsKey(her.model())) return her.model();
+        ResourceLocation field = Outfit.FIELD.model(her.character());
+        return loaded.containsKey(field) ? field : her.outfit().model(Persona.SENRYOU);
     }
 
     /** The outfits {@code character} has: those with a model of hers; 千两's for one with no models of her own, who is drawn as her. */
@@ -67,12 +68,14 @@ public final class CompanionModels extends SimplePreparableReloadListener<Map<Re
     @Override
     protected Map<ResourceLocation, Loaded> prepare(ResourceManager resources, ProfilerFiller profiler) {
         Map<ResourceLocation, Loaded> out = new HashMap<>();
-        Map<String, Clip> common = Map.of();
-        ResourceLocation dining = ApocCompanion.id("animations/common/meal.animation.json");
-        try {
-            if (resources.getResource(dining).isPresent()) common = Clip.read(read(resources, dining));
-        } catch (Exception e) {
-            LOGGER.warn("Ignoring invalid dining animation {}", dining, e);
+        Map<String, Clip> common = new HashMap<>();
+        for (String id : new String[]{"meal", "together"}) {
+            ResourceLocation file = ApocCompanion.id("animations/common/" + id + ".animation.json");
+            try {
+                if (resources.getResource(file).isPresent()) common.putAll(Clip.read(read(resources, file)));
+            } catch (Exception e) {
+                LOGGER.warn("Ignoring invalid common animation {}", file, e);
+            }
         }
         for (ResourceLocation file : resources.listResources("geo", CompanionModels::companionGeometry).keySet()) {
             String name = file.getPath().substring("geo/".length(), file.getPath().length() - ".geo.json".length());
