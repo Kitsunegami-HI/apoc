@@ -89,6 +89,17 @@ public final class Fittings {
         }
     }
 
+    /** Throws open whichever shut door {@code reach}, in the boat's space, comes to; whether there was one. */
+    static boolean force(CabinBoat boat, AABB reach) {
+        for (Fixture door : new Fixture[] {Fixture.DOOR_AFT, Fixture.DOOR_FORE}) {
+            if (boat.on(door) || !door.box.intersects(reach)) continue;
+            boat.set(door, true);
+            play(boat, SoundEvents.COPPER_DOOR_OPEN, door, 1.4f, 0.6f);
+            return true;
+        }
+        return false;
+    }
+
     /** Whether somebody is where the door's leaf would be. */
     private static boolean stands(CabinBoat boat, Fixture door) {
         AABB leaf = door.box.inflate(0.02);

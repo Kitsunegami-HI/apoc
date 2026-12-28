@@ -47,7 +47,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit, with the jars that have them in run/mods: any structures that change
 // place, sited by themselves in a default world (MovingScenes).
 // -ParkScenes=deck: standing and walking on a boat under way, measured, on a bad line and on a slow server too; -ParkScenes=deck_look:
-// pictures of it. With two clients on a server of its own: :apoc-ark:runGameTestServer -ParkDeckServer, then runClient and
+// pictures of it; -ParkScenes=deck_board: of zombies that hold her, climb aboard and come in. With two clients on a server of its own: :apoc-ark:runGameTestServer -ParkDeckServer, then runClient and
 // runGuest, each with -ParkScenes=deck_join (DeckScenes; -ParkDeckParts=<part>,... for some of its parts).
 neoForge {
     runs {
