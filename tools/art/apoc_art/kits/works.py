@@ -1314,23 +1314,34 @@ BRIDGE = '#6e7a78'
 def porthole(k):
     """A round window through the ship's side, as thick as the side is: within, a brass ring on its doubler plate, dogs that hold
     it, the deadlight hooked up above; outside a plain rim under a drip rail, and what the salt has run down from it. Its glass
-    is a model of its own that light goes through."""
+    is a model of its own that light goes through. {@code lid=shut}: the deadlight down behind the glass and screwed tight."""
     s, g = _porthole()
     k._bake(s), k._bake(g)
     k._png('textures/block/porthole.png', s), k._png('textures/block/porthole_glass.png', g)
-    body, clear_ = s.models(f'{k.ns}:block/porthole')[0, 0, 0], g.models(f'{k.ns}:block/porthole_glass')[0, 0, 0]
-    k.json('models/block/porthole.json', {'parent': 'minecraft:block/block', 'loader': 'neoforge:composite', 'textures': {'particle': f'{k.ns}:block/porthole'},
-                                          'children': {'body': body, 'glass': {**clear_, 'render_type': 'minecraft:translucent'}}})
+    clear_ = g.models(f'{k.ns}:block/porthole_glass')[0, 0, 0]
+
+    def model(name: str, one: Solid) -> None:
+        body = one.models(f'{k.ns}:block/{name}')[0, 0, 0]
+        for q in body['quads'] if name != 'porthole' else ():           # they stand inside their block, with whole ones all round: the game's corner shading would have them black
+            q['ambientocclusion'] = False
+        k.json(f'models/block/{name}.json', {'parent': 'minecraft:block/block', 'loader': 'neoforge:composite', 'textures': {'particle': f'{k.ns}:block/{name}'},
+                                             'children': {'body': body, 'glass': {**clear_, 'render_type': 'minecraft:translucent'}}})
+    model('porthole', s)
     k.shape('porthole', [(0, 0, 0, 16, 16, 16)])
-    k.state('porthole', {'': 'porthole'})
+    k.state('porthole', {'lid=open': 'porthole', 'lid=shut': 'porthole_shut'})
     whole, _ = _porthole(True)
     k.item('porthole', whole, None, 'porthole_item')
     k._png('textures/block/porthole_item.png', whole)
+    shut, _ = _porthole(shut=True)                                      # after the others: what is drawn first has the say in the colours
+    k._bake(shut), k._png('textures/block/porthole_shut.png', shut), model('porthole_shut', shut)
     for n, f in enumerate(('north', 'south')):
-        k.show(f'porthole from the {("inside", "outside")[n]}', *[('hull_plating', x, y, 0) for x in range(5) for y in range(3) if (x, y) not in ((1, 1), (3, 1))], (f'porthole[facing={f}]', 1, 1, 0), (f'porthole[facing={f}]', 3, 1, 0))
+        k.show(f'porthole from the {("inside", "outside")[n]}', *[('hull_plating', x, y, 0) for x in range(5) for y in range(3) if (x, y) not in ((1, 1), (3, 1))], (f'porthole[facing={f},lid=open]', 1, 1, 0), (f'porthole[facing={f},lid=shut]', 3, 1, 0))
 
 
-def _porthole(opaque: bool = False) -> tuple[Solid, Solid]:
+LID = 7.5                                                               # how far in the back of a shut deadlight is, a hand behind the glass
+
+
+def _porthole(opaque: bool = False, shut: bool = False) -> tuple[Solid, Solid]:
     s, g = Solid('porthole' + ('_item' if opaque else ''), ground=False), Solid('porthole_glass', ground=False)
     c, cx, cy, r, n = f'coat:{HULL}', 8, 8.2, 4.7, 12
     hole = lambda p, x, y: p.cut(flats_up(p, x, y, n) < r + .3)
@@ -1351,6 +1362,8 @@ def _porthole(opaque: bool = False) -> tuple[Solid, Solid]:
         weep(p, (x - 8, x - 3, x + 5, x + 9), y + 10.5, (4, 6), (1, 3), strength=.5)
         hole(p, x, y)
     s.box((0, 0, 0), (16, 16, 16), f'flush:{HULL}', on={'north': inboard, 'south': outboard}, hollow=True)
+    # The game lights a face that lies level or upright in a block as whole as this one by what is beyond that side: here the wall, which is dark. A hair askew it goes by the block itself.
+    if shut: s.turned(('z', .4, (cx, cy, 0))).__enter__()
     at = lambda i, rad: (cx + rad * math.cos(2 * math.pi * (i + .5) / n), cy + rad * math.sin(2 * math.pi * (i + .5) / n))
     green = lambda p: (p.lay(VERDIGRIS, p.patches(.3, 7, 'v', edge=.4) * .35, .5), p.lift(p.box(-9, -9, 99, 1.1, .1) * .07 - p.box(-9, p.h - 1, 99, 99, .1) * .06))
     for i in range(n):
@@ -1389,10 +1402,37 @@ def _porthole(opaque: bool = False) -> tuple[Solid, Solid]:
     if opaque: return s, g                                              # in the hand without its deadlight, which would hide it
     # the deadlight, hinged above and hooked up
     s.box((cx - 1.6, 14.4, -1.3), (cx + 1.6, 15.4, 0), 'old', skip=('south',))
+    if shut:                                                            # or down on the ring, an ear of it under each dog; from outside one sees its back, painted white once
+        s.box((cx - .9, cy + 4.6, -1.65), (cx + .9, 14.7, -1.05), c, hollow=True)
+        s.cyl('z', (cx, cy), 5.4, -1.8, -.95, c, sides=12, on=_flange_rim, caps=(True, False), phase=.5, cap=_lid)
+        s.cyl('z', (cx, cy), 1.3, -2.3, -1.8, c, sides=8, caps=(True, False))
+        for way in (-1, 1): s.box((cx + way * 5.6 - .75, cy - 1.0, -1.95), (cx + way * 5.6 + .75, cy + 1.0, -1.7), c, hollow=True)
+
+        def back(p):
+            rad = np.hypot(p.x - p.w / 2, p.y - p.h / 2) / (p.w / 2)
+            p.fill(tone(PALE), .6).lift((p.cloud(9, 'chalk', octaves=2) - .5) * .06)
+            p.lift(-step(np.abs(rad - .62), .07, .02) * .11)            # the bead pressed into it
+            rusty(p, step(rad, .72, 1.0) * step(p.y, p.h * .3, p.h) * 1.1, .55, 7, 'back')
+            p.lay(RUST, p.runs('wept', xs=(p.w * .36, p.w * .6), top=(p.h * .32, p.h * .55), length=(4, 7), width=(1, 2)) * .7, .45)
+        q = r + .1
+        s.quad([(cx - q, cy + q, LID), (cx - q, cy - q, LID), (cx + q, cy - q, LID), (cx + q, cy + q, LID)], f'paint:{PALE}', on=lambda p: (back(p), p.cut(np.hypot(p.x - p.w / 2, p.y - p.h / 2) > p.w / 2 + .3)), name='back')
+        return s, g
     with s.turned(('x', 12, (cx, 14.9, -.8))):
         s.cyl('y', (cx, -5.6), 4.5, 14.6, 15.3, c, sides=10, on=_flange_rim, cap=lambda p: (rusty(p, near(p, 7), .5, 10), p.lift(-step(np.abs(np.hypot(p.x - p.w / 2, p.y - p.h / 2) - p.w * .34), 1, .3) * .09)))
         s.box((cx - .5, 14.2, -10.9), (cx + .5, 14.6, -9.3), 'brass')
     return s, g
+
+
+def _lid(p) -> None:
+    """A deadlight from the room: a dished plate, its rim, ribs from the boss, paint gone where hands and the dogs were at it."""
+    x, y = p.x - p.w / 2, p.y - p.h / 2
+    rad = np.hypot(x, y) / (p.w / 2)
+    p.lift(step(np.abs(rad - .84), .07, .03) * .05 - step(np.abs(rad - .74), .05, .02) * .12)
+    for a in (0, 60, 120):
+        t = math.radians(a + 30)
+        p.lift((step(np.abs(-x * math.sin(t) + y * math.cos(t)), .9, .6) * .06 - step(np.abs(-x * math.sin(t) + y * math.cos(t) - 1.1), .7, .3) * .09) * step(rad, .72, .66))
+    rusty(p, np.maximum(step(rad, .8, 1) * .7, step(rad, .4, .1) * .6), .5, 8, 'lid')
+    weep(p, (p.w * .5,), p.h * .62, (3, 6), (1, 2), strength=.5)
 
 
 def flats_up(p: Paint, x: float, y: float, n: int) -> np.ndarray:

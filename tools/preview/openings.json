@@ -7,6 +7,7 @@
     "wall_advert_*": "wall",
     "substation_plate": "wall",
     "ship_name": "wall",
+    "ship_name_large": "wall",
     "radiator": "wall",
     "mall_wayfinding_sign": "wall",
     "hospital_wayfinding_sign": "wall",

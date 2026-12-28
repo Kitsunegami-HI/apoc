@@ -278,6 +278,20 @@ public final class SeaBlockGameTests {
         h.succeed();
     }
 
+    // --- Fuel ---
+
+    /** Fuel is as it is: of one state, always as bright as anything is, whole to the water round it; and it takes a pickaxe. That it keeps the water over it open is apoc-land's to show. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void fuelShinesAndNeverChanges(GameTestHelper h) {
+        Block fuel = SeaBlocks.FUEL_LATTICE.get();
+        BlockState state = fuel.defaultBlockState();
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        h.assertTrue(fuel.getStateDefinition().getPossibleStates().size() == 1 && !state.isRandomlyTicking() && !state.hasBlockEntity(), "it may change: " + fuel.getStateDefinition().getPossibleStates());
+        h.assertValueEqual(state.getLightEmission(h.getLevel(), at), 15, "its light");
+        h.assertTrue(state.isSolidRender(h.getLevel(), at) && state.is(BlockTags.MINEABLE_WITH_PICKAXE), "it is no whole block, or no pickaxe's");
+        h.succeed();
+    }
+
     // --- In the water ---
 
     /** Puts {@code block} down by its item on what is below {@code at}, for it to face {@code facing}. */

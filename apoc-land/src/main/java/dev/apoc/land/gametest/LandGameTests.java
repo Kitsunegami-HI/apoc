@@ -64,20 +64,21 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 @GameTestHolder(ApocLand.MODID)
 @PrefixGameTestTemplate(false)
 public final class LandGameTests {
-    /** Over a spring stone water stays water in the coldest land; over anything else there it freezes, as ever. */
+    /** Over a spring stone water stays water in the coldest land, and over what is left of a reactor; over anything else there it freezes, as ever. */
     @GameTest(template = "gametest/empty")
     public static void hotWaterDoesNotFreeze(GameTestHelper h) {
         Biome cold = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.FROZEN_PEAKS);
         BlockPos floor = new BlockPos(1, 2, 1);
-        Block spring = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", "spring_stone")).orElseThrow();
         for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
         for (int y = 3; y <= 4; y++) h.setBlock(floor.atY(y), Blocks.WATER);
         // The coldest is cold only high up.
         boolean froze = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
-        h.setBlock(floor, spring);
-        boolean hot = CoverFeature.hot(h.getLevel(), h.absolutePos(floor.atY(4))), freezes = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
         h.assertTrue(froze, "over stone it does not freeze, so nothing is shown here");
-        h.assertTrue(hot && !freezes, "a hot spring freezes");
+        for (String name : List.of("spring_stone", "fuel_lattice")) {
+            h.setBlock(floor, BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", name)).orElseThrow());
+            boolean hot = CoverFeature.hot(h.getLevel(), h.absolutePos(floor.atY(4))), freezes = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
+            h.assertTrue(hot && !freezes, "the water over " + name + " freezes");
+        }
         h.succeed();
     }
 

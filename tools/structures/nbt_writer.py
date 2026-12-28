@@ -317,7 +317,7 @@ FULL_CUBE_BLOCKS = {
     "minecraft:packed_ice",
     "minecraft:blue_ice",
     "minecraft:snow_block",
-    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice",
+    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice", "apoc_facility:fuel_lattice",
 }
 
 WALL_MOUNTED_BLOCKS = {
