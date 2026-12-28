@@ -717,7 +717,51 @@ public final class DeckScenes {
         noise(server, boat);
         pause(3);
         films("door", 12, 0.5);
-        server.submit(() -> server.getPlayerList().remove(mate)).join();
+        clear(server, boat);
+        // A floater drifts up against her.
+        camera(server, boat, new Vec3(-7.5, 1.6, 5.5), new Vec3(-2, 0.2, 0.6), 60);
+        server.submit(() -> InfectedAboardTests.puts(level, "floater", boat.pose().out(new Vec3(-3.9, -0.4, 1)))).join();
+        pause(0.4);
+        shot("floater_before");
+        server.submit(() -> level.getEntitiesOfClass(Mob.class, boat.getBoundingBox().inflate(24)).forEach(one -> one.moveTo(one.getX() + 0.7, one.getY(), one.getZ()))).join();
+        films("floater", 14, 0.1);
+        // Away from the quay, over a bed that is not too deep: a hauler before her, and she comes at full speed.
+        ServerPlayer helmsman = server.submit(() -> {
+            BlockPos sea = BlockPos.containing(at);
+            for (int x = -60; x < -10; x++) for (int z = -20; z < 50; z++) level.setBlock(sea.offset(x, -6, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            boat.put(new BoatPose(boat.getX() - 34, boat.getY(), boat.getZ() - 12, 0));
+            boat.set(BoatShape.Fixture.ENGINE, true);
+            ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Helmsman", p -> {}));
+            it.setInvulnerable(true);
+            Carrying.put(it, boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0);
+            boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(it, InteractionHand.MAIN_HAND));
+            return it;
+        }).join();
+        pause(2);
+        Mob hauler = server.submit(() -> InfectedAboardTests.puts(level, "hauler", boat.pose().out(new Vec3(4, -5, 24)))).join();
+        double[] far = {0};
+        for (int i = 0; i < 130; i++) {
+            server.submit(() -> {
+                helmsman.setPlayerInput(0, 1, false, false);
+                if (boat.labours()) far[0] = Math.max(far[0], boat.position().distanceTo(hauler.position().add(0, 1.55, 0)));
+            }).join();
+            pause(0.1);
+        }
+        say("on the hauler's chain: at most %.2f blocks from him, now at %.2f blocks/s", far[0], boat.speed() * 20);
+        camera(server, boat, new Vec3(-9, 2, 3), new Vec3(0, -1, 0), 70);
+        films("chain", 3, 0.3);
+        server.submit(() -> {
+            level.getEntities((Entity) null, boat.getBoundingBox().inflate(16), e -> e.getType().toString().endsWith("anchor")).forEach(e -> java.util.Arrays.stream(e.getParts()).filter(Entity::isPickable).findFirst().ifPresent(part -> part.hurt(level.damageSources().generic(), 20)));
+        }).join();
+        for (int i = 0; i < 50; i++) {
+            server.submit(() -> helmsman.setPlayerInput(0, 1, false, false)).join();
+            pause(0.1);
+        }
+        say("with that struck through: %.2f blocks/s", boat.speed() * 20);
+        server.submit(() -> {
+            server.getPlayerList().remove(helmsman);
+            server.getPlayerList().remove(mate);
+        }).join();
     }
 
     private static void noise(MinecraftServer server, CabinBoat boat) {

@@ -218,7 +218,7 @@ public final class InfectedAboardTests {
         });
     }
 
-    /** Whoever is near the bulwark they claw, from the water; not through the wall of the cabin. */
+    /** Whoever is near the bulwark they claw, from the water; not through the wall of the cabin. Two that took hold at one place make room for each other. */
     @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_claw", timeoutTicks = 700)
     public static void theyClawOverTheBulwarkNotThroughTheCabin(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
@@ -227,14 +227,16 @@ public final class InfectedAboardTests {
             ServerPlayer deck = sea.player(new Vec3(1.7, DECK, 3.4)), cabin = sea.player(new Vec3(-1.85, DECK, 0.8));
             sea.after(FRESH, () -> {
                 int[] onDeck = blows(sea, deck), inside = blows(sea, cabin);
-                List<Mob> two = List.of(infected(sea, "sunken", new Vec3(2.9, -0.6, 3.4)), infected(sea, "sunken", new Vec3(-2.95, -0.6, 0.8)));
-                two.forEach(one -> loses(one, "RIGHT_ARM"));
+                Mob beside = infected(sea, "sunken", new Vec3(2.9, -0.6, 3.3));
+                List<Mob> three = List.of(infected(sea, "sunken", new Vec3(2.9, -0.6, 3.4)), infected(sea, "sunken", new Vec3(-2.95, -0.6, 0.8)), beside);
+                three.forEach(one -> loses(one, "RIGHT_ARM"));
                 noise(sea);
                 sea.after(130, () -> {
-                    for (Mob one : two) h.assertTrue(holds(sea, one), "one does not hold her, but is at " + sea.on(one));
+                    for (Mob one : three) h.assertTrue(holds(sea, one), "one does not hold her, but is at " + sea.on(one));
+                    h.assertTrue(three.getFirst().distanceTo(beside) > 0.85, "two are at one place: " + sea.on(beside) + ", " + sea.on(three.getFirst()));
                     h.assertTrue(onDeck[0] >= 2, "who stands at the bulwark was struck " + onDeck[0] + " times");
                     h.assertTrue(inside[0] == 0, "who is in the cabin was struck " + inside[0] + " times");
-                    gone(two);
+                    gone(three);
                     sea.done(deck, cabin);
                 });
             });
