@@ -34,7 +34,7 @@
 | `medical_loot.py` | apoc-raid 的生物和医疗战利品：21 个物品图标，三件能摆能把玩的（始祖毒株三联安瓿箱、人工心脏、体外膜肺机）的图标和方块模型 |
 | `anomaly.py` | apoc-anomaly 的螺栓图标和一张白像素；遗物不画贴图，是客户端现算的几何体（`client/Solids.java`、`RelicLooks.java`） |
 | `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：九件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
-| `weapons.py` | apoc-gear 的近战武器：厨刀、木球棒、消防斧、战术刀的图标，和拿在手里的方块模型（立着画，刃朝西，再按原版工具的角度握） |
+| `weapons.py`、`weapon_models.py` | apoc-gear 的 18 把近战武器和 11 个配色变体。前者画 16×16 图标、定握姿和换色顺序，后者用 `Solid` 画刀刃截面、握把和材质。刃口朝西，沿 Y 轴从手柄画到刀尖 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
 | `ui.py` | apoc-ui 的三套界面皮肤（#133）：每套 27 张 GUI 精灵和一份样式 json |
@@ -75,7 +75,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-guns | 复装台三档（`wooden`、`steel`、`arcane`）：`models/block/<档>_reloading_bench.json` 是台子，`…_lever.json` 是拉杆（竖直建模，绕 (2.75, 15.25, 7.5) 沿 x 轴转：平时 14°，拉到底 −81°），同名贴图，物品模型（带杆），方块状态（只按 `facing`，正面朝它） | `bench.py` |
 | apoc-guns | `textures/gui/sprites/`：子弹剖面 `cutaway/<形状>/<层>.png`（120×36；先画 `dark`，再依次叠 `case`、`primer`、`powder`、`bullet`，特种弹最后一层换成 `bullet_<弹种>`），形状有 `rifle`、`pistol`、`shell`、`grenade`、`rocket`；拉杆 `reloading/lever_<up、half、down>.png`（34×74）；特种弹的记号 `round/<弹种>.png`（7×9） | `rounds.py` |
 | apoc-guns | 弹匣的图标：六种形状 × 三档大小，`textures/item/magazine/<形状>_<大小>_<层>.png`（`body`、`band`、`half`、`full` 四层，`band` 是灰的，游戏按口径上色），`models/item/magazine/` 54 个模型，`models/item/magazine.json` 按 `apoc_guns:shape`、`size`、`fill` 挑 | `mags.py` |
-| apoc-gear | 四把近战武器：图标 `textures/item/<名字>.png`，立体的 `models/item/weapon/<名字>.json` 和 `textures/item/weapon/<名字>.png`，物品模型用 `neoforge:separate_transforms`：背包里是图标，手里、地上、展示框里是立体的 | `weapons.py` |
+| apoc-gear | 近战武器图标 `textures/item/<名字>.png`、`models/item/weapon/` 里的立体模型、`textures/item/weapon/` 的贴图和材质图。物品通过 `neoforge:separate_transforms` 区分背包与手持、掉落、展示。改灯管或刀刃曲线要一并核对 `client/BladeGlow`。用 `-PgearScenes=weapons` 拍全套，`-PgearScenes=weapon_lights` 只拍灯光和命中 | `weapons.py`、`weapon_models.py` |
 | apoc-instance | 部署点：`models/block/deploy_point.json`、`deploy_point_on.json` 和同名贴图、方块状态（正面朝 `facing`，`lit` 是激活了） | `deploy.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
