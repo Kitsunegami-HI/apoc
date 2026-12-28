@@ -480,4 +480,21 @@ public final class OrdnanceBatch3GameTests {
         h.assertFalse(wp.is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "smokes"))), "it is thrown as cover");
         h.succeed();
     }
+
+    /** Who was taken elsewhere while the jaws held him is not pulled back to them. */
+    @GameTest(template = ARENA, batch = "batch3_traps", timeoutTicks = 60)
+    public static void bearTrapLetsGoOfWhoIsElsewhere(GameTestHelper h) {
+        BlockPos rel = new BlockPos(4, 1, 4);
+        h.setBlock(rel, Ordnance.BEAR_TRAP_BLOCK.get().defaultBlockState());
+        Husk victim = h.spawnWithNoFreeWill(EntityType.HUSK, rel);
+        Vec3 elsewhere = h.absoluteVec(new Vec3(12.5, 1.0, 12.5));
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(rel)) instanceof BearTrapBlockEntity be && be.pinTicks() > 0, "the trap should hold him");
+            victim.teleportTo(elsewhere.x, elsewhere.y, elsewhere.z);
+        });
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(victim.position().distanceTo(elsewhere) < 1.0, "the trap pulled him back, he is at " + h.relativeVec(victim.position()));
+            h.succeed();
+        });
+    }
 }

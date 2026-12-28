@@ -56,6 +56,11 @@ public class BearTrapBlockEntity extends BlockEntity {
                 if (victim instanceof LivingEntity living && living.isAlive() && !living.isSpectator()) {
                     double cx = pos.getX() + 0.5;
                     double cz = pos.getZ() + 0.5;
+                    // Taken elsewhere meanwhile: let go of, not pulled back.
+                    if (Math.hypot(living.getX() - cx, living.getZ() - cz) > 3.0) {
+                        be.release();
+                        return;
+                    }
                     living.setDeltaMovement(0.0, Math.min(0.0, living.getDeltaMovement().y), 0.0);
                     if (Math.hypot(living.getX() - cx, living.getZ() - cz) > 0.15) {
                         living.teleportTo(cx, living.getY(), cz);
