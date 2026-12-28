@@ -260,17 +260,16 @@ public class WaterInfected extends Infected {
         setDormancy(STANDING);
     }
 
-    /** Turns to where it is lightest round about; where it is as dark all round it stays as it is. */
+    /** Turns to where it is lightest round about and over it; where it is as dark all round it stays as it is. */
     private void faceLight() {
         BlockPos eyes = BlockPos.containing(getEyePosition());
-        int most = 0;
         Vec3 to = Vec3.ZERO;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int light = level().getBrightness(LightLayer.BLOCK, eyes.relative(d, 2));
+            int light = 0;
+            for (int up = 0; up <= 12; up += 4) for (int far = 2; far <= 5; far += 3) light += level().getBrightness(LightLayer.BLOCK, eyes.relative(d, far).above(up));
             to = to.add(Vec3.atLowerCornerOf(d.getNormal()).scale(light));
-            most = Math.max(most, light);
         }
-        if (most == 0 || to.lengthSqr() < 1e-6) return;
+        if (to.lengthSqr() < 1e-6) return;
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
         setYRot(yaw);
         setYBodyRot(yaw);

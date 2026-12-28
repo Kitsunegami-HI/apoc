@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
@@ -55,6 +56,8 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -132,13 +135,19 @@ public final class SeaStructure extends Structure {
      * A small template of its own by the building, a buoy: its north-west corner {@code x}, {@code z} blocks from the
      * building's (as both are drawn; it is turned with the building), {@code sunk} of its layers under the top block of the
      * water. Left out where the water is not deep enough for it, or land.
+     *
+     * <p>One of the {@code bed} is a single block, on the ground under what the building's templates write, however deep that is.
+     * {@code processors}: what a template goes through as it is placed, as those of a pool do; how a block of a mod that may not
+     * be there comes to be in it ({@link OtherModsProcessor}).
      */
-    public record Outlying(ResourceLocation template, int x, int z, int sunk) {
+    public record Outlying(ResourceLocation template, int x, int z, int sunk, boolean bed, Optional<Holder<StructureProcessorList>> processors) {
         static final Codec<Outlying> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("template").forGetter(Outlying::template),
                 Codec.INT.fieldOf("x").forGetter(Outlying::x),
                 Codec.INT.fieldOf("z").forGetter(Outlying::z),
-                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("sunk", 0).forGetter(Outlying::sunk)
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("sunk", 0).forGetter(Outlying::sunk),
+                Codec.BOOL.optionalFieldOf("bed", false).forGetter(Outlying::bed),
+                StructureProcessorType.LIST_CODEC.optionalFieldOf("processors").forGetter(Outlying::processors)
         ).apply(i, Outlying::new));
 
         /** Where the corner of its template goes beside a building that takes up {@code box}, turned; {@code top}: the top block of the water. */
@@ -478,8 +487,8 @@ public final class SeaStructure extends Structure {
         int out = Math.max(ice.map(Ice::wide).orElse(0), lane.map(Lane::reach).orElse(0));
         if (keepsIcebergsOff()) out = Math.max(out, SMALL_BERG);
         int narrow = Math.min(box.getXSpan(), box.getZSpan());
-        // To the far side of the thing itself, which is small.
-        for (Outlying o : outlying) out = Math.max(out, Math.max(Math.max(-o.x, -o.z), Math.max(o.x, o.z) - narrow + 16));
+        // To the far side of the thing itself, which is small. What lies on the bed lies under the building.
+        for (Outlying o : outlying) if (!o.bed) out = Math.max(out, Math.max(Math.max(-o.x, -o.z), Math.max(o.x, o.z) - narrow + 16));
         return super.adjustBoundingBox(box).inflatedBy(out);
     }
 
@@ -593,6 +602,15 @@ public final class SeaStructure extends Structure {
         StructureTemplate template = level.getLevel().getStructureManager().getOrCreate(o.template);
         BlockPos at = o.at(box, turned, top);
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turned).setBoundingBox(chunk).setKnownShape(true).setLiquidSettings(LiquidSettings.APPLY_WATERLOGGING);
+        o.processors.ifPresent(list -> list.value().list().forEach(settings::addProcessor));
+        if (o.bed) {
+            if (!chunk.isInside(at.getX(), chunk.minY(), at.getZ())) return;
+            BlockPos.MutableBlockPos bed = at.atY(box.minY() + 1).mutable();
+            while (bed.getY() > level.getMinBuildHeight() && level.getFluidState(bed.move(Direction.DOWN)).is(FluidTags.WATER)) {}
+            BlockPos on = bed.above();
+            if (level.getFluidState(on).is(FluidTags.WATER)) template.placeInWorld(level, on, on, settings, random, Block.UPDATE_CLIENTS);
+            return;
+        }
         BoundingBox its = template.getBoundingBox(settings, at);
         // Of the bed, not of what is there: it may lie in two chunks, and one of them may be done.
         if (!its.intersects(chunk) || generator.getBaseHeight(its.getCenter().getX(), its.getCenter().getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, level.getLevel().getChunkSource().randomState()) > its.minY()) return;

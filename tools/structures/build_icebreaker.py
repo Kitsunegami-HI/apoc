@@ -941,6 +941,19 @@ def flag() -> StructureBuilder:
     return b
 
 
+def six(data: Path) -> None:
+    """Those on the bed under her: one block, of water, which with apoc-raid there is a marker that brings one sunken and brings it just there; and that her structure
+    has it under her where icebreaker_lines says. They come long before anybody is near enough for the reactor to blow up: afterwards none does, till she is new."""
+    b = StructureBuilder(1, 1, 1)
+    b.set(0, 0, 0, WATER)
+    b.save("icebreaker", "six")
+    marker = {"at": [0, 0, 0], "state": {"Name": "apoc_raid:spawn_marker", "Properties": {"waterlogged": "true"}}, "nbt": {"pool": "apoc_mobs:sunken", "count": 1, "radius": 0, "reach": 128}}
+    (data / "worldgen/processor_list/icebreaker/six.json").write_text(
+        '{\n  "processors": [\n    {"processor_type": "apoc_facility:other_mods", "blocks": [\n      ' + json.dumps(marker) + "\n    ]}\n  ]\n}\n", encoding="utf-8", newline="\n")
+    under = [o for o in json.loads((data / "worldgen/structure/icebreaker.json").read_text(encoding="utf-8"))["outlying"] if o.get("bed")]
+    assert [(o["x"] - 12, o["z"] - 38) for o in under] == L.SIX, f"Her structure has them at {under}"
+
+
 def main() -> None:
     w = build()
     print(check(w))
@@ -967,6 +980,7 @@ def main() -> None:
         other_mods=[(*L.CALL, {"Name": "apoc_raid:pickup_beacon"}, None), (*RELIC, {"Name": "apoc_anomaly:relic_marker"}, {"chance": 0.6}), *house.OTHER_MODS],
     )
     flag().save("icebreaker", "flag")
+    six(data)
     x0, x1, z0, z1 = L.FOOT
     for name, cells in zip(("torn", "torn_lid"), blown(w)):
         assert not any(nbt for _, _, nbt in cells.values()), "what is left of her holds no data"

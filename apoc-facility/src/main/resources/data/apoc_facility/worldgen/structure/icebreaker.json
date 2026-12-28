@@ -37,6 +37,48 @@
       "x": -14,
       "z": 36,
       "sunk": 0
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 111,
+      "z": 34,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 109,
+      "z": 41,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 115,
+      "z": 43,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 118,
+      "z": 40,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 118,
+      "z": 36,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
+    },
+    {
+      "template": "apoc_facility:icebreaker/six",
+      "x": 114,
+      "z": 33,
+      "bed": true,
+      "processors": "apoc_facility:icebreaker/six"
     }
   ],
   "biomes": "#apoc_facility:has_structure/icebreaker",

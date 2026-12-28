@@ -4,7 +4,7 @@
     door a hold that is dry.
   - long_hull: a hull 150 long and 31 wide in a template of 160x48, four pieces; what a ship of that length needs to be put up (apoc_facility:sea).
   - jetty: a platform on legs of several kinds, which the game takes down to the bed.
-  - buoy: a mark a building sets round about it.
+  - buoy: a mark a building sets round about it; and stake: one it has on the bed under it.
   - apoc-mobs' sea: a tank of sea water, fourteen deep, to try in what lives in it.
 """
 from __future__ import annotations
@@ -118,6 +118,12 @@ def buoy() -> StructureBuilder:
     return b
 
 
+def stake() -> StructureBuilder:
+    b = StructureBuilder(1, 1, 1)
+    b.set(0, 0, 0, "minecraft:gold_block")
+    return b
+
+
 def sea() -> StructureBuilder:
     """21x24x21: a bed of sandstone (Y 0), the water over it to Y 14 behind glass, and nine blocks of air."""
     b = StructureBuilder(21, 24, 21)
@@ -133,4 +139,5 @@ if __name__ == "__main__":
     long_hull()
     save("gametest/jetty", [jetty()])
     buoy().save("gametest", "buoy")
+    stake().save("gametest", "stake")
     sea().save("gametest", "sea", module="mobs")

@@ -32,10 +32,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.phys.AABB;
@@ -174,6 +178,48 @@ public final class ReactorWithOthersTests {
                     h.assertTrue(ReactorGameTests.course(ship).equals(Course.QUIET) && ReactorGameTests.dose(ship, new int[] {4, 11, 0}) == 0, "after the refresh it is " + ReactorGameTests.course(ship));
                     h.assertTrue(most.get("the store") == ReactorGameTests.most(ship, new int[] {103, 4, -5}) && most.get("the house") == ReactorGameTests.most(ship, new int[] {60, 13, 0}), "what is found there goes by another dose");
                     h.assertTrue(Reactors.set(level, ReactorGameTests.core(ship), Course.OMEN), "it cannot blow up again");
+                }));
+    }
+
+    /**
+     * Whoever comes near her on the ice finds the six under her: one at each place on the bed, on its feet, asleep, its face to the light; and no more of them.
+     */
+    @GameTest(templateNamespace = NAMESPACE, template = "gametest/empty", batch = "reactor_six", timeoutTicks = 3000)
+    public static void sixStandRoundTheLight(GameTestHelper h) {
+        Ship ship = IcebreakerGameTests.ship(h);
+        ship.load(true);
+        ServerLevel level = ship.level();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos middle = ship.at(102, -11, 0);
+        AABB under = new AABB(middle).inflate(12, 40, 12);
+        EntityType<?> sunken = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("apoc_mobs", "sunken"));
+        ReactorGameTests.guarded(h, () -> {
+            level.getEntities(sunken, under, e -> true).forEach(Entity::discard);
+            if (who[0] != null) level.getServer().getPlayerList().remove(who[0]);
+            // A GameTest server's world has no monsters come.
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            ship.load(false);
+        }, seq -> seq
+                .thenWaitUntil(() -> h.assertTrue(ship.ticks(), "her chunks do not tick yet"))
+                .thenExecute(() -> level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, level.getServer()))
+                .thenExecute(() -> who[0] = ReactorGameTests.somebody(h, ship, 60, 13, 0))
+                .thenWaitUntil(() -> h.assertTrue(level.getEntities(sunken, under, e -> true).size() == 6, "there are " + level.getEntities(sunken, under, e -> true).size() + " of the six"))
+                .thenExecuteAfter(40, () -> {
+                    List<? extends Entity> all = level.getEntities(sunken, under, e -> true);
+                    h.assertTrue(all.size() == 6, "there are " + all.size());
+                    for (int[] one : IcebreakerGameTests.SIX) {
+                        BlockPos at = IcebreakerGameTests.bed(ship, one[0], one[1]);
+                        h.assertTrue(level.getBlockState(at).getFluidState().isSource(), "its marker is no water: " + level.getBlockState(at));
+                        Entity there = all.stream().filter(e -> e.position().distanceTo(Vec3.atBottomCenterOf(at)) < 0.1).findFirst().orElse(null);
+                        h.assertTrue(there != null, "nobody stands at " + one[0] + ", " + one[1] + ", " + at.toShortString() + "; they are at " + all.stream().map(e -> e.blockPosition().toShortString()).toList());
+                        CompoundTag tag = there.saveWithoutId(new CompoundTag());
+                        h.assertTrue(tag.getByte("Dormant") == 3, "it is awake, or lies: " + tag.getByte("Dormant"));
+                        int light = level.getBrightness(LightLayer.BLOCK, at.above());
+                        Vec3 to = Vec3.atCenterOf(middle).subtract(there.position()).multiply(1, 0, 1).normalize();
+                        double off = Math.toDegrees(Math.acos(Math.min(1, to.dot(Vec3.directionFromRotation(0, there.getYRot())))));
+                        LOG.info("One of the six at {}, {}: {} under the ice, light {}, {} degrees off the light", one[0], one[1], ship.at(0, 0, 0).getY() - at.getY(), light, (int) off);
+                        h.assertTrue(off < 60, "it looks " + off + " degrees off the light");
+                    }
                 }));
     }
 
