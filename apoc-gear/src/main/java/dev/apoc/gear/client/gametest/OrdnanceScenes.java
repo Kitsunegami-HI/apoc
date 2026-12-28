@@ -152,6 +152,7 @@ public final class OrdnanceScenes {
                 if (ticks < 40) return;
                 grab("placed_traps");
                 MC.options.hideGui = false;
+                MC.gui.getChat().clearMessages(true);
                 openIcons();
                 next(Stage.ICONS);
             }
@@ -189,15 +190,17 @@ public final class OrdnanceScenes {
         team.setNameTagVisibility(Team.Visibility.NEVER);
         board.addPlayerToTeam(viewer.getScoreboardName(), team);
 
-        // 12 mannequins holding every ordnance item (2 rows of 6).
-        for (int i = 0; i < Ordnance.ORDNANCE_ITEMS.size(); i++) {
+        // Only the twelve originals fit the two rows. Later batches have their own scenes.
+        var firstBatch = Ordnance.ORDNANCE_ITEMS.stream()
+                .filter(item -> !Ordnance.BATCH2_ITEMS.contains(item) && !Ordnance.BATCH3_ITEMS.contains(item)).toList();
+        for (int i = 0; i < firstBatch.size(); i++) {
             int row = i < 6 ? 0 : 1;
             int col = i % 6;
             double x = -3.75 + col * 1.5;
             double z = row == 0 ? 4.0 : 8.5;
             ServerPlayer m = mannequin(level, i, x, z, 180.0F);
             board.addPlayerToTeam(m.getScoreboardName(), team);
-            ItemStack item = Ordnance.ORDNANCE_ITEMS.get(i).toStack();
+            ItemStack item = firstBatch.get(i).toStack();
             m.setItemSlot(EquipmentSlot.MAINHAND, item);
             viewer.connection.send(new ClientboundSetEquipmentPacket(
                     m.getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, item.copy()))));

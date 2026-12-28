@@ -134,14 +134,14 @@ public final class OrdnanceBatch2Scenes {
                     grab("icons");
                     MC.setScreen(null);
                     MC.options.hideGui = true;
-                    onServer(p -> standAt(p, -0.5, GROUND + 0.85, 7.2, 180.0F, 9.0F));
+                    onServer(p -> standAt(p, -0.5, GROUND + 0.35, 7.4, 180.0F, 12.0F));
                     next(Stage.HELD_ROW1);
                 }
             }
             case HELD_ROW1 -> {
                 if (ticks == 14) {
                     grab("held_row1");
-                    onServer(p -> standAt(p, -0.5, GROUND + 0.85, 11.2, 180.0F, 9.0F));
+                    onServer(p -> standAt(p, -0.5, GROUND + 0.35, 14.4, 180.0F, 12.0F));
                     next(Stage.HELD_ROW2);
                 }
             }
@@ -195,12 +195,13 @@ public final class OrdnanceBatch2Scenes {
                 }
             }
             case RANGEFINDER_HUD -> {
-                if (ticks == 10 && MC.player != null && MC.gameMode != null) {
+                if (ticks == 18) grab("rangefinder_held");
+                if (ticks == 20 && MC.player != null && MC.gameMode != null) {
                     MC.gui.getChat().clearMessages(true);
                     MC.options.keyUse.setDown(true);
                     MC.gameMode.useItem(MC.player, InteractionHand.MAIN_HAND);
                 }
-                if (ticks == 22) {
+                if (ticks == 32) {
                     grab("rangefinder_hud");
                     MC.options.keyUse.setDown(false);
                     if (MC.player != null && MC.gameMode != null) {
@@ -215,12 +216,13 @@ public final class OrdnanceBatch2Scenes {
                 }
             }
             case OPTIWAND_PEEK -> {
-                if (ticks == 10 && MC.player != null && MC.gameMode != null) {
+                if (ticks == 18) grab("optiwand_held");
+                if (ticks == 20 && MC.player != null && MC.gameMode != null) {
                     MC.gui.getChat().clearMessages(true);
                     MC.options.keyUse.setDown(true);
                     MC.gameMode.useItem(MC.player, InteractionHand.MAIN_HAND);
                 }
-                if (ticks == 28) {
+                if (ticks == 38) {
                     grab("optiwand_peek");
                     MC.options.keyUse.setDown(false);
                     if (MC.player != null && MC.gameMode != null) {
@@ -257,13 +259,13 @@ public final class OrdnanceBatch2Scenes {
                 Ordnance.RDG2B_SMOKE.get());
         spawnMannequinRow(level, sb, hidden, row1Items, 0, -4.5, 3.0, 1.0);
 
-        // Row 2 (z=7): 8 mannequins holding chemlights, road flare, decoy, rangefinder, optiwand
+        // Row 2 (z=10, behind the first camera): 8 mannequins holding chemlights, road flare, decoy, rangefinder, optiwand
         List<Item> row2Items = List.of(
                 Ordnance.CHEMLIGHT_GREEN.get(), Ordnance.CHEMLIGHT_RED.get(),
                 Ordnance.CHEMLIGHT_BLUE.get(), Ordnance.CHEMLIGHT_IR.get(),
                 Ordnance.ROAD_FLARE.get(), Ordnance.DECOY_GRENADE.get(),
                 Ordnance.RANGEFINDER.get(), Ordnance.OPTIWAND.get());
-        spawnMannequinRow(level, sb, hidden, row2Items, 20, -4.0, 7.0, 1.0);
+        spawnMannequinRow(level, sb, hidden, row2Items, 20, -4.0, 10.0, 1.0);
 
         // Smoke backdrop (z=-19..-14) with stone pillars so volumetric depth & occlusion are unmistakable
         for (int x = -8; x <= 8; x += 4) {
