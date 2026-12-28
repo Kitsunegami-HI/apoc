@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:oyster_raft",
+      "weight": 6
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 8,
+    "separation": 5,
+    "frequency": 0.4,
+    "salt": 28071945
+  }
+}

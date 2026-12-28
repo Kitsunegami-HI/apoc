@@ -1,0 +1,8 @@
+{
+  "values": {
+    "apoc_gear:kitchen_knife": 0.6,
+    "apoc_gear:baseball_bat": 0.1,
+    "apoc_gear:fire_axe": 1.2,
+    "apoc_gear:combat_knife": 0.5
+  }
+}

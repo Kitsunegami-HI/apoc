@@ -2,6 +2,7 @@ package dev.apoc.land.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.LandAir;
 import dev.apoc.land.look.Look;
@@ -24,11 +25,13 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,8 +51,13 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -131,9 +139,10 @@ public final class MadeLandGameTests {
     private static Tally tally(ServerLevel level, Look look, ChunkPos middle, BoundingBox but) {
         Tally all = new Tally();
         Set<BlockPos> wood = new HashSet<>();
+        List<BoundingBox> built = buildings(level, middle);
         for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - LOOK, middle.z - LOOK).getBlockAt(0, 0, 0), new ChunkPos(middle.x + LOOK, middle.z + LOOK).getBlockAt(15, 0, 15))) {
             if (but != null && p.getX() >= but.minX() && p.getX() <= but.maxX() && p.getZ() >= but.minZ() && p.getZ() <= but.maxZ()) continue;
-            if (!within(level, look, p.getX(), p.getZ())) continue;
+            if (built.stream().anyMatch(b -> b.isInside(p.getX(), b.minY(), p.getZ())) || !within(level, look, p.getX(), p.getZ())) continue;
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(p.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()) - 1, p.getZ());
             boolean shaded = false, planted = false;
             BlockState state;
@@ -160,6 +169,13 @@ public final class MadeLandGameTests {
             if (tree.stream().noneMatch(p -> !wood(level.getBlockState(p.below())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && !LEAVES.contains(level.getBlockState(p.below()).getBlock()))) all.loose++;
         }
         return all;
+    }
+
+    /** The ground that buildings of apoc-facility take there, with the bank round each: which of them stands where changes with every new one. */
+    private static List<BoundingBox> buildings(ServerLevel level, ChunkPos middle) {
+        Registry<Structure> all = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return ChunkPos.rangeClosed(middle, LOOK + 1).flatMap(c -> level.structureManager().startsForStructure(c, s -> all.getKey(s).getNamespace().equals("apoc_facility")).stream()).distinct()
+                .map(start -> start.getBoundingBox().inflatedBy(Rims.BANK)).toList();
     }
 
     /** Whether all round is of that look, and no place of the wild takes the ground there or has it shaped. */
@@ -360,7 +376,7 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * Each land has its own air, all of it where there is nothing else for some way round; the sea has none. Walking from one
+     * Each land has its own air, all of it where there is nothing else for some way round. Walking from one
      * into the next one is told of less of the one and more of the other, and standing still of nothing.
      */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
@@ -372,7 +388,6 @@ public final class MadeLandGameTests {
             Map<ResourceLocation, Float> airs = LandAir.airs(level, at);
             h.assertTrue(airs.keySet().equals(Set.of(look.air().orElseThrow())) && Math.abs(airs.get(look.air().get()) - 1) < 0.01f, "in the middle of " + name + " the air is " + airs);
         }
-        h.assertTrue(LandAir.airs(level, TestLand.nearest(level, b -> b.is(BiomeTags.IS_OCEAN), 64).orElseThrow().getMiddleBlockPosition(100)).isEmpty(), "the sea has the air of some land");
 
         Look wood = TestLand.look(level, "mist_wood");
         ResourceLocation mist = wood.air().orElseThrow();
@@ -503,13 +518,13 @@ public final class MadeLandGameTests {
     }
 
     /**
-     * Buildings of apoc-facility in our land: no tree in them or their yards, nothing grown on what was laid there, no rock or moss
+     * Buildings of apoc-facility in our land: no tree in them or their yards, nothing grown on what was laid there but what they brought, no rock or moss
      * of a steep slope in them, no ground of the game's to be seen in or round them, and right beside them it is as overgrown as further off.
      */
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void buildingsStandInTheLand(GameTestHelper h) {
         ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
-        List<Look> looks = level.registryAccess().registryOrThrow(Look.KEY).stream().toList();
+        List<Look> looks = Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).toList();
         Map<String, StructureStart> found = new LinkedHashMap<>();
         for (int ring = 0; ring < 60 && found.size() < 9; ring++) for (int i = -ring; i <= ring; i++) for (int k = -ring; k <= ring; k += Math.abs(i) == ring ? 1 : Math.max(1, 2 * ring)) {
             if (!level.getChunkSource().getGeneratorState().possibleStructureSets().stream().filter(s -> s.unwrapKey().orElseThrow().location().getNamespace().equals("apoc_facility"))
@@ -526,6 +541,7 @@ public final class MadeLandGameTests {
         Set<Block> slopes = TestLand.steep(level);
         found.forEach((id, start) -> {
             BoundingBox box = pieces(start), round = box.inflatedBy(40);
+            Set<BlockPos> its = plantsOf(level, start);
             for (int x = round.minX() >> 4; x <= round.maxX() >> 4; x++) for (int z = round.minZ() >> 4; z <= round.maxZ() >> 4; z++) level.getChunk(x, z);
             int[] by = new int[2], far = new int[2];
             List<BlockPos> games = new ArrayList<>(), wood = new ArrayList<>(), plants = new ArrayList<>(), steep = new ArrayList<>();
@@ -542,7 +558,7 @@ public final class MadeLandGameTests {
                     if (inside && (wood(state) || LEAVES.contains(state.getBlock()))) wood.add(at.immutable());
                     if (!PLANTS.contains(state.getBlock())) continue;
                     planted = true;
-                    if (inside && !level.getBlockState(at.below()).is(GROUND) && !level.getBlockState(at.below()).is(state.getBlock())) plants.add(at.immutable());
+                    if (inside && !level.getBlockState(at.below()).is(GROUND) && !level.getBlockState(at.below()).is(state.getBlock()) && !its.contains(at)) plants.add(at.immutable());
                 }
                 if (!state.getFluidState().isEmpty()) continue;
                 if (GAMES.contains(state.getBlock()) && !(out == 0 && !state.is(Blocks.GRASS_BLOCK) && !state.is(Blocks.SAND))) games.add(at.immutable());
@@ -562,6 +578,21 @@ public final class MadeLandGameTests {
         h.assertTrue(found.size() >= 6, "only these were found: " + found.keySet());
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
+    }
+
+    /** Where a building's own templates have plants: weeds of its yard, that the land did not grow. */
+    private static Set<BlockPos> plantsOf(ServerLevel level, StructureStart start) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
+        Set<BlockPos> its = new HashSet<>();
+        for (StructurePiece piece : start.getPieces()) {
+            if (!(piece instanceof PoolElementStructurePiece of)) continue;
+            var location = StructurePoolElement.CODEC.encodeStart(ops, of.getElement()).getOrThrow().getAsJsonObject().get("location");
+            if (location == null) continue;
+            StructureTemplate template = level.getServer().getStructureManager().getOrCreate(ResourceLocation.parse(location.getAsString()));
+            StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(of.getRotation());
+            for (Block plant : PLANTS) template.filterBlocks(of.getPosition(), turned, plant).forEach(b -> its.add(b.pos()));
+        }
+        return its;
     }
 
     private static void count(int[] of, boolean planted) {

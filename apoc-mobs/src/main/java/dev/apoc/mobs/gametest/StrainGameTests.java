@@ -42,7 +42,7 @@ public final class StrainGameTests {
 
     private StrainGameTests() {}
 
-    /** The biome it spawns in says what it is: snow freezes the common ones, plains leave them be, and a special one stays as it is anywhere. */
+    /** The biome it spawns in says what it is: snow and the ice of the sea freeze the common ones, plains leave them be, and a special one stays as it is anywhere. */
     @GameTest(template = MobsGameTests.EMPTY)
     public static void theLandMakesThem(GameTestHelper h) {
         Holder<Biome> snow = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SNOWY_PLAINS);
@@ -50,6 +50,8 @@ public final class StrainGameTests {
         h.assertTrue(Strain.ALL.entries().keySet().containsAll(java.util.List.of(FROZEN, CHARRED, ROTTEN, DRIED)), "the strains loaded are " + Strain.ALL.entries().keySet());
         h.assertTrue(FROZEN.equals(Strain.draw(InfectedTypes.SHAMBLER.get(), snow, h.getLevel().random)), "in the snow a shambler is " + Strain.draw(InfectedTypes.SHAMBLER.get(), snow, h.getLevel().random));
         h.assertTrue(FROZEN.equals(Strain.draw(InfectedTypes.RUNNER.get(), snow, h.getLevel().random)), "in the snow a runner is not frozen");
+        for (ResourceKey<Biome> sea : java.util.List.of(Biomes.FROZEN_OCEAN, Biomes.DEEP_FROZEN_OCEAN))
+            h.assertTrue(FROZEN.equals(Strain.draw(InfectedTypes.SHAMBLER.get(), h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(sea), h.getLevel().random)), "on " + sea.location() + " a shambler is not frozen");
         h.assertTrue(Strain.draw(InfectedTypes.SHAMBLER.get(), plains, h.getLevel().random) == null, "on plains a shambler is of a strain");
         h.assertTrue(Strain.draw(InfectedTypes.SPITTER.get(), snow, h.getLevel().random) == null, "in the snow a spitter is of a strain");
         h.succeed();

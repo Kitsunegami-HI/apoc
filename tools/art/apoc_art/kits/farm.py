@@ -616,8 +616,10 @@ GONE = {(i, n) for n, some in ((1, (2, 3, 4, 5, 11)), (2, (1, 2, 3, 4, 5, 6, 10,
 HALF = {(6, 1): 0, (7, 2): 0, (0, 2): 1, (1, 4): 1, (7, 3): 0}           # and of which a corner is torn off: the one on their left or right as one looks at them
 
 
-def dome(variant: int):
-    s = Thing(f'silo_dome_{variant}', ground=False)
+def dome(look: int):
+    """0 whole, 1 with sheets gone, both under snow; 2 and 3 the same without it."""
+    s = Thing(f'silo_dome_{look}', ground=False)
+    variant, snowed = look % 2, look < 2
     gone, half = (GONE, HALF) if variant else (set(), {})
     for n in range(len(SLOPE) - 1):
         for i in range(ROUND):
@@ -651,8 +653,8 @@ def dome(variant: int):
         i = 4
         w = [(1, 3.4, 63.6), (0, 3.4, 63.6), (.03, -4.0, 67.0), (.97, -4.6, 66.6)], [(.97, -4.6, 66.6), (.03, -4.0, 67.0), (.16, -13.6, 65.2), (.8, -11.4, 65.6)]
         for m, part in enumerate(w): s.facet([on_dome(i + f, r, y) for f, y, r in part], 'farmtin', on=sheeted(i, 7 + m), name=f'hangs {m}')
-    snow_on_dome(s, (3.4, 3.7, 3.1, 2.5, 1.7, 1.4, 1.9, 2.8, 2.4, 2.9, 3.3, 2.7, 2.2, 1.6, 1.9, 2.6) if not variant else (0, 0, 0, 0, 0, 0, 0, 0, 0, 2.4, 0, 0, 0, 2.2, 3.0, 1.9))
-    ventilator(s, variant)
+    if snowed: snow_on_dome(s, (3.4, 3.7, 3.1, 2.5, 1.7, 1.4, 1.9, 2.8, 2.4, 2.9, 3.3, 2.7, 2.2, 1.6, 1.9, 2.6) if not variant else (0, 0, 0, 0, 0, 0, 0, 0, 0, 2.4, 0, 0, 0, 2.2, 3.0, 1.9))
+    ventilator(s, variant, snowed)
     s.facet([tuple(on_dome(i, *SLOPE[-1])) for i in range(ROUND)], 'farmtin', on=lambda p: p.lift(-.15, flat=True), detail=.5, name='what one sees of it from below')
     return s
 
@@ -688,7 +690,7 @@ def louvred(p: Paint) -> None:
     for y in np.arange(2.5, p.h - 1, 3): p.lift(-p.box(-9, y, p.w + 9, y + 1.2, .1) * .2), p.lift(p.box(-9, y + 1.2, p.w + 9, y + 2, .1) * .05, flat=True)
 
 
-def ventilator(s, variant: int) -> None:
+def ventilator(s, variant: int, snowed: bool) -> None:
     """What stands on the top and let the warm breath of the hay out."""
     lean = [('x', 8, (MID, 42, MID)), ('z', -6, (MID, 42, MID))] if variant else []
     with s.turned(*lean, move=(0, -1.7 * variant, 0)):
@@ -699,8 +701,8 @@ def ventilator(s, variant: int) -> None:
         s.cyl('y', c, 10.2, 52.6, 53.4, 'browned', sides=8, name='brim')
         s.cyl('y', c, 10.2, 53.4, 58.6, 'farmtin', sides=8, r2=1.6, caps=(False, True), name='hat')
         s.cyl('y', c, .8, 58.4, 63.2, 'browned', sides=4, name='tip')
-        s.cyl('y', c, 8.9, 54.4, 59.4, 'innsnow', sides=8, r2=1.9, caps=(False, True), on=lit(.66), cap=lit(.8), shade=False, name='snow') if not variant else None
-        s.cyl('y', c, 7.9, 44.8, 46.2, 'innsnow', sides=8, r2=6.7, caps=(False, True), on=lit(.6), cap=lit(.8), shade=False, name='snow below') if not variant else None
+        s.cyl('y', c, 8.9, 54.4, 59.4, 'innsnow', sides=8, r2=1.9, caps=(False, True), on=lit(.66), cap=lit(.8), shade=False, name='snow') if snowed and not variant else None
+        s.cyl('y', c, 7.9, 44.8, 46.2, 'innsnow', sides=8, r2=6.7, caps=(False, True), on=lit(.6), cap=lit(.8), shade=False, name='snow below') if snowed and not variant else None
 
 
 def dome_shape(open_: set) -> list[tuple]:
@@ -729,8 +731,8 @@ def dome_shape(open_: set) -> list[tuple]:
 
 @makes('silo_dome')
 def silo_dome(k):
-    """The tin dome of the silo, a little wider than its wall, its sheets seamed over ribs, a small ventilator on top. 1: a third of the sheets are gone and one sees the sky through the ribs."""
-    k.big('silo_dome', (7, 4, 7), None, states={'variant=0': dome(0), 'variant=1': dome(1)}, shape={'': dome_shape(set()), 'variant=1': dome_shape(GONE)}, hollow=True)
+    """The tin dome of the silo, a little wider than its wall, its sheets seamed over ribs, a small ventilator on top. 1: a third of the sheets are gone and one sees the sky through the ribs. 2 and 3: the same two without the snow, for other vessels than silos."""
+    k.big('silo_dome', (7, 4, 7), None, states={f'variant={n}': dome(n) for n in range(4)}, shape={'': dome_shape(set()), 'variant=1': dome_shape(GONE), 'variant=3': dome_shape(GONE)}, hollow=True)
 
 
 # --- Hay -------------------------------------------------------------------------------------------------------------------

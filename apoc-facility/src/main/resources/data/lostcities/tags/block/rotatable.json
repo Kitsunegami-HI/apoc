@@ -69,6 +69,9 @@
     "apoc_facility:koban_sign",
     "apoc_facility:wall_advert_soy",
     "apoc_facility:wall_advert_ramune",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:substation_plate",
+    "apoc_facility:transformer_leads",
     "apoc_facility:nobori",
     "apoc_facility:road_sign",
     "apoc_facility:bus_stop_sign",
@@ -498,6 +501,17 @@
     "apoc_facility:chemical_reactor",
     "apoc_facility:rail_tank_car",
     "apoc_facility:sawtooth_skylight",
-    "apoc_facility:factory_safety_sign"
+    "apoc_facility:factory_safety_sign",
+    "apoc_facility:nav_buoy",
+    "apoc_facility:lifeboat",
+    "apoc_facility:ship_name",
+    "apoc_facility:hand_air_pump",
+    "apoc_facility:route_flag",
+    "apoc_facility:float_lantern",
+    "apoc_facility:radiator",
+    "apoc_facility:watertight_hatch",
+    "apoc_facility:radiation_source",
+    "apoc_facility:ship_name_large",
+    "apoc_facility:rice_sack"
   ]
 }

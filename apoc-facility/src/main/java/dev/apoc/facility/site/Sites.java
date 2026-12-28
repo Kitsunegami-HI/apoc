@@ -39,6 +39,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Sites {
     /** {@code #apoc_facility:facilities}: other mods' structures that are sites too. */
     public static final TagKey<Structure> FACILITIES = TagKey.create(Registries.STRUCTURE, ApocFacility.id("facilities"));
+    /** {@code #apoc_facility:unannounced}: small scenes, which one comes upon and is told nothing of. Sites like any other but for that. */
+    public static final TagKey<Structure> UNANNOUNCED = TagKey.create(Registries.STRUCTURE, ApocFacility.id("unannounced"));
     /** Where each player is looked at this often (ticks). */
     private static final int LOOK_EVERY = 20;
 
@@ -83,7 +85,7 @@ public final class Sites {
         return Site.of(level.getSeed(), level.dimension().location(), kind, start.getChunkPos().x, start.getChunkPos().z, box);
     }
 
-    /** Whoever comes into one is told its name. */
+    /** Whoever comes into one is told its name, unless it is one of {@link #UNANNOUNCED}. */
     @SubscribeEvent
     static void onTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % LOOK_EVERY == 0) look(player);
@@ -94,7 +96,7 @@ public final class Sites {
         Site site = at(player.serverLevel(), player.blockPosition()).orElse(null);
         ResourceLocation now = site == null ? null : site.id();
         ResourceLocation before = now == null ? IN.remove(player.getUUID()) : IN.put(player.getUUID(), now);
-        if (now != null && !now.equals(before)) {
+        if (now != null && !now.equals(before) && !player.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(site.kind()).filter(kind -> kind.is(UNANNOUNCED)).isPresent()) {
             player.displayClientMessage(Component.translatable("apoc_facility.site.entered", site.kindName(), site.name()), true);
             FacilityMilestones.grant(player, FacilityMilestones.SITE);
         }

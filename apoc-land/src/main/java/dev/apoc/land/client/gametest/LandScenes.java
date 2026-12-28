@@ -46,10 +46,12 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.animal.PolarBear;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -61,6 +63,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -73,7 +76,7 @@ import org.slf4j.Logger;
 /**
  * Development only (excluded from jar): each look of the land nearest the spawn of a fresh ordinary world, at eye height four
  * ways out in the open, three where its trees are thickest, before one that fell, from a height over low ground, level from there and back up out of the low ground,
- * on two hillsides, and from the air. {@code ./gradlew :apoc-land:runClient
+ * on two hillsides, and from the air; of a sea instead from a boat or from the ice, and from under it ({@link #sea}). {@code ./gradlew :apoc-land:runClient
  * -PlandScenes=<seed>[,...]}; the pictures are {@code <seed>-<look>-<shot>.png} in {@code -PlandOut=<dir>}. The log has how
  * much of the land each look is, how long its chunks took to make, what grows on one and how far one sees between it, and
  * how fast each picture is drawn. {@code -PlandTime=<ticks>[,...]}: the time of day, 5000 if not said; each picture at each,
@@ -95,6 +98,8 @@ public final class LandScenes {
     private static final int COUNTED = 4096, STEP = 32;
     /** Chunks each way that are made and timed; and that must have reached the client before a picture. */
     private static final int SQUARE = 6, SEEN = 7;
+    /** The same of a sea, where nothing stands in the way: its bed shows through the water as far as it is there. */
+    private static final int SEEN_AT_SEA = 12;
     private static final TagKey<Block> TREES = TagKey.create(Registries.BLOCK, ApocLand.id("trees"));
     private static final int SETTLE_FRAMES = 60, SCENE_TICKS = 60, WAIT_TICKS = 1200, TIMED_FRAMES = 200;
 
@@ -111,7 +116,7 @@ public final class LandScenes {
     private static final Deque<Place> places = new ArrayDeque<>();
     /** Those to be counted in: where of each there is the most. */
     private static final Deque<Place> counted = new ArrayDeque<>();
-    private static volatile boolean busy;
+    private static volatile boolean busy, atSea;
     private static Place place;
     private static volatile List<Shot> shots;
     private static int ticks, frames, index, time;
@@ -161,7 +166,7 @@ public final class LandScenes {
                 int same = 0;
                 for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) if (of[i + a][k + b].equals(look)) same++;
                 double away = Math.hypot(i - n / 2.0, k - n / 2.0) + (25 - same) * 6;
-                if (of[i][k].equals(look) && away < least && (looks.get(look).biomes().size() > 0 || dry(level, sx + i * STEP, sz + k * STEP))) {
+                if (of[i][k].equals(look) && away < least && (looks.get(look).biomes().size() > 0 || looks.get(look).land().isEmpty() || dry(level, sx + i * STEP, sz + k * STEP))) {
                     least = away;
                     best = new Place(look, sx + i * STEP, sz + k * STEP, null, null, null);
                 }
@@ -308,7 +313,7 @@ public final class LandScenes {
                 if (shots == null) return;
                 lockCamera(mc, shots.getFirst());
                 ChunkPos at = new ChunkPos(place.x() >> 4, place.z() >> 4);
-                if (ticks < WAIT_TICKS && !ChunkPos.rangeClosed(at, SEEN).allMatch(c -> mc.level.getChunkSource().hasChunk(c.x, c.z))) return;
+                if (ticks < WAIT_TICKS && !ChunkPos.rangeClosed(at, atSea ? SEEN_AT_SEA : SEEN).allMatch(c -> mc.level.getChunkSource().hasChunk(c.x, c.z))) return;
                 index = -1;
                 stage = Stage.SHOOTING;
                 next(mc);
@@ -328,6 +333,7 @@ public final class LandScenes {
         }
         place = places.remove();
         shots = null;
+        atSea = false;
         ticks = 0;
         time = 0;
         stage = Stage.MAKING;
@@ -356,6 +362,13 @@ public final class LandScenes {
                 shots = list;
                 return;
             }
+            if (level.registryAccess().registryOrThrow(Look.KEY).getOptional(ApocLand.id(to.look())).filter(l -> l.land().isEmpty()).isPresent()) {
+                sea(level, at, list);
+                atSea = true;
+                watch(server, level, list.getFirst().eye());
+                shots = list;
+                return;
+            }
             measure(level, at, to.look());
             Vec3 eye = eye(level, to.x(), to.z()), among = among(level, to.x(), to.z()), fell = fallen(level, to.x(), to.z());
             Shot over = over(level, to.x(), to.z());
@@ -375,6 +388,55 @@ public final class LandScenes {
             watch(server, level, eye);
             shots = list;
         });
+    }
+
+    /**
+     * A sea, as one has it who sits in a boat there or stands on the ice: four ways, down at what is before his feet, at the highest thing in sight, and from the air; and from six and
+     * from fourteen blocks under it, level and up. In the ice there is a hole of three by three before him, seen from both sides. The log has what the sea is covered with, and how light it is under that.
+     */
+    private static void sea(ServerLevel level, ChunkPos middle, List<Shot> list) {
+        int top = level.getSeaLevel() - 1, all = 0, ice = 0, open = 0, berg = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        BlockPos high = null, clear = null;
+        for (BlockPos p : BlockPos.betweenClosed(new ChunkPos(middle.x - SQUARE + 1, middle.z - SQUARE + 1).getBlockAt(0, top, 0), new ChunkPos(middle.x + SQUARE - 1, middle.z + SQUARE - 1).getBlockAt(15, top, 15))) {
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - 1;
+            all++;
+            if (y == top && level.getBlockState(p).is(Blocks.ICE)) ice++;
+            else if (y == top && level.getBlockState(p).is(Blocks.WATER)) open++;
+            else if (y > top && level.getBlockState(p).is(BlockTags.ICE)) berg++;
+            if (high == null || y > high.getY()) high = new BlockPos(p.getX(), y, p.getZ());
+        }
+        // Where nothing is in the way for some blocks round, over the deepest water.
+        int most = -1;
+        for (int dx = -40; dx <= 40; dx += 4) for (int dz = -40; dz <= 40; dz += 4) {
+            BlockPos here = new BlockPos(middle.getMiddleBlockX() + dx, top, middle.getMiddleBlockZ() + dz);
+            if (BlockPos.betweenClosedStream(here.offset(-7, 0, -7), here.offset(7, 0, 7)).anyMatch(p -> level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - 1 != top)) continue;
+            int deep = 0;
+            while (deep < 40 && !level.getFluidState(at.setWithOffset(here, 0, -deep - 1, 0)).isEmpty()) deep++;
+            if (deep <= most) continue;
+            most = deep;
+            clear = here;
+        }
+        if (clear == null) clear = new BlockPos(middle.getMiddleBlockX(), top, middle.getMiddleBlockZ());
+        boolean frozen = level.getBlockState(clear).is(Blocks.ICE);
+        StringBuilder light = new StringBuilder();
+        for (int deep = 0; deep <= most; deep++) light.append(' ').append(level.getBrightness(LightLayer.SKY, clear.below(deep)));
+        LOG.info(String.format(Locale.ROOT, "Land scenes %d: %d columns, %.1f%% of thin ice, %.1f%% of icebergs, %.1f%% of open water, %d polar bears; at %s %d deep, the light of the sky from its top down:%s", seed, all, 100.0 * ice / all, 100.0 * berg / all, 100.0 * open / all, level.getEntitiesOfClass(PolarBear.class, new AABB(middle.getMiddleBlockPosition(top)).inflate(16 * SQUARE)).size(), clear.toShortString(), most, light));
+        // In a boat the eye is 0.9 over the water.
+        Vec3 eye = Vec3.atBottomCenterOf(clear).add(0, frozen ? 1 + 1.62 : 1.8, 0);
+        for (int i = 0; i < 4; i++) list.add(new Shot(String.valueOf(i + 1), eye, eye.add(20 * Math.cos(0.4 + i * Math.PI / 2), 0.6, 20 * Math.sin(0.4 + i * Math.PI / 2))));
+        list.add(new Shot("down", eye, eye.add(6, -5, 2)));
+        list.add(new Shot("high", eye, Vec3.atCenterOf(high)));
+        list.add(new Shot("air", eye.add(-46, 42, -46), eye.add(10, -6, 10)));
+        Vec3 under = Vec3.atCenterOf(clear.below(6)), deep = Vec3.atCenterOf(clear.below(Math.min(14, Math.max(7, most - 1))));
+        list.add(new Shot("under", under, under.add(20, 0.6, 8)));
+        list.add(new Shot("up", under, under.add(8, 7, 3)));
+        list.add(new Shot("deep", deep, deep.add(20, 0.6, 8)));
+        list.add(new Shot("deepup", deep, deep.add(8, 9, 3)));
+        if (!frozen) return;
+        BlockPos hole = clear.offset(6, 0, 2);
+        list.add(new Shot("hole", eye, Vec3.atCenterOf(hole)));
+        list.add(new Shot("holeup", under, Vec3.atCenterOf(hole)));
     }
 
     private static void watch(MinecraftServer server, ServerLevel level, Vec3 eye) {
@@ -624,6 +686,12 @@ public final class LandScenes {
             server.execute(() -> server.overworld().setDayTime(hour));
             index = 0;
         }
+        // Not before it is looked at: the other pictures are of the whole ice.
+        if (place.shot() == null && place.wild() == null && shots.get(index).name().equals("hole")) {
+            BlockPos hole = BlockPos.containing(shots.get(index).look());
+            ServerLevel level = mc.getSingleplayerServer().overworld();
+            level.getServer().execute(() -> BlockPos.betweenClosed(hole.offset(-1, 0, -1), hole.offset(1, 0, 1)).forEach(p -> level.setBlock(p, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL)));
+        }
         if (TIMES[time].endsWith("t")) {
             Shot shot = shots.get(index);
             mc.getSingleplayerServer().execute(() -> torches(mc.getSingleplayerServer().overworld(), shot));
@@ -655,7 +723,8 @@ public final class LandScenes {
             next(mc);
             return;
         }
-        if (++frames < SETTLE_FRAMES || ticks < SCENE_TICKS || !mc.levelRenderer.hasRenderedAllSections() && ticks < 6 * SCENE_TICKS) return;
+        // The deep bed of a sea comes long after its surface.
+        if (++frames < SETTLE_FRAMES || ticks < (atSea && index == 0 && time == 0 ? 10 : 1) * SCENE_TICKS || !mc.levelRenderer.hasRenderedAllSections() && ticks < 6 * SCENE_TICKS) return;
         Path file = (OUT == null ? mc.gameDirectory.toPath().resolve("screenshots") : Path.of(OUT)).resolve(seed + "-" + place.look() + "-" + shots.get(index).name() + (TIMES.length > 1 ? "-" + TIMES[time] : "") + ".png");
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             Files.createDirectories(file.getParent());
