@@ -202,6 +202,10 @@ public final class LandGameTests {
                     && biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal()).stream().anyMatch(f -> f.is(cover)), id + " has no ground or cover of ours");
         }
         everySoundIsThere(h, heard);
+        // The frozen seas are the snow country's in this too: no polar bears, of which a sea of nothing but ice would have ten times what the game has.
+        for (ResourceKey<Biome> key : List.of(Biomes.FROZEN_OCEAN, Biomes.DEEP_FROZEN_OCEAN, Biomes.FROZEN_RIVER)) {
+            h.assertTrue(biomes(h).getHolderOrThrow(key).value().getMobSettings().getMobs(MobCategory.CREATURE).isEmpty(), "animals in " + key.location());
+        }
         for (ResourceKey<Biome> key : List.of(Biomes.RIVER, Biomes.BEACH, Biomes.STONY_SHORE)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
             ModifiableBiomeInfo.BiomeInfo.Builder was = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(info.getOriginalBiomeInfo());

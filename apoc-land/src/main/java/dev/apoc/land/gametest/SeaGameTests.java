@@ -52,7 +52,7 @@ public final class SeaGameTests {
 
     private SeaGameTests() {}
 
-    /** Each of the game's nine oceans is of one of the two seas, and has another sky, fog and water, the frozen ones another weather. What the world makes there and what lives in it is the game's, but for the lava. */
+    /** Each of the game's nine oceans is of one of the two seas, and has another sky, fog and water, the frozen ones another weather and no polar bears. What the world makes there and what else lives in it is the game's, but for the lava. */
     @GameTest(template = EMPTY)
     public static void theSeasAreTheGamesButForTheirSky(GameTestHelper h) {
         Registry<Biome> biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
@@ -76,9 +76,11 @@ public final class SeaGameTests {
             if (frozen) {
                 was.getClimateSettings().setTemperature(0);
                 was.getClimateSettings().setTemperatureModifier(Biome.TemperatureModifier.NONE);
+                was.getMobSpawnSettings().getSpawner(MobCategory.CREATURE).clear();
             }
-            h.assertTrue(LandGameTests.same(is, was.build()), id + " is changed in something else");
-            for (MobCategory sort : MobCategory.values()) h.assertTrue(is.mobSpawnSettings().getMobs(sort).unwrap().equals(info.getOriginalBiomeInfo().mobSpawnSettings().getMobs(sort).unwrap()), id + " has other creatures of the sort " + sort);
+            ModifiableBiomeInfo.BiomeInfo wanted = was.build();
+            h.assertTrue(LandGameTests.same(is, wanted), id + " is changed in something else");
+            for (MobCategory sort : MobCategory.values()) h.assertTrue(is.mobSpawnSettings().getMobs(sort).unwrap().equals(wanted.mobSpawnSettings().getMobs(sort).unwrap()), id + " has other creatures of the sort " + sort);
         }
         h.assertValueEqual(seas, 9, "how many oceans there are");
         h.succeed();
