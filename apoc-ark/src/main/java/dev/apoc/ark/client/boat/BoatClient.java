@@ -8,9 +8,9 @@ import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Shown;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -51,11 +51,13 @@ public final class BoatClient {
     }
 
     /** Each boat's engine as it is played: turning over, and at work. */
-    private static final Map<CabinBoat, List<BoatSound>> ENGINES = new WeakHashMap<>();
+    private static final Map<CabinBoat, List<BoatSound>> ENGINES = new HashMap<>();
     /** Ticks between two looks whether an engine is still played: with the sound turned off, or loaded anew, it stops for good. */
     private static final int LISTENS = 20;
 
     private static void engines(Minecraft mc) {
+        // Out of sight with her engine on: her sound has stopped itself, and would keep her, and her level, for good.
+        ENGINES.keySet().removeIf(boat -> boat.isRemoved() || boat.level() != mc.level);
         for (CabinBoat boat : CabinBoat.in(mc.level)) {
             if (!boat.on(BoatShape.Fixture.ENGINE)) {
                 ENGINES.remove(boat);
@@ -73,6 +75,7 @@ public final class BoatClient {
     @SubscribeEvent
     static void left(ClientPlayerNetworkEvent.LoggingOut event) {
         Shown.forget();
+        ENGINES.clear();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
