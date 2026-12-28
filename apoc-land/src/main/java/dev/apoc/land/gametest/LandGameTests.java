@@ -64,20 +64,21 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 @GameTestHolder(ApocLand.MODID)
 @PrefixGameTestTemplate(false)
 public final class LandGameTests {
-    /** Over a spring stone water stays water in the coldest land; over anything else there it freezes, as ever. */
+    /** Over a spring stone water stays water in the coldest land, and over what is left of a reactor; over anything else there it freezes, as ever. */
     @GameTest(template = "gametest/empty")
     public static void hotWaterDoesNotFreeze(GameTestHelper h) {
         Biome cold = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.FROZEN_PEAKS);
         BlockPos floor = new BlockPos(1, 2, 1);
-        Block spring = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", "spring_stone")).orElseThrow();
         for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
         for (int y = 3; y <= 4; y++) h.setBlock(floor.atY(y), Blocks.WATER);
         // The coldest is cold only high up.
         boolean froze = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
-        h.setBlock(floor, spring);
-        boolean hot = CoverFeature.hot(h.getLevel(), h.absolutePos(floor.atY(4))), freezes = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
         h.assertTrue(froze, "over stone it does not freeze, so nothing is shown here");
-        h.assertTrue(hot && !freezes, "a hot spring freezes");
+        for (String name : List.of("spring_stone", "fuel_lattice")) {
+            h.setBlock(floor, BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("apoc_facility", name)).orElseThrow());
+            boolean hot = CoverFeature.hot(h.getLevel(), h.absolutePos(floor.atY(4))), freezes = cold.shouldFreeze(h.getLevel(), h.absolutePos(floor.atY(4)), false);
+            h.assertTrue(hot && !freezes, "the water over " + name + " freezes");
+        }
         h.succeed();
     }
 
@@ -99,18 +100,18 @@ public final class LandGameTests {
         return h.getLevel().registryAccess().registryOrThrow(NeoForgeRegistries.Keys.BIOME_MODIFIERS).stream().filter(LandModifier.class::isInstance).map(LandModifier.class::cast).toList();
     }
 
-    /** No biome is of two looks or changed twice, each that has one is changed, and whatever a look names is there. */
+    /** No biome is of two looks or changed twice, each that has one is changed, and whatever a look names is there. (Of the seas see {@link SeaGameTests}.) */
     @GameTest(template = EMPTY)
     public static void everyBiomeIsOfOneLookAtMost(GameTestHelper h) {
-        h.assertValueEqual(looks(h).keySet().size(), 10, "how many looks there are");
+        h.assertValueEqual(looks(h).keySet().size(), 13, "how many looks there are");
         Set<ResourceLocation> inner = new HashSet<>();
         looks(h).forEach(l -> l.within().forEach(w -> inner.add(w.look())));
         int dressed = 0;
         for (Holder<Biome> biome : biomes(h).holders().toList()) {
-            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.wind().isPresent() && m.biomes().contains(biome)).count();
+            long its = looks(h).stream().filter(l -> l.biomes().contains(biome)).count(), land = Look.lands(looks(h)).filter(l -> l.biomes().contains(biome)).count(), changed = modifiers(h).stream().filter(m -> m.wind().isPresent() && m.biomes().contains(biome)).count();
             h.assertTrue(its <= 1, biome.unwrapKey() + " is of " + its + " looks");
-            h.assertValueEqual(changed, its, "how often " + biome.unwrapKey() + " is changed");
-            dressed += (int) its;
+            h.assertValueEqual(changed, land, "how often " + biome.unwrapKey() + " is changed");
+            dressed += (int) land;
         }
         h.assertTrue(dressed >= 34, "only " + dressed + " biomes have a look");
         looks(h).entrySet().forEach(e -> {
@@ -118,7 +119,8 @@ public final class LandGameTests {
             String id = e.getKey().location().toString();
             // Plants nobody has are left out by themselves, blocks of the ground and of trees are no data without them.
             look.cover().forEach(c -> c.things().forEach(t -> h.assertTrue(BuiltInRegistries.BLOCK.containsKey(t.block()), id + " has a plant nobody knows: " + t.block())));
-            h.assertFalse(look.ground().top().isAir() || look.ground().under().isAir(), id + " has no ground");
+            h.assertTrue(look.land().map(g -> !g.top().isAir() && !g.under().isAir()).orElse(id.endsWith("_sea") || id.endsWith("fog_bank")), id + " has no ground");
+            h.assertTrue(look.within().stream().allMatch(w -> looks(h).getOptional(w.look()).filter(l -> l.land().isPresent() == look.land().isPresent()).isPresent()), id + " has a sea in the land, or land in the sea");
             h.assertTrue(look.air().isPresent() && LandGameTests.class.getResource("/assets/" + look.air().get().getNamespace() + "/apoc_fx/atmosphere/" + look.air().get().getPath() + ".json") != null, id + " has no air: " + look.air());
             h.assertTrue(look.trees().stream().allMatch(s -> s.lowest() <= s.highest()), id + " has trees lower than their lowest");
             // One that lies within another has no biome of its own; any other has some.
@@ -158,6 +160,9 @@ public final class LandGameTests {
         h.assertTrue(steps.isSuccess(), "what is on the steps of the land is not read: " + steps);
         DataResult<Look> old = read(h, look.formatted("", ", 'worn': 0.2, 'step': " + stone, "", "", ", 'bare': 0.5, 'room': 4", ", 'within': [{'look': 'apoc_land:cedar_grove', 'wide': 90, 'over': 0.5}], 'pieces': [{'templates': ['apoc_land:pieces/stones_grey_0'], 'every': 24, 'chance': 0.5}]"));
         h.assertTrue(old.isSuccess(), "a look with another in it, with pieces and old trees is not read: " + old);
+        // The seas are of nothing but their air.
+        h.assertTrue(read(h, "{'biomes': 'minecraft:ocean', 'air': 'apoc_land:grey_sea'}").isSuccess(), "a look with only its air is not read");
+        h.assertTrue(read(h, "{'biomes': 'minecraft:ocean', 'cover': [" + growth.formatted("") + "]}").isError(), "something grows in a look without a ground");
         later.forEach((more, where) -> {
             Object[] in = {"", "", "", "", "", ""};
             in[where] = ", " + more;
@@ -197,7 +202,7 @@ public final class LandGameTests {
                     && biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal()).stream().anyMatch(f -> f.is(cover)), id + " has no ground or cover of ours");
         }
         everySoundIsThere(h, heard);
-        for (ResourceKey<Biome> key : List.of(Biomes.OCEAN, Biomes.RIVER, Biomes.BEACH, Biomes.FROZEN_OCEAN)) {
+        for (ResourceKey<Biome> key : List.of(Biomes.RIVER, Biomes.BEACH, Biomes.STONY_SHORE)) {
             ModifiableBiomeInfo info = biomes(h).getOrThrow(key).modifiableBiomeInfo();
             ModifiableBiomeInfo.BiomeInfo.Builder was = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(info.getOriginalBiomeInfo());
             was.getGenerationSettings().getFeatures(GenerationStep.Decoration.LAKES).removeIf(f -> f.is(MiscOverworldPlacements.LAKE_LAVA_SURFACE));
@@ -245,8 +250,8 @@ public final class LandGameTests {
     public static void oneFileAddsAllThatIsAdded(GameTestHelper h) {
         List<LandModifier> adding = modifiers(h).stream().filter(m -> !m.add().isEmpty()).toList();
         h.assertValueEqual(adding.size(), 1, "how many files add something to the biomes");
-        List<Holder<Biome>> dressed = looks(h).stream().flatMap(l -> l.biomes().stream()).toList();
-        h.assertTrue(adding.getFirst().biomes().size() == dressed.size() && dressed.stream().allMatch(adding.getFirst().biomes()::contains), "it is not for all that have a look");
+        List<Holder<Biome>> dressed = Look.lands(looks(h)).flatMap(l -> l.biomes().stream()).toList();
+        h.assertTrue(adding.getFirst().biomes().size() == dressed.size() && dressed.stream().allMatch(adding.getFirst().biomes()::contains), "it is not for all that are land with a look");
         h.succeed();
     }
 
@@ -263,6 +268,11 @@ public final class LandGameTests {
             ModifiableBiomeInfo.BiomeInfo.Builder biome = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(was);
             for (BiomeModifier.Phase phase : BiomeModifier.Phase.values()) modifiers(h).forEach(m -> m.modify(plains, phase, biome));
             h.assertTrue(same(biome.build(), was), "switched off, plains are changed");
+            Holder<Biome> frozen = biomes(h).getHolderOrThrow(Biomes.DEEP_FROZEN_OCEAN);
+            ModifiableBiomeInfo.BiomeInfo sea = frozen.value().modifiableBiomeInfo().getOriginalBiomeInfo();
+            ModifiableBiomeInfo.BiomeInfo.Builder ice = ModifiableBiomeInfo.BiomeInfo.Builder.copyOf(sea);
+            for (BiomeModifier.Phase phase : BiomeModifier.Phase.values()) modifiers(h).forEach(m -> m.modify(frozen, phase, ice));
+            h.assertTrue(same(ice.build(), sea) && ice.build().effects().getWaterColor() == sea.effects().getWaterColor(), "switched off, the sea freezes over");
             ModifiableStructureInfo.StructureInfo.Builder structure = ModifiableStructureInfo.StructureInfo.Builder.copyOf(village.value().modifiableStructureInfo().getOriginalStructureInfo());
             for (StructureModifier.Phase phase : StructureModifier.Phase.values()) nowhere(h).forEach(m -> m.modify(village, phase, structure));
             h.assertTrue(structure.getStructureSettings().getBiomes().size() > 0, "switched off, there are no villages");
@@ -272,8 +282,8 @@ public final class LandGameTests {
         h.succeed();
     }
 
-    /** In all that is changed in any. */
-    private static boolean same(ModifiableBiomeInfo.BiomeInfo a, ModifiableBiomeInfo.BiomeInfo b) {
+    /** In all that is changed in any, but for the water. */
+    static boolean same(ModifiableBiomeInfo.BiomeInfo a, ModifiableBiomeInfo.BiomeInfo b) {
         return a.climateSettings().equals(b.climateSettings()) && a.effects().getSkyColor() == b.effects().getSkyColor() && a.effects().getFogColor() == b.effects().getFogColor()
                 && a.effects().getGrassColorOverride().equals(b.effects().getGrassColorOverride()) && a.effects().getFoliageColorOverride().equals(b.effects().getFoliageColorOverride())
                 && a.effects().getAmbientLoopSoundEvent().equals(b.effects().getAmbientLoopSoundEvent()) && a.effects().getAmbientAdditionsSettings().equals(b.effects().getAmbientAdditionsSettings())
@@ -317,7 +327,7 @@ public final class LandGameTests {
     public static void noLandIsColdByDay(GameTestHelper h) {
         int high = 160;
         Map<Holder<Biome>, String> cold = new HashMap<>();
-        for (LandModifier m : modifiers(h)) if (m.climate().isPresent()) for (Holder<Biome> b : m.biomes()) {
+        for (LandModifier m : modifiers(h)) if (m.climate().isPresent() && m.wind().isPresent()) for (Holder<Biome> b : m.biomes()) {
             float t = b.value().getBaseTemperature() - (high - 80 + 8) * 0.05f / 40, felt = SCALE * t + OFFSET;
             if (felt < COMFORT) cold.put(b, b.unwrapKey().orElseThrow().location() + " at y " + high + ": " + felt);
         }

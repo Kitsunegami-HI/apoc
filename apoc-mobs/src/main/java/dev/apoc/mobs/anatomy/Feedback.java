@@ -3,6 +3,8 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.TendrilPose;
+import dev.apoc.mobs.entity.WreckMimic;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -60,7 +62,7 @@ public final class Feedback {
     }
 
     /** {@code target}'s limbs are no longer as {@code before}. */
-    static void lost(LivingEntity target, int before) {
+    public static void lost(LivingEntity target, int before) {
         LOST.putIfAbsent(target, before);
     }
 
@@ -78,6 +80,22 @@ public final class Feedback {
     }
 
     private static void show(LivingEntity target, int before) {
+        if (target instanceof WreckMimic car && car.level() instanceof ServerLevel server) {
+            int lost = car.lost() & ~before;
+            for (int i = 0; i < TendrilPose.COUNT; i++) {
+                if ((lost & (1 << i)) == 0) continue;
+                Vec3 at = car.tendrilCentre(i);
+                if (car.shattered(i)) {
+                    sound(server, at, MobsSounds.BURST.get(), 1, 1);
+                    cloud(server, at, 0.3, 0.3, 1);
+                } else {
+                    sound(server, at, MobsSounds.SEVER.get(), 1, 0.9F);
+                    send(server, SPLINTER, at, 10, 0.1, 0.15, 0.1);
+                    FallenPart.drop(server, car, i < TendrilPose.SUPPORTS ? Limb.RIGHT_LEG : Limb.RIGHT_ARM, at, false);
+                }
+            }
+            return;
+        }
         Anatomy anatomy = Anatomies.of(target.getType());
         if (anatomy == null || !(target.level() instanceof ServerLevel level)) return;
         AnatomyState state = Anatomies.state(target);

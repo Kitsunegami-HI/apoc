@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +35,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -266,7 +266,7 @@ public final class StreetWalk {
 
     private static void strike() {
         Entity it = nearest("apoc_mobs");
-        for (int slot = 0; slot < 9; slot++) if (MC.player.getInventory().getItem(slot).is(Items.IRON_AXE)) MC.player.getInventory().selected = slot;
+        for (int slot = 0; slot < 9; slot++) if (MC.player.getInventory().getItem(slot).is(ItemTags.AXES)) MC.player.getInventory().selected = slot;
         if (it == null || it.distanceTo(MC.player) > 6) return;
         MC.player.lookAt(EntityAnchorArgument.Anchor.EYES, it.getEyePosition());
         if (clock % 25 != 0 || it.distanceTo(MC.player) > 3.2) return;

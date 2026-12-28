@@ -3,6 +3,10 @@
     {
       "id": "apoc_facility:spring_stone",
       "required": false
+    },
+    {
+      "id": "apoc_facility:fuel_lattice",
+      "required": false
     }
   ]
 }

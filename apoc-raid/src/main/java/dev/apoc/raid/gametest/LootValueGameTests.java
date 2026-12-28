@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.GunWear;
+import dev.apoc.lib.service.RadiationQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.collectible.Collectibles;
@@ -58,6 +59,9 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -138,6 +142,20 @@ public final class LootValueGameTests {
                 double budget = LootByValue.budget(level, at, kind, 1);
                 h.assertTrue(Math.abs(budget - plain * value) < 1e-6, "in " + dose + " a second it is worth " + budget / plain + " times as much, not " + value);
             });
+            // Where it flares, what is there goes by the worst of it and not by the moment.
+            LootByValue.setTestRadiation(new RadiationQuery() {
+                @Override
+                public double at(ServerLevel in, Vec3 pos) {
+                    return 1;
+                }
+
+                @Override
+                public double most(ServerLevel in, Vec3 pos) {
+                    return 7;
+                }
+            });
+            double flaring = LootByValue.budget(level, at, kind, 1);
+            h.assertTrue(Math.abs(flaring - plain * 2) < 1e-6, "where it flares it is worth " + flaring / plain + " times as much, not 2");
         } finally {
             LootByValue.setTestRadiation(null);
         }
@@ -246,6 +264,28 @@ public final class LootValueGameTests {
         }
         h.assertTrue(!found.isEmpty() && civil.containsAll(found), "in a car out of town there is " + found);
         h.assertFalse(civil.containsAll(others), "all of the wreckage out of town is of a town: this test shows nothing");
+        h.succeed();
+    }
+
+    /** In a lifeboat there is a little to eat and to dress a wound with, as people had it, and always one thing more to be found or fed by; that is a flare only now and then. */
+    @GameTest(template = EMPTY)
+    public static void aLifeboatIsPackedForAFewDays(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ContainerType boat = ContainerTypes.get(ApocRaid.id("lifeboat")).orElseThrow();
+        h.assertTrue(boat.rows() == 1 && Language.getInstance().has("apoc_raid.container_type.apoc_raid.lifeboat"), "it has " + boat.rows() + " rows, or no name");
+        Set<Item> packed = LootPool.at(level, at, LootPool.CIVIL, List.of("food", "medicine")).stream().map(e -> e.item().getItem()).collect(Collectors.toSet());
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at)).create(LootContextParamSets.CHEST);
+        RandomSource random = RandomSource.create(1);
+        int flares = 0;
+        for (int i = 0; i < 300; i++) {
+            List<ItemStack> bought = LootByValue.roll(level, at, boat, 1, LootMarks.NONE, random);
+            h.assertTrue(packed.containsAll(bought.stream().map(ItemStack::getItem).toList()), "in it there is " + bought);
+            List<ItemStack> more = level.getServer().reloadableRegistries().getLootTable(boat.lootTable()).getRandomItems(params, i + 1);
+            h.assertTrue(more.size() == 1, "besides there is " + more);
+            if (more.getFirst().is(BuiltInRegistries.ITEM.get(ApocRaid.id("signal_flare")))) flares++;
+        }
+        h.assertTrue(flares > 30 && flares < 90, "a flare in " + flares + " of 300");
         h.succeed();
     }
 

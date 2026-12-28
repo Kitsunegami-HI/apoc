@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/industrial_lathe_1", "all": "apoc_facility:block/industrial_lathe_1"},
+  "elements": [
+    {"from": [-2, -0.8, 5.4], "to": [3.4, 1, 9.6], "rotation": {"origin": [0, -1, 8], "axis": "y", "angle": 22.5}, "neoforge_data": {"ambient_occlusion": false}, "faces": {"north": {"uv": [14.3125, 7.4375, 14.9875, 7.6625], "texture": "#all"}, "south": {"uv": [15.125, 7.4375, 15.8, 7.6625], "texture": "#all"}, "west": {"uv": [0.0625, 7.875, 0.5875, 8.1], "texture": "#all"}, "east": {"uv": [0.75, 7.875, 1.275, 8.1], "texture": "#all"}, "up": {"uv": [8.6875, 5.8125, 9.3625, 6.3375], "texture": "#all"}}}
+  ]
+}

@@ -17,6 +17,7 @@ import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
 import dev.apoc.medical.injury.InjuryConditions;
 import dev.apoc.medical.injury.Limbs;
+import dev.apoc.medical.injury.Repair;
 import dev.apoc.medical.injury.Severed;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Geiger;
@@ -42,6 +43,7 @@ public final class ApocMedical {
         container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
         Bodies.register(modBus);
         MedicalItems.register(modBus);
+        Repair.register(modBus);
         DrugSounds.register(modBus);
         Suffering.register(modBus);
         Limbs.register(modBus);

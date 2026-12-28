@@ -7,7 +7,7 @@
   "ramp": 1,
   "reach": 1,
   "spread": 2,
-  "region_types": { "apoc_raid:frozen": 0 },
+  "region_types": { "apoc_raid:frozen": 0, "apoc_raid:ice_sea": 0 },
   "atmosphere": "apoc_raid:acid_rain",
   "warning_atmosphere": "apoc_raid:acid_rain_warning",
   "sounds": { "warning": "apoc_raid:disaster.acid_rain.warning", "loop": "apoc_raid:disaster.acid_rain.rain" },

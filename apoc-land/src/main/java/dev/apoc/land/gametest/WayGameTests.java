@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,6 +66,13 @@ public final class WayGameTests {
         Plan plan = Plan.of(level);
         return Stream.iterate(0, i -> i < 256, i -> i + 1).flatMap(i -> plan.in(Place.Size.MIDDLE, i / 16 - 8, i % 16 - 8).stream()).filter(p -> p.id().equals(TestPlaces.SLOPE) && p.ways().getFirst().length() >= 40)
                 .min(Comparator.comparingDouble(p -> p.box().getCenter().distSqr(BlockPos.ZERO))).orElseThrow();
+    }
+
+    /** The slopes that stand in a wood, from the middle of the level outward. Which one is the nearest of all hangs on where the buildings of apoc-facility stand, and that may be one in open land, where a test about trees has nothing to look at. */
+    private static Stream<Plan.Placed> inWoods(ServerLevel level) {
+        Plan plan = Plan.of(level);
+        return IntStream.range(0, 32).boxed().flatMap(ring -> IntStream.rangeClosed(-ring, ring).boxed().flatMap(x -> IntStream.rangeClosed(-ring, ring).filter(z -> Math.max(Math.abs(x), Math.abs(z)) == ring).boxed()
+                .flatMap(z -> plan.in(Place.Size.MIDDLE, x, z).stream()))).filter(p -> p.id().equals(TestPlaces.SLOPE) && TestLand.wooded(level, p.box()));
     }
 
     /** Each column in the boxes of a way, once. */
@@ -242,7 +250,7 @@ public final class WayGameTests {
     public static void crownsGoOverAPlaceUnderTrees(GameTestHelper h) {
         ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
         Map<ResourceLocation, Integer> nearest = new TreeMap<>(), in = new TreeMap<>();
-        for (ResourceLocation id : List.of(TestPlaces.SLOPE, TestPlaces.HUT)) for (Plan.Placed placed : Plan.of(level).near(new BoundingBox(-1600, 0, -1600, 1600, 0, 1600), 0).stream().filter(p -> p.id().equals(id)).limit(6).toList()) {
+        for (ResourceLocation id : List.of(TestPlaces.SLOPE, TestPlaces.HUT)) for (Plan.Placed placed : (id.equals(TestPlaces.SLOPE) ? inWoods(level).limit(2) : Plan.of(level).near(new BoundingBox(-1600, 0, -1600, 1600, 0, 1600), 0).stream().filter(p -> p.id().equals(id)).limit(6)).toList()) {
             BoundingBox box = placed.box();
             make(level, box.inflatedBy(8));
             int high = placed.site().y() + (id.equals(TestPlaces.SLOPE) ? 23 : 7);
@@ -269,7 +277,7 @@ public final class WayGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 6000)
     public static void nothingGrowsIntoAView(GameTestHelper h) {
         ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES);
-        Plan.Placed placed = slope(level);
+        Plan.Placed placed = inWoods(level).findFirst().orElseThrow();
         BoundingBox round = placed.box().inflatedBy(48);
         make(level, round);
         Map<String, Integer> in = new TreeMap<>();

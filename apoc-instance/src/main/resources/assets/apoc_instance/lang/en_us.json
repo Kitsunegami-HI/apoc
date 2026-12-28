@@ -77,7 +77,6 @@
   "apoc_instance.prologue.in_it": "You are in the prologue already",
   "apoc_instance.prologue.not_empty_handed": "The prologue begins with nothing: leave all you carry and wear behind first",
   "apoc_instance.prologue.has_kotoba": "Kotoba is with you already, and the prologue begins with the two of you: you cannot go in",
-  "apoc_instance.prologue.fire_axe": "Fire Axe",
   "apoc_instance.prologue.guard": "Night Guard",
   "apoc_instance.prologue.radio": "Radio",
   "apoc_instance.prologue.radio.1": "This is a recording of Evac Convoy Seven. Follow the road ahead to the safehouse.",

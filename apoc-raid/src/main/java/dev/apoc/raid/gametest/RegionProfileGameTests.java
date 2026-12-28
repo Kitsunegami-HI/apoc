@@ -157,6 +157,29 @@ public final class RegionProfileGameTests {
         h.succeed();
     }
 
+    /** A region that is half sea is one, whatever is in its middle; half of it of the frozen seas, it is a frozen one, which is not the snow country. A town in it goes before, and so does snow in its middle. */
+    @GameTest(template = EMPTY)
+    public static void theSeasAreRegionsOfTheirOwn(GameTestHelper h) {
+        Registry<Biome> biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS), snowy = biomes.getHolderOrThrow(Biomes.SNOWY_PLAINS), warm = biomes.getHolderOrThrow(Biomes.WARM_OCEAN), cold = biomes.getHolderOrThrow(Biomes.DEEP_COLD_OCEAN),
+                frozen = biomes.getHolderOrThrow(Biomes.FROZEN_OCEAN), deep = biomes.getHolderOrThrow(Biomes.DEEP_FROZEN_OCEAN);
+        ResourceLocation sea = ApocRaid.id("sea"), ice = ApocRaid.id("ice_sea");
+        h.assertTrue(h.getLevel().registryAccess().registryOrThrow(RegionType.KEY).keySet().containsAll(List.of(sea, ice)), "a region type is missing");
+        h.assertTrue(land(plains, 0, warm, cold, plains, plains).equals(Optional.of(sea)), "half sea, it is " + land(plains, 0, warm, cold, plains, plains));
+        h.assertTrue(land(warm, 0, warm, plains, plains, plains).equals(Optional.of(WILDS)), "with sea only in its middle it is " + land(warm, 0, warm, plains, plains, plains));
+        h.assertTrue(land(plains, 0, frozen, deep, plains, plains).equals(Optional.of(ice)), "half frozen sea, it is " + land(plains, 0, frozen, deep, plains, plains));
+        h.assertTrue(land(frozen, 0, frozen, cold, cold, cold).equals(Optional.of(sea)), "with ice on a quarter of the sea it is " + land(frozen, 0, frozen, cold, cold, cold));
+        h.assertTrue(land(frozen, 0.2, frozen, deep, deep, deep).equals(Optional.of(ApocRaid.id("city"))), "with a town by it it is " + land(frozen, 0.2, frozen, deep, deep, deep));
+        h.assertTrue(land(snowy, 0, frozen, frozen, frozen, snowy).equals(Optional.of(FROZEN)), "with snow in its middle it is " + land(snowy, 0, frozen, frozen, frozen, snowy));
+        h.succeed();
+    }
+
+    /** What the profiles raid brings make of a region with that in its middle, so much town, and these biomes all over it. */
+    @SafeVarargs
+    private static Optional<ResourceLocation> land(Holder<Biome> centre, double town, Holder<Biome>... all) {
+        return RegionProfiles.match(RegionProfiles.order(RegionProfiles.LOADER.entries()), Level.OVERWORLD, centre, p -> RegionProfiles.share(List.of(all), p), () -> town);
+    }
+
     /**
      * Pinned by hand, a profile gives a region its type, its tier bonus (tier 5 by distance, -2), its safe zone (the
      * director stays out) and its base miasma (where an empty region drifts to); cleared, the biome decides again.
