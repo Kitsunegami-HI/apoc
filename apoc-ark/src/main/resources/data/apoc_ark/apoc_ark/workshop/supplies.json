@@ -1,0 +1,89 @@
+{
+  "upgrades": [
+    {
+      "minecraft:iron_ingot": 6,
+      "minecraft:wheat": 12
+    },
+    {
+      "minecraft:iron_ingot": 14,
+      "minecraft:redstone": 8,
+      "minecraft:piston": 2
+    },
+    {
+      "minecraft:gold_ingot": 8,
+      "minecraft:comparator": 3,
+      "minecraft:hopper": 2
+    },
+    {
+      "minecraft:diamond": 3,
+      "minecraft:iron_block": 4,
+      "minecraft:observer": 4
+    }
+  ],
+  "products": [
+    {
+      "id": "minecraft:bread",
+      "level": 1,
+      "batch": 1,
+      "seconds": [180, 150, 120, 105, 90],
+      "capacity": [5, 6, 8, 10, 12]
+    },
+    {
+      "id": "minecraft:torch",
+      "level": 1,
+      "batch": 4,
+      "seconds": [150, 120, 100, 85, 70],
+      "capacity": [20, 28, 36, 48, 64]
+    },
+    {
+      "id": "apoc_medical:bandage",
+      "level": 1,
+      "batch": 1,
+      "seconds": [180, 160, 145, 130, 115],
+      "capacity": [5, 6, 7, 8, 10]
+    },
+    {
+      "id": "minecraft:baked_potato",
+      "level": 2,
+      "batch": 1,
+      "seconds": [0, 135, 110, 90, 75],
+      "capacity": [0, 6, 8, 10, 14]
+    },
+    {
+      "id": "minecraft:pumpkin_pie",
+      "level": 3,
+      "batch": 1,
+      "seconds": [0, 0, 165, 145, 120],
+      "capacity": [0, 0, 5, 6, 8]
+    },
+    {
+      "id": "minecraft:cooked_porkchop",
+      "level": 3,
+      "batch": 1,
+      "seconds": [0, 0, 210, 185, 150],
+      "capacity": [0, 0, 4, 5, 7]
+    },
+    {
+      "id": "minecraft:cooked_beef",
+      "level": 4,
+      "batch": 1,
+      "seconds": [0, 0, 0, 195, 160],
+      "capacity": [0, 0, 0, 5, 7]
+    },
+    {
+      "id": "apoc_raid:iskra_ration",
+      "level": 4,
+      "batch": 1,
+      "seconds": [0, 0, 0, 360, 300],
+      "capacity": [0, 0, 0, 2, 3]
+    },
+    {
+      "id": "apoc_raid:mre_ration",
+      "level": 5,
+      "batch": 1,
+      "seconds": [0, 0, 0, 0, 420],
+      "capacity": [0, 0, 0, 0, 3],
+      "blueprint": "apoc_ark:field_pack"
+    }
+  ]
+}
