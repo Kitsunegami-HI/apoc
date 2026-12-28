@@ -28,7 +28,8 @@ public final class Together {
         HAND(.74, .04, 1200), LEAN(.54, .02, 118),
         EAR(0, .69, 52), TAIL(-.035, .645, 56), OFFER(.43, 1.02, 180),
         CHEEK(0, .71, 78), CUP(0, .675, 90), NEST(.215, .502, 128),
-        LINGER(.438, .317, 2400), LAP(.57, .48, 900), BRUSH(0, .72, 180), PARADE(0, 1.45, 240);
+        LINGER(.438, .317, 2400), LAP(.57, .48, 900), BRUSH(0, .72, 180), PARADE(0, 1.45, 240),
+        PILLOW(0, .545, 900), RUB(0, .654, 126), CURL(.04, .709, 170);
 
         public final double left, forward;
         public final int duration;
@@ -39,7 +40,8 @@ public final class Together {
             this.duration = duration;
         }
 
-        public boolean company() { return this == LINGER || this == LAP || this == BRUSH || this == PARADE; }
+        public boolean tender() { return this == PILLOW || this == RUB || this == CURL; }
+        public boolean company() { return tender() || this == LINGER || this == LAP || this == BRUSH || this == PARADE; }
         public boolean touch() { return this == EAR || this == TAIL; }
         public boolean closeUp() { return this == CHEEK || this == CUP || this == NEST; }
         public boolean paired() { return this != NONE && this != CRADLE; }
@@ -58,12 +60,53 @@ public final class Together {
     private boolean moving;
     private Vec3 lastSpot;
     private int calmTicks;
+    private Reply gift = Reply.NONE;
+    private boolean passed;
+    private long retryGift;
+
+    /** Both automatic offers and retries use the same approach, permissions and delivery frame. */
+    public void askGift(ServerPlayer p) {
+        if (!p.getUUID().equals(her.getOwnerUUID())) return;
+        long now = p.level().getGameTime();
+        if (!safe(p, now, true) || !her.relaxed() || now < retryGift || !beginGift(p, now))
+            p.displayClientMessage(Component.translatable("apoc_companion.gift.wait"), true);
+    }
+
+    private boolean beginGift(ServerPlayer p, long now) {
+        if (engaged() || Squads.orders(p).engagement().quiet() || Attention.occupied(her)) return false;
+        var kind = Hires.of(p.server).gift(p, her);
+        if (kind == Reply.NONE || !PlayerActionEvent.allowed(p, SOCIAL)) return false;
+        gift = kind;
+        wanted = Pose.OFFER;
+        deadline = now + 90;
+        nextPath = now;
+        retryGift = now + 120;
+        lastSpot = p.position();
+        calmTicks = 0;
+        return true;
+    }
+
+    private void handOver(ServerPlayer owner, long now) {
+        if (passed || now - joined < Memento.PASS) return;
+        if (owner.distanceToSqr(her) > 2.56 || !PlayerActionEvent.allowed(owner, SOCIAL)) { end(); return; }
+        if (!Hires.of(owner.server).deliver(owner, her, gift)) {
+            owner.displayClientMessage(Component.translatable("apoc_companion.gift.full", her.getName()), true);
+            end();
+            return;
+        }
+        passed = true;
+        owner.serverLevel().playSound(null, her.getX(), her.getY(), her.getZ(),
+                net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.NEUTRAL, .35f, 1.15f);
+        line(owner, "apoc_companion.gift." + voice() + "." + gift.key());
+    }
+
     private Pose proposal = Pose.NONE;
     private long touchAfter;
     private boolean opposite, counted, myTurn;
     private long lookUntil, askLookAfter;
     private long dampUntil, careAt;
     private boolean towel, offeredTowel, rested;
+    private float restingYaw;
     private String care = "";
     private java.util.UUID caredBy;
 
@@ -121,7 +164,8 @@ public final class Together {
     }
 
     public static long stamp(long now, Pose part, Reply reply) {
-        return (now << 9) | (part.ordinal() << 4) | reply.ordinal();
+        // Keep the old opposite-side marker in bit 8. Bit 9 extends the action id to five bits.
+        return (now << 10) | ((part.ordinal() & 16) << 5) | ((part.ordinal() & 15) << 4) | reply.ordinal();
     }
 
     private static final Reply[] REPLIES = Reply.values();
@@ -131,10 +175,10 @@ public final class Together {
         return id < REPLIES.length ? REPLIES[id] : Reply.NONE;
     }
     public static Pose part(long stamp) {
-        int id = (int) (stamp >> 4 & 15);
+        int id = (int) ((stamp >> 4 & 15) | (stamp >> 5 & 16));
         return id < PARTS.length ? PARTS[id] : Pose.NONE;
     }
-    public static long age(long stamp, long now) { return now - (stamp >>> 9); }
+    public static long age(long stamp, long now) { return now - (stamp >>> 10); }
 
     public static boolean opposite(long stamp) { return (stamp & 256) != 0; }
 
@@ -176,7 +220,11 @@ public final class Together {
         return switch (pose) {
             case PARADE -> bond.close() || bond.confides();
             case LINGER -> bond.affection() >= 20 && bond.trust() >= trust + 2;
-            case LAP -> bond.affection() >= 28 && bond.trust() >= trust + 9 && bond.mood(now) >= 0;
+            case RUB -> bond.affection() >= 23 && bond.trust() >= trust + 4 && bond.mood(now) >= 0
+                    && style.respond(Pose.EAR, bond, now).accepts();
+            case CURL -> bond.affection() >= 25 && bond.mood(now) >= 0 && bond.trust() >= trust + 5
+                    && style.respond(style == Closeness.UZUKI_AKARI ? Pose.EAR : Pose.TAIL, bond, now).accepts();
+            case LAP, PILLOW -> bond.affection() >= 28 && bond.trust() >= trust + 9 && bond.mood(now) >= 0;
             case BRUSH -> bond.affection() >= 18 && bond.trust() >= trust + 3;
             case CHEEK -> bond.affection() >= 16 && bond.trust() >= trust;
             case CUP -> bond.affection() >= 22 && bond.trust() >= trust + 4 && bond.mood(now) >= 0;
@@ -186,13 +234,16 @@ public final class Together {
     }
 
     private boolean room(ServerPlayer p, Pose pose) {
-        if (pose == Pose.LAP) {
+        if (pose.tender() && (style() == Closeness.OTHER || !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                || p.isFallFlying() || p.isSleeping() || Math.abs(p.getScale() - 1) > .03)) return false;
+        if (pose == Pose.LAP || pose == Pose.PILLOW) {
             if (!p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) return false;
             // Check the whole resting length, including the head end and the seat.
             double angle = Math.toRadians(p.yBodyRot);
-            for (int i = -1; i <= 4; i++) {
-                double x = p.getX() + .34 * i * Math.cos(angle) - .48 * Math.sin(angle);
-                double z = p.getZ() + .34 * i * Math.sin(angle) + .48 * Math.cos(angle);
+            double forward = pose == Pose.PILLOW ? .09 : .48;
+            for (int i = -1; i <= (pose == Pose.PILLOW ? 5 : 4); i++) {
+                double x = p.getX() + .34 * i * Math.cos(angle) - forward * Math.sin(angle);
+                double z = p.getZ() + .34 * i * Math.sin(angle) + forward * Math.cos(angle);
                 var strip = new net.minecraft.world.phys.AABB(x - .36, p.getY() + .025, z - .36,
                         x + .36, p.getY() + 1.65, z + .36);
                 if (!p.level().noCollision(her, strip) || !p.level().getBlockCollisions(her,
@@ -207,7 +258,9 @@ public final class Together {
         Vec3 at = pose.spot(p.position(), p.yBodyRot);
         var box = new net.minecraft.world.phys.AABB(at.x - .34, at.y + .035, at.z - .34,
                 at.x + .34, at.y + 1.82, at.z + .34);
-        return her.level().noCollision(her, box);
+        return her.level().noCollision(her, box) && (!pose.tender() || her.level().getBlockCollisions(her,
+                new net.minecraft.world.phys.AABB(at.x - .04, at.y - .10, at.z - .04,
+                        at.x + .04, at.y + .01, at.z + .04)).iterator().hasNext());
     }
 
     private Bond bond(ServerPlayer owner) {
@@ -227,10 +280,14 @@ public final class Together {
     }
 
     private boolean safe(ServerPlayer p, long now) {
+        return safe(p, now, gift != Reply.NONE);
+    }
+
+    private boolean safe(ServerPlayer p, long now, boolean receiving) {
         boolean beside = wanted == Pose.LINGER && her.togetherPose() == Pose.LINGER;
         if (!well(p) || !beside && p.containerMenu != p.inventoryMenu || !Duty.free(her) || p.isPassenger() || p.isVehicle() || her.isPassenger()
                 || p.isShiftKeyDown() || p.isSprinting() || p.isSwimming() || p.isInWater() || her.isInWater()
-                || !p.onGround() || !her.onGround() || !beside && (!p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty())
+                || !p.onGround() || !her.onGround() || !beside && !receiving && (!p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty())
                 || !her.meal().isEmpty() || p.distanceToSqr(her) > 16 || !p.hasLineOfSight(her)
                 || Math.abs(p.getY() - her.getY()) > .55) return false;
         var orders = Squads.orders(p);
@@ -310,6 +367,8 @@ public final class Together {
         if (!engaged()) return;
         if (moving) her.getNavigation().stop();
         moving = false;
+        gift = Reply.NONE;
+        passed = false;
         counted = myTurn = offeredTowel = false;
         proposal = Pose.NONE;
         her.setReaction(0);
@@ -323,7 +382,12 @@ public final class Together {
         if (wanted == Pose.BRUSH && opposite && !style().respond(Pose.TAIL, history, now).accepts()) return false;
         if (wanted.touch()) return style().respond(wanted, history, now).accepts()
                 && (wanted != Pose.EAR || her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
-        if (wanted == Pose.OFFER) return style().proposal(history, now) != Pose.NONE;
+        if (gift != Reply.NONE) return !Squads.orders(owner).engagement().quiet()
+                && (passed || Hires.of(owner.server).gift(owner, her) == gift);
+        if (wanted == Pose.OFFER) return style().proposal(history, now) != Pose.NONE
+                && (!proposal.tender() || readyFor(proposal, history, style(), now) && room(owner, proposal));
+        if (wanted == Pose.PILLOW && her.togetherPose() == wanted
+                && Math.abs(net.minecraft.util.Mth.wrapDegrees(owner.yBodyRot - restingYaw)) > 22) return false;
         return room(owner, wanted) && readyFor(wanted, history, style(), now);
     }
 
@@ -382,7 +446,11 @@ public final class Together {
             deadline = now + wanted.duration;
             joined = now;
             lastSpot = owner.position();
-            if (wanted == Pose.OFFER) {
+            restingYaw = owner.yBodyRot;
+            if (gift != Reply.NONE) {
+                deadline = now + Memento.RELEASE;
+                her.setReaction(stamp(now, Pose.NONE, gift));
+            } else if (wanted == Pose.OFFER) {
                 her.setReaction(stamp(now, proposal, myTurn ? Reply.BID : Reply.INVITE));
                 String action = offeredTowel ? "towel" : proposal == Pose.HAND ? "stroll" : proposal.name().toLowerCase(java.util.Locale.ROOT);
                 String line = !offeredTowel && style().recollection(bond(owner), now) == proposal ? "memory" : action;
@@ -408,6 +476,7 @@ public final class Together {
                 line(owner, "apoc_companion.together." + voice() + "." + wanted.name().toLowerCase(java.util.Locale.ROOT));
             }
         }
+        if (gift != Reply.NONE && her.togetherPose() == Pose.OFFER) handOver(owner, now);
         if ((wanted == Pose.HAND || wanted == Pose.LINGER) && lastSpot != null) lastSpot = owner.position();
         her.getLookControl().setLookAt(owner, 40, 35);
         return true;
@@ -468,12 +537,18 @@ public final class Together {
         if (!(waiting ? rest.turnAvailable(now) : rest.mayAsk(now))
                 || Squads.orders(owner).engagement().quiet() || !safe(owner, now)) return;
         var history = bond(owner);
+        if (!waiting && now >= retryGift && beginGift(owner, now)) {
+            rest.asked(now);
+            return;
+        }
         if (!waiting && calmTicks < style().pause(history, now)) return;
         // A companion walks up and waits. Nobody makes contact until the owner answers.
         Pose idea = waiting ? attention.bid(style(), history, now) : style().proposal(history, now);
         if (idea == Pose.NONE || Attention.occupied(her)) return;
         if (!waiting) {
             var extra = now < dampUntil ? Pose.BRUSH : style().request(history, now);
+            Pose bid = style().affection(history, now);
+            if (now >= dampUntil && bid != Pose.NONE && readyFor(bid, history, style(), now) && room(owner, bid)) extra = bid;
             if (extra != Pose.NONE && readyFor(extra, history, style(), now) && room(owner, extra)) idea = extra;
         }
         calmTicks = 0;
@@ -515,8 +590,10 @@ public final class Together {
         long stamp = her.reaction();
         if (stamp != 0) {
             long t = age(stamp, now);
+            if (Memento.handing(her)) return t < Memento.PASS ? style().first : style().pleased;
             if (her.togetherPose().company()) {
                 if (t < 18) return style().first;
+                if (her.togetherPose() == Pose.PILLOW) return t % 210 < 55 ? style().pleased : Face.CONTENT;
                 if (her.togetherPose() == Pose.LAP) return t > 96 ? Face.SLEEPY : Face.CONTENT;
                 if (her.togetherPose() == Pose.PARADE) return t < 74 ? Face.FLUSTERED : style().pleased;
                 return t % 154 < 70 ? style().pleased : Face.CONTENT;

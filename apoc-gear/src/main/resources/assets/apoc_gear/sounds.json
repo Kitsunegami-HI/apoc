@@ -15,6 +15,22 @@
       }
     ]
   },
+  "weapon.tube_extinguish": {
+    "sounds": [
+      {
+        "name": "apoc_gear:weapon/tube_extinguish",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "weapon.tube_ignite": {
+    "sounds": [
+      {
+        "name": "apoc_gear:weapon/tube_ignite",
+        "attenuation_distance": 12
+      }
+    ]
+  },
   "weapon.tube_swing": {
     "sounds": [
       {

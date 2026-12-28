@@ -421,7 +421,8 @@ public final class LurkerGameTests {
                 h.succeed();
             }
         });
-        h.runAfterDelay(10, () -> h.assertTrue(!b.isDormant(), "a boat over him does not wake him"));
+        // Asleep he listens once in ten ticks, and the first time she may not have moved yet.
+        h.runAfterDelay(20, () -> h.assertTrue(!b.isDormant(), "a boat over him does not wake him"));
         h.runAfterDelay(200, () -> {
             h.assertTrue(hooked[0] > 0, "he has not hooked her: " + b.act() + ", " + b.anchor());
             h.assertTrue(thrown[0] - swings[0] >= HaulGoal.SWINGS - 1 && thrown[0] - swings[0] <= HaulGoal.SWINGS + 1, "he swung it for " + (thrown[0] - swings[0]));

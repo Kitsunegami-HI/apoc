@@ -72,12 +72,31 @@ public final class FurReach {
         var mc = Minecraft.getInstance();
         if (mc.screen != null || mc.player == null || mc.getCameraEntity() != mc.player
                 || !mc.options.getCameraType().isFirstPerson()) return;
+        float pt = (float) event.getPartialTick();
+        float recline = TenderMotion.reclining(mc.player, pt);
+        if (recline > 0) {
+            event.setPitch(Mth.lerp(recline, event.getPitch(), -13f + event.getPitch() * .09f));
+            event.setYaw(Mth.rotLerp(recline, event.getYaw(), mc.player.yBodyRot));
+            return;
+        }
         float sit = CompanyMotion.seat(mc.player, (float) event.getPartialTick());
         if (sit > 0) {
             event.setPitch(event.getPitch() + sit * Mth.clamp(51 - event.getPitch(), -14, 38));
             return;
         }
         Sample s = LAST.get(mc.player);
+        if (s != null && frame - s.frame <= 1 && (s.kind == Pose.CURL || s.kind == Pose.RUB)) {
+            var hand = s.arm(s.side);
+            if (hand != null) {
+                var target = hand.aim();
+                float pitch = (float) Math.toDegrees(Math.atan2(mc.player.getEyeHeight() - target.y, target.horizontalDistance()));
+                float yaw = (float) Math.toDegrees(Math.atan2(-target.x, target.z));
+                float weight = CompanyMotion.weight(s.progress * s.kind.duration, s.kind.duration);
+                event.setPitch(Mth.lerp(weight, event.getPitch(), Mth.clamp(pitch, 28, 61)));
+                event.setYaw(event.getYaw() + weight * Mth.clamp(yaw * (target.y > 1 ? .14f : .4f), -17, 17));
+            }
+            return;
+        }
         if (s == null || s.kind != Pose.NEST && s.kind != Pose.LINGER || frame - s.frame > 1) return;
         float w = Mth.clamp(Math.min(s.progress, 1 - s.progress) * (s.kind == Pose.LINGER ? 120 : 5), 0, 1);
         if (s.kind == Pose.LINGER) {
@@ -92,6 +111,8 @@ public final class FurReach {
 
     @SubscribeEvent
     static void hand(RenderHandEvent event) {
+        var p = Minecraft.getInstance().player;
+        if (p != null && TenderMotion.reclining(p, event.getPartialTick()) > 0) { event.setCanceled(true); return; }
         if (handDrawn && event.getHand() == InteractionHand.MAIN_HAND && event.getItemStack().isEmpty())
             event.setCanceled(true);
     }
@@ -107,7 +128,7 @@ public final class FurReach {
     /** A separate timeline for paired gestures. Animation layers may also supply a shoulder support pose. */
     public static float support(CompanionEntity c, float pt) {
         Pose pose = c.togetherPose();
-        if (!(pose.closeUp() || pose == Pose.LAP || pose == Pose.BRUSH || pose == Pose.LINGER) || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
+        if (!(pose.closeUp() || pose == Pose.RUB || pose == Pose.CURL || pose == Pose.LAP || pose == Pose.BRUSH || pose == Pose.LINGER) || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
         float t = (Together.age(c.reaction(), c.level().getGameTime()) + pt) / pose.duration;
         return t > 0 && t < 1 ? t : 0;
     }
@@ -175,6 +196,10 @@ public final class FurReach {
         }
     }
 
+    private boolean earTarget() {
+        return kind == Pose.RUB || kind == Pose.CURL && her.character().getPath().equals("uzuki_akari");
+    }
+
     void sample(GeoCube cube, Matrix4f matrix, WheelEntry zone) {
         local.set(inverse).mul(matrix);
         float x = 99, y = 99, z = 99, X = -99, Y = -99, Z = -99;
@@ -187,7 +212,8 @@ public final class FurReach {
             }
         }
         if (x > X || Y < .30 || z > 1.15 || Z < -.16 || x > 1 || X < -1) return;
-        boolean wanted = kind == Pose.BRUSH && Together.opposite(her.reaction()) ? zone == WheelEntry.TAIL
+        boolean wanted = kind.tender() ? zone == (earTarget() ? WheelEntry.EAR : WheelEntry.TAIL)
+                : kind == Pose.BRUSH && Together.opposite(her.reaction()) ? zone == WheelEntry.TAIL
                 : kind == Pose.NONE && zone == (progress > 0 ? WheelEntry.EAR : WheelEntry.TAIL);
         surfaces.add(new Palm.Surface(new AABB(x, y, z, X, Y, Z), wanted));
     }
@@ -233,6 +259,17 @@ public final class FurReach {
         double t = Math.abs(progress);
         double weight = Math.min(t, 1 - t) * 5.2;
         if (kind.company()) weight = CompanyMotion.weight((float) t * kind.duration, kind.duration);
+        if (kind.tender()) {
+            if (kind == Pose.RUB) {
+                Vec3 cheek = sign > 0 ? cheekLeft : cheekRight;
+                if (cheek == null) return null;
+                return Palm.reach(surfaces, origin(sign, slim), sign, slim, false,
+                        cheek.add(sign * .14, .025, .05), weight, aim, dt);
+            }
+            var target = Palm.cradle(surfaces, origin(sign, slim), sign, earTarget(), aim);
+            if (target == null) return null;
+            return Palm.reach(surfaces, origin(sign, slim), sign, slim, false, target, weight, aim, dt);
+        }
         if (kind == Pose.BRUSH && Together.opposite(her.reaction())) {
             return Palm.solve(surfaces, sign, slim, false, t * Math.PI * 12, weight, aim, dt);
         }
@@ -262,7 +299,7 @@ public final class FurReach {
                 || !last.companion.equals(her.getUUID()) || time < last.time || time - last.time > 3)) last = null;
         int side = progress > 0 ? side(owner) * (Together.opposite(her.reaction()) ? -1 : 1)
                 : last != null ? last.side : Palm.tailHand(surfaces, side(owner));
-        if (kind == Pose.BRUSH && Together.opposite(her.reaction()))
+        if (kind == Pose.CURL && !earTarget() || kind == Pose.BRUSH && Together.opposite(her.reaction()))
             side = last != null ? last.side : Palm.tailHand(surfaces, side(owner));
         if (kind == Pose.LINGER) side = -1;
         if (last != null && last.side != side) last = null;

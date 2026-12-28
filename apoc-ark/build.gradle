@@ -77,7 +77,7 @@ neoForge {
 
 // -ParkWith=apoc-mobs: those mods in the client and the GameTest server too, their jars as players have them, in a run directory of its own, run/with.
 // -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_ark_compat; dev.apoc.ark.gametest.InfectedAboardTests):
-// the infected that hold on to the boat and come aboard. -ParkScenes=deck_infected with it: pictures of that (DeckScenes).
+// the infected that hold on to the boat and come aboard. -ParkScenes=deck_infected or deck_horde with it: pictures of that (DeckScenes).
 List<String> with = (project.findProperty('arkWith') ?: '').toString().split(',')*.trim().findAll { it }
 if (with) {
     with.each { evaluationDependsOn(":${it}") }

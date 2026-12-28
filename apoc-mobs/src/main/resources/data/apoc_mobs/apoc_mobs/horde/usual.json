@@ -11,6 +11,11 @@
     {"entity": "apoc_mobs:scorcher", "weight": 3, "from": 45, "most": 1},
     {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1}
   ],
+  "water": [
+    {"entity": "apoc_mobs:sunken", "weight": 80},
+    {"entity": "apoc_mobs:finned", "weight": 16, "from": 20},
+    {"entity": "apoc_mobs:hauler", "weight": 4, "from": 45, "most": 1, "waters": {"shallow": 8, "deep": 13}}
+  ],
   "elites": [
     {"entity": "apoc_mobs:shambler_elite", "weight": 3},
     {"entity": "apoc_mobs:runner_elite", "weight": 1, "from": 40}

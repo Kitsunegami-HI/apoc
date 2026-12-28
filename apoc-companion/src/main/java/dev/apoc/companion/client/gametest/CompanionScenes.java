@@ -119,7 +119,7 @@ public final class CompanionScenes {
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 String which = System.getProperty("apoc.companion.scenes");
-                if ("closeups".equals(which) || "visits".equals(which)) {
+                if ("tender".equals(which) || "gifts".equals(which) || "closeups".equals(which) || "visits".equals(which)) {
                     onServer(p -> {
                         p.setGameMode(GameType.CREATIVE);
                         p.serverLevel().setDayTime(1000);
@@ -145,7 +145,7 @@ public final class CompanionScenes {
                 next(0);
             }
             default -> {
-                if ("closeups".equals(System.getProperty("apoc.companion.scenes"))
+                if ("tender".equals(System.getProperty("apoc.companion.scenes")) || "gifts".equals(System.getProperty("apoc.companion.scenes")) || "closeups".equals(System.getProperty("apoc.companion.scenes"))
                         || "visits".equals(System.getProperty("apoc.companion.scenes"))) {
                     closeups();
                     return;
@@ -329,13 +329,19 @@ public final class CompanionScenes {
 
     private static void closeups() {
         boolean visits = "visits".equals(System.getProperty("apoc.companion.scenes"));
-        int count = visits ? 35 : 21;
+        boolean tender = "tender".equals(System.getProperty("apoc.companion.scenes"));
+        boolean gifts = "gifts".equals(System.getProperty("apoc.companion.scenes"));
+        int count = gifts ? 7 : visits ? 35 : 21;
         if (stage == count * 2) { if (ticks > 22) MC.stop(); return; }
         if (MC.level == null || MC.player == null || MC.screen != null || stage == 0 && ticks < 90) return;
         int i = stage % count;
         String[] roles = {"senryou","nekoyashiki","kotoba","kosaka_akane","uzuki_akari","makino_haru","haibara_yui"};
-        String role = roles[i / (visits ? 5 : 3)];
-        var pose = visits ? switch (i % 5) {
+        String role = roles[gifts ? i : i / (visits ? 5 : 3)];
+        var pose = tender ? switch (i % 3) {
+            case 0 -> dev.apoc.companion.bond.Together.Pose.PILLOW;
+            case 1 -> dev.apoc.companion.bond.Together.Pose.RUB;
+            default -> dev.apoc.companion.bond.Together.Pose.CURL;
+        } : gifts ? dev.apoc.companion.bond.Together.Pose.OFFER : visits ? switch (i % 5) {
             case 0 -> dev.apoc.companion.bond.Together.Pose.LAP;
             case 1 -> dev.apoc.companion.bond.Together.Pose.LINGER;
             case 2, 3 -> dev.apoc.companion.bond.Together.Pose.BRUSH;
@@ -352,7 +358,7 @@ public final class CompanionScenes {
             if (stage == count) {
                 onServer(p -> {
                     p.setGameMode(GameType.SPECTATOR);
-                    p.teleportTo(p.serverLevel(), .5, GROUND - .47, -1.65, 0, 5);
+                    p.teleportTo(p.serverLevel(), gifts ? .02 : .5, GROUND - .47, tender ? -2.2 : gifts ? -1.98 : -1.65, 0, tender ? 12 : 5);
                 });
                 guide = new net.minecraft.client.player.RemotePlayer(MC.level,
                         new com.mojang.authlib.GameProfile(java.util.UUID.fromString("ce5a107b-5892-4e5f-9af8-19fa4b443120"), "Guide"));
@@ -371,18 +377,45 @@ public final class CompanionScenes {
             guest.forceFace(dev.apoc.companion.bond.Closeness.of(role).pleased);
             guest.setReaction(dev.apoc.companion.bond.Together.stamp(MC.level.getGameTime() - (visits ? 14 : 8),
                     pose, dev.apoc.companion.bond.Closeness.Reply.PLAYFUL) | (visits && i % 5 == 3 ? 256 : 0));
+            if (gifts) guest.setReaction(dev.apoc.companion.bond.Together.stamp(MC.level.getGameTime(),
+                    dev.apoc.companion.bond.Together.Pose.NONE, dev.apoc.companion.bond.Closeness.Reply.TOKEN));
             MC.level.addEntity(guest);
         }
         if (first) {
             MC.player.setYRot(0);
-            MC.player.setXRot(visits ? i % 5 == 4 ? 24 : 34 : i % 3 == 2 ? 37 : 33);
+            MC.player.setXRot(tender ? i % 3 == 2 ? 41 : 26 : gifts ? 26 : visits ? i % 5 == 4 ? 24 : 34 : i % 3 == 2 ? 37 : 33);
         } else {
-            float yaw = visits ? i % 5 == 0 ? 164 : i % 5 == 1 ? 134 : 103 : i % 3 == 2 ? 134 : i % 3 == 1 ? 110 : 62;
+            float yaw = tender ? i % 3 == 0 ? -20 : 105 : gifts ? 99 : visits ? i % 5 == 0 ? 164 : i % 5 == 1 ? 134 : 103 : i % 3 == 2 ? 134 : i % 3 == 1 ? 110 : 62;
             guide.moveTo(.5, GROUND, .5, yaw, 0);
             guide.yBodyRotO = guide.yBodyRot = guide.yHeadRotO = guide.yHeadRot = yaw;
         }
         var owner = first ? MC.player : guide;
         guest.moveTo(pose.spot(owner.position(), owner.yBodyRot));
+        if (tender) {
+            if (step == 21 || step == 33) Screenshot.grab(MC.gameDirectory,
+                    "tender_" + role + (first ? "_first_" : "_side_") + pose.name().toLowerCase(java.util.Locale.ROOT) + "_" + step + ".png",
+                    MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
+            if (first && i % 3 == 0) {
+                if (step == 34) {
+                    MC.options.hideGui = true;
+                    MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                }
+                if (step == 43) Screenshot.grab(MC.gameDirectory, "tender_" + role + "_f5.png",
+                        MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
+                if (step < 45) return;
+                MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            }
+            if (step >= 34) next(stage + 1);
+            return;
+        }
+        if (gifts) {
+            if (first) MC.player.setYRot(-20);
+            MC.options.hideGui = true;
+            if (step == 14) Screenshot.grab(MC.gameDirectory, "gift_" + role + (first ? "_first.png" : "_side.png"),
+                    MC.getMainRenderTarget(), m -> LOG.info("{}", m.getString()));
+            if (step >= 24) next(stage + 1);
+            return;
+        }
         if (visits && step == 14 && pose == dev.apoc.companion.bond.Together.Pose.BRUSH) wetSample(guest);
         if (visits ? step == 12 || step == 21 : step == 23 || step == 34) {
             String file = (visits ? i % 5 == 3 ? "tailcare_" : "visit_" : "pairing_") + role + (first ? "_first_" : "_side_")
