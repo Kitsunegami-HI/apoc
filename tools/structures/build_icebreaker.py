@@ -811,7 +811,7 @@ ICE_BESIDE = (100, 1, -34)                                      # on the ice to 
 # In each room that is no passage, by her decks; and who comes over the ice, two blocks tall and no climber, gets to these.
 ON_FOOT = {"the changing room": (57, 9, -12), "the foredeck": (30, 9, -9), "the waist": (79, 9, -10), "the pit": (89, 9, 3), "the plank": (91, 9, 5), "the workshop": (114, 9, -6),
            "the hangar": (114, 13, 0), "the helicopter deck": (140, 13, 5), "the bridge": (42, 29, 6), "the captain's door": (45, 25, 0), "the gate": (81, 4, 0),
-           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (140, 4, 0), "the motors": (138, -1, 0), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
+           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (137, 4, 3), "the motors": (143, -1, 3), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
 # Their doors stand in clear ice, which wants a pick.
 SHUT_IN_ICE = {"没走成的", "收拾到一半", "两个人合住的"}
 SWIMS = (("the hole", (113, 0, -20), "the bell", (113, -8, -19)), ("the bell", (113, -8, -19), "the pump room", (112, -7, -4)), ("the pump room", (112, -7, -4), "the hall", (98, 0, 0)))
@@ -854,6 +854,7 @@ def check(w: Yard) -> dict:
     walked = walk(w.get, [ICE_BESIDE], w._has_support)
     for name, at in ON_FOOT.items():
         assert on(at) & walked, f"Nobody walks from the ice to {name}, {at}"
+    below.check(w, walked)
     # The clean lanes, wherever one stands in them; and that the line is where it should be.
     for name, cells in {"the starboard passage": [(x, 4, z) for x in range(72, 112) for z in (-13, -12, -11)], "the starboard rail": [(x, 9, z) for x in range(77, 112) for z in range(-13, -6)],
                         "the pump room": [(x, -6, z) for x in range(111, 118) for z in range(-10, -2)]}.items():
