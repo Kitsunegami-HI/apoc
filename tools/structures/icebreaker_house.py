@@ -444,9 +444,9 @@ def ward(w: Yard, r: Rooms) -> None:
     r.put("water_jerrycan north", 59, y, -6)
     r.put("water_jerrycan east", 53, y, -6)
     r.set("left_behind", 52, y, -7, "east", thing="blanket")
-    r.set("bunker_wall_clock", 58, y + 1, -6, "north", state="off")
+    r.set("bunker_wall_clock", 54, y + 1, -6, "north", state="off")
     r.set("military_bulletin_board", 53, y + 1, -6, "north")
-    r.set("hospital_wayfinding_sign", 60, y + 1, -6, "north", symbol="clinic")
+    r.set("hospital_wayfinding_sign", 58, y + 1, -6, "north", symbol="clinic")
     dark(r, y + 2, [(54, -9), (60, -9)], "mall_ceiling_light")
 
 
@@ -579,7 +579,7 @@ def hospital_passage(w: Yard, r: Rooms) -> None:
     r.put("waiting_bench east", 49, y, 2)
     r.put("waiting_bench east", 49, y, 3)
     r.put(SHELF.format("west") + " x2", 50, y, 7)
-    r.set("hospital_wayfinding_sign", 60, y + 1, -4, "south", symbol="clinic")
+    r.set("hospital_wayfinding_sign", 61, y + 1, -4, "south", symbol="clinic")
     r.set("hospital_wayfinding_sign", 66, y + 1, -4, "south", symbol="pharmacy")
     r.set("fire_extinguisher", 59, y + 1, -2, "north")
     r.set("bunker_wall_clock", 73, y + 1, 2, "west", state="off")
@@ -592,6 +592,20 @@ def hospital_passage(w: Yard, r: Rooms) -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------ the frozen storey
+
+def daylight(w: Yard) -> None:
+    """What of the passages would else be as black at noon as the holds: a porthole at an end, and panes between rooms that have windows and what has none."""
+    for x, y, z, inwards, deep in ((39, 18, 0, "east", 1), (73, 18, -4, "west", 1), (76, 10, -4, "west", 1), (69, 22, 1, "west", 1), (39, 26, 1, "east", 1), (76, 14, -3, "west", 2)):
+        a, b = OUT[inwards]
+        w.put("porthole", x, y, z, inwards, lid="open")
+        for k in range(1, deep + 1):
+            w.set(x + k * a, y, z + k * b, AIR)
+    w.put("porthole", 62, 10, 14, "north", lid="open")           # the washroom's
+    for x in (59, 60):                                          # whoever had the watch looked in on the four from outside
+        w.put("window_sliding", x, 14, -5, "south", condition="whole")
+    for x in (64, 65):                                          # and the laundry has its light from the library
+        w.put("window_sliding", x, 14, 8, "south", condition="whole")
+
 
 def river(w: Yard) -> None:
     """The crew's passage, X 41..72, feet at 17. The pipe over the bend burst, and ran for a day: down the wall there, both ways along the deck, and against three doors till
@@ -1158,6 +1172,7 @@ def furnish(w: Yard) -> None:
         if x < 38 and y > L.DECK:                               # out on the foredeck nothing is written over the deck
             w.set(x, y + 1, z, AIR)
     hatch(w)
+    daylight(w)
     river(w)
     snowed_in(w)
     r = Rooms(w, markers=[at for at in SENTRIES if at[1] >= 9 and at[0] >= 38] + [s[:3] for s in STRAY])
@@ -1167,7 +1182,7 @@ def furnish(w: Yard) -> None:
     r.done()
     banks(w)
     sills(w)
-    for x0, x1, z0, z1, y, thick, hang in ((55, 74, -4, 1, 9, 0, 0.06), (40, 48, -12, -2, 9, 0, 0.05), (64, 74, -12, -6, 9, 0, 0.05), (54, 72, -4, -2, 13, 0, 0.4), (41, 72, -4, 1, 17, 0.2, 0.16),
+    for x0, x1, z0, z1, y, thick, hang in ((55, 74, -4, 1, 9, 0, 0.06), (40, 48, -12, -2, 9, 0, 0.05), (64, 74, -12, -6, 9, 0, 0.05), (54, 72, -4, -2, 13, 0, 0.4), (40, 47, -1, 1, 13, 0, 0.3), (41, 72, -4, 1, 17, 0.2, 0.16),
                                            (41, 46, -9, -3, 17, 0.3, 0.14), (48, 51, -9, -3, 17, 0.36, 0.14), (56, 63, -9, -6, 17, 0.24, 0.14), (65, 71, -9, -6, 17, 0.2, 0.12), (41, 53, 3, 9, 17, 0.2, 0.12),
                                            (61, 71, 0, 9, 17, 0.22, 0.14), (41, 52, -9, 9, 21, 0, 0.05), (61, 67, 3, 9, 21, 0.25, 0.15), (40, 50, -14, 14, 29, 0, 0.05), (52, 59, -10, 10, 29, 0, 0.05)):
         rime(w, x0, x1, z0, z1, y, thick, hang)
