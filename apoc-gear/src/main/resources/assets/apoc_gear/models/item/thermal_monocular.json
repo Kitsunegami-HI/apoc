@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/thermal_monocular"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/thermal_monocular"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/thermal_monocular"
+    }
+  }
+}

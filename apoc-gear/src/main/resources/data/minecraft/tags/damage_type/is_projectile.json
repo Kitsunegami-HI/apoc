@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_gear:grenade_thud",
-    "apoc_gear:rubber_pellet"
+    "apoc_gear:rubber_pellet",
+    { "id": "apoc_gear:gametest/ap_round", "required": false }
   ]
 }

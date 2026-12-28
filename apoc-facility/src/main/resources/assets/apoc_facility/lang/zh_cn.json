@@ -680,6 +680,7 @@
   "apoc_facility.room.apoc_facility.industrial_customs": "保税仓储区",
   "apoc_facility.room.apoc_facility.industrial_director": "总控核心室",
   "apoc_facility.room.apoc_facility.ship_stores": "船货库、船长室",
+  "apoc_raid.container_type.apoc_facility.counter_locker": "储物柜",
   "structure.apoc_facility.watch_outpost": "哨塔",
   "structure.apoc_facility.road_outpost": "路卡",
   "structure.apoc_facility.safehouse": "安全屋",

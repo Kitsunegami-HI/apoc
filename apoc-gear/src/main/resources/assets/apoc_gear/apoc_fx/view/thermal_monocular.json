@@ -1,0 +1,31 @@
+{
+  "kind": "thermal",
+  "shape": {
+    "circles": 1,
+    "radius": 0.08,
+    "spread": 0.06,
+    "softness": 0.08,
+    "outside": 0.94,
+    "highlights": 0.0,
+    "vignette": 0.32,
+    "bulge": 0.0
+  },
+  "picture": {
+    "light": 1.0,
+    "gain": 1.15,
+    "contrast": 1.28,
+    "haze": 0.18,
+    "phosphor": 1.0,
+    "color": "#B8CCE0",
+    "lines": 420
+  },
+  "grain": {
+    "amount": 0.05,
+    "size": 2.0
+  },
+  "glow": {
+    "amount": 0.45,
+    "threshold": 0.58,
+    "reach": 0.03
+  }
+}

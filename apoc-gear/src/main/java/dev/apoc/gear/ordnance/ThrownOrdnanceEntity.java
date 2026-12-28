@@ -220,7 +220,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
 
         if (spec.impactArmTicks > 0 && (fromTrap || ageTicks >= spec.impactArmTicks)) {
             Vec3 burstAt = hit instanceof BlockHitResult bh
-                    ? at.add(Vec3.atLowerCornerOf(bh.getDirection().getNormal()).scale(0.12))
+                    ? at.add(Vec3.atLowerCornerOf(bh.getDirection().getNormal()).scale(0.28))
                     : at;
             setPos(burstAt.x, burstAt.y, burstAt.z);
             detonateExplosive(level, spec, burstAt);
@@ -276,6 +276,11 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
             level.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.4F, 0.85F);
             NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, getOwner());
+            return;
+        }
+        if (spec.isWhitePhosphorus()) {
+            OrdnanceBlast.detonateWhitePhosphorus(level, ownerInfo(), center, spec);
+            discard();
             return;
         }
         if (spec.isMultiBang()) {

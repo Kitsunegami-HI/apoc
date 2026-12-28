@@ -88,7 +88,7 @@ public final class IcebreakerGameTests {
     private IcebreakerGameTests() {}
 
     /** One in the world, and how her numbers are turned into the world's. */
-    private record Ship(ServerLevel level, ChunkPos start, BoundingBox box, BlockPos corner, Rotation turned, List<ChunkPos> chunks) {
+    record Ship(ServerLevel level, ChunkPos start, BoundingBox box, BlockPos corner, Rotation turned, List<ChunkPos> chunks) {
         BlockPos at(int x, int y, int z) {
             return StructureTemplate.transform(new BlockPos(x, y, z).subtract(ROOT), Mirror.NONE, turned, BlockPos.ZERO).offset(corner);
         }
@@ -126,7 +126,7 @@ public final class IcebreakerGameTests {
     }
 
     /** She lies where icebergs were: the first place near the middle of the level that has some in her square, though no more than she takes. Made once for all of these tests. */
-    private static Ship ship(GameTestHelper h) {
+    static Ship ship(GameTestHelper h) {
         if (made != null && made.level.getServer() == h.getLevel().getServer()) return made;
         SeaStructure structure = structure(h);
         Registry<Structure> all = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
@@ -162,7 +162,7 @@ public final class IcebreakerGameTests {
                 structure.biomes()::contains);
     }
 
-    private static List<TestSea.Cell> drawn(GameTestHelper h, Ship ship) {
+    static List<TestSea.Cell> drawn(GameTestHelper h, Ship ship) {
         StructureStart start = ship.level.getChunk(ship.start.x, ship.start.z).getStartForStructure(structure(h));
         h.assertTrue(start != null && start.isValid() && TestSea.box(start).equals(ship.box), "the game did not put her at " + ship.start);
         return TestSea.drawn(ship.level, start);
@@ -329,7 +329,7 @@ public final class IcebreakerGameTests {
         }).thenSucceed();
     }
 
-    private static void walks(GameTestHelper h, Ship ship, BlockPos from, BlockPos to, String way) {
+    static void walks(GameTestHelper h, Ship ship, BlockPos from, BlockPos to, String way) {
         Zombie zombie = EntityType.ZOMBIE.create(ship.level);
         zombie.moveTo(Vec3.atBottomCenterOf(ship.at(from.getX(), from.getY(), from.getZ())).add(0, 0.3, 0));
         zombie.setOnGround(true);

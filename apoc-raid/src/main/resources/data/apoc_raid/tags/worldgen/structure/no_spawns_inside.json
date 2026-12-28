@@ -1,0 +1,6 @@
+{
+  "values": [
+    { "id": "apoc_facility:icebreaker", "required": false },
+    { "id": "#apoc_raid:gametest/no_spawns_inside", "required": false }
+  ]
+}

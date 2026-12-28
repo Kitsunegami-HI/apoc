@@ -1,0 +1,23 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [21, 24, 5], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:icebreaker", "side": "infected", "count": 1, "radius": 1}},
+      {"at": [24, 24, 5], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:icebreaker", "side": "infected", "count": 1, "radius": 1}},
+      {"at": [27, 24, 5], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:icebreaker", "side": "infected", "count": 1, "radius": 1}},
+      {"at": [30, 24, 5], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:icebreaker", "side": "infected", "count": 1, "radius": 1}},
+      {"at": [40, 20, 14], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"occupation": "apoc_facility:icebreaker", "side": "infected", "count": [1, 2], "radius": 3, "chance": 0.4}},
+      {"at": [26, 20, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [15, 20, 22], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [36, 24, 14], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [16, 32, 16], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [15, 40, 18], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [5, 20, 9], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [7, 10, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}},
+      {"at": [26, 10, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5, "occupation": "apoc_facility:icebreaker", "side": "infected"}},
+      {"at": [35, 15, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5, "occupation": "apoc_facility:icebreaker", "side": "infected"}},
+      {"at": [18, 20, 14], "state": {"Name": "apoc_raid:loot_container", "Properties": {"facing": "east", "look": "locker"}}, "nbt": {"type": "apoc_facility:counter_locker", "components": {"apoc_raid:loot": {"base": 12}}}},
+      {"at": [11, 24, 9], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "west", "part": "head"}}},
+      {"at": [12, 24, 9], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "west", "part": "foot"}}}
+    ]}
+  ]
+}

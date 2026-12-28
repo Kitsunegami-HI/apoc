@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
+  "locks": ["apoc_facility:ship_stores"],
+  "structures": ["apoc_facility:icebreaker"],
+  "sort": "mechanical",
+  "chance": 0.5,
+  "items": [
+    { "item": "apoc_ark:fuel_canister" }
+  ]
+}

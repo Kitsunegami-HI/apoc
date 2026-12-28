@@ -8,8 +8,9 @@ Nothing of this is written anywhere; nor is anybody told what broke, or where he
 Two rules, to be seen after some minutes: on her deck, where no snow lies, the dose reaches (icebreaker_lines.SOURCE; a grating bears no snow, so she is decked with it
 there); and she flares every four minutes. What is broken is the port plant and what it did, nothing else: the rest was laid up by people who had time.
 
-Done: her outside, all her decks with their walls, stairs, doors, windows and locked rooms, the waist with the reactor hall, and what is under it. The rooms are bare but
-for those icebreaker_rooms.py says. The waist is in functions of its own (``waist_``), and in the third tile.
+Her outside, her decks with their walls, stairs, doors, windows and locked rooms, the waist with the reactor hall and what is under it are here and in
+icebreaker_rooms.py; the rooms of the house in icebreaker_house.py, those below and aft in icebreaker_below.py. The waist is in functions of its own (``waist_``), and
+in the third tile.
 
 X -12..163, Y -11..51 (Y=0 is the layer of the sea ice), Z -38..30; see icebreaker_lines.py. Icebergs that stand where the template writes the sea's top layer are
 cleared away by the structure type (``clear``), above and below.
@@ -23,6 +24,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import icebreaker_below as below  # noqa: E402
+import icebreaker_house as house  # noqa: E402
 import icebreaker_lines as L  # noqa: E402
 import icebreaker_rooms as R  # noqa: E402
 from icebreaker_rooms import A, AIR, CLEAR, DRIFT, GRATING, HOT_STONE, HULL, IVORY, LATTICE, NEXT, PLATE, RED, TANK, TRUSS, VOID, WALL, WATER, YELLOW, Yard, dice, noise  # noqa: E402
@@ -788,6 +791,8 @@ def build() -> Yard:
     R.fuel_store(w)
     R.waist_platforms(w)
     R.crows_nest(w)
+    house.furnish(w)
+    below.furnish(w)
     under_water(w)
     waist_below(w)
     R.bell(w)
@@ -807,9 +812,7 @@ ICE_BESIDE = (100, 1, -34)                                      # on the ice to 
 # In each room that is no passage, by her decks; and who comes over the ice, two blocks tall and no climber, gets to these.
 ON_FOOT = {"the changing room": (57, 9, -12), "the foredeck": (30, 9, -9), "the waist": (79, 9, -10), "the pit": (89, 9, 3), "the plank": (91, 9, 5), "the workshop": (114, 9, -6),
            "the hangar": (114, 13, 0), "the helicopter deck": (140, 13, 5), "the bridge": (42, 29, 6), "the captain's door": (45, 25, 0), "the gate": (81, 4, 0),
-           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (140, 4, 0), "the motors": (138, -1, 0), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
-# Their doors stand in clear ice, which wants a pick.
-SHUT_IN_ICE = {"没走成的", "收拾到一半", "两个人合住的"}
+           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (137, 4, 3), "the motors": (143, -1, 3), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
 SWIMS = (("the hole", (113, 0, -20), "the bell", (113, -8, -19)), ("the bell", (113, -8, -19), "the pump room", (112, -7, -4)), ("the pump room", (112, -7, -4), "the hall", (98, 0, 0)))
 
 
@@ -837,18 +840,27 @@ def check(w: Yard) -> dict:
     """Everything the plan says of her that a script can see."""
     w.auto_connect_blocks()
     assert_tight(w, 0)
+    # Three doors stand in clear ice: whoever has a pick gets in, and has to get at what is there.
+    iced = {(x, d["stand"] + k, z): w.get(x, d["stand"] + k, z) for d in L.DECKS for x, z, kind in d["doors"] if kind == "ice" for k in (0, 1)}
+    for at in iced:
+        w.set(*at, AIR)
     reached = assert_all_in_reach(w, [ICE_BESIDE], 0)
     vaults = [(50, 4, -8), (105, 4, -7), (127, 4, -7), (45, 25, -6)]
     free, locked = w.audit(locked_seeds=vaults, entrance_seed=ICE_BESIDE, unlocked_targets=[], allow_radiation=True, reached=reached)
-    assert (free, locked) == (BOXES, 4), f"{free} boxes and {locked} behind locks"
+    want = (BOXES + house.BOXES + below.BOXES, 4 + house.LOCKED + below.LOCKED)
+    assert (free, locked) == want, f"{free} boxes and {locked} behind locks, not {want}"
+    house.check(w, reached)
+    for at, there in iced.items():
+        w.set(*at, *there[:2])
     for d in L.DECKS:
         for name, x0, x1, z0, z1, kind, _ in d["rooms"]:
-            if name and name not in SHUT_IN_ICE and kind not in ("lock", "wet", "void"):
+            if name and kind not in ("lock", "wet", "void"):
                 there = {at for at in reached if x0 <= at[0] <= x1 and z0 <= at[2] <= z1 and at[1] == d["stand"]}
                 assert there, f"{name} on {d['key']} cannot be got into"
     walked = walk(w.get, [ICE_BESIDE], w._has_support)
     for name, at in ON_FOOT.items():
         assert on(at) & walked, f"Nobody walks from the ice to {name}, {at}"
+    below.check(w, walked)
     # The clean lanes, wherever one stands in them; and that the line is where it should be.
     for name, cells in {"the starboard passage": [(x, 4, z) for x in range(72, 112) for z in (-13, -12, -11)], "the starboard rail": [(x, 9, z) for x in range(77, 112) for z in range(-13, -6)],
                         "the pump room": [(x, -6, z) for x in range(111, 118) for z in range(-10, -2)]}.items():
@@ -884,7 +896,7 @@ def check(w: Yard) -> dict:
     return lengths
 
 
-BOXES = 13
+BOXES = 13                                                      # of the rooms icebreaker_rooms.py does; the others count their own
 
 
 def tile_of(x: int, y: int, z: int) -> tuple[int, int, int]:
@@ -922,11 +934,11 @@ def main() -> None:
         anchor_name="icebreaker_anchor",
         anchor_local_pos=(ANCHOR[0] + 12 - 88, ANCHOR[1] - L.LOW, ANCHOR[2] + 17),
         start_ground_level=-L.LOW,
-        spawn_markers=[],
-        surgery_beds=[],
+        spawn_markers=house.MARKERS + below.MARKERS,
+        surgery_beds=house.SURGERY_BEDS,
         ruin_breaches=0,
         include_ruined=False,
-        other_mods=[(*L.CALL, {"Name": "apoc_raid:pickup_beacon"}, None), (*RELIC, {"Name": "apoc_anomaly:relic_marker"}, {"chance": 0.6})],
+        other_mods=[(*L.CALL, {"Name": "apoc_raid:pickup_beacon"}, None), (*RELIC, {"Name": "apoc_anomaly:relic_marker"}, {"chance": 0.6}), *house.OTHER_MODS],
     )
     flag().save("icebreaker", "flag")
     print(len(w.cells), "cells in", len(meta), "pieces:", ", ".join(f"{m['tile']} {m['blocks']}" for m in meta))

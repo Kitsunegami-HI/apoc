@@ -1,5 +1,7 @@
 {
   "values": [
-    "apoc_gear:shrapnel_blast"
+    "apoc_gear:shrapnel_blast",
+    "apoc_gear:bear_trap",
+    "apoc_gear:razor_wire"
   ]
 }

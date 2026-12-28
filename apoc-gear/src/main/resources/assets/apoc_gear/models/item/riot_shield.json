@@ -1,0 +1,11 @@
+{
+  "parent": "apoc_gear:item/ordnance/riot_shield",
+  "overrides": [
+    {
+      "predicate": {
+        "blocking": 1
+      },
+      "model": "apoc_gear:item/ordnance/riot_shield_blocking"
+    }
+  ]
+}
