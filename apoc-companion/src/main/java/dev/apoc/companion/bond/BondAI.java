@@ -104,6 +104,8 @@ public final class BondAI {
         boolean yui = Persona.YUI.equals(her.character());
         boolean familiar = (haru || yui || Persona.AKARI.equals(her.character())) && bond().close();
         if (!Hires.of(owner.server).remember(her, owner.getUUID(), event, response)) return false;
+        if (event == Event.COMPANY || event == Event.POINT || event == Event.FOOD || event == Event.MEAL)
+            her.together().attention.madeTime(owner, her.level().getGameTime());
         // No combat barks or gestures on top of a casualty, an order, a warning or treatment.
         if (event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND) return true; // Recall this at rest, never over a live entry.
         if (her.calm() && Duty.free(her) && her.distanceToSqr(owner) <= 64) {

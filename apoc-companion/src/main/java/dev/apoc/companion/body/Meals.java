@@ -127,7 +127,7 @@ public final class Meals {
         var brain = SquadBrains.of(her);
         Job job = her.body().job();
         var orders = Squads.orders(owner);
-        if (brain == null || !brain.quietFor(her, now) || Aiming.aiming(owner) || her.isPassenger() || her.isInWater()
+        if (her.together().engaged() || brain == null || !brain.quietFor(her, now) || Aiming.aiming(owner) || her.isPassenger() || her.isInWater()
                 || !owner.isAlive() || owner.isSpectator() || orders.standing(her.getUUID()).kind() != OrderKind.FOLLOW
                 || orders.help(her.getUUID()) != null || orders.bed(her.getUUID()) != null || orders.supplies().going(her.getUUID())
                 || job.kind() != Job.Kind.SOCIAL && job.kind() != Job.Kind.FORMATION) {
