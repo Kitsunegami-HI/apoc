@@ -47,9 +47,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -467,6 +469,15 @@ public final class OrdnanceBatch3GameTests {
         be.clearPayload();
         seen.onDataPacket(null, be.getUpdatePacket(), h.getLevel().registryAccess());
         h.assertTrue(seen.payload().isEmpty(), "clients still see the grenade that was taken out");
+        h.succeed();
+    }
+
+    /** White phosphorus burns whoever is in it: nobody throws it as smoke to hide behind ({@code #apoc_mobs:smokes}), only as a grenade. */
+    @GameTest(template = ARENA, batch = "batch3_misc")
+    public static void whitePhosphorusIsNoCover(GameTestHelper h) {
+        ItemStack wp = Ordnance.M15_WP_GRENADE.toStack();
+        h.assertTrue(wp.is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "grenades"))), "it is a grenade");
+        h.assertFalse(wp.is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "smokes"))), "it is thrown as cover");
         h.succeed();
     }
 }
