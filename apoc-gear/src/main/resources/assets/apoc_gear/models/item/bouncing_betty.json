@@ -12,22 +12,22 @@
   },
   "perspectives": {
     "thirdperson_righthand": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     },
     "thirdperson_lefthand": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     },
     "firstperson_righthand": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     },
     "firstperson_lefthand": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     },
     "ground": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     },
     "fixed": {
-      "parent": "apoc_gear:block/bouncing_betty"
+      "parent": "apoc_gear:item/ordnance/bouncing_betty"
     }
   }
 }

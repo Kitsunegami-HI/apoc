@@ -12,22 +12,22 @@
   },
   "perspectives": {
     "thirdperson_righthand": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     },
     "thirdperson_lefthand": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     },
     "firstperson_righthand": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     },
     "firstperson_lefthand": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     },
     "ground": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     },
     "fixed": {
-      "parent": "apoc_gear:block/ied_charge"
+      "parent": "apoc_gear:item/ordnance/ied_charge"
     }
   }
 }

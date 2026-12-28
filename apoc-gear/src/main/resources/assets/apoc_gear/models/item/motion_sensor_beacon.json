@@ -12,22 +12,22 @@
   },
   "perspectives": {
     "thirdperson_righthand": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     },
     "thirdperson_lefthand": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     },
     "firstperson_righthand": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     },
     "firstperson_lefthand": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     },
     "ground": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     },
     "fixed": {
-      "parent": "apoc_gear:block/motion_sensor_beacon"
+      "parent": "apoc_gear:item/ordnance/motion_sensor_beacon"
     }
   }
 }
