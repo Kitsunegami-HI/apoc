@@ -44,6 +44,94 @@ public final class DowntimeGameTests {
         return c;
     }
 
+    @GameTest(template = FIELD, batch = "present_cast")
+    public static void eachCompanionSignsADifferentKeepsake(GameTestHelper h) {
+        var p = owner(h);
+        var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
+        var hires = dev.apoc.companion.recruit.Hires.of(p.server);
+        for (String role : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane",
+                "uzuki_akari", "makino_haru", "haibara_yui")) {
+            var c = companion(h, 18.5, 9.5, p, role, WeaponClass.RIFLE);
+            Recruiting.join(c, p.getUUID());
+            var profile = dev.apoc.companion.bond.Memento.of(c);
+            var response = new dev.apoc.companion.bond.Disposition.Response(30, 26, 1, dev.apoc.companion.face.Face.CONTENT);
+            hires.remember(c, p.getUUID(), profile.favourite(), response);
+            h.assertTrue(hires.gift(p, c) == dev.apoc.companion.bond.Closeness.Reply.TOKEN, "no gift " + role);
+            var stack = dev.apoc.companion.bond.Memento.signed(profile, p, c, profile.favourite());
+            var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag();
+            h.assertTrue(seen.add(stack.getItem()) && data.getUUID("recipient").equals(p.getUUID())
+                    && data.getUUID("giver").equals(c.getUUID()) && stack.getMaxStackSize() == 1, "bad signature " + role);
+            hires.remember(c, p.getUUID(), Bond.Event.HIT, response);
+            h.assertTrue(hires.gift(p, c) == dev.apoc.companion.bond.Closeness.Reply.NONE, "ignored recent hit");
+            hires.forget(c.getUUID());
+            c.discard();
+        }
+        end(h, p);
+        h.succeed();
+    }
+
+    @GameTest(template = FIELD, batch = "present_once", timeoutTicks = 610)
+    public static void aGiftSurvivesFullPocketsAndRecall(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        var hires = dev.apoc.companion.recruit.Hires.of(p.server);
+        var token = ApocCompanion.MEMENTOS.get("snow_prescription").get();
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            hires.remember(c, p.getUUID(), Bond.Event.AID, new dev.apoc.companion.bond.Disposition.Response(
+                    35, 30, 8, dev.apoc.companion.face.Face.CONTENT));
+            for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        }).thenIdle(10).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, at(c), WheelEntry.GIFT);
+        }).thenWaitUntil(() -> h.assertTrue(dev.apoc.companion.bond.Memento.handing(c), "no approach"))
+          .thenIdle(20).thenExecute(() -> {
+              h.assertTrue(hires.presentedAt(p.getUUID(), c.getUUID()) < 0 && p.getInventory().countItem(token) == 0, "lost gift");
+              p.getInventory().clearContent();
+          }).thenIdle(128).thenExecute(() -> {
+              p.setOnGround(true);
+              Squads.wheel(p, at(c), WheelEntry.GIFT);
+          }).thenWaitUntil(() -> h.assertTrue(dev.apoc.companion.bond.Memento.handing(c), "no retry"))
+          .thenIdle(9).thenExecute(() -> h.assertTrue(p.getInventory().countItem(token) == 0, "early delivery"))
+          .thenIdle(13).thenExecute(() -> {
+              h.assertTrue(p.getInventory().countItem(token) == 1, "no item");
+              var reload = dev.apoc.companion.recruit.Hires.read(hires.save(new net.minecraft.nbt.CompoundTag(),
+                      p.registryAccess()), p.registryAccess());
+              h.assertTrue(reload.presentedAt(p.getUUID(), c.getUUID()) >= 0
+                      && reload.presentedAt(java.util.UUID.randomUUID(), c.getUUID()) < 0
+                      && reload.gift(p, c) != dev.apoc.companion.bond.Closeness.Reply.TOKEN, "bad gift history");
+              h.assertTrue(hires.bond(p.getUUID(), c.getUUID()).affection() == 35, "gift boosted relationship");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "present_auto", timeoutTicks = 800)
+    public static void aHungryOwnerGetsOneSnackAndCanDecline(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        var hires = dev.apoc.companion.recruit.Hires.of(p.server);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            p.getFoodData().setFoodLevel(9);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            hires.remember(c, p.getUUID(), Bond.Event.COMPANY, new dev.apoc.companion.bond.Disposition.Response(
+                    18, 17, 5, dev.apoc.companion.face.Face.CONTENT));
+        }).thenWaitUntil(() -> h.assertTrue(dev.apoc.companion.bond.Memento.handing(c), "did not bring food"))
+          .thenExecute(() -> p.setShiftKeyDown(true))
+          .thenIdle(5).thenExecute(() -> {
+              p.setShiftKeyDown(false);
+              h.assertTrue(!c.together().engaged() && p.getInventory().countItem(Items.APPLE) == 0, "not canceled");
+          }).thenIdle(125).thenExecute(() -> {
+              p.setOnGround(true);
+              Squads.wheel(p, at(c), WheelEntry.GIFT);
+          }).thenWaitUntil(() -> h.assertTrue(p.getInventory().countItem(Items.APPLE) == 1, "no snack"))
+          .thenExecute(() -> {
+              h.assertTrue(hires.gift(p, c) == dev.apoc.companion.bond.Closeness.Reply.NONE, "snack farm");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "together_carry", timeoutTicks = 200)
     public static void cradleIsOnlyForAnAwakeOffDutyFollower(GameTestHelper h) {
         var p = owner(h);
@@ -90,6 +178,55 @@ public final class DowntimeGameTests {
           .thenIdle(4).thenExecute(() -> {
               h.assertTrue(c.reaction() == 0 && !c.together().engaged(), "stale grooming");
               h.assertTrue(c.together().recentCare(p).equals("towel"), "interruption replaced care");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "tender_offer", timeoutTicks = 770)
+    public static void afterASharedMealSheAsksBeforeNuzzling(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 22);
+        h.startSequence().thenIdle(31).thenExecute(() -> {
+            p.setOnGround(true);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.MEAL,
+                    new dev.apoc.companion.bond.Disposition.Response(26, 22, 6, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.OFFER, "no offer"))
+          .thenIdle(20).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.OFFER
+                      && dev.apoc.companion.bond.Together.part(c.reaction()) == Pose.RUB, "did not wait for answer");
+              Squads.wheel(p, at(c), WheelEntry.ANSWER);
+          }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.RUB, "no nuzzle"))
+          .thenExecute(() -> p.setShiftKeyDown(true))
+          .thenIdle(4).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged() && c.reaction() == 0, "stale nuzzle");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "tender_pillow", timeoutTicks = 330)
+    public static void pillowRequiresClearanceAndReleasesOnEquipmentChange(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(35, 34, 8, dev.apoc.companion.face.Face.CONTENT));
+            var at = Pose.PILLOW.spot(p.position(), p.yBodyRot);
+            var floor = net.minecraft.core.BlockPos.containing(at).below();
+            var block = p.level().getBlockState(floor);
+            p.level().removeBlock(floor, false);
+            Squads.wheel(p, at(c), WheelEntry.PILLOW);
+            p.level().setBlockAndUpdate(floor, block);
+            h.assertTrue(!c.together().engaged(), "seat over a hole");
+            Squads.wheel(p, at(c), WheelEntry.PILLOW);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.PILLOW, "no pillow"))
+          .thenIdle(42).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.PILLOW, "pillow stopped early");
+              p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+          }).thenIdle(4).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged() && c.reaction() == 0, "helmet did not stop pose");
               end(h, p, c);
           }).thenSucceed();
     }

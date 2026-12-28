@@ -46,6 +46,10 @@ public final class Wheel {
         page[FIFTH] = WheelEntry.END_MOMENT;
         page[4] = WheelEntry.PARADE;
         page[5] = WheelEntry.TOWEL;
+        page[8] = WheelEntry.GIFT;
+        page[3] = WheelEntry.PILLOW;
+        page[6] = WheelEntry.RUB;
+        page[10] = WheelEntry.CURL;
         page[7] = WheelEntry.ANSWER;
         page[9] = WheelEntry.COMPLIMENT;
         return page;
