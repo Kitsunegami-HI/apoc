@@ -29,7 +29,7 @@ public final class MobsClient {
     /** A lurer's lamp, as apoc-facility has its buoys': the same colour, and all of the haze that is shared there by four blocks. */
     @SubscribeEvent
     static void lights(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> LocalLights.register(LureLight.BLOCK.get(), state -> new LocalLight(0xFFB040, 0.35F, LureLight.LIGHT, Flicker.STEADY, 0.35F)));
+        event.enqueueWork(() -> LocalLights.register(LureLight.BLOCK.get(), state -> new LocalLight(0xFFB040, 0.35F, LureLight.LIGHT, Flicker.STEADY, 0.55F)));
     }
 
     @SubscribeEvent

@@ -25,6 +25,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -53,24 +56,12 @@ final class LurkerScenes {
      */
     static void add(Deque<Scene> scenes, Vec3 floor, Vec3 top) {
         Minecraft mc = Minecraft.getInstance();
-        // Beside a buoy, from 30 and from 60 blocks, as one sees it and through a glass; and from close by.
-        for (int far : new int[] {30, 60}) {
-            for (long time : new long[] {NIGHT, NOON}) {
-                scenes.add(new Scene("lurer_" + far + (time == NOON ? "_day" : "_night"), top.add(0, 1.2, -far), time, p -> {
-                    buoy(p.serverLevel(), top.add(-3, 0, 0));
-                    lurer(p.serverLevel(), top.add(3, 0, 0));
-                }, t -> {
-                    look(mc, 0, 0);
-                    mc.options.fov().set(t < 65 ? 70 : 30);
-                }, 110, 60, 110));
-            }
-        }
         for (long time : new long[] {NIGHT, NOON}) {
             scenes.add(new Scene("lurer_near" + (time == NOON ? "_day" : "_night"), top.add(-3, 0.7, -4.5), time, p -> lurer(p.serverLevel(), top), t -> look(mc, -34, 8), 80, 80));
         }
         int[] film = IntStream.rangeClosed(0, 30).map(i -> 38 + 2 * i).toArray();
-        scenes.add(new Scene("lurer_call", top.add(-4.2, -1.1, -4.2), 13500, p -> lurer(p.serverLevel(), top), t -> {
-            look(mc, -45, 2);
+        scenes.add(new Scene("lurer_call", top.add(-3.4, -2.5, -3.4), 13000, p -> lurer(p.serverLevel(), top), t -> {
+            look(mc, -45, -6);
             if (t == 40) noise(mc, top.add(2, 0, -6));
         }, 110, film));
         // A life jacket, from 30 blocks and close by; and going off.
@@ -93,30 +84,30 @@ final class LurkerScenes {
             if (t >= 30) onServer(mc, p -> p.serverLevel().getEntitiesOfClass(Boat.class, new AABB(top, top).inflate(6)).forEach(b -> b.setDeltaMovement(-0.12, 0, 0)));
         }, 90, IntStream.rangeClosed(0, 27).map(i -> 36 + 2 * i).toArray()));
         // On the bed: standing, walking with his anchor behind him; his helmet, whole and broken.
-        scenes.add(new Scene("hauler_walk", floor.add(-5, 1.4, -5), NOON, p -> {
-            Infected b = spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor.add(-3, 0, 0), 270);
+        scenes.add(new Scene("hauler_walk", floor.add(-1.5, 3.3, -5), NOON, p -> {
+            Infected b = spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor).add(-3.5, 0, 0), 270);
             b.follow(floor.add(14, 0, 0));
-        }, t -> look(mc, -38, 6), 90, 40, 60, 80));
+        }, t -> look(mc, -4, 10), 90, 40, 60, 80));
         for (boolean whole : new boolean[] {true, false}) {
-            scenes.add(new Scene("hauler_glass_" + (whole ? "whole" : "broken"), floor.add(-0.9, 0.3, -2.1), NOON, p -> {
-                Infected b = spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor, 180);
+            scenes.add(new Scene("hauler_glass_" + (whole ? "whole" : "broken"), floor.add(-0.9, 3.1, -2.1), NOON, p -> {
+                Infected b = spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor), 180);
                 b.setNoAi(true);
                 if (!whole) onServerStrike(b);
             }, t -> look(mc, -24, 0), 60, 60));
         }
         // The throw at a boat over him, from beside.
-        scenes.add(new Scene("hauler_throw", floor.add(-8.5, 5.5, 2), NOON, p -> {
-            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor.add(0, 0, 3), 180);
+        scenes.add(new Scene("hauler_throw", floor.add(-9.5, 6.4, 0), NOON, p -> {
+            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor), 180);
             Boat boat = boat(p.serverLevel(), top.add(0, 0, 0), 180);
             EntityType.VILLAGER.spawn(p.serverLevel(), boat.blockPosition().above(), net.minecraft.world.entity.MobSpawnType.COMMAND).startRiding(boat, true);
         }, t -> {
-            look(mc, -80, 5);
+            look(mc, -90, 0);
             if (t >= 10) onServer(mc, p -> p.serverLevel().getEntitiesOfClass(Boat.class, new AABB(top, top).inflate(16)).forEach(b -> b.setDeltaMovement(0, b.getDeltaMovement().y, t / 20 % 2 == 0 ? -0.06 : 0.06)));
         }, 130, IntStream.rangeClosed(0, 40).map(i -> 12 + 2 * i).toArray()));
         // Rowed by somebody at the oars, over him and on, till she is at the end of it; then the chain is struck through.
         scenes.add(new Scene("hauler_boat", top.add(0, 0, -10), NOON, p -> {
             p.setGameMode(GameType.SURVIVAL);
-            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor, 180);
+            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor), 180);
             p.startRiding(boat(p.serverLevel(), top.add(0, 0, -10), 0), true);
         }, t -> {
             look(mc, 40, 30);
@@ -129,7 +120,7 @@ final class LurkerScenes {
         // Somebody who swims over him: he tries to swim up all the while.
         scenes.add(new Scene("hauler_person", top.add(0, -1.2, -4), NOON, p -> {
             swims(p);
-            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor, 180);
+            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor), 180);
         }, t -> {
             look(mc, t < 60 ? 0 : 30, t < 60 ? 0 : 20);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -140,11 +131,23 @@ final class LurkerScenes {
         }, 200, 40, 60, 80, 100, 120, 140, 160));
         scenes.add(new Scene("hauler_eyes", top.add(0, -1.2, -4), NOON, p -> {
             swims(p);
-            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), floor, 180);
+            spawn(p.serverLevel(), InfectedTypes.HAULER.get(), mound(p, floor), 180);
         }, t -> {
             look(mc, 0, t < 50 ? 30 : 62);
             mc.options.keyUp.setDown(t < 45);
         }, 130, 40, 60, 70, 80, 90, 110, 130));
+        // Beside a buoy, from 30 and from 60 blocks, as one sees it and through a glass; and from close by.
+        for (int far : new int[] {30, 60}) {
+            for (long time : new long[] {NIGHT, NOON}) {
+                scenes.add(new Scene("lurer_" + far + (time == NOON ? "_day" : "_night"), top.add(0, 1.2, -far), time, p -> {
+                    buoy(p.serverLevel(), top.add(-3, 0, 0));
+                    lurer(p.serverLevel(), top.add(3, 0, 0));
+                }, t -> {
+                    look(mc, 0, 0);
+                    mc.options.fov().set(t < 65 ? 70 : 30);
+                }, 110, 60, 110));
+            }
+        }
     }
 
     private static List<Anchor> anchors(ServerPlayer p) {
@@ -179,6 +182,19 @@ final class LurkerScenes {
         if (type != InfectedTypes.HAULER.get()) one.fallDormant();
         level.addFreshEntity(one);
         return one;
+    }
+
+    /** A heap of sand on the bed under him, three blocks high, nothing growing round about it; and light enough to see him by. */
+    private static Vec3 mound(ServerPlayer p, Vec3 floor) {
+        ServerLevel level = p.serverLevel();
+        BlockPos bed = BlockPos.containing(floor);
+        for (BlockPos at : BlockPos.betweenClosed(bed.offset(-12, -3, -12), bed.offset(12, 11, 12))) {
+            boolean heap = at.distToCenterSqr(bed.getX() + 0.5, at.getY() + 0.5, bed.getZ() + 0.5) < Mth.square(8 - (at.getY() - bed.getY())) && at.getY() < bed.getY() + 3;
+            if (heap) level.setBlock(at, Blocks.SAND.defaultBlockState(), 2);
+            else if (at.getY() >= bed.getY() && !level.getBlockState(at).is(Blocks.WATER)) level.setBlock(at, Blocks.WATER.defaultBlockState(), 2);
+        }
+        p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100000, 0, false, false));
+        return floor.add(0, 3, 0);
     }
 
     /** apoc-facility's, on its float, if that is there. */

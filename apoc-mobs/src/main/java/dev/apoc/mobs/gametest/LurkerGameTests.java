@@ -316,7 +316,7 @@ public final class LurkerGameTests {
 
     // --- where they come
 
-    /** The floater and the lurer in open water at sea, and no second lurer within 64 blocks; the hauler where it is 8 to 14 deep. */
+    /** The floater and the lurer in open water at sea, and no second lurer within 64 blocks; the hauler where it is 8 to 13 deep: from further down his chain does not reach the top. */
     @GameTest(template = SEA, batch = "lurker-where", timeoutTicks = 100, skyAccess = true)
     public static void theyComeWhereTheyBelong(GameTestHelper h) {
         BlockPos middle = h.absolutePos(new BlockPos(10, 8, 10)), side = h.absolutePos(new BlockPos(3, 8, 10));
@@ -325,6 +325,8 @@ public final class LurkerGameTests {
         // Those of the tests before this one.
         h.getLevel().getEntitiesOfClass(Lurer.class, new AABB(middle).inflate(256)).forEach(Entity::discard);
         try {
+            h.assertTrue(comes(h, middle).equals(List.of("sunken")), "in a lake 14 deep come " + comes(h, middle));
+            for (int x : new int[] {3, 10}) h.setBlock(new BlockPos(x, 2, 10), Blocks.STONE);
             h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "in a lake come " + comes(h, middle));
             fill(h, from, to, Biomes.OCEAN);
             h.assertTrue(comes(h, middle).equals(List.of("sunken", "floater", "lurer", "hauler")), "at sea come " + comes(h, middle));
@@ -339,11 +341,11 @@ public final class LurkerGameTests {
             one.moveTo(one.getX() + 10, one.getY(), one.getZ() + 10, 0, 0);
             h.assertTrue(comes(h, middle).contains("lurer"), "71 blocks from a lurer comes none");
             one.discard();
-            // A roof over it; a bed two blocks higher than the hauler goes, and seven.
+            // A roof over it; and a bed that is too high for the hauler.
             h.setBlock(new BlockPos(10, 18, 10), Blocks.STONE);
             h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "under a roof come " + comes(h, middle));
             h.setBlock(new BlockPos(10, 18, 10), Blocks.AIR);
-            for (int y = 2; y < 9; y++) h.setBlock(new BlockPos(10, y, 10), Blocks.STONE);
+            for (int y = 3; y < 9; y++) h.setBlock(new BlockPos(10, y, 10), Blocks.STONE);
             h.assertTrue(comes(h, middle.above(2)).equals(List.of("sunken", "floater", "lurer")), "where it is seven deep come " + comes(h, middle.above(2)));
         } finally {
             fill(h, from, to, was.unwrapKey().orElseThrow());
