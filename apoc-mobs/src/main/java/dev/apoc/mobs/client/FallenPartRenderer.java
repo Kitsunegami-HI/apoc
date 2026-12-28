@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.FallenPart;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.entity.TendrilPose;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Vector3f;
 
 /**
  * Draws what came off an infected ({@link FallenPart}) with the body's own models and textures: the part alone, about
@@ -32,6 +34,7 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
     private final ModelPart cut, risenCore;
     private final Map<String, InfectedRenderer.Textures> textures = new HashMap<>();
     private final Growth.All growths;
+    private final TendrilMesh tendril = new TendrilMesh();
 
     public FallenPartRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -59,6 +62,19 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
         pose.translate(0, limb == Limb.HEAD ? 0.25F : 0.125F, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180 - part.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(-part.tumble(partialTick)));
+        if (part.of() == InfectedTypes.WRECK_MIMIC.get()) {
+            // Resting limbs lie at 90 degrees to the ground. Curl this one in its local XY plane.
+            float age = Math.min(30, part.tickCount + partialTick);
+            float curl = (float) Math.sin(age * 0.65) * Math.max(0, 1 - age / 30) * 0.26F;
+            var curve = new TendrilPose.Curve(1, limb.isLeg() ? 0.18F : 0.14F, age * 0.1F,
+                    new Vector3f(-0.57F, 0, 0), new Vector3f(-0.25F, -0.85F, 0),
+                    new Vector3f(0.65F, -0.45F, 0), new Vector3f(0.48F + curl, 0.58F, 0));
+            tendril.draw(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(WreckMimicRenderer.SKIN)),
+                    light, OverlayTexture.NO_OVERLAY, curve);
+            pose.popPose();
+            super.render(part, yaw, partialTick, pose, buffers, light);
+            return;
+        }
         pose.scale(-1, -1, 1);
         float x = limb == Limb.RIGHT_ARM ? -1 : limb == Limb.LEFT_ARM ? 1 : 0, y = limb == Limb.HEAD ? -4 : limb.isArm() ? 4 : 6;
         pose.translate(-x / 16, -y / 16, 0);
@@ -102,6 +118,6 @@ public class FallenPartRenderer extends EntityRenderer<FallenPart> {
 
     @Override
     public ResourceLocation getTextureLocation(FallenPart part) {
-        return textures(part).skin();
+        return part.of() == InfectedTypes.WRECK_MIMIC.get() ? WreckMimicRenderer.SKIN : textures(part).skin();
     }
 }

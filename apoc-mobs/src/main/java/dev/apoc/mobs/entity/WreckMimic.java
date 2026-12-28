@@ -1,19 +1,29 @@
 package dev.apoc.mobs.entity;
 
+import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.ai.Targets;
+import dev.apoc.mobs.anatomy.Anatomy;
+import dev.apoc.mobs.anatomy.DamageCategory;
+import dev.apoc.mobs.anatomy.Feedback;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.npc.Smoke;
+import java.util.Arrays;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -25,6 +35,8 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -46,9 +58,24 @@ public final class WreckMimic extends Monster {
     private static final double WAKE = 5, REACH = 3.2;
     private int unseen;
 
+    // Low fourteen bits are missing arms; the next fourteen distinguish shattered ones.
+    private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(WreckMimic.class, EntityDataSerializers.INT);
+    private static final float HEALTH = 8;
+    private static final float SHELL_SHARE = 0.25F;
+    private final float[] health = new float[TendrilPose.COUNT];
+    private final float[] weight = new float[TendrilPose.COUNT];
+    private @Nullable TendrilPart[] parts;
+    private @Nullable TendrilPart struck, previous;
+    private @Nullable DamageSource hitting;
+    private int lastDirect, shooter;
+    private long lastTick = -1, fired = -1;
+
     public WreckMimic(EntityType<? extends WreckMimic> type, Level level) {
         super(type, level);
         xpReward = 10;
+        Arrays.fill(health, HEALTH);
+        // Reserve client/server ids just as for the lying infected. Parked cars have no parts in the level.
+        setId(ENTITY_COUNTER.getAndAdd(TendrilPart.TOTAL + 1) + 1);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -129,12 +156,21 @@ public final class WreckMimic extends Monster {
         super.defineSynchedData(builder);
         builder.define(OPENED, -1L);
         builder.define(LASH, -1L);
+        builder.define(LOST, 0);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (OPENED.equals(key)) reapplyPosition();
+        if (LOST.equals(key)) {
+            if (parts != null) {
+                for (TendrilPart part : parts) {
+                    if (gone(part.index())) part.setBoundingBox(new AABB(part.position(), part.position()));
+                }
+            }
+            if (!level().isClientSide()) applyLosses();
+        }
     }
 
     public boolean parked() {
@@ -153,7 +189,13 @@ public final class WreckMimic extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (!parked()) tag.putLong("Opened", entityData.get(OPENED));
+        if (!parked()) {
+            tag.putLong("Opened", entityData.get(OPENED));
+            tag.putInt("LostTendrils", entityData.get(LOST));
+            ListTag limbs = new ListTag();
+            for (float left : health) limbs.add(FloatTag.valueOf(left));
+            tag.put("TendrilHealth", limbs);
+        }
     }
 
     @Override
@@ -161,7 +203,132 @@ public final class WreckMimic extends Monster {
         super.readAdditionalSaveData(tag);
         entityData.set(OPENED, tag.contains("Opened") ? tag.getLong("Opened") : -1L);
         entityData.set(LASH, -1L);
+        entityData.set(LOST, tag.getInt("LostTendrils"));
+        ListTag limbs = tag.getList("TendrilHealth", Tag.TAG_FLOAT);
+        Arrays.fill(health, HEALTH);
+        for (int i = 0; i < Math.min(health.length, limbs.size()); i++) {
+            health[i] = Mth.clamp(limbs.getFloat(i), 0, HEALTH);
+        }
+        if (!level().isClientSide()) applyLosses();
         reapplyPosition();
+    }
+
+    public int lost() {
+        return entityData.get(LOST) & TendrilPose.ALL;
+    }
+
+    public boolean gone(int index) {
+        return (lost() & (1 << index)) != 0;
+    }
+
+    public boolean shattered(int index) {
+        return (entityData.get(LOST) & (1 << (index + TendrilPose.COUNT))) != 0;
+    }
+
+    public Vec3 tendrilCentre(int index) {
+        return parts == null ? getBoundingBox().getCenter() : parts[index * TendrilPart.SEGMENTS + 2].position();
+    }
+
+    public int supports() {
+        return TendrilPose.SUPPORTS - Integer.bitCount(lost() & TendrilPose.FEET);
+    }
+
+    public int lashes() {
+        return TendrilPose.LASHES - Integer.bitCount(lost() & ~TendrilPose.FEET);
+    }
+
+    private void applyLosses() {
+        fraction(getAttribute(Attributes.MOVEMENT_SPEED), supports(), TendrilPose.SUPPORTS);
+        fraction(getAttribute(Attributes.ATTACK_DAMAGE), lashes(), TendrilPose.LASHES);
+        if (supports() == 0) {
+            getNavigation().stop();
+            setSpeed(0);
+        }
+        if (lashes() == 0) entityData.set(LASH, -1L);
+    }
+
+    private static void fraction(AttributeInstance attribute, int left, int total) {
+        var id = ApocMobs.id("lost_tendrils");
+        attribute.removeModifier(id);
+        if (left < total) attribute.addTransientModifier(new AttributeModifier(id, (double) left / total - 1,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return parts != null;
+    }
+
+    @Override
+    public @Nullable TendrilPart[] getParts() {
+        return parts;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (parked() || !isAlive() || lost() == TendrilPose.ALL) {
+            if (parts != null) {
+                InfectedPiece.find(level(), parts, false);
+                parts = null;
+            }
+            return;
+        }
+        if (opening(0) <= 0) return;
+        if (parts == null) {
+            parts = new TendrilPart[TendrilPart.TOTAL];
+            for (int i = 0; i < parts.length; i++) parts[i] = new TendrilPart(this, i / TendrilPart.SEGMENTS);
+            setId(getId());
+            if (isAddedToLevel()) InfectedPiece.find(level(), parts, true);
+        }
+        TendrilPart.follow(this, parts);
+    }
+
+    boolean strike(TendrilPart part, DamageSource source, float amount) {
+        if (level().isClientSide() || source.getDirectEntity() == null || source.is(DamageTypeTags.IS_EXPLOSION)
+                || !part.isPickable() && !sameShot(source)) return false;
+        struck = part;
+        hitting = source;
+        try {
+            return hurt(source, amount);
+        } finally {
+            struck = null;
+            hitting = null;
+        }
+    }
+
+    private boolean sameShot(DamageSource source) {
+        Entity round = source.getDirectEntity();
+        return round != null && source.is(HitLocator.STRUCK) && fired == level().getGameTime() - round.tickCount
+                && shooter == (source.getEntity() == null ? round : source.getEntity()).getId();
+    }
+
+    /** At the same post-armour stage as a humanoid limb. Only a quarter of a limb hit reaches the shell. */
+    public float bookTendril(DamageSource source, float damage) {
+        if (hitting != source || struck == null || damage <= 0) return damage;
+        int i = struck.index();
+        if (!sameShot(source)) {
+            Arrays.fill(weight, 0);
+            Entity round = source.getDirectEntity();
+            shooter = (source.getEntity() == null ? round : source.getEntity()).getId();
+            fired = source.is(HitLocator.STRUCK) ? level().getGameTime() - round.tickCount : -1;
+        }
+        weight[i] += damage * Severing.of(source);
+        health[i] = Math.max(0, health[i] - damage * Anatomy.DEFAULT_LIMB_FACTORS.of(DamageCategory.of(source)));
+        boolean burst = weight[i] >= HEALTH * Anatomy.Part.BURST;
+        if (burst || health[i] <= 0 && weight[i] >= HEALTH * Anatomy.Part.SEVER) {
+            Feedback.lost(this, lost());
+            int bits = entityData.get(LOST) | (1 << i);
+            if (burst) bits |= 1 << (i + TendrilPose.COUNT);
+            entityData.set(LOST, bits);
+        }
+        return damage * SHELL_SHARE;
     }
 
     private void open(@Nullable LivingEntity prey) {
@@ -174,6 +341,14 @@ public final class WreckMimic extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // The same piercing round may meet several sections of a limb and then the shell.
+        Entity direct = source.getDirectEntity();
+        if (direct != null && !source.is(DamageTypeTags.IS_EXPLOSION) && !level().isClientSide()) {
+            if (lastTick == level().getGameTime() && lastDirect == direct.getId() && previous != struck) return false;
+            lastTick = level().getGameTime();
+            lastDirect = direct.getId();
+            previous = struck;
+        }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide && isAlive() && parked()) {
             open(source.getEntity() instanceof LivingEntity attacker && canAttack(attacker) ? attacker : null);
@@ -229,7 +404,7 @@ public final class WreckMimic extends Monster {
             if (age == WIND_UP && distanceToSqr(target) <= REACH * REACH && Smoke.sees(this, target)
                     && (to.lengthSqr() < 1 || to.normalize().dot(Vec3.directionFromRotation(0, getYRot())) >= 0.5)
                     && target.hurt(InfectedDamage.claw(this, InfectedDamage.CLAW), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) {
-                target.knockback(0.65, getX() - target.getX(), getZ() - target.getZ());
+                target.knockback(0.65 * lashes() / TendrilPose.LASHES, getX() - target.getX(), getZ() - target.getZ());
                 playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 1, 1.25F);
             }
             return;
@@ -238,11 +413,11 @@ public final class WreckMimic extends Monster {
             getNavigation().stop();
             float yaw = (float) (Mth.atan2(target.getZ() - getZ(), target.getX() - getX()) * Mth.RAD_TO_DEG) - 90;
             setYRot(Mth.approachDegrees(getYRot(), yaw, 25));
-            if (age >= COOLDOWN && Mth.degreesDifferenceAbs(getYRot(), yaw) < 25) {
+            if (lashes() > 0 && age >= COOLDOWN && Mth.degreesDifferenceAbs(getYRot(), yaw) < 25) {
                 entityData.set(LASH, level().getGameTime());
                 playSound(SoundEvents.WARDEN_TENDRIL_CLICKS, 1.5F, 0.7F);
             }
-        } else if ((tickCount + getId()) % 8 == 0) {
+        } else if (supports() > 0 && (tickCount + getId()) % 8 == 0) {
             getNavigation().moveTo(target, 1);
         }
     }

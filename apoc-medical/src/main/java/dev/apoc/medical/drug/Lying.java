@@ -41,7 +41,9 @@ public final class Lying {
     static double pace(Entity patient) {
         SurgeryBedSeat seat = SurgeryBedSeat.of(patient);
         if (seat == null) return 1;
-        return MedicalConfig.value(seat.level().getBlockState(seat.blockPosition()).is(MedicalItems.FOLDING_SURGERY_BED.get()) ? MedicalConfig.FOLDING_BED_USE : MedicalConfig.BED_USE);
+        var bed = seat.level().getBlockState(seat.blockPosition());
+        if (SurgeryBedBlock.recovery(bed)) return MedicalConfig.value(MedicalConfig.BED_USE) / 1.70;
+        return MedicalConfig.value(bed.is(MedicalItems.FOLDING_SURGERY_BED.get()) ? MedicalConfig.FOLDING_BED_USE : MedicalConfig.BED_USE);
     }
 
     @SubscribeEvent
