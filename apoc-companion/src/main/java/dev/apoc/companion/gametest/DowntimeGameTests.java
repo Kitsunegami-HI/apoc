@@ -311,4 +311,27 @@ public final class DowntimeGameTests {
                     end(h, p, c, pod);
                 }).thenSucceed();
     }
+
+    /** On the edge of a roof, the place at his left hand is over the street. */
+    @GameTest(template = FIELD, batch = "together_ledge", timeoutTicks = 260)
+    public static void sheDoesNotStepOffALedgeToTakeHisHand(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 18);
+        fill(h, 14, 0, 4, 20, 3, 12, net.minecraft.world.level.block.Blocks.STONE);
+        var roof = h.absoluteVec(new net.minecraft.world.phys.Vec3(20.6, 4, 8.5));
+        p.moveTo(roof.x, roof.y, roof.z, 0, 0);
+        c.moveTo(roof.x - 2, roof.y, roof.z, 0, 0);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(20, 20, 3, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.STROLL);
+            h.assertTrue(c.together().engaged(), "declined " + c.body().describe());
+        }).thenExecuteFor(100, () -> h.assertTrue(c.getY() > roof.y - .1, "walked off the roof"))
+          .thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(), "still reaching for him");
+              end(h, p, c);
+          }).thenSucceed();
+    }
 }

@@ -196,6 +196,12 @@ public final class Together {
         return willing(wanted, history, now);
     }
 
+    /** Ground no more than a step below one standing at {@code at}. The last steps go straight there, off a roof's edge too. */
+    private boolean footing(Vec3 at) {
+        var box = her.getBoundingBox().move(at.subtract(her.position())).deflate(.1, 0, .1);
+        return !her.level().noCollision(her, new net.minecraft.world.phys.AABB(box.minX, box.minY - .6, box.minZ, box.maxX, box.minY, box.maxZ));
+    }
+
     /** Called by Body only for ordinary jobs. Use her normal pathfinder, then the move control for the last step. */
     public boolean approach(long now) {
         if (!engaged()) return false;
@@ -208,6 +214,10 @@ public final class Together {
         double d = target.distanceToSqr(her.position());
         if ((her.togetherPose().paired() && d > (wanted == Pose.HAND ? 1.25 : .49))
                 || !her.level().noCollision(her, her.getBoundingBox().move(target.subtract(her.position())).deflate(.04))) {
+            end();
+            return false;
+        }
+        if (footing(her.position()) && !footing(target)) {
             end();
             return false;
         }
