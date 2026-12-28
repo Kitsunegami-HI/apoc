@@ -2,6 +2,7 @@ package dev.apoc.raid.surge;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.RegionQuery;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,6 +52,8 @@ public final class SurgeClock extends SavedData {
     private long phaseStart;
     /** When the phase ends; negative until the clock first runs. */
     private long phaseEnd = -1;
+    /** When the last surge ended, and all of the map was made new; when the clock began, before the first has. */
+    private long newSince;
     private int surge;
     private int wave;
     private long nextWaveAt;
@@ -79,6 +82,7 @@ public final class SurgeClock extends SavedData {
         c.phase = byName(tag.getString("phase"));
         c.phaseStart = tag.getLong("phase_start");
         c.phaseEnd = tag.contains("phase_end") ? tag.getLong("phase_end") : -1;
+        c.newSince = tag.contains("new_since") ? tag.getLong("new_since") : c.phaseStart;
         c.surge = tag.getInt("surge");
         c.wave = tag.getInt("wave");
         c.nextWaveAt = tag.getLong("next_wave_at");
@@ -108,6 +112,7 @@ public final class SurgeClock extends SavedData {
         tag.putString("phase", phase.getSerializedName());
         tag.putLong("phase_start", phaseStart);
         tag.putLong("phase_end", phaseEnd);
+        tag.putLong("new_since", newSince);
         tag.putInt("surge", surge);
         tag.putInt("wave", wave);
         tag.putLong("next_wave_at", nextWaveAt);
@@ -143,7 +148,7 @@ public final class SurgeClock extends SavedData {
         resume(now);
         if (phaseEnd < 0) {
             phase = SurgePhase.CALM;
-            phaseStart = now;
+            phaseStart = newSince = now;
             phaseEnd = now + rules.length(SurgePhase.CALM, surge, random);
         }
         while (steps.size() < MAX_STEPS) {
@@ -178,6 +183,7 @@ public final class SurgeClock extends SavedData {
             long gap = now - seen;
             if (gap >= PAUSE_TICKS) {
                 phaseStart += gap;
+                newSince += gap;
                 phaseEnd += gap;
                 nextWaveAt += gap;
             }
@@ -192,6 +198,7 @@ public final class SurgeClock extends SavedData {
         phase = to;
         phaseStart = at;
         phaseEnd = at + rules.length(to, surge, random);
+        if (to == SurgePhase.AFTERMATH) newSince = at;
         if (to == SurgePhase.WAVE) {
             wave = 0;
             nextWaveAt = at;
@@ -207,6 +214,16 @@ public final class SurgeClock extends SavedData {
     /** Active ticks left in the phase. */
     public long left(long now) {
         return Math.max(0, phaseEnd - now);
+    }
+
+    /**
+     * Where it stands between the end of the last surge, when all of the map was made new, and that of the next. As far as
+     * the lengths are drawn: in the aftermath the calm that follows counts as its usual length.
+     */
+    public RegionQuery.Cycle cycle(long now, SurgeRules rules) {
+        long until = left(now);
+        for (SurgePhase next = SurgeRules.next(phase); next != SurgePhase.AFTERMATH; next = SurgeRules.next(next)) until += rules.usual(next, surge);
+        return new RegionQuery.Cycle(Math.max(0, now - newSince), until);
     }
 
     /** Active ticks since the phase began. */

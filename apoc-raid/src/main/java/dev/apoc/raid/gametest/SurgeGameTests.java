@@ -106,6 +106,9 @@ public final class SurgeGameTests {
             h.assertTrue(RaidConfig.surge().enabled(), "the surge clock is off in the config");
             surge(server, "stop");
             long epochBefore = RegionQuery.get().at(level, far).epoch();
+            h.assertTrue(nether != null && RegionQuery.get().cycle(nether, far).isEmpty(), "somebody keeps a clock in the nether");
+            RegionQuery.Cycle calm = RegionQuery.get().cycle(level, far).orElseThrow(() -> new AssertionError("nobody keeps a clock"));
+            h.assertTrue(calm.until() == Surges.status(server).left() + (5 + 10 + 2) * 1200, "in the calm the next refresh is " + calm.until() + " ticks off");
             int from = heardSoFar();
             h.assertTrue(surge(server, "start") == 1, "/apoc_raid surge start failed");
             h.assertTrue(Surges.phase(server) == SurgePhase.WARNING, "start did not begin the warning");
@@ -119,6 +122,8 @@ public final class SurgeGameTests {
             surge(server, "next");
             h.assertTrue(Surges.phase(server) == SurgePhase.AFTERMATH, "next did not begin the aftermath");
             h.assertTrue(RegionQuery.get().at(level, far).epoch() == epochBefore + 1, "the aftermath did not tick the epoch over");
+            RegionQuery.Cycle fresh = RegionQuery.get().cycle(level, far).orElseThrow();
+            h.assertTrue(fresh.since() == 0 && fresh.until() > 85 * 1200, "as the epoch ticks over it is " + fresh);
             surge(server, "next");
             h.assertTrue(Surges.phase(server) == SurgePhase.CALM, "the aftermath did not end in calm");
 
