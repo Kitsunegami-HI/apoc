@@ -103,8 +103,6 @@ final class DeckPlan {
         for (Rect r : solid) {
             for (Spot s : new Spot[] {new Spot(r.x0, r.z0), new Spot(r.x0, r.z1), new Spot(r.x1, r.z0), new Spot(r.x1, r.z1)}) if (stands(s) && !all.contains(s)) all.add(s);
         }
-        // Before the windlass one who is broad has room, but no way there: they get no nearer than to the last corner.
-        for (Room room : Room.values()) cutOff(room, all);
         corners = all.toArray(Spot[]::new);
         far = new double[corners.length][corners.length];
         for (int i = 0; i < corners.length; i++) for (int j = 0; j < corners.length; j++) far[i][j] = clear(corners[i], corners[j]) ? corners[i].to(corners[j]) : Double.POSITIVE_INFINITY;
@@ -118,17 +116,7 @@ final class DeckPlan {
         }
     }
 
-    /** Takes from {@code all} the corners of {@code room} one does not get to from its door. */
-    private void cutOff(Room room, List<Spot> all) {
-        List<Spot> found = new ArrayList<>(List.of(before(room == Room.FORE ? Fixture.DOOR_FORE : Fixture.DOOR_AFT, room == Room.AFT)));
-        for (int i = 0; i < found.size(); i++) {
-            Spot from = found.get(i);
-            for (Spot s : all) if (room(s.at()) == room && !found.contains(s) && clear(from, s)) found.add(s);
-        }
-        all.removeIf(s -> room(s.at()) == room && !found.contains(s));
-    }
-
-    /** Whether one gets to {@code s}, where one can stand: to its own corner of the deck, or to none. */
+    /** Whether one gets to {@code s}, where one can stand: a broad one has room before the windlass and beside the chair, but no way there, and no corner is seen from there. */
     private boolean reached(Spot s) {
         for (Spot corner : corners) if (clear(corner, s)) return true;
         return false;

@@ -68,6 +68,16 @@ class DeckPlanTest {
         return new Leg(at, null);
     }
 
+    private static double far(DeckPlan plan, Vec3 from, Vec3 to) {
+        double way = 0;
+        for (int i = 0; i < 20; i++) {
+            Vec3 next = plan.leg(from, to).next();
+            way += next.distanceTo(from);
+            from = next;
+        }
+        return way;
+    }
+
     @Test
     void everyPlaceIsReachedFromEveryOther() {
         Random random = new Random(5);
@@ -82,6 +92,28 @@ class DeckPlanTest {
                 walk(plan(width, true, true), width, solid, place, places.get(random.nextInt(places.size())));
             }
         }
+    }
+
+    /** A hair short of a corner one goes on past it: from there the game's zombies take no more steps to it. */
+    @Test
+    void atACornerOneGoesOn() {
+        Random random = new Random(8);
+        List<AABB> solid = BoatShape.solid(true, true, true);
+        List<Vec3> places = places(0.6, solid);
+        DeckPlan plan = plan(0.6, true, true);
+        int corners = 0;
+        for (int i = 0; i < 2000; i++) {
+            Vec3 to = places.get(random.nextInt(places.size())), first = plan.leg(places.get(random.nextInt(places.size())), to).next();
+            if (first.distanceTo(to) < 0.1) continue;
+            corners++;
+            for (double[] off : new double[][] {{0.0003, 0.0003}, {-0.0003, 0.0003}, {0.0003, -0.0003}, {-0.0003, -0.0003}}) {
+                Vec3 at = first.add(off[0], 0, off[1]), next = plan.leg(at, to).next();
+                assertTrue(next.distanceTo(first) > 0.01, "at the corner " + first + " on the way to " + to + " they are sent to " + next);
+                walk(plan, 0.6, solid, at, to);
+                assertEquals(far(plan, first, to), far(plan, at, to), 0.01, "from beside the corner " + first + " to " + to + " they go another way");
+            }
+        }
+        assertTrue(corners > 500, "only " + corners + " went round a corner");
     }
 
     @Test

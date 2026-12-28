@@ -7,6 +7,7 @@ import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Carrying;
+import dev.apoc.lib.service.WalkableBoats;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +66,7 @@ public final class DeckScript {
             new Part("jump", 20, 0, 0, true, "jump"), new Part("jump late", 20, 0, 150, true, "jump"),
             new Part("sit", 20, 0, 0, true, "sit"), new Part("sit late", 20, 0, 150, true, "sit"), new Part("doors", 20, 0, 0, true, "doors"), new Part("doors late", 20, 0, 150, true, "doors"),
             new Part("zombies", 20, 0, 0, true, "zombies"), new Part("zombies late", 20, 0, 150, true, "zombies"),
+            new Part("held", 20, 0, 0, true, "held"), new Part("moored", 20, 0, 0, true, "moored"), new Part("moored late", 20, 0, 150, true, "moored"),
             new Part("stand through 2 s", 20, 2, 0, true, "stand"), new Part("overboard", 20, 0, 0, true, "overboard"), new Part("overboard late", 20, 0, 150, true, "overboard"));
     /** Which of them, by name, divided by commas; all without it. */
     public static final String PARTS_ONLY = "apoc.ark.deck.parts";
@@ -230,6 +232,7 @@ public final class DeckScript {
             helmsman.setPlayerInput(0, 0, false, false);
             boat.put(new BoatPose(middle.x, boat.pose().y(), middle.z, 0));
             zombies(part.what().equals("zombies"));
+            slows = "";
             List<ServerPlayer> all = players();
             boolean leaves = part.what().equals("overboard");
             for (int i = 0; i < all.size(); i++) {
@@ -260,6 +263,7 @@ public final class DeckScript {
         int from = on(s -> {
             cost = counted = 0;
             kept.clear();
+            slows = part.what();
             return s.getTickCount();
         });
         long at = System.nanoTime();
@@ -302,6 +306,20 @@ public final class DeckScript {
         }
     }
 
+    /** Whether she is held back, or on a chain: three seconds in six the one, seven in ten the other, from where she is as that begins. */
+    private volatile String slows = "";
+    private int ticks;
+    private Vec3 chain;
+
+    private void slows() {
+        ticks = slows.equals("held") || slows.equals("moored") ? ticks + 1 : 0;
+        if (slows.equals("held") && ticks % 120 < 60) WalkableBoats.get().hold(boat, helmsman, 0.36f);
+        int at = ticks % 200;
+        if (!slows.equals("moored") || at == 0 || at > 140) return;
+        if (at == 1) chain = boat.position();
+        WalkableBoats.get().moor(boat, chain, 12);
+    }
+
     /** For both halves: when something was where, in microseconds of the clock both have. */
     public static String when(int id, Vec3 at) {
         java.time.Instant now = java.time.Instant.now();
@@ -329,6 +347,7 @@ public final class DeckScript {
         // To hold the helm for the one who has no client.
         server.addTickable(() -> {
             for (Husk husk : zombies) kept.add(when(husk.getId(), boat.pose().in(husk.position())));
+            if (boat != null) slows();
             if (helmsman != null) helmsman.setPlayerInput(!sails ? 0 : System.nanoTime() - since < ROUND * 1.0E9 ? -1 : 1, sails ? 1 : 0, false, false);
         });
         if (level.getFluidState(at).isSource()) return;
