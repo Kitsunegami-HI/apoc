@@ -1,0 +1,15 @@
+{
+  "name": "clockwell-guide",
+  "private": true,
+  "scripts": {
+    "build": "python build.py all",
+    "test": "node src/check.cjs",
+    "sheet": "node src/all.cjs"
+  },
+  "dependencies": {
+    "marked": "17.0.5"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

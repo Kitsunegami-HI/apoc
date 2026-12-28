@@ -1059,7 +1059,7 @@ public final class Preview {
                 JsonArray uv = o.getAsJsonArray("uv");
                 q.u0 = uv.get(0).getAsDouble() * 16; q.v0 = uv.get(1).getAsDouble() * 16; q.u1 = uv.get(2).getAsDouble() * 16; q.v1 = uv.get(3).getAsDouble() * 16;
                 q.tex = tex;
-                q.ao = false;
+                q.ao = m.has("ambientocclusion") && m.get("ambientocclusion").getAsBoolean();
                 q.twoSided = m.has("two_sided") && m.get("two_sided").getAsBoolean();
                 q.from = o.has("name") ? o.get("name").getAsString() : "quad " + k;
                 k++;
@@ -1410,7 +1410,15 @@ public final class Preview {
         hit.t = t; hit.s = s; hit.r = r; hit.quad = q; hit.source = source; hit.home = home; hit.x = x; hit.y = y; hit.z = z; hit.block = b; hit.back = back;
     }
 
+    record Colour(double r, double g, double b) {}
+
+    /** Optional scene lighting, evaluated after tinting and before fog. Keep implementations thread-safe. */
+    interface Lighting {
+        Colour apply(View view, Hit hit, double r, double g, double b, double face, double sky, double lamp, double day);
+    }
+
     static final class View {
+        Lighting lighting;
         int width = 1280, height = 720, ss = 2, threads = 8;
         boolean ortho, light = true;
         double[] eye = {0, 0, 0}, look = {0, 0, 1};
@@ -1485,8 +1493,13 @@ public final class Preview {
                     Hit sh = trace(sc, hx, hy, hz, v.sun[0], v.sun[1], v.sun[2], 2e-3, 200, false, new Hit());
                     if (sh.quad != null && !sh.quad.blend) day *= 0.72;
                 } else if (v.sun != null && s > 0.2) day *= 0.8;
-                double lr = Math.max(day, w), lg = Math.max(day, w * 0.93), lb = Math.max(day, w * 0.8);
-                r *= f * lr; g *= f * lg; b *= f * lb;
+                if (v.lighting == null) {
+                    double lr = Math.max(day, w), lg = Math.max(day, w * 0.93), lb = Math.max(day, w * 0.8);
+                    r *= f * lr; g *= f * lg; b *= f * lb;
+                } else {
+                    Colour lit = v.lighting.apply(v, hit, r, g, b, f, s, w, day);
+                    r = lit.r(); g = lit.g(); b = lit.b();
+                }
             } else {
                 r *= f; g *= f; b *= f;
             }
@@ -1921,6 +1934,10 @@ public final class Preview {
     }
 
     static void scene(Assets assets, Baker baker, JsonObject job) throws IOException {
+        scene(assets, baker, job, null);
+    }
+
+    static void scene(Assets assets, Baker baker, JsonObject job, Lighting lighting) throws IOException {
         // One scene, any number of pictures of it; a picture with a cut of its own needs the scene built again.
         Map<String, Scene> built = new HashMap<>();
         for (JsonElement e : job.getAsJsonArray("shots")) {
@@ -1948,6 +1965,7 @@ public final class Preview {
             }
             if (!shot.has("out")) continue;
             View v = view(shot);
+            v.lighting = lighting;
             if (v.ortho) {
                 if (shot.has("scale")) {
                     v.scale = shot.get("scale").getAsDouble();
