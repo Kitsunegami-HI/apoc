@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_gable",
+    "all": "apoc_ark:block/bath_gable"
+  },
+  "elements": [
+    {
+      "from": [0, 9, 5],
+      "to": [16, 16, 7],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 11,
+        "sky_light": 11,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [2.3438, 2.7188, 3.3438, 3.1562],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.6562, 2.7188, 4.6562, 3.1562],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [1.4688, 5.3438, 2.4688, 5.4688],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

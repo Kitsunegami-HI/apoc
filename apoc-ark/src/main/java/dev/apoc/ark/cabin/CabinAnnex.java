@@ -29,6 +29,7 @@ final class CabinAnnex {
     }
 
     static boolean contains(CabinPlot plot, CabinTier tier, BlockPos p, boolean shell) {
+        if (BathDeck.contains(plot, p, shell)) return true;
         BlockPos c = plot.centre();
         int x = Math.abs(p.getX() - c.getX()), z = p.getZ() - c.getZ(), y = p.getY() - c.getY();
         int in = shell ? 0 : 1;

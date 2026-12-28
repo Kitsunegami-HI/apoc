@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_scene_3",
+    "all": "apoc_ark:block/bath_scene_3"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13.1],
+      "to": [16, 16, 15.9],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 7,
+        "sky_light": 7,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [5.0312, 1.0312, 6.0312, 2.0312],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

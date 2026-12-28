@@ -3,6 +3,7 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.cabin.BathDeck;
 import dev.apoc.ark.cabin.CabinBill;
 import dev.apoc.lib.service.Wallet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -75,7 +76,8 @@ public final class CabinScenes {
     static final String MODE = "cabins", SUITE = "suite";
     private static final boolean FILM = "factory_clip".equals(System.getProperty("apoc.ark.scenes"));
     static final boolean FACTORY = FILM || "factory".equals(System.getProperty("apoc.ark.scenes"));
-    private static final boolean TOUR = FACTORY || SUITE.equals(System.getProperty("apoc.ark.scenes"));
+    static final boolean BATHS = "baths".equals(System.getProperty("apoc.ark.scenes"));
+    private static final boolean TOUR = BATHS || FACTORY || SUITE.equals(System.getProperty("apoc.ark.scenes"));
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = TOUR || MODE.equals(System.getProperty("apoc.ark.scenes"));
     /** Ticks to let the world, then each scene, settle before its picture. */
@@ -84,7 +86,39 @@ public final class CabinScenes {
     /** A picture: what the server does for it, and whether the interface shows. */
     private record Scene(String name, Consumer<ServerPlayer> set, boolean gui) {}
 
-    private static final List<Scene> SCENES = FACTORY ? List.of(
+    private static final List<Scene> SCENES = BATHS ? List.of(
+            new Scene("bath_home", CabinScenes::t1, false),
+            new Scene("bath_controls", p -> {
+                var lift = plot(p).lift(CabinTier.T1);
+                standAt(p, lift);
+                for (var d : CabinDesign.values()) if (d.bath() && d.pattern)
+                    p.getInventory().add(new ItemStack(ArkItems.PATTERNS.get(d).get()));
+                CabinLifts.open(p, lift);
+            }, true),
+            new Scene("bath_decor", p -> {}, true),
+            new Scene("bath_parlour", p -> {
+                bathRide(p, false);
+                bathView(p, CabinDesign.PARLOUR);
+            }, false),
+            new Scene("bath_fish", p -> bathAngle(p, -1.12, .75, -1.6, .06, 2.64, -6), false),
+            new Scene("bath_shower", p -> {
+                var pos = BathDeck.centre(plot(p)).offset(7, 1, -2);
+                p.level().getBlockState(pos).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(
+                        Vec3.atCenterOf(pos), Direction.WEST, pos, false));
+                bathAngle(p, 4.7, .22, 1.82, 6.25, 1.5, -2.25);
+            }, false),
+            new Scene("bath_vanity", p -> bathAngle(p, -3.45, .14, 4.35, -7, 1.14, 2.68), false),
+            new Scene("bath_wc", p -> bathAngle(p, -5.5, .12, 7.6, -7, .82, 8.25), false),
+            new Scene("bath_sento", p -> bathView(p, CabinDesign.SENTO), false),
+            new Scene("bath_sauna", p -> bathAngle(p, 5, .02, .54, 5.78, 1.1, -2.1), false),
+            new Scene("bath_cedar", p -> bathAngle(p, 5, .05, -2.94, 6.13, 1.18, -1), false),
+            new Scene("bath_onsen", p -> bathView(p, CabinDesign.ONSEN), false),
+            new Scene("bath_spring", p -> bathAngle(p, 3.25, .64, 3.5, -1.95, 1.78, -3.72), false),
+            new Scene("bath_garden", p -> bathAngle(p, -1.4, .03, -.53, 1.05, 1.64, -5.8), false),
+            new Scene("bath_thermae", p -> bathView(p, CabinDesign.THERMAE), false),
+            new Scene("bath_columns", p -> bathAngle(p, -3.2, .76, 4.1, 1.92, 1.75, -3.7), false),
+            new Scene("bath_return", p -> bathRide(p, true), false)
+    ) : FACTORY ? List.of(
             new Scene("suite_factory_home", CabinScenes::t1, false),
             new Scene("suite_factory", p -> angle(p, 9.5, .6, 20.2, 10, 1.44, 24.35), false),
             new Scene("suite_index", p -> angle(p, 8.4, .05, 21.8, 8, 1.15, 24), false),
@@ -213,6 +247,7 @@ public final class CabinScenes {
                 if (++ticks == 0) {
                     Scene scene = SCENES.get(index);
                     if (TOUR) mc.options.fov().set(scene.name().equals("suite_plan") ? 96 : 71);
+                    if (BATHS && !scene.gui()) mc.options.fov().set(70);
                     mc.options.hideGui = !scene.gui();
                     if (!scene.gui() && mc.screen != null) mc.setScreen(null);
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
@@ -229,7 +264,7 @@ public final class CabinScenes {
                     Screenshot.grab(mc.gameDirectory, "apoc-ark-suite_frame_" + (ticks - 30) + ".png", mc.getMainRenderTarget(), msg -> {});
                 } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_t3_guests") && mc.screen instanceof CabinScreen screen) {
                     screen.showTab(1);
-                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_decor") && mc.screen instanceof CabinScreen screen) {
+                } else if (ticks == SETTLE_TICKS / 2 && (SCENES.get(index).name().equals("cabin_decor") || SCENES.get(index).name().equals("bath_decor")) && mc.screen instanceof CabinScreen screen) {
                     screen.showDecor(true);
                 } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_quotes") && mc.screen instanceof CabinScreen screen) {
                     screen.showFurniture();
@@ -253,6 +288,24 @@ public final class CabinScenes {
     private static void angle(ServerPlayer player, double x, double y, double z, double ax, double ay, double az) {
         Vec3 room = Vec3.atBottomCenterOf(plot(player).centre());
         look(player, room.add(x, y, z), room.add(ax, ay, az), true);
+    }
+
+    private static void bathRide(ServerPlayer p, boolean up) {
+        var lift = up ? BathDeck.lift(plot(p)) : plot(p).lift(CabinTier.T1);
+        standAt(p, lift);
+        CabinLifts.act(p, CabinPayloads.CabinAction.of(lift, CabinPayloads.Act.BATH))
+                .ifPresent(reason -> { throw new IllegalStateException(reason.getString()); });
+    }
+
+    private static void bathAngle(ServerPlayer p, double x, double y, double z, double ax, double ay, double az) {
+        var c = Vec3.atBottomCenterOf(BathDeck.centre(plot(p)));
+        look(p, c.add(x, y, z), c.add(ax, ay, az), true);
+    }
+
+    private static void bathView(ServerPlayer p, CabinDesign design) {
+        standAt(p, BathDeck.lift(plot(p)));
+        CabinDesign.apply(p, design.id()).ifPresent(reason -> { throw new IllegalStateException(reason.getString()); });
+        bathAngle(p, .03, .85, 6.48, 0, 1.45, -3.15);
     }
 
     private static void useStation(ServerPlayer p, int x, int z) {

@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_scene_2",
+    "all": "apoc_ark:block/bath_scene_2"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13.1],
+      "to": [16, 16, 15.9],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 10,
+        "sky_light": 10,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.0312, 0.0312, 1.0312, 1.0312],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [9.3438, 0.0312, 9.5188, 1.0312],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [8.0312, 4.0938, 9.0312, 4.2687],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}

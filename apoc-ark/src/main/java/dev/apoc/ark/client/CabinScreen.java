@@ -2,6 +2,7 @@ package dev.apoc.ark.client;
 
 import dev.apoc.ark.cabin.CabinBill;
 import dev.apoc.ark.cabin.CabinDesign;
+import dev.apoc.ark.cabin.BathDeck;
 import dev.apoc.ark.cabin.CabinLayout;
 import dev.apoc.ark.cabin.CabinPayloads;
 import dev.apoc.ark.cabin.CabinPayloads.Act;
@@ -74,7 +75,7 @@ public final class CabinScreen extends UiScreen {
 
     private void go(Act act, @Nullable UUID who) {
         send(act, who, "");
-        if (act == Act.HOME || act == Act.VISIT || act == Act.BACK) onClose();
+        if (act == Act.HOME || act == Act.VISIT || act == Act.BACK || act == Act.BATH) onClose();
     }
 
     @Override
@@ -118,6 +119,12 @@ public final class CabinScreen extends UiScreen {
                 ? Component.translatable("apoc_ark.cabin_screen.upgrade", view.tier() + 1) : Component.translatable("apoc_ark.cabin_screen.upgrade_none");
         // The tier the button shows goes with it: pressed twice, only the first grows the cabin.
         int to = view.tier() + 1;
+        if (view.inCabin()) {
+            int half = (second.width() - gap) / 2;
+            var label = BathDeck.lower(view.lift()) ? "foyer" : "baths";
+            addRenderableWidget(new UiButton(second.left(half), Component.translatable("apoc_ark.cabin_screen." + label), b -> go(Act.BATH, null)));
+            second = second.withoutLeft(half + gap);
+        }
         addRenderableWidget(new UiButton(second, upgrade, b -> {
             if (to == 5 && !view.materials().isEmpty()) {
                 showPurple();
@@ -210,9 +217,10 @@ public final class CabinScreen extends UiScreen {
     }
 
     private void designs(Rect body, int gap, int button) {
-        int stride = (body.height() - button - gap) / 3;
-        int cell = (body.width() - 2 * gap) / 3;
-        for (int group = 0; group < 3; group++) {
+        int stride = (body.height() - button - gap) / 4;
+        for (int group = 0; group < 4; group++) {
+            int count = group == 3 ? 4 : 3;
+            int cell = (body.width() - (count - 1) * gap) / count;
             Rect row = body.withoutTop(group * stride).top(stride);
             addRenderableWidget(new TextBlock(row.top(13))).lines(List.of(TextBlock.Line.of(
                     Component.translatable("apoc_ark.cabin.group" + group), UiSkin.HEADER)));
