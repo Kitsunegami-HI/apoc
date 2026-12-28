@@ -1,10 +1,12 @@
 package dev.apoc.mobs.ai;
 
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WaterInfected;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 
 /** When the infected climb at all ({@link ClimbGoal}, {@link ScaleGoal}), and how often they may look for a way up. */
 final class Climbing {
@@ -22,8 +24,18 @@ final class Climbing {
     static @Nullable LivingEntity after(Infected mob) {
         LivingEntity target = mob.getTarget();
         if (!mob.canClimb() || target == null || !target.isAlive() || mob.canStrike(target)) return null;
-        if (mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), PLAYER_NEAR, e -> !e.isSpectator()) == null) return null;
-        return target;
+        return playerNear(mob) ? target : null;
+    }
+
+    /** Where it would climb to: whom it is {@link #after}; one of the water goes up after what it hears, too. */
+    static @Nullable Vec3 towards(Infected mob) {
+        LivingEntity target = after(mob);
+        if (target != null) return target.position();
+        return mob instanceof WaterInfected && mob.getTarget() == null && mob.lead() != null && mob.canClimb() && playerNear(mob) ? mob.lead() : null;
+    }
+
+    private static boolean playerNear(Infected mob) {
+        return mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), PLAYER_NEAR, e -> !e.isSpectator()) != null;
     }
 
     /** Whether it has a way to its target on foot. */

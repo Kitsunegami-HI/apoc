@@ -313,6 +313,32 @@ public final class IcebreakerGameTests {
         }
     }
 
+    /** Where the six stand, round what light comes out of her: under her, wherever the bed is. Each has room there. */
+    static final int[][] SIX = {{99, -4}, {97, 3}, {103, 5}, {106, 2}, {106, -2}, {102, -5}};
+
+    /** The first block of water over the bed there. */
+    static BlockPos bed(Ship ship, int x, int z) {
+        BlockPos at = ship.at(x, -11, z);
+        while (ship.level.getFluidState(at.below()).is(Fluids.WATER)) at = at.below();
+        return at;
+    }
+
+    @GameTest(template = EMPTY, batch = "icebreaker_six", timeoutTicks = 2000)
+    public static void thereIsRoomForTheSix(GameTestHelper h) {
+        Ship ship = ship(h);
+        ship.load(true);
+        try {
+            for (int[] one : SIX) {
+                BlockPos at = bed(ship, one[0], one[1]);
+                h.assertTrue(ship.level.getFluidState(at).is(Fluids.WATER) && ship.level.getFluidState(at.above()).is(Fluids.WATER) && ship.level.getBlockState(at.below()).isFaceSturdy(ship.level, at.below(), Direction.UP),
+                        "at " + one[0] + ", " + one[1] + " nobody can stand: " + ship.level.getBlockState(at) + " on " + ship.level.getBlockState(at.below()));
+            }
+        } finally {
+            ship.load(false);
+        }
+        h.succeed();
+    }
+
     /** Who is two blocks tall and climbs no ladder comes up over the drift to her side door; and from the house over the stack of ice to the after house. */
     @GameTest(template = EMPTY, batch = "icebreaker_walk", timeoutTicks = 2000)
     public static void upTheDriftAndAft(GameTestHelper h) {

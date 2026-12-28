@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WaterInfected;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -131,6 +132,13 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
             play(InfectedAnimations.SLUMP, 0, 1.0F);
+        } else if (entity.dormancy() == Infected.STANDING) {
+            // Each a little further on in it than the next, or a group of them would sway like one.
+            play(InfectedAnimations.STAND_UNDER, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && of.holds() != null) {
+            play(InfectedAnimations.CLING, (long) (ageInTicks * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && of.rising()) {
+            play(InfectedAnimations.RISE, (long) (ageInTicks * 50), 1.0F);
         } else if (entity.isLying()) {
             // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
             play(InfectedAnimations.LIE, 0, 1.0F);

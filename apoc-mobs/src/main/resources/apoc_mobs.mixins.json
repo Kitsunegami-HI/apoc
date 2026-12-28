@@ -4,6 +4,7 @@
   "package": "dev.apoc.mobs.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "EntityHeld",
     "ServerLevelParts"
   ],
   "client": [

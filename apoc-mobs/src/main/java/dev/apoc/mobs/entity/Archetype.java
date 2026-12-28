@@ -31,7 +31,9 @@ public enum Archetype {
     /** A screamer gone further: its scream strikes, too. From threat 45. */
     RESONATOR("resonator", 28, 0.22, 2.0),
     /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
-    BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE);
+    BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE),
+    /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
+    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER);
 
     private enum Trait {
         /** It has an elite of its own. */
@@ -48,7 +50,9 @@ public enum Archetype {
         ONLY_BITES,
         FIRE_PROOF,
         /** Broader than the rest, though not than a door. */
-        WIDE
+        WIDE,
+        /** It lives in the water, and hears only ({@link WaterInfected}). */
+        OF_THE_WATER
     }
 
     private final String id;
@@ -105,6 +109,10 @@ public enum Archetype {
 
     public boolean fireProof() {
         return traits.contains(Trait.FIRE_PROOF);
+    }
+
+    public boolean ofTheWater() {
+        return traits.contains(Trait.OF_THE_WATER);
     }
 
     /** How wide it is; all are a zombie's height, or two-high doors would stop them. */

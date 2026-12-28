@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -28,6 +29,8 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
     public record Textures(ResourceLocation skin, ResourceLocation outer, ResourceLocation glow, ResourceLocation flash) {
         /** The textures of the entity type with this id. */
         public static Textures of(ResourceLocation type) {
+            // Until it has a skin of its own the sunken wears the shambler's.
+            if (type.equals(InfectedTypes.SUNKEN.getId())) return of(InfectedTypes.SHAMBLER.getId());
             String ns = type.getNamespace(), id = type.getPath();
             return new Textures(texture(ns, id), texture(ns, id + "_outer"), texture(ns, id + "_glow"), texture(ns, id + "_glow_flash"));
         }

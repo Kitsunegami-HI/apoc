@@ -333,8 +333,8 @@ public final class SeaStructureGameTests {
 
     /**
      * The long hull in a frozen sea: thick ice all round her, no further out than it says, ragged at its edge and thinner there,
-     * but where the template has open water; astern the lane she came by, of its own ice; and two buoys. Whichever chunk is made
-     * first, it is the same to the last block.
+     * but where the template has open water; astern the lane she came by, of its own ice; two buoys, and a stake on the bed under
+     * her. Whichever chunk is made first, it is the same to the last block.
      */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void iceLiesRoundAHull(GameTestHelper h) {
@@ -406,6 +406,14 @@ public final class SeaStructureGameTests {
             if (level.getBlockState(p).is(CommercialBlocks.MALL_CLADDING_RED.get()) && level.getBlockState(p.relative(turned(start).rotate(Direction.SOUTH), 2)).is(InteriorBlocks.TANK_SHELL.get())) plates++;
         }
         h.assertTrue(buoys == 16 && plates == 2, "of the two buoys " + buoys + " blocks are at the waterline, and " + plates + " look the right way");
+        List<BlockPos> stakes = BlockPos.betweenClosedStream(box.minX(), TestSea.LEVEL - 45, box.minZ(), box.maxX(), top, box.maxZ()).filter(p -> level.getBlockState(p).is(Blocks.GOLD_BLOCK)).map(BlockPos::immutable).toList();
+        BlockPos under = switch (turned(start)) {
+            case NONE -> new BlockPos(box.minX() + 100, 0, box.minZ() + 20);
+            case CLOCKWISE_90 -> new BlockPos(box.maxX() - 20, 0, box.minZ() + 100);
+            case CLOCKWISE_180 -> new BlockPos(box.maxX() - 100, 0, box.maxZ() - 20);
+            case COUNTERCLOCKWISE_90 -> new BlockPos(box.minX() + 20, 0, box.maxZ() - 100);
+        };
+        h.assertTrue(stakes.equals(List.of(under.atY(TestSea.LEVEL - 14))), "the stake on the bed is at " + stakes + ", not on it under " + under);
         TestSea.drain(level, all);
         h.succeed();
     }

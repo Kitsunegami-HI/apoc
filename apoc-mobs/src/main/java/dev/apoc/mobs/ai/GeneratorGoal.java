@@ -69,7 +69,7 @@ public class GeneratorGoal extends Goal {
         LivingEntity target = mob.getTarget();
         if (target != null && target.isAlive() && canGetAt(target)) return null;
         // Its hunt keeps to one it sees, though it cannot get at them: whoever is nearest, if it can, it turns to.
-        LivingEntity nearest = Targets.best(mob);
+        LivingEntity nearest = mob.prey();
         if (nearest != null && nearest != target && canGetAt(nearest)) {
             mob.setTarget(nearest);
             return null;
