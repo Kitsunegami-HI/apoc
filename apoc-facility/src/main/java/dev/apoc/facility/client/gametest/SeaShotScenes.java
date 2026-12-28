@@ -162,6 +162,12 @@ public final class SeaShotScenes {
             case SHOTS -> {
                 Shot s = shots.get(shot);
                 look(mc, s);
+                if (mc.getWindow().getWidth() < 2) {                // somebody has minimized the window: the picture is taken all the same
+                    mc.getWindow().setWidth(1600);
+                    mc.getWindow().setHeight(900);
+                    mc.resizeDisplay();
+                    t = 0;
+                }
                 if (t < s.settle + (shot == 0 ? 100 : 0)) return;
                 try {
                     Files.createDirectories(s.out.toAbsolutePath().getParent());
