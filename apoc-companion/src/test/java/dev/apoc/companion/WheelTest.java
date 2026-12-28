@@ -20,7 +20,7 @@ class WheelTest {
     void gesturesAreOnlyForMyOwnCompanion() {
         var social = Arrays.asList(Wheel.social());
         for (var entry : List.of(WheelEntry.PAT, WheelEntry.HUG, WheelEntry.STROLL, WheelEntry.LEAN, WheelEntry.END_MOMENT,
-                WheelEntry.EAR, WheelEntry.TAIL, WheelEntry.ANSWER)) {
+                WheelEntry.EAR, WheelEntry.TAIL, WheelEntry.ANSWER, WheelEntry.CHEEK, WheelEntry.CUP, WheelEntry.NEST)) {
             assertTrue(social.contains(entry));
             assertFalse(offered(PingKind.MINE).contains(entry));
             for (var target : PingKind.values()) assertEquals(target == PingKind.MINE, Wheel.offers(target, entry));

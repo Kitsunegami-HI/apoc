@@ -2,6 +2,8 @@ package dev.apoc.companion.mixin;
 
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.bond.Together.Pose;
+import dev.apoc.companion.client.render.FurReach;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,15 +16,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** After the ordinary carry layer, before vanilla copies the sleeves and worn armour. */
 @Mixin(value = HumanoidModel.class, priority = 1250)
 abstract class TogetherArms {
-    @org.spongepowered.asm.mixin.Unique private ModelPart companion$scaled;
-    @org.spongepowered.asm.mixin.Unique private float companion$size;
+    @org.spongepowered.asm.mixin.Unique private PartPose companion$head, companion$body, companion$left, companion$right;
+    @org.spongepowered.asm.mixin.Unique private float companion$leftScale, companion$rightScale;
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
     private void companion$reset(LivingEntity entity, float stride, float speed, float age, float yaw, float pitch, CallbackInfo ci) {
-        if (companion$scaled != null) {
-            companion$scaled.yScale = companion$size;
-            companion$scaled = null;
+        if (companion$left == null) return;
+        var model = (HumanoidModel<?>) (Object) this;
+        model.leftArm.loadPose(companion$left);
+        model.rightArm.loadPose(companion$right);
+        model.leftArm.yScale = companion$leftScale;
+        model.rightArm.yScale = companion$rightScale;
+        if (companion$head != null) {
+            model.head.loadPose(companion$head);
+            model.body.loadPose(companion$body);
+            model.hat.copyFrom(model.head);
+            companion$head = null;
         }
+        companion$left = null;
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
@@ -38,10 +49,27 @@ abstract class TogetherArms {
             }
         }
         if (player.isVehicle()) return;
-        var hand = dev.apoc.companion.client.render.FurReach.useLeft(player) ? model.leftArm : model.rightArm;
-        companion$size = hand.yScale;
-        if (dev.apoc.companion.client.render.FurReach.apply(player, hand)) {
-            companion$scaled = hand;
+        if (FurReach.active(player)) {
+            companion$left = model.leftArm.storePose();
+            companion$right = model.rightArm.storePose();
+            companion$leftScale = model.leftArm.yScale;
+            companion$rightScale = model.rightArm.yScale;
+            FurReach.apply(player, model.leftArm, 1);
+            FurReach.apply(player, model.rightArm, -1);
+            float w = FurReach.bend(player);
+            if (w > 0) {
+                companion$head = model.head.storePose();
+                companion$body = model.body.storePose();
+                model.body.xRot = .33f * w;
+                model.head.xRot += (.36f - model.head.xRot) * w;
+                model.head.zRot = -.09f * w;
+                model.head.yRot *= 1 - w;
+                for (var part : new ModelPart[]{model.body, model.head, model.leftArm, model.rightArm}) {
+                    part.z -= 3.6f * w;
+                    part.y += 3.1f * w;
+                }
+                model.hat.copyFrom(model.head);
+            }
             return;
         }
         for (var c : player.level().getEntitiesOfClass(CompanionEntity.class, player.getBoundingBox().inflate(1.7),

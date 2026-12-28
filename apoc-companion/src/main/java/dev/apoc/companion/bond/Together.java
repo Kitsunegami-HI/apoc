@@ -26,7 +26,8 @@ public final class Together {
     public enum Pose {
         NONE(0, 0, 0), CRADLE(0, 0, 0), PAT(0, .65, 54), HUG(0, .45, 78),
         HAND(.74, .04, 1200), LEAN(.54, .02, 118),
-        EAR(0, .69, 52), TAIL(-.035, .645, 56), OFFER(.43, 1.02, 180);
+        EAR(0, .69, 52), TAIL(-.035, .645, 56), OFFER(.43, 1.02, 180),
+        CHEEK(0, .71, 78), CUP(0, .675, 90), NEST(.215, .502, 128);
 
         public final double left, forward;
         public final int duration;
@@ -38,6 +39,7 @@ public final class Together {
         }
 
         public boolean touch() { return this == EAR || this == TAIL; }
+        public boolean closeUp() { return this == CHEEK || this == CUP || this == NEST; }
         public boolean paired() { return this != NONE && this != CRADLE; }
 
         public Vec3 spot(Vec3 feet, float yaw) {
@@ -56,7 +58,13 @@ public final class Together {
     private int calmTicks;
     private Pose proposal = Pose.NONE;
     private long touchAfter;
-    private boolean opposite;
+    private boolean opposite, counted, myTurn;
+    final Attention attention = new Attention();
+
+    void sayAside(ServerPlayer p, String key) {
+        if (her.distanceToSqr(p) <= 36 && p.hasLineOfSight(her))
+            line(p, "apoc_companion.attention." + voice() + "." + key);
+    }
 
     public static long stamp(long now, Pose part, Reply reply) {
         return (now << 9) | (part.ordinal() << 4) | reply.ordinal();
@@ -99,7 +107,34 @@ public final class Together {
 
     public static boolean willing(Pose pose, Bond bond, long now) {
         if (!pose.paired() || bond.mood(now) < -10) return false;
+        if (pose.closeUp()) return readyFor(pose, bond, Closeness.OTHER, now);
         return pose == Pose.PAT || bond.close() || bond.confides();
+    }
+
+    public static boolean readyFor(Pose pose, Bond bond, Closeness style, long now) {
+        if (!pose.closeUp()) return willing(pose, bond, now);
+        if (bond.mood(now) < -4 || bond.recent(Bond.Event.HIT, now, 1200)) return false;
+        int trust = switch (style) {
+            case NEKOYASHIKI, UZUKI_AKARI -> 17;
+            case KOSAKA_AKANE, HAIBARA_YUI -> 15;
+            default -> 12;
+        };
+        return switch (pose) {
+            case CHEEK -> bond.affection() >= 16 && bond.trust() >= trust;
+            case CUP -> bond.affection() >= 22 && bond.trust() >= trust + 4 && bond.mood(now) >= 0;
+            case NEST -> bond.affection() >= 24 && bond.trust() >= trust + 6;
+            default -> false;
+        };
+    }
+
+    private boolean room(ServerPlayer p, Pose pose) {
+        if (!pose.closeUp()) return true;
+        if (Math.abs(p.getY() - her.getY()) > .18 || !her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                || pose == Pose.NEST && !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) return false;
+        Vec3 at = pose.spot(p.position(), p.yBodyRot);
+        var box = new net.minecraft.world.phys.AABB(at.x - .34, at.y + .035, at.z - .34,
+                at.x + .34, at.y + 1.82, at.z + .34);
+        return her.level().noCollision(her, box);
     }
 
     private Bond bond(ServerPlayer owner) {
@@ -143,6 +178,10 @@ public final class Together {
             return;
         }
         if (pose == Pose.OFFER || !PlayerActionEvent.allowed(p, SOCIAL)) return;
+        if (!room(p, pose)) {
+            p.displayClientMessage(Component.translatable("apoc_companion.together.space"), true);
+            return;
+        }
         if (pose.touch() && pose == Pose.EAR && !her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) {
             p.displayClientMessage(Component.translatable("apoc_companion.touch.helmet"), true);
             return;
@@ -159,7 +198,7 @@ public final class Together {
                 return;
             }
             touchAfter = now + 65;
-        } else if (!willing(pose, bond(p), now)) {
+        } else if (!readyFor(pose, bond(p), style(), now)) {
             p.displayClientMessage(Component.translatable("apoc_companion.together.later", her.getDisplayName()), true);
             cooldown = now + 40;
             return;
@@ -181,6 +220,7 @@ public final class Together {
         if (!engaged()) return;
         if (moving) her.getNavigation().stop();
         moving = false;
+        counted = myTurn = false;
         proposal = Pose.NONE;
         her.setReaction(0);
         wanted = Pose.NONE;
@@ -193,7 +233,7 @@ public final class Together {
         if (wanted.touch()) return style().respond(wanted, history, now).accepts()
                 && (wanted != Pose.EAR || her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
         if (wanted == Pose.OFFER) return style().proposal(history, now) != Pose.NONE;
-        return willing(wanted, history, now);
+        return room(owner, wanted) && readyFor(wanted, history, style(), now);
     }
 
     /** Ground no more than a step below one standing at {@code at}. The last steps go straight there, off a roof's edge too. */
@@ -252,16 +292,21 @@ public final class Together {
             joined = now;
             lastSpot = owner.position();
             if (wanted == Pose.OFFER) {
-                her.setReaction(stamp(now, proposal, Reply.INVITE));
+                her.setReaction(stamp(now, proposal, myTurn ? Reply.BID : Reply.INVITE));
                 String action = proposal == Pose.HAND ? "stroll" : proposal.name().toLowerCase(java.util.Locale.ROOT);
-                var offer = Component.translatable("apoc_companion.offer." + voice() + "." + action);
+                String line = style().recollection(bond(owner), now) == proposal ? "memory" : action;
+                var offer = Component.translatable(myTurn ? "apoc_companion.attention." + voice() + ".bid"
+                        : "apoc_companion.offer." + voice() + "." + line);
                 owner.displayClientMessage(Component.translatable("apoc_companion.together.prompt", her.getDisplayName(),
                         offer, Component.translatable("apoc_companion.wheel." + action)), true);
             } else if (wanted.touch()) {
                 Reply reaction = style().respond(wanted, bond(owner), now);
                 her.setReaction(stamp(now, wanted, reaction) | (opposite ? 256 : 0));
                 touchLine(owner, wanted, reaction);
-            } else line(owner, "apoc_companion.together." + voice() + "." + wanted.name().toLowerCase(java.util.Locale.ROOT));
+            } else {
+                if (wanted.closeUp()) her.setReaction(stamp(now, wanted, bond(owner).mood(now) >= 5 ? Reply.PLAYFUL : Reply.GENTLE));
+                line(owner, "apoc_companion.together." + voice() + "." + wanted.name().toLowerCase(java.util.Locale.ROOT));
+            }
         }
         if (wanted == Pose.HAND && lastSpot != null) lastSpot = owner.position();
         her.getLookControl().setLookAt(owner, 40, 35);
@@ -269,13 +314,20 @@ public final class Together {
     }
 
     public void tick(long now) {
-        if (!engaged() && her.reaction() != 0 && (age(her.reaction(), now) >= 32 || her.isPassenger()
-                || !her.relaxed() || !her.calm() || !Duty.free(her))) her.setReaction(0);
+        if (her.reaction() != 0) {
+            var reaction = reply(her.reaction());
+            boolean social = reaction == Reply.ENVY || reaction == Reply.RELIEF;
+            if (social && age(her.reaction(), now) >= 60 || !engaged() && ((!social && age(her.reaction(), now) >= 32)
+                    || her.isPassenger() || !her.relaxed() || !her.calm() || !Duty.free(her))) her.setReaction(0);
+        }
         if (!(her.getOwner() instanceof ServerPlayer owner)) {
             end();
+            attention.clear();
+            her.setReaction(0);
             her.setTogether(Pose.NONE);
             return;
         }
+        attention.tick(owner, her, now);
         if (her.getVehicle() instanceof Player carrier) {
             end();
             boolean cradle = carrier == owner && well(owner) && owner.getMainHandItem().isEmpty()
@@ -287,25 +339,40 @@ public final class Together {
         if (engaged()) {
             if (now >= deadline || !safe(owner, now) || lastSpot != null && wanted != Pose.HAND
                     && lastSpot.distanceToSqr(owner.position()) > .12) end();
+            else if (!counted && wanted != Pose.OFFER && her.togetherPose() == wanted && now - joined >= 20) {
+                counted = true;
+                attention.madeTime(owner, now);
+                Attention.witnessed(owner, her, now);
+            }
             return;
         }
-        if (!her.relaxed() || her.stance() != Doing.Stance.SIT || now < nextAsk || !her.meal().isEmpty()) {
+        boolean waiting = attention.waiting(now);
+        if (!her.relaxed() || her.stance() != Doing.Stance.SIT || !waiting && now < nextAsk || !her.meal().isEmpty()) {
             calmTicks = 0;
             return;
         }
-        if (++calmTicks < 100 || calmTicks % 10 != 0) return;
+        ++calmTicks;
+        if ((!waiting && calmTicks < 100) || calmTicks % 10 != 0) return;
         var rest = Squads.orders(owner).downtime();
-        if (!rest.mayAsk(now) || Squads.orders(owner).engagement().quiet() || !safe(owner, now)) return;
+        if (!(waiting ? rest.turnAvailable(now) : rest.mayAsk(now))
+                || Squads.orders(owner).engagement().quiet() || !safe(owner, now)) return;
         var history = bond(owner);
-        if (calmTicks < style().pause(history, now)) return;
+        if (!waiting && calmTicks < style().pause(history, now)) return;
         // A companion walks up and waits. Nobody makes contact until the owner answers.
-        Pose idea = style().proposal(history, now);
-        if (idea == Pose.NONE || !owner.level().getEntitiesOfClass(CompanionEntity.class,
-                owner.getBoundingBox().inflate(5), c -> c.together().engaged() && owner.getUUID().equals(c.getOwnerUUID())).isEmpty()) return;
+        Pose idea = waiting ? attention.bid(style(), history, now) : style().proposal(history, now);
+        if (idea == Pose.NONE || Attention.occupied(her)) return;
         calmTicks = 0;
-        if (!PlayerActionEvent.allowed(owner, SOCIAL)) return;
+        if (!PlayerActionEvent.allowed(owner, SOCIAL)) {
+            // Give a busy owner a quiet minute, even if a second task ends on the next tick.
+            nextAsk = now + 1200;
+            return;
+        }
+        myTurn = waiting;
         nextAsk = now + 12000;
-        rest.asked(now);
+        if (myTurn) {
+            attention.offered();
+            rest.takeTurn(now);
+        } else rest.asked(now);
         proposal = idea;
         wanted = Pose.OFFER;
         deadline = now + 80;
@@ -315,12 +382,35 @@ public final class Together {
 
     private String voice() { return style().key(); }
 
+    static Face upset(Closeness style, long t) {
+        return switch (style) {
+            case SENRYOU -> t < 18 ? Face.SMUG : Face.PUZZLED;
+            case NEKOYASHIKI -> t < 25 ? Face.DEFAULT : Face.WORRIED;
+            case KOTOBA -> t < 20 ? Face.SLEEPY : Face.SMUG;
+            case KOSAKA_AKANE -> t < 30 ? Face.SMUG : Face.FLUSTERED;
+            case MAKINO_HARU -> t < 12 ? Face.STARTLED : Face.WAIT;
+            case UZUKI_AKARI -> t < 12 ? Face.FLUSTERED : Face.WORRIED;
+            default -> t < 20 ? Face.PUZZLED : Face.WAIT;
+        };
+    }
+
     public Face expression(long now) {
         if (her.togetherPose() == Pose.CRADLE) return Face.CONTENT;
         long stamp = her.reaction();
         if (stamp != 0) {
             long t = age(stamp, now);
+            if (her.togetherPose().closeUp()) {
+                boolean nest = her.togetherPose() == Pose.NEST;
+                if (t < (style() == Closeness.NEKOYASHIKI ? 29 : 16)) return style().first;
+                if (nest && t > 56 && (style() == Closeness.KOTOBA || style() == Closeness.UZUKI_AKARI)) return Face.SLEEPY;
+                if (t > her.togetherPose().duration - 16) return Face.CONTENT;
+                if (style() == Closeness.KOSAKA_AKANE && t < 45) return Face.FLUSTERED;
+                return reply(stamp) == Reply.PLAYFUL || t > 39 ? style().pleased : Face.CONTENT;
+            }
             return switch (reply(stamp)) {
+                case ENVY -> upset(style(), t);
+                case BID -> t < 32 ? upset(style(), 40) : style().first;
+                case RELIEF -> t < 17 ? Face.FLUSTERED : style().pleased;
                 case INVITE -> t < 32 ? style().first : Face.LISTEN;
                 case DECLINE -> t < 14 ? Face.WORRIED : Face.DEFAULT;
                 case STARTLED -> t < 12 ? Face.STARTLED : style().first;
