@@ -6,6 +6,7 @@
     uv run --project tools/art apoc-art ingame             # screenshots -> docs/art/samples/ingame
     uv run --project tools/art apoc-art export [modules]   # the chosen art -> apoc-<module>/src/main/resources/assets
     uv run --project tools/art apoc-art optics-sheet <dir> # apoc-optics' gear, its icons and how it is worn -> <dir>
+    uv run --project tools/art apoc-art drowned-sheet <jpg> # the infected of the water, how they stand and what they do -> <jpg>
 
 Run from the repository root. Deterministic: the same code writes the same bytes on every run.
 """
@@ -16,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import export, icons, infected, ingame, loot, optics_sheet, pack, pod, sheet, trade
+from . import export, drowned_sheet, icons, infected, ingame, loot, optics_sheet, pack, pod, sheet, trade
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ROOT / 'docs/art/samples'
@@ -96,6 +97,8 @@ def main(argv=None) -> int:
     ig.add_argument('out', nargs='?', type=Path, default=SAMPLES / 'ingame')
     op = sub.add_parser('optics-sheet', help="pictures of apoc-optics' gear: icons, on a head, in a hand")
     op.add_argument('out', type=Path)
+    dr = sub.add_parser('drowned-sheet', help='a picture of the infected of the water: each kind, its pose, its looks')
+    dr.add_argument('out', type=Path)
     args = p.parse_args(argv)
     if args.cmd == 'samples':
         samples(args.out)
@@ -137,6 +140,8 @@ def main(argv=None) -> int:
     elif args.cmd == 'optics-sheet':
         for f in optics_sheet.write(args.out):
             print(f'wrote {f}')
+    elif args.cmd == 'drowned-sheet':
+        print(f'wrote {drowned_sheet.write(args.out)}')
     elif args.cmd == 'export':
         unknown = set(args.modules) - set(export.modules())
         if unknown:

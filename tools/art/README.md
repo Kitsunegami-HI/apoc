@@ -11,6 +11,7 @@
 | `palette.py` | 全部色阶：感染体肤色、术式核与裂纹、血 → 灰、魔导城市（凝灰岩、铜、铜绿、紫水晶、方解石、铁、木）、旧职业服装、发色；HUD 的三套状态色 |
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
+| `drowned_kinds.py`、`drowned_sheet.py` | apoc-mobs 水里的五种感染体（沉者、泅者、浮胀者、引灯者、拖锚者），沉者和泅者按水域换的三种样子，画法同 `strains.py`；给负责人看的样张 |
 | `crow.py` | apoc-mobs 的乌鸦：`CrowModel` 的贴图（每单位两像素），同一张上还有鸦群远看用的 `CrowFar`；颜色是压暗的蓝灰，亮处只在背、头顶、嘴脊和翅膀的羽边 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
@@ -81,6 +82,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88）；断面的结晶 `cut`，各种感染体共用；特殊感染体的身体，和长在身上的东西（`_growth`，连形状写成 `Growths.java`） | `infected.py`、`strains.py` |
+| apoc-mobs | 水里的感染体：`textures/entity/infected/` 的 `sunken`、`finned`、`floater`、`lurer`、`hauler`，`sunken_`、`finned_` 加 `frozen`、`barnacled`、`weeded`，各有身体、`_glow`、`_glow_flash`、`_growth`、`_growth_glow`（五种另有全透明的 `_outer`）。样子等负责人点头，游戏里还没有代码读；形状到时由 `grown()` 交给 `strains.java` 写进 `Growths.java` | `drowned_kinds.py` |
 | apoc-mobs | 首领的皮肤：`textures/entity/boss/<名字>.png`，玩家皮肤的排法（宽手臂，外层留空），名字是首领档次 `apoc_mobs:<名字>` 的；现在有绮良 `kirara`（黑运动服、袖子和裤腿三道白杠、黑手套、黑白运动鞋） | `boss.py` |
 | apoc-optics | 手电、头灯、枪灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯、枪灯亮着时另一张 `_on`）；枪灯只有图标，别的还有模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
@@ -102,6 +104,12 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 
 ```
 uv run --project tools/art apoc-art optics-sheet <目录>
+```
+
+水里的感染体的样张（夜里、正反面、各自的动作、按水域换的样子）：
+
+```
+uv run --project tools/art apoc-art drowned-sheet <文件.jpg>
 ```
 
 要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。
