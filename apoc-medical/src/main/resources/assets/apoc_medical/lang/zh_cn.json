@@ -1,4 +1,11 @@
 {
+  "effect.apoc_medical.repair": "修复",
+  "item.minecraft.potion.effect.apoc_medical_repair": "修复药水",
+  "item.minecraft.splash_potion.effect.apoc_medical_repair": "喷溅型修复药水",
+  "item.minecraft.lingering_potion.effect.apoc_medical_repair": "滞留型修复药水",
+  "item.minecraft.tipped_arrow.effect.apoc_medical_repair": "修复之箭",
+  "effect.apoc_medical.repair.use": "每 2 秒恢复部位血量，减轻一处伤势。",
+  "effect.apoc_medical.repair.limit": "重出血仍需止血，骨折仍需固定。",
   "apoc_medical.part.head": "头部",
   "apoc_medical.part.chest": "胸部",
   "apoc_medical.part.abdomen": "腹部",
