@@ -452,4 +452,21 @@ public final class OrdnanceBatch3GameTests {
         h.assertTrue(standing == 0, "a player standing still should not be, contacts " + standing);
         h.succeed();
     }
+
+    /** Clients are told that the grenade is out of the bracket: an update with nothing in it would not be read. */
+    @GameTest(template = ARENA, batch = "batch3_traps")
+    public static void clientsSeeTheDoorTrapEmptied(GameTestHelper h) {
+        BlockPos rel = new BlockPos(3, 1, 3);
+        BlockPos abs = h.absolutePos(rel);
+        h.setBlock(rel, Ordnance.DOOR_BOOBY_TRAP_BLOCK.get().defaultBlockState());
+        DoorBoobyTrapBlockEntity be = (DoorBoobyTrapBlockEntity) h.getLevel().getBlockEntity(abs);
+        DoorBoobyTrapBlockEntity seen = new DoorBoobyTrapBlockEntity(abs, be.getBlockState());
+        be.setPayload(Ordnance.M67_GRENADE.toStack(), OrdnanceBlast.OrdnanceOwner.NONE, false);
+        seen.onDataPacket(null, be.getUpdatePacket(), h.getLevel().registryAccess());
+        h.assertTrue(seen.payload().is(Ordnance.M67_GRENADE.get()), "clients should see the grenade in the bracket");
+        be.clearPayload();
+        seen.onDataPacket(null, be.getUpdatePacket(), h.getLevel().registryAccess());
+        h.assertTrue(seen.payload().isEmpty(), "clients still see the grenade that was taken out");
+        h.succeed();
+    }
 }

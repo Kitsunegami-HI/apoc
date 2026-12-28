@@ -144,6 +144,8 @@ public class DoorBoobyTrapBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
+        // Never an empty tag: a client does not read one, and would go on showing the grenade that is gone.
+        tag.putBoolean("Loaded", !payload.isEmpty());
         if (!payload.isEmpty()) tag.put("Payload", payload.save(registries));
         return tag;
     }
