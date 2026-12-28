@@ -15,6 +15,14 @@ final class TouchMotion {
         if (stamp == 0 || c.limp() || c.downed() || c.isPassenger()) return;
         Reply reply = Together.reply(stamp);
         float t = Together.age(stamp, c.level().getGameTime()) + partialTick;
+        if (c.togetherPose().closeUp()) {
+            PairMotion.apply(c, rig, c.togetherPose(), t / c.togetherPose().duration, helmet);
+            return;
+        }
+        if (reply == Reply.ENVY || reply == Reply.BID || reply == Reply.RELIEF) {
+            attention(rig, Closeness.of(c.character().getPath()), reply, t, helmet);
+            return;
+        }
         boolean ask = reply == Reply.INVITE, back = !ask && !reply.accepts();
         float end = ask ? 180 : back ? 32 : Together.part(stamp).duration;
         if (t < 0 || t >= end || end == 0) return;
@@ -53,6 +61,38 @@ final class TouchMotion {
             if (back) wave = -.82f;
             float amplitude = style.tail * weight * (ear ? .58f : 1) * (i == 0 ? .34f : .074f);
             bend(rig, CHAIN[i], amplitude * (back ? .42f : .2f * wave), amplitude * wave, 0);
+        }
+    }
+
+    private static void attention(Rig rig, Closeness role, Reply reply, float t, boolean helmet) {
+        boolean relief = reply == Reply.RELIEF, ask = reply == Reply.BID;
+        float length = ask ? 180 : 60;
+        if (t < 0 || t >= length) return;
+        float w = Math.min(1, Math.min(t / 6, (length - t) / 9));
+        float beat = (float) Math.sin(t * (role == Closeness.MAKINO_HARU ? .56 : .25));
+        float turn = switch (role) {
+            case NEKOYASHIKI -> .47f;
+            case KOSAKA_AKANE -> -.31f;
+            case UZUKI_AKARI -> .21f;
+            case KOTOBA -> -.14f;
+            default -> .09f;
+        };
+        float glance = w * (relief ? -.25f : ask ? .15f : t < 15 ? -.25f : 1);
+        bend(rig, "AllHead", w * (relief ? .07f : role == Closeness.UZUKI_AKARI ? -.16f : -.04f),
+                turn * glance, w * (role == Closeness.HAIBARA_YUI ? -.22f : role == Closeness.KOTOBA ? .20f : .045f * beat));
+        float tilt = w * (relief ? .16f : ask ? .08f : -.21f);
+        if (!helmet) {
+            bend(rig, "Right_ear", tilt, 0, -tilt * role.ears);
+            bend(rig, "Left_ear", -.6f * tilt, 0, tilt * (role.ears + .2f * beat));
+        }
+        for (String side : new String[]{"Right", "Left"}) {
+            var eye = rig.bone(side + "Iris");
+            if (eye != null) eye.setPosX(eye.getPosX() - turn * glance * .48f);
+            bend(rig, side + "Brow", 0, 0, (side.equals("Left") ? 1 : -1) * tilt * .52f);
+        }
+        for (int i = 0; i < CHAIN.length && rig.bone(CHAIN[i]) != null; i++) {
+            float curl = relief ? beat : ask ? .7f * beat : (role == Closeness.NEKOYASHIKI ? -.9f : .36f * beat);
+            bend(rig, CHAIN[i], i == 0 ? tilt * .54f : 0, w * curl * role.tail * (i == 0 ? .34f : .068f), 0);
         }
     }
 

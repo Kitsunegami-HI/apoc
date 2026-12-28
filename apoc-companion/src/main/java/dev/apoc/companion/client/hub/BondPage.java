@@ -61,7 +61,7 @@ final class BondPage {
         long now = Minecraft.getInstance().level.getGameTime();
         int feeling = bond.mood(now);
         UiSkin skin = UiSkin.get();
-        UiDraw.textIn(g, text("title", mate.name()), box.top(11), skin.colour(UiSkin.TITLE));
+        UiDraw.textIn(g, text("title", mate.name(), text("rapport." + bond.rapport().key())), box.top(11), skin.colour(UiSkin.TITLE));
         Rect[] cells = SquadPane.row(box.withoutTop(13).top(17), 3, 4);
         gauge(g, cells[0], text("affection", bond.affection()), bond.affection(), UiSkin.TITLE, "affection", x, y);
         gauge(g, cells[1], text("trust", bond.trust()), bond.trust(), UiSkin.POSITIVE, "trust", x, y);

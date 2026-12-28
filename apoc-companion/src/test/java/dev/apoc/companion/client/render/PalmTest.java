@@ -7,6 +7,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PalmTest {
+    @Test void cuppingTracksBothSidesWithEitherSleeveWidth() {
+        for (boolean slim : new boolean[]{false, true}) {
+            for (double height : new double[]{1.15, 1.32, 1.44}) {
+                var a = Palm.reach(List.of(), Palm.shoulder(-1, slim), -1, slim, false,
+                        new Vec3(-.25, height, .54), 1, null, 1);
+                var b = Palm.reach(List.of(), Palm.shoulder(1, slim), 1, slim, false,
+                        new Vec3(.25, height, .54), 1, null, 1);
+                assertEquals(a.yaw(), -b.yaw(), .001);
+                assertEquals(a.pitch(), b.pitch(), .001);
+                assertEquals(a.stretch(), b.stretch(), .001);
+                assertTrue(a.stretch() > 0 && a.aim().x < 0 && b.aim().x > 0);
+            }
+        }
+    }
+
     private static Palm.Surface box(double side, double y, double z) {
         return new Palm.Surface(new AABB(side - .05, y - .05, z, side + .05, y + .05, z + .09), true);
     }

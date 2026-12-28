@@ -40,7 +40,10 @@ import org.joml.Vector3f;
 /** Capture only the current participant's visible geometry, after animation, physics and clothing masks. */
 @EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
 public final class FurReach {
-    private record Sample(UUID companion, int frame, double time, boolean ear, int side, Palm.Pose pose) {}
+    private record Sample(UUID companion, int frame, double time, Pose kind, boolean ear, int side,
+                          Palm.Pose left, Palm.Pose right, float bend, float progress) {
+        Palm.Pose arm(int sign) { return sign > 0 ? left : right; }
+    }
     private static final Map<Player, Sample> LAST = new WeakHashMap<>();
     private static final Map<Integer, ModelPart> SKINS = new java.util.HashMap<>();
     private static int frame;
@@ -51,7 +54,9 @@ public final class FurReach {
     private final Vector3f v = new Vector3f();
     private final AbstractClientPlayer owner;
     private final CompanionEntity her;
-    private final float yaw, progress;
+    private final float yaw, progress, bend;
+    private final Pose kind;
+    private Vec3 cheekLeft, cheekRight, armA, armB;
     private final Vec3 shift;
     private final double time;
 
@@ -59,6 +64,20 @@ public final class FurReach {
     static void start(RenderFrameEvent.Pre event) {
         frame++;
         handDrawn = false;
+    }
+
+    @SubscribeEvent
+    static void nestView(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.player == null || mc.getCameraEntity() != mc.player
+                || !mc.options.getCameraType().isFirstPerson()) return;
+        Sample s = LAST.get(mc.player);
+        if (s == null || s.kind != Pose.NEST || frame - s.frame > 1) return;
+        float w = Mth.clamp(Math.min(s.progress, 1 - s.progress) * 5, 0, 1);
+        float angle = Mth.wrapDegrees(event.getYaw() - mc.player.yBodyRot);
+        w = w * w * (3 - 2 * w) * Mth.clamp((63 - Math.abs(angle)) / 27, 0, 1);
+        event.setYaw(event.getYaw() - w * 21);
+        event.setPitch(event.getPitch() + w * Mth.clamp(43 - event.getPitch(), -8, 16));
     }
 
     @SubscribeEvent
@@ -75,24 +94,61 @@ public final class FurReach {
         return ticks > 0 && ticks < pose.duration ? (pose == Pose.EAR ? ticks : -ticks) / pose.duration : 0;
     }
 
+    /** A separate timeline for paired gestures. Animation layers may also supply a shoulder support pose. */
+    public static float support(CompanionEntity c, float pt) {
+        Pose pose = c.togetherPose();
+        if (!pose.closeUp() || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
+        float t = (Together.age(c.reaction(), c.level().getGameTime()) + pt) / pose.duration;
+        return t > 0 && t < 1 ? t : 0;
+    }
+
     public static FurReach begin(CompanionEntity her, Matrix4f root, float pt) {
-        float progress = gesture(her, pt);
+        float paired = support(her, pt);
+        float progress = paired != 0 ? paired : gesture(her, pt);
         if (progress == 0 || !her.isAlive() || her.isPassenger() || her.downed() || her.limp()
                 || !(her.getOwner() instanceof AbstractClientPlayer p) || !p.isAlive() || p.isInvisible()
                 || p.isUsingItem() || p.swinging || p.isPassenger() || p.isVehicle() || !p.getMainHandItem().isEmpty()
                 || !p.getOffhandItem().isEmpty() || p.distanceToSqr(her) > 10) return null;
-        return new FurReach(her, p, root, pt, progress);
+        return new FurReach(her, p, root, pt, progress, paired != 0);
     }
 
-    private FurReach(CompanionEntity c, AbstractClientPlayer player, Matrix4f root, float pt, float progress) {
+    private FurReach(CompanionEntity c, AbstractClientPlayer player, Matrix4f root, float pt, float progress, boolean paired) {
         owner = player;
         her = c;
         this.progress = progress;
+        kind = paired ? (her.togetherPose().closeUp() ? her.togetherPose() : Pose.HUG) : Pose.NONE;
+        float peak = Mth.clamp((Math.min(progress, 1 - progress) - .05f) * 3.5f, 0, 1);
+        bend = kind == Pose.HUG ? peak * peak * (3 - 2 * peak) : 0;
         time = c.level().getGameTime() + (double) pt;
         yaw = Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot);
         shift = player.getPosition(pt).subtract(c.getPosition(pt));
         inverse = new Matrix4f().rotateY(yaw * Mth.DEG_TO_RAD)
                 .translate((float) -shift.x, (float) -shift.y, (float) -shift.z).mul(new Matrix4f(root).invert());
+    }
+
+    private Vec3 point(float x, float y, float z) {
+        local.transformPosition(v.set(x / 16, y / 16, z / 16));
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** Use physical bone matrices even for facial masks currently hidden by the expression. */
+    void landmark(dev.apoc.companion.geo.cache.object.GeoBone b, Matrix4f matrix) {
+        if (kind == Pose.NONE) return;
+        String name = b.getName();
+        if (!name.equals("Head") && !name.equals("RightArm") && !name.equals("LeftArm")) return;
+        local.set(inverse).mul(matrix);
+        if (name.equals("Head")) {
+            float stroke = kind == Pose.CHEEK ? .95f * Mth.sin(progress * 12.56637f) : .18f * Mth.sin(progress * 6.283f);
+            float y = b.getPivotY() + 1.64f + stroke;
+            var a = point(b.getPivotX() - 5.45f, y, b.getPivotZ() - 3.95f);
+            var other = point(b.getPivotX() + 5.45f, y, b.getPivotZ() - 3.95f);
+            cheekLeft = a.x > other.x ? a : other;
+            cheekRight = a.x > other.x ? other : a;
+        } else {
+            Vec3 at = point(b.getPivotX(), b.getPivotY(), b.getPivotZ());
+            if (name.equals("LeftArm")) armA = at;
+            else armB = at;
+        }
     }
 
     void sample(GeoCube cube, Matrix4f matrix, WheelEntry zone) {
@@ -107,53 +163,91 @@ public final class FurReach {
             }
         }
         if (x > X || Y < .30 || z > 1.15 || Z < -.16 || x > 1 || X < -1) return;
-        boolean wanted = zone == (progress > 0 ? WheelEntry.EAR : WheelEntry.TAIL);
+        boolean wanted = kind == Pose.NONE && zone == (progress > 0 ? WheelEntry.EAR : WheelEntry.TAIL);
         surfaces.add(new Palm.Surface(new AABB(x, y, z, X, Y, Z), wanted));
     }
 
     // Player and companion can be rendered in either order. Keep at most one frame of body-relative data.
-    public static boolean apply(Player p, ModelPart arm) {
-        Sample s = LAST.get(p);
+    private static Sample recent(Player p) {
+        var s = LAST.get(p);
         if (s == null || frame - s.frame > 1 || p.isUsingItem() || p.swinging
-                || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) return false;
-        arm.xRot = s.pose.pitch();
-        arm.yRot = s.pose.yaw();
+                || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) return null;
+        return s;
+    }
+
+    public static boolean active(Player p) { return recent(p) != null; }
+
+    public static float bend(Player p) {
+        var s = recent(p);
+        return s == null ? 0 : s.bend;
+    }
+
+    public static boolean apply(Player p, ModelPart arm, int side) {
+        Sample s = recent(p);
+        if (s == null || s.arm(side) == null) return false;
+        var pose = s.arm(side);
+        arm.xRot = pose.pitch();
+        arm.yRot = pose.yaw();
         arm.zRot = 0;
-        arm.yScale *= s.pose.stretch();
+        arm.yScale *= pose.stretch();
         return true;
     }
 
     private static int side(Player p) { return p.getMainArm() == HumanoidArm.RIGHT ? -1 : 1; }
 
-    public static boolean useLeft(Player p) {
-        Sample s = LAST.get(p);
-        return s != null && frame - s.frame <= 1 && s.side > 0;
+    private Vec3 origin(int sign, boolean slim) {
+        return Palm.shoulder(sign, slim).add(0, -3.1 * Palm.UNIT * bend, 3.6 * Palm.UNIT * bend);
+    }
+
+    private Palm.Pose solve(int sign, boolean slim, Sample last) {
+        var previous = last == null ? null : last.arm(sign);
+        Vec3 aim = previous == null ? null : previous.aim();
+        double dt = last == null ? 1 : time - last.time;
+        double t = Math.abs(progress);
+        double weight = Math.min(t, 1 - t) * 5.2;
+        if (kind == Pose.NONE) {
+            return Palm.solve(surfaces, sign, slim, progress > 0, t * Math.PI * 4, weight, aim, dt);
+        }
+        Vec3 goal;
+        if (kind == Pose.CUP || kind == Pose.CHEEK) {
+            goal = sign > 0 ? cheekLeft : cheekRight;
+            if (kind == Pose.CUP && sign != side(owner)) weight = Math.min(t - .043, 1 - t) * 5;
+        } else {
+            if (armA == null || armB == null) return null;
+            goal = (armA.x > armB.x) == (sign > 0) ? armA : armB;
+            goal = goal.add(.055 * sign, -.065 + .025 * Math.sin(t * 12.57), .075);
+        }
+        return Palm.reach(surfaces, origin(sign, slim), sign, slim, false, goal, weight, aim, dt);
     }
 
     void finish(PoseStack stack, MultiBufferSource buffers, int light) {
         var mc = Minecraft.getInstance();
         boolean slim = owner.getSkin().model() == PlayerSkin.Model.SLIM;
         Sample last = LAST.get(owner);
-        if (last != null && (frame - last.frame > 1 || last.ear != (progress > 0)
+        if (last != null && (frame - last.frame > 1 || last.ear != (progress > 0) || last.kind != kind
                 || !last.companion.equals(her.getUUID()) || time < last.time || time - last.time > 3)) last = null;
         int side = progress > 0 ? side(owner) * (Together.opposite(her.reaction()) ? -1 : 1)
                 : last != null ? last.side : Palm.tailHand(surfaces, side(owner));
         if (last != null && last.side != side) last = null;
-        double t = Math.abs(progress);
-        var pose = Palm.solve(surfaces, side, slim, progress > 0, t * Math.PI * 4,
-                Math.min(t, 1 - t) * 5.2, last == null ? null : last.pose.aim(), last == null ? 1 : time - last.time);
-        if (pose == null) { LAST.remove(owner); return; }
-        LAST.put(owner, new Sample(her.getUUID(), frame, time, progress > 0, side, pose));
+        boolean both = kind == Pose.CUP || kind == Pose.NEST || kind == Pose.HUG;
+        var left = both || side > 0 ? solve(1, slim, last) : null;
+        var right = both || side < 0 ? solve(-1, slim, last) : null;
+        if (left == null && right == null) { LAST.remove(owner); return; }
+        LAST.put(owner, new Sample(her.getUUID(), frame, time, kind, progress > 0, side, left, right, bend, progress));
         if (owner != mc.getCameraEntity() || !mc.options.getCameraType().isFirstPerson() || owner.isSpectator()
                 || mc.options.hideGui && mc.screen == null) return;
-        // Render in the world depth pass, never on top of the head or through a wall.
         handDrawn = true;
+        if (left != null) draw(stack, buffers, light, 1, slim, left);
+        if (right != null) draw(stack, buffers, light, -1, slim, right);
+    }
+
+    private void draw(PoseStack stack, MultiBufferSource buffers, int light, int side, boolean slim, Palm.Pose pose) {
         stack.pushPose();
         stack.translate(shift.x, shift.y, shift.z);
         stack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         stack.scale(-1, -1, 1);
-        Vec3 origin = Palm.shoulder(side, slim);
-        stack.translate(origin.x, -origin.y, 0);
+        Vec3 origin = origin(side, slim);
+        stack.translate(origin.x, -origin.y, -origin.z);
         stack.mulPose(Axis.YP.rotation(pose.yaw()));
         stack.mulPose(Axis.XP.rotation(pose.pitch()));
         float unit = (float) Palm.UNIT;

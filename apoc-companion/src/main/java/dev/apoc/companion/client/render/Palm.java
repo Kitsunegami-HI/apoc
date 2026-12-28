@@ -95,7 +95,12 @@ final class Palm {
                       double weight, Vec3 last, double elapsed) {
         Vec3 origin = shoulder(side, slim);
         Vec3 goal = patch(faces, origin, ear, phase, last);
-        if (goal == null) return null;
+        return reach(faces, origin, side, slim, ear, goal, weight, last, elapsed);
+    }
+
+    static Pose reach(List<Surface> faces, Vec3 origin, int side, boolean slim, boolean ear, Vec3 goal,
+                      double weight, Vec3 last, double elapsed) {
+        if (goal == null || !Double.isFinite(goal.lengthSqr())) return null;
         double blend = 1 - Math.exp(-Math.max(0, elapsed) * .86);
         Vec3 aim = last == null ? goal : last.lerp(goal, blend);
         Vec3 delta = aim.subtract(origin);
