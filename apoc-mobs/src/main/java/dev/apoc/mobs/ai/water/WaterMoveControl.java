@@ -33,7 +33,7 @@ public class WaterMoveControl extends MoveControl {
         if (operation != Operation.MOVE_TO) return;
         operation = Operation.WAIT;
         Vec3 way = new Vec3(wantedX, wantedY, wantedZ).subtract(mob.position());
-        double pace = PACE * speedModifier;
+        double pace = PACE * mob.pace() * speedModifier;
         go(mob, way.lengthSqr() <= pace * pace ? way : way.normalize().scale(pace));
     }
 

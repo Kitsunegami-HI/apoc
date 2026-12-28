@@ -1,0 +1,7 @@
+{
+  "entities": ["apoc_mobs:sunken", "apoc_mobs:finned"],
+  "biomes": "#apoc_mobs:strain/weeded",
+  "claw": {
+    "effects": [{"effect": "apoc_mobs:tangled", "ticks": 40}]
+  }
+}

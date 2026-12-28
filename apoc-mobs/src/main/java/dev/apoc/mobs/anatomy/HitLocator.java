@@ -184,7 +184,8 @@ public final class HitLocator {
         double up = limb.isArm() ? 1.1 : 0.37;
         // Lying, the body trails behind the neck.
         Vec3 at = lying(target) ? new Vec3(side, LYING_NECK.y, up - anatomy.core().neck().y) : new Vec3(side, up, 0);
-        return target.position().add(alongBody(target.yBodyRot, at).scale(target.getAgeScale() * target.getScale()));
+        Vec3 to = lying(target) ? askew((Infected) target, at) : alongBody(target.yBodyRot, at);
+        return target.position().add(to.scale(target.getAgeScale() * target.getScale()));
     }
 
     /** A place on the head, given from its pivot along its facing. */
@@ -207,6 +208,11 @@ public final class HitLocator {
     public static Vec3 alongBody(float yaw, Vec3 v) {
         double s = Mth.sin(yaw * Mth.DEG_TO_RAD), c = Mth.cos(yaw * Mth.DEG_TO_RAD);
         return new Vec3(-c * v.x - s * v.z, v.y, -s * v.x + c * v.z);
+    }
+
+    /** {@code v} (x right, y up, z forward, from its feet) on the body of one that lies, which may swim up or down, round its neck ({@link Infected#bodyPitch}). */
+    public static Vec3 askew(Infected of, Vec3 v) {
+        return LYING_NECK.add(alongHead(of.yBodyRot, of.bodyPitch(), v.subtract(LYING_NECK)));
     }
 
     /** {@code v} (x right, y up, z forward) turned to a head facing {@code yaw} and pitched {@code pitch} (down positive). */

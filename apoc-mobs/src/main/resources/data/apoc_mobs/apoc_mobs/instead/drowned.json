@@ -1,5 +1,8 @@
 {
   "entities": ["minecraft:drowned"],
-  "with": [{"entity": "apoc_mobs:sunken"}],
+  "with": [
+    {"entity": "apoc_mobs:sunken", "weight": 4},
+    {"entity": "apoc_mobs:finned", "weight": 1, "from": 20}
+  ],
   "structures": true
 }
