@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Pattern;
 import dev.apoc.gear.Weapons;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
@@ -90,17 +91,54 @@ public final class WeaponScenes {
     private static void plan() {
         Runnable nothing = () -> {};
         SHOTS.add(new Shot("icons", true, 10, p -> {}, WeaponScenes::openIcons));
-        SHOTS.add(new Shot("held", false, 30, p -> stand(p, -1.2, 0.1, 4.1, 180, 12), () -> MC.setScreen(null)));
-        SHOTS.add(new Shot("held_2", false, 10, p -> stand(p, 2.6, 0.1, 4.1, 180, 12), nothing));
-        SHOTS.add(new Shot("held_left", false, 10, p -> stand(p, -1.2, 0.1, 13.1, 180, 12), nothing));
-        SHOTS.add(new Shot("ground", false, 30, p -> stand(p, -1.2, 0.2, 21.4, 180, 30), nothing));
-        SHOTS.add(new Shot("frames", false, 10, p -> stand(p, 0.0, -0.1, 28.2, 180, 0), nothing));
+        SHOTS.add(new Shot("held_1", false, 30, p -> stand(p, 0.0, 0.1, 4.4, 180, 10), () -> MC.setScreen(null)));
+        SHOTS.add(new Shot("held_2", false, 10, p -> stand(p, 6.2, 0.1, 4.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_3", false, 10, p -> stand(p, 12.4, 0.1, 4.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_4", false, 10, p -> stand(p, 18.6, 0.1, 4.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_left_1", false, 10, p -> stand(p, 0.0, 0.1, 13.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_left_2", false, 10, p -> stand(p, 6.2, 0.1, 13.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_left_3", false, 10, p -> stand(p, 12.4, 0.1, 13.4, 180, 10), nothing));
+        SHOTS.add(new Shot("held_left_4", false, 10, p -> stand(p, 18.6, 0.1, 13.4, 180, 10), nothing));
+        SHOTS.add(new Shot("ground_1", false, 20, p -> stand(p, 0.0, 0.2, 21.8, 180, 26), nothing));
+        SHOTS.add(new Shot("ground_2", false, 10, p -> stand(p, 6.2, 0.2, 21.8, 180, 26), nothing));
+        SHOTS.add(new Shot("ground_3", false, 10, p -> stand(p, 12.4, 0.2, 21.8, 180, 26), nothing));
+        SHOTS.add(new Shot("ground_4", false, 10, p -> stand(p, 18.6, 0.2, 21.8, 180, 26), nothing));
+        SHOTS.add(new Shot("frames_1", false, 10, p -> stand(p, 0.5, -0.1, 28.6, 180, 0), nothing));
+        SHOTS.add(new Shot("frames_2", false, 10, p -> stand(p, 5.5, -0.1, 28.6, 180, 0), nothing));
+        SHOTS.add(new Shot("frames_3", false, 10, p -> stand(p, 10.5, -0.1, 28.6, 180, 0), nothing));
+        SHOTS.add(new Shot("frames_4", false, 10, p -> stand(p, 15.5, -0.1, 28.6, 180, 0), nothing));
+        SHOTS.add(new Shot("katanas_frames", false, 12, p -> stand(p, -0.5, -0.1, 69.8, 180, 0), nothing));
         for (Item weapon : weapons()) {
             String name = weapon.toString().replaceAll(".*:", "");
-            SHOTS.add(new Shot("first_" + name, true, 25, p -> takes(p, weapon), nothing));
+            SHOTS.add(new Shot("first_" + name, true, 16, p -> takes(p, new ItemStack(weapon)), nothing));
             SHOTS.add(new Shot("swung_" + name, true, 3, p -> {}, () -> MC.player.swing(InteractionHand.MAIN_HAND)));
-            SHOTS.add(new Shot("third_" + name, true, 20, p -> {}, () -> MC.options.setCameraType(CameraType.THIRD_PERSON_FRONT)));
+            SHOTS.add(new Shot("third_" + name, true, 14, p -> {}, () -> MC.options.setCameraType(CameraType.THIRD_PERSON_FRONT)));
         }
+        // Key pattern variant first-person checks.
+        for (String pat : List.of("blue", "green", "red", "gold", "purple")) {
+            ItemStack s = Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), pat);
+            SHOTS.add(new Shot("first_fluorescent_tube_" + pat, true, 14, p -> takes(p, s), nothing));
+        }
+        for (String pat : List.of("moonveil", "rivers", "yamato")) {
+            ItemStack s = Pattern.in(new ItemStack(Weapons.UCHIGATANA.get()), pat);
+            SHOTS.add(new Shot("first_uchigatana_" + pat, true, 14, p -> takes(p, s), nothing));
+        }
+        for (String pat : List.of("murasama", "cyber_cyan", "overdrive")) {
+            ItemStack s = Pattern.in(new ItemStack(Weapons.THERMAL_KATANA.get()), pat);
+            SHOTS.add(new Shot("first_thermal_katana_" + pat, true, 14, p -> takes(p, s), nothing));
+        }
+        SHOTS.add(new Shot("sabers_night", false, 22, p -> {
+            p.serverLevel().setDayTime(18000);
+            stand(p, 0.0, 0.2, 64.2, 180, 5);
+        }, () -> MC.options.setCameraType(CameraType.FIRST_PERSON)));
+        SHOTS.add(new Shot("katanas_night", false, 16, p -> {
+            p.serverLevel().setDayTime(18000);
+            stand(p, 0.0, 0.2, 76.2, 180, 6);
+        }, () -> MC.options.setCameraType(CameraType.FIRST_PERSON)));
+        SHOTS.add(new Shot("glow_night", false, 16, p -> {
+            p.serverLevel().setDayTime(18000);
+            stand(p, 0.0, 0.1, 54.4, 180, 6);
+        }, () -> MC.options.setCameraType(CameraType.FIRST_PERSON)));
     }
 
     @SubscribeEvent
@@ -171,13 +209,13 @@ public final class WeaponScenes {
         ServerLevel level = viewer.serverLevel();
         level.setDayTime(5000);
         List<Item> all = weapons();
-        for (int x = -6; x <= 7; x++) for (int y = 0; y < 4; y++) {
+        for (int x = -6; x <= 25; x++) for (int y = 0; y < 4; y++) {
             for (int z : new int[] {-1, 8, 25}) level.setBlock(new BlockPos(x, GROUND + y, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
         }
         for (int i = 0; i < all.size(); i++) {
             double x = -2.5 + i * 1.25;
             holds(level, i, HumanoidArm.RIGHT, x, 1.5, all.get(i));
-            holds(level, 10 + i, HumanoidArm.LEFT, x, 10.5, all.get(i));
+            holds(level, 100 + i, HumanoidArm.LEFT, x, 10.5, all.get(i));
             ItemEntity lying = new ItemEntity(level, x, GROUND + 0.1, 19.5, new ItemStack(all.get(i)), 0, 0, 0);
             lying.setNoGravity(true);
             lying.setNeverPickUp();
@@ -187,10 +225,60 @@ public final class WeaponScenes {
             frame.setItem(new ItemStack(all.get(i)));
             level.addFreshEntity(frame);
         }
+        // Emissive trio backdrop for nighttime glow check.
+        for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++) {
+            level.setBlock(new BlockPos(x, GROUND + y, 49), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        }
+        List<Item> glowing = List.of(Weapons.FLUORESCENT_TUBE.get(), Weapons.THERMAL_KATANA.get(), Weapons.REAVER_DAGGER.get());
+        for (int i = 0; i < glowing.size(); i++) {
+            holdsStack(level, 200 + i, HumanoidArm.RIGHT, -1.2 + i * 1.2, 50.5, new ItemStack(glowing.get(i)));
+        }
+        // All 6 lightsaber fluorescent tube colors side-by-side at night.
+        for (int x = -5; x <= 5; x++) for (int y = 0; y < 4; y++) {
+            level.setBlock(new BlockPos(x, GROUND + y, 58), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        }
+        List<ItemStack> sabers = List.of(
+                new ItemStack(Weapons.FLUORESCENT_TUBE.get()),
+                Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), "blue"),
+                Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), "green"),
+                Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), "red"),
+                Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), "gold"),
+                Pattern.in(new ItemStack(Weapons.FLUORESCENT_TUBE.get()), "purple"));
+        for (int i = 0; i < sabers.size(); i++) {
+            double x = -3.0 + i * 1.2;
+            holdsStack(level, 300 + i, HumanoidArm.RIGHT, x, 59.8, sabers.get(i));
+            ItemFrame frame = new ItemFrame(level, new BlockPos(-3 + i, GROUND + 2, 59), Direction.SOUTH);
+            frame.setItem(sabers.get(i).copy());
+            level.addFreshEntity(frame);
+        }
+        // All 8 katanas (4 classical + 4 HF/thermal) in frames (day) and held (night).
+        for (int x = -6; x <= 6; x++) for (int y = 0; y < 4; y++) {
+            level.setBlock(new BlockPos(x, GROUND + y, 66), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+            level.setBlock(new BlockPos(x, GROUND + y, 71), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        }
+        List<ItemStack> katanas = List.of(
+                new ItemStack(Weapons.UCHIGATANA.get()),
+                Pattern.in(new ItemStack(Weapons.UCHIGATANA.get()), "moonveil"),
+                Pattern.in(new ItemStack(Weapons.UCHIGATANA.get()), "rivers"),
+                Pattern.in(new ItemStack(Weapons.UCHIGATANA.get()), "yamato"),
+                new ItemStack(Weapons.THERMAL_KATANA.get()),
+                Pattern.in(new ItemStack(Weapons.THERMAL_KATANA.get()), "murasama"),
+                Pattern.in(new ItemStack(Weapons.THERMAL_KATANA.get()), "cyber_cyan"),
+                Pattern.in(new ItemStack(Weapons.THERMAL_KATANA.get()), "overdrive"));
+        for (int i = 0; i < katanas.size(); i++) {
+            ItemFrame frame = new ItemFrame(level, new BlockPos(-4 + i, GROUND + 1, 67), Direction.SOUTH);
+            frame.setItem(katanas.get(i).copy());
+            level.addFreshEntity(frame);
+            holdsStack(level, 400 + i, HumanoidArm.RIGHT, -4.2 + i * 1.2, 72.4, katanas.get(i));
+        }
     }
 
     /** Somebody at {@code x, z}, half turned from the south, with {@code weapon} in the hand he uses. */
     private static void holds(ServerLevel level, int index, HumanoidArm arm, double x, double z, Item weapon) {
+        holdsStack(level, index, arm, x, z, new ItemStack(weapon));
+    }
+
+    private static void holdsStack(ServerLevel level, int index, HumanoidArm arm, double x, double z, ItemStack stack) {
         ClientInformation skin = new ClientInformation("en_us", 2, ChatVisiblity.FULL, true, 127, arm, false, false);
         GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("weapon_scene_" + index).getBytes()), "w_" + index);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, skin);
@@ -203,9 +291,8 @@ public final class WeaponScenes {
         player.teleportTo(level, x, GROUND, z, yaw, 0);
         player.setYHeadRot(yaw);
         player.setYBodyRot(yaw);
-        ItemStack stack = new ItemStack(weapon);
-        player.setItemSlot(EquipmentSlot.MAINHAND, stack);
-        level.getChunkSource().broadcast(player, new ClientboundSetEquipmentPacket(player.getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, stack))));
+        player.setItemSlot(EquipmentSlot.MAINHAND, stack.copy());
+        level.getChunkSource().broadcast(player, new ClientboundSetEquipmentPacket(player.getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, stack.copy()))));
     }
 
     private static void stand(ServerPlayer player, double x, double up, double z, float yaw, float pitch) {
@@ -213,22 +300,24 @@ public final class WeaponScenes {
         player.teleportTo(player.serverLevel(), x, GROUND + up, z, yaw, pitch);
     }
 
-    private static void takes(ServerPlayer player, Item weapon) {
+    private static void takes(ServerPlayer player, ItemStack weapon) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
         player.onUpdateAbilities();
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 40.5, 0, 6);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon));
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy());
     }
 
     private static void openIcons() {
-        SimpleContainer box = new SimpleContainer(27);
-        List<Item> all = weapons();
-        for (int i = 0; i < all.size(); i++) box.setItem(i, new ItemStack(all.get(i)));
-        MC.setScreen(new ContainerScreen(ChestMenu.threeRows(1022, MC.player.getInventory(), box), MC.player.getInventory(), Component.translatable("itemGroup.apoc_gear.weapons")));
-        // Over the fire axe, for what is written of it.
+        SimpleContainer box = new SimpleContainer(54);
+        List<ItemStack> all = new ArrayList<>(Weapons.allWeaponStacks());
+        all.add(new ItemStack(Items.IRON_SWORD));
+        all.add(new ItemStack(Items.IRON_AXE));
+        for (int i = 0; i < all.size(); i++) box.setItem(i, all.get(i));
+        MC.setScreen(new ContainerScreen(ChestMenu.sixRows(1022, MC.player.getInventory(), box), MC.player.getInventory(), Component.translatable("itemGroup.apoc_gear.weapons")));
+        // Over the Skywalker Blue fluorescent tube, to show its meme tooltip.
         double scale = MC.getWindow().getGuiScale();
-        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), ((MC.getWindow().getGuiScaledWidth() - 176) / 2 + 8 + 2 * 18 + 8) * scale, ((MC.getWindow().getGuiScaledHeight() - 168) / 2 + 18 + 8) * scale);
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), ((MC.getWindow().getGuiScaledWidth() - 176) / 2 + 8 + 5 * 18 + 8) * scale, ((MC.getWindow().getGuiScaledHeight() - 222) / 2 + 18 + 8) * scale);
     }
 
     private static void onServer(Consumer<ServerPlayer> act) {

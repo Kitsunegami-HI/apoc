@@ -1,0 +1,53 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/uchigatana"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/uchigatana"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/uchigatana"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_gear:pattern": 1
+      },
+      "model": "apoc_gear:item/uchigatana_moonveil"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 2
+      },
+      "model": "apoc_gear:item/uchigatana_rivers"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 3
+      },
+      "model": "apoc_gear:item/uchigatana_yamato"
+    }
+  ]
+}

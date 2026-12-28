@@ -3,6 +3,20 @@
     "apoc_gear:kitchen_knife": {"ambush": 5.75, "noise": 0},
     "apoc_gear:baseball_bat": {"noise": 6},
     "apoc_gear:fire_axe": {"noise": 12},
-    "apoc_gear:combat_knife": {"ambush": 6, "noise": 0}
+    "apoc_gear:combat_knife": {"ambush": 6, "noise": 0},
+    "apoc_gear:fluorescent_tube": {"ambush": 2, "noise": 8},
+    "apoc_gear:crowbar": {"ambush": 2.5, "noise": 8},
+    "apoc_gear:machete": {"ambush": 3, "noise": 4},
+    "apoc_gear:tactical_baton": {"ambush": 2.5, "noise": 5},
+    "apoc_gear:entrenching_shovel": {"ambush": 2.5, "noise": 7},
+    "apoc_gear:m9_bayonet": {"ambush": 6, "noise": 0},
+    "apoc_gear:kukri": {"ambush": 4, "noise": 2},
+    "apoc_gear:tactical_tomahawk": {"ambush": 3.2, "noise": 6},
+    "apoc_gear:red_rebel_icepick": {"ambush": 4.5, "noise": 4},
+    "apoc_gear:karambit": {"ambush": 6.2, "noise": 0},
+    "apoc_gear:butterfly_knife": {"ambush": 6.2, "noise": 0},
+    "apoc_gear:reaver_dagger": {"ambush": 6, "noise": 0},
+    "apoc_gear:uchigatana": {"ambush": 3.5, "noise": 3},
+    "apoc_gear:thermal_katana": {"ambush": 3.5, "noise": 5}
   }
 }

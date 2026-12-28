@@ -2,6 +2,18 @@
   "values": [
     "apoc_gear:kitchen_knife",
     "apoc_gear:baseball_bat",
-    "apoc_gear:combat_knife"
+    "apoc_gear:combat_knife",
+    "apoc_gear:fluorescent_tube",
+    "apoc_gear:crowbar",
+    "apoc_gear:machete",
+    "apoc_gear:tactical_baton",
+    "apoc_gear:entrenching_shovel",
+    "apoc_gear:m9_bayonet",
+    "apoc_gear:kukri",
+    "apoc_gear:tactical_tomahawk",
+    "apoc_gear:red_rebel_icepick",
+    "apoc_gear:karambit",
+    "apoc_gear:butterfly_knife",
+    "apoc_gear:reaver_dagger"
   ]
 }

@@ -1,6 +1,7 @@
 package dev.apoc.gear.client;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Weapons;
 import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
 import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
 import dev.apoc.gear.client.ordnance.OrdnanceClientFx;
@@ -105,6 +106,8 @@ public final class GearClient {
             ApocGear.CARRIERS.forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ApocGear.WEARABLES.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            Weapons.PATTERNS.keySet().forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             OrdnanceClientFx.init();
         });

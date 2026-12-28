@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/thermal_katana_murasama"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/thermal_katana_murasama"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_murasama"
+    }
+  }
+}
