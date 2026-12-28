@@ -127,10 +127,10 @@ public final class LootByValue {
         testWear = wear;
     }
 
-    /** How many times as much there is to be had for the danger of the place: its radiation. */
+    /** How many times as much there is to be had for the danger of the place: its radiation, as bad as it ever gets there. */
     private static double danger(ServerLevel level, BlockPos pos) {
         RadiationQuery radiation = testRadiation != null ? testRadiation : RadiationQuery.places();
-        return LootValues.radiated(radiation.at(level, Vec3.atCenterOf(pos)));
+        return LootValues.radiated(radiation.most(level, Vec3.atCenterOf(pos)));
     }
 
     /** What a container of {@code kind} at {@code pos}, marked {@code marks}, holds: what its budget buys, and prizes behind its lock. */

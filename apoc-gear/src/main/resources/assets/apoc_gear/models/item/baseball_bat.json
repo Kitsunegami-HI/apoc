@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/baseball_bat"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/baseball_bat"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/baseball_bat"
+    }
+  }
+}

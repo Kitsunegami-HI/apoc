@@ -1,5 +1,7 @@
 {
   "entity.apoc_ark.ferry": "渡舟",
+  "entity.apoc_ark.cabin_boat": "舱室船",
+  "entity.apoc_ark.boat_seat": "座位",
   "subtitles.apoc_ark.ferry.engine": "渡舟引擎运转",
   "subtitles.apoc_ark.ferry.touchdown": "渡舟起落架触地",
   "subtitles.apoc_ark.ferry.liftoff": "渡舟加速升空",
@@ -50,6 +52,10 @@
   "apoc_ark.command.moving.where": "%s：在 %s 的 %s %s %s，转了 %s；带来的有 %s 个（周期 %s）",
   "apoc_ark.moving.apoc_ark.stall": "千両屋",
   "apoc_ark.moving.apoc_ark.sniper_nest": "狙击阵地",
+  "apoc_ark.command.boat.placed": "已把船放到水面上：%s, %s",
+  "apoc_ark.command.boat.no_water": "这个方向 40 格内没有放得下船的水面",
+  "apoc_ark.command.boat.removed": "已移走最近的船",
+  "apoc_ark.command.boat.none": "64 格内没有船",
   "apoc_ark.command.hull.placed": "已放置舰体 %s；落点：%s",
   "apoc_ark.command.hull.failed": "舰体没能放置，详见服务端日志",
   "apoc_ark.command.hull.silhouette": "已重新采样舰体剪影，从地面看约占 %s 平方格",

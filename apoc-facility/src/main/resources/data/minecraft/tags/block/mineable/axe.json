@@ -77,6 +77,7 @@
     "apoc_facility:barn_boards_gaps",
     "apoc_facility:barn_door",
     "apoc_facility:cow_name",
-    "apoc_facility:pasture_fence"
+    "apoc_facility:pasture_fence",
+    "apoc_facility:route_flag"
   ]
 }

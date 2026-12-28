@@ -32,11 +32,11 @@ def structure_file(place: str, variant: str | int, module: str = "facility", nam
 
 
 def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
-    """The blocks of the open country as they are registered (dev.apoc.facility.wild.WildBlocks and land.LandBlocks), so that nobody types them
+    """The blocks of the open country and the sea as they are registered (dev.apoc.facility.wild.WildBlocks, land.LandBlocks, sea.SeaBlocks), so that nobody types them
     twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
     how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
     out: dict[str, dict[str, tuple[int, ...]]] = {}
-    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks")):
+    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks"), ("SEA", "sea/SeaBlocks")):
         path = ROOT / f"apoc-facility/src/main/java/dev/apoc/facility/{file}.java"
         if not path.exists():
             continue
@@ -122,6 +122,8 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:rust_stain_decal",
     "apoc_facility:overhead_wires",
     "apoc_facility:service_drop",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:transformer_leads",
     "apoc_facility:noren",
     "apoc_facility:rebar_burst",
     "apoc_facility:toxic_gas_source",
@@ -311,7 +313,11 @@ FULL_CUBE_BLOCKS = {
     "minecraft:dark_oak_planks",
     "minecraft:sand",
     "minecraft:grass_block",
-    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice",
+    "minecraft:snow_block",
+    *(name for made in ("cube", "face", "TownGroundBlock", "SpringStoneBlock") for name in WILD.get(made, {})), "apoc_facility:shore_ice", "apoc_facility:clear_ice", "apoc_facility:fuel_lattice",
 }
 
 WALL_MOUNTED_BLOCKS = {
@@ -356,6 +362,10 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:window_box_ac",
     "apoc_facility:caged_ladder",
     "apoc_facility:factory_safety_sign",
+    "apoc_facility:substation_plate",
+    "apoc_facility:wall_advert_ironworks",
+    "apoc_facility:radiator",
+    "apoc_facility:ship_name",
 }
 
 # Drawn higher than their block: no full block over them.
@@ -469,6 +479,7 @@ BIG_SPECS = {
             "cleaning", "izakaya", "books", "pharmacy", "ramen", "liquor", "electric", "cafe", "conbini", "gas", "barber", "greengrocer", "ironmonger", "clothes",
             "butcher", "bath")},
         **{f"blade_sign_{kind}": (1, 3, 1) for kind in ("snack", "clinic", "hotel", "pachinko", "cleaning", "izakaya", "pharmacy", "books", "trade")}, "name_board": (3, 1, 1),
+        "wall_advert_ironworks": (9, 2, 1), "substation_plate": (1, 2, 1), "transformer_leads": (2, 1, 1),
         "nobori": (1, 2, 1),
         "gantry_sign_green": (3, 2, 1), "gantry_sign_blue": (3, 2, 1), "checkpoint_sign": (2, 1, 1),
         "drink_machine_red": (1, 2, 1), "drink_machine_white": (1, 2, 1), "drink_machine_blue": (1, 2, 1),
@@ -931,7 +942,9 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
         return (c[0], c[1]) if c is not None else ("minecraft:structure_void", {})
 
     def blocked(px: int, py: int, pz: int) -> bool:
-        return collides(*nb_cell(px, py, pz))
+        # Not by water: in a flooded hold one swims up the stairs.
+        there = nb_cell(px, py, pz)
+        return there[0] != "minecraft:water" and collides(*there)
 
     errors: list[str] = []
 

@@ -495,7 +495,7 @@ public final class PrologueScenes {
 
     private static void strike() {
         Entity it = nearest("apoc_mobs");
-        for (int slot = 0; slot < 9; slot++) if (MC.player.getInventory().getItem(slot).is(net.minecraft.world.item.Items.IRON_AXE)) MC.player.getInventory().selected = slot;
+        for (int slot = 0; slot < 9; slot++) if (MC.player.getInventory().getItem(slot).is(net.minecraft.tags.ItemTags.AXES)) MC.player.getInventory().selected = slot;
         if (it == null || it.distanceTo(MC.player) > 6) return;
         MC.player.lookAt(EntityAnchorArgument.Anchor.EYES, it.getEyePosition());
         if (clock % 25 != 0 || it.distanceTo(MC.player) > 3.2) return;
