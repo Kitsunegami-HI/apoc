@@ -7,6 +7,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PalmTest {
+    @Test void wristSupportsTheVisibleLowerEdgeOnTheRequestedSide() {
+        var right = box(-.28, 1.25, .53);
+        var left = box(.28, 1.25, .53);
+        var origin = Palm.shoulder(1, false);
+        assertNull(Palm.cradle(List.of(right), origin, 1, true, null));
+        var target = Palm.cradle(List.of(left, right), origin, 1, true, null);
+        assertTrue(target.y < left.box().minY && target.x > .28);
+        assertNull(Palm.cradle(List.of(), origin, 1, false, null));
+    }
+
     @Test void cuppingTracksBothSidesWithEitherSleeveWidth() {
         for (boolean slim : new boolean[]{false, true}) {
             for (double height : new double[]{1.15, 1.32, 1.44}) {

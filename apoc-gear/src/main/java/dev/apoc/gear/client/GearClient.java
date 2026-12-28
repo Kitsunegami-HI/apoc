@@ -1,6 +1,11 @@
 package dev.apoc.gear.client;
 
+import dev.apoc.fx.client.light.Flicker;
+import dev.apoc.fx.client.light.LocalLight;
+import dev.apoc.fx.client.light.LocalLights;
+import dev.apoc.fx.client.veil.Veils;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.BladeLight;
 import dev.apoc.gear.Weapons;
 import dev.apoc.gear.client.ordnance.BouncingBettyRenderer;
 import dev.apoc.gear.client.ordnance.DoorBoobyTrapRenderer;
@@ -33,6 +38,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -41,6 +47,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class GearClient {
     private GearClient() {}
+
+    /** Submit the halo after the opaque item sheet, even when its batch is held for the rest of the hand. */
+    @SubscribeEvent
+    static void bladeBuffer(RegisterRenderBuffersEvent event) {
+        event.registerRenderBuffer(BladeGlow.HALO);
+    }
 
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
@@ -132,6 +144,11 @@ public final class GearClient {
             }
             OrdnancePackets.bindClientHandlers(ReconClient::onAcousticPing, ReconClient::onSensorAlert);
             OrdnanceClientFx.init();
+            Veils.register(BladeGlow::beginFrame);
+            LocalLights.register(BladeLight.LIGHT.get(), state -> {
+                BladeLight.Hue hue = state.getValue(BladeLight.HUE);
+                return new LocalLight(hue.rgb, hue == BladeLight.Hue.WHITE ? .13f : .33f, hue.reach, Flicker.STEADY, 0);
+            });
         });
     }
 }

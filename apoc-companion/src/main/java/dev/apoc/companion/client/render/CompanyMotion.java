@@ -35,7 +35,10 @@ public final class CompanyMotion {
         if (!action.company() || c.downed() || c.limp() || c.isPassenger()) return;
         float t = Together.age(c.reaction(), c.level().getGameTime()) + pt;
         float w = weight(t, action.duration);
-        if (action == Pose.LAP) {
+        if (action == Pose.PILLOW) {
+            var hip = rig.bone("RightLeg");
+            pose.translate(0, (.139 - (hip == null ? .64 : hip.getPivotY() / 32.0)) * w, 0);
+        } else if (action == Pose.LAP) {
             var head = rig.bone("Head");
             float length = head == null ? 1.07f : head.getPivotY() / 32f;
             float angle = w * 72;
@@ -140,6 +143,14 @@ public final class CompanyMotion {
             default -> .14f;
         };
         turn(rig, "AllHead", .06f * w, -.12f * w, lean * w);
+        if (Together.part(c.reaction()).tender()) {
+            var request = Together.part(c.reaction());
+            float beckon = w * (.68f + .24f * wave);
+            turn(rig, "RightArm", request == Pose.PILLOW ? .48f * w : beckon, -.1f * w, -.34f * w);
+            turn(rig, "RightForeArm", request == Pose.PILLOW ? .32f * w : beckon, -.22f * w, 0);
+            if (request == Pose.PILLOW) turn(rig, "LeftArm", .48f * w, .15f * w, .21f * w);
+            turn(rig, "Left_ear", 0, .09f * w, -.2f * w * wave);
+        }
         turn(rig, "LeftForeArm", (.21f + .12f * wave) * w, .14f * w, 0);
         turn(rig, "RightForeArm", (.19f - .15f * wave) * w, -.28f * w, 0);
         turn(rig, "Tail", 0, style.tail * w * .25f * wave, 0);

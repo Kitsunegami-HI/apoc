@@ -11,6 +11,8 @@ import dev.apoc.ark.block.CabinWallBlock;
 import dev.apoc.ark.block.CabinWallBlock.Finish;
 import dev.apoc.ark.block.FacingBlock;
 import dev.apoc.ark.cabin.CabinBill;
+import dev.apoc.ark.cabin.BathDeck;
+import dev.apoc.ark.block.BathFitting;
 import dev.apoc.ark.cabin.CabinDesign;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.cabin.CabinGuard;
@@ -1372,6 +1374,115 @@ public final class CabinTests {
         products.get(0).getAsJsonObject().getAsJsonArray("seconds").set(0, new com.google.gson.JsonPrimitive(0));
         h.assertTrue(WorkshopPlans.Plan.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).isError(), "zero time");
         h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void bathDeckRoutesAndPatterns(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("bath"));
+        var room = home(h, owner);
+        var plot = room.plot();
+        var level = cabins(h);
+        var lift = plot.lift(room.tier());
+        var downstairs = BathDeck.lift(plot);
+        var c = BathDeck.centre(plot);
+        var bag = owner.getInventory();
+        var first = owner.getData(Cabins.CAME_FROM);
+        h.assertTrue(room.bath() == CabinDesign.PARLOUR && level.isEmptyBlock(c), "unexpected initial deck");
+        standAt(owner, lift);
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent(), "free template");
+        bag.setItem(7, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.ONSEN).get(), 2));
+        level.setBlockAndUpdate(c, Blocks.CHEST.defaultBlockState());
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent() && bag.getItem(7).getCount() == 2
+                && level.getBlockEntity(c) instanceof ChestBlockEntity && level.isEmptyBlock(downstairs), "destructive retrofit");
+        level.removeBlock(c, false);
+        h.assertTrue(press(owner, lift, Act.BATH).isEmpty() && owner.blockPosition().equals(downstairs.north(3)), "bath arrival");
+        h.assertTrue(Cabins.roomAt(level, c).orElseThrow() == room && !CabinGuard.mayEdit(owner, level, c)
+                && !CabinGuard.mayEdit(owner, level, c.below()), "unprotected bath");
+        for (var p : BlockPos.betweenClosed(c.offset(-8,-1,-7), c.offset(8,6,10)))
+            h.assertTrue(plot.chunks().contains(new ChunkPos(p)), "extra ticket outside plot " + p);
+        var valve = c.offset(7, 1, -2);
+        var spray = valve.west().above();
+        owner.teleportTo(valve.getX() - .75, c.getY(), valve.getZ() + 1.5);
+        for (int expected : new int[]{BathFitting.RUNNING, BathFitting.SHOWER}) {
+            level.getBlockState(valve).useWithoutItem(level, owner,
+                    new BlockHitResult(Vec3.atCenterOf(valve), Direction.WEST, valve, false));
+            h.assertTrue(level.getBlockState(spray).getValue(BathFitting.CELL) == expected, "shower switch");
+        }
+        h.assertTrue(press(owner, lift, Act.BATH).isPresent(), "remote travel");
+        h.assertTrue(CabinDesign.apply(owner, "onsen").isPresent() && bag.getItem(7).getCount() == 2, "occupied deck changed");
+        standAt(owner, downstairs);
+        for (var design : new CabinDesign[]{CabinDesign.SENTO, CabinDesign.THERMAE, CabinDesign.ONSEN,
+                CabinDesign.PARLOUR, CabinDesign.ONSEN}) {
+            if (design.pattern && design != CabinDesign.ONSEN)
+                bag.setItem(6, new ItemStack(ArkItems.PATTERNS.get(design).get()));
+            var action = new CabinPayloads.CabinAction(downstairs, Act.DECORATE, owner.getUUID(), design.id(), 0);
+            h.assertTrue(CabinLifts.act(owner, action).isEmpty() && room.bath() == design, "switch " + design);
+            h.assertTrue(level.noCollision(owner) && level.getBlockState(c.north(3)).is(Blocks.WATER), "blocked lift or missing pool");
+        }
+        h.assertTrue(bag.getItem(7).getCount() == 1 && room.selected(CabinDesign.IVORY), "pattern charged twice or changed ceiling");
+        for (var p : BlockPos.betweenClosed(c.offset(-6,0,-5), c.offset(6,0,2))) {
+            if (!level.getBlockState(p).is(Blocks.WATER)) continue;
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                var next = level.getBlockState(p.relative(direction));
+                h.assertTrue(next.is(Blocks.WATER) || next.is(ArkBlocks.BATH.get())
+                        && next.getValue(BathFitting.CELL) >= BathFitting.STONE_BANK + 12, "water above low step");
+            }
+        }
+        var state = CabinState.get(owner.server);
+        var saved = CabinState.load(state.save(new CompoundTag(), owner.registryAccess()), owner.registryAccess())
+                .of(owner.getUUID()).orElseThrow();
+        h.assertTrue(saved.bath() == CabinDesign.ONSEN && saved.unlocked(CabinDesign.THERMAE)
+                && saved.unlocked(CabinDesign.SENTO), "lost bath after save");
+        h.assertTrue(press(owner, downstairs, Act.BATH).isEmpty() && owner.blockPosition().equals(plot.door(room.tier()))
+                && first.equals(owner.getData(Cabins.CAME_FROM)), "lift lost origin");
+        h.assertTrue(Cabins.grow(owner, CabinTier.T5) && level.getBlockState(c.north(3)).is(Blocks.WATER), "growth damaged baths");
+        standAt(owner, lift);
+        h.assertTrue(press(owner, lift, Act.BACK).isEmpty() && owner.level() == ark(h), "could not leave");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void soakingAndGuestSafety(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("soak"));
+        var room = home(h, owner);
+        var plot = room.plot();
+        var level = cabins(h);
+        var lift = plot.lift(room.tier());
+        var c = BathDeck.centre(plot);
+        var guest = aboard(h, name("bguest"));
+        CabinState.get(owner.server).addGuest(room, guest.getUUID(), guest.getGameProfile().getName());
+        h.assertTrue(visit(guest, hullLift(h), owner).isEmpty(), "visit failed");
+        standAt(guest, lift);
+        h.assertTrue(press(guest, lift, Act.BATH).isEmpty(), "approved guest cannot enter");
+        var seat = c.north(3);
+        guest.teleportTo(seat.getX() + .5, seat.getY(), seat.getZ() + .5);
+        level.getBlockState(seat.below()).useWithoutItem(level, guest,
+                new BlockHitResult(Vec3.atCenterOf(seat.below()), Direction.UP, seat.below(), false));
+        h.assertTrue(guest.isPassenger() && level.getBlockState(seat).is(Blocks.WATER), "cannot soak");
+        h.assertTrue(!CabinGuard.mayTouch(owner, level, seat), "bucket can drain pool");
+        standAt(owner, lift);
+        owner.getInventory().setItem(6, new ItemStack(ArkItems.PATTERNS.get(CabinDesign.SENTO).get()));
+        h.assertTrue(CabinDesign.apply(owner, "sento").isPresent() && !room.unlocked(CabinDesign.SENTO), "guest buried");
+        h.runAfterDelay(28, () -> {
+            h.assertTrue(guest.isPassenger(), "water dismounted guest");
+            for (var p : BlockPos.betweenClosed(c.offset(-7,0,-6), c.offset(7,0,9))) {
+                if (level.getBlockState(p).is(Blocks.WATER)) {
+                    var floor = level.getBlockState(p.below());
+                    h.assertTrue(floor.is(ArkBlocks.BATH.get()) && floor.getValue(BathFitting.CELL) <= BathFitting.HOT
+                            && level.getFluidState(p).isSource(), "uncontained pool at " + p);
+                }
+            }
+            guest.stopRiding();
+            standAt(guest, BathDeck.lift(plot));
+            h.assertTrue(CabinDesign.apply(guest, "sento").isPresent(), "guest redesigned host deck");
+            h.assertTrue(press(guest, BathDeck.lift(plot), Act.BATH).isEmpty(), "guest stranded");
+            h.assertTrue(CabinDesign.apply(owner, "sento").isEmpty(), "cannot redecorate after guest leaves");
+            h.assertTrue(level.isEmptyBlock(c.south(2)), "water escaped pool");
+            TestPlayers.leave(guest);
+            TestPlayers.leave(owner);
+            h.succeed();
+        });
     }
 
     // ---- Catching up.

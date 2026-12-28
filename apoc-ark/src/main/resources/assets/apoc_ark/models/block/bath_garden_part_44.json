@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_garden",
+    "all": "apoc_ark:block/bath_garden"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13.1],
+      "to": [16, 16, 15.9],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 10,
+        "sky_light": 10,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [7.0312, 0.0312, 8.0312, 1.0312],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.0312, 4.0938, 6.0312, 4.2687],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}

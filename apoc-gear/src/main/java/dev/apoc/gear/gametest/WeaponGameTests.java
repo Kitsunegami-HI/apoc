@@ -2,12 +2,14 @@ package dev.apoc.gear.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.BladeLight;
 import dev.apoc.gear.Pattern;
 import dev.apoc.gear.Weapons;
 import dev.apoc.lib.body.Severing;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.ItemTags;
@@ -314,6 +316,33 @@ public final class WeaponGameTests {
         h.assertTrue(target.getRemainingFireTicks() > 0, "thermal katana did not ignite target");
         target.discard();
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void heldBladesFollowBothHandsAndExpire(GameTestHelper h) {
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.CREATIVE);
+        player.setNoGravity(true);
+        BlockPos start = new BlockPos(1, 2, 1), end = new BlockPos(2, 2, 1);
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(start.below())));
+        player.setItemInHand(InteractionHand.OFF_HAND, Pattern.in(Weapons.FLUORESCENT_TUBE.toStack(), "blue"));
+        h.startSequence().thenExecuteAfter(6, () -> {
+            h.assertBlockProperty(start, BladeLight.HUE, BladeLight.Hue.BLUE);
+            player.setPos(Vec3.atBottomCenterOf(h.absolutePos(end.below())));
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, Pattern.in(Weapons.THERMAL_KATANA.toStack(), "cyber_cyan"));
+        }).thenExecuteAfter(6, () -> {
+            h.assertBlockPresent(Blocks.AIR, start);
+            h.assertBlockProperty(end, BladeLight.HUE, BladeLight.Hue.CYAN);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }).thenExecuteAfter(6, () -> {
+            h.assertBlockPresent(Blocks.AIR, end);
+            h.setBlock(start, BladeLight.LIGHT.get());
+            h.setBlock(end, Blocks.STONE);
+        }).thenExecuteAfter(23, () -> {
+            h.assertBlockPresent(Blocks.AIR, start);
+            h.assertBlockPresent(Blocks.STONE, end);
+        }).thenSucceed();
     }
 
     /** The fluorescent tube deals 15 dmg with 5.5x severing, ignores air swings, and shatters after 12 landed hits. */

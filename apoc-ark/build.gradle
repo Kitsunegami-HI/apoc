@@ -33,6 +33,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=battery: watch seats and live readings, the main gun, its remote sight and the aft drives.
 // -ParkScenes=bridge: tour the bridge, the watch stations and the current mooring's relief, then open the chart.
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
+// -ParkScenes=baths: ride the foyer lift, change all four bath plans and return upstairs.
 // -ParkScenes=factory: line controls, upgrades, research and idle states. factory_clip also captures one cycle.
 // -ParkScenes=suite: visit the private foyer, ward, six recovery pods and workshop. With apoc-medical, check use speed.
 // -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.

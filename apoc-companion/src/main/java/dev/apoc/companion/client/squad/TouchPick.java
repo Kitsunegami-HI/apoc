@@ -65,7 +65,7 @@ public final class TouchPick {
 
     public static TouchPick forModel(CompanionEntity her, Matrix4f matrix, float pt) {
         var mc = Minecraft.getInstance();
-        if (!enabled(mc) || her.distanceToSqr(mc.player) > 16 || (!her.relaxed() && her.togetherPose() != Pose.OFFER)
+        if (!enabled(mc) || dev.apoc.companion.bond.Memento.handing(her) || her.distanceToSqr(mc.player) > 16 || (!her.relaxed() && her.togetherPose() != Pose.OFFER)
                 || her.limp() || her.downed()
                 || !mc.player.getUUID().equals(her.getOwnerUUID())) return null;
         if (mc.hitResult instanceof EntityHitResult e && e.getEntity() != her) return null;

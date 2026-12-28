@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_canopy",
+    "all": "apoc_ark:block/bath_canopy"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 1.281],
+      "to": [1.484, 6.5722, 12.481],
+      "faces": {
+        "north": {
+          "uv": [13.4688, 2.9062, 13.5615, 3.317],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [1.2509, 3.4688, 1.3436, 3.8795],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2.1875, 3.4688, 2.8875, 3.8795],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.6884, 0.8125, 5.7811, 1.5125],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 2.1014],
+      "to": [14.398, 2.1732, 13.3014],
+      "faces": {
+        "north": {
+          "uv": [0.9062, 2.2812, 1.8061, 2.4171],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.4333, 2.2812, 4.3332, 2.4171],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.75, 2.2812, 15.45, 2.4171],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [4.6833, 0.0312, 5.5832, 0.7313],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

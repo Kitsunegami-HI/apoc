@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {
+    "particle": "apoc_ark:block/bath_arch",
+    "all": "apoc_ark:block/bath_arch"
+  },
+  "quads": [
+    {
+      "texture": "#all",
+      "points": [
+        [18.5556, 3.4583, 6, 8, 3.0625],
+        [10.6063, -0.922, 6, 8, 4.197],
+        [10.6063, -0.922, 15.8, 9.225, 4.197],
+        [18.5556, 3.4583, 15.8, 9.225, 3.0625]
+      ],
+      "ambientocclusion": false
+    }
+  ]
+}
