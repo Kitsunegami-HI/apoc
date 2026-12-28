@@ -11,17 +11,26 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.PartArmor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -174,6 +183,87 @@ public final class ArmorGameTests {
         hurt(player, arrowAt(player, 1.6, 0, null), 5);
         h.assertTrue(Math.abs(player.getAbsorptionAmount() - (4 - 1.25f)) <= Bodies.EPSILON, "absorption should have soaked the 1.25 past the helmet, is " + player.getAbsorptionAmount());
         expectPart(h, body, Part.HEAD, 7);
+        leave(player);
+        h.succeed();
+    }
+
+    private static DamageSource shrapnelAt(ServerPlayer player, Vec3 origin) {
+        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("gametest/shrapnel"));
+        return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key), null, null, origin);
+    }
+
+    /** A 25-point {@code #apoc_medical:hits_each_part} blast in the open deals 25 to every exposed part independently. */
+    @GameTest(template = EMPTY)
+    public static void eachPartBlastHitsEveryExposedPart(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        Vec3 origin = player.position().add(0.0, 0.5, 1.5);
+        hurt(player, shrapnelAt(player, origin), 25.0f);
+        for (Part p : Part.ALL) {
+            expectPart(h, body, p, 0.0f);
+        }
+        h.assertTrue(body.downed() || body.dead() || player.isDeadOrDying(),
+                "unarmored player hit by 25 per-part blast should be downed or dead: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /** Per-part blasts apply part armour independently, respect low cover occlusion, and leave non-bodied mobs single-pool. */
+    @GameTest(template = EMPTY)
+    public static void eachPartBlastRespectsPartArmorAndCover(GameTestHelper h) {
+        // 1) Diamond helmet + chestplate (bare legs) taking 10 per-part in the open:
+        //    head/chest/abdomen/arms take 10 * (1 - clamp(20 - 10/4, 4, 20)/25) = 3.0 each; bare legs take 10 -> 0.
+        ServerPlayer armored = survivor(h);
+        armored.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        armored.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        Body armoredBody = Bodies.of(armored);
+        hurt(armored, shrapnelAt(armored, armored.position().add(0.0, 0.5, 1.5)), 10.0f);
+        expectPart(h, armoredBody, Part.HEAD, 7.0f - 3.0f);
+        expectPart(h, armoredBody, Part.LEFT_LEG, 0.0f);
+        expectPart(h, armoredBody, Part.RIGHT_LEG, 0.0f);
+        expectPart(h, armoredBody, Part.ABDOMEN, 12.0f - 3.0f);
+        leave(armored);
+
+        // 2) Low 1-block stone wall between feet blast (y=minY+0.5) and player: legs & abdomen stay full while exposed head takes damage.
+        ServerPlayer covered = survivor(h);
+        covered.setPos(h.absoluteVec(new Vec3(4.5, 1.0, 2.5)));
+        covered.setYBodyRot(0.0f);
+        h.setBlock(new BlockPos(4, 1, 3), Blocks.STONE);
+        h.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+        h.setBlock(new BlockPos(5, 1, 3), Blocks.STONE);
+        Body coveredBody = Bodies.of(covered);
+        Vec3 lowBlast = h.absoluteVec(new Vec3(4.5, 1.5, 7.5));
+        hurt(covered, shrapnelAt(covered, lowBlast), 4.0f);
+        expectPart(h, coveredBody, Part.LEFT_LEG, 10.0f);
+        expectPart(h, coveredBody, Part.RIGHT_LEG, 10.0f);
+        expectPart(h, coveredBody, Part.ABDOMEN, 12.0f);
+        h.assertTrue(coveredBody.hp(Part.HEAD) < 7.0f, "exposed head above low wall should take damage: " + coveredBody);
+        leave(covered);
+
+        // 3) Non-bodied Husk takes a normal single-pool 10 damage hit (not 70!).
+        Husk husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 2));
+        float startHp = husk.getHealth();
+        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("gametest/shrapnel"));
+        DamageSource source = new DamageSource(
+                h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key),
+                null, null, husk.position().add(0.0, 0.5, 1.0));
+        husk.hurt(source, 10.0f);
+        h.assertTrue(husk.isAlive() && Math.abs((startHp - husk.getHealth()) - 10.0f) <= 2.5f,
+                "non-bodied mob should take single-pool ~10 damage, lost " + (startHp - husk.getHealth()));
+        h.succeed();
+    }
+
+    /** Absorption soaks what a per-part blast deals in all, not one part's worth of it: health and body stay as one. */
+    @GameTest(template = EMPTY)
+    public static void eachPartBlastThenAbsorption(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 1));
+        Body body = Bodies.of(player);
+        // 4 to each of the seven parts, 28 in all; 8 of it soaked.
+        hurt(player, shrapnelAt(player, player.position().add(0.0, 0.5, 1.5)), 4.0f);
+        h.assertTrue(player.getAbsorptionAmount() == 0, "absorption should be used up, is " + player.getAbsorptionAmount());
+        h.assertTrue(Math.abs(body.total() - (Part.BASE_TOTAL - 20)) <= 0.01f, "the 20 past absorption should be booked: " + body);
+        h.assertTrue(Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON, "health " + player.getHealth() + " and the body's " + body.health() + " are apart");
         leave(player);
         h.succeed();
     }
