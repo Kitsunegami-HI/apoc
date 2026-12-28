@@ -7,6 +7,8 @@
     "apoc_ark:recovery_pod",
     "apoc_ark:suite_detail",
     "apoc_ark:workshop_unit",
-    "apoc_ark:workshop_drive"
+    "apoc_ark:workshop_drive",
+    "apoc_ark:bath_fitting",
+    "apoc_ark:bath_aquarium"
   ]
 }

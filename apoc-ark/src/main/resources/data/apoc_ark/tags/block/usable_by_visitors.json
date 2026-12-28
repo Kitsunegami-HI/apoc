@@ -3,6 +3,7 @@
     "#minecraft:doors",
     "#minecraft:trapdoors",
     "#minecraft:fence_gates",
+    "apoc_ark:bath_fitting",
     "apoc_ark:cabin_lift"
   ]
 }

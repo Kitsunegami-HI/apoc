@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/bath_gable",
+    "all": "apoc_ark:block/bath_gable"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 8],
+      "to": [16, 16, 15.75],
+      "faces": {
+        "north": {
+          "uv": [0.0312, 0.0312, 1.0312, 1.0312],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [1.0938, 0.0312, 2.0938, 1.0312],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4.2812, 0.0312, 4.7656, 1.0312],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [4.8438, 0.0312, 5.3281, 1.0312],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [8.5312, 4.1562, 9.5312, 4.6406],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}

@@ -9,11 +9,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 
-/** The three rows of the decorator. Persistent names are independent of the menu order. */
+/** The four rows of the decorator. Persistent names are independent of the menu order. */
 public enum CabinDesign {
     SKY(0, false), WINDOWS(0, false), SEALED(0, false),
     LINEN(1, false), SAGE(1, true), TWILIGHT(1, true),
-    IVORY(2, false), MAPLE(2, true), STARS(2, true);
+    IVORY(2, false), MAPLE(2, true), STARS(2, true),
+    PARLOUR(3, false), SENTO(3, true), ONSEN(3, true), THERMAE(3, true);
+
+    public boolean bath() { return group == 3; }
 
     public final int group;
     public final boolean pattern;
@@ -60,14 +63,18 @@ public enum CabinDesign {
             return Optional.of(Component.translatable("apoc_ark.cabin.decorate_home"));
         }
         if (cabin.selected(next)) return Optional.empty();
-        if (!cabin.unlocked(next)) {
-            int slot = next.slot(owner.getInventory());
-            if (slot < 0) return Optional.of(Component.translatable("apoc_ark.cabin.pattern_needed"));
+        int slot = cabin.unlocked(next) ? -1 : next.slot(owner.getInventory());
+        if (!cabin.unlocked(next) && slot < 0) return Optional.of(Component.translatable("apoc_ark.cabin.pattern_needed"));
+        if (next.bath()) {
+            var failure = BathDeck.install(owner.serverLevel(), cabin.plot(), next);
+            if (failure.isPresent()) return failure;
+        }
+        if (slot >= 0) {
             owner.getInventory().removeItem(slot, 1);
             owner.getInventory().setChanged();
         }
         state.choose(cabin, next);
-        CabinRoom.restyle(owner.serverLevel(), cabin);
+        if (!next.bath()) CabinRoom.restyle(owner.serverLevel(), cabin);
         return Optional.empty();
     }
 }

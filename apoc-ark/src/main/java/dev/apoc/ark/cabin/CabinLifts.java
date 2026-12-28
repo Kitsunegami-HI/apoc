@@ -30,7 +30,8 @@ public final class CabinLifts {
         } else if (menu || !ArkConfig.rules().isArk(player.level().dimension())) {
             open(player, lift);
         } else {
-            act(player, CabinPayloads.CabinAction.of(lift, Cabins.inCabins(player.level()) ? CabinPayloads.Act.BACK : CabinPayloads.Act.HOME));
+            act(player, CabinPayloads.CabinAction.of(lift, !Cabins.inCabins(player.level()) ? CabinPayloads.Act.HOME
+                    : BathDeck.lower(lift) ? CabinPayloads.Act.BATH : CabinPayloads.Act.BACK));
         }
     }
 
@@ -119,6 +120,7 @@ public final class CabinLifts {
         Optional<Component> refused = switch (action.act()) {
             case HOME -> Cabins.home(player, from);
             case VISIT -> Cabins.visit(player, action.who(), from);
+            case BATH -> BathDeck.ride(player, action.lift());
             case BACK -> Cabins.back(player);
             case UPGRADE -> Cabins.upgrade(player, CabinTier.of(action.tier()).orElseThrow(), action.name());
             case ADD_GUEST -> Cabins.addGuest(player, action.name());
@@ -129,7 +131,7 @@ public final class CabinLifts {
             case PREVIEW, REFRESH -> Optional.empty();
         };
         refused.ifPresent(why -> player.displayClientMessage(why, true));
-        boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK);
+        boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK || action.act() == CabinPayloads.Act.BATH);
         BlockPos lift = action.lift();
         if (refused.isEmpty() && action.act() == CabinPayloads.Act.UPGRADE) {
             player.displayClientMessage(Component.translatable("apoc_ark.cabin.upgraded", mine.tier().number(), mine.tier().width(), mine.tier().width(),

@@ -39,8 +39,12 @@ public final class CabinState extends SavedData {
             return !layout.premium || layouts.contains(layout);
         }
 
-        private final EnumSet<CabinDesign> chosen = EnumSet.of(CabinDesign.SKY, CabinDesign.LINEN, CabinDesign.IVORY);
+        private final EnumSet<CabinDesign> chosen = EnumSet.of(CabinDesign.SKY, CabinDesign.LINEN, CabinDesign.IVORY, CabinDesign.PARLOUR);
         private final EnumSet<CabinDesign> patterns = EnumSet.noneOf(CabinDesign.class);
+
+        public CabinDesign bath() {
+            return chosen.stream().filter(d -> d.bath()).findFirst().orElse(CabinDesign.PARLOUR);
+        }
 
         public boolean selected(CabinDesign design) {
             return chosen.contains(design);

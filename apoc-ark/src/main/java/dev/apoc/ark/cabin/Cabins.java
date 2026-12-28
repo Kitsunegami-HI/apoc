@@ -282,7 +282,7 @@ public final class Cabins {
         return true;
     }
 
-    private static boolean travel(ServerPlayer player, ServerLevel to, BlockPos at, float yaw) {
+    static boolean travel(ServerPlayer player, ServerLevel to, BlockPos at, float yaw) {
         ServerLevel origin = player.serverLevel();
         if (player.level() != to) TravelPermit.grant(player, to.dimension(), PERMIT_TICKS, ISSUER);
         player.teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, 0);
@@ -429,6 +429,12 @@ public final class Cabins {
         // Logged out in somebody's cabin, and they are not here now (or no longer let them in): back down.
         CabinState.Cabin there = plotAt(player.level(), player.blockPosition()).orElse(null);
         if (there != null && !mayVisit(player, there)) sendBack(player);
+        else if (there != null && BathDeck.contains(there.plot(), player.blockPosition(), false)
+                && !player.serverLevel().noCollision(player)) {
+            // The owner may have changed the layout while this guest was offline.
+            var landing = BathDeck.lift(there.plot()).north(3);
+            player.teleportTo(landing.getX() + .5, landing.getY(), landing.getZ() + .5);
+        }
     }
 
     @SubscribeEvent

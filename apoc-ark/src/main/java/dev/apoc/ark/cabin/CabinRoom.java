@@ -182,7 +182,7 @@ public final class CabinRoom {
     /** What counts against the cap in {@code plot}'s room at {@code tier}, as loaded. */
     public static List<Entity> counted(Level level, CabinPlot plot, CabinTier tier) {
         var c = plot.centre();
-        var box = new AABB(c.getX() - CabinAnnex.EDGE, c.getY(), c.getZ() - tier.half(),
+        var box = new AABB(c.getX() - CabinAnnex.EDGE, c.getY() - BathDeck.DEPTH, c.getZ() - tier.half(),
                 c.getX() + CabinAnnex.EDGE + 1, c.getY() + Math.max(tier.height(), CabinAnnex.HEIGHT), c.getZ() + CabinAnnex.SOUTH + 1);
         var inside = AABB.of(plot.inside(tier));
         return level.getEntities((Entity) null, box, e -> e.isAlive() && counts(e) &&

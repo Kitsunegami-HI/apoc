@@ -109,7 +109,7 @@ public final class CabinPayloads {
         /** Send {@code who} out of one's cabin. */
         KICK,
         /** Just how things stand. */
-        REFRESH, DECORATE, PREVIEW, FURNISH, LEARN, PERMIT
+        REFRESH, DECORATE, PREVIEW, FURNISH, LEARN, PERMIT, BATH
     }
 
     /**

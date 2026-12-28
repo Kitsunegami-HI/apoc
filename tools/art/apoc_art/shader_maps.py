@@ -109,7 +109,7 @@ def main() -> None:
         ns = png.as_posix().partition('/assets/')[2].partition('/')[0]
         if re.search(r'_[ns]$', png.stem):
             continue
-        if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_', 'suite_', 'workshop_')):
+        if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_', 'suite_', 'bath_', 'workshop_')):
             continue  # Bridge kit maps are generated alongside their geometry.
         if ns == 'apoc_gear' and png.stem in PLACED:
             continue  # Ordnance also writes both maps from its actual materials.

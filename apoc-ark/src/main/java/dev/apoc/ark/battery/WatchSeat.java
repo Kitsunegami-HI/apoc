@@ -3,6 +3,7 @@ package dev.apoc.ark.battery;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.block.SuiteDetail;
+import dev.apoc.ark.block.BathFitting;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.event.PlayerActionEvent;
 import net.minecraft.core.BlockPos;
@@ -33,8 +34,13 @@ public final class WatchSeat extends Entity {
     public static boolean sit(ServerPlayer player, BlockPos pos) {
         var level = player.serverLevel();
         var state = level.getBlockState(pos);
+        // A bath seat is anchored to the pool bed, one block below the vanilla water source.
+        if (state.is(net.minecraft.world.level.block.Blocks.WATER)) {
+            state = level.getBlockState(pos.below());
+            if (!BathFitting.seat(state) || state.getValue(BathFitting.CELL) > BathFitting.HOT) return false;
+        }
         boolean gun = state.is(Machinery.MAIN_GUN.get());
-        boolean bench = SuiteDetail.bench(state);
+        boolean bench = SuiteDetail.bench(state) || BathFitting.seat(state);
         if ((!gun && !bench && !state.is(ArkStyleBlocks.BRIDGE_CHAIR.get())) || player.isPassenger() || !player.isAlive()
                 || player.isSpectator() || !pos.getCenter().closerThan(player.position(), gun ? 2.65 : 4.5)
                 || level.players().stream().anyMatch(p -> p.getVehicle() instanceof WatchSeat s && s.blockPosition().equals(pos))) return false;
@@ -56,7 +62,7 @@ public final class WatchSeat extends Entity {
         player.setYRot(facing.toYRot());
         player.setYHeadRot(facing.toYRot());
         player.setXRot(gun ? 70 : bench ? 0 : 29);
-        player.connection.teleport(player.getX(), player.getY(), player.getZ(), facing.toYRot(), gun ? 70 : 29);
+        player.connection.teleport(player.getX(), player.getY(), player.getZ(), facing.toYRot(), player.getXRot());
         return true;
     }
 
@@ -66,7 +72,11 @@ public final class WatchSeat extends Entity {
 
     public boolean valid() {
         BlockState state = level().getBlockState(blockPosition());
-        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get()) || SuiteDetail.bench(state);
+        if (!gun() && state.is(net.minecraft.world.level.block.Blocks.WATER)) {
+            var floor = level().getBlockState(blockPosition().below());
+            return BathFitting.seat(floor) && floor.getValue(BathFitting.CELL) <= BathFitting.HOT;
+        }
+        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get()) || SuiteDetail.bench(state) || BathFitting.seat(state);
     }
 
     @Override

@@ -62,6 +62,13 @@ public final class ArkBlocks {
             () -> new WorkshopDrive(fixture().forceSolidOn()));
     public static final Supplier<BlockEntityType<WorkshopDrive.Motor>> WORKSHOP_MOTOR = ENTITIES.register("workshop_drive",
             () -> BlockEntityType.Builder.of(WorkshopDrive.Motor::new, WORKSHOP_DRIVE.get()).build(null));
+    public static final DeferredBlock<Aquarium> AQUARIUM = BLOCKS.register("bath_aquarium",
+            () -> new Aquarium(fixture().lightLevel(s -> 12)));
+    public static final Supplier<BlockEntityType<Aquarium.Display>> AQUARIUM_DISPLAY = ENTITIES.register("bath_aquarium",
+            () -> BlockEntityType.Builder.of(Aquarium.Display::new, AQUARIUM.get()).build(null));
+    public static final DeferredBlock<BathFitting> BATH = BLOCKS.register("bath_fitting",
+            () -> new BathFitting(fixture().forceSolidOn().lightLevel(BathFitting::light).isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false).isValidSpawn((s, l, p, type) -> false)));
     public static final DeferredBlock<SuiteDetail> SUITE_DETAIL = BLOCKS.register("suite_detail",
             () -> new SuiteDetail(fixture().forceSolidOn().lightLevel(SuiteDetail::light)));
     /** The repair station, on the bridge: the ark's modules, and repairing them. */

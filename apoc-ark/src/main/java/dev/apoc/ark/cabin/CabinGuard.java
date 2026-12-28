@@ -112,7 +112,8 @@ public final class CabinGuard {
      * {@link #mayEdit}).
      */
     public static boolean mayTouch(Player player, Level level, BlockPos pos) {
-        return Cabins.shellAt(level, pos).map(c -> c.owner().equals(player.getUUID())).orElse(false);
+        return Cabins.shellAt(level, pos).map(c -> c.owner().equals(player.getUUID())
+                && !BathDeck.contains(c.plot(), pos, true)).orElse(false);
     }
 
     /** Whether {@code player} is the owner of the cabin whose plot holds {@code pos}. */
