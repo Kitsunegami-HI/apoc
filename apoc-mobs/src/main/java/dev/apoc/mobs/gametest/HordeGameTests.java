@@ -269,6 +269,8 @@ public final class HordeGameTests {
     static final class Stage {
         final List<Runnable> after = new ArrayList<>();
         final GameTestHelper h;
+        /** Lets go of the land. */
+        Runnable land = () -> {};
 
         Stage(GameTestHelper h) {
             this.h = h;
@@ -285,6 +287,8 @@ public final class HordeGameTests {
             Hordes.clear();
             after.forEach(Runnable::run);
             after.clear();
+            land.run();
+            land = () -> {};
         }
     }
 
@@ -301,6 +305,8 @@ public final class HordeGameTests {
 
             @Override
             public void testFailed(GameTestInfo test, GameTestRunner runner) {
+                // The next one is being put up by then, maybe on this land.
+                stage.land = () -> {};
                 stage.over();
             }
 
@@ -314,7 +320,7 @@ public final class HordeGameTests {
         List<ChunkPos> forced = ChunkPos.rangeClosed(middle, 4).filter(c -> level.setChunkForced(c.x, c.z, true)).toList();
         // The test server ticks as fast as it can and waits for no land: all of it, and what is round it, before the first of those ticks.
         ChunkPos.rangeClosed(middle, 6).forEach(c -> level.getChunk(c.x, c.z));
-        stage.after.add(() -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)));
+        stage.land = () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
         stage.after.add(() -> TestPlayers.leave(p));
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean was = spawning.get(); // off on the GameTest server

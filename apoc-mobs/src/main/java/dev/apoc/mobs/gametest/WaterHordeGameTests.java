@@ -12,6 +12,7 @@ import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Hauler;
 import dev.apoc.mobs.entity.Held;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.gametest.HordeGameTests.Stage;
 import dev.apoc.mobs.horde.Hordes;
@@ -60,7 +61,7 @@ public final class WaterHordeGameTests {
 
     private WaterHordeGameTests() {}
 
-    /** To one in a boat that lies still they come up from the bed, 24 to 40 blocks off, awake and all under water; and they get to her and hold her. */
+    /** To one in a boat that lies still they come up from the bed, 24 to 40 blocks off, awake and all under water; and three of them hold her, the others keep to a side each. */
     @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-comes", timeoutTicks = 1200)
     public static void outAtSeaTheyComeFromTheBed(GameTestHelper h) {
         stage(h, (stage, p) -> {
@@ -78,12 +79,18 @@ public final class WaterHordeGameTests {
                     stage.check(Math.abs(mob.getY() - bed) < 0.3 && mob.getY() + mob.getBbHeight() < bed + 3, "one came up at " + mob.getY() + ", the bed is at " + bed);
                 }
             });
-            h.succeedWhen(() -> {
-                h.assertTrue(from.size() == 6, from.size() + " came");
-                h.assertTrue(from.keySet().stream().allMatch(mob -> mob.distanceTo(p) < 8), "not all have come near");
-                h.assertTrue(Held.holders(boat) == 3, Held.holders(boat) + " hold her");
-                stage.over();
-            });
+            h.startSequence()
+                    .thenWaitUntil(() -> {
+                        h.assertTrue(from.size() == 6, from.size() + " came");
+                        h.assertTrue(from.keySet().stream().allMatch(mob -> mob.getTarget() == p), "not all are at him: " + where(id, p));
+                    })
+                    .thenExecuteAfter(60, () -> {
+                        stage.check(Held.holders(boat) == 3, Held.holders(boat) + " hold her");
+                        List<Mob> beside = from.keySet().stream().filter(mob -> ((WaterInfected) mob).holds() == null).toList();
+                        stage.check(beside.size() == 3 && beside.stream().allMatch(a -> a.distanceTo(p) < 2 && beside.stream().allMatch(b -> a == b || a.distanceTo(b) > 0.5)), "they do not keep to a side each: " + where(id, p));
+                        stage.over();
+                    })
+                    .thenSucceed();
         });
     }
 
@@ -300,6 +307,27 @@ public final class WaterHordeGameTests {
         reaches(h, 2, 1, true);
     }
 
+    /** One that comes to the ladder's pole from behind goes round that. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-pole", timeoutTicks = 500)
+    public static void roundThePoleOfALadder(GameTestHelper h) {
+        stage(h, (stage, p) -> {
+            sea(stage, p, 3);
+            platform(stage, p, 2, 1);
+            ladder(stage, p, 2, 1);
+            // Under the middle of the platform, the pole straight between it and the ladder.
+            WaterInfected one = (WaterInfected) h.spawn(InfectedTypes.SUNKEN.get(), HordeGameTests.OUTSIDE.add(-0.5, -3, 0));
+            stage.after.add(one::discard);
+            p.moveTo(p.getX(), p.getY() + 2, p.getZ());
+            h.onEachTick(() -> {
+                if (h.getTick() % 5 == 0 && one.getTarget() == null) one.heard(p.position());
+            });
+            h.succeedWhen(() -> {
+                h.assertTrue(!one.isInWater() && one.getY() > p.getY() - 0.1, "it is at " + one.position().subtract(p.position()));
+                stage.over();
+            });
+        });
+    }
+
     /** On a deck so wide that there is no water near him they come up at its brink and over it to him. */
     @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-deck", timeoutTicks = 1200)
     public static void acrossAWideDeck(GameTestHelper h) {
@@ -311,9 +339,7 @@ public final class WaterHordeGameTests {
         stage(h, (stage, p) -> {
             sea(stage, p, 3);
             platform(stage, p, half, high);
-            if (ladder) fill(stage, p, off -> off.getX() == half + 1 && off.getZ() == 0 && off.getY() >= -3 && off.getY() <= high
-                    ? Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST).setValue(LadderBlock.WATERLOGGED, off.getY() < 0) : null);
-            if (ladder) fill(stage, p, off -> off.getX() == half && off.getZ() == 0 && off.getY() >= -3 && off.getY() < high ? PLANKS : null);
+            if (ladder) ladder(stage, p, half, high);
             p.moveTo(p.getX(), p.getY() + 1 + high, p.getZ());
             UUID id = asked(stage, HordeGameTests.request(h, p, 3, List.of(p.getUUID())));
             h.succeedWhen(() -> {
@@ -402,6 +428,13 @@ public final class WaterHordeGameTests {
     /** Planks on nothing, in the middle, {@code high} blocks over where he stands. */
     private static void platform(Stage stage, ServerPlayer p, int half, int high) {
         fill(stage, p, off -> off.getY() == high && Math.max(Math.abs(off.getX()), Math.abs(off.getZ())) <= half ? PLANKS : null);
+    }
+
+    /** A ladder on a pole at that one's edge, from the bed to its boards. */
+    private static void ladder(Stage stage, ServerPlayer p, int half, int high) {
+        fill(stage, p, off -> off.getX() == half + 1 && off.getZ() == 0 && off.getY() >= -3 && off.getY() <= high
+                ? Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST).setValue(LadderBlock.WATERLOGGED, off.getY() < 0) : null);
+        fill(stage, p, off -> off.getX() == half && off.getZ() == 0 && off.getY() >= -3 && off.getY() < high ? PLANKS : null);
     }
 
     /** Water all round, {@code deep} blocks. */
