@@ -3,6 +3,8 @@ package dev.apoc.mobs.entity;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.ai.HuntGoal;
+import dev.apoc.mobs.ai.ScaleGoal;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.ai.water.BackToWaterGoal;
 import dev.apoc.mobs.ai.water.GripGoal;
@@ -10,6 +12,7 @@ import dev.apoc.mobs.ai.water.RiseGoal;
 import dev.apoc.mobs.ai.water.SettleGoal;
 import dev.apoc.mobs.ai.water.TouchGoal;
 import dev.apoc.mobs.ai.water.WaterMoveControl;
+import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -22,6 +25,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -34,6 +38,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -110,8 +115,8 @@ public class WaterInfected extends Infected {
         super.registerGoals();
         // It neither floats nor strolls, looks at nobody, sees neither whom it hunts nor who struck it, and does not leap or climb on others.
         goalSelector.removeAllGoals(g -> g instanceof FloatGoal || g instanceof WaterAvoidingRandomStrollGoal || g instanceof LookAtPlayerGoal
-                || g instanceof LeapAtTargetGoal || g instanceof dev.apoc.mobs.ai.ScaleGoal);
-        targetSelector.removeAllGoals(g -> g instanceof HurtByTargetGoal || g instanceof dev.apoc.mobs.ai.HuntGoal);
+                || g instanceof LeapAtTargetGoal || g instanceof ScaleGoal);
+        targetSelector.removeAllGoals(g -> g instanceof HurtByTargetGoal || g instanceof HuntGoal);
         // In the water one of these has it, before all that walks; out of it none but the way back.
         goalSelector.addGoal(0, new GripGoal(this));
         goalSelector.addGoal(2, new RiseGoal(this));
@@ -151,7 +156,7 @@ public class WaterInfected extends Infected {
 
     private static boolean moves(LivingEntity e) {
         // Of a player the server knows what his client last told it.
-        Vec3 by = e instanceof net.minecraft.server.level.ServerPlayer p ? p.getKnownMovement() : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
+        Vec3 by = e instanceof ServerPlayer p ? p.getKnownMovement() : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
         return by.horizontalDistanceSqr() > 1e-4;
     }
 
@@ -282,13 +287,13 @@ public class WaterInfected extends Infected {
      */
     public void joinOthers(ServerLevel level) {
         List<WaterInfected> near = level.getEntitiesOfClass(WaterInfected.class, getBoundingBox().inflate(JOINS), o -> o != this && o.dormancy() == STANDING && o.isAlive());
-        near.sort(java.util.Comparator.comparingDouble(this::distanceToSqr));
+        near.sort(Comparator.comparingDouble(this::distanceToSqr));
         for (WaterInfected one : near) {
             if (near.stream().filter(o -> o.distanceToSqr(one) < BESIDE * BESIDE).count() >= TOGETHER) continue;
             for (int i = 0; i < 8; i++) {
                 double way = random.nextDouble() * Mth.TWO_PI, off = 1.6 + random.nextDouble() * 1.6;
                 Vec3 at = one.position().add(Math.cos(way) * off, 2, Math.sin(way) * off);
-                AABB there = getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at);
+                AABB there = getDimensions(Pose.STANDING).makeBoundingBox(at);
                 if (!level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER) || !level.noCollision(this, there)
                         || near.stream().anyMatch(o -> o.getBoundingBox().inflate(0.4, 2, 0.4).intersects(there))) continue;
                 moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);

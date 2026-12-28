@@ -2,6 +2,7 @@ package dev.apoc.mobs.ai.water;
 
 import dev.apoc.mobs.entity.WaterInfected;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,8 +42,8 @@ public class WaterMoveControl extends MoveControl {
         if (mob.hurtTime > 5) return;
         mob.swim(by);
         if (by.horizontalDistanceSqr() < 0.0025) return;
-        float yaw = (float) (net.minecraft.util.Mth.atan2(by.z, by.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90;
-        mob.setYRot(net.minecraft.util.Mth.approachDegrees(mob.getYRot(), yaw, 20));
+        float yaw = (float) (Mth.atan2(by.z, by.x) * Mth.RAD_TO_DEG) - 90;
+        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 20));
         mob.setYBodyRot(mob.getYRot());
     }
 }

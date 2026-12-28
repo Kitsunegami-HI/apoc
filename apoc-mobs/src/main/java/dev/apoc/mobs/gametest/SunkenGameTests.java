@@ -30,6 +30,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -293,7 +295,7 @@ public final class SunkenGameTests {
                     h.assertTrue(down > 1.4 && down < 1.6, "held by three he went down " + down + " blocks in a second");
                     h.assertTrue(all.stream().filter(s -> s.holds() == p).count() == 3, "of four " + all.stream().filter(s -> s.holds() == p).count() + " hold him");
                     double x = p.getX();
-                    p.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0.2, 0, 0));
+                    p.move(MoverType.SELF, new Vec3(0.2, 0, 0));
                     h.assertTrue(Math.abs(p.getX() - x - 0.1) < 1e-6, "of two tenths of a block he gets " + (p.getX() - x));
                     TestPlayers.leave(p);
                 })
@@ -338,7 +340,7 @@ public final class SunkenGameTests {
         for (double y : new double[] {14.9, 13}) {
             p.moveTo(h.absoluteVec(new Vec3(10.5, y, 10.5)));
             p.doTick();
-            Vec3 by = Held.drag(p, net.minecraft.world.entity.MoverType.SELF, up, 1);
+            Vec3 by = Held.drag(p, MoverType.SELF, up, 1);
             boolean deep = y < 14;
             if (Math.abs(by.x - 0.1) > 1e-6 || Math.abs(by.y - (deep ? -0.075 : 0.3)) > 1e-6) {
                 TestPlayers.leave(p);
@@ -365,7 +367,7 @@ public final class SunkenGameTests {
         Runnable row = () -> {
             went[0] = boat.getX();
             boat.setDeltaMovement(0.1, 0, 0);
-            boat.move(net.minecraft.world.entity.MoverType.SELF, boat.getDeltaMovement());
+            boat.move(MoverType.SELF, boat.getDeltaMovement());
             went[0] = (boat.getX() - went[0]) / 0.1;
             boat.setDeltaMovement(Vec3.ZERO);
         };
@@ -440,7 +442,7 @@ public final class SunkenGameTests {
         h.runAfterDelay(20, () -> noise(h, new Vec3(10.5, 17, 19.5), 40));
         h.succeedWhen(() -> {
             h.assertTrue(at(h, s).y > 16.9 && s.onGround() && !s.isInWater(), "it is at " + at(h, s));
-            h.assertTrue(s.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < 0.17, "on land it is quick");
+            h.assertTrue(s.getAttributeValue(Attributes.MOVEMENT_SPEED) < 0.17, "on land it is quick");
         });
     }
 

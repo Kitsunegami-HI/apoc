@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -226,7 +227,7 @@ public class RiseGoal extends Goal {
         for (int y = (int) Math.floor(mob.getY() + REACHES); y >= Math.floor(mob.getY()); y--) {
             VoxelShape shape = mob.level().getBlockState(at.setY(y)).getCollisionShape(mob.level(), at);
             if (shape.isEmpty()) continue;
-            double top = y + shape.max(net.minecraft.core.Direction.Axis.Y);
+            double top = y + shape.max(Direction.Axis.Y);
             if (top > mob.getY() + REACHES) return false;
             AABB there = mob.getBoundingBox().move(before.x - mob.getX(), top + 0.01 - mob.getY(), before.z - mob.getZ());
             if (!mob.level().noCollision(mob, there)) return false;

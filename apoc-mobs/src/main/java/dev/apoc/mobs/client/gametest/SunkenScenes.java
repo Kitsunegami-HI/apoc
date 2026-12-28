@@ -12,10 +12,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CameraType;
@@ -228,7 +230,7 @@ public final class SunkenScenes {
         }
         LOG.info("Sunken scenes: a sea {} deep at {}, a beach at {}", depth(level, sea), sea, beach);
         scenes(sea.atY(62 - depth(level, sea) + 1), beach, out);
-        if (ONLY != null) SCENES.removeIf(s -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
+        if (ONLY != null) SCENES.removeIf(s -> Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
     }
 
     private static int depth(ServerLevel level, BlockPos at) {
@@ -283,7 +285,7 @@ public final class SunkenScenes {
             SCENES.add(new Scene("bed_" + when, floor.add(0, 0.6, -5), time, p -> five(p.serverLevel(), floor), t -> look(mc, 0, 5), 100, 60, 100));
         }
         // The rise, seen from beside it, and from over the water where it comes up.
-        int[] film = java.util.stream.IntStream.rangeClosed(0, 32).map(i -> 20 + 3 * i).toArray();
+        int[] film = IntStream.rangeClosed(0, 32).map(i -> 20 + 3 * i).toArray();
         SCENES.add(new Scene("rise", new Vec3(floor.x, floor.y + 4.5, floor.z - 11), 6000, p -> asleep(p.serverLevel(), floor), t -> {
             look(mc, 0, 0);
             if (t == 20) noise(mc, top.add(0, -0.4, 0));
