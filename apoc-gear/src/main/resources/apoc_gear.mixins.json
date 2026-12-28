@@ -10,6 +10,7 @@
     "InventoryMixin",
     "SlotMixin"
   ],
+  "client": ["BladeGlowMixin"],
   "injectors": {
     "defaultRequire": 1
   }

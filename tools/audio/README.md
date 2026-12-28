@@ -25,6 +25,14 @@ uv run --project tools/audio apoc-audio voices "<录音文件夹>" [--character 
 - 新角色：照 `voices/senryou.toml` 写一份 `voices/<角色 id 的路径>.toml`，跑一遍，然后 `./gradlew :apoc-companion:test` 查（`VoicesTest`：表、声音事件、文件、台词键对得上，文件是单声道、长度和表一致）。
 - 台词键必须是她台词表里有的句子（中英两份都在）；字幕显示的就是这一句，录音和字幕要对得上。
 
+## 近战武器的声音
+
+```
+uv run --project tools/audio apoc-audio weapons
+```
+
+`apoc_audio/torch/` 中的三个 FLAC 是用 Sound 原创的点火、撞击和喷焰关阀声，已剪成单声道。脚本混入扫频、风声与火星，输出灯管的点火、三种挥动、命中、熄火和热能太刀的灼烧声，同时更新 `apoc_gear/sounds.json`。声音在服务端触发，灯管切换手持状态时才点火或熄火。
+
 ## 空投的声音
 
 ```

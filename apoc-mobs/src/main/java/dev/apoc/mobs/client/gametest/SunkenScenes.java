@@ -263,7 +263,7 @@ public final class SunkenScenes {
             }
         });
         LOG.info("Sunken scenes: a sea {} deep at {}, a beach at {}", depth(level, sea), sea, beach);
-        scenes(sea.atY(62 - depth(level, sea) + 1), beach, out);
+        scenes(level, sea.atY(62 - depth(level, sea) + 1), beach, out);
         if (ONLY != null) SCENES.removeIf(s -> Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
     }
 
@@ -299,7 +299,7 @@ public final class SunkenScenes {
      * @param bed the first block of water over the bed, in the middle of it all
      * @param out which way the water is from the beach
      */
-    private static void scenes(BlockPos bed, @Nullable BlockPos beach, Direction out) {
+    private static void scenes(ServerLevel level, BlockPos bed, @Nullable BlockPos beach, Direction out) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 floor = Vec3.atBottomCenterOf(bed), top = new Vec3(floor.x, TOP, floor.z);
         // Five on the bed, by night and by day, from a boat over them and from beside them.
@@ -426,6 +426,7 @@ public final class SunkenScenes {
             }
         }, t -> look(mc, 0, 6), 80, 80)));
         LurkerScenes.add(SCENES, floor, top);
+        if (ONLY != null && ONLY.contains("horde")) WaterHordeScenes.add(SCENES, level, top, beach, out);
         if (beach == null) return;
         Vec3 sand = Vec3.atBottomCenterOf(beach), off = Vec3.atLowerCornerOf(out.getNormal());
         SCENES.add(new Scene("beach", sand.add(Vec3.atLowerCornerOf(out.getCounterClockWise().getNormal()).scale(5)).add(0, 1, 0), 6000, p -> awake(p.serverLevel(), sand.add(off.scale(6)).add(0, -2, 0)), t -> {

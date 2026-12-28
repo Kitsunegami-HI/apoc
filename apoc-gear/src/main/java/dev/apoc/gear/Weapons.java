@@ -54,6 +54,8 @@ public final class Weapons {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ApocGear.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocGear.MODID);
 
+    public static final Supplier<SoundEvent> TUBE_IGNITE = sound("weapon.tube_ignite");
+    public static final Supplier<SoundEvent> TUBE_OUT = sound("weapon.tube_extinguish");
     public static final Supplier<SoundEvent> TUBE_SWING = sound("weapon.tube_swing");
     public static final Supplier<SoundEvent> TUBE_CUT = sound("weapon.tube_cut");
     public static final Supplier<SoundEvent> THERMAL_SEAR = sound("weapon.thermal_sear");
@@ -133,6 +135,7 @@ public final class Weapons {
         ITEMS.register(modBus);
         TABS.register(modBus);
         SOUNDS.register(modBus);
+        BladeLight.register(modBus);
     }
 
     private static Supplier<SoundEvent> sound(String name) {
@@ -253,8 +256,9 @@ public final class Weapons {
 
         @Override
         public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity by) {
-            if (!by.level().isClientSide()) {
-                by.level().playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+            if (by.level() instanceof ServerLevel server) {
+                BladeLight.sparks(server, target, by, stack);
+                server.playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                         TUBE_CUT.get(), SoundSource.PLAYERS, 0.85F, 0.95F + by.getRandom().nextFloat() * 0.12F);
                 if (stack.getDamageValue() + 1 >= stack.getMaxDamage()) {
                     by.level().playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
@@ -303,6 +307,7 @@ public final class Weapons {
                 double y = target.getY() + target.getBbHeight() * 0.55;
                 server.playSound(null, target.getX(), y, target.getZ(),
                         THERMAL_SEAR.get(), SoundSource.PLAYERS, 0.85F, 0.95F + by.getRandom().nextFloat() * 0.12F);
+                BladeLight.sparks(server, target, by, stack);
                 server.sendParticles(ParticleTypes.LAVA, target.getX(), y, target.getZ(), 2, 0.25, 0.25, 0.25, 0.05);
                 server.sendParticles(ParticleTypes.FLAME, target.getX(), y, target.getZ(), 2, 0.25, 0.25, 0.25, 0.04);
             }
