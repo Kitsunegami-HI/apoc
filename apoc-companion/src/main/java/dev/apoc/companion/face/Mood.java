@@ -213,6 +213,16 @@ public final class Mood {
         }
         Face current = her.together().expression(now);
         if (current == null) current = cue(now);
+        if (current == null && her.bedside() > 0 && her.bed() != null) {
+            int phase = her.bedside() & 7;
+            current = (her.bedside() & 8) == 0 ? (phase < 3 ? Face.SLEEPY : Face.DEFAULT)
+                    : switch (phase) {
+                        case 1 -> Face.LISTEN;
+                        case 2 -> Face.WORRIED;
+                        case 3 -> her.character().getPath().equals("senryou") ? Face.HAPPY : Face.CONTENT;
+                        default -> (her.bedside() & 16) != 0 ? Face.HAPPY : Face.FOCUS;
+                    };
+        }
         if (current == null && near && !fighting && stance != Doing.Stance.LIE && owner.getHealth() >= owner.getMaxHealth() * BADLY_HURT) {
             current = her.rapport().expression(now);
         }

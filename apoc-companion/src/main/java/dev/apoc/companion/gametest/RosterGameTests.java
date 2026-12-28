@@ -225,8 +225,9 @@ public final class RosterGameTests {
 
     /** All she had ({@link #kotoba}) lies in one corpse at {@code at}, and she rests at {@code bed}, hurt, empty-handed and off duty. */
     private static void leftBehind(GameTestHelper h, ServerPlayer owner, UUID id, BlockPos at, BlockPos bed) {
-        CompanionEntity her = Whereabouts.find(owner.server, id);
-        h.assertTrue(her != null && her.blockPosition().closerThan(bed, 2), "she is not in the infirmary");
+        h.assertTrue(Hires.of(owner.server).parked(id) && Whereabouts.find(owner.server, id) == null, "patient not stored");
+        CompanionEntity her = Roster.asKept(owner.serverLevel(), id).orElseThrow();
+        h.assertTrue(her.blockPosition().closerThan(bed, 2), "she is not in the infirmary");
         h.assertTrue(TestRescue.LEFT.size() == 1 && TestRescue.LEFT.getFirst().at().pos().closerThan(at, 2) && TestRescue.LEFT.getFirst().owner().equals(owner.getUUID()),
                 "her things are not where she was: " + TestRescue.LEFT);
         List<ItemStack> left = TestRescue.LEFT.getFirst().items();
@@ -235,7 +236,7 @@ public final class RosterGameTests {
         Hires.Hire hire = Hires.of(owner.server).of(id).orElseThrow();
         long rest = SquadConfig.restMillis() / 1000;
         h.assertTrue(hire.plight() == Plight.RESTING && hire.aboard() && Rescues.restLeft(hire) > rest - 60 && Rescues.restLeft(hire) <= rest, "she does not rest: " + hire);
-        h.assertTrue(her.getHealth() <= her.getMaxHealth() * 0.31F && TestMedical.EXTRACTED.contains(her), "she is not hurt: " + her.getHealth());
+        h.assertTrue(her.getHealth() <= her.getMaxHealth() * 0.31F && TestMedical.EXTRACTED.stream().anyMatch(c -> c.getUUID().equals(id)), "she is not hurt: " + her.getHealth());
         h.assertTrue(CompanionQuery.get().onDutyOf(owner.getUUID()).isEmpty() && !hire.onDuty(), "she keeps her place in the squad");
     }
 

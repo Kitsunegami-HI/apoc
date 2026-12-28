@@ -96,6 +96,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      */
     private static final class Seen {
         final SecondaryMotion motion = new SecondaryMotion();
+        final BedsidePose bedside = new BedsidePose();
         int shots, reloads, actions;
         boolean downed, airborne, hurt, reloadBegun;
         float reloadStart = -1, reloadLength, upperBusy, landing, boltAt = -1, nextBlink;
@@ -384,7 +385,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         if (aiming && chest != null) chest.updateRotation(chest.getRotX() - pitch * Mth.DEG_TO_RAD, chest.getRotY(), chest.getRotZ());
         GeoBone head = loaded.rig().bone("Head");
         // Lying at rest, her head stays as her clip has it.
-        if (head != null && pair == Pose.NONE && !carried && !downed && companion.stance() != Doing.Stance.LIE) {
+        if (head != null && pair == Pose.NONE && !carried && !bed && !downed && companion.stance() != Doing.Stance.LIE) {
             float headYaw = Mth.rotLerp(partialTick, companion.yHeadRotO, companion.yHeadRot) - Mth.rotLerp(partialTick, companion.yBodyRotO, companion.yBodyRot);
             float headPitch = aiming && chest != null ? 0 : pitch;
             float tracking = 1;
@@ -407,6 +408,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             if (root != null) root.updateRotation(root.getRotX() + Mth.HALF_PI, root.getRotY(), root.getRotZ());
         }
         // Her ragdoll over it all, if she is one (or her tail is), and the way out of it.
+        if (RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z)
+            seen.bedside.apply(companion, loaded.rig(), now, bed);
         Ragdolls.pose(companion, loaded, partialTick, now);
         return seen;
     }

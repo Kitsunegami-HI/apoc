@@ -1907,6 +1907,8 @@ public final class SquadBrain {
             if (order.kind().slot() == OrderKind.Slot.STANDING) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
             for (CompanionEntity c : members) {
                 if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                if (MedicalApi.get().tended(c) || order.kind() == OrderKind.MEAL
+                        || order.kind() == OrderKind.FOCUS_FIRE || order.kind() == OrderKind.HOLD) continue;
                 // To a supply pod only those go who have something there: the rest lie on.
                 if (order.kind() == OrderKind.RESUPPLY && !Squads.orders(leader).supplies().going(c.getUUID())) continue;
                 CompanionEntity.InBed in = c.bed();

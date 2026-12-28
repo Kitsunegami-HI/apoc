@@ -54,5 +54,11 @@
     "trust": 9,
     "mood": 15,
     "face": "collect"
+  },
+  "recovery": {
+    "affection": 4,
+    "trust": 6,
+    "mood": 12,
+    "face": "content"
   }
 }

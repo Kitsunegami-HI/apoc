@@ -658,6 +658,10 @@ public final class Body {
         her.getNavigation().stop();
         // Only on her player's order still standing (not a job left over from before she last lay down).
         if (!(her.getOwner() instanceof ServerPlayer owner) || dev.apoc.companion.squad.Squads.orders(owner).bed(her.getUUID()) == null) return;
+        if (!dev.apoc.companion.squad.Beds.operational(owner, bed)) {
+            dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
+            return;
+        }
         boolean lies = bed.surgery() ? MedicalApi.get().lieOnSurgeryBed(her, bed.head()) : sleep(bed);
         if (lies) dev.apoc.companion.squad.Squads.orders(owner).bedDone(her.getUUID());
     }
