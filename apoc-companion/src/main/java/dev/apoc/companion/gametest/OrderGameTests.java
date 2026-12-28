@@ -21,6 +21,7 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.Doing;
 import dev.apoc.companion.Lines;
+import dev.apoc.companion.body.ReflexGoal;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.WeaponClass;
 import dev.apoc.companion.speech.LineSpoken;
@@ -28,6 +29,7 @@ import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.companion.squad.WheelEntry;
+import dev.apoc.gear.ordnance.HazardZoneEntity;
 import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
 import dev.apoc.lib.service.CompanionQuery;
@@ -625,6 +627,27 @@ public final class OrderGameTests {
                     } finally {
                         leave(owner);
                         discard(her, grenade[0]);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Burning phosphorus about her: she runs from it as from fire and gas, before it has burnt her. */
+    @GameTest(template = FIELD, batch = "brain_reflex_phosphorus", timeoutTicks = 200)
+    public static void sheRunsFromWhitePhosphorus(GameTestHelper h) {
+        ServerPlayer owner = player(h, 20.5, 14.5, 0);
+        CompanionEntity her = companion(h, 20.5, 20.5, owner, null, WeaponClass.RIFLE);
+        h.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    h.assertFalse(new ReflexGoal(her).canUse(), "she runs from nothing");
+                    HazardZoneEntity burning = HazardZoneEntity.whitePhosphorus(h.getLevel(), her.position(), null, 5, 200);
+                    h.getLevel().addFreshEntity(burning);
+                    try {
+                        h.assertTrue(new ReflexGoal(her).canUse(), "she stays in it");
+                    } finally {
+                        leave(owner);
+                        discard(her, burning);
                     }
                 })
                 .thenSucceed();
