@@ -253,6 +253,21 @@ public final class ArmorGameTests {
         h.succeed();
     }
 
+    /** Absorption soaks what a per-part blast deals in all, not one part's worth of it: health and body stay as one. */
+    @GameTest(template = EMPTY)
+    public static void eachPartBlastThenAbsorption(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 1));
+        Body body = Bodies.of(player);
+        // 4 to each of the seven parts, 28 in all; 8 of it soaked.
+        hurt(player, shrapnelAt(player, player.position().add(0.0, 0.5, 1.5)), 4.0f);
+        h.assertTrue(player.getAbsorptionAmount() == 0, "absorption should be used up, is " + player.getAbsorptionAmount());
+        h.assertTrue(Math.abs(body.total() - (Part.BASE_TOTAL - 20)) <= 0.01f, "the 20 past absorption should be booked: " + body);
+        h.assertTrue(Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON, "health " + player.getHealth() + " and the body's " + body.health() + " are apart");
+        leave(player);
+        h.succeed();
+    }
+
     private static void expectPart(GameTestHelper h, Body body, Part part, float hp) {
         h.assertTrue(Math.abs(body.hp(part) - hp) <= Bodies.EPSILON, "expected " + part.id() + " at " + hp + ", have " + body.hp(part) + " in " + body);
     }

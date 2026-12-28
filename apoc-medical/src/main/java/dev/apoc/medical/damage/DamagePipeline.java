@@ -79,7 +79,7 @@ public final class DamagePipeline {
         } else {
             Hits.Hit hit = Hits.of(player, event.getContainer());
             float total = damage * hit.multiplier();
-            absorbed = Math.min(player.getAbsorptionAmount(), Math.min(damage, total));
+            absorbed = Math.min(player.getAbsorptionAmount(), total);
             toBody = total - absorbed;
             if (player instanceof ServerPlayer p) Infection.exposed(p, body, source, hit);
             book(player, body, source, hit.shares(), toBody);
