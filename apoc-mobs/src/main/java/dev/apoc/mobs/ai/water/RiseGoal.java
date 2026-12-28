@@ -160,7 +160,7 @@ public class RiseGoal extends Goal {
         } else if (across < UNDER && way.y > 1) {
             mob.setRising(true);
             told = false;
-            waits = Math.max(0, NOTICE - (int) (way.y / speed()));
+            waits = Math.max(0, NOTICE - ticksToTop());
         } else if (across < UNDER && way.y > -1) {
             arrived();
         } else if (way.y > LEVEL && !mob.horizontalCollision) {
@@ -172,6 +172,11 @@ public class RiseGoal extends Goal {
         } else if (hauls == 0) {
             go(way.lengthSqr() < 0.04 ? way : way.normalize().scale(WaterMoveControl.PACE));
         }
+    }
+
+    /** How long it takes, at its pace, till its head is out where it comes up, in ticks. */
+    private int ticksToTop() {
+        return Math.max(0, (int) ((up.y - mob.getY() - (mob.getBbHeight() - WaterInfected.UP_TO)) / speed()));
     }
 
     private static double speed() {
@@ -200,7 +205,7 @@ public class RiseGoal extends Goal {
 
     /** At the top, over where it will come up, once, a second before. */
     private void tell() {
-        if (told || !mob.rising() || waits + (up.y - mob.getY()) / speed() > NOTICE + 2) return;
+        if (told || !mob.rising() || waits + ticksToTop() > NOTICE + 2) return;
         told = true;
         BlockPos.MutableBlockPos top = BlockPos.containing(up).mutable();
         for (int i = 0; i < DOWN && mob.level().getFluidState(top.above()).is(FluidTags.WATER); i++) top.move(0, 1, 0);

@@ -152,14 +152,15 @@ public final class SunkenGameTests {
     public static void inShallowWaterItWaits(GameTestHelper h) {
         for (int x = 8; x <= 13; x++) for (int z = 8; z <= 13; z++) for (int y = 2; y <= 11; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
         WaterInfected s = asleep(h, new Vec3(10.5, 12, 10.5));
-        long[] rises = {0};
+        long[] rises = {0}, up = {0};
         h.runAfterDelay(20, () -> noise(h, new Vec3(10.5, 15.8, 10.5), 40));
         h.onEachTick(() -> {
             if (rises[0] == 0 && s.rising()) rises[0] = h.getTick();
+            if (up[0] == 0 && at(h, s).y > 14) up[0] = h.getTick();
         });
         h.succeedWhen(() -> {
-            h.assertTrue(at(h, s).y > 14, "it is at " + at(h, s));
-            h.assertTrue(rises[0] > 0 && h.getTick() - rises[0] >= 18, "it was up " + (h.getTick() - rises[0]) + " ticks after the water began to boil");
+            h.assertTrue(up[0] > 0, "it is at " + at(h, s));
+            h.assertTrue(rises[0] > 0 && up[0] - rises[0] >= 18, "it was up " + (up[0] - rises[0]) + " ticks after the water began to boil");
         });
     }
 
@@ -305,14 +306,15 @@ public final class SunkenGameTests {
     /** Dead, with both arms gone, or with whoever it holds out of the water, it lets go. With one arm it holds on. */
     @GameTest(template = SEA, batch = "sunken-lets-go", timeoutTicks = 600)
     public static void itLetsGo(GameTestHelper h) {
-        deck(h);
-        ServerPlayer p = swimmer(h, new Vec3(10.5, 13, 10.5));
+        // Something to stand on, level with the water, within its reach.
+        h.setBlock(new BlockPos(11, 15, 10), Blocks.STONE);
+        ServerPlayer p = swimmer(h, new Vec3(10.5, 14.6, 10.5));
         WaterInfected[] s = new WaterInfected[1];
         Runnable next = () -> {
             if (s[0] != null) s[0].discard();
             p.setHealth(p.getMaxHealth());
-            p.moveTo(h.absoluteVec(new Vec3(10.5, 13, 10.5)));
-            s[0] = awake(h, new Vec3(10.5, 12, 11.6));
+            p.moveTo(h.absoluteVec(new Vec3(10.5, 14.6, 10.5)));
+            s[0] = awake(h, new Vec3(10.5, 13.8, 11.6));
         };
         Runnable holds = () -> h.assertTrue(s[0].holds() == p && Held.holders(p) == 1, "it does not hold him");
         Runnable free = () -> h.assertTrue((s[0].isRemoved() || s[0].holds() == null) && Held.holders(p) == 0, "it still holds him, " + s[0].getHealth() + ", " + Held.holders(p));
@@ -326,8 +328,11 @@ public final class SunkenGameTests {
                 .thenExecute(() -> arms(s[0], 2, 2))
                 .thenExecuteAfter(4, free)
                 .thenExecute(next).thenWaitUntil(holds)
-                .thenExecute(() -> p.moveTo(h.absoluteVec(new Vec3(10.5, 17, 17.5))))
-                .thenExecuteAfter(4, free)
+                .thenExecute(() -> p.moveTo(h.absoluteVec(new Vec3(11.5, 16, 10.5))))
+                .thenExecuteAfter(4, () -> {
+                    h.assertTrue(p.distanceTo(s[0]) < 3, "he is " + p.distanceTo(s[0]) + " off: that it lets go shows nothing");
+                    free.run();
+                })
                 .thenExecute(() -> TestPlayers.leave(p))
                 .thenSucceed();
     }
@@ -392,7 +397,7 @@ public final class SunkenGameTests {
                 .thenExecuteAfter(3, () -> goes.accept(1.0))
                 .thenExecute(() -> {
                     rider.discard();
-                    awake(h, h.relativeVec(boat.position()).add(0, -1.4, 1.4));
+                    awake(h, h.relativeVec(boat.position()).add(0, -1.4, 1));
                 })
                 .thenExecuteAfter(40, () -> {
                     h.assertTrue(Held.holders(boat) == 0 && boat.getPassengers().isEmpty(), "an empty boat is held by " + Held.holders(boat) + ", and aboard are " + boat.getPassengers());
