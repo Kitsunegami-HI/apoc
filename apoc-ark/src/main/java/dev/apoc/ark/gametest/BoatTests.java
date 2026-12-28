@@ -50,7 +50,7 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoatTests {
-    private static final String ROOM = "gametest/room";
+    static final String ROOM = "gametest/room";
     /** Half the basin's width and length, and its depth, in blocks. */
     private static final int WIDE = 11, LONG = 26, DEEP = 3;
     private static final double DECK = BoatShape.DECK;
@@ -70,10 +70,10 @@ public final class BoatTests {
         return player;
     }
 
-    /** Water in a stone basin, and a boat on it, its bow along +z, as long as the test runs. */
-    private record Sea(GameTestHelper h, ServerLevel level, BlockPos middle, CabinBoat boat, List<Task> tasks) {
+    /** Water in a stone basin, half so wide and long, and a boat on it, its bow along +z, as long as the test runs. */
+    record Sea(GameTestHelper h, ServerLevel level, BlockPos middle, int wide, int along, CabinBoat boat, List<Task> tasks) {
         /** Something to do at every tick, or once so many are over. GameTestHelper's own must not be added from within one. */
-        private static final class Task {
+        static final class Task {
             final Runnable what;
             int in;
 
@@ -84,7 +84,7 @@ public final class BoatTests {
         }
 
         private boolean ticks() {
-            for (int x = -WIDE; x <= WIDE; x += WIDE) for (int z = -LONG; z <= LONG; z += LONG / 2) if (!level.isPositionEntityTicking(middle.offset(x, 0, z))) return false;
+            for (int x = -wide; x <= wide; x += wide) for (int z = -along; z <= along; z += along / 2) if (!level.isPositionEntityTicking(middle.offset(x, 0, z))) return false;
             return true;
         }
 
@@ -92,8 +92,10 @@ public final class BoatTests {
             tasks.add(new Task(what, ticks));
         }
 
-        void each(Runnable what) {
-            tasks.add(new Task(what, -1));
+        Task each(Runnable what) {
+            Task task = new Task(what, -1);
+            tasks.add(task);
+            return task;
         }
 
         private void tick() {
@@ -110,28 +112,36 @@ public final class BoatTests {
         }
 
         static Sea with(GameTestHelper h, int back) {
+            return with(h, 0, back, WIDE, LONG);
+        }
+
+        static Sea with(GameTestHelper h, int abeam, int back, int wide, int along) {
             ServerLevel level = h.getLevel();
             BlockPos middle = h.absolutePos(new BlockPos(3, 60, 3));
             // What a test that failed near here has left.
             level.getEntitiesOfClass(CabinBoat.class, new AABB(middle).inflate(60)).forEach(Entity::discard);
-            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-WIDE, -DEEP, -LONG), middle.offset(WIDE, 6, LONG))) {
-                boolean rim = Math.abs(p.getX() - middle.getX()) == WIDE || Math.abs(p.getZ() - middle.getZ()) == LONG || p.getY() == middle.getY() - DEEP;
+            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-wide, -DEEP, -along), middle.offset(wide, 6, along))) {
+                boolean rim = Math.abs(p.getX() - middle.getX()) == wide || Math.abs(p.getZ() - middle.getZ()) == along || p.getY() == middle.getY() - DEEP;
                 set(level, p, rim && p.getY() <= middle.getY() ? Blocks.STONE : p.getY() <= middle.getY() ? Blocks.WATER : Blocks.AIR);
             }
-            for (int x = -1; x <= 1; x++) for (int z = -2; z <= 2; z++) level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, true);
-            CabinBoat boat = Boats.launch(level, Vec3.atCenterOf(middle).add(0, 0, -back), 0).orElseThrow();
-            Sea sea = new Sea(h, level, middle, boat, new ArrayList<>());
+            forced(level, middle, wide, along, true);
+            CabinBoat boat = Boats.launch(level, Vec3.atCenterOf(middle).add(abeam, 0, -back), 0).orElseThrow();
+            Sea sea = new Sea(h, level, middle, wide, along, boat, new ArrayList<>());
             h.onEachTick(sea::tick);
             return sea;
         }
 
-        private static void set(ServerLevel level, BlockPos at, Block block) {
+        private static void forced(ServerLevel level, BlockPos middle, int wide, int along, boolean forced) {
+            for (int x = middle.getX() - wide >> 4; x <= middle.getX() + wide >> 4; x++) for (int z = middle.getZ() - along >> 4; z <= middle.getZ() + along >> 4; z++) level.setChunkForced(x, z, forced);
+        }
+
+        static void set(ServerLevel level, BlockPos at, Block block) {
             level.setBlock(at, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
 
         /** Rows of {@code block} across the basin, {@code from} to {@code to} from its middle along it, so high over the water's block. */
         void rows(Block block, int from, int to, int up) {
-            for (int x = 1 - WIDE; x < WIDE; x++) for (int z = from; z <= to; z++) set(level, middle.offset(x, up, z), block);
+            for (int x = 1 - wide; x < wide; x++) for (int z = from; z <= to; z++) set(level, middle.offset(x, up, z), block);
         }
 
         /** How high the water stands. */
@@ -178,7 +188,10 @@ public final class BoatTests {
         }
 
         Husk husk(Vec3 local) {
-            Husk husk = EntityType.HUSK.create(level);
+            return husk(local, EntityType.HUSK.create(level));
+        }
+
+        Husk husk(Vec3 local, Husk husk) {
             husk.goalSelector.removeAllGoals(g -> true);
             husk.targetSelector.removeAllGoals(g -> true);
             husk.setPersistenceRequired();
@@ -210,8 +223,8 @@ public final class BoatTests {
             tasks.clear();
             boat.discard();
             for (ServerPlayer player : players) if (!player.hasDisconnected() && player.server.getPlayerList().getPlayer(player.getUUID()) == player) TestPlayers.leave(player);
-            for (int x = -1; x <= 1; x++) for (int z = -2; z <= 2; z++) level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, false);
-            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-WIDE, 6, -LONG), middle.offset(WIDE, -DEEP, LONG))) set(level, p, Blocks.AIR);
+            forced(level, middle, wide, along, false);
+            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-wide, 6, -along), middle.offset(wide, -DEEP, along))) set(level, p, Blocks.AIR);
             h.succeed();
         }
     }

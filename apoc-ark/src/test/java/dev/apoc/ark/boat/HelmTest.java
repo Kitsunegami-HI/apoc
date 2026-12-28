@@ -7,9 +7,31 @@ import org.junit.jupiter.api.Test;
 
 class HelmTest {
     private static double after(int ticks, double from, int ahead) {
+        return after(ticks, from, ahead, 1);
+    }
+
+    private static double after(int ticks, double from, int ahead, double left) {
         double speed = from;
-        for (int i = 0; i < ticks; i++) speed = Helm.speed(speed, ahead);
+        for (int i = 0; i < ticks; i++) speed = Helm.speed(speed, ahead, left);
         return speed;
+    }
+
+    /** Held to 0.6 of her pace she is at that within a second, as if the engine had gone astern, and as fast as ever once she is let go. */
+    @Test
+    void goesNoFasterThanThoseWhoHoldHerLeaveHer() {
+        assertEquals(4.8, after(20, Helm.AHEAD, 1, 0.6) * 20, 1e-6);
+        assertEquals(4.8, after(200, 0, 1, 0.6) * 20, 1e-6);
+        assertEquals(-1.8, after(200, 0, -1, 0.6) * 20, 1e-6);
+        assertEquals(0, after(60, Helm.AHEAD, 1, 0), 1e-9);
+        assertEquals(8, after(40, after(20, Helm.AHEAD, 1, 0.6), 1) * 20, 1e-6);
+        double was = Helm.AHEAD;
+        for (int i = 0; i < 40; i++) {
+            double now = Helm.speed(was, 1, 0.2);
+            assertTrue(was - now < 0.011, "from " + was + " to " + now + " in a tick");
+            was = now;
+        }
+        // Slower than they let her go she does not know of them.
+        assertEquals(after(20, 0, 1), after(20, 0, 1, 0.6), 1e-9);
     }
 
     @Test

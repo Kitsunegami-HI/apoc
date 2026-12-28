@@ -15,12 +15,14 @@ final class Helm {
 
     private Helm() {}
 
-    /** The speed after {@code speed}, the engine going {@code ahead} (1), astern (-1) or not at all. */
-    static double speed(double speed, int ahead) {
+    /** The speed after {@code speed}, the engine going {@code ahead} (1), astern (-1) or not at all; {@code left} is what those who hold her leave her of her pace, from 0 to 1. */
+    static double speed(double speed, int ahead, double left) {
         double want = ahead > 0 ? AHEAD : ahead < 0 ? -ASTERN : 0;
         // Against her way, the engine and the water both.
         double by = ahead == 0 ? AHEAD / RUNS_OUT : AHEAD / SPEEDS_UP + (want * speed < 0 ? AHEAD / RUNS_OUT : 0);
-        return towards(speed, want, by);
+        double next = towards(speed, want, by), most = (speed < 0 ? ASTERN : AHEAD) * left;
+        // Faster than they let her go she loses her way as she would with the engine against it.
+        return Math.abs(next) <= most ? next : Math.signum(next) * Math.max(most, Math.abs(speed) - AHEAD / SPEEDS_UP - AHEAD / RUNS_OUT);
     }
 
     /** The turning after {@code turn}, the helm put to starboard (1), to port (-1) or midships. */

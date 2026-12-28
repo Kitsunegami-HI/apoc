@@ -24,9 +24,12 @@ public final class BoatShape {
     /** From her middle to the tyre at her bow, and to the strake along her sides. */
     public static final double BOW = 6.5, BEAM = 2.62;
     static final double ROOF = px(46.8);
-    private static final double STERN = -6, CEILING = px(43), EAVES = px(45.4), MAST = px(81.5);
+    static final double STERN = -6;
+    private static final double CEILING = px(43), EAVES = px(45.4), MAST = px(81.5);
     /** The cabin's walls: out and in. */
-    private static final double SIDE = px(38), SIDE_IN = px(36), AFT = px(-35), AFT_IN = px(-33.5), FORE = px(41), FORE_IN = px(39.5);
+    static final double SIDE = px(38), SIDE_IN = px(36), AFT = px(-35), AFT_IN = px(-33.5), FORE = px(41), FORE_IN = px(39.5);
+    /** The rail beside the cabin, lower than the gunwale. */
+    private static final double SIDE_RAIL = 1.306;
 
     /** Along her: how far the bulwark is from her middle within, at the deck, and without. */
     private static final double[][] WITHIN = {{-6, 2.238}, {-4.868, 2.335}, {-2.499, 2.358}, {0.997, 2.358}, {2.732, 2.277}, {3.827, 2.034}, {4.73, 1.551}, {5.419, 0.877}, {5.756, 0.287}, {5.856, 0}, {7, 0}};
@@ -41,6 +44,8 @@ public final class BoatShape {
     private static final List<Side> BULWARK = new ArrayList<>();
     /** All that is solid whichever door is open; and the slanting bow for whoever comes to it from without or from above, in steps. */
     private static final List<AABB> FAST = new ArrayList<>(), STEPS = new ArrayList<>();
+    /** Of that what the deck is the top of. */
+    static final List<AABB> HULL;
 
     static {
         for (int i = 0; i + 1 < WITHIN.length - 1; i++) {
@@ -50,7 +55,7 @@ public final class BoatShape {
         // The hull with the deck on it, and the bulwark: straight as far as the cabin's front, from there in steps.
         solid(-2.5, KEEL, STERN, 2.5, DECK, FORE);
         both(2.34, DECK, STERN, 2.5, RAIL, AFT);
-        both(SIDE, DECK, AFT, 2.53, 1.306, FORE);
+        both(SIDE, DECK, AFT, 2.53, SIDE_RAIL, FORE);
         both(0.5, DECK, STERN, 2.5, RAIL, px(-94));
         for (double z = FORE; z < WITHOUT[WITHOUT.length - 1][0]; z += STEP) {
             double out = along(WITHOUT, z + STEP / 2), in = along(WITHIN, z);
@@ -58,6 +63,7 @@ public final class BoatShape {
             STEPS.add(new AABB(in, DECK, z, out, RAIL, z + STEP));
             STEPS.add(new AABB(-out, DECK, z, -in, RAIL, z + STEP));
         }
+        HULL = FAST.stream().filter(box -> box.maxY == DECK).toList();
         // The cabin: its sides, windows and all; its aft wall and its front, which leans out over the deck, with the doors in them; the roof.
         both(SIDE_IN, DECK, AFT, SIDE, CEILING, FORE);
         both(0.5, DECK, AFT, SIDE, CEILING, AFT_IN);
@@ -214,6 +220,13 @@ public final class BoatShape {
 
     private BoatShape() {}
 
+    /** How far it is from her outline to {@code local}, squared: nothing if that is in it. */
+    static double off(Vec3 local) {
+        double least = Double.MAX_VALUE;
+        for (AABB box : OUTLINE) least = Math.min(least, box.distanceToSqr(local));
+        return least;
+    }
+
     /** Whether nothing solid of it is within {@code reach} of a place in its space. */
     static boolean far(Vec3 local, double reach) {
         return Math.abs(local.x) > BEAM + reach || Math.abs(local.z) > BOW + reach || local.y > MAST + reach || local.y < KEEL - reach;
@@ -251,6 +264,81 @@ public final class BoatShape {
             z -= worst.nz * most;
         }
         return new Vec3(0, v.y, 0);
+    }
+
+    /** How far past the bulwark's inside a body is that reaches {@code half} from its middle at {@code x}, {@code z}: nothing or less if it is within. */
+    static double beyond(double x, double z, double half) {
+        return beyond(side(x, z, half), x, z, half);
+    }
+
+    private static double beyond(Side side, double x, double z, double half) {
+        return x * side.nx + z * side.nz + half * (Math.abs(side.nx) + Math.abs(side.nz)) - side.d;
+    }
+
+    /** The side of the bulwark it is furthest beyond, or nearest to. */
+    private static Side side(double x, double z, double half) {
+        Side most = BULWARK.getFirst();
+        for (Side side : BULWARK) if (beyond(side, x, z, half) > beyond(most, x, z, half)) most = side;
+        return most;
+    }
+
+    /** How far to either side of her middle a body has room within the bulwark, so far along her. */
+    static double wide(double z, double half) {
+        double least = Double.POSITIVE_INFINITY;
+        for (Side side : BULWARK) if (side.nx > 0) least = Math.min(least, (side.d - z * side.nz - half * (side.nx + Math.abs(side.nz))) / side.nx);
+        return least;
+    }
+
+    /** Where within the bulwark it is, brought in from {@code x}, {@code z}. */
+    static Vec3 inside(double x, double z, double half) {
+        for (int i = 0; i < 12; i++) {
+            Side side = side(x, z, half);
+            double off = beyond(side, x, z, half);
+            if (off <= 0) break;
+            x -= side.nx * off;
+            z -= side.nz * off;
+        }
+        return new Vec3(x, DECK, z);
+    }
+
+    // ---- Holding on to her from the water.
+
+    /** How far off her side whoever hangs there is, half as wide as that, and their feet under what their hands have hold of. */
+    private static final double OFF = 0.15, HALF = 0.3, HANGS = 2.2;
+    /** Across the stern: from the one to the other the ladder is in the way. */
+    private static final double BESIDE_LADDER = 0.95;
+    /** Where they hang: a line round her, as pairs of ends. */
+    private static final List<Vec3> SIDES = new ArrayList<>();
+
+    static {
+        for (int i = 0; i + 1 < WITHOUT.length; i++) hangs(WITHOUT[i][1], WITHOUT[i][0], WITHOUT[i + 1][1], WITHOUT[i + 1][0]);
+        double[] bow = WITHOUT[WITHOUT.length - 1];
+        hangs(bow[1], bow[0], 0, bow[0]);
+        SIDES.add(new Vec3(WITHOUT[0][1], 0, STERN - HALF - OFF));
+        SIDES.add(new Vec3(BESIDE_LADDER, 0, STERN - HALF - OFF));
+    }
+
+    private static void hangs(double x0, double z0, double x1, double z1) {
+        double l = Math.hypot(x1 - x0, z1 - z0), nx = (z1 - z0) / l, nz = (x0 - x1) / l, off = HALF * (Math.abs(nx) + Math.abs(nz)) + OFF;
+        SIDES.add(new Vec3(x0 + nx * off, 0, z0 + nz * off));
+        SIDES.add(new Vec3(x1 + nx * off, 0, z1 + nz * off));
+    }
+
+    /** Where on that line somebody hangs, nearest to {@code from}: their feet. */
+    static Vec3 side(Vec3 from) {
+        double x = Math.abs(from.x), least = Double.MAX_VALUE, atX = 0, atZ = 0;
+        for (int i = 0; i < SIDES.size(); i += 2) {
+            Vec3 a = SIDES.get(i), b = SIDES.get(i + 1);
+            double dx = b.x - a.x, dz = b.z - a.z, t = Mth.clamp(((x - a.x) * dx + (from.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+            double px = a.x + t * dx, pz = a.z + t * dz, off = (x - px) * (x - px) + (from.z - pz) * (from.z - pz);
+            if (off >= least) continue;
+            least = off;
+            atX = px;
+            atZ = pz;
+        }
+        // Down to the lower rail beside the cabin, and up again.
+        double top = Mth.lerp(Mth.clamp(Math.min(atZ - (AFT - 0.5), FORE + 0.5 - atZ) / 0.5, 0, 1), RAIL, SIDE_RAIL);
+        return new Vec3(from.x < 0 ? -atX : atX, top - HANGS, atZ);
     }
 
     /** {@code v}, which {@link #along} has, as far as {@code box} gets with it {@link #within} the bulwark, {@code solid} being in its way: what that takes from it must not leave it beyond the bulwark. */

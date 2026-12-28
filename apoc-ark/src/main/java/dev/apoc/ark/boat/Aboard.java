@@ -18,6 +18,9 @@ public final class Aboard {
     /** What it goes with. */
     @Nullable
     CabinBoat boat;
+    static final int NEVER = -9;
+    /** By that boat's clock, when it was last said to hold her ({@link Carrying#hold}). */
+    int saidAt = NEVER;
 
     // ---- Within Entity#move: the boat under its feet, the one whose walls are in its way, along which of its axes, and the speed it had.
     @Nullable
@@ -65,13 +68,18 @@ public final class Aboard {
         return ((Holder) e).apoc_ark$aboard();
     }
 
+    /** Whether it holds its boat, in this tick or, until that is over for it, the last: it hangs on her side, or climbs over that. */
+    boolean holds() {
+        return boat != null && saidAt >= boat.clock - 1;
+    }
+
     static Aboard make(Entity e) {
         Aboard aboard = of(e);
         if (aboard == null) ((Holder) e).apoc_ark$aboard(aboard = new Aboard());
         return aboard;
     }
 
-    /** The boat {@code e} stands on, or sits in; null if it does neither. */
+    /** The boat {@code e} goes with: it stands on her, sits in her or holds her; null if it does none of these. */
     public static @Nullable CabinBoat boat(Entity e) {
         if (e.getVehicle() instanceof BoatSeat seat) return seat.boat();
         Aboard aboard = of(e);
