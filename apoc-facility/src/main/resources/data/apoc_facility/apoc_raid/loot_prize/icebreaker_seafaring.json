@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "locks": ["apoc_facility:ship_stores"],
+  "structures": ["apoc_facility:icebreaker"],
+  "sort": "valuables",
+  "chance": 0.15,
+  "items": [
+    {"item": "apoc_raid:storm_glass", "weight": 3},
+    {"item": "apoc_raid:brass_astrolabe", "weight": 1}
+  ]
+}
