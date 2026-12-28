@@ -1,0 +1,7 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "value": 0.8,
+  "sorts": ["gear", "goods", "household"],
+  "loot_table": "apoc_facility:container/counter_locker",
+  "rows": 2
+}

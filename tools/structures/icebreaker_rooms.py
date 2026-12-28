@@ -1,8 +1,6 @@
 """The inside of the icebreaker (build_icebreaker.py, icebreaker_lines.py): her decks cut out of the hull and the house, stairs, doors, locked rooms, what the
-walls and floors are faced with; and what stands in the rooms that are finished.
-
-Finished: the reactor hall, the sanitary pass before it, the two long passages, the pump room, the diving bell, the diver's stage, the crane's cab, the
-crow's nest. The others are bare still: what each is to tell is in ``DECKS``. Below the main deck there is no light but the core's.
+walls and floors are faced with; and what stands in some of the rooms: the reactor hall, the sanitary pass before it, the two long passages, the pump room, the diving bell, the diver's stage, the crane's cab, the
+crow's nest. The house's are in icebreaker_house.py, those below and aft in icebreaker_below.py; what each is to tell is in ``DECKS``. Below the main deck there is no light but the core's.
 
 The line the dose reaches is drawn inside as on deck: outside it icicles and blown snow, inside it bare plate that drips. Nothing else tells of it but the
 signs that hung there before.

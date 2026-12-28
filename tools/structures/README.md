@@ -68,7 +68,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `oyster_raft` 养蚝筏 | 34×13×26 | 1，三种摆法 | 脚本里 | fitter | 4 | 脚本 | 查（会游泳） |
-| `icebreaker` 破冰船 | 176×63×69 | 9 | `icebreaker_rooms.py`，数都在 `icebreaker_lines.py` | room_kit | 13 + 4，屋里多数还空着 | 脚本 | 查（会游泳） |
+| `icebreaker` 破冰船 | 176×63×69 | 9 | 前楼 `icebreaker_house.py`，主甲板以下、尾楼和甲板上 `icebreaker_below.py`（逐间写在 `WORTH`），堆舱这些 `icebreaker_rooms.py`；数都在 `icebreaker_lines.py` | room_kit | 75 + 17（前楼 29 + 4，下面 33 + 9，堆舱这些 13 + 4） | 脚本 | 查（会游泳） |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
 | `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
 | `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
@@ -555,7 +555,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `mortar` | 头顶露天 | 基地 2 |
 | `auto_turret` | 只有外观，不会开火 | 基地 2 |
 
-**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10；要一阵一阵地亮，再写 `flare: {quiet, rise, bright, fall, strength}`，前四个是刻，箱子按最亮时定价；要让人看见、听见它亮，再写 `glow: {pit, wide, high, pipes, hull}`，坐标从源的正中量，按 `facing=north` 写，建筑转了它跟着转（字段见策划案的“辐射源”）。放在地堡和研究所最底下的紫卡房，和破冰船的坏堆里，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
+**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10；要一阵一阵地亮，再写 `flare: {quiet, rise, bright, fall, strength}`，前四个是刻，箱子按最亮时定价；要让人看见、听见它亮，再写 `glow: {pit, wide, high, pipes, hull}`，坐标从源的正中量，按 `facing=north` 写，建筑转了它跟着转（字段见策划案的“辐射源”）。写 `radiator: true`，它就是下面一格那片暖气片里的：暖气片开着才有剂量，也才是热的（见破冰船的驾驶台）。放在地堡和研究所最底下的紫卡房，和破冰船的坏堆里，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
 
 **安全屋**：发电机在一楼 `(8, 1, 11)`，从外面到它要有怪走得通的路，一格宽两格高，路上只有怪拆得动的，测试让一只僵尸从大门外找路。围墙用拆得掉的方块。处理器要在这五格换东西，别占它们和它们前面那格：楼顶 H 正中 `(7, 6, 11)`，南墙 `(7, 1, 15)`、`(8, 1, 15)`，手术床 `(10, 1, 9)`、`(10, 1, 10)`。
 

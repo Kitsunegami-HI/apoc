@@ -38,7 +38,7 @@
     "apoc_raid:nest_mound": 1.5,
     "apoc_raid:nest_pit": 2,
     "apoc_facility:oyster_raft": 0.9,
-    "apoc_facility:icebreaker": 2
+    "apoc_facility:icebreaker": { "value": 2, "theme": "apoc_raid:civil" }
   },
   "town": { "value": 1, "theme": "apoc_raid:civil" },
   "elsewhere": 0.7,

@@ -2,6 +2,8 @@ package dev.apoc.facility.radiation;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.FacilityBlocks;
+import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.sea.SeaBlocks;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -24,7 +26,8 @@ import org.slf4j.Logger;
  * What a radiation source's block entity data says, all of it optional: {@code radius}, how far it reaches (12 blocks
  * without it), and {@code strength}, the dose a second at its middle (10 without it). With {@code flare} it is not always
  * as strong: {@code quiet}, {@code rise}, {@code bright} and {@code fall} in ticks, and the {@code strength} at its
- * brightest ({@link Flare}).
+ * brightest ({@link Flare}). One with {@code radiator} is what is in the pipes of the radiator under it: it gives its dose
+ * only while that is on, and that is warm by it ({@link #warmth}).
  *
  * <p>A client is told nothing of it. Only of one that flares and has a {@code glow} ({@link Glow}) it is told that, and when it
  * flares: enough for the light and the sound of it, and neither how far it reaches nor how strong it is.
@@ -38,6 +41,8 @@ public class RadiationSourceBlockEntity extends BlockEntity {
 
     private double radius = RADIUS;
     private double strength = STRENGTH;
+    /** Whether it is in the pipes of the radiator under it. */
+    private boolean radiator;
     /** How it flares; null if it does not. */
     private @Nullable Flare flare;
     /** What its data says is to be seen and heard of it; and the same in the world, if it flares. Null for nothing. */
@@ -56,8 +61,22 @@ public class RadiationSourceBlockEntity extends BlockEntity {
 
     /** The dose someone at {@code pos} takes from it in a second, whatever stands between. */
     double at(Vec3 pos) {
+        if (radiator && !flows()) return 0;
         double now = flare == null || level == null ? strength : Mth.lerp(flare.share(level.getGameTime()), strength, flare.strength());
         return now * reaching(pos);
+    }
+
+    /** Whether the radiator under it is on. */
+    private boolean flows() {
+        BlockState under = level == null ? null : level.getBlockState(worldPosition.below());
+        return under != null && under.is(SeaBlocks.RADIATOR) && under.getValue(PowerState.STATE) == PowerState.ON;
+    }
+
+    /** What part of the warmth of the radiator under it reaches {@code pos}, 0 if there is none that is on: all of it within a block and a half, none from where its dose ends. */
+    double warmth(Vec3 pos) {
+        if (!radiator || !flows()) return 0;
+        double distance = pos.distanceTo(centre());
+        return Math.clamp((radius - distance) / Math.max(0.5, radius - 1.5), 0, 1);
     }
 
     /** The most {@link #at} ever is there. */
@@ -82,9 +101,14 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         show();
     }
 
+    /** The middle of what gives it: the radiator's, for one in there. */
+    private Vec3 centre() {
+        return Vec3.atCenterOf(radiator ? worldPosition.below() : worldPosition);
+    }
+
     /** What part of its strength reaches {@code pos}. */
     private double reaching(Vec3 pos) {
-        double distance = pos.distanceTo(Vec3.atCenterOf(worldPosition));
+        double distance = pos.distanceTo(centre());
         return distance > radius ? 0 : 1 - (1 - AT_THE_EDGE) * distance / radius;
     }
 
@@ -124,6 +148,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (radius != RADIUS) tag.putDouble("radius", radius);
         if (strength != STRENGTH) tag.putDouble("strength", strength);
+        if (radiator) tag.putBoolean("radiator", true);
         if (flare != null) tag.put("flare", flare.save());
         if (glow != null) tag.put("glow", glow.save());
     }
@@ -133,6 +158,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         radius = number(tag, "radius", RADIUS, 1, MAX_RADIUS);
         strength = number(tag, "strength", STRENGTH, 0, MAX_STRENGTH);
+        radiator = tag.getBoolean("radiator");
         CompoundTag flares = tag.getCompound("flare");
         Flare read = Flare.of(flares, number(flares, "strength", strength, 0, MAX_STRENGTH));
         flare = read.round() == read.quiet() ? null : read;
