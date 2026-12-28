@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {
+    "particle": "apoc_ark:block/cabin_boat/heater_off",
+    "all": "apoc_ark:block/cabin_boat/heater_off"
+  },
+  "quads": [
+    {
+      "texture": "#all",
+      "points": [
+        [-29.5, 15, -7.8, 7, 1],
+        [-29.5, 14, -7.8, 7, 5],
+        [-29.9, 14, -7.8, 8.6, 5],
+        [-29.9, 15, -7.8, 8.6, 1]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-29.9, 15, -6.8, 11, 1],
+        [-29.9, 14, -6.8, 11, 5],
+        [-29.5, 14, -6.8, 12.6, 5],
+        [-29.5, 15, -6.8, 12.6, 1]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-29.5, 15, -6.8, 1, 1],
+        [-29.5, 14, -6.8, 1, 5],
+        [-29.5, 14, -7.8, 5, 5],
+        [-29.5, 15, -7.8, 5, 1]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-29.9, 15, -7.8, 1, 7],
+        [-29.9, 15, -6.8, 1, 11],
+        [-29.5, 15, -6.8, 2.6, 11],
+        [-29.5, 15, -7.8, 2.6, 7]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-29.9, 14, -6.8, 5, 7],
+        [-29.9, 14, -7.8, 5, 11],
+        [-29.5, 14, -7.8, 6.6, 11],
+        [-29.5, 14, -6.8, 6.6, 7]
+      ],
+      "ambientocclusion": false
+    }
+  ],
+  "render_type": "minecraft:solid"
+}

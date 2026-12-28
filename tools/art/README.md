@@ -14,6 +14,7 @@
 | `crow.py` | apoc-mobs 的乌鸦：`CrowModel` 的贴图（每单位两像素），同一张上还有鸦群远看用的 `CrowFar`；颜色是压暗的蓝灰，亮处只在背、头顶、嘴脊和翅膀的羽边 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |
+| `cabin_boat.py` | apoc-ark 的带舱室的船：船体、驾驶舱外面、舱里各一个模型，会动、会亮、可有可无的（舵轮、雷达、桨、门、机舱盖、灯……）各是一个，画在它在船上的位置；修好的和码头边那条坏的用同一批模型，换贴图。单独画：在 `tools/art` 里 `uv run python -X utf8 -m apoc_art.cabin_boat [部件…]` |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
 | `deploy.py` | apoc-instance 的部署点：柱子没激活和激活了的两个模型，和方舟撤离信标是一家的材质 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
@@ -65,6 +66,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `drop_pod`、`landing_pod` 和方舟信标 `ark_beacon`（贴图和物品模型）；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
+| apoc-ark | 带舱室的船：`models/block/cabin_boat/<部件>.json`、`textures/block/cabin_boat/<部件>.png`（`apoc_fx:kit` 的面，坐标是船自己的：x 往左舷、z 往船头、y 0 是水面，单位是十六分之一格）；坏的那条是 `<部件>_wreck`，只换贴图。游戏里还没有代码读它们 | `cabin_boat.py` |
 | apoc-facility | 建筑方块不走 `export`：在 `tools/art` 里跑 `uv run python -X utf8 -m apoc_art.kits <类>`，见 [KIT.md](KIT.md) | `kits/` |
 | apoc-facility | 两把钥匙、七张门禁卡、三张港口证件、血迹的图标和贴图 | `facility.py` |
 | apoc-facility | 重机枪：`models/block/heavy_machine_gun_<mount、gun、gun_broken>.json`、同名贴图、物品模型、方块状态。枪身绕 (8, 19.6, 8) 转，改了它要一起改 `MachineGun.PIVOT`、`BARREL` 和 `MachineGunRenderer.SIGHTS`；枪身 `gun` 不能用任意角度的组（方块实体直接画它） | `emplacements.py` |
