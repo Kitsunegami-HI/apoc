@@ -105,14 +105,15 @@ final class BondTest {
         assertTrue(load("kotoba").to(Event.AID).affection() > load("kosaka_akane").to(Event.AID).affection());
         for (String lang : List.of("zh_cn", "en_us")) {
             var text = GsonHelper.parse(Files.readString(ROOT.resolve("assets/apoc_companion/lang/" + lang + ".json")));
-            for (String who : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru")) {
+            for (String who : List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru", "haibara_yui")) {
                 var id = ResourceLocation.parse("apoc_companion:" + who);
                 Disposition profile = load(who);
                 assertEquals(who.equals("uzuki_akari"), profile.to(Event.BREACH) != null);
                 for (var e : Event.values()) {
                     if (e == Event.JOINT_RESCUE) assertEquals(who.equals("makino_haru"), profile.to(e) != null);
-                    if ((e == Event.BREACH || e == Event.JOINT_RESCUE) && profile.to(e) == null) continue;
-                    if ((who.equals("uzuki_akari") || who.equals("makino_haru")) && List.of(Event.MEAL, Event.FOOD, Event.POINT, Event.COMPANY).contains(e))
+                    if (e == Event.SHARED_FIND) assertEquals(who.equals("haibara_yui"), profile.to(e) != null);
+                    if ((e == Event.BREACH || e == Event.JOINT_RESCUE || e == Event.SHARED_FIND) && profile.to(e) == null) continue;
+                    if ((who.equals("uzuki_akari") || who.equals("makino_haru") || who.equals("haibara_yui")) && List.of(Event.MEAL, Event.FOOD, Event.POINT, Event.COMPANY).contains(e))
                         assertTrue(text.has(Disposition.words(id, e.key() + "_close")));
                     assertTrue(text.has(Disposition.words(id, e.key())));
                     assertTrue(text.has("apoc_companion.bond.event." + e.key()));
