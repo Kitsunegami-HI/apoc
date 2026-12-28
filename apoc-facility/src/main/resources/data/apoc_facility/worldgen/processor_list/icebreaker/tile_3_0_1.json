@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [24, 23, 17], "state": {"Name": "apoc_raid:pickup_beacon"}}
+    ]}
+  ]
+}
