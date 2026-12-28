@@ -22,6 +22,8 @@ public final class OrdnanceDamage {
     public static final ResourceKey<DamageType> GRENADE_THUD = key("grenade_thud");
     public static final ResourceKey<DamageType> RUBBER_PELLET = key("rubber_pellet");
     public static final ResourceKey<DamageType> TEAR_GAS = key("tear_gas");
+    public static final ResourceKey<DamageType> BEAR_TRAP = key("bear_trap");
+    public static final ResourceKey<DamageType> RAZOR_WIRE = key("razor_wire");
 
     private OrdnanceDamage() {}
 
@@ -30,8 +32,8 @@ public final class OrdnanceDamage {
     }
 
     /**
-     * Directional damage source carrying an ephemeral vector {@link Marker} at {@code origin} so downstream medical
-     * wound localization knows which body part faced the blast or projectile.
+     * Directional damage source carrying an ephemeral vector {@link Marker} plus explicit {@code origin} so both
+     * downstream per-part blast raycasts and vanilla shield blocking evaluate from the true in-air blast centre.
      */
     public static DamageSource directional(
             ServerLevel level, ResourceKey<DamageType> type, @Nullable Entity attacker, Vec3 origin, Vec3 dir) {
@@ -41,7 +43,7 @@ public final class OrdnanceDamage {
         marker.setDeltaMovement(norm.scale(3.0));
         return new DamageSource(
                 level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type),
-                marker, attacker);
+                marker, attacker, origin);
     }
 
     /** Non-directional area hazard damage source (fire pools, thermite burn). */

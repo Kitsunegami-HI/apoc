@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "apoc_gear:concertina_wire"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "apoc_gear:blocks/concertina_wire"
+}

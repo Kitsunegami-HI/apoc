@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/bear_trap"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/bear_trap"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    },
+    "ground": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    },
+    "fixed": {
+      "parent": "apoc_gear:block/bear_trap_armed"
+    }
+  }
+}

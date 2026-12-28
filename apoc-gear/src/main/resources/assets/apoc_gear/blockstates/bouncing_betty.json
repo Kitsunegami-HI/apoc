@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "apoc_gear:block/bouncing_betty"
+    }
+  }
+}
