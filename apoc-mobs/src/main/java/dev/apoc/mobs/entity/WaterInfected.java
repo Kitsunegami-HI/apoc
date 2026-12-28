@@ -101,9 +101,14 @@ public class WaterInfected extends Infected {
         super(type, level);
         moveControl = new WaterMoveControl(this);
         onLand = navigation;
-        inWater = new AmphibiousPathNavigation(this, level);
+        inWater = waysInWater(level);
         setPathfindingMalus(PathType.WATER, 0);
         heard = level.getGameTime();
+    }
+
+    /** How the game finds it ways through the water. */
+    protected PathNavigation waysInWater(Level level) {
+        return new AmphibiousPathNavigation(this, level);
     }
 
     @Override

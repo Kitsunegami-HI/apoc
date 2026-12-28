@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,10 +35,10 @@ public class PassGoal extends Goal {
     private static final int EVERY = 60, MORE = 40, WAITS = 60, NOTICE = 20;
     /** How near to where the noise was somebody has to be, in blocks; and from how far off, at most, it comes in. */
     private static final double THERE = 5, COMES_FROM = 16;
-    /** How far past them it aims, to one side; how far its claws reach from its box; and how far off it is before it goes round again. In blocks. */
-    private static final double BESIDE = 0.5, REACH = 0.8, AWAY = 8;
-    /** The longest it comes in, and is off, for, in ticks; and how long without getting nearer before it gives up getting there. */
-    private static final int LONGEST = 60, STUCK = 60;
+    /** How far past them it aims, to one side; how far its claws reach from its box, across and up; and how far off it is before it goes round again. In blocks. */
+    private static final double BESIDE = 0.5, REACH = 0.4, REACH_UP = 0.8, AWAY = 8;
+    /** The longest it comes in, and is off, for, in ticks; how long without getting nearer before it looks for another way there; and how long that may take it. */
+    private static final int LONGEST = 60, STUCK = 60, WAY = 400;
     /** How far under the water's top it keeps its feet: all of it is covered. */
     private static final double COVERED = 0.85;
 
@@ -53,6 +54,8 @@ public class PassGoal extends Goal {
     /** For how long it has been at what it does; how long until it comes in again, below zero for how long that has been due. */
     private int ticks, due;
     private boolean there, struck;
+    /** It has asked the game for a way there; it is on that; and there is none. */
+    private boolean asked, goes, lost;
     /** How near it has got on its way there, and when. */
     private double nearest;
     private int since;
@@ -75,7 +78,7 @@ public class PassGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return mob.afloat() && mob.repelledFrom() == null && (!there || !mob.quiet() || doing != Doing.ROUND);
+        return mob.afloat() && mob.repelledFrom() == null && !lost && (!there || !mob.quiet() || doing != Doing.ROUND);
     }
 
     @Override
@@ -86,7 +89,7 @@ public class PassGoal extends Goal {
     @Override
     public void start() {
         mob.getNavigation().stop();
-        there = false;
+        there = asked = goes = lost = false;
         nearest = Double.MAX_VALUE;
         since = 0;
         due = EVERY / 2;
@@ -97,6 +100,7 @@ public class PassGoal extends Goal {
 
     @Override
     public void stop() {
+        mob.getNavigation().stop();
         turnsTo(Doing.ROUND);
         mob.dropLead();
     }
@@ -165,13 +169,25 @@ public class PassGoal extends Goal {
                 nearest = across;
                 since = ticks;
             }
-            if (ticks - since > STUCK) {
-                there = true;
+            if (!mob.getNavigation().isDone()) {
+                lost = ticks - since > WAY;
+                goes = true;
                 return;
             }
-            // Up over what stands in its way.
+            if (goes) since = ticks;
+            goes = false;
+            if (ticks - since > STUCK) {
+                // No further on: the game is asked for a way, once; else it lets it be.
+                lost = asked || !waysRound();
+                asked = true;
+                since = ticks;
+                return;
+            }
             Vec3 way = out.multiply(-1, 0, -1).add(0, Mth.clamp(deep - mob.getY(), -across, across), 0).normalize();
-            mob.glide(mob.horizontalCollision ? way.add(0, 2, 0) : way, ROUND, TURNS);
+            // Up over what stands in its way, as far as there is water.
+            if (!shut(way)) mob.glide(way, ROUND, TURNS);
+            else if (mob.getY() < deep) mob.glide(way.multiply(0.3, 0, 0.3).add(0, 1, 0), ROUND, TURNS);
+            else mob.swim(Vec3.ZERO);
             return;
         }
         if (!there) {
@@ -183,6 +199,12 @@ public class PassGoal extends Goal {
         if (shut(way)) {
             sense = -sense;
             way = along(from, across);
+            // Neither way round: nearer, or it stays where it is.
+            if (shut(way)) way = from.scale(across > 3 ? -1 : 1);
+            if (shut(way)) {
+                mob.swim(new Vec3(0, level(deep) * ROUND, 0));
+                return;
+            }
         }
         mob.glide(way.add(0, level(deep), 0), ROUND, TURNS);
         if (--due > 0 || due % 5 != 0) return;
@@ -192,6 +214,13 @@ public class PassGoal extends Goal {
         struck = false;
         turnsTo(Doing.GATHERS);
         mob.level().playSound(null, mob.getX(), mob.getEyeY(), mob.getZ(), MobsSounds.WATER_RISE.get(), SoundSource.HOSTILE, 1.5F, 1.4F + mob.getRandom().nextFloat() * 0.2F);
+    }
+
+    /** Whether the game knows a way that gets it nearer; then it goes that. */
+    private boolean waysRound() {
+        BlockPos to = BlockPos.containing(middle.x, top - COVERED, middle.z);
+        Path path = mob.getNavigation().createPath(to, (int) RING);
+        return path != null && path.getEndNode() != null && Math.sqrt(path.getEndNode().distanceToSqr(to)) < nearest - 1 && mob.getNavigation().moveTo(path, 1);
     }
 
     /** On along the ring, and in or out to it. */
@@ -255,7 +284,7 @@ public class PassGoal extends Goal {
             return;
         }
         Vec3 way = wayTo(whom);
-        if (!struck && mob.getBoundingBox().inflate(REACH).intersects(whom.getBoundingBox()) && mob.getSensing().hasLineOfSight(whom)) {
+        if (!struck && mob.getBoundingBox().inflate(REACH, REACH_UP, REACH).intersects(whom.getBoundingBox()) && mob.getSensing().hasLineOfSight(whom)) {
             struck = true;
             mob.doHurtTarget(whom);
             // It has felt them: that is where it goes round from now on.

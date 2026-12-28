@@ -35,7 +35,7 @@ public enum Archetype {
     /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
     SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER),
     /** The water's runner: swims round a noise, comes in from behind, claws once and is gone. On land it can only crawl. From threat 20. */
-    FINNED("finned", 18, 0.06, 2.5, Trait.OF_THE_WATER, Trait.FLAT);
+    FINNED("finned", 18, 0.12, 2.5, Trait.OF_THE_WATER, Trait.FLAT);
 
     private enum Trait {
         /** It has an elite of its own. */

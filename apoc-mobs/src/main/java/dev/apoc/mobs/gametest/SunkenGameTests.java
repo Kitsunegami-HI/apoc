@@ -627,7 +627,7 @@ public final class SunkenGameTests {
     }
 
     /** Somebody in the water, whose tick is done here as his client would: a test player has none of his own. */
-    private static ServerPlayer swimmer(GameTestHelper h, Vec3 at) {
+    static ServerPlayer swimmer(GameTestHelper h, Vec3 at) {
         ServerPlayer p = TestPlayers.fighter(h, at);
         // Nothing hurts one who has only just joined.
         ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, p, 0, "spawnInvulnerableTime");

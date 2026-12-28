@@ -31,8 +31,8 @@ public class UnderIceGoal extends Goal {
     public static final TagKey<Block> THIN = TagKey.create(Registries.BLOCK, ApocMobs.id("thin_ice"));
     /** How far aside it hears them once it is awake, and how far under them, in blocks. */
     private static final double ASIDE = 14, UNDER = 32;
-    /** Its pace under the ice, in blocks a tick: as quick as one walks, not as one runs. */
-    private static final double PACE = 0.25;
+    /** Its pace under the ice, in blocks a tick: quicker than one walks; who runs from it gets away. */
+    private static final double PACE = 0.3;
     /** How long it stays under where it last heard a step, in ticks. */
     private static final int LINGERS = 60;
     /** From the first crack to the hole, in ticks; one more stage every so many. */

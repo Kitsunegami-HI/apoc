@@ -18,7 +18,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,6 +54,17 @@ public class Finned extends WaterInfected {
             @Override
             protected boolean resetXRotOnTick() {
                 return !isInWater();
+            }
+        };
+    }
+
+    @Override
+    protected PathNavigation waysInWater(Level level) {
+        return new AmphibiousPathNavigation(this, level) {
+            @Override
+            public boolean canCutCorner(PathType type) {
+                // Half round a corner it would press against that for good.
+                return false;
             }
         };
     }
