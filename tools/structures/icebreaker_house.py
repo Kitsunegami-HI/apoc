@@ -1,8 +1,8 @@
 """What stands in the icebreaker's house, from the main deck up: the mess and the changing room, the hospital, the frozen storey, the officers, the captain, the
 bridge (build_icebreaker.py; the rooms and what each is to tell are in icebreaker_lines.DECKS). What is under it, aft and on deck is icebreaker_below.py's.
 
-Whoever could walk packed, and left by the boats with what he could drag. Seven stayed, for the sake of four who could not get up, and lived on the hospital's storey,
-where the mess is under them and the stove's pipe came by. Everything is where it was put: they had time, and were tidy. Since then it froze.
+Whoever could walk packed, and left by the boats with what he could drag. Seven stayed, for the sake of four who could not get up, and lived round the
+hospital and the mess under it. Everything is where it was put: they had time, and were tidy. Since then it froze.
 
 To be counted, and nothing else in here: seven chairs at the one table laid, and six bowls (MESS); the seventh bowl, by the bedding on the bridge (NEST); four beds, four
 glasses of water (WARD). ``check`` counts them. No other chair of that kind is left in her, nor another bowl, and no other table wears any crockery.
@@ -53,10 +53,6 @@ MARKERS: list = PATIENTS + STRAY + [(*at, BANDIT) for at in SENTRIES]
 
 
 # ------------------------------------------------------------------------------------------------------------------------ walls and floors
-
-def storey(key: str):
-    return next(s for s in L.HOUSE if s[0] == key)
-
 
 def lining(w: Yard) -> None:
     """Her outer walls are red all through: inside they are faced with what the other walls are, a block thick. Before a window and a door it is left out, so that every
