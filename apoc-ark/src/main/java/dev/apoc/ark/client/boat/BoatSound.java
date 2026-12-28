@@ -14,7 +14,7 @@ final class BoatSound extends AbstractTickableSoundInstance {
     private static final float FULL = 0.4f;
     private final CabinBoat boat;
     private final boolean works;
-    private float power;
+    private float power, strain;
 
     BoatSound(CabinBoat boat, SoundEvent sound, boolean works) {
         super(sound, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
@@ -37,10 +37,12 @@ final class BoatSound extends AbstractTickableSoundInstance {
         y = boat.getY();
         z = boat.getZ();
         power = Mth.lerp(0.15f, power, Math.min(1, (float) boat.pose().minus(boat.drawn(0)).horizontalDistance() / FULL));
+        // Held back, or on a chain, it works however slow she is: louder than her pace would have it, and lower.
+        strain = Mth.lerp(0.1f, strain, boat.labours() ? 1 : 0);
         // From a fifth of her speed on she is no longer idling.
-        float share = Mth.clamp(power / 0.2f, 0, 1);
-        volume = works ? share * Mth.lerp(power, 0.45f, 0.8f) : 0.55f * (1 - share);
-        pitch = works ? Mth.lerp(power, 0.62f, 1) : 1 + power;
+        float share = Math.max(strain, Mth.clamp(power / 0.2f, 0, 1));
+        volume = works ? share * Mth.lerp(Math.max(strain, power), 0.45f, 0.8f) : 0.55f * (1 - share);
+        pitch = works ? Mth.lerp(power, 0.62f, 1) * (1 - 0.14f * strain) : 1 + power;
     }
 
     /** It is there from the start, though nothing is to be heard of it yet. */

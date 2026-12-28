@@ -10,6 +10,7 @@ import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Carrying;
+import dev.apoc.ark.gametest.Boarder;
 import dev.apoc.ark.gametest.BoatTests;
 import dev.apoc.ark.gametest.DeckScript;
 import dev.apoc.ark.gametest.TestPlayers;
@@ -18,6 +19,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +51,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -80,6 +83,7 @@ import org.slf4j.Logger;
  *   {@code :apoc-ark:runGuest -ParkScenes=deck_join}: two clients on a server of its own.</li>
  *   <li>{@code -ParkScenes=deck_look}: pictures of the boat, from outside, at the helm, in the cabin, on the afterdeck, and
  *   of rain about it.</li>
+ *   <li>{@code -ParkScenes=deck_board}: pictures of zombies at it: at its side, half over that, in the cabin's door.</li>
  * </ul>
  * {@code -ParkDeckParts=<names of parts>}, said to the server's run, does only those.
  */
@@ -117,6 +121,7 @@ public final class DeckScenes {
                     if (SCENES.equals("deck_join")) join();
                     else world();
                     if (SCENES.equals("deck_look")) look();
+                    else if (SCENES.equals("deck_board")) board();
                     else follow();
                 } catch (Throwable t) {
                     LOG.error("deck: broken off", t);
@@ -187,7 +192,7 @@ public final class DeckScenes {
             server.overworld().getChunkAt(net.minecraft.core.BlockPos.containing(MIDDLE));
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
-        if (SCENES.equals("deck_look")) at = sea;
+        if (SCENES.equals("deck_look") || SCENES.equals("deck_board")) at = sea;
         else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
@@ -344,12 +349,26 @@ public final class DeckScenes {
             return String.format(Locale.ROOT, "aside of where they jump by at most %.4f, up by %.3f blocks", aside, high - low);
         }
 
+        /** The furthest anybody is seen to go on the boat within a twentieth of a second, and how far on the whole. */
+        String goes() {
+            double most = 0, all = 0;
+            for (int i = 1, from = 0; i < at.size(); i++) {
+                while (at.get(i)[0] - at.get(from)[0] > 0.05) from++;
+                most = Math.max(most, apart(at.get(i), at.get(from)));
+                all += apart(at.get(i), at.get(i - 1));
+            }
+            return String.format(Locale.ROOT, "goes %.1f blocks on the boat, at most %.3f of them in a twentieth of a second", all, most);
+        }
+
         private static double apart(double[] a, double[] b) {
             return Math.sqrt((a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]) + (a[3] - b[3]) * (a[3] - b[3]));
         }
     }
 
     private static volatile Track self, other;
+    /** The zombies', by their ids; and all of it as {@link DeckScript#when} has it. */
+    private static final Map<Integer, Track> ZOMBIES = new HashMap<>();
+    private static final List<String> KEPT = new ArrayList<>();
     private static volatile List<BoatPose> sailed;
     /** Where whoever leaves the boat is, tick by tick: the other, or this player if it is them. */
     private static volatile List<Vec3> seen;
@@ -363,7 +382,17 @@ public final class DeckScenes {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         BoatPose drawn = boat.drawn(partial);
         self.add(drawn.in(event.getCamera().getPosition()));
-        if (mate() instanceof Entity e) other.add(drawn.in(new Vec3(Mth.lerp(partial, e.xOld, e.getX()), Mth.lerp(partial, e.yOld, e.getY()), Mth.lerp(partial, e.zOld, e.getZ()))));
+        if (mate() instanceof Entity e) other.add(drawn.in(seen(e, partial)));
+        for (Entity e : MC.level.entitiesForRendering()) {
+            if (!(e instanceof Husk)) continue;
+            Vec3 on = drawn.in(seen(e, partial));
+            ZOMBIES.computeIfAbsent(e.getId(), id -> new Track()).add(on);
+            KEPT.add(DeckScript.when(e.getId(), on));
+        }
+    }
+
+    private static Vec3 seen(Entity e, float partial) {
+        return new Vec3(Mth.lerp(partial, e.xOld, e.getX()), Mth.lerp(partial, e.yOld, e.getY()), Mth.lerp(partial, e.zOld, e.getZ()));
     }
 
     private static Entity mate() {
@@ -416,6 +445,8 @@ public final class DeckScenes {
         onClient(() -> {
             self = new Track();
             other = new Track();
+            ZOMBIES.clear();
+            KEPT.clear();
             sailed = new ArrayList<>();
             seen = new ArrayList<>();
             leaving = goes;
@@ -446,6 +477,10 @@ public final class DeckScenes {
         say("%s: the boat as drawn: %.2f to %.2f blocks/s, changing by at most %.2f from tick to tick; at most %.1f ticks behind its last word, %d of %d ticks past it", part, slowest, fastest, jolt, furthest, behind, way.size());
         if (!leaves) say("%s: own view: %s", part, walks ? mine.line() : jumps ? mine.jumps() : mine.still());
         if (!leaves && !theirs.at.isEmpty()) say("%s: the other: %s", part, walks ? theirs.line() : jumps ? theirs.jumps() : theirs.still());
+        if (what.equals("zombies")) {
+            ZOMBIES.forEach((id, track) -> say("%s: zombie %d: %s; %s", part, id, track.goes(), track.still()));
+            DeckScript.write(part + "_" + MC.getUser().getName(), KEPT);
+        }
         say("%s: set right by the server %d times aboard, %d in the world", part, Line.came("boat_fix") - fixes, Line.came("ClientboundPlayerPositionPacket") - set);
         if (goes) say("%s: went over the stern: now %s, %s", part, Aboard.boat(MC.player) == null ? "on no boat" : "still aboard", MC.player.isInWater() ? "in the water" : "dry");
         if (leaves) overboard(part, goes ? "they" : "the other", mate);
@@ -554,6 +589,64 @@ public final class DeckScenes {
         server.submit(() -> boat.set(BoatShape.Fixture.LAMP, false)).join();
         picture(server, boat, "night_cabin_dark", new Vec3(-0.4, BoatShape.DECK, -1.7), -32, 12);
         server.submit(() -> server.getPlayerList().remove(mate)).join();
+    }
+
+    /** Zombies at the boat, as {@link Boarder} steers them: at her side from outside, half over it, and from within as they come. */
+    private static void board() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            return Boats.launch(level, at, 0).orElseThrow();
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        pause(3);
+        onClient(() -> MC.options.hideGui = true);
+        server.submit(() -> {
+            Boarder.puts(level, boat.pose().out(new Vec3(-3, -0.6, 3.6)), 0, null);
+            Boarder.puts(level, boat.pose().out(new Vec3(-3, -0.6, 0.6)), 0, null);
+            Boarder.puts(level, boat.pose().out(new Vec3(-3, -0.6, -4.6)), 17, null);
+        }).join();
+        pause(4);
+        outside(server, boat, "side", new Vec3(-11, 0.8, -1.5));
+        outside(server, boat, "bow", new Vec3(-7.5, 1.4, 9));
+        outside(server, boat, "quarter", new Vec3(-6.5, 1.8, -9));
+        picture(server, boat, "over", new Vec3(0.2, BoatShape.DECK, -3.1), 118, 14);
+        server.submit(() -> {
+            level.getEntitiesOfClass(Husk.class, boat.getBoundingBox().inflate(16)).forEach(Entity::discard);
+            boat.set(BoatShape.Fixture.DOOR_AFT, true);
+            boat.set(BoatShape.Fixture.LAMP, true);
+            boat.set(BoatShape.Fixture.ENGINE, true);
+        }).join();
+        // Under way, turning: to whoever stands by the wheel.
+        ServerPlayer helmsman = server.submit(() -> {
+            ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Helmsman", p -> {}));
+            Carrying.put(it, boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0);
+            boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(it, InteractionHand.MAIN_HAND));
+            Carrying.put(server.getPlayerList().getPlayers().getFirst(), boat, new Vec3(0.8, BoatShape.DECK, 1.7), 180);
+            return it;
+        }).join();
+        for (int i = 0; i < 50; i++) {
+            server.submit(() -> helmsman.setPlayerInput(-1, 1, false, false)).join();
+            pause(0.1);
+        }
+        onClient(() -> {
+            MC.player.setYRot((float) boat().pose().yaw() + 170);
+            MC.player.setXRot(6);
+        });
+        server.submit(() -> {
+            Vec3 middle = new Vec3(0.2, BoatShape.DECK, 0.9);
+            Boarder.puts(level, boat.pose().out(new Vec3(3, -0.6, -2.8)), Boarder.CLIMBS, () -> boat.pose().out(middle));
+            Boarder.puts(level, boat.pose().out(new Vec3(-3, -0.6, -4.6)), Boarder.CLIMBS, () -> boat.pose().out(middle));
+        }).join();
+        for (int i = 0; i < 16; i++) {
+            pause(0.4);
+            shot("comes_" + (char) ('a' + i));
+        }
+        say("under way: %.1f blocks/s", boat.speed() * 20);
+        server.submit(() -> server.getPlayerList().remove(helmsman)).join();
     }
 
     /** A strip of sand and grass to port, to look from. */
