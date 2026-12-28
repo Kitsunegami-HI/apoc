@@ -33,13 +33,24 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // moving high-ground sniper nest sited and built in a default world (SniperNestScenes). -ParkScenes=moving
 // -ParkMoving=apoc_raid:nest_mound,apoc_raid:nest_pit, with the jars that have them in run/mods: any structures that change
 // place, sited by themselves in a default world (MovingScenes).
+// -ParkScenes=deck: standing and walking on a boat under way, measured, on a bad line and on a slow server too; -ParkScenes=deck_look:
+// pictures of it. With two clients on a server of its own: :apoc-ark:runGameTestServer -ParkDeckServer, then runClient and
+// runGuest, each with -ParkScenes=deck_join (DeckScenes; -ParkDeckParts=<part>,... for some of its parts).
 neoForge {
     runs {
         client {
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', (project.property('arkScenes') ?: 'pods').toString()
             if (project.hasProperty('arkPregen')) systemProperty 'apoc.ark.scenes.pregen', project.property('arkPregen').toString()
             if (project.hasProperty('arkMoving')) systemProperty 'apoc.ark.scenes.moving', project.property('arkMoving').toString()
+            if (project.hasProperty('arkDeckParts')) systemProperty 'apoc.ark.deck.parts', project.property('arkDeckParts').toString()
             if (project.hasProperty('arkSeed')) systemProperty 'apoc.ark.scenes.seed', project.property('arkSeed').toString()
+        }
+        // The boat's own server, for as many players as -ParkDeckServer says, or two.
+        if (project.hasProperty('arkDeckServer')) gameTestServer {
+            gameDirectory = project.file('run/deck_server')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_ark_deck'
+            systemProperty 'apoc.ark.deck.players', (project.property('arkDeckServer') ?: '2').toString()
+            if (project.hasProperty('arkDeckParts')) systemProperty 'apoc.ark.deck.parts', project.property('arkDeckParts').toString()
         }
         // A second client beside it, with a run directory of its own.
         guest {

@@ -182,8 +182,12 @@ public final class MegaMallGameTests {
      */
     @GameTest(template = AREA, batch = BATCH, timeoutTicks = 400)
     public static void noBuildingStandsOnAMall(GameTestHelper h) {
+        noBuildingStandsOn(h, "mega_mall");
+    }
+
+    static void noBuildingStandsOn(GameTestHelper h, String building) {
         RegistryAccess registries = h.getLevel().registryAccess();
-        Structure mall = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("mega_mall"));
+        Structure mall = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(building));
         StructureSet set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(((LevelGroundStructure) mall).room().orElseThrow().set());
         RandomSpreadStructurePlacement grid = (RandomSpreadStructurePlacement) set.placement();
         int malls = 0, refused = 0;
@@ -192,7 +196,7 @@ public final class MegaMallGameTests {
             ChunkPos at = grid.getPotentialStructureChunk(FLAT_SEED, cellX * grid.spacing(), cellZ * grid.spacing());
             StructureStart start = onFlatLand(h, mall, at);
             if (Math.floorMod(cellX, 2) != 0 || Math.floorMod(cellZ, 2) != 0) {
-                h.assertFalse(start.isValid(), "a mall stands in the cell " + cellX + ", " + cellZ);
+                h.assertFalse(start.isValid(), building + " stands in the cell " + cellX + ", " + cellZ);
                 continue;
             }
             if (!start.isValid()) {
@@ -214,7 +218,7 @@ public final class MegaMallGameTests {
                             for (StructurePiece piece : next.getPieces()) {
                                 BoundingBox b = piece.getBoundingBox();
                                 h.assertFalse(start.getPieces().stream().anyMatch(p -> p.getBoundingBox().intersects(b.minX(), b.minZ(), b.maxX(), b.maxZ())),
-                                        registries.registryOrThrow(Registries.STRUCTURE).getKey(other) + " from " + from + " stands on the mall at " + at);
+                                        registries.registryOrThrow(Registries.STRUCTURE).getKey(other) + " from " + from + " stands on the " + building + " at " + at);
                             }
                         }
                     }
@@ -222,7 +226,7 @@ public final class MegaMallGameTests {
             }
         }
         // About a third of the even cells: as often as the eight round them leave it room. The seed is fixed.
-        h.assertTrue(malls == 16, "only " + malls + " malls stood, " + refused + " were refused");
+        h.assertTrue(malls == 16, "only " + malls + " of " + building + " stood, " + refused + " were refused");
         h.succeed();
     }
 

@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how near one wakes them, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -41,6 +41,19 @@ public final class MobsConfig {
     static final ModConfigSpec.DoubleValue SPEED_PER_LEVEL = BUILDER
             .comment("Speed added per level of T, as a share of the base.")
             .defineInRange("speedPerLevel", 0.001, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("The infected that are born asleep, against a wall or on the ground.").push("sleep");
+    }
+
+    static final ModConfigSpec.DoubleValue WAKE_RANGE = BUILDER
+            .comment("How near a player on his feet wakes one, in blocks. A noise, or a blow that does not kill, wakes it too.")
+            .defineInRange("wakeRange", 8.0, 0.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue CREEPING_WAKE_RANGE = BUILDER
+            .comment("How near one who creeps does. A knife reaches a head from two and a half to three blocks off.")
+            .defineInRange("creepingWakeRange", 2.0, 0.0, 64.0);
 
     static {
         BUILDER.pop();
@@ -214,6 +227,14 @@ public final class MobsConfig {
 
     public static double speedPerLevel() {
         return value(SPEED_PER_LEVEL);
+    }
+
+    public static double wakeRange() {
+        return value(WAKE_RANGE);
+    }
+
+    public static double creepingWakeRange() {
+        return value(CREEPING_WAKE_RANGE);
     }
 
     public static float biteChance() {

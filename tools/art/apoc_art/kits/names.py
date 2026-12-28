@@ -931,8 +931,101 @@ def _freight() -> Sign:
     return s
 
 
+def spare(p, words, wear, by: float = 2.0) -> None:
+    """Wears a sheet, but for the letters {@code words} (their mask) and a rim round them: a name lost by a stroke is another name."""
+    keep = np.clip(words, 0, 1)
+    for d in (.7, 1.4, by): keep = np.maximum.reduce([keep, *[p.shift(np.clip(words, 0, 1), dx * d, dy * d) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]])
+    before = p.lab.copy()
+    wear()
+    k = step(keep, .25, .6)[..., None]
+    p.lab = p.lab * (1 - k) + before * k
+
+
+def _ironworks() -> Sign:
+    """An ironworks', made in its own yard: a sheet of ship's plate, five letters burnt out of the same and welded on, cream once; what he
+    took on is painted under them. The third letter's weld has gone at the foot and it leans."""
+    s, name, size, pitch = Sign('name_ironworks'), '槌音鉄工所', 8.0, 8.9
+    x0, x1, y0, y1, low = .4, 47.6, 1.2, 14.8, 5.4
+    at = [24 + pitch * (2 - i) for i in range(len(name))]
+
+    def face(p):
+        w, h = p.w, p.h
+        for i, (x, ch) in enumerate(zip(at, name)):
+            c = (x1 - x) * K
+            m = letters(p, ch, c, (y1 - low - size) * K, size * K, 'k', fat=.2)
+            p.lift(-np.clip(p.shift(m, 2, 2.2) - m, 0, 1) * .13)
+            weep(p, (c - 11, c - 2, c + 9), h - 26, (10, 24), (2, 5), strength=.6)
+        small = [(34, '製缶'), (92, '溶接'), (150, '旋盤')]
+        for x, word in small: say(p, word, '#c3bda6', x, h - 16.4, 13, word, 'k', lost=0, t=.6)
+        at_ = [(4.6, 4.6), (w * .5, 4), (w - 4.6, 4.6), (4.6, h - 4.6), (w * .5, h - 3.6), (w - 4.6, h - 4.6)]
+        bleach(p, .2, 'left')
+        spare(p, sum(letters(p, word, x, h - 16.4, 13, 'k', stand=True) for x, word in small), lambda: (flake(p, 13, .42, 'coat', [(a, b, 7) for a, b in at_] + [(w * .74, 2, 15), (63, h - 7, 7), (121, h - 5, 6)], sides=(1, 1, .7, .4)),
+                    weep(p, [a for a, _ in at_[:3]] + [30, 66, 128, 164], 4, (14, 44), (2, 6), strength=.55)))
+        for a, b in at_: bolt(p, a, b, 1.5, '#77736a')
+    s.box((x0, y0, 13.2), (x1, y1, 13.6), {'north': 'tin:#56605c', 'all': 'browned'}, on={'north': face}, detail=2)
+    _hung(s, 13.6, y0, y1)
+    for i, (x, ch) in enumerate(zip(at, name)): _raised(s, ch, x, low, size, 12.3, .9, 'tin:#b3ab94', 'browned', 'k', lambda p, i=i: (flake(p, 6, .3 + .06 * (i % 3), ('letter', i), sides=(.6, .6, .8, 1.2)), weep(p, (9, 21), 6, (6, 16), (2, 4), strength=.5)), -7 if i == 2 else 0, fat=.2)
+    return s
+
+
+def _machinery() -> Sign:
+    """An assembly plant's, from the years it did well: two white panels in a frame of aluminium, its mark a wheel with a wave in it, blue
+    that the sun has thinned. The end of the second has torn loose from its frame."""
+    s, blue = Sign('name_machinery'), '#40607a'
+    full = board('tin:#c0beb0', 46.4, 12.4, 'machinery')
+
+    def paint_(p):
+        w, h = p.w, p.h
+        x, y = 24, h / 2 - 1
+        teeth = sum(p.draw(lambda d, at, a=a: d.polygon([at(x + math.cos(a + q) * rr, y + math.sin(a + q) * rr) for q, rr in ((-.17, 13), (-.12, 18.4), (.12, 18.4), (.17, 13))], fill=255)) for a in np.arange(10) * math.pi / 5)
+        put(p, np.clip(p.disc(x, y, 15.4, .4) + teeth, 0, 1) - p.disc(x, y, 10.6, .4), blue, 'wheel', .05, .5)
+        put(p, line(p, [(x - 9 + i, y + 2.4 * math.sin(i * .72)) for i in range(19)], 3.2) * p.disc(x, y, 10.8, .4), blue, 'wave', .03, .5)
+        say(p, '汐見精機', blue, 113, 6.4, 33, 'name', 'k', fit=134, lost=0, t=.48, fat=.2)
+        put(p, p.box(47, h - 6.6, w - 6, h - 5), '#94453a', 'rule', .16, .48)
+        bleach(p, .3, 'right')
+        mark = np.clip(letters(p, '汐見精機', 113, 6.4, 33, 'k', stand=True, fit=134, fat=.2) + p.disc(x, y, 18.8, .4), 0, 1)
+        spare(p, mark, lambda: (weep(p, (2, 47, 92, 94, 139, 176), 0, (14, 44), (2, 6), '#6b6a5e', .42), flake(p, 6, .3, 'coat', [(4, h - 4, 9), (w - 5, 4, 8), (w * .52, h - 2, 6)], sides=(.5, .4, .5, .7)),
+                    p.lay(GRIME, step(p.y + (p.cloud(12, 'foot', octaves=3) - .5) * 9, h - 9, h) * .4, .6), mossy(p, .05, 'left')))
+        seam(p, w / 2, 0, w / 2, h, 1, .2)
+    paint_(full)
+    s.box((.8, 1.8, 12.9), (47.2, 14.2, 13.2), {'north': 'tin:#c0beb0', 'all': 'browned'}, on={'north': lambda p: (part(full)(p), p.cut(area(p, ((-1, -1), (9, -1), (6, 9), (11, 15), (4, 24), (7, 31), (-1, 36)))))}, detail=2, hollow=True)
+    s.box((.8, 1.8, 13.7), (47.2, 14.2, 13.8), 'browned', only=('north',), detail=.5)
+    s.quad([(45.6, 14.0, 12.9), (45.0, 6.4, 12.9), (47.0, 5.0, 10.2), (48.0, 12.8, 9.8)], 'tin:#c0beb0', both=True, on=lambda p: (flake(p, 6, .3, 'torn'), p.lift(-.03)), name='torn')
+    for lo, hi in (((0, 1.0, 12.4), (48, 1.8, 14.0)), ((0, 14.2, 12.4), (48, 15.0, 14.0)), ((0, 1.8, 12.4), (.8, 14.2, 14.0)), ((47.2, 1.8, 12.4), (48, 14.2, 14.0))): s.box(lo, hi, 'zinc', on={'up': lambda p: p.lay(DUST, .4, .5), 'north': lambda p: weep(p, (14, 60, 130), 0, (3, 8), (1, 2), strength=.35)})
+    _hung(s, 14.0, 1.0, 15.0)
+    return s
+
+
+def _chemical() -> Sign:
+    """A chemical works': deep green enamel on heavy iron, a ring of six in white; the fumes have eaten it dull from below, and where it is
+    chipped it is the black of the iron with a brown halo."""
+    s, green = Sign('name_chemical'), '#3f5f50'
+
+    def face(p):
+        w, h = p.w, p.h
+        put(p, p.box(2.6, 2.6, w - 2.6, h - 2.6, .4) - p.box(4.2, 4.2, w - 4.2, h - 4.2, .4), CREAM, 'line', .1, .5)
+        x, y = 26, h / 2
+        x = 24
+        six = lambda q: area(p, [(x + math.sin(a) * q, y - math.cos(a) * q) for a in np.arange(6) * math.pi / 3])
+        put(p, six(15.6) - six(12.6), CREAM, 'ring', .02, .6)
+        gull = lambda dy: line(p, [(x + q, y + dy - 3.3 * abs(math.sin(q * .39)) ** .8) for q in np.arange(-8, 8.1, 1)], 2)
+        put(p, gull(0) + gull(6), CREAM, 'waves', .03, .6)
+        say(p, '白波化学工業', CREAM, 113, 12, 29, 'name', 'k', fit=132, lost=0, t=.62)
+        low = step(p.y + (p.cloud(15, 'fume', octaves=4) - .5) * 30, h * .62, h * 1.05)
+        p.lay('#8f9a80', low * .5); p.lay('#a49d72', p.runs('sour', count=9, top=h * .34, length=(16, 34), width=(3, 8)) * .32)
+        at = [(7.6, 7.6), (w - 7.6, 7.6), (7.6, h - 7.6), (w - 7.6, h - 7.6)]
+        bleach(p, .18, 'right')
+        mark = np.clip(letters(p, '白波化学工業', 113, 12, 29, 'k', stand=True, fit=132) + six(17), 0, 1)
+        spare(p, mark, lambda: (flake(p, 9, .34, 'coat', [(a, b, 7) for a, b in at] + [(w * .56, h - 3, 11), (w * .8, 3, 8), (44, h - 6, 7)], sides=(.8, .5, .8, 1.2)),
+                    weep(p, [a for a, _ in at[:2]] + [64, 108, 150], 8, (14, 36), (2, 5), strength=.5)))
+        for a, b in at: bolt(p, a, b, 1.6, '#77736a')
+    s.box((.4, 1.2, 12.8), (47.6, 14.8, 13.5), {'north': f'tin:{green}', 'all': 'browned'}, on={'north': face}, detail=2)
+    _hung(s, 13.5, 1.2, 14.8)
+    return s
+
+
 BOARDS = {'post': _post, 'town_hall': _town_hall, 'school': _school_board, 'bank': _bank, 'market': _market, 'tobacco': _tobacco_board, 'sweets': _sweets_board, 'garage': _garage,
-          'timber': _timber, 'bus': _bus_board, 'freight': _freight}
+          'timber': _timber, 'bus': _bus_board, 'freight': _freight, 'ironworks': _ironworks, 'machinery': _machinery, 'chemical': _chemical}
 
 
 @makes('name_board')

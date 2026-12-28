@@ -5,6 +5,10 @@
   },
   "stands": {
     "wall_advert_*": "wall",
+    "substation_plate": "wall",
+    "ship_name": "wall",
+    "ship_name_large": "wall",
+    "radiator": "wall",
     "mall_wayfinding_sign": "wall",
     "hospital_wayfinding_sign": "wall",
     "military_sign": "wall",
@@ -23,6 +27,7 @@
     "rebar_burst[facing=up]": "floor",
     "rebar_burst[facing=down]": "ceiling",
     "ivy": "attached",
+    "transformer_leads": "free",
     "barracks_washbasin": "wall",
     "field_stove": "floor wall",
     "town_trunk": "free",

@@ -1,5 +1,7 @@
 {
   "entity.apoc_ark.ferry": "Ferry",
+  "entity.apoc_ark.cabin_boat": "Cabin Boat",
+  "entity.apoc_ark.boat_seat": "Seat",
   "subtitles.apoc_ark.ferry.engine": "Ferry engine pulses",
   "subtitles.apoc_ark.ferry.touchdown": "Ferry landing gear touches down",
   "subtitles.apoc_ark.ferry.liftoff": "Ferry lifts off",
@@ -50,6 +52,10 @@
   "apoc_ark.command.moving.where": "%s: in %s at %s %s %s, turned %s; it brought %s (for %s)",
   "apoc_ark.moving.apoc_ark.stall": "The shop",
   "apoc_ark.moving.apoc_ark.sniper_nest": "The sniper nest",
+  "apoc_ark.command.boat.placed": "Put a boat on the water at %s, %s",
+  "apoc_ark.command.boat.no_water": "There is no room for a boat on the water that way, within 40 blocks",
+  "apoc_ark.command.boat.removed": "Took the nearest boat away",
+  "apoc_ark.command.boat.none": "There is no boat within 64 blocks",
   "apoc_ark.command.hull.placed": "Placed the hull %s; points: %s",
   "apoc_ark.command.hull.failed": "Could not place the hull; see the server log",
   "apoc_ark.command.hull.silhouette": "Took the hull's silhouette: about %s square blocks of it show from the ground",

@@ -1,4 +1,5 @@
 {
+  "repair_floor": 0.5,
   "bleed": 0.15,
   "pain": 1,
   "causes": [

@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/rail_tank_car_2", "all": "apoc_facility:block/rail_tank_car_2"},
+  "quads": [
+    {"texture": "#all", "points": [[6.4343, 1.7546, 13, 7.6875, 10.9062], [4.9909, 1.0192, 10.3, 7.7033, 11.1024], [2.3096, 4.7096, 10.3, 7.9884, 11.1024], [3.4551, 5.8551, 13, 8.0043, 10.9062]], "shade": false, "ambientocclusion": false},
+    {"texture": "#all", "points": [[3.4551, 5.8551, 13, 8.0938, 10.9062], [2.3096, 4.7096, 10.3, 8.1096, 11.1024], [-1.3808, 7.3909, 10.3, 8.3947, 11.1024], [-0.6454, 8.8343, 13, 8.4105, 10.9062]], "shade": false, "ambientocclusion": false},
+    {"texture": "#all", "points": [[4.9909, 1.0192, 10.3, 10.5, 8.5], [0.0832, -1.4814, 8.3, 10.5539, 8.8623], [-1.5851, 0.8149, 8.3, 10.7312, 8.8623], [2.3096, 4.7096, 10.3, 10.7851, 8.5]], "shade": false, "ambientocclusion": false}
+  ]
+}
