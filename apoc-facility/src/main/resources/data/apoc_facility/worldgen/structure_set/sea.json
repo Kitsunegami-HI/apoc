@@ -1,5 +1,10 @@
 {
-  "structures": [],
+  "structures": [
+    {
+      "structure": "apoc_facility:icebreaker",
+      "weight": 8
+    }
+  ],
   "placement": {
     "type": "minecraft:random_spread",
     "spacing": 20,

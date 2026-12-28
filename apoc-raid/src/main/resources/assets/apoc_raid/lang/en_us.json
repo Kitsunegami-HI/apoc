@@ -283,6 +283,7 @@
   "apoc_raid.lock.apoc_facility.modern_base": "Blue card",
   "apoc_raid.lock.apoc_facility.bunker_core": "Red card",
   "apoc_raid.lock.apoc_facility.magitech_containment": "Purple card",
+  "apoc_raid.lock.apoc_facility.ship_stores": "Ship's stores",
   "commands.apoc_raid.loot.not_looking": "Look at a container first",
   "commands.apoc_raid.loot.not_container": "%s is not a container that can be searched",
   "commands.apoc_raid.loot.no_block_entity": "%s cannot keep marks (it has no block entity)",

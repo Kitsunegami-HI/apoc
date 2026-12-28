@@ -68,6 +68,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `oyster_raft` 养蚝筏 | 34×13×26 | 1，三种摆法 | 脚本里 | fitter | 4 | 脚本 | 查（会游泳） |
+| `icebreaker` 破冰船 | 176×63×69 | 9 | `icebreaker_rooms.py`，数都在 `icebreaker_lines.py` | room_kit | 13 + 4，屋里多数还空着 | 脚本 | 查（会游泳） |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
 | `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
 | `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
@@ -504,6 +505,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 - **屋里不超过 8000 格**，空的和摆了东西的都算。再大，找锁的代码就放弃，当成没锁（`SiteKeys.ROOM`）。基地地下那间最大：里面 49×8×20，算出来 7839 格，再挖大一点就超。
 - **锁写类别**，不写是哪一座：`place_door(…, lock_categories=["apoc_facility:military_storage"])`，读卡器用 `place_reader(…, ["apoc_facility:bunker_core"])`，锁在读卡器上。`blast_airlock_door` 只能从读卡器和按钮开，旁边一定要有读卡器。钥匙只开自己那座建筑的门，磁卡不分建筑。
 - **读卡器和逃生按钮管离自己最近的那道门**，每个方向 3 格以内。放在门旁边，离别的门更远。
+- **只从一边开的门**（闩着的）：`vault_steel_door`，锁写 `facility_id` 一个哪里都没有的地方、`mode: keycard`、不写类别，旁边不放读卡器，逃生按钮放在开得了的那一边。钥匙、磁卡都开不了，也不会因此多出一种钥匙，点它提示“从那一边闩着”。样子见破冰船的右舷通道。
 - 双开门两扇、一排卷帘门算一道，锁一处就都锁。门一律关着存。
 - **每间里面放一个逃生按钮** `emergency_exit_button`。
 - 钥匙和卡从锁外面来：没锁的箱子每个 30% 出这座的钥匙，附近 32 格的怪 8%；卡见 `data/apoc_facility/apoc_facility/keycard_drop/`。锁着的箱子不出钥匙。所以外面的箱子要够多。
@@ -516,6 +518,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `military_hospital` | 黄卡 | 2.5 | `vault_steel_door` | 基地、医院二楼、研究所 B1、商场药房 |
 | `modern_base` | 蓝卡 | 3 | `vault_steel_door`（基地地下是 `blast_airlock_door`） | 基地地下、医院三楼、商场枪店 |
 | `bunker_core` | 红卡 | 4 | `blast_airlock_door` | 地堡 B4、求生者地堡、研究所 B2、商场金库 |
+| `ship_stores` | 这条船的钥匙 | 1.5 | `vault_steel_door` | 破冰船的船货库、船长室 |
 | `magitech_containment` | 紫卡 | 5 | `blast_airlock_door` | 地堡 B5、研究所 B2 |
 | `industrial_ops` | 蓝工牌 | 1.5 | `vault_steel_door` | 码头、大港两间、化工厂两间 |
 | `industrial_customs` | 紫工牌 | 2.5 | `blast_airlock_door` | 大港保税库、化工厂保税库 |
@@ -552,7 +555,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `mortar` | 头顶露天 | 基地 2 |
 | `auto_turret` | 只有外观，不会开火 | 基地 2 |
 
-**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10；要一阵一阵地亮，再写 `flare: {quiet, rise, bright, fall, strength}`，前四个是刻，箱子按最亮时定价；要让人看见、听见它亮，再写 `glow: {pit, wide, high, pipes, hull}`，坐标从源的正中量，按 `facing=north` 写，建筑转了它跟着转（字段见策划案的“辐射源”）。只放在地堡和研究所最底下的紫卡房，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
+**辐射源** `radiation_source` 看不见，直接写进模板。`radius` 默认 12，`strength` 是中心每秒剂量，默认 10；要一阵一阵地亮，再写 `flare: {quiet, rise, bright, fall, strength}`，前四个是刻，箱子按最亮时定价；要让人看见、听见它亮，再写 `glow: {pit, wide, high, pipes, hull}`，坐标从源的正中量，按 `facing=north` 写，建筑转了它跟着转（字段见策划案的“辐射源”）。放在地堡和研究所最底下的紫卡房，和破冰船的坏堆里，`audit(allow_radiation=True)` 才让放。入口挂 `military_sign`（`symbol=radiation`），别的提示不加。
 
 **安全屋**：发电机在一楼 `(8, 1, 11)`，从外面到它要有怪走得通的路，一格宽两格高，路上只有怪拆得动的，测试让一只僵尸从大门外找路。围墙用拆得掉的方块。处理器要在这五格换东西，别占它们和它们前面那格：楼顶 H 正中 `(7, 6, 11)`，南墙 `(7, 1, 15)`、`(8, 1, 15)`，手术床 `(10, 1, 9)`、`(10, 1, 10)`。
 
@@ -601,6 +604,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 | `slope` | 只管 `bed`：它下面的海底高低最多差几格，默认 4 |
 | `shore` | 四周几格以内都得是海的群系，默认 16。占地自己还要全在 `biomes` 里 |
 | `icebergs` | 占地里最多几成可以是冰山，0 到 1，默认 1，不管。量高度看不见冰山，这里照游戏铺冰山的算法先算。写了小于 1 的，原版那种小冰山和蓝冰也不会从它旁边 12 格以内长出来，不然会长进舱里 |
+| `clear` | `true`：压在它身上的冰山清掉。只清模板在水面那一层写了格子的那些列，从冰山顶一直到海底，模板自己写的格不动；没写的列冰山照样站着，所以水面那层的边写得参差一点，断面才不像刀切的 |
 | `apart` | `[{"set": "…", "reach": 29}]`，躲开另一个结构集：那边可能放东西的区块，从角上算起 `reach` 格以内不去。那边的群系对不上就不躲，所以浅海里不会白白躲神殿 |
 | `legs` | `true`：模板最底一层里，标签 `#apoc_facility:sea/legs` 的方块一直往下接到海底，穿过水和冰山。必须是一格的整块或柱子；多格的、`gantry_steel_truss`（不能含水）不行 |
 | `ice` | `{"wide": 12, "deep": 3}`：沿着船壳的水线铺一圈厚冰（`packed_ice`，夹着 `shore_ice`），最宽 `wide` 格，外沿参差，贴着船 `deep` 格厚，到边上一格。不化。模板写了的格不动，要在冰里留个洞就在模板里写水；冷的地方它会结一层原版的薄冰，要一直开着，水面那格放能含水的方块（钢缆之类） |
@@ -618,7 +622,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 
 | | 放什么 | 一格 | 至少隔 | `frequency` |
 | --- | --- | --- | --- | --- |
-| `sea` | 大的：船、平台、海上安全屋 | 20 区块 | 15 | 0.95 |
+| `sea` | 大的：船、平台、海上安全屋，现在只有破冰船 | 20 区块 | 15 | 0.95 |
 | `sea_small` | 小景，长不过 44 格 | 8 | 5 | 0.4，现在只有养蚝筏；多一种往上调一点，最后 0.8 左右 |
 
 - 另开是因为陆地的建筑在海里都站不下，并在一起的话海上的权重调不了密度，只能每格一座。
@@ -633,7 +637,7 @@ b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_mar
 
 1. 脚本照上面；`structure/<建筑>.json` 的 `type` 写 `apoc_facility:sea`，加进 `sea` 或 `sea_small`。
 2. 小景加进 `data/apoc_facility/tags/worldgen/structure/unannounced.json`（人走进去不报名字，也不算“第一次走进建筑”的进度）和 `data/apoc_ark/tags/worldgen/structure/unmarked.json`（航图上不标）。漏了后一个，GameTest 报错。
-3. 进游戏看：`./gradlew :apoc-facility:runClient -PfacilityScenes=sea_site:<种子>:<建筑>@<x>,<z>`，从空中、船上、水下各拍；那里世界没放的话就放一座。
+3. 进游戏看：`./gradlew :apoc-facility:runClient -PfacilityScenes=sea_site:<种子>:<建筑>@<x>,<z>`，从空中、船上、水下各拍；那里世界没放的话就放一座。大的那套另有 `sea_shots:<任务.json>`：自己找到世界放它的地方，机位照脚本里的坐标写，建筑转了跟着转（写法见 `SeaShotScenes`）。天色、冻实的海面在 apoc-land 里，把它的 jar 放进 `-PfacilitySeed` 的 `mods` 再拍。
 
 ## 新加一座建筑
 

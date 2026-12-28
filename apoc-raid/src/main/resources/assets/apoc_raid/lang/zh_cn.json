@@ -283,6 +283,7 @@
   "apoc_raid.lock.apoc_facility.modern_base": "蓝卡",
   "apoc_raid.lock.apoc_facility.bunker_core": "红卡",
   "apoc_raid.lock.apoc_facility.magitech_containment": "紫卡",
+  "apoc_raid.lock.apoc_facility.ship_stores": "船货库、船长室",
   "commands.apoc_raid.loot.not_looking": "先看着一个容器",
   "commands.apoc_raid.loot.not_container": "%s 不是能搜的容器",
   "commands.apoc_raid.loot.no_block_entity": "%s 存不了标记（没有方块实体）",
