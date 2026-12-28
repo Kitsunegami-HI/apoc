@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -47,8 +48,6 @@ class GearModelsTest {
             "hockey_mask", "gas_mask", "gp5_gas_mask", "m50_gas_mask");
     private static final Set<String> OPEN_EYE_FACE_PIECES = Set.of(
             "face_cloth", "balaclava", "shemagh", "neoprene_mask", "half_respirator", "tactical_respirator");
-    private static final Set<String> UPSTREAM_HEAD_SAMPLES = Set.of(
-            "face_cloth", "half_respirator", "gas_mask", "tactical_goggles", "shooting_glasses");
     private static final Set<String> PATTERNED_ITEMS = Set.of(
             "ita_bag", "randoseru_pack", "trizip_pack", "delivery_pack",
             "face_cloth", "balaclava", "shemagh", "hockey_mask", "gp5_gas_mask", "tactical_goggles", "ballistic_sunglasses");
@@ -72,7 +71,7 @@ class GearModelsTest {
             ModelPart carrier = onBody ? model.body : model.head;
             assertTrue(carrier.hasChild("shell"), name + " missing shell");
             ModelPart shell = carrier.getChild("shell");
-            assertFalse(shell.isEmpty(), name + " shell has no cubes");
+            assertTrue(shell.getAllParts().anyMatch(part -> !part.isEmpty()), name + " shell has no cubes");
 
             assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/" + name + ".png"),
                     "missing gear model texture for " + name);
@@ -119,7 +118,6 @@ class GearModelsTest {
     void noGearLayerHasCoplanarOverlappingQuads() {
         List<String> failures = new ArrayList<>();
         for (String name : GearModels.LAYERS) {
-            boolean strictOppositeNormals = !UPSTREAM_HEAD_SAMPLES.contains(name);
             List<Quad> quads = renderQuads(name);
             assertFalse(quads.isEmpty(), name + " emitted no quads");
             for (int i = 0; i < quads.size(); i++) {
@@ -127,7 +125,7 @@ class GearModelsTest {
                 for (int j = i + 1; j < quads.size(); j++) {
                     Quad b = quads.get(j);
                     double dot = a.normal.dot(b.normal);
-                    if (strictOppositeNormals ? Math.abs(dot) <= 0.9995F : dot <= 0.9995F) continue;
+                    if (Math.abs(dot) <= 0.9995F) continue;
                     float planeDist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
                     if (planeDist >= 0.008F) continue;
                     float overlap = coplanarOverlapArea(a, b);
@@ -162,7 +160,7 @@ class GearModelsTest {
 
         List<String> failures = new ArrayList<>();
         for (String name : GearModels.LAYERS) {
-            if (onBody(name) || UPSTREAM_HEAD_SAMPLES.contains(name)) continue;
+            if (onBody(name)) continue;
             List<Quad> quads = renderQuads(name);
             for (int i = 0; i < quads.size(); i++) {
                 Quad q = quads.get(i);
@@ -203,6 +201,96 @@ class GearModelsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void everyFacewearLookKeepsItsSpriteAndUsesTheWearableInHand() throws Exception {
+        int looks = 0;
+        for (String name : GearModels.LAYERS) {
+            if (onBody(name)) continue;
+            checkFacewearViews(name);
+            looks++;
+            if (!PATTERNED_ITEMS.contains(name)) continue;
+            var variants = resourceJson("patterns/" + name).getAsJsonArray("patterns");
+            var overrides = resourceJson("models/item/" + name).getAsJsonArray("overrides");
+            assertEquals(variants.size(), overrides.size(), name);
+            for (int i = 0; i < variants.size(); i++) {
+                String id = name + "_" + variants.get(i).getAsString();
+                var override = overrides.get(i).getAsJsonObject();
+                assertEquals(i + 1, override.getAsJsonObject("predicate").get("apoc_gear:pattern").getAsInt(), id);
+                assertEquals("apoc_gear:item/" + id, override.get("model").getAsString(), id);
+                checkFacewearViews(id);
+                looks++;
+            }
+        }
+        assertEquals(29, looks);
+        assertEquals("minecraft:builtin/entity", resourceJson("models/item/facewear").get("parent").getAsString());
+    }
+
+    private static JsonObject resourceJson(String path) throws Exception {
+        try (var stream = GearModelsTest.class.getResourceAsStream("/assets/apoc_gear/" + path + ".json")) {
+            assertNotNull(stream, path);
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    private static void checkFacewearViews(String id) throws Exception {
+        var item = resourceJson("models/item/" + id);
+        assertEquals("neoforge:separate_transforms", item.get("loader").getAsString(), id);
+        assertEquals("apoc_gear:item/" + id, item.getAsJsonObject("base").getAsJsonObject("textures")
+                .get("layer0").getAsString(), id);
+        for (String view : List.of("ground", "fixed", "firstperson_righthand", "firstperson_lefthand",
+                "thirdperson_righthand", "thirdperson_lefthand")) {
+            assertEquals("apoc_gear:item/facewear", item.getAsJsonObject("perspectives")
+                    .getAsJsonObject(view).get("parent").getAsString(), id + " " + view);
+        }
+        try (var stream = GearModelsTest.class.getResourceAsStream("/assets/apoc_gear/textures/item/" + id + ".png")) {
+            assertNotNull(stream, id);
+            var image = javax.imageio.ImageIO.read(stream);
+            assertEquals(16, image.getWidth(), id);
+            assertEquals(16, image.getHeight(), id);
+        }
+    }
+
+    @Test
+    void headFitsClearMountedDevicesAndResetBetweenWearers() {
+        for (String name : GearModels.LAYERS) {
+            if (onBody(name)) continue;
+            ModelPart shell = GearModels.createLayer(name).bakeRoot().getChild("head").getChild("shell");
+            var bare = shellGeometry(shell);
+            for (GearLayer.HeadFit fit : GearLayer.HeadFit.values()) {
+                fit.apply(shell, false);
+                for (Quad q : shellGeometry(shell)) {
+                    for (Vector3f point : q.v) {
+                        // Unscaled head shell: Y down. The eyecups start at -9.3 and the thermal body at -3.6 Y.
+                        if (fit == GearLayer.HeadFit.DOWN && Math.abs(point.x) <= 7.6F && point.y <= -3.6F) {
+                            assertTrue(point.z > -9.3F, () -> name + " through eyecup: " + point);
+                        }
+                        if (fit == GearLayer.HeadFit.MOUNT && Math.abs(point.x) < 3.01F && point.y <= -10.8F) {
+                            assertTrue(point.z > -9.3F, () -> name + " through brow mount: " + point);
+                        }
+                    }
+                }
+            }
+            if (FITS_UNDER_EYE_PIECES.contains(name)) {
+                GearLayer.HeadFit.HELMET.apply(shell, true);
+                for (Quad q : shellGeometry(shell)) {
+                    for (Vector3f p : q.v) assertTrue(p.z > -10.3F, name + " through visor");
+                }
+            }
+            GearLayer.HeadFit.BARE.apply(shell, false);
+            var restored = shellGeometry(shell);
+            assertEquals(bare.size(), restored.size(), name);
+            for (int i = 0; i < bare.size(); i++) {
+                for (int v = 0; v < 4; v++) assertEquals(bare.get(i).v[v], restored.get(i).v[v], name);
+            }
+        }
+    }
+
+    private static List<Quad> shellGeometry(ModelPart shell) {
+        QuadCollector collector = new QuadCollector();
+        shell.render(new PoseStack(), collector, 0, 0, -1);
+        return collector.finish();
     }
 
     @Test

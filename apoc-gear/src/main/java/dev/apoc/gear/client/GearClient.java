@@ -34,6 +34,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The inventory screen in vanilla's place, what is worn drawn on players, and the patterned pieces' icons. */
@@ -60,6 +61,11 @@ public final class GearClient {
         if (mc.player == null || mc.gameMode == null || mc.gameMode.hasInfiniteItems() || connection == null || !connection.hasChannel(LoadoutPackets.Open.TYPE)) return;
         event.setCanceled(true);
         PacketDistributor.sendToServer(LoadoutPackets.Open.INSTANCE);
+    }
+
+    @SubscribeEvent
+    static void itemRenderers(RegisterClientExtensionsEvent event) {
+        FacewearRenderer.register(event);
     }
 
     @SubscribeEvent

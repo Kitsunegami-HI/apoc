@@ -1,7 +1,34 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_gear:item/balaclava"
+    "particle": "apoc_gear:item/balaclava"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/balaclava"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/facewear"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/facewear"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/facewear"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/facewear"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/facewear"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/facewear"
+    }
   },
   "overrides": [
     {
