@@ -100,6 +100,8 @@ public final class EliteGameTests {
                 spawned.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(spawned.blockPosition()), MobSpawnType.NATURAL, null);
                 h.assertTrue(spawned.threat() >= 50, type.getId() + " spawned at threat " + spawned.threat());
                 full(h, spawned, "spawned " + type.getId());
+                // More than two dozen in one place crush each other.
+                spawned.discard();
                 // Added straight, it draws on its first tick.
                 added.add(h.spawn(type.get(), at));
             }

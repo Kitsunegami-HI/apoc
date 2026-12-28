@@ -1,0 +1,9 @@
+{
+  "entities": ["apoc_mobs:lurer"],
+  "range": 12,
+  "keep_away": 0,
+  "wind_up": 10,
+  "cooldown": 1200,
+  "radius": 48,
+  "reinforcements": 0
+}

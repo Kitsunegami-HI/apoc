@@ -4,7 +4,8 @@
     door a hold that is dry.
   - long_hull: a hull 150 long and 31 wide in a template of 160x48, four pieces; what a ship of that length needs to be put up (apoc_facility:sea).
   - jetty: a platform on legs of several kinds, which the game takes down to the bed.
-  - buoy: a mark a building sets round about it.
+  - buoy: a mark a building sets round about it; and stake: one it has on the bed under it.
+  - apoc-mobs' sea: a tank of sea water, fourteen deep, to try in what lives in it; and bay: a wider one, seven deep, for what swims in circles.
 """
 from __future__ import annotations
 
@@ -117,8 +118,37 @@ def buoy() -> StructureBuilder:
     return b
 
 
+def stake() -> StructureBuilder:
+    b = StructureBuilder(1, 1, 1)
+    b.set(0, 0, 0, "minecraft:gold_block")
+    return b
+
+
+def sea() -> StructureBuilder:
+    """21x24x21: a bed of sandstone (Y 0), the water over it to Y 14 behind glass, and nine blocks of air."""
+    b = StructureBuilder(21, 24, 21)
+    b.clear_air(0, 0, 0, 20, 23, 20)
+    b.fill(0, 0, 0, 20, 14, 20, "minecraft:glass")
+    b.fill(0, 0, 0, 20, 0, 20, "minecraft:sandstone")
+    b.fill(1, 1, 1, 19, 14, 19, "minecraft:water")
+    return b
+
+
+def bay() -> StructureBuilder:
+    """37x14x37: as sea, the water to Y 7."""
+    b = StructureBuilder(37, 14, 37)
+    b.clear_air(0, 0, 0, 36, 13, 36)
+    b.fill(0, 0, 0, 36, 7, 36, "minecraft:glass")
+    b.fill(0, 0, 0, 36, 0, 36, "minecraft:sandstone")
+    b.fill(1, 1, 1, 35, 7, 35, "minecraft:water")
+    return b
+
+
 if __name__ == "__main__":
     save("gametest/wreck", [wreck()], level=-5)
     long_hull()
     save("gametest/jetty", [jetty()])
     buoy().save("gametest", "buoy")
+    stake().save("gametest", "stake")
+    sea().save("gametest", "sea", module="mobs")
+    bay().save("gametest", "bay", module="mobs")

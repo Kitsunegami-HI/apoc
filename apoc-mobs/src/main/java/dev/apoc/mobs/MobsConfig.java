@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how near one wakes them, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, and the crows. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how near one wakes them, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, what those of the water hear and do, and the crows. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -177,6 +177,67 @@ public final class MobsConfig {
             .comment("How many times as far off as others they see a player with one of apoc-optics' lamps on, in the dark.",
                     "1: no further.")
             .defineInRange("lampRange", 1.5, 1.0, 8.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("The infected of the water. They see nothing; clients go by these too.").push("water");
+    }
+
+    static final ModConfigSpec.DoubleValue SWIMMING_HEARD = BUILDER
+            .comment("How far off they hear somebody swim fast (sprinting), in blocks. Slow swimming and paddles they do not hear.")
+            .defineInRange("swimmingHeard", 28.0, 0.0, 128.0);
+
+    static final ModConfigSpec.DoubleValue STEPS_HEARD = BUILDER
+            .comment("How far off those of a strain at home under ice (data: under_ice) hear somebody walk or run on it, in blocks. Who creeps they do not hear.")
+            .defineInRange("stepsOnIceHeard", 24.0, 0.0, 128.0);
+
+    static final ModConfigSpec.DoubleValue TOUCH = BUILDER
+            .comment("How near somebody is before they know of them without a sound, in blocks. On land only of who walks upright.")
+            .defineInRange("touch", 2.0, 0.0, 16.0);
+
+    static final ModConfigSpec.IntValue QUIET = BUILDER
+            .comment("Seconds without a sound before they go back into the water, and sleep there again.")
+            .defineInRange("quietSeconds", 10, 0, 3600);
+
+    static final ModConfigSpec.DoubleValue RISE_SPEED = BUILDER
+            .comment("How fast they come up from the bed, in blocks a second.")
+            .defineInRange("riseSpeed", 6.0, 0.5, 20.0);
+
+    static final ModConfigSpec.IntValue HOLDERS = BUILDER
+            .comment("How many can hold on to one person, or to one boat. A boat held by as many lies still.")
+            .defineInRange("holders", 3, 1, 16);
+
+    static final ModConfigSpec.DoubleValue DRAG_DOWN = BUILDER
+            .comment("How fast whoever they hold goes down, in blocks a second, however many hold them.")
+            .defineInRange("dragDown", 1.5, 0.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue HELD_SPEED = BUILDER
+            .comment("How much of their pace whoever they hold keeps, to all sides.")
+            .defineInRange("heldSpeed", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue HELD_BOAT_SPEED = BUILDER
+            .comment("How much of its speed a boat keeps for each that holds on to it.")
+            .defineInRange("heldBoatSpeed", 0.6, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue FLOATER_DRIFT = BUILDER
+            .comment("How fast a floater drifts to where it heard something, in blocks a second.")
+            .defineInRange("floaterDrift", 0.3, 0.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue HAULER_HEARS = BUILDER
+            .comment("How far off a hauler hears whoever swims about, or a boat under way, in blocks.")
+            .defineInRange("haulerHears", 16.0, 0.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue CHAIN_LENGTH = BUILDER
+            .comment("How long the chain on its anchor is, in blocks: no further does it throw it, nor a boat on it get.")
+            .defineInRange("chainLength", 12.0, 1.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue CHAIN_HEALTH = BUILDER
+            .comment("How much damage the chain takes before it breaks.")
+            .defineInRange("chainHealth", 10.0, 0.1, 1000.0);
+
+    static final ModConfigSpec.DoubleValue HAUL_SPEED = BUILDER
+            .comment("How fast it hauls in whoever is on the hook, in blocks a second.")
+            .defineInRange("haulSpeed", 3.0, 0.0, 20.0);
 
     static {
         BUILDER.pop();
@@ -363,6 +424,62 @@ public final class MobsConfig {
         double was = lampRange();
         LAMP_RANGE.set(times);
         return was;
+    }
+
+    public static double swimmingHeard() {
+        return value(SWIMMING_HEARD);
+    }
+
+    public static double stepsOnIceHeard() {
+        return value(STEPS_HEARD);
+    }
+
+    public static double touch() {
+        return value(TOUCH);
+    }
+
+    public static int quietTicks() {
+        return (SPEC.isLoaded() ? QUIET.getAsInt() : QUIET.getDefault()) * 20;
+    }
+
+    public static double riseSpeed() {
+        return value(RISE_SPEED);
+    }
+
+    public static int holders() {
+        return SPEC.isLoaded() ? HOLDERS.getAsInt() : HOLDERS.getDefault();
+    }
+
+    public static double dragDown() {
+        return value(DRAG_DOWN);
+    }
+
+    public static double heldSpeed() {
+        return value(HELD_SPEED);
+    }
+
+    public static double heldBoatSpeed() {
+        return value(HELD_BOAT_SPEED);
+    }
+
+    public static double floaterDrift() {
+        return value(FLOATER_DRIFT);
+    }
+
+    public static double haulerHears() {
+        return value(HAULER_HEARS);
+    }
+
+    public static double chainLength() {
+        return value(CHAIN_LENGTH);
+    }
+
+    public static double chainHealth() {
+        return value(CHAIN_HEALTH);
+    }
+
+    public static double haulSpeed() {
+        return value(HAUL_SPEED);
     }
 
     public static boolean crows() {

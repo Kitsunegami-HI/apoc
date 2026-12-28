@@ -57,6 +57,16 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCREAMER = type(Archetype.SCREAMER, false, 0xBCB8A5, 0x35B1C0);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
+    // Those of the water (WaterInfected; Finned).
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SUNKEN = type(Archetype.SUNKEN, false, 0x2F4A45, 0x7A62D8);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FINNED = type(Archetype.FINNED, false, 0x191F25, 0x3C6075);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FLOATER = type(Archetype.FLOATER, false, 0xBD511D, 0xE79A1E);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> LURER = type(Archetype.LURER, false, 0x263448, 0xE6A53C);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> HAULER = type(Archetype.HAULER, false, 0x736C58, 0xC2A254);
+    /** What a hauler throws. Never saved: loaded again, it is in his hand. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Anchor>> ANCHOR = TYPES.register("anchor", () ->
+            EntityType.Builder.<Anchor>of(Anchor::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(8).updateInterval(1).build(ApocMobs.MODID + ":anchor"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<WreckMimic>> WRECK_MIMIC = TYPES.register("wreck_mimic", () ->
             EntityType.Builder.<WreckMimic>of(WreckMimic::new, MobCategory.MONSTER).sized(1.95F, 2.35F).eyeHeight(1.35F)
@@ -89,11 +99,11 @@ public final class InfectedTypes {
 
     private static DeferredHolder<EntityType<?>, EntityType<Infected>> type(Archetype archetype, boolean elite, int eggBase, int eggSpots) {
         String id = archetype.id(elite);
-        // A zombie's height and eyes, elites too (any taller and two-high doors would stop them).
+        // A zombie's height and eyes, elites too (any taller and two-high doors would stop them); one that never stands, a crawler's.
         DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(id, () -> {
-            EntityType.Builder<Infected> of = EntityType.Builder.of(Infected::new, MobCategory.MONSTER)
-                    .sized(archetype.width(), 1.95F)
-                    .eyeHeight(1.74F)
+            EntityType.Builder<Infected> of = EntityType.Builder.<Infected>of(maker(archetype), MobCategory.MONSTER)
+                    .sized(archetype.width(), archetype.flat() ? Infected.CRAWLING.height() : 1.95F)
+                    .eyeHeight(archetype.flat() ? Infected.CRAWLING.eyeHeight() : 1.74F)
                     .clientTrackingRange(8);
             return (archetype.fireProof() ? of.fireImmune() : of).build(ApocMobs.MODID + ":" + id);
         });
@@ -101,6 +111,17 @@ public final class InfectedTypes {
         Supplier<EntityType<Infected>> eggType = type;
         EGGS.add(ITEMS.register(id + "_spawn_egg", () -> new DeferredSpawnEggItem(eggType, eggBase, eggSpots, new Item.Properties())));
         return type;
+    }
+
+    /** Those that do more than data can say have a class of their own. */
+    private static EntityType.EntityFactory<Infected> maker(Archetype archetype) {
+        return switch (archetype) {
+            case FINNED -> Finned::new;
+            case FLOATER -> Floater::new;
+            case LURER -> Lurer::new;
+            case HAULER -> Hauler::new;
+            default -> archetype.ofTheWater() ? WaterInfected::new : Infected::new;
+        };
     }
 
     /** Every infected entity type, the elites too. */
@@ -151,13 +172,14 @@ public final class InfectedTypes {
 
     /**
      * On the ground, by the usual monster rules (dark enough, not peaceful) for whatever spawns by those rules. apoc-raid's
-     * director checks only the placement, not the rules, so its spawns ignore light (design decision 17).
+     * director checks only the placement, not the rules, so its spawns ignore light (design decision 17). Those of the water in it.
      */
     private static void placements(RegisterSpawnPlacementsEvent event) {
         event.register(WRECK_MIMIC.get(), WreckMimic.ROAD, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        KINDS.keySet().forEach(type -> event.register(type.get(), SpawnPlacementTypes.ON_GROUND,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
+        KINDS.forEach((type, kind) -> event.register(type.get(), kind.archetype().ofTheWater() ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, kind.archetype().ofTheWater() ? WaterInfected::mayComeAt : Monster::checkMonsterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE));
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {

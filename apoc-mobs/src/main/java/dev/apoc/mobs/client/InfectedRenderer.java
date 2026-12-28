@@ -3,6 +3,7 @@ package dev.apoc.mobs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.HitLocator;
+import dev.apoc.mobs.entity.Floater;
 import dev.apoc.mobs.entity.Infected;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /**
  * Draws the infected: one model for every kind, and each entity type's own textures, named after its id in
@@ -84,17 +86,20 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
     protected void setupRotations(Infected entity, PoseStack poseStack, float bob, float yBodyRot, float partialTick, float scale) {
         super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
         if (entity.isLying()) {
+            float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot()) * (entity.bodyPitch() == 0 ? 0 : 1);
+            // One that swims up or down leans about its neck, as the server has it (HitLocator.askew).
+            if (pitch != 0) poseStack.rotateAround(Axis.XP.rotationDegrees(-pitch), 0, (float) HitLocator.LYING_NECK.y, 0);
             // Model space after the yaw: forward is -z. Lay the trunk along it, then slide the neck back to the middle.
             // The pose is already scaled, so these are model sizes (scale 1), as the server reckons them before scaling.
-            poseStack.translate(0, (float) HitLocator.LYING_NECK.y, 1.5F);
+            poseStack.translate(0, (float) entity.lies(), 1.5F);
             poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         }
     }
 
-    /** A shattered core dies on its feet: no keeling over, it crumbles where it stands. */
+    /** A shattered core dies on its feet: no keeling over, it crumbles where it stands. A floater goes down as it hung. */
     @Override
     protected float getFlipDegrees(Infected entity) {
-        return entity.isShattered() ? 0 : super.getFlipDegrees(entity);
+        return entity.isShattered() || entity instanceof Floater ? 0 : super.getFlipDegrees(entity);
     }
 
     @Override

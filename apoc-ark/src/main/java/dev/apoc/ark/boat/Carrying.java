@@ -39,6 +39,8 @@ public final class Carrying {
     private static final int WAITS = 100;
     /** What blocks held back catches up at once from this far, in blocks. */
     private static final double HELD = 1.5;
+    /** Whoever holds a boat is no further off her than this, in blocks. */
+    private static final double HANGS = 3;
 
     private Carrying() {}
 
@@ -82,11 +84,14 @@ public final class Carrying {
             if (boat.now != boat.prev) place(player, b);
             return;
         }
+        boolean letsGo = b.saidAt >= 0 && !b.holds();
+        if (letsGo) b.saidAt = Aboard.NEVER;
         if (boat.now == boat.prev) return;
         Vec3 local = boat.prev.in(e.position());
-        // Something else has put it elsewhere since.
-        if (!within(local)) {
-            forget(b);
+        if (b.holds() ? BoatShape.far(local, HANGS) : !within(local)) {
+            // Whoever let go of her side goes on for a bit. Else something has put it elsewhere since.
+            if (letsGo) leave(e, b);
+            else forget(b);
             return;
         }
         go(e, boat.now.out(local));
@@ -203,10 +208,29 @@ public final class Carrying {
         return within(local) && Boxes.in(boat.solid(), box(e, local).expandTowards(0, -1, 0));
     }
 
+    /**
+     * {@code e} holds the boat, in this tick: it goes with her and is seen on her as if it stood there, but her walls let it
+     * through, for it climbs over them, and where it is on her is for whoever says so ({@link BoatBoarding}).
+     */
+    static void hold(Entity e, CabinBoat boat) {
+        // A player is where their client has them, and who sits on something where that is.
+        if (e instanceof ServerPlayer || e.isPassenger() || e.noPhysics) return;
+        Aboard b = Aboard.make(e);
+        if (b.boat != boat) {
+            forget(b);
+            b.boat = boat;
+            boat.aboard.add(e);
+            e.hasImpulse = true;
+        }
+        b.saidAt = boat.clock;
+        e.resetFallDistance();
+    }
+
     /** On no boat any more, as it is. */
     static void forget(Aboard b) {
         if (b.boat != null) b.boat.aboard.removeIf(e -> Aboard.of(e) == b);
         b.boat = null;
+        b.saidAt = Aboard.NEVER;
         b.unanswered = -1;
     }
 
@@ -302,6 +326,14 @@ public final class Carrying {
             if (BoatShape.far(local, motion.length() + e.getBbWidth() + e.getBbHeight())) continue;
             b = Aboard.make(e);
             b.speed = e.getDeltaMovement();
+            if (b.boat == boat && b.holds()) {
+                // Whoever climbs over her side is not stopped by it, but once on deck they stand there.
+                double down = Boxes.slide(BoatShape.HULL, box(e, local), new Vec3(0, motion.y, 0), 0, false).y;
+                if (local.y < BoatShape.DECK - 1.0E-7 || down == motion.y) continue;
+                b.support = boat;
+                motion = new Vec3(motion.x, down, motion.z);
+                continue;
+            }
             // Whoever the boat has run into is out of its way first, if there is room.
             Vec3 out = Boxes.out(boat.solid(), box(e, local));
             if (out.lengthSqr() > 0 && !(e instanceof ServerPlayer)) {
@@ -351,6 +383,7 @@ public final class Carrying {
             e.setDeltaMovement(v.x, e.getDeltaMovement().y, v.z);
         }
         b.hullOnly = false;
+        if (b.holds()) return;
         CabinBoat on = b.support != null ? b.support : climbed(e);
         if (on != null) {
             if (b.boat == on) return;
@@ -375,7 +408,8 @@ public final class Carrying {
     }
 
     public static boolean climbs(LivingEntity e) {
-        return climbed(e) != null;
+        Aboard b = Aboard.of(e);
+        return (b == null || !b.holds()) && climbed(e) != null;
     }
 
     /** Whether some boat's boxes are within {@code down} under {@code e}, were it this far off. */

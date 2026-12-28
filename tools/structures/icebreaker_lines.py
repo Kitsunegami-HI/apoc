@@ -184,7 +184,7 @@ PLANK = [(90, 5), (91, 5)]                                      # from where the
 WELL = (112, 113, -5, -4)                                       # the pump room's, down to the sea
 TROUGH = (81, 97, 17, -6)                                       # the port plant's cooling water came out here: x0 x1, out to z, its floor's layer
 TONGUE = (100, 104, 30)                                         # clear ice reaches out to there: x0 x1, z
-# Where six drowned are to stand on the bed round the light, however deep that is: their markers go in with them (there are none yet).
+# Where six sunken stand on the bed round the light, however deep that is: a marker each, which the structure type puts there (outlying in her structure's file).
 SIX = [(99, -4), (97, 3), (103, 5), (106, 2), (106, -2), (102, -5)]
 
 # ---- on the ice to starboard

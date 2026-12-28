@@ -3,7 +3,9 @@ package dev.apoc.mobs.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.WaterInfected;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -127,10 +129,25 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         // What came off is not drawn.
         limbs.forEach((limb, part) -> part.visible = !entity.limb(limb).gone());
         showCrystals(entity.isElite());
-        if (entity.dormancy() == Infected.LYING) {
+        WaterAnimations.Now own = WaterAnimations.of(entity, ageInTicks);
+        if (own != null) {
+            play(own.animation(), own.millis(), 1.0F);
+        } else if (entity.dormancy() == Infected.LYING) {
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
             play(InfectedAnimations.SLUMP, 0, 1.0F);
+        } else if (entity instanceof Finned && entity.dormancy() == Infected.STANDING) {
+            play(InfectedAnimations.HANG, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof Finned && entity.isInWater()) {
+            play(InfectedAnimations.LIE, 0, 1.0F);
+            animateWalk(InfectedAnimations.SWIM, limbSwing, limbSwingAmount, 1.2F, 1.5F);
+        } else if (entity.dormancy() == Infected.STANDING) {
+            // Each a little further on in it than the next, or a group of them would sway like one.
+            play(InfectedAnimations.STAND_UNDER, (long) ((ageInTicks + entity.getId() * 37) * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && of.holds() != null) {
+            play(InfectedAnimations.CLING, (long) (ageInTicks * 50), 1.0F);
+        } else if (entity instanceof WaterInfected of && of.rising()) {
+            play(InfectedAnimations.RISE, (long) (ageInTicks * 50), 1.0F);
         } else if (entity.isLying()) {
             // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
             play(InfectedAnimations.LIE, 0, 1.0F);
@@ -151,7 +168,7 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         }
         if (entity.isClimbing()) play(InfectedAnimations.CLIMB, (long) (ageInTicks * 50), 1.0F);
         if (entity.act() != 0 && !entity.isDeadOrDying()) act(entity, ageInTicks);
-        animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
+        animate(entity.attackAnimation, entity instanceof Finned ? InfectedAnimations.SLASH : InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
     }
 
@@ -160,13 +177,13 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         long now = (long) (ageInTicks * 50);
         boolean windingUp = entity.act() > 0;
         switch (entity.archetype()) {
-            case LUNGER, BLOATER, FESTERER -> play(InfectedAnimations.SWELL, now, 1);
+            case LUNGER, BLOATER, FESTERER, FLOATER -> play(InfectedAnimations.SWELL, now, 1);
             case SPITTER -> play(InfectedAnimations.RETCH, through(entity, ageInTicks, InfectedAnimations.RETCH), 1);
             case SCORCHER -> {
                 if (windingUp) play(InfectedAnimations.INHALE, through(entity, ageInTicks, InfectedAnimations.INHALE), 1);
                 else play(InfectedAnimations.BREATHE, now, 1);
             }
-            case SCREAMER, RESONATOR -> {
+            case SCREAMER, RESONATOR, LURER -> {
                 if (windingUp) play(InfectedAnimations.DRAW_BREATH, through(entity, ageInTicks, InfectedAnimations.DRAW_BREATH), 1);
                 else play(InfectedAnimations.SCREAM, now, 1);
             }

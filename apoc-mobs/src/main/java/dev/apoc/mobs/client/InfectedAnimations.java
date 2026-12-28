@@ -151,6 +151,59 @@ public final class InfectedAnimations {
             .addAnimation("left_leg", rot(smooth(0, -52), smooth(0.4F, 6), smooth(0.8F, -52)))
             .build();
 
+    /** Asleep on its feet under water: it sways with the sea, the arms lifted a little from its sides, the head back, its face to the top. */
+    public static final AnimationDefinition STAND_UNDER = AnimationDefinition.Builder.withLength(6.0F).looping()
+            .addAnimation("body", rot(smoothV(0, 3, -4, -4), smoothV(1.5F, 6, 0, 0), smoothV(3, 3, 4, 4), smoothV(4.5F, 0, 0, 0), smoothV(6, 3, -4, -4)))
+            .addAnimation("head", rot(smoothV(0, -44, 4, -6), smoothV(1.5F, -50, 0, -2), smoothV(3, -44, -4, 6), smoothV(4.5F, -38, 0, 2), smoothV(6, -44, 4, -6)))
+            .addAnimation("right_arm", rot(smoothV(0, -14, 0, 26), smoothV(1.5F, -20, 0, 32), smoothV(3, -14, 0, 38), smoothV(4.5F, -6, 0, 30), smoothV(6, -14, 0, 26)))
+            .addAnimation("left_arm", rot(smoothV(0, -10, 0, -38), smoothV(1.5F, -4, 0, -30), smoothV(3, -10, 0, -26), smoothV(4.5F, -18, 0, -32), smoothV(6, -10, 0, -38)))
+            .addAnimation("right_leg", rot(smoothV(0, -2, 0, 2), smoothV(3, 2, 0, 2), smoothV(6, -2, 0, 2)))
+            .addAnimation("left_leg", rot(smoothV(0, 2, 0, -2), smoothV(3, -2, 0, -2), smoothV(6, 2, 0, -2)))
+            .build();
+
+    /** Straight up through the water: both arms over the head, the face after them, the legs trailing. */
+    public static final AnimationDefinition RISE = AnimationDefinition.Builder.withLength(0.8F).looping()
+            .addAnimation("body", rot(smoothV(0, -4, 0, -3), smoothV(0.4F, -4, 0, 3), smoothV(0.8F, -4, 0, -3)))
+            .addAnimation("head", rot(smooth(0, -42), smooth(0.4F, -46), smooth(0.8F, -42)))
+            .addAnimation("right_arm", rot(smoothV(0, -172, 0, -8), smoothV(0.4F, -156, 0, -4), smoothV(0.8F, -172, 0, -8)))
+            .addAnimation("left_arm", rot(smoothV(0, -156, 0, 4), smoothV(0.4F, -172, 0, 8), smoothV(0.8F, -156, 0, 4)))
+            .addAnimation("right_leg", rot(smooth(0, 16), smooth(0.4F, 4), smooth(0.8F, 16)))
+            .addAnimation("left_leg", rot(smooth(0, 4), smooth(0.4F, 16), smooth(0.8F, 4)))
+            .build();
+
+    /** Hanging on to somebody, or to a boat: both arms up round them, jerking down, the head back. */
+    public static final AnimationDefinition CLING = AnimationDefinition.Builder.withLength(1.2F).looping()
+            .addAnimation("body", rot(smooth(0, 10), smooth(0.25F, 18), smooth(0.7F, 8), smooth(1.2F, 10)))
+            .addAnimation("head", rot(smoothV(0, -30, 0, -4), smoothV(0.25F, -22, 0, 4), smoothV(0.7F, -34, 0, 4), smoothV(1.2F, -30, 0, -4)))
+            .addAnimation("right_arm", rot(smoothV(0, -148, 0, -16), smoothV(0.25F, -128, 0, -20), smoothV(0.7F, -152, 0, -14), smoothV(1.2F, -148, 0, -16)))
+            .addAnimation("left_arm", rot(smoothV(0, -144, 0, 18), smoothV(0.25F, -126, 0, 22), smoothV(0.7F, -150, 0, 14), smoothV(1.2F, -144, 0, 18)))
+            .addAnimation("right_leg", rot(smooth(0, 12), smooth(0.6F, -8), smooth(1.2F, 12)))
+            .addAnimation("left_leg", rot(smooth(0, -8), smooth(0.6F, 12), smooth(1.2F, -8)))
+            .build();
+
+    /** Flat in the water, at its pace: legs from the hips, the trunk rolling with them, over the pose of one that lies. Played through the walk. */
+    public static final AnimationDefinition SWIM = AnimationDefinition.Builder.withLength(1.2F).looping()
+            .addAnimation("body", rot(smoothV(0, 0, 5, 0), smoothV(0.6F, 0, -5, 0), smoothV(1.2F, 0, 5, 0)))
+            .addAnimation("right_leg", rot(smooth(0, 16), smooth(0.6F, -16), smooth(1.2F, 16)))
+            .addAnimation("left_leg", rot(smooth(0, -18), smooth(0.6F, 18), smooth(1.2F, -18)))
+            .build();
+
+    /** Asleep, flat in the water: arms and legs hang from it, the face forward and up. */
+    public static final AnimationDefinition HANG = AnimationDefinition.Builder.withLength(6.0F).looping()
+            .addAnimation("body", rot(smoothV(0, 0, -4, -2), smoothV(3, 0, 4, 2), smoothV(6, 0, -4, -2)))
+            .addAnimation("head", rot(smoothV(0, -120, 0, -3), smoothV(3, -120, 0, 3), smoothV(6, -120, 0, -3)))
+            .addAnimation("right_arm", rot(smoothV(0, -96, 0, 10), smoothV(3, -108, 0, 16), smoothV(6, -96, 0, 10)))
+            .addAnimation("left_arm", rot(smoothV(0, -110, 0, -14), smoothV(3, -98, 0, -8), smoothV(6, -110, 0, -14)))
+            .addAnimation("right_leg", rot(smoothV(0, -14, 0, 4), smoothV(3, -8, 0, 2), smoothV(6, -14, 0, 4)))
+            .addAnimation("left_leg", rot(smoothV(0, -6, 0, -2), smoothV(3, -12, 0, -4), smoothV(6, -6, 0, -2)))
+            .build();
+
+    /** One arm swept round and under it, as it goes by. */
+    public static final AnimationDefinition SLASH = AnimationDefinition.Builder.withLength(0.5F)
+            .addAnimation("right_arm", rot(linearV(0, 0, 0, 0), linearV(0.1F, -10, 0, 50), linearV(0.25F, 90, 0, -30), linearV(0.5F, 0, 0, 0)))
+            .addAnimation("body", rot(linearV(0, 0, 0, 0), linearV(0.1F, 0, 14, 0), linearV(0.25F, 0, -22, 0), linearV(0.5F, 0, 0, 0)))
+            .build();
+
     /** A bite: the head drops and snaps forward with the trunk behind it. */
     public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
             .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))
@@ -164,15 +217,15 @@ public final class InfectedAnimations {
             .addAnimation("body", rot(linear(0, 0), linear(0.15F, -8), linear(0.3F, 15), linear(0.5F, 0)))
             .build();
 
-    private static AnimationChannel rot(Keyframe... keyframes) {
+    static AnimationChannel rot(Keyframe... keyframes) {
         return new AnimationChannel(AnimationChannel.Targets.ROTATION, keyframes);
     }
 
-    private static Keyframe smooth(float time, float degreesX) {
+    static Keyframe smooth(float time, float degreesX) {
         return smoothV(time, degreesX, 0, 0);
     }
 
-    private static Keyframe smoothV(float time, float x, float y, float z) {
+    static Keyframe smoothV(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
 
@@ -180,7 +233,7 @@ public final class InfectedAnimations {
         return linearV(time, degreesX, 0, 0);
     }
 
-    private static Keyframe linearV(float time, float x, float y, float z) {
+    static Keyframe linearV(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
     }
 }

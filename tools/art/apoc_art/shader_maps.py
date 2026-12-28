@@ -102,6 +102,8 @@ def normal_of(png: Path) -> Image.Image | None:
 
 
 def main() -> None:
+    from .ordnance_models import PLACED
+
     n, cut, lit = 0, 0, lamps()
     for png in sorted(ROOT.glob('apoc-*/src/main/resources/assets/*/textures/block/**/*.png')):
         ns = png.as_posix().partition('/assets/')[2].partition('/')[0]
@@ -109,6 +111,8 @@ def main() -> None:
             continue
         if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_', 'suite_', 'workshop_')):
             continue  # Bridge kit maps are generated alongside their geometry.
+        if ns == 'apoc_gear' and png.stem in PLACED:
+            continue  # Ordnance also writes both maps from its actual materials.
         if ns == 'apoc_facility' and not re.fullmatch(STRANGERS, png.stem):
             if not png.with_name(f'{png.stem}_n.png').exists():
                 raise SystemExit(f'{png.stem}: no kit gave it maps, and it is none of STRANGERS')
