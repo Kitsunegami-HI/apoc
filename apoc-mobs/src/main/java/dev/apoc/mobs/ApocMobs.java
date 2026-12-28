@@ -10,6 +10,7 @@ import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.entity.LureLight;
 import dev.apoc.mobs.horde.HordeMix;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.kind.Blast;
@@ -39,6 +40,7 @@ public final class ApocMobs {
     public ApocMobs(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
+        LureLight.register(modBus);
         Bandits.register(modBus);
         Crows.register(modBus);
         modBus.addListener(Throwing::register);

@@ -34,6 +34,8 @@ final class Growth {
     /** A screamer's pipes in their ranks, from foot to tip: they light one after another. */
     private final List<ModelPart> ranks = new ArrayList<>();
     private final RenderType skin, glow;
+    /** What of it does not shine now, that else does. */
+    @Nullable ModelPart dark;
 
     private Growth(ModelPart root, String id) {
         this.root = root;
@@ -52,7 +54,13 @@ final class Growth {
         for (int i = 1; body.hasChild("rank_" + i); i++) ranks.add(body.getChild("rank_" + i));
     }
 
-    private static ResourceLocation texture(String id) {
+    /** The part with this name, on whichever limb it is ({@code apoc_art/drowned_kinds.py} says which there are). */
+    ModelPart named(String name) {
+        for (ModelPart on : new ModelPart[] {body, head, rightArm, leftArm, rightLeg, leftLeg}) if (on.hasChild(name)) return on.getChild(name);
+        throw new IllegalArgumentException("no part " + name);
+    }
+
+    static ResourceLocation texture(String id) {
         return ApocMobs.id("textures/entity/infected/" + id + ".png");
     }
 
@@ -107,7 +115,9 @@ final class Growth {
     void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float bright, float climb) {
         root.render(pose, buffers.getBuffer(skin), light, overlay);
         ranks.forEach(rank -> rank.visible = false);
+        if (dark != null) dark.visible = false;
         glow(root, pose, buffers, bright);
+        if (dark != null) dark.visible = true;
         pose.pushPose();
         root.translateAndRotate(pose);
         body.translateAndRotate(pose);

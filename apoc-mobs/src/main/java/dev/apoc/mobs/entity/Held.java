@@ -8,7 +8,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Whoever, or whatever boat, those of the water hold on to ({@link WaterInfected#holds}): every entity is one, by a mixin.
+ * Whoever, or whatever boat, those of the water hold on to ({@link WaterInfected#holds}), or have on a chain
+ * ({@link Anchor}): every entity is one, by a mixin.
  * Each of those that hold it says so every tick, on either side; it is let go by nobody saying so. What they do to it is done
  * to the way it goes by itself, where that is worked out: a player's, and a boat's he rows, on his own client; anybody
  * else's on the server. So nobody is pushed about from afar, and three pull no harder than one.
@@ -23,12 +24,46 @@ public interface Held {
     /** How many do. */
     int apoc_mobs$holders();
 
+    /** It is on a chain that ends at {@code to} and gives it {@code slack}, this tick ({@link #tether}). */
+    void apoc_mobs$chain(Vec3 to, double slack);
+
+    /** Whether it is. */
+    boolean apoc_mobs$chained();
+
     static int holders(Entity entity) {
         return ((Held) entity).apoc_mobs$holders();
     }
 
     static void grip(Entity entity) {
         ((Held) entity).apoc_mobs$grip();
+    }
+
+    static void chain(Entity entity, Vec3 to, double slack) {
+        ((Held) entity).apoc_mobs$chain(to, slack);
+    }
+
+    static boolean chained(Entity entity) {
+        return ((Held) entity).apoc_mobs$chained();
+    }
+
+    /**
+     * How far {@code entity}, on a chain that ends at {@code to}, gets of the way {@code by} it means to go. A boat gets no
+     * further from there than {@code slack}, but round it, and nearer; the chain does not draw it in. Anybody is hauled in until
+     * they are as near as that, whatever they do about it; aside of that they get on as those do who are held.
+     */
+    static Vec3 tether(Entity entity, MoverType type, Vec3 by, Vec3 to, double slack) {
+        if (type != MoverType.SELF) return by;
+        if (entity.getType().is(WaterInfected.BOATS)) {
+            Vec3 now = entity.position().subtract(to), then = now.add(by);
+            double most = Math.max(slack * slack, now.lengthSqr());
+            if (then.lengthSqr() <= most) return by;
+            double far = then.horizontalDistance(), may = Math.sqrt(Math.max(0, most - then.y * then.y));
+            return far <= may ? by : new Vec3(then.x * may / far - now.x, by.y, then.z * may / far - now.z);
+        }
+        if (!(entity instanceof LivingEntity)) return by;
+        Vec3 way = to.subtract(entity.getBoundingBox().getCenter()), along = way.normalize();
+        double left = Math.clamp(way.length() - slack, 0, MobsConfig.haulSpeed() / 20);
+        return along.scale(left).add(by.subtract(along.scale(by.dot(along))).scale(MobsConfig.heldSpeed()));
     }
 
     /**

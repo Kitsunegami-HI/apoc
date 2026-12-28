@@ -33,6 +33,7 @@ public class GrowthLayer extends RenderLayer<Infected, InfectedModel> {
         Growth growth = growths.of(type, entity.strainId());
         if (growth == null || entity.isInvisible()) return;
         getParentModel().carry(growth);
+        WaterAnimations.pose(growth, entity, ageInTicks);
         // Winding up to something it brightens and swells, and keeps so while it is at it.
         float act = entity.act() > 0 ? entity.actProgress(partialTick) : entity.act() < 0 ? 1 : 0;
         float throb = entity.archetype().goesOff() ? throb(act) : act;

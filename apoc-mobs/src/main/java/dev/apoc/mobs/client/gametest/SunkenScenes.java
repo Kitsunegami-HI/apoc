@@ -72,7 +72,7 @@ public final class SunkenScenes {
     private static final double TOP = 62.89;
 
     /** What the server does as a scene begins, what the client does in each of its ticks, and in which of those a picture is taken. */
-    private record Scene(String name, Vec3 where, long time, Consumer<ServerPlayer> setup, Consumer<Integer> each, int length, int... shots) {}
+    record Scene(String name, Vec3 where, long time, Consumer<ServerPlayer> setup, Consumer<Integer> each, int length, int... shots) {}
 
     private enum Stage { TITLE, LOADING, FINDING, WAITING, RUNNING, DONE }
 
@@ -324,6 +324,7 @@ public final class SunkenScenes {
             });
             measure(mc, t, 20);
         }, 420, 90, 190, 290, 390));
+        LurkerScenes.add(SCENES, floor, top);
         if (beach == null) return;
         Vec3 sand = Vec3.atBottomCenterOf(beach), off = Vec3.atLowerCornerOf(out.getNormal());
         SCENES.add(new Scene("beach", sand.add(Vec3.atLowerCornerOf(out.getCounterClockWise().getNormal()).scale(5)).add(0, 1, 0), 6000, p -> awake(p.serverLevel(), sand.add(off.scale(6)).add(0, -2, 0)), t -> {
@@ -332,7 +333,7 @@ public final class SunkenScenes {
         }, 400, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400));
     }
 
-    private static void look(Minecraft mc, float yaw, float pitch) {
+    static void look(Minecraft mc, float yaw, float pitch) {
         if (mc.player == null) return;
         mc.player.setYRot(yaw);
         mc.player.yRotO = yaw;
@@ -342,7 +343,7 @@ public final class SunkenScenes {
     }
 
     /** How fast he goes, or what he sits in, on his own client, over the last {@code over} ticks; and who holds him by its own count. */
-    private static void measure(Minecraft mc, int t, int over) {
+    static void measure(Minecraft mc, int t, int over) {
         if (t % over != 0 || mc.player == null) return;
         Entity what = mc.player.getVehicle() != null ? mc.player.getVehicle() : mc.player;
         Vec3 by = what.position().subtract(was).scale(20.0 / over);
@@ -355,22 +356,22 @@ public final class SunkenScenes {
         });
     }
 
-    private static void onServer(Minecraft mc, Consumer<ServerPlayer> what) {
+    static void onServer(Minecraft mc, Consumer<ServerPlayer> what) {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> what.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
-    private static void noise(Minecraft mc, Vec3 at) {
+    static void noise(Minecraft mc, Vec3 at) {
         onServer(mc, p -> NoiseEvent.post(p.serverLevel(), at, 40, ApocMobs.id("scenes"), null));
     }
 
-    private static void swims(ServerPlayer p) {
+    static void swims(ServerPlayer p) {
         p.setGameMode(GameType.SURVIVAL);
         p.getAbilities().flying = false;
         p.onUpdateAbilities();
     }
 
-    private static Boat boat(ServerLevel level, Vec3 at, float yaw) {
+    static Boat boat(ServerLevel level, Vec3 at, float yaw) {
         Boat boat = new Boat(level, at.x, at.y - 0.3, at.z);
         boat.setYRot(yaw);
         level.addFreshEntity(boat);
@@ -395,7 +396,7 @@ public final class SunkenScenes {
         return one;
     }
 
-    private static WaterInfected awake(ServerLevel level, Vec3 at) {
+    static WaterInfected awake(ServerLevel level, Vec3 at) {
         WaterInfected one = (WaterInfected) InfectedTypes.SUNKEN.get().create(level);
         one.moveTo(at.x, at.y, at.z, 150, 0);
         one.setPersistenceRequired();

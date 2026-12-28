@@ -61,6 +61,14 @@ public final class Feedback {
         }
     }
 
+    /** What is before a core is struck, and rings or breaks. */
+    static void cover(LivingEntity target, Anatomy anatomy, boolean broken) {
+        if (!(target.level() instanceof ServerLevel level)) return;
+        Vec3 at = HitLocator.coreCentre(target, anatomy.core()).add(HitLocator.alongBody(target.yBodyRot, new Vec3(0, 0, 0.2)));
+        sound(level, at, broken ? MobsSounds.GLASS_BREAK.get() : MobsSounds.GLASS_HIT.get(), 1.4F, broken ? 0.7F : 1.1F);
+        send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GLASS.defaultBlockState()), at, broken ? 24 : 5, 0.12, 0.12, 0.1);
+    }
+
     /** {@code target}'s limbs are no longer as {@code before}. */
     public static void lost(LivingEntity target, int before) {
         LOST.putIfAbsent(target, before);

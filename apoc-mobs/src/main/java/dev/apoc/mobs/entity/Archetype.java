@@ -33,7 +33,13 @@ public enum Archetype {
     /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
     BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE),
     /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
-    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER);
+    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER),
+    /** Hangs at the top of the water like an empty life jacket, and goes off when anything touches it ({@link Floater}). From threat 15. */
+    FLOATER("floater", 20, 0, 0, Trait.GOES_OFF, Trait.OF_THE_WATER),
+    /** Its lamp over the water is a buoy's to look at; close by it calls those of the water ({@link Lurer}). From threat 30. */
+    LURER("lurer", 22, 0.15, 3.0, Trait.OF_THE_WATER),
+    /** Walks on the bed, and throws an anchor on a chain at boats and swimmers ({@link Hauler}). From threat 45. */
+    HAULER("hauler", 50, 0.12, 5.0, Trait.WIDE, Trait.OF_THE_WATER);
 
     private enum Trait {
         /** It has an elite of its own. */

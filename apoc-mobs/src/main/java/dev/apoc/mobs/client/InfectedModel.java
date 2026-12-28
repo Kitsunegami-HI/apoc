@@ -128,7 +128,10 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         // What came off is not drawn.
         limbs.forEach((limb, part) -> part.visible = !entity.limb(limb).gone());
         showCrystals(entity.isElite());
-        if (entity.dormancy() == Infected.LYING) {
+        WaterAnimations.Now own = WaterAnimations.of(entity, ageInTicks);
+        if (own != null) {
+            play(own.animation(), own.millis(), 1.0F);
+        } else if (entity.dormancy() == Infected.LYING) {
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {
             play(InfectedAnimations.SLUMP, 0, 1.0F);
@@ -168,13 +171,13 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         long now = (long) (ageInTicks * 50);
         boolean windingUp = entity.act() > 0;
         switch (entity.archetype()) {
-            case LUNGER, BLOATER, FESTERER -> play(InfectedAnimations.SWELL, now, 1);
+            case LUNGER, BLOATER, FESTERER, FLOATER -> play(InfectedAnimations.SWELL, now, 1);
             case SPITTER -> play(InfectedAnimations.RETCH, through(entity, ageInTicks, InfectedAnimations.RETCH), 1);
             case SCORCHER -> {
                 if (windingUp) play(InfectedAnimations.INHALE, through(entity, ageInTicks, InfectedAnimations.INHALE), 1);
                 else play(InfectedAnimations.BREATHE, now, 1);
             }
-            case SCREAMER, RESONATOR -> {
+            case SCREAMER, RESONATOR, LURER -> {
                 if (windingUp) play(InfectedAnimations.DRAW_BREATH, through(entity, ageInTicks, InfectedAnimations.DRAW_BREATH), 1);
                 else play(InfectedAnimations.SCREAM, now, 1);
             }

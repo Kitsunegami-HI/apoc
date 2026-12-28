@@ -4,6 +4,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.LyingPart;
 import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
@@ -183,16 +184,21 @@ public final class HitLocator {
         double side = (limb == Limb.RIGHT_ARM || limb == Limb.RIGHT_LEG ? 1 : -1) * (limb.isArm() ? 0.36 : 0.12);
         double up = limb.isArm() ? 1.1 : 0.37;
         // Lying, the body trails behind the neck.
-        Vec3 at = lying(target) ? new Vec3(side, LYING_NECK.y, up - anatomy.core().neck().y) : new Vec3(side, up, 0);
+        Vec3 at = lying(target) ? new Vec3(side, lyingNeck(target).y, up - anatomy.core().neck().y) : new Vec3(side, up, 0);
         return target.position().add(alongBody(target.yBodyRot, at).scale(target.getAgeScale() * target.getScale()));
     }
 
     /** A place on the head, given from its pivot along its facing. */
     private static Vec3 onHead(LivingEntity target, Anatomy.Core core, Vec3 from) {
         float scale = target.getAgeScale() * target.getScale();
-        Vec3 neck = lying(target) ? LYING_NECK : core.neck();
+        Vec3 neck = lying(target) ? lyingNeck(target) : core.neck();
         Vec3 pivot = target.position().add(alongBody(target.yBodyRot, neck).scale(scale));
-        return pivot.add(alongHead(target.getYHeadRot(), target.getXRot(), from).scale(scale));
+        return pivot.add(alongHead(target.getYHeadRot(), target instanceof Infected infected ? infected.nod() : target.getXRot(), from).scale(scale));
+    }
+
+    /** {@link #LYING_NECK}, or as much higher as {@code target} lies ({@link Infected#lies()}). */
+    private static Vec3 lyingNeck(LivingEntity target) {
+        return target instanceof Infected infected ? LYING_NECK.with(Direction.Axis.Y, infected.lies()) : LYING_NECK;
     }
 
     /**
