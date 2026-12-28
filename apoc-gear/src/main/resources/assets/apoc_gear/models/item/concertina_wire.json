@@ -12,22 +12,22 @@
   },
   "perspectives": {
     "thirdperson_righthand": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     },
     "thirdperson_lefthand": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     },
     "firstperson_righthand": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     },
     "firstperson_lefthand": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     },
     "ground": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     },
     "fixed": {
-      "parent": "apoc_gear:block/concertina_wire"
+      "parent": "apoc_gear:item/ordnance/concertina_wire"
     }
   }
 }

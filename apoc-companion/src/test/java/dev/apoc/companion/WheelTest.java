@@ -18,6 +18,11 @@ import org.junit.jupiter.api.Test;
 class WheelTest {
     @Test
     void gesturesAreOnlyForMyOwnCompanion() {
+        var page = Arrays.asList(Wheel.company());
+        for (var gesture : List.of(WheelEntry.PILLOW, WheelEntry.RUB, WheelEntry.CURL)) {
+            assertTrue(page.contains(gesture));
+            for (var target : PingKind.values()) assertEquals(target == PingKind.MINE, Wheel.offers(target, gesture));
+        }
         var social = Arrays.asList(Wheel.social());
         for (var entry : List.of(WheelEntry.PAT, WheelEntry.HUG, WheelEntry.STROLL, WheelEntry.LEAN, WheelEntry.END_MOMENT,
                 WheelEntry.EAR, WheelEntry.TAIL, WheelEntry.ANSWER, WheelEntry.CHEEK, WheelEntry.CUP, WheelEntry.NEST)) {

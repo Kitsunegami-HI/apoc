@@ -36,7 +36,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -68,7 +70,8 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class WeaponScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "weapons".equals(System.getProperty("apoc.gear.scenes"));
+    private static final boolean LIGHTS = "weapon_lights".equals(System.getProperty("apoc.gear.scenes"));
+    private static final boolean ENABLED = LIGHTS || "weapons".equals(System.getProperty("apoc.gear.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     private static final int GROUND = -60;
 
@@ -127,6 +130,30 @@ public final class WeaponScenes {
             ItemStack s = Pattern.in(new ItemStack(Weapons.THERMAL_KATANA.get()), pat);
             SHOTS.add(new Shot("first_thermal_katana_" + pat, true, 14, p -> takes(p, s), nothing));
         }
+        if (LIGHTS) SHOTS.clear();
+        SHOTS.add(new Shot("first_dark", true, 24, p -> {
+            p.serverLevel().setDayTime(18000);
+            takes(p, ItemStack.EMPTY);
+        }, nothing));
+        for (String colour : List.of("blue", "red", "gold")) {
+            SHOTS.add(new Shot("first_lit_" + colour, true, 22,
+                    p -> takes(p, Pattern.in(Weapons.FLUORESCENT_TUBE.toStack(), colour)), nothing));
+        }
+        SHOTS.add(new Shot("first_lit_thermal", true, 21,
+                p -> takes(p, Pattern.in(Weapons.THERMAL_KATANA.toStack(), "cyber_cyan")), nothing));
+        SHOTS.add(new Shot("first_dark_again", true, 23, p -> takes(p, ItemStack.EMPTY), nothing));
+        SHOTS.add(new Shot("first_dual", true, 24, p -> {
+            takes(p, Pattern.in(Weapons.FLUORESCENT_TUBE.toStack(), "purple"));
+            p.setItemInHand(InteractionHand.OFF_HAND, Pattern.in(Weapons.FLUORESCENT_TUBE.toStack(), "green"));
+        }, nothing));
+        SHOTS.add(new Shot("first_impact", true, 3, p -> {
+            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            IronGolem target = new IronGolem(EntityType.IRON_GOLEM, p.serverLevel());
+            target.setNoAi(true);
+            target.moveTo(.5, GROUND, 42.96, 180, 0);
+            p.serverLevel().addFreshEntity(target);
+            p.attack(target);
+        }, () -> MC.player.swing(InteractionHand.MAIN_HAND)));
         SHOTS.add(new Shot("sabers_night", false, 22, p -> {
             p.serverLevel().setDayTime(18000);
             stand(p, 0.0, 0.2, 64.2, 180, 5);
@@ -162,6 +189,7 @@ public final class WeaponScenes {
                 if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
                 MC.getWindow().setWindowed(1280, 800);
                 MC.options.tutorialStep = TutorialSteps.NONE;
+                MC.options.pauseOnLostFocus = false;
                 MC.options.fov().set(70);
                 MC.options.save();
                 createWorld();
@@ -225,6 +253,13 @@ public final class WeaponScenes {
             frame.setItem(new ItemStack(all.get(i)));
             level.addFreshEntity(frame);
         }
+        // Same neutral background and floor to compare held lights before and after a switch.
+        for (int x = -7; x <= 7; x++) for (int z = 39; z <= 46; z++) {
+            level.setBlock(new BlockPos(x, GROUND - 1, z), Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
+            if (z == 46) for (int y = 0; y < 5; y++) {
+                level.setBlock(new BlockPos(x, GROUND + y, z), Blocks.DEEPSLATE_TILES.defaultBlockState(), 3);
+            }
+        }
         // Emissive trio backdrop for nighttime glow check.
         for (int x = -4; x <= 4; x++) for (int y = 0; y < 4; y++) {
             level.setBlock(new BlockPos(x, GROUND + y, 49), Blocks.STONE_BRICKS.defaultBlockState(), 3);
@@ -287,6 +322,11 @@ public final class WeaponScenes {
         NetworkRegistry.configureMockConnection(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, new CommonListenerCookie(profile, 0, skin, false));
         player.setGameMode(GameType.CREATIVE);
+        var teams = level.getScoreboard();
+        var team = teams.getPlayerTeam("weapon_scenes");
+        if (team == null) team = teams.addPlayerTeam("weapon_scenes");
+        team.setNameTagVisibility(net.minecraft.world.scores.Team.Visibility.NEVER);
+        teams.addPlayerToTeam(player.getScoreboardName(), team);
         float yaw = arm == HumanoidArm.RIGHT ? 65 : -65; // the hand that holds it to the camera
         player.teleportTo(level, x, GROUND, z, yaw, 0);
         player.setYHeadRot(yaw);
@@ -315,9 +355,7 @@ public final class WeaponScenes {
         all.add(new ItemStack(Items.IRON_AXE));
         for (int i = 0; i < all.size(); i++) box.setItem(i, all.get(i));
         MC.setScreen(new ContainerScreen(ChestMenu.sixRows(1022, MC.player.getInventory(), box), MC.player.getInventory(), Component.translatable("itemGroup.apoc_gear.weapons")));
-        // Over the Skywalker Blue fluorescent tube, to show its meme tooltip.
-        double scale = MC.getWindow().getGuiScale();
-        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), ((MC.getWindow().getGuiScaledWidth() - 176) / 2 + 8 + 5 * 18 + 8) * scale, ((MC.getWindow().getGuiScaledHeight() - 222) / 2 + 18 + 8) * scale);
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 
     private static void onServer(Consumer<ServerPlayer> act) {

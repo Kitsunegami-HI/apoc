@@ -1,6 +1,6 @@
-"""Synthesized sounds for apoc-gear's melee weapons: fluorescent tube swing hum and arc cut, and thermal katana sear.
-
-Mono Ogg Vorbis with fixed RNG seeds so the same code writes the same bytes every time.
+"""Melee one-shots for apoc-gear. The three mono FLACs in torch/ are original Sound effects:
+the ignition and impact of a plasma torch, then a burning gas jet and its valve closing.
+They are mixed here with a pitch-swept ballast, a shower of short hot sparks and the HF blade's sear.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from .supply import RATE, TAU, band, fall, settled, tone
 
@@ -19,54 +20,62 @@ def _times(seconds: float) -> np.ndarray:
     return np.arange(int(seconds * RATE)) / RATE
 
 
-def _doppler(t: np.ndarray, seconds: float) -> np.ndarray:
-    """Smooth swing pitch curve: starts slightly low, peaks through the strike arc, settles down."""
-    u = t / seconds
-    return 0.92 + 0.34 * np.sin(np.pi * u) ** 1.35 - 0.06 * u
+def _take(name: str, at: np.ndarray) -> np.ndarray:
+    wave, rate = sf.read(Path(__file__).with_name("torch") / f"{name}.flac")
+    return np.interp(at * rate, np.arange(len(wave)), wave, left=0, right=0)
+
+
+def _finish(x, t, peak=.79):
+    fade = np.clip(t / .001, 0, 1) * np.clip((t[-1] - t) / .045, 0, 1)
+    return settled(x * fade, peak)
+
+
+def tube_ignite() -> np.ndarray:
+    seconds = .76
+    t = _times(seconds)
+    spark = _take("ignition", t * 1.22 + .046)
+    fire = _take("jet", t + .26)
+    pressure = np.clip((t - .063) / .09, 0, 1) * np.clip((.73 - t) / .32, 0, 1)
+    start = tone(66 + 93 * (1 - np.exp(-t / .09)), seconds)
+    return _finish(1.5 * spark + pressure * (.97 * fire + .087 * start), t)
 
 
 def tube_swing(take: int) -> np.ndarray:
-    """Magnetic ballast hum (60/120 Hz + odd harmonics) swept through a Doppler arc with soft air whoosh."""
-    seconds = 0.42
-    rng = np.random.default_rng(7100 + take)
+    seconds = (.39, .45, .35)[take]
     t = _times(seconds)
-    base = (60.0, 58.5, 62.0)[take]
-    pitch = _doppler(t, seconds)
-    env = np.sin(np.pi * t / seconds) ** 0.72
-    fade = np.clip(t / 0.018, 0, 1) * np.clip((seconds - t) / 0.055, 0, 1)
-
-    hum = np.zeros_like(t)
-    for mult, gain in ((1.0, 0.95), (2.0, 0.72), (3.0, 0.48), (5.0, 0.24), (7.0, 0.14), (9.0, 0.07)):
-        hum += gain * tone(base * mult * pitch, seconds, rng.uniform(0, TAU))
-    # Subtle amplitude flutter like a live T8 tube vibrating as it whips through the air.
-    flutter = 1.0 + 0.14 * np.sin(TAU * (19.0 + take * 2.5) * t + rng.uniform(0, TAU))
-    whoosh = band(seconds, 260, 1850, rng, 4.5) * (np.sin(np.pi * t / seconds) ** 1.45)
-    buzz = band(seconds, 1100, 3200, rng, 3.0) * 0.16 * (np.sin(np.pi * t / seconds) ** 1.1)
-    out = (hum * flutter + 0.42 * whoosh + buzz) * env * fade
-    return settled(out, 0.80)
+    u = t / seconds
+    arc = np.sin(np.pi * u) ** 1.6
+    pitch = 1.18 + .32 * arc - .52 * u
+    jet = _take("jet", .12 + .45 * take + np.cumsum(pitch) / RATE)
+    f = (119, 104, 139)[take] * pitch
+    hum = tone(f, seconds) + .42 * tone(2 * f, seconds) + .2 * tone(3 * f, seconds)
+    rush = band(seconds, 125, 1300, np.random.default_rng(7100 + take), 4)
+    return _finish((1.34 * jet + .082 * hum + .089 * rush * arc) * arc, t, .68)
 
 
 def tube_cut() -> np.ndarray:
-    """Sharp electric arc crackle plus thin borosilicate glass tube ring when the tube hits something."""
-    seconds = 0.32
+    seconds = .57
     rng = np.random.default_rng(7150)
     t = _times(seconds)
-    # Initial arc pop and buzzing tail.
-    pop = band(seconds, 1400, 7500, rng, 1.5) * fall(seconds, 0.038, 0.0005, 0.0003)
-    crackle_env = fall(seconds, 0.21, 0.001, 0.0008) * (0.45 + 0.55 * (rng.uniform(0, 1, len(t)) > 0.78))
-    crackle = band(seconds, 900, 6200, rng, 2.0) * crackle_env
-    # Ballast zing dropping down.
-    zap = tone(120.0 + 180.0 * np.exp(-t / 0.05), seconds) * fall(seconds, 0.16, 0.001, 0.001)
-    # Hollow glass ring.
-    glass = (
-        0.55 * tone(980.0, seconds, 0.3) * fall(seconds, 0.14, 0.001, 0.0006)
-        + 0.42 * tone(2420.0, seconds, 1.1) * fall(seconds, 0.09, 0.001, 0.0005)
-        + 0.22 * tone(3710.0, seconds, 2.4) * fall(seconds, 0.055, 0.001, 0.0004)
-    )
-    thump = 0.45 * tone(88.0 + 48.0 * np.exp(-t / 0.018), seconds) * fall(seconds, 0.09, 0.001, 0.001)
-    fade = np.clip((seconds - t) / 0.03, 0, 1)
-    out = (0.85 * pop + 0.46 * crackle + 0.38 * zap + 0.50 * glass + thump) * fade
-    return settled(out, 0.85)
+    arc = _take("impact", .054 + t * .96)
+    pop = tone(87 + 95 * np.exp(-t / .016), seconds) * fall(seconds, .18, .008)
+    sparks = np.zeros_like(t)
+    for _ in range(21):
+        hit = .032 + rng.uniform(0, .63) ** 2
+        sparks += fall(seconds, rng.uniform(.021, .111), hit, .00035) * rng.uniform(.22, .96) * np.exp(-3 * hit)
+    sizzle = band(seconds, 2300, 9800, rng, 2) * sparks
+    return _finish(arc + .53 * pop + .32 * sizzle, t, .87)
+
+
+def tube_extinguish() -> np.ndarray:
+    seconds = .54
+    t = _times(seconds)
+    closing = _take("jet", 1.692 + t)
+    pitch = 162 - 107 * np.clip(t / .26, 0, 1)
+    hum = tone(pitch, seconds) + .27 * tone(2 * pitch, seconds)
+    flutter = band(seconds, 96, 760, np.random.default_rng(7170), 3)
+    puff = (.24 * hum + .23 * flutter) * fall(seconds, .32, .115, .016)
+    return _finish(closing * np.clip(t / .038, 0, 1) + puff, t, .68)
 
 
 def thermal_sear() -> np.ndarray:
@@ -89,6 +98,8 @@ def thermal_sear() -> np.ndarray:
 
 def sounds() -> dict[str, np.ndarray]:
     return {
+        "tube_ignite": tube_ignite(),
+        "tube_extinguish": tube_extinguish(),
         "tube_swing_1": tube_swing(0),
         "tube_swing_2": tube_swing(1),
         "tube_swing_3": tube_swing(2),
@@ -99,6 +110,8 @@ def sounds() -> dict[str, np.ndarray]:
 
 def sounds_json() -> dict:
     return {
+        "weapon.tube_ignite": {"sounds": [{"name": "apoc_gear:weapon/tube_ignite", "attenuation_distance": 12}]},
+        "weapon.tube_extinguish": {"sounds": [{"name": "apoc_gear:weapon/tube_extinguish", "attenuation_distance": 10}]},
         "weapon.tube_swing": {
             "sounds": [
                 {"name": f"apoc_gear:weapon/tube_swing_{i}", "attenuation_distance": 14}

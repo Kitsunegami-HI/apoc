@@ -16,7 +16,7 @@ public enum Closeness {
     OTHER(16, 22, 360, Pose.PAT, Pose.HAND, Face.LISTEN, Face.HAPPY, .65f, .65f);
 
     public enum Reply {
-        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE, ENVY, BID, RELIEF, DRY;
+        NONE, DECLINE, STARTLED, GENTLE, PLAYFUL, INVITE, ENVY, BID, RELIEF, DRY, TOKEN, SNACK;
         public String key() { return name().toLowerCase(Locale.ROOT); }
         public boolean accepts() { return this == GENTLE || this == PLAYFUL; }
     }
@@ -79,6 +79,20 @@ public enum Closeness {
     }
 
     /** Rotate quiet requests with the usual invitations. A recent experience biases her first choice. */
+    public Pose affection(Bond bond, long now) {
+        if (this == OTHER || bond.mood(now) < 0 || proposal(bond, now) == Pose.NONE) return Pose.NONE;
+        int beat = Math.floorMod(now / 1200 + ordinal(), 5);
+        boolean remembered = recollection(bond, now) != Pose.NONE;
+        if (!remembered && beat < 2) return Pose.NONE;
+        Pose first = switch (this) {
+            case KOTOBA -> Pose.PILLOW;
+            case KOSAKA_AKANE, NEKOYASHIKI, HAIBARA_YUI -> Pose.CURL;
+            default -> Pose.RUB;
+        };
+        Pose option = remembered || beat == 2 ? first : beat == 3 ? Pose.PILLOW : first == Pose.RUB ? Pose.CURL : Pose.RUB;
+        return dev.apoc.companion.bond.Together.readyFor(option, bond, this, now) ? option : Pose.NONE;
+    }
+
     public Pose request(Bond bond, long now) {
         if (bond.affection() < 24 || proposal(bond, now) == Pose.NONE || bond.mood(now) < -3) return Pose.NONE;
         int period = (int) ((now / 1200 + ordinal()) % 4);

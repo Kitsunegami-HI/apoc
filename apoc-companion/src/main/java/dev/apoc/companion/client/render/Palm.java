@@ -53,6 +53,25 @@ final class Palm {
         return chosen;
     }
 
+    /** Approach a hanging tip from below. Prefer a reachable outside face, never the root above the bangs. */
+    static Vec3 cradle(List<Surface> surfaces, Vec3 origin, int side, boolean lop, Vec3 last) {
+        double cost = Double.POSITIVE_INFINITY;
+        Vec3 best = null;
+        for (var surface : surfaces) {
+            if (!surface.target) continue;
+            var point = surface.box.getCenter();
+            if (point.z < .06 || point.y < .25 || lop && point.x * side < 0) continue;
+            var palm = new Vec3(point.x + side * (lop ? .123 : .048), surface.box.minY - (lop ? .14 : .135), point.z + .085);
+            double reach = origin.distanceTo(palm);
+            if (reach > 1.12) continue;
+            double score = Math.pow(palm.y - (lop ? 1.12 : .89), 2)
+                    + Math.pow(palm.x - side * .39, 2) + .35 * Math.pow(palm.z - .49, 2)
+                    + Math.max(0, reach - MAX) + (last == null ? 0 : last.distanceToSqr(palm) * .42);
+            if (score < cost) { best = palm; cost = score; }
+        }
+        return best;
+    }
+
     /** Sweep the centre and perimeter, including the sleeve, against the latest unfiltered geometry. */
     private record Hit(double length, boolean fur) {}
 

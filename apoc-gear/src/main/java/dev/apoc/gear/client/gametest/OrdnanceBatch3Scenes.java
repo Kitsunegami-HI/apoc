@@ -80,7 +80,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): {@code ./gradlew :apoc-gear:runClient -PgearScenes=ordnance3}.
- * Photographs all 18 Batch 3 icons, handheld shields + deployable cover, explosive & area-denial traps diorama,
+ * Photographs all 18 Batch 3 icons and hand poses, raised shields in both hands, deployable cover, traps,
  * M15 white phosphorus burning cloud, Thermal Monocular FLIR view, Military Binoculars stadia HUD, and Shot Detector.
  */
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
@@ -92,12 +92,14 @@ public final class OrdnanceBatch3Scenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        ICONS, SHIELDS, TRAPS, WP_CLOUD, THERMAL_HUD, BINOCULARS_HUD, DETECTOR_HUD,
+        ICONS, SHIELDS, SHIELD_POSES, HANDS, TRAPS, WP_CLOUD, THERMAL_HUD, BINOCULARS_HUD, DETECTOR_HUD,
         DONE
     }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
+    private static int pose;
+    private static int handItem;
 
     private OrdnanceBatch3Scenes() {}
 
@@ -121,6 +123,7 @@ public final class OrdnanceBatch3Scenes {
                 if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
                 MC.getWindow().setWindowed(1280, 800);
                 MC.options.tutorialStep = TutorialSteps.NONE;
+                MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 MC.options.fov().set(70);
                 MC.options.save();
@@ -148,8 +151,63 @@ public final class OrdnanceBatch3Scenes {
             case SHIELDS -> {
                 if (ticks == 18) {
                     grab("shields");
-                    onServer(p -> standAt(p, 22.0, GROUND + 1.9, 6.2, 180.0F, 18.0F));
-                    next(Stage.TRAPS);
+                    onServer(p -> {
+                        p.setGameMode(GameType.CREATIVE);
+                        p.teleportTo(p.serverLevel(), .5, GROUND, 3.5, 180, 4);
+                    });
+                    MC.options.hideGui = false;
+                    next(Stage.SHIELD_POSES);
+                }
+            }
+            case SHIELD_POSES -> {
+                if (MC.player == null || MC.gameMode == null) return;
+                var shield = List.of(Ordnance.RIOT_SHIELD, Ordnance.BALLISTIC_SHIELD, Ordnance.BRIEFCASE_SHIELD).get(pose / 2);
+                InteractionHand hand = pose % 2 == 0 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                String id = shield.getId().getPath() + (hand == InteractionHand.OFF_HAND ? "_off" : "_main");
+                if (ticks == 1) {
+                    onServer(p -> {
+                        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                        p.setItemInHand(hand, shield.toStack());
+                    });
+                }
+                if (ticks == 17) {
+                    MC.gui.getChat().clearMessages(true);
+                    grab(id);
+                    MC.options.keyUse.setDown(true);
+                    MC.gameMode.useItem(MC.player, hand);
+                }
+                if (ticks == 30) {
+                    grab(id + "_raised");
+                    MC.options.keyUse.setDown(false);
+                    MC.gameMode.releaseUsingItem(MC.player);
+                    if (++pose < 6) {
+                        next(Stage.SHIELD_POSES);
+                    } else {
+                        // The shield poses above cover the first three items.
+                        handItem = 3;
+                        next(Stage.HANDS);
+                    }
+                }
+            }
+            case HANDS -> {
+                var item = Ordnance.BATCH3_ITEMS.get(handItem);
+                if (ticks == 1) {
+                    onServer(p -> p.setItemInHand(InteractionHand.MAIN_HAND, item.toStack()));
+                }
+                if (ticks == 16) {
+                    grab("held_" + item.getId().getPath());
+                    if (++handItem < Ordnance.BATCH3_ITEMS.size()) {
+                        next(Stage.HANDS);
+                    } else {
+                        MC.options.hideGui = true;
+                        onServer(p -> {
+                            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                            p.setGameMode(GameType.SPECTATOR);
+                            standAt(p, 22.0, GROUND + 1.9, 6.2, 180.0F, 18.0F);
+                        });
+                        next(Stage.TRAPS);
+                    }
                 }
             }
             case TRAPS -> {
@@ -249,6 +307,11 @@ public final class OrdnanceBatch3Scenes {
 
         // --- Shields showcase centered around x=0, z=0 ---
         for (int x = -6; x <= 7; x++) for (int z = -4; z <= 4; z++) level.setBlock(new BlockPos(x, GROUND - 1, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        // Put a two-tone reference behind the glazing to reveal lost opacity or a blocked crosshair.
+        for (int x = -5; x < 7; x++) for (int y = 0; y < 4; y++) {
+            level.setBlock(new BlockPos(x, GROUND + y, -3),
+                    (x == 0 ? Blocks.RED_TERRACOTTA : Blocks.STONE_BRICKS).defaultBlockState(), 3);
+        }
         ServerPlayer mRiot = mannequin(level, 1, -3.5, 0.5, 0.0F, false);
         equipAndSync(level, mRiot, EquipmentSlot.OFFHAND, Ordnance.RIOT_SHIELD.toStack(), true);
         sb.addPlayerToTeam(mRiot.getScoreboardName(), hidden);

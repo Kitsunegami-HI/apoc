@@ -5,11 +5,39 @@ import dev.apoc.companion.bond.Closeness;
 import dev.apoc.companion.bond.Closeness.Reply;
 import dev.apoc.companion.bond.Together.Pose;
 import dev.apoc.companion.bond.Together;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClosenessTest {
+    @Test void voluntaryContactKeepsBothEarAndTailBoundaries() {
+        for (var actor : Closeness.values()) {
+            if (actor == Closeness.OTHER) continue;
+            var warm = new Bond(42, 36, 7, 0, Map.of());
+            var unsettled = new Bond(42, 36, -6, 0, Map.of());
+            boolean invited = false;
+            for (int step = 0; step < 5; step++) {
+                long now = step * 1200L;
+                var pose = actor.affection(warm, now);
+                assertEquals(Pose.NONE, actor.affection(Bond.NEW, now));
+                if (pose == Pose.NONE) continue;
+                assertTrue(pose.tender() && Together.readyFor(pose, warm, actor, now));
+                invited = true;
+            }
+            assertTrue(invited);
+            for (var pose : List.of(Pose.PILLOW, Pose.RUB, Pose.CURL)) {
+                assertFalse(Together.readyFor(pose, unsettled, actor, 0));
+                long stamp = Together.stamp(1234, pose, Reply.INVITE);
+                assertFalse(Together.opposite(stamp));
+                assertEquals(pose, Together.part(stamp));
+            }
+        }
+        var hesitant = new Bond(27, 23, 5, 0, Map.of());
+        assertFalse(Together.readyFor(Pose.CURL, hesitant, Closeness.NEKOYASHIKI, 0));
+        assertTrue(Together.readyFor(Pose.CURL, hesitant, Closeness.MAKINO_HARU, 0));
+    }
+
     @Test void everyCompanionCanAskAndEachPoseRoundTripsItsVariant() {
         var b = new Bond(40, 35, 4, 0, Map.of());
         for (var style : Closeness.values()) {

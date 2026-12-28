@@ -15,8 +15,23 @@ final class TouchMotion {
         if (stamp == 0 || c.limp() || c.downed() || c.isPassenger()) return;
         Reply reply = Together.reply(stamp);
         float t = Together.age(stamp, c.level().getGameTime()) + partialTick;
+        if (dev.apoc.companion.bond.Memento.handing(c)) {
+            float w = Math.clamp(Math.min(t / 11f, (38 - t) / 16f), 0f, 1f);
+            w *= w * (3 - 2 * w);
+            var style = Closeness.of(c.character().getPath());
+            bend(rig, "AllHead", .14f * w, 0, -.12f * w * style.ears);
+            bend(rig, "RightArm", 1.08f * w, -.18f * w, -.12f * w);
+            bend(rig, "RightForeArm", .59f * w, -.16f * w, 0);
+            bend(rig, "LeftForeArm", .5f * w, .12f * w, 0);
+            bend(rig, "Tail", 0, style.tail * .22f * w, 0);
+            return;
+        }
         if (c.togetherPose() == Pose.OFFER && Together.part(stamp).company()) {
             CompanyMotion.request(c, rig, t);
+            return;
+        }
+        if (c.togetherPose().tender()) {
+            TenderMotion.apply(c, rig, t);
             return;
         }
         if (c.togetherPose().company()) {

@@ -12,22 +12,22 @@
   },
   "perspectives": {
     "thirdperson_righthand": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     },
     "thirdperson_lefthand": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     },
     "firstperson_righthand": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     },
     "firstperson_lefthand": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     },
     "ground": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     },
     "fixed": {
-      "parent": "apoc_gear:block/pressure_mine"
+      "parent": "apoc_gear:item/ordnance/pressure_mine"
     }
   }
 }
