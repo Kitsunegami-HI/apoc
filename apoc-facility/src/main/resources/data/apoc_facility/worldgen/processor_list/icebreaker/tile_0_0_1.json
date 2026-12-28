@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [42, 10, 17], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"count": [1, 2], "radius": 3, "chance": 0.5, "occupation": "apoc_facility:icebreaker", "side": "infected"}}
+    ]}
+  ]
+}
