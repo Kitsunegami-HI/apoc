@@ -31,6 +31,8 @@ public final class WetWorld {
     private final int[] sampled = new int[ShoreAction.TIP_COUNT];
     private final Vector3f[] previous = new Vector3f[ShoreAction.TIP_COUNT];
     private boolean warm, earsCovered;
+    private long towelStroke;
+    public boolean towel(long stamp) { return towelStroke != 0 && towelStroke == stamp; }
 
     private WetWorld() {}
 
@@ -72,11 +74,17 @@ public final class WetWorld {
         }
         if (her.tickCount % 20 == 0) w.warm = nearFire(her);
         w.state.tick(water, rain, w.warm);
+        if (her.togetherPose() == dev.apoc.companion.bond.Together.Pose.BRUSH && her.reaction() != 0 && water <= 0) {
+            boolean tail = dev.apoc.companion.bond.Together.opposite(her.reaction());
+            if (w.state.dampFur(tail)) w.towelStroke = her.reaction();
+            long age = dev.apoc.companion.bond.Together.age(her.reaction(), level.getGameTime());
+            if (age >= 18 && age < 162 && w.towel(her.reaction())) w.state.groom(tail);
+        } else w.towelStroke = 0;
         var model = CompanionModels.of(her);
         ShoreAction action = model == null ? null : model.shore();
         w.earsCovered = model != null && model.wet() != null && model.wet().response == WetProfile.Response.RETRIEVER
                 && her.outfit().showsGear() && !her.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-        boolean blocked = her.downed() || her.limp() || !her.isAlive() || her.isPassenger() || her.hurtTime > 0
+        boolean blocked = her.togetherPose().paired() || her.downed() || her.limp() || !her.isAlive() || her.isPassenger() || her.hurtTime > 0
                 || her.talking() || !her.getMainHandItem().isEmpty() || !her.getOffhandItem().isEmpty()
                 || her.stance() != Doing.Stance.STAND || her.lean() != Doing.Lean.NONE || her.onClimbable()
                 || switch (her.face()) {

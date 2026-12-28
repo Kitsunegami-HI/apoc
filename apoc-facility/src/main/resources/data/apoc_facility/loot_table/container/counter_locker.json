@@ -1,0 +1,7 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "apoc_medical:geiger_counter", "functions": [{"function": "minecraft:set_components", "components": {"apoc_medical:geiger_on": true}}]}]}
+  ]
+}

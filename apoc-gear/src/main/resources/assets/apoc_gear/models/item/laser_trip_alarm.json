@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/laser_trip_alarm"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/laser_trip_alarm"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    },
+    "ground": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    },
+    "fixed": {
+      "parent": "apoc_gear:block/laser_trip_alarm"
+    }
+  }
+}

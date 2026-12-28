@@ -45,6 +45,17 @@ public record Bond(int affection, int trust, int feeling, long changed, Map<Even
         return Integer.signum(feeling) * (int) Math.max(0, Math.abs(feeling) - fade);
     }
 
+    public enum Rapport { NEW, FAMILIAR, TRUSTED;
+        public String key() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    /** Derived from shared experiences. Temporary moods affect responses, not the journal heading. */
+    public Rapport rapport() {
+        if (close() && confides()) return Rapport.TRUSTED;
+        if (close() || confides() || memories.keySet().stream().anyMatch(e -> e != Event.HIT)) return Rapport.FAMILIAR;
+        return Rapport.NEW;
+    }
+
     public boolean close() { return affection >= 16; }
     public boolean confides() { return trust >= 12; }
 

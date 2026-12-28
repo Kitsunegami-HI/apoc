@@ -1,10 +1,15 @@
 package dev.apoc.gear.client;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Weapons;
+import dev.apoc.gear.client.ordnance.BouncingBettyRenderer;
+import dev.apoc.gear.client.ordnance.DoorBoobyTrapRenderer;
 import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
 import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
+import dev.apoc.gear.client.ordnance.LaserTripAlarmRenderer;
 import dev.apoc.gear.client.ordnance.OrdnanceClientFx;
 import dev.apoc.gear.client.ordnance.ReconClient;
+import dev.apoc.gear.client.ordnance.SlamMineIrRenderer;
 import dev.apoc.gear.client.ordnance.ThrownGlowStickRenderer;
 import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
 import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
@@ -13,6 +18,8 @@ import dev.apoc.gear.ground.GroundBackpacks;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.gear.ordnance.Ordnance;
+import dev.apoc.gear.ordnance.OrdnancePackets;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -68,6 +75,10 @@ public final class GearClient {
         event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
         event.registerBlockEntityRenderer(Ordnance.TRIPWIRE_TRAP_BE.get(), TripwireTrapRenderer::new);
         event.registerBlockEntityRenderer(Ordnance.GLOW_STICK_BE.get(), GlowStickIrRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.BOUNCING_BETTY_BE.get(), BouncingBettyRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.DOOR_BOOBY_TRAP_BE.get(), DoorBoobyTrapRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.SLAM_MINE_BE.get(), SlamMineIrRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.LASER_TRIP_ALARM_BE.get(), LaserTripAlarmRenderer::new);
     }
 
     @SubscribeEvent
@@ -106,6 +117,14 @@ public final class GearClient {
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
             ApocGear.WEARABLES.forEach(item ->
                     ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            Weapons.PATTERNS.keySet().forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            ResourceLocation blocking = ResourceLocation.withDefaultNamespace("blocking");
+            for (var shield : java.util.List.of(Ordnance.RIOT_SHIELD, Ordnance.BALLISTIC_SHIELD, Ordnance.BRIEFCASE_SHIELD)) {
+                ItemProperties.register(shield.get(), blocking,
+                        (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+            }
+            OrdnancePackets.bindClientHandlers(ReconClient::onAcousticPing, ReconClient::onSensorAlert);
             OrdnanceClientFx.init();
         });
     }

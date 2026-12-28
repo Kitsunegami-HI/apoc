@@ -211,7 +211,8 @@ public final class Mood {
             momentUntil = LONG_AGO;
             nextMoment = Math.max(nextMoment, now + MOMENT_GAP / 2);
         }
-        Face current = cue(now);
+        Face current = her.together().expression(now);
+        if (current == null) current = cue(now);
         if (current == null && near && !fighting && stance != Doing.Stance.LIE && owner.getHealth() >= owner.getMaxHealth() * BADLY_HURT) {
             current = her.rapport().expression(now);
         }

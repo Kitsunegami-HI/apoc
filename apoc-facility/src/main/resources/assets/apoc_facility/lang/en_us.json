@@ -680,6 +680,7 @@
   "apoc_facility.room.apoc_facility.industrial_customs": "Bonded Warehouse",
   "apoc_facility.room.apoc_facility.industrial_director": "Master Control Vault",
   "apoc_facility.room.apoc_facility.ship_stores": "Ship's Store and Captain's Cabin",
+  "apoc_raid.container_type.apoc_facility.counter_locker": "Locker",
   "structure.apoc_facility.watch_outpost": "Watchtower",
   "structure.apoc_facility.road_outpost": "Checkpoint",
   "structure.apoc_facility.safehouse": "Safehouse",

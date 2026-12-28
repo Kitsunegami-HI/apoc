@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/thermal_katana_cyber_cyan"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/thermal_katana_cyber_cyan"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/weapon/thermal_katana_cyber_cyan"
+    }
+  }
+}

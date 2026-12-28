@@ -331,7 +331,9 @@ def main():
         n += write(f"{D}apoc_land/look/{id}.json", {"biomes": f"#apoc_land:{id}" if own else [], "air": f"apoc_land:{id}", **{k: s[k] for k in ("within",) if k in s}})
         if not own: continue
         n += write(f"{D}tags/worldgen/biome/{id}.json", {"values": ["minecraft:" + b for b in s["biomes"].split()]})
-        n += write(f"{D}neoforge/biome_modifier/{id}.json", {"type": "apoc_land:land", "biomes": f"#apoc_land:{id}", **({"climate": s["climate"]} if "climate" in s else {}), "colours": s["colours"]})
+        n += write(f"{D}neoforge/biome_modifier/{id}.json", {"type": "apoc_land:land", "biomes": f"#apoc_land:{id}", **({"climate": s["climate"]} if "climate" in s else {}), "colours": s["colours"],
+                   # All of it bears polar bears now, as only patches did before: thirty round a ship.
+                   **({"without": ["creature"]} if "climate" in s else {})})
     n += write(f"{D}tags/worldgen/placed_feature/bright.json", {"values": ["minecraft:" + f for f in STRIP]})
     n += write(f"{D}tags/block/earth.json", {"values": ["#minecraft:" + b[1:] if b[0] == "#" else "minecraft:" + b for b in EARTH]})
     n += write(f"{D}tags/block/tops.json", {"values": ["minecraft:" + b for b in TOPS]})

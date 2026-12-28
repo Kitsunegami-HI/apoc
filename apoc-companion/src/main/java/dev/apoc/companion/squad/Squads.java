@@ -2,6 +2,7 @@ package dev.apoc.companion.squad;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.bond.Together.Pose;
 import dev.apoc.companion.body.Meals;
 import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
@@ -147,6 +148,38 @@ public final class Squads {
                     mark(player, orders, new Spot(PingKind.GROUND, Target.at(point), null), OrderKind.MEAL, to, now);
                     player.displayClientMessage(Component.translatable("apoc_companion.downtime.invited", guests), true);
                 } else player.displayClientMessage(Component.translatable("apoc_companion.downtime.none"), true);
+            }
+            case PAT, HUG, STROLL, LEAN, EAR, EAR_OTHER, TAIL, ANSWER, CHEEK, CUP, NEST, LINGER, LAP, BRUSH, COMB_TAIL, PARADE, COMPLIMENT, TOWEL, END_MOMENT -> {
+                if (spot.entity() instanceof CompanionEntity her && orders.downtime().relaxed()) {
+                    if (entry == WheelEntry.TOWEL) {
+                        her.together().dryHair(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.COMPLIMENT) {
+                        her.together().compliment(player);
+                        return;
+                    }
+                    if (entry == WheelEntry.ANSWER) {
+                        her.together().answer(player);
+                        return;
+                    }
+                    her.together().invite(player, switch (entry) {
+                        case EAR, EAR_OTHER -> Pose.EAR;
+                        case TAIL -> Pose.TAIL;
+                        case PAT -> Pose.PAT;
+                        case CHEEK -> Pose.CHEEK;
+                        case CUP -> Pose.CUP;
+                        case NEST -> Pose.NEST;
+                        case LINGER -> Pose.LINGER;
+                        case LAP -> Pose.LAP;
+                        case BRUSH, COMB_TAIL -> Pose.BRUSH;
+                        case PARADE -> Pose.PARADE;
+                        case HUG -> Pose.HUG;
+                        case STROLL -> Pose.HAND;
+                        case LEAN -> Pose.LEAN;
+                        default -> Pose.NONE;
+                    }, entry == WheelEntry.EAR_OTHER || entry == WheelEntry.COMB_TAIL);
+                }
             }
             case OFFER_FOOD -> {
                 if (spot.entity() instanceof CompanionEntity her) Meals.offer(player, her);
