@@ -684,11 +684,12 @@ public class Infected extends Monster {
 
     /**
      * Wakes the infected within {@code r} and brings them to {@code target} (or to it), and asks the director for as many as
-     * {@code size} more, for the reason {@code why}.
+     * {@code size} more, for the reason {@code why}. A target in another dimension (the ark's gunner) is nobody to go to.
      *
      * @return how many the director granted (0 without one)
      */
     public int rouse(ServerLevel server, @Nullable LivingEntity target, double r, int size, ResourceLocation why) {
+        if (target != null && target.level() != server) target = null;
         ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), size, this, target, why);
         if (size > 0) NeoForge.EVENT_BUS.post(call);
         // After the director has answered, so what it sent within reach is woken and led too.
