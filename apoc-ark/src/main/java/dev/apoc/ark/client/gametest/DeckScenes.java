@@ -52,6 +52,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Husk;
@@ -672,7 +674,7 @@ public final class DeckScenes {
         onClient(() -> MC.options.hideGui = true);
         ServerPlayer mate = server.submit(() -> {
             ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Mate", p -> {}));
-            it.setInvulnerable(true);
+            hardy(it);
             Carrying.put(it, boat, new Vec3(0, BoatShape.DECK, -3.2), 90);
             return it;
         }).join();
@@ -697,7 +699,7 @@ public final class DeckScenes {
         server.submit(() -> {
             InfectedAboardTests.puts(level, "shambler", boat.pose().out(new Vec3(6, 1.2, -4)));
         }).join();
-        films("quay", 30, 0.12);
+        films("quay", 60, 0.1);
         clear(server, boat);
         // At the shut door, from the cabin.
         server.submit(() -> {
@@ -723,16 +725,16 @@ public final class DeckScenes {
         server.submit(() -> InfectedAboardTests.puts(level, "floater", boat.pose().out(new Vec3(-3.9, -0.4, 1)))).join();
         pause(0.4);
         shot("floater_before");
-        server.submit(() -> level.getEntitiesOfClass(Mob.class, boat.getBoundingBox().inflate(24)).forEach(one -> one.moveTo(one.getX() + 0.7, one.getY(), one.getZ()))).join();
+        server.submit(() -> level.getEntitiesOfClass(Mob.class, boat.getBoundingBox().inflate(24)).forEach(one -> one.moveTo(one.getX() + 0.9, one.getY(), one.getZ()))).join();
         films("floater", 14, 0.1);
         // Away from the quay, over a bed that is not too deep: a hauler before her, and she comes at full speed.
         ServerPlayer helmsman = server.submit(() -> {
             BlockPos sea = BlockPos.containing(at);
-            for (int x = -60; x < -10; x++) for (int z = -20; z < 50; z++) level.setBlock(sea.offset(x, -6, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (int x = -60; x < -10; x++) for (int z = -20; z < 50; z++) level.setBlock(sea.offset(x, -6, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             boat.put(new BoatPose(boat.getX() - 34, boat.getY(), boat.getZ() - 12, 0));
             boat.set(BoatShape.Fixture.ENGINE, true);
             ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Helmsman", p -> {}));
-            it.setInvulnerable(true);
+            hardy(it);
             Carrying.put(it, boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0);
             boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(it, InteractionHand.MAIN_HAND));
             return it;
@@ -748,8 +750,11 @@ public final class DeckScenes {
             pause(0.1);
         }
         say("on the hauler's chain: at most %.2f blocks from him, now at %.2f blocks/s", far[0], boat.speed() * 20);
-        camera(server, boat, new Vec3(-9, 2, 3), new Vec3(0, -1, 0), 70);
-        films("chain", 3, 0.3);
+        // From beside the chain, under water: he on the bed, she over him.
+        onClient(() -> MC.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false)));
+        Vec3 he = boat.pose().in(hauler.position()), middle = he.scale(0.5), aside = new Vec3(-he.z, 0, he.x).normalize();
+        camera(server, boat, new Vec3(middle.x, -3.2, middle.z).add(aside.scale(7.5)), new Vec3(middle.x, -1.8, middle.z), 80);
+        films("chain", 6, 0.2);
         server.submit(() -> {
             level.getEntities((Entity) null, boat.getBoundingBox().inflate(16), e -> e.getType().toString().endsWith("anchor")).forEach(e -> java.util.Arrays.stream(e.getParts()).filter(Entity::isPickable).findFirst().ifPresent(part -> part.hurt(level.damageSources().generic(), 20)));
         }).join();
@@ -762,6 +767,11 @@ public final class DeckScenes {
             server.getPlayerList().remove(helmsman);
             server.getPlayerList().remove(mate);
         }).join();
+    }
+
+    /** Nothing hurts them, and yet they are somebody to go for. */
+    private static void hardy(ServerPlayer player) {
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4, false, false));
     }
 
     private static void noise(MinecraftServer server, CabinBoat boat) {

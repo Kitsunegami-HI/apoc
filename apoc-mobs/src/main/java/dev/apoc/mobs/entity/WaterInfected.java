@@ -87,6 +87,8 @@ public class WaterInfected extends Infected {
     private static final EntityDataAccessor<Byte> DATA_SIDE = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BYTE);
     /** Whether it is on its way up: clients draw its arms raised and the bubbles before it. */
     private static final EntityDataAccessor<Boolean> DATA_RISING = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BOOLEAN);
+    /** Whether it hangs at the side of a boat one walks about on: clients draw it so, the boat has it go along. */
+    private static final EntityDataAccessor<Boolean> DATA_CLINGS = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BOOLEAN);
 
     /** The game's own way of what lives in water, for when the straight way is barred. */
     private final PathNavigation inWater;
@@ -94,9 +96,6 @@ public class WaterInfected extends Infected {
     private long heard;
     /** Where it last was in water deep enough to sink in. */
     private @Nullable BlockPos shore;
-    /** Whether it hangs at the side of a boat one walks about on: clients draw it so, the boat has it go along. */
-    private static final EntityDataAccessor<Boolean> DATA_CLINGS = SynchedEntityData.defineId(WaterInfected.class, EntityDataSerializers.BOOLEAN);
-
     /** Clients: how far its hair has come down, out of the water, 0–1; and in the last tick. */
     private float hangs = 1, hung = 1;
     /** Whether something moves it through the water this tick; else it sinks. */
