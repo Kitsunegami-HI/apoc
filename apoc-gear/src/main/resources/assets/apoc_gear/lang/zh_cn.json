@@ -308,6 +308,9 @@
   "apoc_gear.hud.binoculars_4x": "倍率: 4X",
   "apoc_gear.hud.binoculars_8x": "倍率: 8X",
   "apoc_gear.hud.shot_detector": "%s · %s° %s · %s米",
+  "apoc_gear.hud.shot_detector.dial": "声学测向 360°",
+  "apoc_gear.hud.shot_detector.blast": "爆炸",
+  "apoc_gear.hud.shot_detector.shot": "枪声",
   "apoc_gear.hud.alert.laser": "⚠ 激光报警 [%s] · %s° %s · %s米",
   "apoc_gear.hud.alert.seismic": "◉ 震动侦测 [%s] · %s° %s · %s米"
 }

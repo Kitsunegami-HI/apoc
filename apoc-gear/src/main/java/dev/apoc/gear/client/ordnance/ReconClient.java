@@ -395,20 +395,23 @@ public final class ReconClient {
         int mask = 0xEE040607;
 
         // Dual overlapping circular binocular mask drawn row-by-row for crisp edges
-        for (int y = 0; y < h; y++) {
-            float dy = y - cy;
-            float dySq = dy * dy;
-            float rSq = radius * radius;
-            if (dySq >= rSq) {
-                gfx.fill(0, y, w, y + 1, mask);
-            } else {
-                int half = Math.round(Mth.sqrt(rSq - dySq));
-                int leftEdge = Math.max(0, cx - offsetX - half);
-                int rightEdge = Math.min(w, cx + offsetX + half);
-                if (leftEdge > 0) gfx.fill(0, y, leftEdge, y + 1, mask);
-                if (rightEdge < w) gfx.fill(rightEdge, y, w, y + 1, mask);
+        // (in one batch: on its own each fill is a draw call, some thousand a frame)
+        gfx.drawManaged(() -> {
+            for (int y = 0; y < h; y++) {
+                float dy = y - cy;
+                float dySq = dy * dy;
+                float rSq = radius * radius;
+                if (dySq >= rSq) {
+                    gfx.fill(0, y, w, y + 1, mask);
+                } else {
+                    int half = Math.round(Mth.sqrt(rSq - dySq));
+                    int leftEdge = Math.max(0, cx - offsetX - half);
+                    int rightEdge = Math.min(w, cx + offsetX + half);
+                    if (leftEdge > 0) gfx.fill(0, y, leftEdge, y + 1, mask);
+                    if (rightEdge < w) gfx.fill(rightEdge, y, w, y + 1, mask);
+                }
             }
-        }
+        });
 
         // Mil-radian horizontal/vertical stadia crosshair
         int reticle = 0xD0162218;
@@ -481,7 +484,7 @@ public final class ReconClient {
             gfx.fill(dialCx - r, dialCy, dialCx + r + 1, dialCy + 1, 0x443FE096);
             gfx.fill(dialCx, dialCy - r, dialCx + 1, dialCy + r + 1, 0x443FE096);
             gfx.fill(dialCx - 2, dialCy - 2, dialCx + 2, dialCy + 2, 0xFF66FFB0);
-            gfx.drawCenteredString(font, "ACOUSTIC 360°", dialCx, dialCy - r - 16, 0xFF72FFBA);
+            gfx.drawCenteredString(font, Component.translatable("apoc_gear.hud.shot_detector.dial"), dialCx, dialCy - r - 16, 0xFF72FFBA);
 
             for (AcousticPing ping : PINGS) {
                 float dx = ping.x() - (float) player.getX();
@@ -512,7 +515,7 @@ public final class ReconClient {
         int pipY = cy - Math.round(Mth.cos(relRad) * 34.0F);
         gfx.fill(pipX - 3, pipY - 3, pipX + 3, pipY + 3, arcColor);
 
-        String tag = latest.loudness() >= 68.0F ? "BLAST" : "SHOT";
+        Component tag = Component.translatable(latest.loudness() >= 68.0F ? "apoc_gear.hud.shot_detector.blast" : "apoc_gear.hud.shot_detector.shot");
         String text = Component.translatable("apoc_gear.hud.shot_detector",
                 tag, String.format(Locale.ROOT, "%03d", az), compassLabel(az), String.format(Locale.ROOT, "%.0f", dist)).getString();
         int bw = Math.max(120, font.width(text) + 12);

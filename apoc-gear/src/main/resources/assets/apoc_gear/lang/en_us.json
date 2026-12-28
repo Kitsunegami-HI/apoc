@@ -308,6 +308,9 @@
   "apoc_gear.hud.binoculars_4x": "Zoom: 4X",
   "apoc_gear.hud.binoculars_8x": "Zoom: 8X",
   "apoc_gear.hud.shot_detector": "%s · %s° %s · %sm",
+  "apoc_gear.hud.shot_detector.dial": "ACOUSTIC 360°",
+  "apoc_gear.hud.shot_detector.blast": "BLAST",
+  "apoc_gear.hud.shot_detector.shot": "SHOT",
   "apoc_gear.hud.alert.laser": "⚠ LASER TRIP [%s] · %s° %s · %sm",
   "apoc_gear.hud.alert.seismic": "◉ SEISMIC [%s] · %s° %s · %sm"
 }
