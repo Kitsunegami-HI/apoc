@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.bond.Memento;
+import dev.apoc.companion.bond.Together;
 import dev.apoc.companion.bond.Together.Pose;
 import dev.apoc.companion.client.squad.TouchPick;
 import dev.apoc.companion.squad.WheelEntry;
@@ -171,7 +173,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 : TouchPick.forModel(companion, pose.last().pose(), partialTick);
         var reach = RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z ? null
                 : FurReach.begin(companion, pose.last().pose(), partialTick);
-        var floor = companion.togetherPose() == Pose.LAP && !companion.downed() && !companion.limp()
+        var floor = (companion.togetherPose() == Pose.LAP || companion.togetherPose() == Pose.PILLOW) && !companion.downed() && !companion.limp()
                 ? new Matrix4f(pose.last().pose()).invert() : null;
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
@@ -307,7 +309,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             seen.upperBusy = 0;
             seen.boltAt = -1;
             String name = "together_" + pair.name().toLowerCase(java.util.Locale.ROOT);
-            if (!carried && !downed && has.test(name)) animator.play(UPPER, clips.get(name), .16F, now);
+            if (!Memento.handing(companion) && !carried && !downed && has.test(name)) animator.play(UPPER, clips.get(name), .16F, now);
             else animator.stop(UPPER, 0, now);
         } else if (now >= seen.upperBusy) {
             String upper = eating && clips.containsKey("act_meal") ? "act_meal" : Moves.resolve(choice.upper(), has);
@@ -607,18 +609,35 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
      */
     private void held(CompanionEntity companion, Rig rig, Map<String, Integer> index, PoseStack.Pose[] poses, PoseStack pose,
                       MultiBufferSource buffers, int light) {
-        if (index == null || companion.togetherPose().paired() || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
+        var gift = Memento.handing(companion) && Together.age(companion.reaction(), companion.level().getGameTime()) < Memento.PASS
+                ? Memento.of(companion) : null;
+        if (index == null || gift == null && companion.togetherPose().paired() || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
         boolean dining = !companion.meal().isEmpty() && !companion.downed() && !companion.limp();
-        if (companion.relaxed() && !dining) return;
+        if (companion.relaxed() && !dining && gift == null) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
-            ItemStack stack = dining ? (right ? companion.meal() : ItemStack.EMPTY)
+            ItemStack stack = gift != null ? (right ? gift.display(Together.reply(companion.reaction())
+                    == dev.apoc.companion.bond.Closeness.Reply.TOKEN) : ItemStack.EMPTY) : dining ? (right ? companion.meal() : ItemStack.EMPTY)
                     : right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();
             if (stack.isEmpty()) continue;
             String name = right ? "RightHandLocator" : "LeftHandLocator";
             GeoBone locator = rig.bone(name);
             Integer i = index.get(name);
             if (locator == null || i == null || poses[i] == null) continue;
+            if (gift != null) {
+                // Keep the drawing legible while following her moving palm, independent of wrist roll.
+                var hand = new Matrix4f(pose.last().pose()).invert().mul(poses[i].pose()).transformPosition(
+                        new Vector3f(locator.getPivotX(), locator.getPivotY(), locator.getPivotZ()).div(16f));
+                pose.pushPose();
+                pose.translate(hand.x, hand.y + .19, hand.z - .155);
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                pose.mulPose(Axis.XP.rotationDegrees(-17));
+                pose.scale(.55f, .55f, .55f);
+                items.renderStatic(companion, stack, ItemDisplayContext.NONE, false, pose, buffers, companion.level(),
+                        light, OverlayTexture.NO_OVERLAY, companion.getId());
+                pose.popPose();
+                return;
+            }
             pose.pushPose();
             pose.last().pose().set(poses[i].pose());
             pose.last().normal().set(poses[i].normal());

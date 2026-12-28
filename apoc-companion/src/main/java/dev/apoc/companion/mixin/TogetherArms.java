@@ -54,6 +54,24 @@ abstract class TogetherArms {
             }
         }
         if (player.isVehicle()) return;
+        float recline = dev.apoc.companion.client.render.TenderMotion.reclining(player, age - player.tickCount);
+        if (recline > 0) {
+            companion$left = model.leftArm.storePose();
+            companion$right = model.rightArm.storePose();
+            companion$leftScale = model.leftArm.yScale;
+            companion$rightScale = model.rightArm.yScale;
+            companion$head = model.head.storePose();
+            companion$body = model.body.storePose();
+            companion$legL = model.leftLeg.storePose();
+            companion$legR = model.rightLeg.storePose();
+            model.leftLeg.xRot = model.rightLeg.xRot = -.384f * recline;
+            model.head.yRot += (.25f - model.head.yRot) * recline;
+            model.head.xRot += (-.24f - model.head.xRot) * recline;
+            model.hat.copyFrom(model.head);
+            arm(model.leftArm, -.19f * recline, 0, -.08f * recline);
+            arm(model.rightArm, -.19f * recline, 0, .08f * recline);
+            return;
+        }
         float sit = dev.apoc.companion.client.render.CompanyMotion.seat(player, age - player.tickCount);
         if (FurReach.active(player) || sit > 0) {
             companion$left = model.leftArm.storePose();

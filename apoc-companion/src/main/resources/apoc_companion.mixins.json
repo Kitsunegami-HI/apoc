@@ -4,7 +4,7 @@
   "package": "dev.apoc.companion.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "TogetherArms", "RestCamera"
+    "TogetherArms", "RestCamera", "RestingPlayer"
   ],
   "injectors": {
     "defaultRequire": 1

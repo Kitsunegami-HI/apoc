@@ -5,6 +5,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.bond.Bond;
+import net.minecraft.server.level.ServerPlayer;
+import dev.apoc.companion.bond.Closeness.Reply;
+import dev.apoc.companion.bond.Together;
+import dev.apoc.companion.bond.Memento;
 import dev.apoc.companion.bond.Disposition;
 import dev.apoc.companion.rescue.Plight;
 import dev.apoc.companion.rescue.CarePlan;
@@ -135,6 +139,7 @@ public final class Hires extends SavedData {
         care.put(id, plan);
     }
 
+    private final Map<UUID, Long> presented = new LinkedHashMap<>(), snacks = new LinkedHashMap<>();
     private final Map<UUID, Bond> bonds = new LinkedHashMap<>();
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     private final Map<UUID, Long> generations = new LinkedHashMap<>();
@@ -183,6 +188,8 @@ public final class Hires extends SavedData {
                 data.care.put(id, CarePlan.begin(false));
             }
             if (entry.contains("bond", net.minecraft.nbt.Tag.TAG_COMPOUND)) data.bonds.put(id, Bond.load(entry.getCompound("bond")));
+            if (entry.contains("presented", 4)) data.presented.put(id, entry.getLong("presented"));
+            if (entry.contains("snack", 4)) data.snacks.put(id, entry.getLong("snack"));
             if (entry.contains("generation")) data.generations.put(id, entry.getLong("generation"));
             if (entry.contains("body", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                 data.bodies.put(id, new Body(entry.getCompound("body").copy(), entry.getBoolean("parked")));
@@ -199,6 +206,8 @@ public final class Hires extends SavedData {
             CompoundTag entry = new CompoundTag();
             if (care.containsKey(id)) entry.put("care", care.get(id).save());
             if (bonds.containsKey(id)) entry.put("bond", bonds.get(id).save());
+            if (presented.containsKey(id)) entry.putLong("presented", presented.get(id));
+            if (snacks.containsKey(id)) entry.putLong("snack", snacks.get(id));
             if (generations.containsKey(id)) entry.putLong("generation", generation(id));
             Body body = bodies.get(id);
             if (body != null) {
@@ -215,7 +224,11 @@ public final class Hires extends SavedData {
     /** {@code companion}, who is {@code who}, is {@code owner}'s from now on, on duty and well. */
     public void note(UUID companion, UUID owner, String who) {
         Hire was = hires.get(companion);
-        if (was != null && (!was.owner().equals(owner) || !was.who().equals(who))) bonds.remove(companion);
+        if (was != null && (!was.owner().equals(owner) || !was.who().equals(who))) {
+            bonds.remove(companion);
+            presented.remove(companion);
+            snacks.remove(companion);
+        }
         if (was != null) unindex(was);
         care.remove(companion);
         Hire hire = new Hire(companion, owner, who, true, was != null ? was.seen() : Optional.empty());
@@ -292,6 +305,8 @@ public final class Hires extends SavedData {
     public void forget(UUID companion) {
         bonds.remove(companion);
         care.remove(companion);
+        presented.remove(companion);
+        snacks.remove(companion);
         bodies.remove(companion);
         generations.remove(companion);
         reconcile.remove(companion);
@@ -301,6 +316,41 @@ public final class Hires extends SavedData {
             unindex(old);
             setDirty();
         }
+    }
+
+    public long presentedAt(UUID owner, UUID id) {
+        Hire hire = hires.get(id);
+        return hire != null && hire.owner().equals(owner) ? presented.getOrDefault(id, -1L) : -1L;
+    }
+
+    public Reply gift(ServerPlayer p, CompanionEntity her) {
+        var id = her.getUUID();
+        var hire = hires.get(id);
+        if (hire == null || !hire.owner().equals(p.getUUID()) || !p.getUUID().equals(her.getOwnerUUID())
+                || !hire.who().equals(Recruiting.who(her)) || her.isRemoved() || Roster.leftover(her))
+            return Reply.NONE;
+        long now = p.level().getGameTime();
+        return Memento.choose(Memento.of(her), bond(p.getUUID(), id),
+                now, presented.containsKey(id), Memento.wantsSnack(p),
+                now - snacks.getOrDefault(id, -24000L) >= 24000);
+    }
+
+    /** Commit only at the handoff. A full inventory (including creative) must never destroy a gift. */
+    public boolean deliver(ServerPlayer p, CompanionEntity her,
+                           Reply kind) {
+        if (!Memento.handing(her) || kind != gift(p, her)
+                || Together.reply(her.reaction()) != kind) return false;
+        var id = her.getUUID();
+        var profile = Memento.of(her);
+        boolean token = kind == Reply.TOKEN;
+        var stack = token ? Memento.signed(profile, p, her, profile.occasion(bond(p.getUUID(), id)))
+                : profile.display(false);
+        var pack = p.getInventory();
+        if (pack.getFreeSlot() < 0 && pack.getSlotWithRemainingSpace(stack) < 0) return false;
+        if (!pack.add(stack) || !stack.isEmpty()) return false;
+        (token ? presented : snacks).put(id, p.level().getGameTime());
+        setDirty();
+        return true;
     }
 
     /** Only this hire's owner can read her history. A body snapshot never rolls back a memory. */
