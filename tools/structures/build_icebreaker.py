@@ -8,8 +8,9 @@ Nothing of this is written anywhere; nor is anybody told what broke, or where he
 Two rules, to be seen after some minutes: on her deck, where no snow lies, the dose reaches (icebreaker_lines.SOURCE; a grating bears no snow, so she is decked with it
 there); and she flares every four minutes. What is broken is the port plant and what it did, nothing else: the rest was laid up by people who had time.
 
-Done: her outside, all her decks with their walls, stairs, doors, windows and locked rooms, the waist with the reactor hall, and what is under it. The rooms are bare but
-for those icebreaker_rooms.py says. The waist is in functions of its own (``waist_``), and in the third tile.
+Her outside, her decks with their walls, stairs, doors, windows and locked rooms, the waist with the reactor hall and what is under it are here and in
+icebreaker_rooms.py; the rooms of the house in icebreaker_house.py, those below and aft in icebreaker_below.py. The waist is in functions of its own (``waist_``), and
+in the third tile.
 
 X -12..163, Y -11..51 (Y=0 is the layer of the sea ice), Z -38..30; see icebreaker_lines.py. Icebergs that stand where the template writes the sea's top layer are
 cleared away by the structure type (``clear``), above and below.
@@ -811,7 +812,7 @@ ICE_BESIDE = (100, 1, -34)                                      # on the ice to 
 # In each room that is no passage, by her decks; and who comes over the ice, two blocks tall and no climber, gets to these.
 ON_FOOT = {"the changing room": (57, 9, -12), "the foredeck": (30, 9, -9), "the waist": (79, 9, -10), "the pit": (89, 9, 3), "the plank": (91, 9, 5), "the workshop": (114, 9, -6),
            "the hangar": (114, 13, 0), "the helicopter deck": (140, 13, 5), "the bridge": (42, 29, 6), "the captain's door": (45, 25, 0), "the gate": (81, 4, 0),
-           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (140, 4, 0), "the motors": (138, -1, 0), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
+           "the bolt": (109, 4, -12), "the turbine hall": (120, -6, 0), "the steering gear": (137, 4, 3), "the motors": (143, -1, 3), "the diesels": (50, -6, 0), "the fore hold": (30, -1, 5)}
 SWIMS = (("the hole", (113, 0, -20), "the bell", (113, -8, -19)), ("the bell", (113, -8, -19), "the pump room", (112, -7, -4)), ("the pump room", (112, -7, -4), "the hall", (98, 0, 0)))
 
 
@@ -859,6 +860,7 @@ def check(w: Yard) -> dict:
     walked = walk(w.get, [ICE_BESIDE], w._has_support)
     for name, at in ON_FOOT.items():
         assert on(at) & walked, f"Nobody walks from the ice to {name}, {at}"
+    below.check(w, walked)
     # The clean lanes, wherever one stands in them; and that the line is where it should be.
     for name, cells in {"the starboard passage": [(x, 4, z) for x in range(72, 112) for z in (-13, -12, -11)], "the starboard rail": [(x, 9, z) for x in range(77, 112) for z in range(-13, -6)],
                         "the pump room": [(x, -6, z) for x in range(111, 118) for z in range(-10, -2)]}.items():

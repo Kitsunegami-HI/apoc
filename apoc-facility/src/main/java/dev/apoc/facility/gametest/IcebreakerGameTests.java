@@ -162,7 +162,7 @@ public final class IcebreakerGameTests {
                 structure.biomes()::contains);
     }
 
-    private static List<TestSea.Cell> drawn(GameTestHelper h, Ship ship) {
+    static List<TestSea.Cell> drawn(GameTestHelper h, Ship ship) {
         StructureStart start = ship.level.getChunk(ship.start.x, ship.start.z).getStartForStructure(structure(h));
         h.assertTrue(start != null && start.isValid() && TestSea.box(start).equals(ship.box), "the game did not put her at " + ship.start);
         return TestSea.drawn(ship.level, start);
@@ -329,7 +329,7 @@ public final class IcebreakerGameTests {
         }).thenSucceed();
     }
 
-    private static void walks(GameTestHelper h, Ship ship, BlockPos from, BlockPos to, String way) {
+    static void walks(GameTestHelper h, Ship ship, BlockPos from, BlockPos to, String way) {
         Zombie zombie = EntityType.ZOMBIE.create(ship.level);
         zombie.moveTo(Vec3.atBottomCenterOf(ship.at(from.getX(), from.getY(), from.getZ())).add(0, 0.3, 0));
         zombie.setOnGround(true);
