@@ -8,10 +8,12 @@ import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.BoatShape.Fixture;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.gametest.BoatTests.Sea;
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.service.WalkableBoats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -132,8 +135,15 @@ public final class BoardingTests {
                 was[0] = boat.pose();
                 for (double z = -5.8; z <= 5.8; z += 0.4) for (double x : new double[] {-1.8, 1.8}) if (z < 3.8 && chained[0] && sea.level().getBlockState(BlockPos.containing(boat.pose().out(new Vec3(x, 1, z)))).is(Blocks.STONE)) inside[0]++;
             });
-            ServerPlayer player = sea.steers(1, 0, 200);
-            sea.after(200, () -> {
+            ServerPlayer player = sea.steers(1, 0, 320);
+            List<Float> heard = new ArrayList<>();
+            Consumer<NoiseEvent> hears = e -> {
+                if (e.kind().equals(ApocArk.id("boat_engine")) && e.pos().closerThan(boat.position(), 1)) heard.add(e.loudness());
+            };
+            sea.after(200, () -> NeoForge.EVENT_BUS.addListener(NoiseEvent.class, hears));
+            sea.after(320, () -> {
+                NeoForge.EVENT_BUS.unregister(hears);
+                h.assertTrue(!heard.isEmpty() && heard.stream().allMatch(far -> far == 48), "her engine pulls at the chain and is heard " + heard);
                 sea.near(length, boat.position().distanceTo(bottom), 0.05, "how far she is from what she is chained to");
                 h.assertTrue(boat.speed() < 0.02 && jolt[0] < 0.045, "at its end she goes by " + boat.speed() + "; her speed changed by " + jolt[0] + " in a tick");
                 h.assertTrue(boat.position().distanceTo(bottom) <= length + 0.02, "she is off its end");

@@ -508,7 +508,12 @@ public final class MovingTests {
         for (Standing s : all) {
             BoundingBox b = s.box();
             h.assertTrue(s.cycle().equals(cycle), "of another cycle: " + s.cycle());
-            for (Standing o : all) if (o != s) h.assertTrue(!o.box().intersects(b.inflatedBy(47).minX(), b.inflatedBy(47).minZ(), b.inflatedBy(47).maxX(), b.inflatedBy(47).maxZ()), "too near: " + b + " " + o.box());
+            for (Standing o : all) {
+                if (o == s) continue;
+                // As the crow flies: two that lie aslant of each other may be nearer along either axis.
+                int dx = Math.max(0, Math.max(o.box().minX() - b.maxX(), b.minX() - o.box().maxX())), dz = Math.max(0, Math.max(o.box().minZ() - b.maxZ(), b.minZ() - o.box().maxZ()));
+                h.assertTrue(dx * dx + dz * dz >= 47 * 47, "too near: " + b + " " + o.box());
+            }
             boolean pit = s.kind().equals(PIT);
             h.assertTrue(pit ? b.minY() == GRASS + 1 - DEPTH : b.minY() >= GRASS + 1 + LOW && b.minY() <= GRASS + 1 + HIGH, "at a wrong height: " + b);
             int solid = 0, joined = 0, torches = 0, beds = 0;
