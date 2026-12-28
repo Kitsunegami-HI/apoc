@@ -64,6 +64,8 @@ public class GripGoal extends Goal {
         mob.setRising(false);
         mob.hold(what(mob.getTarget()));
         claws = CLAWS / 2;
+        // Its hands do at once what its claws do besides.
+        if (mob.holds() instanceof LivingEntity whom && mob.strain() != null) mob.strain().claw().after(whom, mob);
     }
 
     @Override

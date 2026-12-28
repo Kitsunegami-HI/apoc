@@ -33,6 +33,8 @@ final class Growth {
     private final List<ModelPart> sacs = new ArrayList<>();
     /** A screamer's pipes in their ranks, from foot to tip: they light one after another. */
     private final List<ModelPart> ranks = new ArrayList<>();
+    /** Of those of the water, what moves by itself or comes and goes; null where nothing of the kind grows. */
+    final @Nullable WaterGrowth water;
     private final RenderType skin, glow;
 
     private Growth(ModelPart root, String id) {
@@ -50,6 +52,7 @@ final class Growth {
                     .filter(on::hasChild).map(on::getChild).forEach(sacs::add);
         }
         for (int i = 1; body.hasChild("rank_" + i); i++) ranks.add(body.getChild("rank_" + i));
+        water = WaterGrowth.of(this);
     }
 
     private static ResourceLocation texture(String id) {
@@ -121,6 +124,7 @@ final class Growth {
     /** Draws what is on one {@code limb}, from that limb's pivot. */
     void render(Limb limb, PoseStack pose, MultiBufferSource buffers, int light) {
         part(limb).loadPose(PartPose.ZERO);
+        if (water != null) water.fallen();
         part(limb).render(pose, buffers.getBuffer(skin), light, OverlayTexture.NO_OVERLAY);
         glow(part(limb), pose, buffers, GrowthLayer.REST);
     }

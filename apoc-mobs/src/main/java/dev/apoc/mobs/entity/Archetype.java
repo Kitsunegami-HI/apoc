@@ -33,7 +33,9 @@ public enum Archetype {
     /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
     BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE),
     /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
-    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER);
+    SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER),
+    /** The water's runner: swims round a noise, comes in from behind, claws once and is gone. On land it can only crawl. From threat 20. */
+    FINNED("finned", 18, 0.06, 2.5, Trait.OF_THE_WATER, Trait.FLAT);
 
     private enum Trait {
         /** It has an elite of its own. */
@@ -52,7 +54,9 @@ public enum Archetype {
         /** Broader than the rest, though not than a door. */
         WIDE,
         /** It lives in the water, and hears only ({@link WaterInfected}). */
-        OF_THE_WATER
+        OF_THE_WATER,
+        /** It never stands: it swims, and on land it crawls ({@link Finned}). */
+        FLAT
     }
 
     private final String id;
@@ -115,7 +119,11 @@ public enum Archetype {
         return traits.contains(Trait.OF_THE_WATER);
     }
 
-    /** How wide it is; all are a zombie's height, or two-high doors would stop them. */
+    public boolean flat() {
+        return traits.contains(Trait.FLAT);
+    }
+
+    /** How wide it is; all that stand are a zombie's height, or two-high doors would stop them. */
     public float width() {
         return traits.contains(Trait.WIDE) ? 0.9F : 0.6F;
     }

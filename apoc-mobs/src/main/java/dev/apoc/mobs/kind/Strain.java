@@ -38,9 +38,10 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param sever     times the usual weight of a blow that takes a part off ({@link dev.apoc.mobs.anatomy.Anatomy.Part})
  * @param burst     the same of one that bursts a part, or all of it
  * @param fireProof whether fire does nothing to it
+ * @param underIce  whether one of the water hears steps on the ice over it, and comes up through it where it is thin ({@link dev.apoc.mobs.ai.water.UnderIceGoal})
  * @param claw      what its claws do besides
  */
-public record Strain(List<ResourceLocation> entities, TagKey<Biome> biomes, float chance, float health, float speed, float sever, float burst, boolean fireProof, Claw claw) {
+public record Strain(List<ResourceLocation> entities, TagKey<Biome> biomes, float chance, float health, float speed, float sever, float burst, boolean fireProof, boolean underIce, Claw claw) {
     /**
      * @param damage  the damage type of its claws: in whose tags it is says what else it does (cold, burns; apoc-medical's)
      * @param effects what whoever it claws comes down with
@@ -82,6 +83,7 @@ public record Strain(List<ResourceLocation> entities, TagKey<Biome> biomes, floa
             TIMES.optionalFieldOf("sever", 1F).forGetter(Strain::sever),
             TIMES.optionalFieldOf("burst", 1F).forGetter(Strain::burst),
             Codec.BOOL.optionalFieldOf("fire_proof", false).forGetter(Strain::fireProof),
+            Codec.BOOL.optionalFieldOf("under_ice", false).forGetter(Strain::underIce),
             Claw.CODEC.optionalFieldOf("claw", Claw.USUAL).forGetter(Strain::claw)
     ).apply(i, Strain::new));
 

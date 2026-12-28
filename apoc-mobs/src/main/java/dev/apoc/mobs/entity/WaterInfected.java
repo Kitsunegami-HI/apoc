@@ -11,7 +11,9 @@ import dev.apoc.mobs.ai.water.GripGoal;
 import dev.apoc.mobs.ai.water.RiseGoal;
 import dev.apoc.mobs.ai.water.SettleGoal;
 import dev.apoc.mobs.ai.water.TouchGoal;
+import dev.apoc.mobs.ai.water.UnderIceGoal;
 import dev.apoc.mobs.ai.water.WaterMoveControl;
+import dev.apoc.mobs.kind.Strain;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -90,6 +92,8 @@ public class WaterInfected extends Infected {
     private long heard;
     /** Where it last was in water deep enough to sink in. */
     private @Nullable BlockPos shore;
+    /** Clients: how far its hair has come down, out of the water, 0–1; and in the last tick. */
+    private float hangs = 1, hung = 1;
     /** Whether something moves it through the water this tick; else it sinks. */
     private boolean swims;
 
@@ -119,6 +123,7 @@ public class WaterInfected extends Infected {
         targetSelector.removeAllGoals(g -> g instanceof HurtByTargetGoal || g instanceof HuntGoal);
         // In the water one of these has it, before all that walks; out of it none but the way back.
         goalSelector.addGoal(0, new GripGoal(this));
+        goalSelector.addGoal(1, new UnderIceGoal(this));
         goalSelector.addGoal(2, new RiseGoal(this));
         goalSelector.addGoal(5, new BackToWaterGoal(this, 1.0));
         goalSelector.addGoal(5, new SettleGoal(this));
@@ -151,13 +156,17 @@ public class WaterInfected extends Infected {
         double near = MobsConfig.touch();
         if (!getBoundingBox().inflate(near).intersects(e.getBoundingBox())) return false;
         if (e.isInWater() || Craft.under(e) != null || getBoundingBox().inflate(0.1).intersects(e.getBoundingBox())) return true;
-        return !e.isCrouching() && !e.isShiftKeyDown() && moves(e);
+        return treads(e);
     }
 
-    private static boolean moves(LivingEntity e) {
-        // Of a player the server knows what his client last told it.
-        Vec3 by = e instanceof ServerPlayer p ? p.getKnownMovement() : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
-        return by.horizontalDistanceSqr() > 1e-4;
+    /** Whether {@code e} walks or runs: who stands still or creeps is not to be heard. */
+    public static boolean treads(LivingEntity e) {
+        return !e.isCrouching() && !e.isShiftKeyDown() && goes(e).horizontalDistanceSqr() > 1e-4;
+    }
+
+    /** How far {@code e} got in the last tick. Of a player the server knows what his client last told it. */
+    public static Vec3 goes(LivingEntity e) {
+        return e instanceof ServerPlayer p ? p.getKnownMovement() : new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo);
     }
 
     /** Whom it feels, the best of them to go for. */
@@ -169,6 +178,17 @@ public class WaterInfected extends Infected {
     @Override
     protected boolean wakerNear() {
         return prey() != null;
+    }
+
+    /** Whether it hears steps on the ice over it ({@link Strain#underIce}). */
+    public boolean underIce() {
+        Strain strain = strain();
+        return strain != null && strain.underIce();
+    }
+
+    /** Whether nothing keeps it out of the water any more: nothing to go and see, and all quiet. */
+    public boolean doneAshore() {
+        return lead() == null && quiet();
     }
 
     @Override
@@ -197,6 +217,12 @@ public class WaterInfected extends Infected {
         return shore;
     }
 
+    /** Times what is the pace of its kind in the water: a strain that is slower on land is so there too. */
+    public double pace() {
+        Strain strain = strain();
+        return strain == null ? 1 : strain.speed();
+    }
+
     /** Goes {@code by} through the water this tick. */
     public void swim(Vec3 by) {
         setDeltaMovement(by);
@@ -211,11 +237,21 @@ public class WaterInfected extends Infected {
         }
         // The game's water would hold it up and slow it down: it is as heavy as lead, or as quick as it is said to be.
         Vec3 by = getDeltaMovement();
-        if (!swims && !isClimbing()) by = new Vec3(by.x * 0.8, Math.max(Math.min(by.y, 0) - 0.03, -SINKS), by.z * 0.8);
+        if (!swims && !isClimbing()) by = new Vec3(by.x * 0.8, sinks(by.y), by.z * 0.8);
         swims = false;
         setDeltaMovement(by);
         move(MoverType.SELF, by);
         calculateEntityAnimation(false);
+    }
+
+    /** How far it goes down by itself this tick, that went {@code before} in the last. */
+    protected double sinks(double before) {
+        return Math.max(Math.min(before, 0) - 0.03, -SINKS);
+    }
+
+    /** Whether it is as far down as it goes. */
+    public boolean atRest() {
+        return onGround();
     }
 
     @Override
@@ -259,10 +295,16 @@ public class WaterInfected extends Infected {
         while (at.getY() > blocks.getMinBuildHeight() && blocks.getFluidState(at.move(Direction.DOWN)).is(FluidTags.WATER)
                 && blocks.getBlockState(at).getCollisionShape(blocks, at).isEmpty()) {}
         double bed = at.getY() + Math.max(0, blocks.getBlockState(at).getCollisionShape(blocks, at).max(Direction.Axis.Y));
+        double rests = bed + (blocks.getFluidState(BlockPos.containing(getX(), bed + 1, getZ())).is(FluidTags.WATER) ? overBed() : 0);
         // As it sank it is there already; one that has only just come is put there.
-        if (getY() - bed > 0.01) setPos(getX(), bed, getZ());
+        if (getY() - rests > 0.01) setPos(getX(), rests, getZ());
         if (blocks == level()) faceLight();
         setDormancy(STANDING);
+    }
+
+    /** How far over the bed it sleeps, in blocks. */
+    protected double overBed() {
+        return 0;
     }
 
     /** Turns to where it is lightest round about and over it; where it is as dark all round it stays as it is. */
@@ -304,7 +346,7 @@ public class WaterInfected extends Infected {
 
     /** Many may stand on the bed of a sea: one that sleeps there undisturbed does what it does ten times less often. */
     private boolean undisturbed() {
-        return dormancy() == STANDING && onGround() && isAlive() && hurtTime == 0 && !isPassenger() && !isVehicle() && getActiveEffectsMap().isEmpty()
+        return dormancy() == STANDING && atRest() && isAlive() && hurtTime == 0 && !isPassenger() && !isVehicle() && getActiveEffectsMap().isEmpty()
                 && getRemainingFireTicks() <= 0;
     }
 
@@ -322,11 +364,23 @@ public class WaterInfected extends Infected {
             if (level().isClientSide()) clingTo(held);
         }
         if (level().isClientSide()) {
+            hung = hangs;
+            hangs = tickCount < 3 ? headUnder() ? 0 : 1 : Mth.clamp(hangs + (headUnder() ? -0.1F : 0.2F), 0, 1);
             if (rising()) showRise();
             else if (!isInWater() && isAlive() && random.nextInt(4) == 0) level().addParticle(ParticleTypes.FALLING_WATER, getRandomX(0.6), getY(0.2 + random.nextDouble() * 0.7), getRandomZ(0.6), 0, 0, 0);
         } else if (tickCount % 10 == 0 && afloat()) {
             shore = blockPosition();
         }
+    }
+
+    /** Whether its head is under water. */
+    public boolean headUnder() {
+        return isEyeInFluid(FluidTags.WATER);
+    }
+
+    /** Clients: how far its hair has come down, 0 (it stands up, under water) to 1. */
+    public float hairDown(float partialTick) {
+        return Mth.lerp(partialTick, hung, hangs);
     }
 
     // --- on its way up

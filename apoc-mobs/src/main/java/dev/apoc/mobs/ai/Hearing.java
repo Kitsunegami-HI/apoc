@@ -4,9 +4,11 @@ import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.ai.water.UnderIceGoal;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.threat.Ability;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * noise heard twice (raid posting what vanilla also announces) only sends them to the same place again.
  *
  * <p>Those of the water ({@link WaterInfected}) hear one thing more, which is none to those on land: somebody swimming fast.
+ * And those of them that are at home under ice hear who walks on it.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Hearing {
@@ -36,7 +39,7 @@ public final class Hearing {
     public static final TagKey<GameEvent> HEARD = TagKey.create(Registries.GAME_EVENT, ApocMobs.id("heard"));
     /** No noise carries further than this. */
     static final double MAX_RANGE = 128;
-    /** They listen for swimmers this often, in ticks. */
+    /** They listen for swimmers, and for steps on the ice, this often, in ticks. */
     private static final int LISTENS = 10;
 
     private Hearing() {}
@@ -55,26 +58,28 @@ public final class Hearing {
         hear(level, event.getEventPosition(), event.getVanillaEvent().value().notificationRadius(), event.getCause());
     }
 
-    /** Whoever swims fast, and only so: not paddles, not one who takes his time. */
+    /** Whoever swims fast, and only so: not paddles, not one who takes his time. And whoever walks on ice, or runs. */
     @SubscribeEvent
     static void swimmers(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % LISTENS != 0) return;
         for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) {
-            if (p.isSwimming() && p.isAlive() && PlayerSide.is(p)) hear(p.serverLevel(), p.position(), (float) MobsConfig.swimmingHeard(), WaterInfected.class);
+            if (!p.isAlive() || !PlayerSide.is(p)) continue;
+            if (p.isSwimming()) hear(p.serverLevel(), p.position(), (float) MobsConfig.swimmingHeard(), WaterInfected.class, w -> true);
+            else if (UnderIceGoal.treadsIce(p)) hear(p.serverLevel(), p.position(), (float) MobsConfig.stepsOnIceHeard(), WaterInfected.class, WaterInfected::underIce);
         }
     }
 
     /** Sends every infected that hears {@code loudness} blocks off to {@code pos}. */
     public static void hear(ServerLevel level, Vec3 pos, float loudness, @Nullable Entity source) {
         if (source != null && source.getType().is(ApocTags.Entities.INFECTED)) return;
-        hear(level, pos, loudness, Infected.class);
+        hear(level, pos, loudness, Infected.class, i -> true);
     }
 
-    private static void hear(ServerLevel level, Vec3 pos, float loudness, Class<? extends Infected> whom) {
+    private static <T extends Infected> void hear(ServerLevel level, Vec3 pos, float loudness, Class<T> whom, Predicate<T> which) {
         if (!(loudness > 0)) return;
         double range = Math.min(loudness, MAX_RANGE);
         for (Infected i : level.getEntitiesOfClass(whom, new AABB(pos, pos).inflate(range),
-                i -> i.has(Ability.HEAR) && i.isAlive() && i.distanceToSqr(pos) <= range * range)) {
+                i -> i.has(Ability.HEAR) && i.isAlive() && i.distanceToSqr(pos) <= range * range && which.test(i))) {
             i.heard(pos);
         }
     }
