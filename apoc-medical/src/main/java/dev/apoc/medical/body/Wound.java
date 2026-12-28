@@ -23,6 +23,11 @@ public final class Wound {
         return severity;
     }
 
+    /** Ease in place so recovery never resets the wound clock or undoes treatment. */
+    public void ease(float amount, float floor) {
+        if (amount > 0 && severity > floor) severity = Math.max(Math.max(0, floor), severity - amount);
+    }
+
     public boolean treated() {
         return treated;
     }

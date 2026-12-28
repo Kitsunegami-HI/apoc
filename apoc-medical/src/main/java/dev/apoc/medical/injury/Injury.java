@@ -32,8 +32,10 @@ import net.minecraft.world.damagesource.DamageSource;
  * @param causes   damage that may give it, rolled for each part the damage lands on
  * @param parts    the parts it can be on; empty for any
  * @param duration ticks after which it goes by itself; 0 for never (it waits for treatment)
+ * @param repairFloor lowest severity the repair potion can reach, 0 to close, 1 to leave it alone
  */
-public record Injury(Effects effects, Optional<Effects> treated, List<Cause> causes, List<Part> parts, int duration) {
+public record Injury(Effects effects, Optional<Effects> treated, List<Cause> causes, List<Part> parts, int duration,
+                     float repairFloor) {
     static final Codec<Part> PART = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
         return p != null ? DataResult.success(p) : DataResult.error(() -> "No body part " + id);
@@ -44,7 +46,8 @@ public record Injury(Effects effects, Optional<Effects> treated, List<Cause> cau
             Effects.CODEC.optionalFieldOf("treated").forGetter(Injury::treated),
             Cause.CODEC.listOf().optionalFieldOf("causes", List.of()).forGetter(Injury::causes),
             PART.listOf().optionalFieldOf("parts", List.of()).forGetter(Injury::parts),
-            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("duration", 0).forGetter(Injury::duration)
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("duration", 0).forGetter(Injury::duration),
+            Codec.floatRange(0, 1).optionalFieldOf("repair_floor", 1f).forGetter(Injury::repairFloor)
     ).apply(i, Injury::new));
 
     /** Whether it can be on {@code part}. */

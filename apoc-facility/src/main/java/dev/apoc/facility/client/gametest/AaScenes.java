@@ -5,6 +5,7 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.client.weapon.BallTurretClient;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.weapon.BallTurretBlock;
+import dev.apoc.facility.weapon.BallTurretSeat;
 import dev.apoc.facility.weapon.BallTurretWeapon;
 import dev.apoc.facility.weapon.WeaponPayloads;
 import java.util.List;
@@ -20,6 +21,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,7 +36,8 @@ import org.slf4j.Logger;
  * leave, as they fly and as the trails bend and thin away after. Run with
  * {@code ./gradlew :apoc-facility:runClient -PfacilityScenes=aa}. The rounds are the client's own, handed to it as the
  * server's shots are ({@link BallTurretClient#shot}), so that the camera can stand anywhere: a burst north, climbing
- * a little, out of reach.
+ * a little, out of reach. Use {@code -PfacilityScenes=aa_style} for both installations, their access routes,
+ * and the gunner's view at the two pitch limits.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class AaScenes {
@@ -58,9 +62,17 @@ public final class AaScenes {
     private record Shot(String name, double x, double y, double z, float yaw, float pitch, float climb, int after, long time) {}
 
     private static final List<Shot> SHOTS = STYLE ? List.of(
-            new Shot("deck", 3.1, 0.4, -3.2, 35, 18, 0, 0, 6000),
-            new Shot("belly", 3.1, 5.4, -3.2, 35, -18, 0, 0, 6000),
-            new Shot("pair", 5.4, 2.85, -5.9, 37, 0, 0, 0, 6000)) : List.of(
+            new Shot("deck", 2.9, 0.12, -2.6, 37, 18, 0, 0, 6000),
+            new Shot("belly", 3.15, 5.45, -2.4, 41, -19, 0, 0, 6000),
+            new Shot("rear", -1, -0.5, 4.5, 200, 9, 0, 0, 6000),
+            new Shot("hatch", .5, 10.05, .9, 180, 83, 0, 0, 6000),
+            new Shot("pair", 7.2, 2.85, -8.4, 37, 0, 0, 0, 6000),
+            new Shot("dusk", 3.1, -.15, -2.5, 40, 14, 0, 0, 13000),
+            new Shot("flank", 4.4, -.55, -.6, 72, 8, 0, 0, 6000),
+            new Shot("items", -.5, 0, -4, 0, 10, 0, 0, 6000),
+            new Shot("sight", .5, 0, .5, 215, 0, 0, 0, 6000),
+            new Shot("zenith", .5, 0, .5, 215, -85, 0, 0, 6000),
+            new Shot("nadir", .5, 8, .5, 215, 85, 0, 0, 6000)) : List.of(
             new Shot("behind_burst", 0.5, 2.6, 7, 180, -2, 8, 0, 6000),
             new Shot("behind_2s", 0.5, 2.6, 7, 180, -2, 8, 40, 6000),
             new Shot("side_burst", 30, -0.4, -40, 100, -24, 14, 0, 6000),
@@ -123,7 +135,7 @@ public final class AaScenes {
                 mc.player.setXRot(shot.pitch);
                 int round = (ticks - CLEAR) / EVERY;
                 if (!STYLE && ticks >= CLEAR && (ticks - CLEAR) % EVERY == 0 && round < ROUNDS) fire(round % 2 == 0, shot.climb);
-                if (ticks == CLEAR + (ROUNDS - 1) * EVERY + shot.after) due = true;
+                if (ticks == (STYLE ? 44 : CLEAR + (ROUNDS - 1) * EVERY + shot.after)) due = true;
             }
             default -> {}
         }
@@ -159,15 +171,24 @@ public final class AaScenes {
         }
         Shot shot = SHOTS.get(index);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        mc.options.hideGui = true;
+        mc.options.hideGui = !shot.name.equals("items");
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
             ServerLevel level = server.overworld();
             level.setDayTime(shot.time);
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            if (player.isPassenger()) player.stopRiding();
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
             player.teleportTo(level, CORE.getX() + shot.x, CORE.getY() + shot.y, CORE.getZ() + shot.z, shot.yaw, shot.pitch);
+            if (shot.name.equals("items")) {
+                player.getInventory().setItem(0, new ItemStack(MilitaryBlocks.ARK_AA_TURRET.get()));
+                player.getInventory().setItem(1, new ItemStack(MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get()));
+            }
+            if (shot.name.equals("sight") || shot.name.equals("zenith") || shot.name.equals("nadir")) {
+                BlockPos core = CORE.above((int) shot.y);
+                BallTurretSeat.man(player, core, level.getBlockState(core));
+            }
         });
     }
 
@@ -180,6 +201,13 @@ public final class AaScenes {
         BallTurretBlock.placeParts(level, CORE, Direction.NORTH, false);
         if (STYLE) {
             BlockPos top = CORE.above(8);
+            for (int x = -4; x <= 4; x++) {
+                for (int z = -3; z <= 4; z++) {
+                    var tile = (Math.abs(x) == 4 || z == -3 ? Blocks.POLISHED_ANDESITE : Blocks.QUARTZ_BRICKS).defaultBlockState();
+                    level.setBlockAndUpdate(CORE.offset(x, -2, z), tile);
+                    if (x != 0 || z != 0) level.setBlockAndUpdate(top.offset(x, 2, z), tile);
+                }
+            }
             level.setBlockAndUpdate(top, MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get().defaultBlockState().setValue(BallTurretBlock.FACING, Direction.NORTH));
             BallTurretBlock.placeParts(level, top, Direction.NORTH, true);
         }

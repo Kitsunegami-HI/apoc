@@ -38,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class BallTurretWeapon {
     public static final Vec3 PIVOT = new Vec3(0.5, 0.5, 0.5);
-    public static final double BARREL_OFFSET = 11.0 / 16.0;
+    public static final double BARREL_OFFSET = 17.0 / 16.0;
     public static final double BARREL_LENGTH = 32.0 / 16.0;
     private static final double MIN_HARMONIZE_DISTANCE = 4.0;
     private static final double DEFAULT_HARMONIZE_DISTANCE = 48.0;

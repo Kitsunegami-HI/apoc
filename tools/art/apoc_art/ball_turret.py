@@ -1,306 +1,400 @@
-"""apoc-facility's Ark-style twin anti-aircraft ball turret (方舟双联防空球形炮台): upright deck mount and underslung
-belly mount.
-
-Modeled in 3x3x3 centered local block space [-16, +32] around the core block at (8, 8, 8) using the Ark's visual
-language: ivory shells, a champagne laurel and jade lozenge, with a glazed observation dome.
+"""Twin Ark AA turrets. Parts share the renderer's pivot (8, 8, 8), in sixteenths.
+The plinth is fixed, the capsule turns, and only the two outboard pods pitch.
 """
 from __future__ import annotations
 
 import json
-import math
+from pathlib import Path
 
-from .arkkit import CHAMPAGNE, GRAPHITE, IVORY, STONE, bevelled, ivory, stone
-from .arkstyle import JADE
-from .blockmodel import Block, Painter, Tx
-from .px import Canvas, Colour
+import numpy as np
+
+from . import few, stuff
+from .containers import display
+from .kits.barriers import Solid, loft, prism
+from .marks import bolts, seam, vent
+from .px import Canvas
+from .solid import Mat
+from .surface import STUFF, Paint
 
 BLK = 'apoc_facility:block/'
+ID = 'ark_aa_turret'
+PIVOT = (8, 8, 8)
+OFFSET = 17  # BallTurretWeapon.BARREL_OFFSET
+GOLD, INK, LIGHT = '#c7a269', '#343e48', '#7cece2'
 
 
-def armored_glass(tx: Tx) -> Colour:
-    """Translucent cyan-tinted armored canopy glass with crisp beveled frame and subtle sheen."""
-    if tx.edge == 0:
-        return (202, 239, 227, 185)
-    sheen = (tx.i + tx.j) % 9 == 0 or tx.i - tx.j in (1, 2) and tx.w >= 6 and tx.h >= 6
-    return (209, 246, 242, 148) if sheen else (105, 186, 182, 107)
+def finish(colour: str, of: str, edge=.065) -> Mat:
+    def sheet():
+        p = Paint(2, 2, 'ark', colour).fill(colour, of=of)
+        p.lift((p.cloud(12, 'grain', octaves=3) - .5) * .038, flat=True)
+        return p
+    return Mat(sheet, edge=edge, of=of, ao=.6)
 
 
-def gilding(t: Tx) -> Colour:
-    return CHAMPAGNE[4 + bevelled(t)]
+MATERIALS = {
+    'porcelain': finish('#e6e1d6', 'enamel'),
+    'stone': finish('#c1bfb7', 'paint'),
+    'trim': finish(GOLD, 'brass'),
+    'socket': finish('#525e65', 'steel'),
+    'joint': finish(INK, 'iron'),
+    'seal': finish('#202b34', 'rubber', .035),
+    'seat': finish('#305358', 'leather'),
+    'instrument': finish('#16373d', 'glass'),
+    'crystal': finish('#40828c', 'glass', 0),
+    'jade': finish(LIGHT, 'lamp', 0),
+}
 
 
-def gunmetal(base: int) -> Painter:
-    return lambda t: GRAPHITE[base + bevelled(t)]
+def plate(p: Paint):
+    """A recessed panel line, a fine bright return and flush corner fasteners."""
+    d = np.minimum(np.minimum(p.x, p.w - p.x), np.minimum(p.y, p.h - p.y))
+    p.joint((d < .85).astype(float), .14, .125)
+    p.lift(((d >= 1) & (d < 2)) * .055)
+    if min(p.w, p.h) >= 9:
+        bolts(p, inset=2.5, r=.8, colour='#747978')
 
 
-def jacket(t: Tx) -> Colour:
-    if t.face not in ('north', 'south') and int(t.z + 32) % 3 == 1 and t.edge:
-        return GRAPHITE[1]
-    return STONE[4 + bevelled(t)]
+def inlay(p: Paint, mask):
+    p.lay(LIGHT, mask, of='lamp', up=-.125)
+    p.lab[..., STUFF][..., 4] = np.maximum(p.lab[..., STUFF][..., 4], .42 * mask)
 
 
-def shell(centre: float, inverted: bool = False, base: bool = False) -> Painter:
-    """Carry the inlay around the corners in world coordinates. The belly mount reflects the leaves."""
-    def paint(t: Tx) -> Colour:
-        if t.face in ('up', 'down'):
-            return STONE[4] if t.edge == 0 else IVORY[5]
-        u = abs(int(t.x if t.face in ('north', 'south') else t.z) - 8)
-        v = math.floor((centre - t.y) if inverted else (t.y - centre))
-        if base:
-            if v == 0:
-                return CHAMPAGNE[4 + (u % 7 == 1)]
-            return STONE[3 if v < 0 else 5]
-        # Four-point inset, branches and paired leaves, surrounded by uninterrupted pale stone.
-        if u + abs(v) <= 3:
-            return CHAMPAGNE[5] if u + abs(v) == 3 else JADE[5 - u - abs(v)]
-        if v == 0 or (4 <= u <= 10 and v == u - 4) or (u, v) in (
-                (4, 2), (5, 3), (6, 4), (6, 5), (8, 2), (9, 3), (10, 3), (11, 4)):
-            return CHAMPAGNE[4 + (u % 5 == 1)]
-        if v == -1:
-            return STONE[3]
-        if u == 13 or t.edge == 0:
-            return STONE[4]
-        return (STONE if v < 0 else IVORY)[5 + (u == 12)]
-    return paint
+def crest(p: Paint):
+    """A lozenge between two swept wings. Inlay stays on the enamel at all distances."""
+    plate(p)
+    u, v = abs(p.x - p.w / 2), p.y - p.h / 2
+    d = u + abs(v) * .86
+    wing = v + np.clip(u - 6, 0, 4)
+    p.lay(GOLD, (d < 5.4) | ((abs(wing) < .95) & (u < 14)), of='brass')
+    p.lay(INK, d < 3.8, of='paint')
+    inlay(p, (d < 2.3) | ((abs(wing - 2.3) < .65) & (u > 6) & (u < 13)))
 
 
-def upright_base() -> Block:
-    b = Block(BLK + 'ark_aa_turret_base')
-    b.sheet('deck', frames=1)
-    b.sheet('ring', frames=1)
-
-    hull = shell(-13, base=True)
-    frame = ivory(5)
-    plate = stone(4)
-
-    # Walkable inner deck floor + rear entry apron (2px thick: Y = -16..-14)
-    b.box((-10, -16, -10), (26, -14, 26), {'up': plate, 'down': gunmetal(2), 'all': frame}, sheet='deck')
-    b.box((0, -16, 26), (16, -14, 32), {'up': plate, 'down': gunmetal(2), 'all': frame}, sheet='deck')
-
-    # Heavy octagonal mounting skirt (Y = -14..-10), open across the rear doorway apron (X = 0..16, Z = 26..30)
-    b.box((-13, -14, -14), (29, -10, -10), hull, sheet='ring')
-    b.box((-13, -14, 26), (0, -10, 30), hull, sheet='ring')
-    b.box((16, -14, 26), (29, -10, 30), hull, sheet='ring')
-    b.box((-14, -14, -10), (-10, -10, 26), hull, sheet='ring')
-    b.box((26, -14, -10), (30, -10, 26), hull, sheet='ring')
-
-    # Angled corner gussets connecting cardinal walls
-    for x0, x1, z0, z1 in (
-        (-13.5, -9.5, -13.5, -9.5),
-        (25.5, 29.5, -13.5, -9.5),
-        (-13.5, -9.5, 25.5, 29.5),
-        (25.5, 29.5, 25.5, 29.5),
-    ):
-        b.box((x0, -14.5, z0), (x1, -9.5, z1), frame, sheet='ring')
-        b.box((x0 + 1, -15.5, z0 + 1), (x1 - 1, -14.5, z1 - 1), gilding, sheet='ring')
-
-    # Turret race ring gear teeth around center floor
-    for x in (-6, 0, 6, 12, 18):
-        b.box((x, -14, -9), (x + 2, -13.2, -7), gilding, sheet='deck')
-        b.box((x, -14, 23), (x + 2, -13.2, 25), gilding, sheet='deck')
-    return b
+def flank(p: Paint):
+    plate(p)
+    u, v = abs(p.x - p.w / 2), p.y
+    p.lay(GOLD, (v >= p.h - 3) & (v < p.h - 2), of='brass')
+    if p.w > 35:
+        vent(p, p.w / 2 - 7, 1, p.w / 2 + 7, p.h - 3, 3, 'x', .3)
+        for x in (10.5, p.w - 10.5):
+            seam(p, x, 0, x, p.h)
+    else:
+        p.lay(INK, (u < 4) & (abs(v - 4) < 1.7), of='paint')
+        inlay(p, (u < 3) & (abs(v - 4) < .6))
 
 
-def underslung_base() -> Block:
-    b = Block(BLK + 'ark_aa_turret_underslung_base')
-    b.sheet('collar', frames=1)
-    b.sheet('trim', frames=1)
-
-    hull = shell(29, True, base=True)
-    frame = ivory(5)
-
-    # Top hull-mounting flange (Y = 27..32) around the open central 16x16 hatch (X=0..16, Z=0..16)
-    b.box((-13, 27, -13), (29, 32, 0), hull, sheet='collar')
-    b.box((-13, 27, 16), (29, 32, 29), hull, sheet='collar')
-    b.box((-13, 27, 0), (0, 32, 16), hull, sheet='collar')
-    b.box((16, 27, 0), (29, 32, 16), hull, sheet='collar')
-
-    # Reinforced ivory hatch coaming & gold ladder rungs down the north inner face
-    b.box((0, 26, 0), (16, 27.5, 2), frame, sheet='trim')
-    b.box((0, 26, 14), (16, 27.5, 16), frame, sheet='trim')
-    b.box((0, 26, 2), (2, 27.5, 14), frame, sheet='trim')
-    b.box((14, 26, 2), (16, 27.5, 14), frame, sheet='trim')
-
-    for y in (19, 22.7, 27, 30.5):      # the second clear of the ball's neck ring, whose underside is at 23
-        b.box((4, y, 0.4), (12, y + 1.0, 1.8), gilding, sheet='trim')
-    return b
+def tread(p: Paint):
+    p.joint(p.every(5, 1, 'y'), .09, .125)
+    x = np.minimum(p.x, p.w - p.x)
+    p.lay(GOLD, (x > 1) & (x < 3), of='brass')
 
 
-def _interior_chair(b: Block, floor_y: float, sheet: str) -> None:
-    """Mounts the gunner's swivel seat and reflex mana sight inside the sphere."""
-    seat = lambda t: JADE[1 + bevelled(t)]
-    rib = ivory(5)
-    gold = gilding
-    # Pedestal & seat pan
-    b.box((5.5, floor_y, 6.5), (10.5, floor_y + 3.0, 11.5), gunmetal(3), sheet=sheet)
-    b.box((3.0, floor_y + 3.0, 4.5), (13.0, floor_y + 5.0, 13.5), seat, sheet=sheet)
-    # Cushioned backrest & headrest
-    b.box((3.5, floor_y + 5.0, 11.5), (12.5, floor_y + 16.0, 13.8), seat, sheet=sheet)
-    b.box((5.0, floor_y + 16.0, 11.8), (11.0, floor_y + 19.5, 13.8), rib, sheet=sheet)
-    # Twin armrests & handwheels
-    b.box((2.2, floor_y + 6.5, 5.5), (3.4, floor_y + 8.0, 12.0), gold, sheet=sheet)
-    b.box((12.6, floor_y + 6.5, 5.5), (13.8, floor_y + 8.0, 12.0), gold, sheet=sheet)
-    # Glowing mana reflector sight ring post forward of the gunner
-    b.box((7.3, floor_y + 12.0, 0.5), (8.7, floor_y + 15.5, 1.8), gold, sheet=sheet)
-    b.box((6.5, floor_y + 15.5, 0.6), (9.5, floor_y + 18.0, 1.4), lambda t: JADE[5], lit=True, sheet=sheet)
+def race(s: Solid, hanging: bool):
+    """Fixed bearing under the turntable. Omit the rear segment at the walk-in door."""
+    for a in (0, 90, 180, 270):
+        if not hanging and a == 180:
+            continue
+        with s.turned(('y', a, (0, 0, 0))):
+            prism(s, 'y', [(-8.5, -8.5), (-11, -11), (-6, -14.75), (6, -14.75),
+                           (11, -11), (8.5, -8.5)], -22, -17, 'joint',
+                  on={1: rail, 2: flank, 3: rail})
 
 
-def upright_ball() -> Block:
-    b = Block(BLK + 'ark_aa_turret_ball')
-    b.sheet('armor', frames=1)
-    b.sheet('ribs', frames=1)
-    b.sheet('cabin', frames=1)
-    b.sheet('glass', layer='minecraft:translucent')
-
-    hull = shell(-3)
-    rib = ivory(5)
-    gold = gilding
-
-    # Lower armored hemisphere (left, right, front glacis, rear doorway pilasters)
-    b.box((-12, -10, -8), (-8, 5, 22), hull, sheet='armor')
-    b.box((24, -10, -8), (28, 5, 22), hull, sheet='armor')
-    b.box((-8, -10, -12), (24, 3, -8), hull, sheet='armor')
-    # Angled corner belly armor plates (offset half-texel so no coplanar z-fighting with cardinal slabs)
-    for x0, x1, z0, z1 in (
-        (-11.5, -7.5, -11.5, -7.5),
-        (23.5, 27.5, -11.5, -7.5),
-        (-11.5, -7.5, 21.5, 25.5),
-        (23.5, 27.5, 21.5, 25.5),
-    ):
-        b.box((x0, -10.5, z0), (x1, 12.5, z1), hull, sheet='armor')
-
-    # Rear left/right pilasters & upper arch lintel around the walk-in 16px doorway (X = 0..16 open)
-    b.box((-8, -10, 22), (0, 18, 25.0), hull, sheet='armor')
-    b.box((16, -10, 22), (24, 18, 25.0), hull, sheet='armor')
-    b.box((-8.5, 18, 15.5), (24.5, 24.2, 24.5), rib, sheet='ribs')
-
-    # Side trunnion cheeks supporting the elevating barrels (Y = 5..14)
-    b.box((-11, 5.2, 2), (-8, 14, 14), rib, sheet='ribs')
-    b.box((24, 5.2, 2), (27, 14, 14), rib, sheet='ribs')
-    b.box((-12.2, 6, 5), (-11, 10, 11), gold, sheet='ribs')
-    b.box((27, 6, 5), (28.2, 10, 11), gold, sheet='ribs')
-
-    # Ivory structural canopy ribs (upper sphere arch from Y = 14..27)
-    b.box((-9, 14, -9), (-7.2, 23, 18), rib, sheet='ribs')
-    b.box((23.2, 14, -9), (25, 23, 18), rib, sheet='ribs')
-    b.box((-8, 23, -8), (24, 26, -5.5), rib, sheet='ribs')
-    b.box((-7, 25, -5.5), (-4.5, 27, 18), rib, sheet='ribs')
-    b.box((20.5, 25, -5.5), (23, 27, 18), rib, sheet='ribs')
-    b.box((-4.5, 24.8, 15.8), (20.5, 26.8, 18.2), rib, sheet='ribs')
-    # Central brow framing bar above the wide front gun viewport, standing out of the glass on both sides
-    b.box((-7.2, 16.5, -10.8), (23.2, 18.2, -8.9), gold, sheet='ribs')
-
-    # Translucent cyan armored glass dome panes
-    b.box((-7, 12.5, -10.2), (23, 23.0, -9.2), armored_glass, sheet='glass')
-    b.box((-10.5, 6, -7.2), (-9.5, 22, 16), armored_glass, sheet='glass')
-    b.box((25.5, 6, -7.2), (26.5, 22, 16), armored_glass, sheet='glass')
-    b.box((-4.5, 25.4, -5.5), (20.5, 26.6, 15.5), armored_glass, sheet='glass')
-
-    _interior_chair(b, -13.8, sheet='cabin')
-    return b
+def mount(hanging: bool) -> Solid:
+    """Clipped deck plate and four bolted shoes. The coaming has a clear 16 by 16 well."""
+    s = part('_underslung_base' if hanging else '_base')
+    with s.turned(('z', 180 if hanging else 0, (0, 0, 0)), move=PIVOT):
+        race(s, hanging)
+        for a in (0, 90, 180, 270):
+            with s.turned(('y', a, (0, 0, 0))):
+                # One quarter of the deck, meeting its neighbours along the diagonals.
+                prism(s, 'y', [(-8, -8), (-18, -18), (-15, -21),
+                               (15, -21), (18, -18), (8, -8)],
+                      -24, -22, 'socket', skip=(0, 4), end_mat='stone', end_on=plate)
+                # The back of the deck mount is a step, with the two jambs on either side.
+                spans = [(-14, -8), (8, 14)] if a == 180 and not hanging else [(-14, 14)]
+                for l, r in spans:
+                    prism(s, 'x', [(-21.5, -23), (-21.5, -19.5), (-19, -17.5),
+                                   (-16, -17.5), (-16, -22), (-18, -23)], l, r, 'porcelain',
+                          on={0: flank, 1: plate, 2: tread})
+                # Shorter armour at each change of direction, with a raised tie-down.
+                with s.turned(('y', 45, (0, 0, 0))):
+                    prism(s, 'x', [(-25, -23.5), (-25, -20), (-22, -17.8), (-18, -17.8),
+                                   (-18, -22.5)], -6.5, 6.5, 'stone', on={0: flank, 1: plate})
+                    prism(s, 'x', [(-26, -23.75), (-26, -22.25), (-22, -18.25), (-20, -18.25),
+                                   (-20, -23.75)], -2.5, 2.5, 'joint', on={1: tread})
+        if hanging:
+            for y in (-22.75, -19.75):
+                s.box((-5, y, -9), (5, y + 1, -6.75), 'trim', skip=('north',))
+        else:
+            s.box((-8, -24, -8), (8, -22, 8), 'stone', on={'up': tread}, only=('up', 'down'))
+            s.box((-8, -24, 21), (8, -22, 24), 'socket', on={'up': tread}, skip=('north',))
+    return s
 
 
-def underslung_ball() -> Block:
-    b = Block(BLK + 'ark_aa_turret_underslung_ball')
-    b.sheet('armor', frames=1)
-    b.sheet('ribs', frames=1)
-    b.sheet('cabin', frames=1)
-    b.sheet('glass', layer='minecraft:translucent')
-
-    hull = shell(15, True)
-    rib = ivory(5)
-    gold = gilding
-
-    # Upper ivory collar/hemisphere (Y = 7..25) around open top hatch (X=1..15, Z=1..15)
-    b.box((-11, 6.75, -11), (27, 23, 0), hull, sheet='armor')    # between the undersides of the barrels and their jackets
-    b.box((-11, 7, 16), (27, 23, 27), hull, sheet='armor')
-    b.box((-11, 7, 0), (-1, 23, 16), hull, sheet='armor')
-    b.box((17, 7, 0), (27, 23, 16), hull, sheet='armor')
-    # Rear lower belly armor shell (closed behind the gunner)
-    b.box((-9, -11, 18), (25, 7, 25), hull, sheet='armor')
-
-    # Upper neck ring + trunnion cheek armor + ventral protective skids
-    b.box((-2, 23, -2), (18, 25.5, 0), rib, sheet='ribs')
-    b.box((-2, 23, 16), (18, 25.5, 18), rib, sheet='ribs')
-    b.box((-2, 23, 0), (0, 25.5, 16), rib, sheet='ribs')
-    b.box((16, 23, 0), (18, 25.5, 16), rib, sheet='ribs')
-
-    b.box((-12, 2, 2), (-9, 10, 14), rib, sheet='ribs')
-    b.box((25, 2, 2), (28, 10, 14), rib, sheet='ribs')
-    b.box((-13.2, 6, 5), (-12, 10, 11), gold, sheet='ribs')
-    b.box((28, 6, 5), (29.2, 10, 11), gold, sheet='ribs')
-
-    # Ventral structural glass ribs & armored keel runners (Y = -14..-11)
-    b.box((-9, -13.5, -9), (-7.2, -11.5, 20), rib, sheet='ribs')
-    b.box((23.2, -13.5, -9), (25, -11.5, 20), rib, sheet='ribs')
-    b.box((-9, -13.5, -11), (25, -11.5, -9), rib, sheet='ribs')
-    b.box((-9.2, -11.8, -11.5), (-7.2, 7, -9.5), gold, sheet='ribs')
-    b.box((23.2, -11.8, -11.5), (25.2, 7, -9.5), gold, sheet='ribs')
-
-    # Panoramic lower armored-glass dome & bottom observation floor (so gunner sees below the Ark)
-    b.box((-7.2, -13.2, -9), (23.2, -12.0, 18), armored_glass, sheet='glass')
-    b.box((-8.5, -11.5, -11), (24.5, 3.0, -10), armored_glass, sheet='glass')
-    b.box((-11.2, -11.5, -8.5), (-10.2, 6.5, 17.5), armored_glass, sheet='glass')
-    b.box((26.2, -11.5, -8.5), (27.2, 6.5, 17.5), armored_glass, sheet='glass')
-
-    _interior_chair(b, -11.8, sheet='cabin')
-    return b
+def part(suffix: str) -> Solid:
+    return Solid(ID + suffix, res=32, ground=False, dirt=0, wear=.82)
 
 
-def trunnion() -> Block:
-    b = Block(BLK + 'ark_aa_turret_trunnion')
-    b.sheet('cradle', frames=1)
-    rib = ivory(5)
-    gold = gilding
-    steel_dark = gunmetal(2)
-
-    # Transverse elevation axle passing through the sphere pivot (Y=8, Z=8)
-    b.box((-8, 6.8, 6.8), (24, 9.2, 9.2), steel_dark, sheet='cradle')
-    b.box((-6, 6.2, 6.2), (-0.8, 9.8, 9.8), gold, sheet='cradle')
-    b.box((16.8, 6.2, 6.2), (22, 9.8, 9.8), gold, sheet='cradle')
-
-    # Left and right armored gun cradles (centered on X = -3 and X = +19)
-    for cx in (-3.0, 19.0):
-        b.box((cx - 2.6, 5.2, 1.5), (cx + 2.6, 10.8, 14.5), rib, sheet='cradle')
-        b.box((cx - 1.7, 10.8, 4.0), (cx + 1.7, 12.2, 12.5), steel_dark, sheet='cradle')     # clear of the ball's armour, 2 off
-        b.box((cx - 1.2, 12.2, 6.0), (cx + 1.2, 13.0, 11.5), lambda t: JADE[4 + min(t.edge, 2)], lit=True, sheet='cradle')
-    return b
+def cheek(p: Paint):
+    x, y = p.x - p.w / 2, p.y - p.h / 2
+    u, v = abs(x), abs(y)
+    r = np.hypot(x, y)
+    p.lay('#b5b8b4', (r < 18) | (u + v * .45 > 31), of='paint')
+    p.joint(((abs(r - 18) < .6) | (abs(u + v * .45 - 31) < .6)).astype(float), .19, .25)
+    p.lay(GOLD, abs(r - 15.5) < .75, of='brass')
+    p.joint(((abs(u - 10) < .6) & (v > 15)).astype(float), .16, .25)
+    p.lay(INK, (u < 6) & (abs(v - 24) < 2.6), of='paint')
+    inlay(p, (u < 4.5) & (abs(v - 24) < 1))
+    for cx in (-22, 22):
+        vent(p, p.w / 2 + cx - 4, p.h / 2 - 7, p.w / 2 + cx + 4, p.h / 2 + 7, 3.5)
 
 
-def barrel(left: bool) -> Block:
-    tag = 'l' if left else 'r'
-    cx = -3.0 if left else 19.0
-    b = Block(BLK + 'ark_aa_turret_barrel_' + tag)
-    b.sheet('barrel', frames=1)
-
-    # Recoil slide & heavy breech block (Z = 3..12)
-    b.box((cx - 1.6, 6.4, 3.0), (cx + 1.6, 9.6, 12.0), stone(4), sheet='barrel')
-    b.box((cx - 1.9, 6.1, 2.2), (cx + 1.9, 9.9, 3.4), gilding, sheet='barrel')
-    # Perforated stone-grey cooling jacket (Z = -6..2.2)
-    b.box((cx - 1.5, 6.5, -6.0), (cx + 1.5, 9.5, 2.2), jacket, sheet='barrel')
-    b.box((cx - 1.8, 6.2, -6.8), (cx + 1.8, 9.8, -5.8), gilding, sheet='barrel')
-    # Heavy blued gunmetal barrel tube (Z = -13.8..-6.8)
-    b.box((cx - 1.0, 7.0, -13.8), (cx + 1.0, 9.0, -6.8), gunmetal(2), sheet='barrel')
-    # Flared conical AA flash hider / muzzle brake (Z = -16..-13.8)
-    b.box((cx - 1.5, 6.5, -16.0), (cx + 1.5, 9.5, -13.8), gunmetal(4), sheet='barrel')
-    return b
+def rail(p: Paint):
+    plate(p)
+    x = p.x if p.w < p.h else p.y
+    p.lay(GOLD, (x >= 2) & (x < 3), of='brass')
 
 
-def particle_stub() -> Block:
-    b = Block(BLK + 'ark_aa_turret_particle')
-    b.box((0, 0, 0), (16, 16, 16), shell(8))
-    return b
+def lining(p: Paint):
+    plate(p)
+    x = np.minimum(p.x, p.w - p.x)
+    p.lay('#555f61', x < 6, of='paint')
+    p.lay(GOLD, (x > 5) & (x < 6), of='brass')
+    p.joint(p.every(22, 1, 'y') * (x > 6), .13, .15)
+    for cx in (9, p.w - 9):
+        vent(p, cx - 2, p.h / 2 - 6, cx + 2, p.h / 2 + 6, 3, 'y')
 
 
-def _composite_item(parts: list[str], view: dict) -> str:
+def radar(p: Paint):
+    x, y = p.x - p.w / 2, p.y - p.h / 2
+    d = np.hypot(x, y)
+    p.lay('#32757a', (abs(d - 3) < .6) | ((d < 6) & (x > 0) & (y < 0)), of='paint')
+    inlay(p, (abs(d - 6) < .6) | ((abs(x - y) < .65) & (x < 0) & (d < 6)))
+    inlay(p, p.disc(11, 6, 1.1))
+
+
+def gauge(p: Paint):
+    bars = (p.y % 3 < 1.5) & (p.x > 6) & (p.x < 12)
+    p.lay('#e7bb64', bars & (p.y < 5), of='paint')
+    inlay(p, (bars & (p.y > 5)) | ((p.x < 4) & (p.x > 2) & (p.y > 2) & (p.y < 14)))
+
+
+def wing(p: Paint):
+    plate(p)
+    x = abs(p.x - p.w / 2)
+    y = p.y - p.h / 2 + np.clip(x - 7, 0, 2)
+    p.lay(INK, (abs(y) < 1.9) & (x < 15), of='paint')
+    inlay(p, (abs(y) < .85) & (x < 14))
+
+
+def shoulder(s: Solid, sign: int):
+    """A swept fairing below each gun. Keep the rear tip outside the breech's pitch arc."""
+    def section(x, top, front, back):
+        return [(sign * x, y, z) for z, y in [
+            (front, -15), (front + 1, -16.8), (back - 2, -16.8), (back, -15),
+            (back - 2, top), (front + 5, top), (front, -13)]]
+
+    loft(s, [section(9.5, -10.8, -16.5, 13), section(15.25, -11.75, -16.5, 13),
+             section(17, -13, -14, 11)], 'porcelain',
+         on=lambda p, span, side: rail(p) if side in (4, 5) else plate(p))
+    s.patches[-1].on = wing
+    # A narrow running light at the nose.
+    s.box((min(11 * sign, 14 * sign), -15, -16.875),
+          (max(11 * sign, 14 * sign), -13.5, -16.45), 'jade', lit=13, skip=('south',))
+
+
+def chair() -> Solid:
+    """One seat carried by the side walls, leaving the floor glass clear."""
+    s = part('_seat')
+    with s.turned(move=PIVOT):
+        s.box((-8.25, -14, 1), (8.25, -12, 5), 'joint', skip=('west', 'east'))
+        prism(s, 'x', [(-4, -12), (-4, -10.5), (-3, -9.5), (5, -9.5), (5, -12)], -5, 5, 'seat',
+              on={2: tread})
+        prism(s, 'x', [(4, -10), (5, 4), (7, 4), (7, -10)], -4.5, 4.5, 'seat', on={0: plate, 2: plate})
+        s.box((-3.5, 4, 4.5), (3.5, 7, 7.5), 'stone', on={'south': flank})
+        for x in (-6, 6):
+            s.box((x - .75, -12.5, 2), (x + .75, -6.5, 4), 'socket')
+            s.box((x - 1, -7, -5), (x + 1, -5, 4.5), 'trim')
+            s.cyl('y', (x, -3), .75, -5, -2, 'joint', caps=(False, True))
+    return s
+
+
+def canopy(p: Paint, facet: int):
+    """Single skin. Photon can make a blended block entity look solid. Leave
+    the sight optically clear, with broad cutout reflections around its rim."""
+    u = np.minimum(p.x, p.w - p.x)
+    rim = (p.y > p.h - 2) if facet == 0 else (p.y < 2) if facet == 4 else False
+    gleam = p.x - np.floor(p.y * .7) - (3, 14, -4, 7, 10)[facet]
+    shine = ((gleam >= 0) & (gleam < 3)) | ((gleam >= 5) & (gleam < 7) & (p.y < p.h * .55))
+    p.cut((u >= 4) & ~(shine | rim))
+    p.lay('#244a54', (u < 1) | rim, of='glass')
+    p.lay('#71afba', (u >= 3) & (u < 4), of='glass')
+    p.lay('#a7d7d6', shine & (u >= 3), of='glass')
+
+
+def capsule(hanging: bool) -> tuple[Solid, Solid]:
+    name = '_underslung' if hanging else ''
+    hull, glass = part(name + '_ball'), part(name + '_glass')
+    # Sweep the same jambs from the sill past the windscreen and into the roof.
+    # On the belly version the roof becomes the observation floor, level with its collision.
+    high = 22 if hanging else 19
+    profile = [(-12, -17), (-17, -12), (-18, -6), (-18, 3), (-15, 11), (-9, high - 3),
+               (-3, high), (8, high), (14, high - 4), (17, 11), (17, -12), (12, -17)]
+    flip = ('z', 180 if hanging else 0, (0, 0, 0))
+    with hull.turned(flip, move=PIVOT), glass.turned(flip, move=PIVOT):
+        for sign in (-1, 1):
+            # A bevel around each cheek; the end of the axle stops at its outside.
+            rings = [[(sign * x, y * scale, z * scale) for z, y in profile]
+                     for x, scale in ((8.25, 1), (9.75, 1), (12.25, .82))]
+            loft(hull, rings, 'porcelain', on=lambda p, span, side: rail(p) if span == 0 else plate(p))
+            hull.patches[-1].on = cheek
+            hull.patches[-2].mat = 'stone'
+            hull.patches[-2].on = lining
+            shoulder(hull, sign)
+            # Paired, angled displays are bolted to the inner cheeks.
+            with hull.turned(('y', -22 * sign, (0, 0, 0)), move=(sign * 6.8, -3, -10.75)):
+                hull.box((-2.15, -2.25, -1.25), (2.15, 2.25, 0), 'socket', on={'south': plate})
+                hull.box((-1.75, -1.75, 0), (1.75, 1.75, .4), 'instrument',
+                         on={'south': gauge if sign > 0 else radar}, lit=13, detail=2)
+
+        # The sill and rear lintel land on the exact end edges of the glazing.
+        prism(hull, 'x', profile[:3] + [(-14, -6), (-10, -13), (-10, -17)],
+              -8.25, 8.25, 'porcelain', on={0: plate, 1: crest, 2: rail})
+        back = profile[7:10] + [(13, 11), (7, high - 3)]
+        prism(hull, 'x', back, -8.25, 8.25, 'porcelain', on={0: plate, 1: rail})
+        if hanging:
+            prism(hull, 'x', [(17, 11), (17, -12), (12, -17), (10, -17), (10, 11)],
+                  -8.25, 8.25, 'stone', on={0: crest, 1: plate, 4: plate})
+        else:
+            hull.box((-7, 10.5, 13.5), (7, 11.25, 15.5), 'joint')
+            hull.box((-5, 10, 14), (5, 10.5, 15), 'jade', lit=13, skip=('up',))
+
+        for i, ((z, y), (zz, yy)) in enumerate(zip(profile[2:7], profile[3:8])):
+            glass.quad([(8.25, yy, zz), (8.25, y, z), (-8.25, y, z), (-8.25, yy, zz)],
+                       'crystal', on=lambda p, facet=i: canopy(p, facet), shade=False)
+    return hull, glass
+
+
+def hub(p: Paint):
+    u, v = p.x - p.w / 2, p.y - p.h / 2
+    d = np.hypot(u, v)
+    a = np.arctan2(v, u)
+    p.lay('#262d35', d < 9, of='rubber')
+    p.lay(GOLD, (abs(d - 9) < .7) | (abs(u) + abs(v) < 4.5), of='brass')
+    p.lay(INK, abs(u) + abs(v) < 3.5, of='enamel')
+    inlay(p, ((abs(d - 6.7) < .9) & (np.cos(4 * a) < .8)) | (abs(u) + abs(v) < 2.3))
+
+
+def pod(p: Paint):
+    plate(p)
+    x = p.x - p.w / 2
+    p.lay(GOLD, abs(x) > p.w / 2 - 2, of='brass')
+    vent(p, 5, 2, p.w - 5, p.h - 2, 3, 'x', .28)
+
+
+def trunnion() -> Solid:
+    """Cantilevered bearings. The entire pitch sweep stays outside the cheek plates."""
+    s = part('_trunnion')
+    with s.turned(move=PIVOT):
+        for x in (-OFFSET, OFFSET):
+            sign = 1 if x > 0 else -1
+            s.cyl('x', (0, 0), 5.75, *sorted((sign * 12.25, sign * 14)), 'joint', sides=12,
+                  on=flutes, caps=(False, False))
+            # Eight-sided pods with a narrowed rear and a gold shoulder at the slide.
+            def ring(z, w, h, cut):
+                return [(x + dx, y, z) for dx, y in [
+                    (-w + cut, h), (w - cut, h), (w, h - cut), (w, -h + cut),
+                    (w - cut, -h), (-w + cut, -h), (-w, -h + cut), (-w, h - cut)]]
+
+            loft(s, [ring(-9, 3.25, 4.5, 1.5), ring(-7, 4, 6.5, 2),
+                     ring(7.5, 4, 6.5, 2), ring(10, 3.25, 5, 1.5)], 'porcelain',
+                 on=lambda p, span, side: pod(p) if span == 1 and side in (0, 4) else plate(p))
+            s.patches[-1].on = flank
+            s.patches[-2].mat = 'trim'
+            s.cyl('x', (0, 0), 6.25, *sorted((20.5 * sign, 22 * sign)), 'socket',
+                  sides=12, caps=(sign < 0, sign > 0), cap=hub)
+            s.cyl('z', (x, 0), 3.25, -10, -9, 'joint', caps=(True, False))
+    return s
+
+
+def flutes(p: Paint):
+    p.lift(-.19 * p.every(3, 1.25, 'x'))
+    p.lay(GOLD, p.y < 1, of='brass')
+
+
+def jacket(p: Paint):
+    p.lay('#192533', (p.y > 3) & (p.y < p.h - 3) & (p.every(4, 2, 'y') > .5), of='hole', up=-.25)
+    p.lay(GOLD, abs(p.y - 1.5) < .6, of='brass')
+
+
+def brake(p: Paint):
+    # Slots run lengthwise between the two turned collars.
+    u = p.x - p.left
+    p.lay('#141e29', (u > 1) & (u < p.w - 1) & (p.y > 4) & (p.y < p.h - 3), of='hole', up=-.25)
+    p.lay('#949899', abs(p.y - 2) < 1, of='steel')
+
+
+def bore(p: Paint):
+    d = np.hypot(p.x - p.w / 2, p.y - p.h / 2)
+    p.lay('#929893', d < p.w * .39, of='steel')
+    p.lay('#111820', d < p.w * .31, of='hole', up=-.375)
+
+
+def barrel(left: bool) -> Solid:
+    """A sliding jacket, heat sink and muzzle brake. Kit quads reach the full two blocks."""
+    s = part('_barrel_l' if left else '_barrel_r')
+    x = -OFFSET if left else OFFSET
+    with s.turned(move=PIVOT):
+        for a, b, r, mat, paint in [(-32, -28, 2, 'socket', brake), (-28, -21, 1.35, 'joint', None),
+                                     (-21, -20, 2, 'trim', None), (-20, -14, 2, 'socket', jacket),
+                                     (-14, -8, 2.45, 'joint', flutes)]:
+            s.cyl('z', (x, 0), r, a, b, mat, on=paint, cap=bore if a == -32 else None,
+                  caps=(a in (-32, -21, -14), b == -28), detail=2 if a == -32 else 1)
+    return s
+
+
+def particle(assets: Path) -> list[Path]:
     from .export import model_json
-    return model_json({
+    p = Paint(1, 1, 'turret').fill('#e6e1d6', of='enamel')
+    crest(p)
+    texture = assets / 'textures/block' / f'{ID}_particle.png'
+    model = assets / 'models/block' / f'{ID}_particle.json'
+    few.save(few.flat([p.image()])[0], texture)
+    model.write_text(model_json({'parent': 'minecraft:block/cube_all', 'textures': {'all': BLK + texture.stem}}), encoding='utf-8')
+    return [model, texture, *stuff.write(texture, p.maps())]
+
+
+def write(assets: Path, s: Solid) -> list[Path]:
+    from .export import model_json
+    s.bake(MATERIALS.__getitem__)
+    s.square()
+    texture = assets / 'textures/block' / f'{s.name}.png'
+    path = assets / 'models/block' / f'{s.name}.json'
+    model = s.models(BLK + s.name)[0, 0, 0]
+    few.save(s.sheet, texture)
+    path.write_text(model_json(model), encoding='utf-8')
+    return [path, texture, *stuff.write(texture, s.maps)]
+
+
+def item(assets: Path, name: str, parts: list[Solid], hanging: bool) -> Path:
+    from .export import model_json
+    view = display({'elements': [{'from': lo.tolist(), 'to': hi.tolist()} for lo, hi in
+                                  (s.bounds() for s in parts)]}, (-23 if hanging else 23, 215, 0))
+    # The vanilla hand transforms assume a one-block cube.
+    for hand, turn in (('righthand', 45), ('lefthand', 225)):
+        view['firstperson_' + hand] = {'rotation': [0, turn, 0], 'scale': [.13] * 3}
+        view['thirdperson_' + hand] = {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [.115] * 3}
+    model = {
         'parent': 'minecraft:block/block',
         'loader': 'neoforge:composite',
-        'textures': {'particle': BLK + 'ark_aa_turret_particle'},
-        'children': {p: {'parent': BLK + p} for p in parts},
+        'textures': {'particle': BLK + ID + '_particle'},
+        'children': {s.name: {'parent': BLK + s.name} for s in parts},
         'display': view,
-    })
+    }
+    path = assets / 'models/item' / f'{name}.json'
+    path.write_text(model_json(model), encoding='utf-8')
+    return path
 
 
 def vapour_trail() -> Canvas:
@@ -315,62 +409,28 @@ def vapour_trail() -> Canvas:
     return c
 
 
-def export(root) -> list:
+def export(root: Path) -> list[Path]:
     from .export import assets
     a = assets(root, 'facility', 'apoc_facility')
-    out = [vapour_trail().save(a / 'textures' / 'particle' / 'vapour_trail.png')]
+    for directory in ('models/block', 'models/item', 'textures/block', 'blockstates'):
+        (a / directory).mkdir(parents=True, exist_ok=True)
+    few.fresh()
+    out = [vapour_trail().save(a / 'textures/particle/vapour_trail.png'), *particle(a)]
+    common = [chair(), trunnion(), barrel(True), barrel(False)]
+    for s in common:
+        out.extend(write(a, s))
+    for hanging in (False, True):
+        name = ID + ('_underslung' if hanging else '')
+        base = mount(hanging)
+        hull, glass = capsule(hanging)
+        for s in (base, hull, glass):
+            out.extend(write(a, s))
+        out.append(item(a, name, [base, hull, *common, glass], hanging))
 
-    u_base = upright_base()
-    h_base = underslung_base()
-    u_ball = upright_ball()
-    h_ball = underslung_ball()
-    trun = trunnion()
-    br_l = barrel(True)
-    br_r = barrel(False)
-    part = particle_stub()
-
-    models = {
-        'ark_aa_turret_base': u_base,
-        'ark_aa_turret_underslung_base': h_base,
-        'ark_aa_turret_ball': u_ball,
-        'ark_aa_turret_underslung_ball': h_ball,
-        'ark_aa_turret_trunnion': trun,
-        'ark_aa_turret_barrel_l': br_l,
-        'ark_aa_turret_barrel_r': br_r,
-        'ark_aa_turret_particle': part,
-    }
-    for name, blk in models.items():
-        out.extend(blk.write(a, name))
-
-    # Blockstates point to the particle stub; rendering is handled dynamically by BallTurretRenderer
-    bs_obj = {'variants': {'': {'model': BLK + 'ark_aa_turret_particle'}}}
-    bs_text = json.dumps(bs_obj, indent=2) + '\n'
-    for bs in ('ark_aa_turret', 'ark_aa_turret_underslung', 'ark_aa_turret_part'):
-        p = a / 'blockstates' / f'{bs}.json'
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(bs_text, encoding='utf-8')
-        out.append(p)
-
-    # Composite item models scaled nicely to fit GUI slots / hands
-    whole_u = Block(BLK + 'ark_aa_turret_item')
-    whole_u.elements = u_base.elements + u_ball.elements + trun.elements + br_l.elements + br_r.elements
-    whole_u.parts = {**u_base.parts, **u_ball.parts, **trun.parts, **br_l.parts, **br_r.parts}
-
-    whole_h = Block(BLK + 'ark_aa_turret_underslung_item')
-    whole_h.elements = h_base.elements + h_ball.elements + trun.elements + br_l.elements + br_r.elements
-    whole_h.parts = {**h_base.parts, **h_ball.parts, **trun.parts, **br_l.parts, **br_r.parts}
-
-    for item_name, parts, whole in (
-        ('ark_aa_turret',
-         ['ark_aa_turret_base', 'ark_aa_turret_ball', 'ark_aa_turret_trunnion', 'ark_aa_turret_barrel_l', 'ark_aa_turret_barrel_r'],
-         whole_u),
-        ('ark_aa_turret_underslung',
-         ['ark_aa_turret_underslung_base', 'ark_aa_turret_underslung_ball', 'ark_aa_turret_trunnion', 'ark_aa_turret_barrel_l', 'ark_aa_turret_barrel_r'],
-         whole_h),
-    ):
-        p = a / 'models/item' / f'{item_name}.json'
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(_composite_item(parts, whole.view()), encoding='utf-8')
-        out.append(p)
-
+    # All 27 cells are invisible. Only their particles use the blockstate model.
+    for name in (ID, ID + '_underslung', ID + '_part'):
+        path = a / 'blockstates' / f'{name}.json'
+        state = {'variants': {'': {'model': BLK + ID + '_particle'}}}
+        path.write_text(json.dumps(state, indent=2) + '\n', encoding='utf-8')
+        out.append(path)
     return out

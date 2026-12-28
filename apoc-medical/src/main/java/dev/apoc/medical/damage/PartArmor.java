@@ -145,6 +145,39 @@ public final class PartArmor {
     }
 
     /**
+     * Per-part independent armour reduction for {@link dev.apoc.medical.MedicalTags#HITS_EACH_PART}: {@code damage} is
+     * applied independently to each exposed part ({@code exposure[i] > 0}), reduced by that part's armour. Writes
+     * normalized post-armour distribution shares into {@code landed}, and returns {@code damage - meanThrough} so the
+     * container stays at single-hit scale for vanilla armour durability, enchantments and Resistance.
+     */
+    public static float reductionEachPart(LivingEntity entity, DamageSource source, float damage, float[] exposure, float[] landed) {
+        float count = 0.0F;
+        for (int i = 0; i < Part.COUNT; i++) count += exposure[i];
+        if (count <= 0.0F) count = 1.0F;
+        if (!(damage > 0)) {
+            for (int i = 0; i < Part.COUNT; i++) landed[i] = exposure[i] / count;
+            return 0;
+        }
+        Protection[] protection = protection(entity);
+        float totalThrough = 0.0F;
+        for (int i = 0; i < Part.COUNT; i++) {
+            if (!(exposure[i] > 0)) {
+                landed[i] = 0;
+                continue;
+            }
+            Protection p = protection[i];
+            landed[i] = exposure[i] * CombatRules.getDamageAfterAbsorb(entity, damage * exposure[i], source, p.armor(), p.toughness());
+            totalThrough += landed[i];
+        }
+        if (totalThrough > 0) {
+            for (int i = 0; i < Part.COUNT; i++) landed[i] /= totalThrough;
+        } else {
+            for (int i = 0; i < Part.COUNT; i++) landed[i] = exposure[i] / count;
+        }
+        return damage - (totalThrough / count);
+    }
+
+    /**
      * The attribute's value counting, of the four armour slots, only the pieces in {@code slots}, with what those pieces
      * add multiplied by {@code scale}. Modifiers from anywhere else always count.
      */
