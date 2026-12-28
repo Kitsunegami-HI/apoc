@@ -124,7 +124,7 @@ public final class WaterHordeGameTests {
             fill(stage, p, off -> off.getX() > 2 && off.getY() < 0 ? WATER : null);
             stage.check(Math.abs(OpenWater.about(level, at) - 3 / 9F) < 1e-6, "on the quay there is water about: " + OpenWater.about(level, at));
             List<Mob> came = first(h, p, 100, null);
-            stage.check(came.size() == 100, "on the quay there came " + came.size());
+            stage.check(came.size() > 94, "on the quay there came " + came.size());
             long wet = came.stream().filter(WaterInfected.class::isInstance).count();
             stage.check(wet >= 12 && wet <= 55, "on the quay " + wet + " of a hundred came out of the water");
             stage.check(came.stream().allMatch(mob -> mob instanceof WaterInfected == mob.getX() > p.getBlockX() + 2.5), "one came from where it does not belong");

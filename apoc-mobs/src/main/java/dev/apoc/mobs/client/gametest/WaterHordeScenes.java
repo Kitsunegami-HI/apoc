@@ -37,6 +37,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -76,7 +77,7 @@ final class WaterHordeScenes {
         for (int threat : new int[] {0, 60}) {
             scenes.add(flare("horde_boat" + threat, top, threat, p -> {
                 p.startRiding(boat(p.serverLevel(), top, 0), true);
-                view(p.serverLevel(), top.add(4, 3, -5), top.add(0, 0.2, 0));
+                view(p.serverLevel(), top.add(3, 2.4, -4), top.add(0, 0.2, 0));
             }, 0, 32, often));
         }
         BlockPos middle = BlockPos.containing(top.x, 63, top.z);
@@ -84,7 +85,7 @@ final class WaterHordeScenes {
             scenes.add(flare("horde_platform" + high, top.add(0, 1.2 + high, 0), 60, p -> {
                 platform(p.serverLevel(), middle.above(high), false);
                 p.teleportTo(p.serverLevel(), top.x, 64 + high, top.z, 0, 0);
-                view(p.serverLevel(), top.add(6, 5, -6), top.add(0, 0.8, 0));
+                view(p.serverLevel(), top.add(5, 4.4 + high, -5), top.add(0, 0.8 + high, 0));
             }, 0, 40, often));
             scenes.add(new Scene("horde_clears" + high, top, 6000, p -> platform(p.serverLevel(), middle.above(high), true), t -> {}, 5));
         }
@@ -151,6 +152,8 @@ final class WaterHordeScenes {
     /** From where it is seen: nothing of the player's, who stands or swims as he will. */
     private static void view(ServerLevel level, Vec3 from, Vec3 to) {
         ArmorStand eye = new ArmorStand(level, from.x, from.y, from.z);
+        // Seen from elsewhere, his client says nothing of where a blow throws him: he stays where he is.
+        level.players().forEach(p -> p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1));
         eye.setNoGravity(true);
         eye.setInvisible(true);
         eye.setInvulnerable(true);

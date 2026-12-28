@@ -7,6 +7,7 @@ import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.Targets;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.ai.water.OpenWater;
 import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Infected;
@@ -120,8 +121,8 @@ final class Horde {
         }
         if (left > 0 && here.size() < MobsConfig.hordeHere() && Hordes.here() < MobsConfig.hordesHere()) bring(after);
         if (!here.isEmpty()) lead(here.get(turn++ % here.size()), after);
-        // Those in the water do not see him go, and it costs them next to nothing to go after him: they are told every time.
-        for (Mob mob : here) if (mob instanceof WaterInfected of && of.afloat()) lead(mob, after);
+        // Those of the water do not see him go, and in it, or aboard a boat, it costs them next to nothing to go after him: they are told every time.
+        for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
         return left > 0 || !here.isEmpty();
     }
 
@@ -160,18 +161,13 @@ final class Horde {
     }
 
     /**
-     * One of the water, told where {@code p} is. To one in the water or in a boat it goes straight. Round about one who stands over the
-     * water they come up here and there, and where one finds no way up it tries another place. Out of the water and at them, it
-     * has them, though they keep still: it need not feel for them.
+     * One of the water, told where {@code p} is. To one in the water or aboard a boat it goes straight. Round about one who stands over the
+     * water they come up here and there, and where one finds no way up it tries another place. Out of the water and at them,
+     * with nothing between, it has them, though they keep still: it need not feel for them.
      */
     private void lead(WaterInfected mob, ServerPlayer p) {
         Vec3 to = p.position();
-        if (!mob.afloat()) {
-            if (mob.distanceTo(p) < AT_THEM && mob.hasLineOfSight(p) && Targets.fair(mob, p)) {
-                mob.setTarget(p);
-                return;
-            }
-        } else if (!p.isInWater() && Boats.under(p) == null) {
+        if (mob.afloat() && !p.isInWater() && Boats.under(p) == null) {
             if (mob.lead() != null && mob.lead().closerThan(to, ABOUT + 2)) {
                 mob.stir();
                 return;
@@ -180,6 +176,7 @@ final class Horde {
             to = to.add(Math.cos(way) * off, 0, Math.sin(way) * off);
         }
         mob.heard(to);
+        if (!mob.afloat() && mob.distanceTo(p) < AT_THEM && mob.hasLineOfSight(p) && Decks.reaches(mob, p) && Targets.fair(mob, p)) mob.setTarget(p);
     }
 
     /** Brings the next, if there is a spot for it now; whether it came. */

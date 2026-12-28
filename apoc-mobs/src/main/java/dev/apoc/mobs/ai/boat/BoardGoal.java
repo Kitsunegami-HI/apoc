@@ -131,7 +131,11 @@ public class BoardGoal extends OverSideGoal {
         if (!goingOver()) {
             Vec3 side = boats.side(boat, mob.position()), along = boats.side(boat, deck).subtract(side).multiply(1, 0, 1);
             if (along.length() > THERE) {
-                goes(boats.side(boat, side.add(along.normalize().scale(SHUFFLES * mob.pace()))).subtract(mob.position()));
+                double step = SHUFFLES * mob.pace();
+                Vec3 on = boats.side(boat, side.add(along.normalize().scale(step)));
+                // Where her side ends at a corner that is no further on: straight over to where it is to climb.
+                if (on.distanceTo(side) < step / 10) on = mob.position().add(side.add(along).subtract(mob.position()).normalize().scale(step));
+                goes(on.subtract(mob.position()));
                 return;
             }
         }

@@ -16,6 +16,7 @@ import dev.apoc.ark.gametest.DeckScript;
 import dev.apoc.ark.gametest.InfectedAboardTests;
 import dev.apoc.ark.gametest.TestPlayers;
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.HordeService;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -91,6 +93,7 @@ import org.slf4j.Logger;
  *   <li>{@code -ParkScenes=deck_board}: pictures of zombies at it: at its side, half over that, in the cabin's door.</li>
  *   <li>{@code -ParkScenes=deck_infected -ParkWith=apoc-mobs}: pictures of the infected as they come by themselves: at its side,
  *   over that, from a quay, and at the shut door.</li>
+ *   <li>{@code -ParkScenes=deck_horde -ParkWith=apoc-mobs}: a horde for somebody aboard, a picture every second.</li>
  * </ul>
  * {@code -ParkDeckParts=<names of parts>}, said to the server's run, does only those.
  */
@@ -130,6 +133,7 @@ public final class DeckScenes {
                     if (SCENES.equals("deck_look")) look();
                     else if (SCENES.equals("deck_board")) board();
                     else if (SCENES.equals("deck_infected")) infected();
+                    else if (SCENES.equals("deck_horde")) horde();
                     else follow();
                 } catch (Throwable t) {
                     LOG.error("deck: broken off", t);
@@ -200,7 +204,7 @@ public final class DeckScenes {
             server.overworld().getChunkAt(net.minecraft.core.BlockPos.containing(MIDDLE));
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
-        if (SCENES.equals("deck_look") || SCENES.equals("deck_board") || SCENES.equals("deck_infected")) at = sea;
+        if (SCENES.equals("deck_look") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde")) at = sea;
         else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
@@ -770,6 +774,40 @@ public final class DeckScenes {
     }
 
     /** Nothing hurts them, and yet they are somebody to go for. */
+    /** Twelve for somebody aboard, she lying still in open water eight blocks deep. */
+    private static void horde() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            BlockPos sea = BlockPos.containing(at);
+            for (int x = -46; x <= 46; x++) for (int z = -46; z <= 46; z++) level.setBlock(sea.offset(x, -8, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            return Boats.launch(level, at, 0).orElseThrow();
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        onClient(() -> MC.options.hideGui = true);
+        server.submit(() -> {
+            ServerPlayer mate = BoatTests.hears(TestPlayers.join(level, "Mate", p -> {}));
+            hardy(mate);
+            Carrying.put(mate, boat, new Vec3(0.4, BoatShape.DECK, -4.4), 180);
+        }).join();
+        camera(server, boat, new Vec3(-6.5, 3.2, -9.5), new Vec3(-0.6, 0.2, -3), 60);
+        server.submit(() -> {
+            ServerPlayer mate = server.getPlayerList().getPlayers().getLast();
+            GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+            spawning.set(true, server);
+            boolean comes = HordeService.get().request(level, new HordeService.Request(mate.blockPosition(), 12, 1, Optional.empty(), ApocArk.id("test")), List.of(mate.getUUID())).isPresent();
+            spawning.set(false, server);
+            say("a horde comes: %s", comes);
+        }).join();
+        for (int i = 0; i < 40; i++) {
+            pause(0.9);
+            shot("horde_" + (char) ('a' + i / 10) + i % 10);
+        }
+    }
+
     private static void hardy(ServerPlayer player) {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4, false, false));
     }
