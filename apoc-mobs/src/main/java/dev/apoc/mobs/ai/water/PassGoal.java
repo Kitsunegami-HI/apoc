@@ -30,9 +30,9 @@ public class PassGoal extends Goal {
     /** Its pace as it goes there and round, and as it comes in, in blocks a tick; and as it gathers itself for that. */
     private static final double ROUND = 0.2, IN = 0.35, GATHERS = 0.08;
     /** How sharply it turns, in degrees a tick: round, and coming in. Whoever gets out of its way at the last moment it misses. */
-    private static final float TURNS = 12, TURNS_IN = 4;
+    private static final float TURNS = 12, TURNS_IN = 2;
     /** From one time to the next: so long at least, and so much longer at most; how much longer yet it waits to get behind them; and how long the bubbles run before it, all in ticks. */
-    private static final int EVERY = 60, MORE = 40, WAITS = 60, NOTICE = 20;
+    private static final int EVERY = 60, MORE = 40, WAITS = 80, NOTICE = 20;
     /** How near to where the noise was somebody has to be, in blocks; and from how far off, at most, it comes in. */
     private static final double THERE = 5, COMES_FROM = 16;
     /** How far past them it aims, to one side; how far its claws reach from its box, across and up; and how far off it is before it goes round again. In blocks. */

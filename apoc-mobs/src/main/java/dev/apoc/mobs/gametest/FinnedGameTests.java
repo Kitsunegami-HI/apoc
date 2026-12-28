@@ -128,7 +128,8 @@ public final class FinnedGameTests {
     @GameTest(template = BAY, batch = "finned-passes", timeoutTicks = 900)
     public static void itPassesFromBehind(GameTestHelper h) {
         ServerPlayer p = still(h, MIDDLE);
-        Finned f = awake(h, new Vec3(18.5, 6, 6.5));
+        // Before him: he looks to the south.
+        Finned f = awake(h, new Vec3(18.5, 6, 30.5));
         h.runAfterDelay(5, () -> noise(h, MIDDLE));
         List<Long> told = new ArrayList<>(), struck = new ArrayList<>();
         Consumer<PlayLevelSoundEvent.AtPosition> hears = e -> {
@@ -137,13 +138,16 @@ public final class FinnedGameTests {
         NeoForge.EVENT_BUS.addListener(hears);
         float[] health = {p.getHealth()};
         double[] fastest = {0}, off = {0};
+        int[] known = {0};
         Vec3[] was = {f.position()};
         h.onEachTick(() -> {
             if (p.isRemoved()) return;
             fastest[0] = Math.max(fastest[0], f.position().distanceTo(was[0]) * 20);
             was[0] = f.position();
             h.assertTrue(Held.holders(p) == 0 && f.holds() == null, "it holds him");
-            if (!told.isEmpty() && told.getLast() == h.getTick() && struck.isEmpty()) {
+            boolean news = told.size() > known[0];
+            known[0] = told.size();
+            if (news) {
                 Vec3 look = Vec3.directionFromRotation(0, p.getYHeadRot()), to = f.position().subtract(p.position()).multiply(1, 0, 1).normalize();
                 h.assertTrue(look.dot(to) < 0, "it comes in from before him: " + look.dot(to));
             }
@@ -155,7 +159,7 @@ public final class FinnedGameTests {
                 off[0] = 0;
             }
             if (struck.size() == 1) off[0] = Math.max(off[0], f.position().subtract(p.position()).horizontalDistance());
-            if (struck.size() == 1 && told.size() == 2 && told.getLast() == h.getTick()) h.assertTrue(off[0] > 7.5, "it came again having been only " + off[0] + " off");
+            if (news && struck.size() == 1) h.assertTrue(off[0] > 7.5, "it came again having been only " + off[0] + " off");
             health[0] = p.getHealth();
         });
         h.succeedWhen(() -> {
@@ -175,6 +179,8 @@ public final class FinnedGameTests {
         h.runAfterDelay(5, () -> noise(h, MIDDLE));
         boolean[] came = {false};
         h.onEachTick(() -> {
+            // He would be whole again before it is round.
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "it clawed him all the same");
             if (p.isRemoved() || !(f.after() == p) || f.act() >= 0) return;
             // It is nearly there: a block and a half to one side of its line, and off from under the noise.
             came[0] = true;
@@ -183,7 +189,6 @@ public final class FinnedGameTests {
         });
         h.succeedWhen(() -> {
             h.assertTrue(came[0] && f.after() == null && f.act() == 0, "it has not come by yet");
-            h.assertTrue(p.getHealth() == p.getMaxHealth(), "it clawed him all the same");
             TestPlayers.leave(p);
         });
     }
@@ -239,8 +244,11 @@ public final class FinnedGameTests {
             if (h.getTick() < 5 || f.isInWater()) return;
             h.assertTrue(f.isLying() && f.getPose() == Pose.SWIMMING && f.getBbHeight() < 0.7, "it stands");
             h.assertTrue(at(h, f).z < 31, "it goes inland");
+            // By the second: it stops now and then to look for the way.
+            if (h.getTick() % 20 != 0) return;
+            fastest[0] = Math.max(fastest[0], f.position().subtract(was[0]).horizontalDistance());
+            was[0] = f.position();
         });
-        h.runAfterDelay(100, () -> fastest[0] = f.position().subtract(was[0]).horizontalDistance() / 5);
         h.succeedWhen(() -> {
             h.assertTrue(f.afloat() && at(h, f).y < 8.5, "it is at " + at(h, f));
             h.assertTrue(fastest[0] > 0.3 && fastest[0] < 1, "it crawls " + fastest[0] + " blocks a second");
