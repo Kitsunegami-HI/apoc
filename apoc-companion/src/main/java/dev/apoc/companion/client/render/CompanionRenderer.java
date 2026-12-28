@@ -170,6 +170,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 : TouchPick.forModel(companion, pose.last().pose(), partialTick);
         var reach = RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z ? null
                 : FurReach.begin(companion, pose.last().pose(), partialTick);
+        var floor = companion.togetherPose() == Pose.LAP && !companion.downed() && !companion.limp()
+                ? new Matrix4f(pose.last().pose()).invert() : null;
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
         float bodyYaw = frame.yaw();
@@ -180,6 +182,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         } else {
             pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
         }
+        CompanyMotion.place(companion, rig, pose, partialTick);
         if (seated(companion)) pose.translate(0, SEATED_UP, 0);
         if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
@@ -191,7 +194,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         PoseStack.Pose[] poses = new PoseStack.Pose[index == null ? rig.bones().size() : index.size()];
         int overlay = LivingEntityRenderer.getOverlayCoords(companion, 0);
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(companion)));
-        for (GeoBone bone : rig.model().topLevelBones()) draw(pose, bone, body, light, overlay, worn.hidden(), index, poses, false, sheen, pick, null, reach);
+        for (GeoBone bone : rig.model().topLevelBones()) draw(pose, bone, body, light, overlay, worn.hidden(), index, poses, false, sheen, pick, null, reach, floor);
         if (sheen != null) sheen.flush(buffers, light, overlay);
 
         for (ArmourFits.Piece piece : worn.pieces()) {
@@ -264,7 +267,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         }
         Pose pair = companion.togetherPose();
         if (carried && pair == Pose.CRADLE && !downed && !companion.limp() && has.test("carried_cradle")) base = "carried_cradle";
-        if (pair.paired() && pair != Pose.HAND && has.test("idle")) base = "idle";
+        if (pair.paired() && pair != Pose.HAND && pair != Pose.LINGER && has.test("idle")) base = "idle";
         if (base != null) {
             animator.play(BASE, clips.get(base), carried ? 0 : STANCE_FADE, now);
             animator.speed(BASE, choice.baseSpeed(), now);
@@ -462,14 +465,38 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
 
     /** {@code gone}: a bone above it is scaled to nothing, so it draws nothing (its pose is still kept, for what hangs on it). */
     private void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, Set<GeoCube> hidden,
-                      Map<String, Integer> index, PoseStack.Pose[] poses, boolean gone, WetLayer wet, TouchPick pick, WheelEntry zone, FurReach reach) {
-        if (pick != null || reach != null) {
+                      Map<String, Integer> index, PoseStack.Pose[] poses, boolean gone, WetLayer wet, TouchPick pick, WheelEntry zone, FurReach reach, Matrix4f floor) {
+        if (pick != null || reach != null || floor != null) {
             if (bone.getName().equals("Ear")) zone = WheelEntry.EAR;
             if (pick != null && bone.getName().equals(pick.oppositeEar())) zone = WheelEntry.EAR_OTHER;
             if (bone.getName().equals("Tail")) zone = WheelEntry.TAIL;
         }
         pose.pushPose();
         RenderUtil.prepMatrixForBone(pose, bone);
+        if (floor != null && zone == WheelEntry.TAIL && !bone.isHidden()) {
+            // Propagate each link's clearance to its children, preserving the simulated angles.
+            float lowest = .012f;
+            Matrix4f local = new Matrix4f();
+            for (GeoCube cube : bone.getCubes()) {
+                if (hidden.contains(cube)) continue;
+                pose.pushPose();
+                RenderUtil.prepMatrixForCube(pose, cube);
+                local.set(floor).mul(pose.last().pose());
+                for (var quad : cube.quads()) if (quad != null) for (var vertex : quad.vertices()) {
+                    var v = vertex.position();
+                    lowest = Math.min(lowest, local.m01()*v.x() + local.m11()*v.y() + local.m21()*v.z() + local.m31());
+                }
+                pose.popPose();
+            }
+            if (lowest < .012f) {
+                local.set(floor).mul(pose.last().pose());
+                if (Math.abs(local.determinant3x3()) > 1e-7f) {
+                    local.invertAffine();
+                    float lift = .012f - lowest;
+                    pose.translate(local.m10()*lift, local.m11()*lift, local.m12()*lift);
+                }
+            }
+        }
         if (reach != null) reach.landmark(bone, pose.last().pose());
         if (index != null) {
             Integer i = index.get(bone.getName());
@@ -493,7 +520,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             if (wet != null) pose.popPose();
         }
         if (!bone.isHidingChildren()) {
-            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses, gone, wet, pick, zone, reach);
+            for (GeoBone child : bone.getChildBones()) draw(pose, child, buffer, light, overlay, hidden, index, poses, gone, wet, pick, zone, reach, floor);
         }
         pose.popPose();
     }

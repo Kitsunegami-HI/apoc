@@ -64,6 +64,107 @@ public final class DowntimeGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(template = FIELD, batch = "grooming", timeoutTicks = 340)
+    public static void brushRequiresTrustAndSwitchesPartsWithoutDroppingTheRequest(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            Squads.wheel(p, at(c), WheelEntry.COMB_TAIL);
+            h.assertTrue(!c.together().engaged(), "accepted a stranger");
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(35, 34, 8, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, at(c), WheelEntry.TOWEL);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.BRUSH, "no towel"))
+          .thenIdle(166).thenExecute(() -> {
+              h.assertTrue(c.together().recentCare(p).equals("towel"), "missed drying");
+              Squads.wheel(p, at(c), WheelEntry.BRUSH);
+          }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.BRUSH, "no hair care"))
+          .thenIdle(25).thenExecute(() -> {
+              h.assertTrue(!dev.apoc.companion.bond.Together.opposite(c.reaction()), "wrong hair variant");
+              Squads.wheel(p, at(c), WheelEntry.COMB_TAIL);
+          }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.BRUSH
+                  && dev.apoc.companion.bond.Together.opposite(c.reaction()), "tail variant lost"))
+          .thenExecute(() -> p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BREAD)))
+          .thenIdle(4).thenExecute(() -> {
+              h.assertTrue(c.reaction() == 0 && !c.together().engaged(), "stale grooming");
+              h.assertTrue(c.together().recentCare(p).equals("towel"), "interruption replaced care");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "lap_rest", timeoutTicks = 260)
+    public static void lapRestChecksTheGroundAndReleasesOnMovement(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(35, 34, 8, dev.apoc.companion.face.Face.CONTENT));
+            var at = Pose.LAP.spot(p.position(), p.yBodyRot);
+            var floor = net.minecraft.core.BlockPos.containing(at).below();
+            var block = p.level().getBlockState(floor);
+            p.level().removeBlock(floor, false);
+            Squads.wheel(p, at(c), WheelEntry.LAP);
+            p.level().setBlockAndUpdate(floor, block);
+            h.assertTrue(!c.together().engaged(), "lap over a hole");
+            Squads.wheel(p, at(c), WheelEntry.LAP);
+            h.assertTrue(c.together().engaged(), "no lap on flat ground");
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.LAP, "not seated"))
+          .thenIdle(46).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.LAP, "left too early");
+              p.moveTo(p.position().add(0, 0, -1));
+          }).thenIdle(3).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(), "did not release");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "visit", timeoutTicks = 440)
+    public static void companyAllowsInventoryButReleasesOnSneak(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(33, 30, 9, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, at(c), WheelEntry.LINGER);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.LINGER, "not beside owner"))
+          .thenExecute(() -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD)))
+          .thenIdle(150).thenExecute(() -> {
+              h.assertTrue(c.togetherPose() == Pose.LINGER, "inventory interrupted company");
+              p.setShiftKeyDown(true);
+          }).thenIdle(3).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(), "did not release on sneak");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
+    @GameTest(template = FIELD, batch = "visit_outfit", timeoutTicks = 240)
+    public static void feedbackNeedsARealShowAndRemembersTheOwnersChoice(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h, p, 19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p, sky(), WheelEntry.DOWNTIME);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c, p.getUUID(), Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(33, 30, 9, dev.apoc.companion.face.Face.CONTENT));
+            Squads.wheel(p, at(c), WheelEntry.COMPLIMENT);
+            h.assertTrue(!c.getPersistentData().contains("apoc_companion:compliment"), "unsolicited praise");
+            dev.apoc.companion.Outfit.SHOP.putOn(c);
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose() == Pose.PARADE, "no turn after changing"))
+          .thenExecute(() -> {
+              Squads.wheel(p, at(c), WheelEntry.COMPLIMENT);
+              var saved = c.getPersistentData().getCompound("apoc_companion:compliment");
+              h.assertTrue(saved.hasUUID("owner") && saved.getUUID("owner").equals(p.getUUID())
+                      && saved.getString("look").equals("shop"), "wrong outfit");
+              end(h, p, c);
+          }).thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "together_cup", timeoutTicks = 200)
     public static void aCupStopsForAHelmet(GameTestHelper h) {
         var p = owner(h);

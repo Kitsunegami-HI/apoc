@@ -27,6 +27,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -71,12 +72,21 @@ public final class FurReach {
         var mc = Minecraft.getInstance();
         if (mc.screen != null || mc.player == null || mc.getCameraEntity() != mc.player
                 || !mc.options.getCameraType().isFirstPerson()) return;
+        float sit = CompanyMotion.seat(mc.player, (float) event.getPartialTick());
+        if (sit > 0) {
+            event.setPitch(event.getPitch() + sit * Mth.clamp(51 - event.getPitch(), -14, 38));
+            return;
+        }
         Sample s = LAST.get(mc.player);
-        if (s == null || s.kind != Pose.NEST || frame - s.frame > 1) return;
-        float w = Mth.clamp(Math.min(s.progress, 1 - s.progress) * 5, 0, 1);
+        if (s == null || s.kind != Pose.NEST && s.kind != Pose.LINGER || frame - s.frame > 1) return;
+        float w = Mth.clamp(Math.min(s.progress, 1 - s.progress) * (s.kind == Pose.LINGER ? 120 : 5), 0, 1);
+        if (s.kind == Pose.LINGER) {
+            // Only guide the initial glance. Give aim back before she keeps pace alongside.
+            w *= Mth.clamp((100 - s.progress * Pose.LINGER.duration) / 35, 0, 1);
+        }
         float angle = Mth.wrapDegrees(event.getYaw() - mc.player.yBodyRot);
         w = w * w * (3 - 2 * w) * Mth.clamp((63 - Math.abs(angle)) / 27, 0, 1);
-        event.setYaw(event.getYaw() - w * 21);
+        event.setYaw(event.getYaw() - w * (s.kind == Pose.LINGER ? 40 : 21));
         event.setPitch(event.getPitch() + w * Mth.clamp(43 - event.getPitch(), -8, 16));
     }
 
@@ -97,7 +107,7 @@ public final class FurReach {
     /** A separate timeline for paired gestures. Animation layers may also supply a shoulder support pose. */
     public static float support(CompanionEntity c, float pt) {
         Pose pose = c.togetherPose();
-        if (!pose.closeUp() || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
+        if (!(pose.closeUp() || pose == Pose.LAP || pose == Pose.BRUSH || pose == Pose.LINGER) || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
         float t = (Together.age(c.reaction(), c.level().getGameTime()) + pt) / pose.duration;
         return t > 0 && t < 1 ? t : 0;
     }
@@ -116,7 +126,7 @@ public final class FurReach {
         owner = player;
         her = c;
         this.progress = progress;
-        kind = paired ? (her.togetherPose().closeUp() ? her.togetherPose() : Pose.HUG) : Pose.NONE;
+        kind = paired ? (her.togetherPose().closeUp() || her.togetherPose().company() ? her.togetherPose() : Pose.HUG) : Pose.NONE;
         float peak = Mth.clamp((Math.min(progress, 1 - progress) - .05f) * 3.5f, 0, 1);
         bend = kind == Pose.HUG ? peak * peak * (3 - 2 * peak) : 0;
         time = c.level().getGameTime() + (double) pt;
@@ -138,6 +148,20 @@ public final class FurReach {
         if (!name.equals("Head") && !name.equals("RightArm") && !name.equals("LeftArm")) return;
         local.set(inverse).mul(matrix);
         if (name.equals("Head")) {
+            if (kind == Pose.BRUSH || kind == Pose.LAP) {
+                boolean dry = Together.reply(her.reaction()) == dev.apoc.companion.bond.Closeness.Reply.DRY;
+                float phase = progress * (kind == Pose.LAP ? 30 : dry ? 16 : 10) * Mth.PI;
+                float along = (dry ? 1.8f : 3.3f) * Mth.cos(phase);
+                float y = b.getPivotY() + 3.8f + along;
+                cheekLeft = point(b.getPivotX() - 3.35f, y, b.getPivotZ() + 3.9f);
+                cheekRight = point(b.getPivotX() + 3.35f, y, b.getPivotZ() + 3.9f);
+                if (cheekLeft.x < cheekRight.x) {
+                    var swap = cheekRight;
+                    cheekRight = cheekLeft;
+                    cheekLeft = swap;
+                }
+                return;
+            }
             float stroke = kind == Pose.CHEEK ? .95f * Mth.sin(progress * 12.56637f) : .18f * Mth.sin(progress * 6.283f);
             float y = b.getPivotY() + 1.64f + stroke;
             var a = point(b.getPivotX() - 5.45f, y, b.getPivotZ() - 3.95f);
@@ -163,7 +187,8 @@ public final class FurReach {
             }
         }
         if (x > X || Y < .30 || z > 1.15 || Z < -.16 || x > 1 || X < -1) return;
-        boolean wanted = kind == Pose.NONE && zone == (progress > 0 ? WheelEntry.EAR : WheelEntry.TAIL);
+        boolean wanted = kind == Pose.BRUSH && Together.opposite(her.reaction()) ? zone == WheelEntry.TAIL
+                : kind == Pose.NONE && zone == (progress > 0 ? WheelEntry.EAR : WheelEntry.TAIL);
         surfaces.add(new Palm.Surface(new AABB(x, y, z, X, Y, Z), wanted));
     }
 
@@ -196,6 +221,8 @@ public final class FurReach {
     private static int side(Player p) { return p.getMainArm() == HumanoidArm.RIGHT ? -1 : 1; }
 
     private Vec3 origin(int sign, boolean slim) {
+        if (kind == Pose.LAP) return Palm.shoulder(sign, slim).add(0,
+                -9.7 * Palm.UNIT * CompanyMotion.weight(progress * kind.duration, kind.duration), 0);
         return Palm.shoulder(sign, slim).add(0, -3.1 * Palm.UNIT * bend, 3.6 * Palm.UNIT * bend);
     }
 
@@ -205,11 +232,18 @@ public final class FurReach {
         double dt = last == null ? 1 : time - last.time;
         double t = Math.abs(progress);
         double weight = Math.min(t, 1 - t) * 5.2;
+        if (kind.company()) weight = CompanyMotion.weight((float) t * kind.duration, kind.duration);
+        if (kind == Pose.BRUSH && Together.opposite(her.reaction())) {
+            return Palm.solve(surfaces, sign, slim, false, t * Math.PI * 12, weight, aim, dt);
+        }
         if (kind == Pose.NONE) {
             return Palm.solve(surfaces, sign, slim, progress > 0, t * Math.PI * 4, weight, aim, dt);
         }
         Vec3 goal;
-        if (kind == Pose.CUP || kind == Pose.CHEEK) {
+        if (kind == Pose.LAP) {
+            goal = sign > 0 ? armA : cheekRight;
+            if (goal != null && sign > 0) goal = goal.add(.08, .08, .01);
+        } else if (kind == Pose.CUP || kind == Pose.CHEEK || kind == Pose.BRUSH) {
             goal = sign > 0 ? cheekLeft : cheekRight;
             if (kind == Pose.CUP && sign != side(owner)) weight = Math.min(t - .043, 1 - t) * 5;
         } else {
@@ -228,17 +262,58 @@ public final class FurReach {
                 || !last.companion.equals(her.getUUID()) || time < last.time || time - last.time > 3)) last = null;
         int side = progress > 0 ? side(owner) * (Together.opposite(her.reaction()) ? -1 : 1)
                 : last != null ? last.side : Palm.tailHand(surfaces, side(owner));
+        if (kind == Pose.BRUSH && Together.opposite(her.reaction()))
+            side = last != null ? last.side : Palm.tailHand(surfaces, side(owner));
+        if (kind == Pose.LINGER) side = -1;
         if (last != null && last.side != side) last = null;
-        boolean both = kind == Pose.CUP || kind == Pose.NEST || kind == Pose.HUG;
+        boolean both = kind == Pose.LAP || kind == Pose.CUP || kind == Pose.NEST || kind == Pose.HUG;
         var left = both || side > 0 ? solve(1, slim, last) : null;
         var right = both || side < 0 ? solve(-1, slim, last) : null;
         if (left == null && right == null) { LAST.remove(owner); return; }
         LAST.put(owner, new Sample(her.getUUID(), frame, time, kind, progress > 0, side, left, right, bend, progress));
+        if (kind == Pose.BRUSH && progress > .05 && progress < .95) {
+            var hand = side > 0 ? left : right;
+            if (hand != null) tool(stack, buffers, light, side, slim, hand);
+        }
         if (owner != mc.getCameraEntity() || !mc.options.getCameraType().isFirstPerson() || owner.isSpectator()
                 || mc.options.hideGui && mc.screen == null) return;
         handDrawn = true;
         if (left != null) draw(stack, buffers, light, 1, slim, left);
         if (right != null) draw(stack, buffers, light, -1, slim, right);
+    }
+
+    private void tool(PoseStack stack, MultiBufferSource buffers, int light, int side, boolean slim, Palm.Pose hand) {
+        var wet = dev.apoc.companion.client.wet.WetWorld.of(her);
+        boolean towel = Together.reply(her.reaction()) == dev.apoc.companion.bond.Closeness.Reply.DRY
+                || wet != null && wet.towel(her.reaction());
+        var wrist = origin(side, slim).add(Palm.direction(hand.pitch(), hand.yaw()).scale(Palm.LENGTH * hand.stretch()));
+        stack.pushPose();
+        stack.translate(shift.x, shift.y, shift.z);
+        stack.mulPose(Axis.YP.rotationDegrees(-yaw));
+        stack.translate(wrist.x, wrist.y, wrist.z);
+        stack.mulPose(Axis.YP.rotation(-hand.yaw()));
+        stack.mulPose(Axis.XP.rotation(hand.pitch() + Mth.HALF_PI));
+        float scale = CompanyMotion.weight(progress * kind.duration, kind.duration);
+        stack.scale(scale, scale, scale);
+        if (towel) {
+            strip(stack, buffers, light, Blocks.WHITE_WOOL, -.148f, -.14f, -.032f, .296f, .28f, .04f);
+            strip(stack, buffers, light, Blocks.LIGHT_BLUE_WOOL, -.15f, -.12f, -.034f, .30f, .022f, .044f);
+        } else {
+            strip(stack, buffers, light, Blocks.STRIPPED_CHERRY_LOG, -.17f, .053f, -.034f, .34f, .038f, .035f);
+            for (int i = 0; i < 8; i++)
+                strip(stack, buffers, light, Blocks.BIRCH_PLANKS, -.152f + .041f * i, -.056f, -.016f, .018f, .11f, .02f);
+        }
+        stack.popPose();
+    }
+
+    private static void strip(PoseStack stack, MultiBufferSource buffers, int light, net.minecraft.world.level.block.Block block,
+                              float x, float y, float z, float dx, float dy, float dz) {
+        stack.pushPose();
+        stack.translate(x, y, z);
+        stack.scale(dx, dy, dz);
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(block.defaultBlockState(), stack, buffers,
+                light, OverlayTexture.NO_OVERLAY, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+        stack.popPose();
     }
 
     private void draw(PoseStack stack, MultiBufferSource buffers, int light, int side, boolean slim, Palm.Pose pose) {

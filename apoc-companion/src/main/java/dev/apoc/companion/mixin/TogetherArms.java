@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** After the ordinary carry layer, before vanilla copies the sleeves and worn armour. */
 @Mixin(value = HumanoidModel.class, priority = 1250)
 abstract class TogetherArms {
-    @org.spongepowered.asm.mixin.Unique private PartPose companion$head, companion$body, companion$left, companion$right;
+    @org.spongepowered.asm.mixin.Unique private PartPose companion$legL, companion$legR, companion$head, companion$body, companion$left, companion$right;
     @org.spongepowered.asm.mixin.Unique private float companion$leftScale, companion$rightScale;
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
@@ -32,6 +32,11 @@ abstract class TogetherArms {
             model.body.loadPose(companion$body);
             model.hat.copyFrom(model.head);
             companion$head = null;
+        }
+        if (companion$legL != null) {
+            model.leftLeg.loadPose(companion$legL);
+            model.rightLeg.loadPose(companion$legR);
+            companion$legL = null;
         }
         companion$left = null;
     }
@@ -49,13 +54,28 @@ abstract class TogetherArms {
             }
         }
         if (player.isVehicle()) return;
-        if (FurReach.active(player)) {
+        float sit = dev.apoc.companion.client.render.CompanyMotion.seat(player, age - player.tickCount);
+        if (FurReach.active(player) || sit > 0) {
             companion$left = model.leftArm.storePose();
             companion$right = model.rightArm.storePose();
             companion$leftScale = model.leftArm.yScale;
             companion$rightScale = model.rightArm.yScale;
             FurReach.apply(player, model.leftArm, 1);
             FurReach.apply(player, model.rightArm, -1);
+            if (sit > 0) {
+                companion$head = model.head.storePose();
+                companion$body = model.body.storePose();
+                companion$legL = model.leftLeg.storePose();
+                companion$legR = model.rightLeg.storePose();
+                model.leftLeg.xRot = model.rightLeg.xRot = -1.56f * sit;
+                model.leftLeg.yRot = .10f * sit;
+                model.rightLeg.yRot = -.10f * sit;
+                model.head.xRot += (.53f - model.head.xRot) * sit;
+                for (var part : new ModelPart[]{model.body, model.head, model.leftArm, model.rightArm, model.leftLeg, model.rightLeg})
+                    part.y += 9.7f * sit;
+                model.hat.copyFrom(model.head);
+                return;
+            }
             float w = FurReach.bend(player);
             if (w > 0) {
                 companion$head = model.head.storePose();
