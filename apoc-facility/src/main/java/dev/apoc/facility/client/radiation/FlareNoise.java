@@ -5,6 +5,8 @@ import dev.apoc.facility.radiation.Flare;
 import dev.apoc.facility.radiation.FlareSounds;
 import dev.apoc.facility.radiation.Glow;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
+import dev.apoc.facility.reactor.Course;
+import dev.apoc.facility.reactor.ReactorPayloads;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -26,7 +28,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * What is heard of a radiation source that shows its flares ({@link Glow}): before it rises its pipes knock, one after the other
  * along the hull; its water boils while it is bright; and at last that dies down. All by {@link Flare}'s clock, so everybody hears
  * the same knock at the same moment, and whoever comes late hears the rest of it. How loud each is it works out itself
- * ({@link Glow#heard}); the game only has it come from where it is.
+ * ({@link Glow#heard}); the game only has it come from where it is. Once it is going to blow up ({@link Course}) they knock without a pause,
+ * faster and faster, anywhere along the pipes; and afterwards there is nothing left to knock.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 final class FlareNoise {
@@ -64,9 +67,9 @@ final class FlareNoise {
             }
             Heard heard = HEARD.computeIfAbsent(source, s -> new Heard());
             if (now - heard.done > JUMP || heard.done - now > BACK) heard.done = now - 1;
-            for (; heard.done < now; heard.done++) once(mc, shown, heard.done + 1, ear);
+            for (; heard.done < now; heard.done++) once(mc, source, shown, heard.done + 1, ear);
             // Also one that the game did not take, muted or with too much else to play: it is not left silent for good.
-            if (Boiling.loud(shown, now, ear) > 0 && mc.options.getSoundSourceVolume(SoundSource.BLOCKS) > 0 && (heard.boiling == null || heard.boiling.isStopped() || !mc.getSoundManager().isActive(heard.boiling))) {
+            if (Boiling.loud(source, shown, now, ear) > 0 && mc.options.getSoundSourceVolume(SoundSource.BLOCKS) > 0 && (heard.boiling == null || heard.boiling.isStopped() || !mc.getSoundManager().isActive(heard.boiling))) {
                 heard.boiling = new Boiling(source);
                 mc.getSoundManager().play(heard.boiling);
             }
@@ -74,15 +77,25 @@ final class FlareNoise {
     }
 
     /** What begins at that moment. */
-    private static void once(Minecraft mc, RadiationSourceBlockEntity.Shown shown, long time, Vec3 ear) {
+    private static void once(Minecraft mc, RadiationSourceBlockEntity source, RadiationSourceBlockEntity.Shown shown, long time, Vec3 ear) {
         Glow glow = shown.glow();
+        Course course = ReactorPayloads.course(source.getBlockPos());
+        if (course.gone()) return;
+        if (course.omen(time)) {
+            int which = course.knock(time);
+            if (which < 0 || glow.pipes().isEmpty()) return;
+            // Here and there, the same for everybody.
+            double along = Math.floorMod(which * 0x9E3779B1, 1000) / 1000.0;
+            play(mc, FlareSounds.KNOCK.get(), glow, ear, glow.along(along), 0.7f + 0.3f * (which * 7 % 10) / 9, 0.92f + 0.16f * (which * 3 % 10) / 9 + 0.12f * (float) course.white(time));
+            return;
+        }
         Flare.Knock knock = glow.pipes().isEmpty() ? null : shown.flare().knock(time);
         if (knock != null) {
             Vec3 at = glow.along(knock.along());
             // No two pipes ring alike.
             play(mc, FlareSounds.KNOCK.get(), glow, ear, at, knock.hard(), 0.92f + 0.16f * (knock.which() * 7 % 10) / 9);
         }
-        if (shown.flare().fades(time)) play(mc, FlareSounds.FADE.get(), glow, ear, glow.pit(), 1, 1);
+        if (course.stays() == Course.NEVER && shown.flare().fades(time)) play(mc, FlareSounds.FADE.get(), glow, ear, glow.pit(), 1, 1);
     }
 
     private static void play(Minecraft mc, SoundEvent sound, Glow glow, Vec3 ear, Vec3 at, float hard, float pitch) {
@@ -105,16 +118,16 @@ final class FlareNoise {
             tick();
         }
 
-        static float loud(RadiationSourceBlockEntity.Shown shown, long time, Vec3 ear) {
+        static float loud(RadiationSourceBlockEntity source, RadiationSourceBlockEntity.Shown shown, long time, Vec3 ear) {
             double near = 1 - ear.distanceTo(shown.glow().pit()) / BOILS;
-            return near <= 0 ? 0 : (float) (near * Math.sqrt(shown.flare().share(time)));
+            return near <= 0 ? 0 : (float) (near * Math.sqrt(ReactorPayloads.course(source.getBlockPos()).share(time, shown.flare())));
         }
 
         @Override
         public void tick() {
             Minecraft mc = Minecraft.getInstance();
             RadiationSourceBlockEntity.Shown shown = source.isRemoved() || source.getLevel() != mc.level ? null : source.shown();
-            volume = shown == null ? 0 : loud(shown, mc.level.getGameTime(), mc.gameRenderer.getMainCamera().getPosition());
+            volume = shown == null ? 0 : loud(source, shown, mc.level.getGameTime(), mc.gameRenderer.getMainCamera().getPosition());
             // With the blocks turned down to nothing the game lets go of it and still calls it active: so it stops by itself.
             if (volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.BLOCKS) <= 0) {
                 stop();

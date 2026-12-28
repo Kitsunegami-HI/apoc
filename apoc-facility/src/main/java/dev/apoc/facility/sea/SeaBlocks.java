@@ -52,7 +52,7 @@ public final class SeaBlocks {
      * Fuel out of a reactor. It shines, always, and that is all it does: the dose near it is a {@code radiation_source}'s. In {@code #apoc_land:hot}: the water
      * over it, up to eight blocks of it, does not freeze.
      */
-    public static final DeferredBlock<Block> FUEL_LATTICE = SEA.add("fuel_lattice", () -> new Block(BlockSet.material(Stuff.STEEL, MapColor.COLOR_LIGHT_BLUE).lightLevel(state -> 15)));
+    public static final DeferredBlock<FuelLatticeBlock> FUEL_LATTICE = SEA.add("fuel_lattice", () -> new FuelLatticeBlock(BlockSet.material(Stuff.STEEL, MapColor.COLOR_LIGHT_BLUE).lightLevel(state -> 15)));
 
     private static BlockBehaviour.Properties ice(MapColor color, float hardness) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness).friction(0.98f).sound(SoundType.GLASS).noOcclusion()

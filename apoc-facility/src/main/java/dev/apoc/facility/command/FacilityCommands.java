@@ -11,6 +11,9 @@ import dev.apoc.facility.crossing.CrossingSignalBlockEntity;
 import dev.apoc.facility.crossing.Crossings;
 import dev.apoc.facility.crossing.Ringing;
 import dev.apoc.facility.jam.Jams;
+import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
+import dev.apoc.facility.reactor.Course;
+import dev.apoc.facility.reactor.Reactors;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.LockMode;
 import dev.apoc.facility.security.SecurityDoorBlock;
@@ -23,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -129,6 +133,12 @@ public final class FacilityCommands {
                                 .then(Commands.argument("kind", StringArgumentType.word())
                                         .suggests((c, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Ringing.Kind.values()).map(Ringing.Kind::getSerializedName), builder))
                                         .executes(c -> ringCrossing(c.getSource(), StringArgumentType.getString(c, "kind"))))))
+                .then(Commands.literal("reactor")
+                        .then(Commands.literal("status").executes(c -> reactor(c.getSource(), Reactors::status)))
+                        .then(Commands.literal("roll").executes(c -> reactor(c.getSource(), (level, core) -> Reactors.roll(level, core)
+                                .map(blows -> blows ? "drawn: it blows up. " + Reactors.status(level, core) : "drawn: nothing").orElse("it has had its turn"))))
+                        .then(Commands.literal("omen").executes(c -> reactor(c.getSource(), (level, core) -> Reactors.set(level, core, Course.OMEN) ? "the omen begins" : "it lies there blown up")))
+                        .then(Commands.literal("blast").executes(c -> reactor(c.getSource(), (level, core) -> Reactors.set(level, core, 0) ? "it blows up" : "it lies there blown up"))))
                 .then(Commands.literal("givekey")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("type", StringArgumentType.word())
@@ -203,6 +213,18 @@ public final class FacilityCommands {
         Crossings.ring(level, all, ringing);
         source.sendSuccess(() -> Component.literal("The crossing at " + all.getFirst().getBlockPos().toShortString() + " rings (" + ringing.kind().getSerializedName() + "): " + all.size() + " signals, " + ringing.length() / 20 + " s"), true);
         return all.size();
+    }
+
+    /** The nearest reactor that can blow up, among those loaded. */
+    private static int reactor(CommandSourceStack source, BiFunction<ServerLevel, RadiationSourceBlockEntity, String> does) {
+        Optional<RadiationSourceBlockEntity> core = Reactors.nearest(source.getLevel(), source.getPosition());
+        if (core.isEmpty()) {
+            source.sendFailure(Component.literal("No reactor that can blow up is loaded"));
+            return 0;
+        }
+        String said = does.apply(source.getLevel(), core.get());
+        source.sendSuccess(() -> Component.literal("The reactor at " + core.get().getBlockPos().toShortString() + ": " + said), true);
+        return 1;
     }
 
     private static int jamDoor(CommandSourceStack source, BlockPos pos, int seconds) {

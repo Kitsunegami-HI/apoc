@@ -3,6 +3,7 @@ package dev.apoc.facility.weapon;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.SandbagBlock;
+import dev.apoc.facility.reactor.Reactors;
 import dev.apoc.lib.event.NoiseEvent;
 import java.util.Comparator;
 import javax.annotation.Nullable;
@@ -207,6 +208,8 @@ public final class OrdnanceWeapons {
         level.playSound(null, center.x, center.y, center.z, FixedWeapons.ORDNANCE_EXPLODE.get(),
                 SoundSource.BLOCKS, 2.5F, 0.9F + level.random.nextFloat() * 0.15F);
         NoiseEvent.post(level, center, 64.0F, FixedWeapons.ORDNANCE_NOISE, attacker);
+        // It is no explosion of the game's, which tell of themselves.
+        Reactors.struck(level, center);
         sendTracking(level, BlockPos.containing(center), WeaponPayloads.OrdnanceBlast.TYPE,
                 new WeaponPayloads.OrdnanceBlast(center, (float) radius, false));
     }

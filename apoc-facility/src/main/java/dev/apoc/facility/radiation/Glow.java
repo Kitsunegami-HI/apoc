@@ -43,7 +43,8 @@ public record Glow(Vec3 pit, double wide, double high, List<Vec3> pipes, List<Ve
                 hull.stream().map(p -> placed(p, source, facing)).toList());
     }
 
-    private static Vec3 placed(Vec3 at, Vec3 source, Direction facing) {
+    /** {@code at} in the world: a place from the middle of the source, as it lies with that facing north. */
+    public static Vec3 placed(Vec3 at, Vec3 source, Direction facing) {
         return source.add(switch (facing) {
             case EAST -> new Vec3(-at.z, at.y, at.x);
             case SOUTH -> new Vec3(-at.x, at.y, -at.z);

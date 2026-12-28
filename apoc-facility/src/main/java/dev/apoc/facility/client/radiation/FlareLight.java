@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.radiation.Glow;
 import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
+import dev.apoc.facility.reactor.Course;
+import dev.apoc.facility.reactor.ReactorPayloads;
 import dev.apoc.fx.client.beam.LightBeam;
 import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.veil.Veil;
@@ -12,6 +14,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -21,7 +24,8 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * The light of a radiation source that shows its flares ({@link Glow}): blue, up out of the pit, as strong as
- * {@link dev.apoc.facility.radiation.Flare#share} has it at the moment; while it is quiet there is none. No block changes for it.
+ * {@link dev.apoc.facility.radiation.Flare#share} has it at the moment, or what has been done to it ({@link Course#share}); while it is
+ * quiet there is none. Before it blows up it turns white. No block changes for it.
  *
  * <p>Near by it is apoc-fx's beams, which have a depth and light up in haze. But of those a quarter is left by day, and from
  * {@link LightBeam#NEAR} blocks on they fade: people who watch for it from far off, or at noon, would see nothing. What those
@@ -30,7 +34,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FlareLight {
-    private static final int HALO = 0x2468FF, CORE = 0xA9C6FF, COLUMN = 0x2F78FF;
+    private static final int HALO = 0x2468FF, CORE = 0xA9C6FF, COLUMN = 0x2F78FF, WHITE = 0xEDF2FF;
     /** How much of the column there is by night, where the beams are gone; and at noon, near by and where they begin to go: there is all the more haze and sky before it. */
     private static final float BY_NIGHT = 0.9f, BY_DAY = 0.42f, BY_DAY_FAR = 0.85f;
     /** Its middle is narrower by so much, and as strong again by so much, and paler. */
@@ -58,15 +62,22 @@ public final class FlareLight {
         RadiationSourceBlockEntity.SEEN.removeIf(source -> source.isRemoved() || source.getLevel() != level);
         for (RadiationSourceBlockEntity source : RadiationSourceBlockEntity.SEEN) {
             RadiationSourceBlockEntity.Shown shown = source.shown();
-            float share = shown == null ? 0 : (float) shown.flare().share(level.getGameTime());
-            if (share > 0) does.accept(new Source(Vec3.atCenterOf(source.getBlockPos()), shown.glow()), share);
+            if (shown == null) continue;
+            Course course = ReactorPayloads.course(source.getBlockPos());
+            float share = (float) course.share(level.getGameTime(), shown.flare());
+            if (share > 0) does.accept(new Source(Vec3.atCenterOf(source.getBlockPos()), shown.glow(), (float) course.white(level.getGameTime())), share);
         }
     }
 
-    private record Source(Vec3 at, Glow glow) {}
+    private record Source(Vec3 at, Glow glow, float white) {
+        /** {@code color}, as white as it has turned. */
+        int turned(int color) {
+            return FastColor.ARGB32.lerp(white, 0xFF000000 | color, 0xFF000000 | WHITE) & 0xFFFFFF;
+        }
+    }
 
     /** 0 at midnight, 1 at noon; less in bad weather: as the beams have it. */
-    private static float day(float partial) {
+    static float day(float partial) {
         ClientLevel level = Minecraft.getInstance().level;
         return level == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
     }
@@ -74,26 +85,28 @@ public final class FlareLight {
     private static void beams(Source source, float share, Consumer<LightBeam> out) {
         Glow glow = source.glow();
         Vec3 pit = glow.pit();
-        float wide = (float) glow.wide();
+        float wide = (float) glow.wide() * (1 + 0.35f * source.white());
         // In the water, from what shines to a little over its face.
         Vec3 up = pit.subtract(source.at());
-        if (up.y > 0.5) out.accept(new LightBeam(source.at(), source.at().add(up.scale(1.9)), 0.45f * wide, 1.1f * wide, HALO, share));
+        if (up.y > 0.5) out.accept(new LightBeam(source.at(), source.at().add(up.scale(1.9)), 0.45f * wide, 1.1f * wide, source.turned(HALO), share));
         // Out of it: a wide one, a narrow one, and what is almost white in the middle.
         Vec3 from = pit.subtract(0, 0.4, 0), to = pit.add(0, glow.high(), 0);
-        out.accept(new LightBeam(from, to, 0.95f * wide, 1.35f * wide, HALO, share));
-        out.accept(new LightBeam(from, to, 0.6f * wide, 0.8f * wide, HALO, share));
-        out.accept(new LightBeam(from, to, 0.28f * wide, 0.42f * wide, CORE, share));
+        out.accept(new LightBeam(from, to, 0.95f * wide, 1.35f * wide, source.turned(HALO), share));
+        out.accept(new LightBeam(from, to, 0.6f * wide, 0.8f * wide, source.turned(HALO), share));
+        out.accept(new LightBeam(from, to, 0.28f * wide, 0.42f * wide, source.turned(CORE), share));
     }
 
     private static void veils(Source source, float share, float day, Consumer<Veil> out) {
         Glow glow = source.glow();
         double high = glow.high();
-        out.accept(new Veil(glow.pit(), 1.6 * glow.wide(), (eye, thin, light) -> water(glow, eye, share, light)));
-        out.accept(new Veil(glow.pit().add(0, high / 2, 0), high / 2 + 1.5 * glow.wide(), (eye, thin, light) -> column(glow, eye, share, day, thin, light)));
+        out.accept(new Veil(glow.pit(), 1.6 * glow.wide(), (eye, thin, light) -> water(source, eye, share, light)));
+        out.accept(new Veil(glow.pit().add(0, high / 2, 0), high / 2 + 1.5 * glow.wide(), (eye, thin, light) -> column(source, eye, share, day, thin, light)));
     }
 
     /** The water's face, bright in the middle. */
-    private static void water(Glow glow, Vec3 eye, float share, VertexConsumer light) {
+    private static void water(Source source, Vec3 eye, float share, VertexConsumer light) {
+        Glow glow = source.glow();
+        int color = source.turned(HALO);
         Vec3 middle = glow.pit().add(0, 0.03, 0).subtract(eye);
         float r = (float) (1.6 * glow.wide());
         float[] at = {0, 0.4f, 1};
@@ -103,19 +116,20 @@ public final class FlareLight {
             for (int ring = 0; ring < 2; ring++) {
                 Vec3 in0 = middle.add(Mth.cos(a) * r * at[ring], 0, Mth.sin(a) * r * at[ring]), in1 = middle.add(Mth.cos(b) * r * at[ring], 0, Mth.sin(b) * r * at[ring]);
                 Vec3 out0 = middle.add(Mth.cos(a) * r * at[ring + 1], 0, Mth.sin(a) * r * at[ring + 1]), out1 = middle.add(Mth.cos(b) * r * at[ring + 1], 0, Mth.sin(b) * r * at[ring + 1]);
-                corner(light, in0, HALO, strong[ring]);
-                corner(light, out0, HALO, strong[ring + 1]);
-                corner(light, out1, HALO, strong[ring + 1]);
+                corner(light, in0, color, strong[ring]);
+                corner(light, out0, color, strong[ring + 1]);
+                corner(light, out1, color, strong[ring + 1]);
                 if (ring == 0) continue;
-                corner(light, in0, HALO, strong[ring]);
-                corner(light, out1, HALO, strong[ring + 1]);
-                corner(light, in1, HALO, strong[ring]);
+                corner(light, in0, color, strong[ring]);
+                corner(light, out1, color, strong[ring + 1]);
+                corner(light, in1, color, strong[ring]);
             }
         }
     }
 
     /** The column, upright and turned to the eye. */
-    private static void column(Glow glow, Vec3 eye, float share, float day, VertexConsumer thin, VertexConsumer light) {
+    private static void column(Source source, Vec3 eye, float share, float day, VertexConsumer thin, VertexConsumer light) {
+        Glow glow = source.glow();
         Vec3 foot = glow.pit().subtract(eye);
         double off = foot.horizontalDistance();
         float there = (float) (Mth.clamp((off - IN_IT) / (WHOLE - IN_IT), 0, 1) * Mth.clamp((VEILS + glow.high() / 2 - off) / FADES, 0, 1)) * share;
@@ -124,17 +138,17 @@ public final class FlareLight {
         float gone = (float) Mth.clamp((off - LightBeam.NEAR) / (LightBeam.FAR - LightBeam.NEAR), 0, 1);
         float laid = day * there * Mth.lerp((float) Mth.clamp((off - WHOLE) / (LightBeam.NEAR - WHOLE), 0, 1), BY_DAY, BY_DAY_FAR), added = BY_NIGHT * gone * (1 - day) * there;
         Vec3 side = new Vec3(-foot.z / off, 0, foot.x / off);
-        strips(glow, foot, side, 1.25 * glow.wide(), COLUMN, laid, added, thin, light);
-        strips(glow, foot, side, 1.25 * NARROW * glow.wide(), CORE, AGAIN * laid, AGAIN * added, thin, light);
+        strips(glow.high(), foot, side, 1.25 * glow.wide(), source.turned(COLUMN), laid, added, thin, light);
+        strips(glow.high(), foot, side, 1.25 * NARROW * glow.wide(), source.turned(CORE), AGAIN * laid, AGAIN * added, thin, light);
     }
 
-    private static void strips(Glow glow, Vec3 foot, Vec3 side, double wide, int color, float laid, float added, VertexConsumer thin, VertexConsumer light) {
+    static void strips(double high, Vec3 foot, Vec3 side, double wide, int color, float laid, float added, VertexConsumer thin, VertexConsumer light) {
         for (int k = 0; k < UP; k++) {
             float low = (float) k / UP, up = (float) (k + 1) / UP;
             for (int i = 0; i < ACROSS; i++) {
                 float q0 = 2f * i / ACROSS - 1, q1 = 2f * (i + 1) / ACROSS - 1;
-                Vec3 a = at(foot, side, wide * q0, glow.high() * low), b = at(foot, side, wide * q1, glow.high() * low);
-                Vec3 c = at(foot, side, wide * q1, glow.high() * up), d = at(foot, side, wide * q0, glow.high() * up);
+                Vec3 a = at(foot, side, wide * q0, high * low), b = at(foot, side, wide * q1, high * low);
+                Vec3 c = at(foot, side, wide * q1, high * up), d = at(foot, side, wide * q0, high * up);
                 float sa = shape(q0, low), sb = shape(q1, low), sc = shape(q1, up), sd = shape(q0, up);
                 if (laid > 0.004f) {
                     corner(thin, a, color, laid * sa);
@@ -164,7 +178,7 @@ public final class FlareLight {
         return round * round * (1 - dies * dies * (3 - 2 * dies));
     }
 
-    private static void corner(VertexConsumer out, Vec3 at, int color, float alpha) {
+    static void corner(VertexConsumer out, Vec3 at, int color, float alpha) {
         out.addVertex((float) at.x, (float) at.y, (float) at.z).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp(Math.round(alpha * 255), 0, 255));
     }
 }

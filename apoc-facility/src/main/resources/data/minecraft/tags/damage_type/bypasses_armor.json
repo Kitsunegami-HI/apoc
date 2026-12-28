@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_facility:electric_fence",
-    "apoc_facility:toxic_gas"
+    "apoc_facility:toxic_gas",
+    "apoc_facility:reactor_core"
   ]
 }

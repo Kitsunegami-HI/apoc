@@ -28,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Blocks;
@@ -62,7 +63,9 @@ import org.slf4j.Logger;
  * {@code root}: the north-west lower corner of the piece it starts with, in its script's numbers. {@code round}: how many seconds into a round of the game time's 240 (that
  * of the icebreaker's reactor) the picture is taken. {@code nth}: not the nearest of them, but one after it. {@code "search": true}: if an iceberg is in the way, from the
  * nearest place as far off from which one does see what is looked at. {@code "lamps": [[x, y, z], ...]}: light in these cells while the picture is taken, as if somebody stood
- * there with a lamp: below her deck it is black. The animals there are taken away.
+ * there with a lamp: below her deck it is black. The animals there are taken away. {@code "run": "apoc_facility reactor blast"}: a command, as the shot is set up, by
+ * whoever looks; what it does shows once {@code settle} ticks have gone by. {@code "gui": true}: with what is drawn over the picture, such as a flash. With
+ * {@code "spectator": true} in the job nobody is there to be hurt.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class SeaShotScenes {
@@ -71,7 +74,7 @@ public final class SeaShotScenes {
     private static final boolean ON = JOB.startsWith("sea_shots:");
     private static final int ROUND = 240 * 20;
 
-    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, boolean search, List<Vec3> lamps, Path out) {}
+    private record Shot(Vec3 eye, Vec3 look, double fov, long time, int round, int settle, boolean search, List<Vec3> lamps, String run, boolean gui, Path out) {}
 
     private enum Stage { TITLE, LOADING, FINDING, GENERATING, SHOTS, DONE }
 
@@ -104,7 +107,8 @@ public final class SeaShotScenes {
             JsonObject o = e.getAsJsonObject();
             shots.add(new Shot(vec(o.get("eye")), vec(o.get("look")), o.has("fov") ? o.get("fov").getAsDouble() : 70, o.has("time") ? o.get("time").getAsLong() : 6000,
                     o.has("round") ? 20 * o.get("round").getAsInt() : 0, o.has("settle") ? o.get("settle").getAsInt() : 60, o.has("search"),
-                    o.has("lamps") ? o.getAsJsonArray("lamps").asList().stream().map(SeaShotScenes::vec).toList() : List.of(), Path.of(o.get("out").getAsString())));
+                    o.has("lamps") ? o.getAsJsonArray("lamps").asList().stream().map(SeaShotScenes::vec).toList() : List.of(),
+                    o.has("run") ? o.get("run").getAsString() : "", o.has("gui"), Path.of(o.get("out").getAsString())));
         }
     }
 
@@ -162,6 +166,7 @@ public final class SeaShotScenes {
             case SHOTS -> {
                 Shot s = shots.get(shot);
                 look(mc, s);
+                mc.options.hideGui = !s.gui;
                 if (mc.getWindow().getWidth() < 2) {                // somebody has minimized the window: the picture is taken all the same
                     mc.getWindow().setWidth(1600);
                     mc.getWindow().setHeight(900);
@@ -249,7 +254,9 @@ public final class SeaShotScenes {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.getAbilities().mayfly = p.getAbilities().flying = p.getAbilities().invulnerable = true;
             p.onUpdateAbilities();
+            if (job.has("spectator")) p.setGameMode(GameType.SPECTATOR);
             p.teleportTo(level, eye.x, eye.y - p.getEyeHeight(), eye.z, yaw(way), pitch(way));
+            if (!s.run.isEmpty()) server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), s.run);
         }
     }
 

@@ -3,8 +3,11 @@ package dev.apoc.facility.radiation;
 import com.mojang.logging.LogUtils;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.military.PowerState;
+import dev.apoc.facility.reactor.ReactorData;
+import dev.apoc.facility.reactor.Reactors;
 import dev.apoc.facility.sea.SeaBlocks;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.util.Objects;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -29,6 +32,9 @@ import org.slf4j.Logger;
  * brightest ({@link Flare}). One with {@code radiator} is what is in the pipes of the radiator under it: it gives its dose
  * only while that is on, and that is warm by it ({@link #warmth}).
  *
+ * <p>One that has a {@code glow} may have a {@code reactor}, too ({@link ReactorData}): it can blow up ({@link Reactors}), and what is done to it
+ * before, and what has become of it after, counts for its dose here. What is found near it goes by the {@link #most} it has as it was built.
+ *
  * <p>A client is told nothing of it. Only of one that flares and has a {@code glow} ({@link Glow}) it is told that, and when it
  * flares: enough for the light and the sound of it, and neither how far it reaches nor how strong it is.
  */
@@ -48,6 +54,8 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     /** What its data says is to be seen and heard of it; and the same in the world, if it flares. Null for nothing. */
     private @Nullable Glow glow;
     private @Nullable Shown shown;
+    /** How it blows up; null if it does not. */
+    private @Nullable ReactorData reactor;
 
     /** On the client: those there are, for what is seen and heard of some. */
     public static final Set<RadiationSourceBlockEntity> SEEN = new ReferenceOpenHashSet<>();
@@ -62,6 +70,11 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     /** The dose someone at {@code pos} takes from it in a second, whatever stands between. */
     double at(Vec3 pos) {
         if (radiator && !flows()) return 0;
+        if (reactor() != null && level instanceof ServerLevel server) {
+            Reactors.Dose after = Reactors.dose(server, worldPosition);
+            if (after != null) return after.at(pos, strength);
+            return Mth.lerp(Reactors.course(server, worldPosition).share(server.getGameTime(), flare), strength, flare.strength()) * reaching(pos);
+        }
         double now = flare == null || level == null ? strength : Mth.lerp(flare.share(level.getGameTime()), strength, flare.strength());
         return now * reaching(pos);
     }
@@ -82,6 +95,16 @@ public class RadiationSourceBlockEntity extends BlockEntity {
     /** The most {@link #at} ever is there. */
     double most(Vec3 pos) {
         return (flare == null ? strength : Math.max(strength, flare.strength())) * reaching(pos);
+    }
+
+    /** How it blows up; null if it does not, for want of that or of a pit. */
+    public @Nullable ReactorData reactor() {
+        return shown == null ? null : reactor;
+    }
+
+    /** What is seen and heard of a {@link #reactor()}, in the world. */
+    public Glow placedGlow() {
+        return Objects.requireNonNull(shown).glow();
     }
 
     /** What is seen and heard of it; null for nothing: it does not flare, or does not ask for it. */
@@ -151,6 +174,7 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         if (radiator) tag.putBoolean("radiator", true);
         if (flare != null) tag.put("flare", flare.save());
         if (glow != null) tag.put("glow", glow.save());
+        if (reactor != null) tag.put("reactor", reactor.save());
     }
 
     @Override
@@ -164,6 +188,8 @@ public class RadiationSourceBlockEntity extends BlockEntity {
         flare = read.round() == read.quiet() ? null : read;
         glow = !tag.contains("glow") ? null : Glow.CODEC.parse(NbtOps.INSTANCE, tag.get("glow"))
                 .resultOrPartial(e -> LOG.warn("The glow of the radiation source at {} makes no sense: {}", worldPosition.toShortString(), e)).orElse(null);
+        reactor = !tag.contains("reactor") ? null : ReactorData.CODEC.parse(NbtOps.INSTANCE, tag.get("reactor"))
+                .resultOrPartial(e -> LOG.warn("The reactor of the radiation source at {} makes no sense: {}", worldPosition.toShortString(), e)).orElse(null);
         show();
     }
 
