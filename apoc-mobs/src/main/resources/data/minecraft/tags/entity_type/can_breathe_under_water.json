@@ -1,3 +1,3 @@
 {
-  "values": ["apoc_mobs:sunken", "apoc_mobs:finned"]
+  "values": ["apoc_mobs:sunken", "apoc_mobs:finned", "apoc_mobs:floater", "apoc_mobs:lurer", "apoc_mobs:hauler"]
 }

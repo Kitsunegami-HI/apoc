@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -19,6 +20,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
@@ -41,13 +43,23 @@ public record Instead(List<ResourceLocation> entities, List<Entry> with, Optiona
     /**
      * @param weight how often, against the others
      * @param from   the least threat level it comes at
+     * @param waters in what water it comes
+     * @param apart  how far from any other of its kind it is, in blocks
      */
-    public record Entry(ResourceLocation entity, int weight, float from) {
+    public record Entry(ResourceLocation entity, int weight, float from, Waters waters, int apart) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("entity").forGetter(Entry::entity),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("weight", 1).forGetter(Entry::weight),
-                Codec.floatRange(0, 100).optionalFieldOf("from", 0F).forGetter(Entry::from)
+                Codec.floatRange(0, 100).optionalFieldOf("from", 0F).forGetter(Entry::from),
+                Waters.CODEC.optionalFieldOf("waters", Waters.ANY).forGetter(Entry::waters),
+                Codec.intRange(0, 256).optionalFieldOf("apart", 0).forGetter(Entry::apart)
         ).apply(i, Entry::new));
+
+        /** Whether it may come at {@code at}, whatever the threat. */
+        public boolean fits(ServerLevel level, BlockPos at) {
+            return waters.are(level, at) && (apart == 0 || level.getEntitiesOfClass(Mob.class, new AABB(at).inflate(apart),
+                    one -> BuiltInRegistries.ENTITY_TYPE.getKey(one.getType()).equals(entity) && one.blockPosition().closerThan(at, apart)).isEmpty());
+        }
     }
 
     public static final Codec<Instead> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -64,7 +76,12 @@ public record Instead(List<ResourceLocation> entities, List<Entry> with, Optiona
 
     /** What comes at this threat level, or null for nothing. */
     public @Nullable ResourceLocation draw(float threat, Predicate<ResourceLocation> installed, RandomSource random) {
-        List<Entry> may = with.stream().filter(e -> threat >= e.from() && installed.test(e.entity())).toList();
+        return draw(threat, installed, e -> true, random);
+    }
+
+    /** The same, of those only that {@code fits} there. */
+    private @Nullable ResourceLocation draw(float threat, Predicate<ResourceLocation> installed, Predicate<Entry> fits, RandomSource random) {
+        List<Entry> may = with.stream().filter(e -> threat >= e.from() && installed.test(e.entity()) && fits.test(e)).toList();
         int roll = may.isEmpty() ? 0 : random.nextInt(may.stream().mapToInt(Entry::weight).sum());
         for (Entry e : may) if ((roll -= e.weight()) < 0) return e.entity();
         return otherwise.filter(installed).orElse(null);
@@ -111,7 +128,7 @@ public record Instead(List<ResourceLocation> entities, List<Entry> with, Optiona
 
     /** What comes for {@code mob} takes its place; null if nothing does. */
     private @Nullable Mob comes(ServerLevel level, Mob mob, MobSpawnType how) {
-        ResourceLocation id = draw(Threat.forSpawn(level, mob.blockPosition()), BuiltInRegistries.ENTITY_TYPE::containsKey, level.random);
+        ResourceLocation id = draw(Threat.forSpawn(level, mob.blockPosition()), BuiltInRegistries.ENTITY_TYPE::containsKey, e -> e.fits(level, mob.blockPosition()), level.random);
         if (id == null || !(BuiltInRegistries.ENTITY_TYPE.get(id).create(level) instanceof Mob one)) return null;
         one.moveTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0);
         if (how == MobSpawnType.NATURAL && one instanceof WaterInfected of) of.joinOthers(level);

@@ -6,6 +6,7 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WreckMimic;
 import dev.apoc.mobs.kind.Strain;
 import javax.annotation.Nullable;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,8 +41,17 @@ public final class AnatomyEvents {
         Anatomy anatomy = Anatomies.of(target.getType());
         if (anatomy == null) return;
         AnatomyState state = Anatomies.state(target);
-        Hit hit = state.pending = land(target, anatomy, state, event.getSource());
+        Hit hit = land(target, anatomy, state, event.getSource());
+        if (hit != null && hit.where() == Hit.Where.CORE && state.cover(anatomy) > 0 && !goesThrough(event.getSource())) {
+            hit = new Hit(hit.source(), Hit.Where.COVER, null, hit.category());
+        }
+        state.pending = hit;
         if (hit != null && hit.where() == Hit.Where.CORE) event.setAmount(event.getAmount() * anatomy.core().multiplier());
+    }
+
+    /** Whether what is before a core does not stop it: what of a round armour does not stop either, and what strikes the core wherever it lands. */
+    private static boolean goesThrough(DamageSource source) {
+        return source.is(HitLocator.STRIKES_CORE) || source.is(HitLocator.STRUCK) && source.is(DamageTypeTags.BYPASSES_ARMOR);
     }
 
     /** Where {@code source} strikes {@code target}, and which blow it is of; null once its body has burst, or its core shattered by another blow. */
@@ -86,6 +96,13 @@ public final class AnatomyEvents {
         if (hit == null || hit.source() != event.getSource()) return;
         float damage = event.getNewDamage();
         if (!(damage > 0)) return;
+        if (hit.where() == Hit.Where.COVER) {
+            state.strikeCover(damage);
+            Feedback.cover(target, anatomy, state.cover(anatomy) <= 0);
+            if (target instanceof Infected infected) infected.anatomyChanged(anatomy, state, hit);
+            event.setNewDamage(0);
+            return;
+        }
         if (book(target, anatomy, state, hit, damage)) {
             // The blow kills, as vanilla damage from the same source.
             event.setNewDamage(Math.max(damage, target.getHealth() + target.getAbsorptionAmount()));

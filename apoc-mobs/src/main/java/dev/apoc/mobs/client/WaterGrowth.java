@@ -1,6 +1,8 @@
 package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.entity.Finned;
+import dev.apoc.mobs.entity.Hauler;
+import dev.apoc.mobs.entity.Lurer;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,25 +15,33 @@ import net.minecraft.util.Mth;
  * What moves of the growths of those of the water ({@link Growth}, by its parts' names): {@code hair}, which stands up and
  * sways under water and hangs out of it; {@code water}, which runs from the mouth, and is not to be seen in the water; and of
  * a finned the {@code flipper}, which lies in line with its leg, and the hose ({@code hose_1} to {@code hose_3}), which
- * trails.
+ * trails. And what can be broken of some, or is out: a lurer's {@code bulb}, a hauler's {@code glass} and {@code anchor}.
  */
 final class WaterGrowth {
     /** How far the flipper is turned back at the ankle. */
     private static final float FLIPPER = 80 * Mth.DEG_TO_RAD;
+    /** How an anchor hangs behind the arm that drags it, back and aside. */
+    private static final float DRAGS = 60 * Mth.DEG_TO_RAD, ASIDE = 16 * Mth.DEG_TO_RAD;
     /** How long a lock hangs out over the edge of the head from its middle, and how far down that starts, in pixels. */
     private static final float OVER = 4.6F, DOWN = 1.2F;
     /** By how much each piece of the hose has to turn to be in line with the back. */
     private static final float[] IN_LINE = {-0.38F, 0.22F, -0.4F};
 
-    private final @Nullable ModelPart hair, water, flipper;
+    private final @Nullable ModelPart hair, water, flipper, bulb, glass, anchor;
+    /** What of it does not shine now, that else does. */
+    private @Nullable ModelPart dark;
     /** The upper halves of the locks, each by itself, and how they stand. */
     private final List<ModelPart> locks = new ArrayList<>();
     private final List<ModelPart> hose = new ArrayList<>();
 
-    private WaterGrowth(@Nullable ModelPart hair, @Nullable ModelPart water, @Nullable ModelPart flipper, @Nullable ModelPart hose) {
-        this.hair = hair;
-        this.water = water;
-        this.flipper = flipper;
+    private WaterGrowth(Growth of) {
+        hair = child(of.head, "hair");
+        water = child(of.head, "water");
+        flipper = child(of.leftLeg, "flipper");
+        ModelPart rod = child(of.body, "rod"), hose = child(of.body, "hose_1");
+        bulb = rod == null ? null : rod.getChild("lamp").getChild("bulb");
+        glass = child(of.head, "glass");
+        anchor = child(of.rightArm, "anchor");
         if (hair != null) for (int i = 1; i <= 40; i++) if (hair.hasChild("p" + i)) locks.add(hair.getChild("p" + i));
         for (int i = 2; hose != null; i++) {
             this.hose.add(hose);
@@ -40,8 +50,12 @@ final class WaterGrowth {
     }
 
     static @Nullable WaterGrowth of(Growth growth) {
-        ModelPart hair = child(growth.head, "hair"), water = child(growth.head, "water"), flipper = child(growth.leftLeg, "flipper"), hose = child(growth.body, "hose_1");
-        return hair == null && water == null && flipper == null && hose == null ? null : new WaterGrowth(hair, water, flipper, hose);
+        WaterGrowth of = new WaterGrowth(growth);
+        return of.hair == null && of.water == null && of.flipper == null && of.hose.isEmpty() && of.bulb == null && of.glass == null && of.anchor == null ? null : of;
+    }
+
+    @Nullable ModelPart dark() {
+        return dark;
     }
 
     private static @Nullable ModelPart child(ModelPart of, String name) {
@@ -54,6 +68,26 @@ final class WaterGrowth {
         if (hair != null) hair(entity.hairDown(partialTick), age);
         if (flipper != null) flipper.xRot = FLIPPER + Mth.sin(age * 0.35F) * 0.12F * entity.walkAnimation.speed(partialTick);
         if (!hose.isEmpty()) hose(entity, age, partialTick);
+        if (bulb != null && entity instanceof Lurer lurer) {
+            bulb.visible = lurer.lamp() != Lurer.BROKEN;
+            dark = lurer.lamp() == Lurer.OUT ? bulb : null;
+        }
+        if (glass != null && entity instanceof Hauler hauler) glass.visible = hauler.hasGlass();
+        if (anchor != null && entity instanceof Hauler hauler) anchor(hauler, ageInTicks, partialTick);
+    }
+
+    /** In his hand it drags behind; swung it goes round over it, and lags, further out the faster it goes. */
+    private void anchor(Hauler hauler, float ageInTicks, float partialTick) {
+        anchor.visible = hauler.anchor() == Hauler.IN_HAND;
+        anchor.resetPose();
+        if (hauler.act() > 0) {
+            float round = ageInTicks / 10 * Mth.TWO_PI, out = 0.45F + 0.5F * hauler.actProgress(partialTick);
+            anchor.xRot += out * Mth.sin(round);
+            anchor.zRot += out * Mth.cos(round);
+        } else {
+            anchor.xRot += DRAGS;
+            anchor.zRot += ASIDE;
+        }
     }
 
     /** Of a head that has come off: no water runs from it, and its hair hangs. */

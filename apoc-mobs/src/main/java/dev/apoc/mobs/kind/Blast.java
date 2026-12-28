@@ -3,6 +3,7 @@ package dev.apoc.mobs.kind;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.ByEntity;
 import dev.apoc.mobs.MobsSounds;
@@ -45,12 +46,15 @@ import org.joml.Vector3f;
  * @param radius   reach of the shove, particles and block breaking, in blocks
  * @param damage   linear damage, full within one block and zero at {@code radius}
  * @param creeperPower instead of linear damage, use vanilla explosion damage out to twice this power
+ * @param noise    how far it is heard by those who hear ({@link NoiseEvent}), in blocks; 0 for not at all
  */
 public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, float radius, Optional<Float> damage,
-                    Optional<Float> creeperPower) {
+                    Optional<Float> creeperPower, float noise) {
     private static final ExplosionDamageCalculator VANILLA = new ExplosionDamageCalculator();
     /** In {@code #minecraft:is_explosion}: it strikes no part of the infected, and all of a player. */
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("blast"));
+    /** Its noise, for data and logs. */
+    public static final ResourceLocation NOISE = ApocMobs.id("blast");
     /** Within this it does its worst. */
     private static final double CLOSE = 1;
     /** How far from it blocks break, of its reach. */
@@ -65,7 +69,9 @@ public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, 
         /** Losing half its health, and living. */
         HALF_HEALTH("half_health"),
         /** Dying. */
-        DEATH("death");
+        DEATH("death"),
+        /** Anybody or any boat coming up against it, and any blow but one to its core, whether it lives or not. */
+        DISTURBED("disturbed");
 
         public static final Codec<Trigger> CODEC = StringRepresentable.fromEnum(Trigger::values);
         private final String name;
@@ -86,7 +92,8 @@ public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, 
             ExtraCodecs.POSITIVE_INT.fieldOf("fuse").forGetter(Blast::fuse),
             Codec.floatRange(1, 16).fieldOf("radius").forGetter(Blast::radius),
             Codec.floatRange(0, 1000).optionalFieldOf("damage").forGetter(Blast::damage),
-            Codec.floatRange(1, 16).optionalFieldOf("creeper_power").forGetter(Blast::creeperPower)
+            Codec.floatRange(1, 16).optionalFieldOf("creeper_power").forGetter(Blast::creeperPower),
+            Codec.floatRange(0, 128).optionalFieldOf("noise", 0F).forGetter(Blast::noise)
     ).apply(i, Blast::new)).validate(b -> b.damage.isPresent() == b.creeperPower.isPresent()
             ? DataResult.error(() -> "Specify exactly one of damage and creeper_power") : DataResult.success(b));
 
@@ -118,6 +125,7 @@ public record Blast(List<ResourceLocation> entities, Trigger trigger, int fuse, 
             e.hurtMarked = true;
         }
         breakBlocks(from, at);
+        if (noise > 0) NoiseEvent.post(level, at, noise, NOISE, null);
     }
 
     /** What reaches those {@code distanceSqr} off (squared), of the worst. */

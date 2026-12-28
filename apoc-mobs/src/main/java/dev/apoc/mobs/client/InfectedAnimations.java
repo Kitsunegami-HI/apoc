@@ -217,15 +217,15 @@ public final class InfectedAnimations {
             .addAnimation("body", rot(linear(0, 0), linear(0.15F, -8), linear(0.3F, 15), linear(0.5F, 0)))
             .build();
 
-    private static AnimationChannel rot(Keyframe... keyframes) {
+    static AnimationChannel rot(Keyframe... keyframes) {
         return new AnimationChannel(AnimationChannel.Targets.ROTATION, keyframes);
     }
 
-    private static Keyframe smooth(float time, float degreesX) {
+    static Keyframe smooth(float time, float degreesX) {
         return smoothV(time, degreesX, 0, 0);
     }
 
-    private static Keyframe smoothV(float time, float x, float y, float z) {
+    static Keyframe smoothV(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
 
@@ -233,7 +233,7 @@ public final class InfectedAnimations {
         return linearV(time, degreesX, 0, 0);
     }
 
-    private static Keyframe linearV(float time, float x, float y, float z) {
+    static Keyframe linearV(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
     }
 }

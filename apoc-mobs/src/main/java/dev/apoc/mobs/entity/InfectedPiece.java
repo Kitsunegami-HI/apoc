@@ -9,13 +9,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /** A temporary hit box. Equipment, effects and explosion damage belong to its parent. */
-abstract class InfectedPiece<T extends Monster> extends PartEntity<T> {
+abstract class InfectedPiece<T extends Entity> extends PartEntity<T> {
     InfectedPiece(T parent) {
         super(parent);
         refreshDimensions();

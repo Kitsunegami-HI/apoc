@@ -17,6 +17,10 @@ public abstract class EntityHeld implements Held {
     /** How many have said so in the tick {@link #apoc_mobs$gripped}, and how many did in the one before it. */
     @Unique private int apoc_mobs$now, apoc_mobs$before;
     @Unique private int apoc_mobs$gripped = Integer.MIN_VALUE;
+    /** Where the chain it is on ends, how much it gives it, and in which tick that was last said. */
+    @Unique private Vec3 apoc_mobs$to = Vec3.ZERO;
+    @Unique private double apoc_mobs$slack;
+    @Unique private int apoc_mobs$chainedAt = Integer.MIN_VALUE;
 
     @Override
     public void apoc_mobs$grip() {
@@ -35,10 +39,24 @@ public abstract class EntityHeld implements Held {
         return apoc_mobs$gripped == tickCount - 1 ? apoc_mobs$now : 0;
     }
 
+    @Override
+    public void apoc_mobs$chain(Vec3 to, double slack) {
+        apoc_mobs$to = to;
+        apoc_mobs$slack = slack;
+        apoc_mobs$chainedAt = tickCount;
+    }
+
+    @Override
+    public boolean apoc_mobs$chained() {
+        return apoc_mobs$chainedAt >= tickCount - 1;
+    }
+
     @ModifyVariable(method = "move", at = @At("HEAD"), argsOnly = true)
     private Vec3 apoc_mobs$drag(Vec3 by, MoverType type) {
-        if (apoc_mobs$gripped < tickCount - 1) return by;
-        int holders = apoc_mobs$holders();
-        return holders == 0 ? by : Held.drag((Entity) (Object) this, type, by, holders);
+        if (apoc_mobs$gripped >= tickCount - 1) {
+            int holders = apoc_mobs$holders();
+            if (holders > 0) by = Held.drag((Entity) (Object) this, type, by, holders);
+        }
+        return apoc_mobs$chained() ? Held.tether((Entity) (Object) this, type, by, apoc_mobs$to, apoc_mobs$slack) : by;
     }
 }

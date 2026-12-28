@@ -145,12 +145,12 @@ public final class GunGameTests {
     }
 
     /** A round from {@code from} through {@code at} deals {@code amount} to {@code t}, and then {@code through} past its armour. */
-    private static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through) {
+    static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through) {
         fire(h, t, from, at, amount, through, null);
     }
 
     /** @param all the damage type of all of it, if it is another */
-    private static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through, @Nullable ResourceKey<DamageType> all) {
+    static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through, @Nullable ResourceKey<DamageType> all) {
         Snowball bullet = new Snowball(EntityType.SNOWBALL, h.getLevel());
         bullet.setPos(from);
         bullet.setDeltaMovement(at.subtract(from).normalize().scale(25));

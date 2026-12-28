@@ -61,7 +61,7 @@ public final class LyingPart extends InfectedPiece<Infected> {
     void follow() {
         Infected of = getParent();
         double scale = of.getAgeScale() * of.getScale();
-        Vec3 from = piece.still != null && of.dormancy() == Infected.LYING ? piece.still : new Vec3(piece.right, 0, piece.ahead);
+        Vec3 from = of.lays(piece);
         Vec3 at = of.position().add(HitLocator.alongBody(of.yBodyRot, from).scale(scale));
         if (of.bodyPitch() != 0) {
             // Askew in the water: the middle of it goes round the neck.

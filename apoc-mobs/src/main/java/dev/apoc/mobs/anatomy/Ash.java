@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Floater;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,7 +80,8 @@ public final class Ash {
         DEAD.removeIf(d -> {
             if (d.entity().isRemoved() || burst(d.entity())) return true;
             // A shattered core crumbles at once, over the whole dying time; any other body falls first.
-            int fall = d.entity().hasData(Anatomies.STATE) && Anatomies.state(d.entity()).shattered() ? 0 : FALL_TICKS;
+            // One that hung at the top of the water goes down first, whatever it died of.
+            int fall = d.entity() instanceof Floater ? Floater.SINKS : d.entity().hasData(Anatomies.STATE) && Anatomies.state(d.entity()).shattered() ? 0 : FALL_TICKS;
             if (now < d.at() + fall) return false;
             Dissolving.entity(d.entity(), DOWNWARD, DYING_TICKS - fall, ASH_COLOUR);
             return true;

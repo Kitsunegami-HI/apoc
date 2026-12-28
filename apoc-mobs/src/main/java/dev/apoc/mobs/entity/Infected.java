@@ -27,6 +27,7 @@ import dev.apoc.mobs.anatomy.AnatomyEvents;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Hit;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.kind.Blast;
 import dev.apoc.mobs.kind.Puddle;
@@ -307,6 +308,10 @@ public class Infected extends Monster {
     /** Only while it lies ({@link LyingPart}). */
     @Override
     public boolean isMultipartEntity() {
+        return inPieces();
+    }
+
+    private boolean inPieces() {
         return parts != null && getPose() == Pose.SWIMMING;
     }
 
@@ -334,7 +339,7 @@ public class Infected extends Monster {
      * be the leg beside. Where it meets none of them, what the game says.
      */
     public @Nullable LyingPart met(Vec3 from, Vec3 to) {
-        if (!isMultipartEntity()) return on;
+        if (!inPieces()) return on;
         double own = met(getBoundingBox(), from, to), first = Double.MAX_VALUE, off = 0;
         LyingPart met = null;
         for (LyingPart part : parts) {
@@ -396,7 +401,7 @@ public class Infected extends Monster {
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
-        if (isMultipartEntity()) for (LyingPart part : parts) part.follow();
+        if (inPieces()) for (LyingPart part : parts) part.follow();
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -538,7 +543,12 @@ public class Infected extends Monster {
         if (blast == null || fuse > 0 || Anatomies.state(this).coreGone()) return;
         fuse = blast.fuse();
         setAct(fuse);
-        playSound(MobsSounds.FUSE.get(), 1.6F, 20F / (10 + fuse));
+        playSound(fuseSound(), 1.6F, 20F / (10 + fuse));
+    }
+
+    /** What its fuse sounds like as it burns. */
+    protected SoundEvent fuseSound() {
+        return MobsSounds.FUSE.get();
     }
 
     /** Whether it is about to go off, dead or alive. */
@@ -573,7 +583,7 @@ public class Infected extends Monster {
 
     @Override
     public void die(DamageSource source) {
-        if (lights(Blast.Trigger.DEATH)) light();
+        if (lights(Blast.Trigger.DEATH) || lights(Blast.Trigger.DISTURBED)) light();
         boolean alreadyDead = dead;
         super.die(source);
         // Only a death accepted by the server spills acid. Losing the head is distinct from shattering the core.
@@ -1012,6 +1022,21 @@ public class Infected extends Monster {
     /** The share of its core left, 0–1, as clients and the server both see it. */
     public float coreLeft() {
         return entityData.get(DATA_CORE);
+    }
+
+    /** How high over its feet its neck is while it lies, in blocks: what is drawn and what is struck go by it. */
+    public double lies() {
+        return HitLocator.LYING_NECK.y;
+    }
+
+    /** How far down its face looks, in degrees: 90 is straight down. */
+    public float nod() {
+        return getXRot();
+    }
+
+    /** Where {@code piece} of its body is while it lies, seen from the neck, along the body: to its right, up from its feet, ahead. */
+    Vec3 lays(LyingPart.Piece piece) {
+        return piece.still() != null && dormancy() == LYING ? piece.still() : new Vec3(piece.right(), 0, piece.ahead());
     }
 
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */

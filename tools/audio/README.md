@@ -49,6 +49,14 @@ uv run --project tools/audio apoc-audio infected
 
 `infected.py`，做法同上：尖啸者吸气（`draw_breath`，1.7 秒，越来越高，游戏里按蓄力长短变速）、尖叫（`scream`）、震啸者的音波（`strike`）、喉囊翻涌、吐酸、落地（`gurgle`、`spit`、`splash`）、吸气和喷火（`inhale`、`breath`）、破障者抡臂和砸地（`heave`、`smash`），写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/infected/`。会炸的几种仍用原版苦力怕的嘶声：一听就懂。
 
+## 水里的特殊感染体的声音
+
+```
+uv run --project tools/audio apoc-audio deep
+```
+
+`deep.py`，做法同上：救生衣鼓胀（`jacket_fills`，0.7 秒，和浮胀者的引信一样长）、灯灭（`lamp_out`）、水下的呼唤（`call`，带海底的回声）、抡锚时的铁链（`chain_rattle`，1.5 秒，抡三圈）、抛出（`chain_throw`）、绷紧（`chain_taut`），写到 `apoc-mobs/src/main/resources/assets/apoc_mobs/sounds/infected_water/`。玻璃碎和铁链断用原版的。
+
 ## 铁道口的声音
 
 ```

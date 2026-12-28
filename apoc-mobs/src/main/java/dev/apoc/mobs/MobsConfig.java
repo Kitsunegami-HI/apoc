@@ -180,7 +180,7 @@ public final class MobsConfig {
 
     static {
         BUILDER.pop();
-        BUILDER.comment("The infected of the water: the sunken, the finned. They see nothing; clients go by these too.").push("water");
+        BUILDER.comment("The infected of the water. They see nothing; clients go by these too.").push("water");
     }
 
     static final ModConfigSpec.DoubleValue SWIMMING_HEARD = BUILDER
@@ -218,6 +218,26 @@ public final class MobsConfig {
     static final ModConfigSpec.DoubleValue HELD_BOAT_SPEED = BUILDER
             .comment("How much of its speed a boat keeps for each that holds on to it.")
             .defineInRange("heldBoatSpeed", 0.6, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue FLOATER_DRIFT = BUILDER
+            .comment("How fast a floater drifts to where it heard something, in blocks a second.")
+            .defineInRange("floaterDrift", 0.3, 0.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue HAULER_HEARS = BUILDER
+            .comment("How far off a hauler hears whoever swims about, or a boat under way, in blocks.")
+            .defineInRange("haulerHears", 16.0, 0.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue CHAIN_LENGTH = BUILDER
+            .comment("How long the chain on its anchor is, in blocks: no further does it throw it, nor a boat on it get.")
+            .defineInRange("chainLength", 12.0, 1.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue CHAIN_HEALTH = BUILDER
+            .comment("How much damage the chain takes before it breaks.")
+            .defineInRange("chainHealth", 10.0, 0.1, 1000.0);
+
+    static final ModConfigSpec.DoubleValue HAUL_SPEED = BUILDER
+            .comment("How fast it hauls in whoever is on the hook, in blocks a second.")
+            .defineInRange("haulSpeed", 3.0, 0.0, 20.0);
 
     static {
         BUILDER.pop();
@@ -440,6 +460,26 @@ public final class MobsConfig {
 
     public static double heldBoatSpeed() {
         return value(HELD_BOAT_SPEED);
+    }
+
+    public static double floaterDrift() {
+        return value(FLOATER_DRIFT);
+    }
+
+    public static double haulerHears() {
+        return value(HAULER_HEARS);
+    }
+
+    public static double chainLength() {
+        return value(CHAIN_LENGTH);
+    }
+
+    public static double chainHealth() {
+        return value(CHAIN_HEALTH);
+    }
+
+    public static double haulSpeed() {
+        return value(HAUL_SPEED);
     }
 
     public static boolean crows() {
