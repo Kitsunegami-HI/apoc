@@ -2,7 +2,7 @@ package dev.apoc.ark.chart;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.BridgeStation;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.voyage.ArkVoyage;
@@ -137,8 +137,7 @@ public final class ChartTables {
     /** Whether {@code player} stands at a chart table at {@code table}; told so if not. */
     private static boolean at(ServerPlayer player, BlockPos table) {
         Level level = player.level();
-        if (table.getCenter().closerThan(player.position(), PodScreens.REACH) && level.isLoaded(table)
-                && level.getBlockState(table).is(ArkBlocks.CHART_TABLE.get())) return true;
+        if (table.getCenter().closerThan(player.position(), PodScreens.REACH) && BridgeStation.connected(level, table)) return true;
         player.displayClientMessage(Component.translatable("apoc_ark.chart.too_far"), true);
         return false;
     }
@@ -149,8 +148,7 @@ public final class ChartTables {
      */
     public static void ask(ServerPlayer player, BlockPos table, boolean whole) {
         Level level = player.level();
-        if (!table.getCenter().closerThan(player.position(), PodScreens.REACH) || !level.isLoaded(table)
-                || !level.getBlockState(table).is(ArkBlocks.CHART_TABLE.get())) return;
+        if (!table.getCenter().closerThan(player.position(), PodScreens.REACH) || !BridgeStation.connected(level, table)) return;
         if (whole && wholeDue(player, table)) {
             sendWhole(player, table, true);
             return;

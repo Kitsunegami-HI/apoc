@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -36,6 +37,7 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<CabinLiftBlock> CODEC = simpleCodec(CabinLiftBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
+    public static final BooleanProperty WIDE = BooleanProperty.create("wide");
     private static final Map<Direction, VoxelShape> LOWER = shapes(false);
     private static final Map<Direction, VoxelShape> UPPER = shapes(true);
 
@@ -50,7 +52,7 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
         return result;
     }
 
-    private static VoxelShape wall(Direction normal, int depth, int bottom, int top, int inset) {
+    static VoxelShape wall(Direction normal, int depth, int bottom, int top, int inset) {
         return switch (normal) {
             case NORTH -> box(inset, bottom, 16 - depth, 16 - inset, top, 16);
             case SOUTH -> box(inset, bottom, 0, 16 - inset, top, depth);
@@ -62,7 +64,7 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
 
     public CabinLiftBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER).setValue(WIDE, false));
     }
 
     @Override
@@ -72,7 +74,7 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, HALF);
+        builder.add(FACING, HALF, WIDE);
     }
 
     public static boolean inside(Player player, BlockPos base) {
@@ -81,6 +83,12 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
                 || player.level().getBlockState(base.above()) != lower.setValue(HALF, DoubleBlockHalf.UPPER)) return false;
         // Check the player's centre too. A ray from outside can reach the panel through the open doorway.
         Vec3 offset = player.position().subtract(Vec3.atBottomCenterOf(base));
+        if (lower.getValue(WIDE)) {
+            Direction f = lower.getValue(FACING);
+            double depth = offset.dot(Vec3.atLowerCornerOf(f.getNormal()));
+            double side = offset.dot(Vec3.atLowerCornerOf(f.getClockWise().getNormal()));
+            return offset.y >= 0 && offset.y < .5 && depth >= -.25 && depth <= 2.25 && Math.abs(side) <= 1.04;
+        }
         return offset.y >= 0 && offset.y < 0.5 && Math.abs(offset.x) <= 0.25 && Math.abs(offset.z) <= 0.25;
     }
 
@@ -109,8 +117,16 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
             Cabins.plotAt(level, pos).filter(c -> c.plot().lift(c.tier()).above().equals(pos))
                     .ifPresent(c -> restoreRoomLift(level, pos.below()));
         } else {
-            restoreDeckLift(level, pos);
+            upgradeDeck(level, pos);
         }
+    }
+
+    public static void upgradeDeck(Level level, BlockPos pos) {
+        restoreDeckLift(level, pos);
+        var state = level.getBlockState(pos);
+        if (state.is(ArkBlocks.CABIN_LIFT.get()) && state.getValue(HALF) == DoubleBlockHalf.LOWER
+                && !state.getValue(WIDE) && LiftFrame.fits(level, pos, state.getValue(FACING), true))
+            LiftFrame.install(level, pos, state.getValue(FACING));
     }
 
     public static void restoreDeckLift(Level level, BlockPos pos) {
@@ -133,6 +149,8 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (state.getValue(WIDE)) return LiftFrame.shape(state.getValue(FACING),
+                state.getValue(HALF) == DoubleBlockHalf.LOWER ? LiftFrame.BASE : LiftFrame.KEYS);
         return (state.getValue(HALF) == DoubleBlockHalf.LOWER ? LOWER : UPPER).get(state.getValue(FACING));
     }
 
@@ -142,18 +160,26 @@ public final class CabinLiftBlock extends HorizontalDirectionalBlock {
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
         if (pos.getY() >= level.getMaxBuildHeight() - 1 || !level.getBlockState(pos.above()).canBeReplaced(context)) return null;
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(HALF, DoubleBlockHalf.LOWER);
+        Direction front = context.getHorizontalDirection().getOpposite();
+        boolean wide = !context.isSecondaryUseActive();
+        if (wide && !LiftFrame.fits(level, pos, front, false)) return null;
+        return defaultBlockState().setValue(FACING, front).setValue(WIDE, wide);
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        if (state.getValue(WIDE)) LiftFrame.install(level, pos, state.getValue(FACING));
+        else level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         super.onRemove(state, level, pos, next, moving);
         if (next.is(this)) return;
+        if (state.getValue(WIDE)) {
+            LiftFrame.clear(level, state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below(), state.getValue(FACING), pos);
+            return;
+        }
         BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
         if (level.getBlockState(other) == state.cycle(HALF)) {
             level.setBlock(other, Blocks.AIR.defaultBlockState(), UPDATE_ALL);

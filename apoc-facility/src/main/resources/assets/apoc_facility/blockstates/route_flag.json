@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,make=whole": [
+      {"model": "apoc_facility:block/route_flag_whole"},
+      {"model": "apoc_facility:block/route_flag_whole_b"}
+    ],
+    "facing=east,make=whole": [
+      {"model": "apoc_facility:block/route_flag_whole", "y": 90},
+      {"model": "apoc_facility:block/route_flag_whole_b", "y": 90}
+    ],
+    "facing=south,make=whole": [
+      {"model": "apoc_facility:block/route_flag_whole", "y": 180},
+      {"model": "apoc_facility:block/route_flag_whole_b", "y": 180}
+    ],
+    "facing=west,make=whole": [
+      {"model": "apoc_facility:block/route_flag_whole", "y": 270},
+      {"model": "apoc_facility:block/route_flag_whole_b", "y": 270}
+    ],
+    "facing=north,make=torn": [
+      {"model": "apoc_facility:block/route_flag_torn"},
+      {"model": "apoc_facility:block/route_flag_torn_b"}
+    ],
+    "facing=east,make=torn": [
+      {"model": "apoc_facility:block/route_flag_torn", "y": 90},
+      {"model": "apoc_facility:block/route_flag_torn_b", "y": 90}
+    ],
+    "facing=south,make=torn": [
+      {"model": "apoc_facility:block/route_flag_torn", "y": 180},
+      {"model": "apoc_facility:block/route_flag_torn_b", "y": 180}
+    ],
+    "facing=west,make=torn": [
+      {"model": "apoc_facility:block/route_flag_torn", "y": 270},
+      {"model": "apoc_facility:block/route_flag_torn_b", "y": 270}
+    ],
+    "facing=north,make=bare": [
+      {"model": "apoc_facility:block/route_flag_bare"},
+      {"model": "apoc_facility:block/route_flag_bare_b"}
+    ],
+    "facing=east,make=bare": [
+      {"model": "apoc_facility:block/route_flag_bare", "y": 90},
+      {"model": "apoc_facility:block/route_flag_bare_b", "y": 90}
+    ],
+    "facing=south,make=bare": [
+      {"model": "apoc_facility:block/route_flag_bare", "y": 180},
+      {"model": "apoc_facility:block/route_flag_bare_b", "y": 180}
+    ],
+    "facing=west,make=bare": [
+      {"model": "apoc_facility:block/route_flag_bare", "y": 270},
+      {"model": "apoc_facility:block/route_flag_bare_b", "y": 270}
+    ]
+  }
+}

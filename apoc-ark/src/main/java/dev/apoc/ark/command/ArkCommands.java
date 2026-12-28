@@ -11,6 +11,8 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.boat.Boats;
+import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
@@ -62,7 +64,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -102,6 +106,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code voyage status}: where it is bound, how far it has got, and how far the landing area there has been
  *   prepared.</li>
  *   <li>{@code voyage cancel}: calls the voyage off, while it has not set off yet.</li>
+ *   <li>{@code boat place}: puts a boat ({@link CabinBoat}) on the nearest water the way one looks, its bow away from them;
+ *   {@code boat remove} takes the nearest away.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code hull silhouette}: takes the hull's silhouette again, after building on it (it is also taken when the hull
  *   is placed and every time the server starts).</li>
@@ -206,6 +212,9 @@ public final class ArkCommands {
                                 .executes(c -> voyageStatus(c.getSource())))
                         .then(Commands.literal("cancel")
                                 .executes(c -> voyageCancel(c.getSource()))))
+                .then(Commands.literal("boat").requires(ArkCommands::op)
+                        .then(Commands.literal("place").executes(c -> placeBoat(c.getSource())))
+                        .then(Commands.literal("remove").executes(c -> removeBoat(c.getSource()))))
                 .then(Commands.literal("hull").requires(ArkCommands::op)
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource())))
@@ -516,6 +525,30 @@ public final class ArkCommands {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.camp.placed", camp.get().x(), camp.get().z()), true);
+        return 1;
+    }
+
+    private static int placeBoat(CommandSourceStack source) {
+        float yaw = source.getRotation().y;
+        Vec3 way = Vec3.directionFromRotation(0, yaw), from = source.getPosition();
+        for (int off = 7; off <= 40; off++) {
+            Vec3 at = from.add(way.scale(off));
+            if (Boats.launch(source.getLevel(), at, yaw).isEmpty()) continue;
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.boat.placed", Mth.floor(at.x), Mth.floor(at.z)), true);
+            return 1;
+        }
+        source.sendFailure(Component.translatable("apoc_ark.command.boat.no_water"));
+        return 0;
+    }
+
+    private static int removeBoat(CommandSourceStack source) {
+        Optional<CabinBoat> boat = Boats.nearest(source.getLevel(), source.getPosition(), 64);
+        if (boat.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.boat.none"));
+            return 0;
+        }
+        boat.get().discard();
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.boat.removed"), true);
         return 1;
     }
 

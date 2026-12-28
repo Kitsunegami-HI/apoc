@@ -26,7 +26,11 @@ class DisasterKindTest {
 
     /** The ash storm as the mod ships it. */
     private static DisasterKind ashStorm() throws Exception {
-        try (InputStream in = DisasterKindTest.class.getResourceAsStream("/data/apoc_raid/apoc_raid/disaster/ash_storm.json")) {
+        return shipped("ash_storm");
+    }
+
+    private static DisasterKind shipped(String name) throws Exception {
+        try (InputStream in = DisasterKindTest.class.getResourceAsStream("/data/apoc_raid/apoc_raid/disaster/" + name + ".json")) {
             JsonElement json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             return DisasterKind.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         }
@@ -65,6 +69,18 @@ class DisasterKindTest {
         DisasterEffect.Drops drops = k.effect(DisasterEffect.Drops.class).orElseThrow();
         assertEquals(0.25, drops.chance(), 1e-9);
         assertEquals(0.5, drops.minIntensity(), 1e-9);
+    }
+
+    /** On the frozen seas it is as in the snow country: a cold wave comes in full, acid rain not at all, and an ash storm is weaker. The open sea is like any land. */
+    @Test
+    void theFrozenSeasHaveTheSnowCountrysWeather() throws Exception {
+        for (String name : List.of("cold_wave", "acid_rain", "ash_storm")) {
+            DisasterKind k = shipped(name);
+            float ice = k.intensity(Optional.of(ResourceLocation.fromNamespaceAndPath("apoc_raid", "ice_sea")));
+            assertEquals(k.intensity(Optional.of(ResourceLocation.fromNamespaceAndPath("apoc_raid", "frozen"))), ice, name);
+            assertEquals(name.equals("cold_wave") ? 1 : name.equals("acid_rain") ? 0 : 0.6f, ice, name);
+            assertEquals(k.intensity(Optional.of(ResourceLocation.fromNamespaceAndPath("apoc_raid", "wilds"))), k.intensity(Optional.of(ResourceLocation.fromNamespaceAndPath("apoc_raid", "sea"))), name);
+        }
     }
 
     /** What it names on the client is there: both atmospheres, read as apoc-fx reads them, with nothing out of range. */

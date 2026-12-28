@@ -38,6 +38,12 @@ public final class MedicalTags {
     public static final TagKey<DamageType> HITS_WHERE_STRUCK = tag("hits_where_struck");
     /** Spread over every part by size (fire, explosions). */
     public static final TagKey<DamageType> HITS_WHOLE_BODY = tag("hits_whole_body");
+    /**
+     * Applied independently to every body part exposed to {@code source.getSourcePosition()} (or all seven parts when the
+     * source has no position), reduced per part by {@link dev.apoc.medical.damage.PartArmor}. Non-bodied entities and
+     * bodies with {@link Subsystem#PARTS} off take normal single-pool damage.
+     */
+    public static final TagKey<DamageType> HITS_EACH_PART = tag("hits_each_part");
 
     /** Attackers whose melee hits bite (the infected, zombies, spiders, wolves), when their weapon says nothing. */
     public static final TagKey<EntityType<?>> BITING_ATTACKERS = entities("attackers/biting");

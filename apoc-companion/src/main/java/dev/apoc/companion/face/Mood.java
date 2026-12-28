@@ -61,7 +61,7 @@ public final class Mood {
             Map.entry(Lines.BREACH_COUNTDOWN, faces(Face.FOCUS)), Map.entry(Lines.BREACH_GO, faces(Face.FOCUS)));
     /** The face of each action of hers that has one (her clips of the spec's action layer). */
     static final Map<String, Face> ACTIONS = Map.of("act_greet", Face.HAPPY, "act_hand_over", Face.HAPPY, "act_greedy", Face.GREEDY,
-            "act_yawn", Face.SLEEPY, "act_pain", Face.PAIN, "act_flashed", Face.FLASHED);
+            "act_yawn", Face.SLEEPY, "act_pain", Face.PAIN, "act_flashed", Face.FLASHED, "act_tail_hug", Face.CONTENT);
 
     private static Face[] faces(Face... f) {
         return f;
@@ -111,6 +111,19 @@ public final class Mood {
             case Lines.CHARGE_SET, Lines.BREACH_COUNTDOWN, Lines.BREACH_GO, Lines.REVIVING -> faces(Face.FOCUS);
             case Lines.ROOM_CLEAR, Lines.FIGHT_OVER -> faces(Face.CONTENT, Face.HAPPY);
             case Lines.RECRUITED -> faces(Face.FLUSTERED, Face.HAPPY);
+            default -> null;
+        };
+        if (response == null) said(event, ticks, now);
+        else cue(response, Math.max(LINE_LEAST, Math.min(LINE_MOST, ticks)), now);
+    }
+
+    public void yuiSaid(String event, int ticks, long now) {
+        Face[] response = switch (event) {
+            case Lines.SALVAGE, Lines.FOUND_LOOT -> faces(Face.COLLECT, Face.HAPPY);
+            case Lines.PACK_FULL -> faces(Face.PUZZLED, Face.FLUSTERED);
+            case Lines.RECRUITED, Lines.HOMECOMING -> faces(Face.WELCOME, Face.CONTENT);
+            case Lines.AFTER_MEAL -> faces(Face.PECKISH, Face.CONTENT);
+            case Lines.ACK_MOVE, Lines.ACK_HOLD -> faces(Face.LISTEN);
             default -> null;
         };
         if (response == null) said(event, ticks, now);

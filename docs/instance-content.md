@@ -199,7 +199,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 - 一次只看上去、听上去像真的爆炸：放一只扑爆者，写上 `Harmless: 1b`。它只追玩家，照样跑过来、照样炸，谁也不掉血；伤由下一步的命令给。再写 `Invulnerable: 1b`，半路上打不死它。
 - 一具能搜的尸体：`summon apoc_raid:mob_corpse ~ ~ ~ {mob: "apoc_mobs:bandit", died_at: 1000000000000L, search: {size: 9, Items: [{Slot: 0b, id: "…", count: 1}]}}`，`died_at` 写得很大就不会到时间消失；拿空了会消失。
 - 给他一名同伴：先 `summon apoc_companion:companion ~ ~ ~ {character: "apoc_companion:kotoba", outfit: "field", CustomName: '{"translate": "apoc_companion.kotoba"}', Tags: ["…"]}`，再 `apoc_companion recruit @e[tag=…,sort=nearest,limit=1] @s bare`。`bare` 是空着手来，不写就带枪、子弹和药。
-- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 4 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
+- 放一只睡着的感染体：`summon apoc_mobs:shambler ~ ~ ~ {Dormant: 1b, PersistenceRequired: 1b, Tags: ["…"]}`，1 靠着，2 躺着。站着走到 8 格内、蹲着走到 2 格内它就醒，听到声响、闻到血味也醒：玩家身上流着血，十几格外就闻得到。再写上 `Abilities: []`，它就又聋又闻不到，只认走得多近，适合安排好的戏。
 - 箱子里要有固定的东西，不用命令：在建筑里摆 `apoc_raid:loot_container`，`type` 写自己的一种，在 `data/<命名空间>/apoc_raid/container_type/` 里给它一张战利品表，照 `prologue_bandages.json` 抄。
 
 ### 等什么：until

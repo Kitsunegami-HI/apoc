@@ -67,15 +67,16 @@ public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean SURF = "haru_surf".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean YUI = "yui".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HARU = "haru".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HELMETS = "helmets".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU || SURF;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU || SURF || YUI;
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60, SPACING = 1.17, OFF = 5.75;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
     private static final int ROWS = 14, WALL = 7, COLUMNS = 24;
-    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru");
+    private static final List<String> WHO = List.of("senryou", "nekoyashiki", "kotoba", "kosaka_akane", "uzuki_akari", "makino_haru", "haibara_yui");
 
     private static double offset(int index) {
         return (index - (WHO.size() - 1) / 2.0) * SPACING;
@@ -234,8 +235,37 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (YUI) {
+            String who = "haibara_yui";
+            var shop = spawn(level, who, .96, GROUND, -13.5, Outfit.SHOP);
+            var field = spawn(level, who, -.96, GROUND, -13.5, Outfit.FIELD);
+            for (var pos : BlockPos.betweenClosed(new BlockPos(-6, -60, -10), new BlockPos(6, -54, -10)))
+                level.setBlockAndUpdate(pos, Blocks.GRAY_CONCRETE.defaultBlockState());
+            SHOTS.add(new Shot("yui_pair", 0, GROUND + .81, -16.12, 0, 0, p -> {}, () -> {}, 1, 28, false));
+            SHOTS.add(new Shot("yui_wings", 0, GROUND + .85, -16.12, 0, 0, p -> {
+                shop.act("act_welcome", 48);
+                field.act("act_welcome", 48);
+            }, () -> {}, 1, 20, false));
+            SHOTS.add(new Shot("yui_back", 0, GROUND + .84, -10.81, 180, 0, p -> {}, () -> {}, 1, 40, false));
+            SHOTS.add(new Shot("yui_hug", 0, GROUND + .57, -15.94, 0, 6, p -> {
+                for (var c : List.of(shop, field)) {
+                    c.setStance(Doing.Stance.SIT);
+                    c.forceFace(dev.apoc.companion.face.Face.CONTENT);
+                }
+            }, () -> {
+                // Ownerless mannequins have no downtime orders. Pose them locally once the server seat has arrived.
+                for (var npc : List.of(shop, field)) {
+                    var c = (CompanionEntity) MC.level.getEntity(npc.getId());
+                    c.setRelaxed(true);
+                    c.act("act_tail_hug", 100);
+                }
+            }, 6, 54, false));
+            helmets(level, who, Outfit.FIELD, ROWS);
+            surf(level, who);
+            return;
+        }
         if (SURF) {
-            surf(level);
+            surf(level, "makino_haru");
             helmets(level, "makino_haru", Outfit.BEACH, ROWS * 2);
             helmets(level, "makino_haru", Outfit.SWIM, ROWS * 3);
             return;
@@ -284,14 +314,14 @@ public final class OutfitScenes {
     }
 
     /** Compare both kits under identical lighting and record the shake at the waterline. */
-    private static void surf(ServerLevel level) {
+    private static void surf(ServerLevel level, String who) {
         int y = (int) GROUND;
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-7, y, 5), new BlockPos(7, y + 5, 5)))
             level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(-4, y - 3, 7), new BlockPos(4, y - 1, 12)))
             level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
-        var pair = List.of(spawn(level, "makino_haru", .96, GROUND, .5, Outfit.BEACH),
-                spawn(level, "makino_haru", -.96, GROUND, .5, Outfit.SWIM));
+        var pair = List.of(spawn(level, who, .96, GROUND, .5, Outfit.BEACH),
+                spawn(level, who, -.96, GROUND, .5, Outfit.SWIM));
         pair.forEach(c -> c.setNoGravity(true));
         SHOTS.add(new Shot("surf_dry", 0, GROUND + .84, -2.03, 0, 0, p -> {}, () -> {}, 1, 28, false));
         SHOTS.add(new Shot("surf_pool", 0, GROUND + .55, 5, 0, 18,

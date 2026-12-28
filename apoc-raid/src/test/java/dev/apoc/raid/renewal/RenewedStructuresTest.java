@@ -21,7 +21,7 @@ class RenewedStructuresTest {
     void everyBuildingButTheSafehousesIsRenewed() throws IOException {
         Set<String> built = new TreeSet<>();
         try (Stream<Path> files = Files.list(FACILITY.resolve("data/apoc_facility/worldgen/structure"))) {
-            files.map(file -> file.getFileName().toString().replace(".json", "")).filter(name -> !name.startsWith("safehouse")).forEach(name -> built.add("apoc_facility:" + name));
+            files.filter(Files::isRegularFile).map(file -> file.getFileName().toString().replace(".json", "")).filter(name -> !name.startsWith("safehouse")).forEach(name -> built.add("apoc_facility:" + name));
         }
         Set<String> renewed = new TreeSet<>();
         for (JsonElement e : JsonParser.parseString(Files.readString(RESOURCES.resolve("data/apoc_raid/tags/worldgen/structure/renewed.json"))).getAsJsonObject().getAsJsonArray("values")) {

@@ -40,7 +40,7 @@ public final class SurgeryBedSeat extends Entity {
         }
         SurgeryBedSeat seat = new SurgeryBedSeat(MedicalItems.SURGERY_BED_SEAT.get(), player.level());
         seat.moveTo(head.getX() + 0.5, head.getY() + HEIGHT, head.getZ() + 0.5, facing.toYRot(), 0);
-        player.level().addFreshEntity(seat);
+        if (!player.level().addFreshEntity(seat)) return false;
         if (player.startRiding(seat, true)) return true;
         seat.discard();
         return false;
@@ -91,7 +91,7 @@ public final class SurgeryBedSeat extends Entity {
         Entity rider = getFirstPassenger();
         // Moved off it, perhaps, by something that does not trouble to get them off first.
         boolean there = rider != null && rider.isAlive() && rider.distanceToSqr(this) < 1;
-        if (!there || !(level().getBlockState(blockPosition()).getBlock() instanceof SurgeryBedBlock)) discard();
+        if (!there || !blockPosition().equals(SurgeryBedBlock.headOf(level(), blockPosition()))) discard();
     }
 
     @Override

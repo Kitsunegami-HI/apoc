@@ -143,8 +143,6 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     /** The id of its {@link Strain}; empty for the common kind. */
     private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
-    /** How near a player wakes a dormant one, and how near one who creeps. */
-    static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
     public static final TagKey<EntityType<?>> WAKERS = TagKey.create(Registries.ENTITY_TYPE, ApocMobs.id("wakes_the_dormant"));
 
@@ -630,13 +628,14 @@ public class Infected extends Monster {
 
     /** One near enough to wake it, a player (not in creative or spectating) or one of {@link #WAKERS}. */
     private boolean wakerNear() {
-        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
-                || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WAKE_RANGE), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
+        double furthest = Math.max(MobsConfig.wakeRange(), MobsConfig.creepingWakeRange());
+        return level().getNearestPlayer(getX(), getY(), getZ(), furthest, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && wakes(p)) != null
+                || !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(furthest), e -> e.getType().is(WAKERS) && e.isAlive() && wakes(e)).isEmpty();
     }
 
-    /** Whether {@code e} is near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
+    /** Whether {@code e} is near enough to wake it: nearer if they creep ({@link MobsConfig}). */
     private boolean wakes(Entity e) {
-        double range = e.isShiftKeyDown() ? SNEAK_WAKE_RANGE : WAKE_RANGE;
+        double range = e.isShiftKeyDown() ? MobsConfig.creepingWakeRange() : MobsConfig.wakeRange();
         return distanceToSqr(e) <= range * range;
     }
 
@@ -685,11 +684,12 @@ public class Infected extends Monster {
 
     /**
      * Wakes the infected within {@code r} and brings them to {@code target} (or to it), and asks the director for as many as
-     * {@code size} more, for the reason {@code why}.
+     * {@code size} more, for the reason {@code why}. A target in another dimension (the ark's gunner) is nobody to go to.
      *
      * @return how many the director granted (0 without one)
      */
     public int rouse(ServerLevel server, @Nullable LivingEntity target, double r, int size, ResourceLocation why) {
+        if (target != null && target.level() != server) target = null;
         ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), size, this, target, why);
         if (size > 0) NeoForge.EVENT_BUS.post(call);
         // After the director has answered, so what it sent within reach is woken and led too.

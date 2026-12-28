@@ -277,9 +277,7 @@ public final class HitboxScenes {
         it.setYHeadRot(30);
         level.addFreshEntity(it);
         crawler = it.getUUID();
-        NeoForge.EVENT_BUS.addListener((EntityHurtByGunEvent.Pre e) -> {
-            if (e.getLogicalSide().isServer()) LOG.info("hitboxes: a round of {} struck {}, a headshot {}", e.getBaseAmount(), e.getHurtEntity() instanceof LyingPart part ? "its " + part.limb() : e.getHurtEntity(), e.isHeadShot());
-        });
+        GunEvents.listen();
         // Its left leg off.
         CompoundTag tag = new CompoundTag();
         tag.putFloat("core", -1);
@@ -294,6 +292,15 @@ public final class HitboxScenes {
         it.setHealth(it.getMaxHealth());
         player.setItemInHand(InteractionHand.MAIN_HAND, GunItemBuilder.create().setId(ResourceLocation.parse("tacz:deagle")).setAmmoCount(7).setAmmoInBarrel(true)
                 .setFireMode(FireMode.SEMI).build(level.registryAccess()));
+    }
+
+    // Keep the optional gun event out of the subscriber's method signatures during event-bus discovery.
+    private static final class GunEvents {
+        static void listen() {
+            NeoForge.EVENT_BUS.addListener((EntityHurtByGunEvent.Pre e) -> {
+                if (e.getLogicalSide().isServer()) LOG.info("hitboxes: a round of {} struck {}, a headshot {}", e.getBaseAmount(), e.getHurtEntity() instanceof LyingPart part ? "its " + part.limb() : e.getHurtEntity(), e.isHeadShot());
+            });
+        }
     }
 
     private static void createWorld() {

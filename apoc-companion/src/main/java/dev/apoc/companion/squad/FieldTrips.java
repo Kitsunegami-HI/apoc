@@ -353,6 +353,10 @@ public final class FieldTrips {
                 }
                 trip = new Trip(area, next, now, ++generation);
                 trips.put(id, trip);
+                // Never announce a hidden container or turn a simple visual ping into a search order.
+                if (next != null && area != local && area.center.equals(next.face()) && visible(c, next)
+                        && dev.apoc.companion.character.Persona.YUI.equals(c.character())
+                        && !danger && !Squads.orders(owner).engagement().quiet()) c.say(Lines.SALVAGE);
             }
             if (trip.site != null) claimed.add(trip.site.main());
             if (near == null) { near = trip.face(); worker = c; }
@@ -516,6 +520,8 @@ public final class FieldTrips {
         }
         if (n <= 0) { finish(owner, her, trip, now, false); return; }
         worth = ItemValues.of(selected.copyWithCount(n));
+        if (trip.value == 0 && worth > 0 && dev.apoc.companion.character.Persona.YUI.equals(her.character()))
+            her.rapport().record(owner, dev.apoc.companion.bond.Bond.Event.SHARED_FIND);
         trip.value += (int)Math.round(worth);
         if (cargo.free(her) == 0) full(owner, her, trip.face());
         trip.nextAction = now + 4;

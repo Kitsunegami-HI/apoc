@@ -5,9 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "DoorBlockMixin",
+    "IcebergFeatureMixin",
     "LevelMixin",
     "PistonBaseBlockMixin",
     "RedstoneDoorMixin",
+    "SinglePoolElementAccessor",
+    "StructureTemplateAccessor",
     "WalkNodeEvaluatorMixin",
     "WindChargeMixin"
   ],

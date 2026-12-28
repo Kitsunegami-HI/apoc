@@ -1,0 +1,11 @@
+{
+  "biomes": "#apoc_land:grey_sea",
+  "air": "apoc_land:grey_sea",
+  "within": [
+    {
+      "look": "apoc_land:fog_bank",
+      "wide": 200,
+      "over": 0.75
+    }
+  ]
+}

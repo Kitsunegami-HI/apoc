@@ -44,6 +44,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.npc.Villager;
@@ -51,6 +52,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -593,6 +595,12 @@ public final class PressureGameTests {
                 h.assertTrue(m.getSpawnType() == MobSpawnType.REINFORCEMENT, "reinforcements were finalized as " + m.getSpawnType());
                 h.assertTrue(m.getTarget() == player, "reinforcements are not set on the caller's target but on " + m.getTarget());
             }
+
+            LivingEntity aloft = EntityType.VILLAGER.create(server.getLevel(Level.NETHER));
+            ReinforcementEvent shelled = new ReinforcementEvent(level, caller.blockPosition(), 3, caller, aloft, cause);
+            List<Mob> after = Reinforcements.answer(shelled, settings(50, 30), SKELETONS);
+            came.addAll(after);
+            h.assertTrue(!after.isEmpty() && after.stream().allMatch(m -> m.getTarget() == null), "reinforcements are set on a gunner in another dimension");
 
             ReinforcementEvent broke = new ReinforcementEvent(level, caller.blockPosition(), 3, caller, player, cause);
             came.addAll(Reinforcements.answer(broke, settings(0, 30), SKELETONS));

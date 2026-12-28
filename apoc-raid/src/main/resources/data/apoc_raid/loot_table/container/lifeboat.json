@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 1, "entries": [
+      {"type": "minecraft:item", "name": "apoc_raid:signal_flare"},
+      {"type": "minecraft:item", "name": "minecraft:fishing_rod"},
+      {"type": "minecraft:item", "name": "minecraft:compass"},
+      {"type": "minecraft:item", "name": "minecraft:spyglass"},
+      {"type": "minecraft:item", "name": "apoc_raid:ration_can", "functions": [{"function": "minecraft:set_count", "count": 2}]}
+    ]},
+    {"rolls": 1, "conditions": [{"condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5}], "entries": [{"type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}]}
+  ]
+}

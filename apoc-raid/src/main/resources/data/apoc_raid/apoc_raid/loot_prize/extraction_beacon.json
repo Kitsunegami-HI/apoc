@@ -9,7 +9,8 @@
     "apoc_facility:magitech_containment",
     "apoc_facility:industrial_ops",
     "apoc_facility:industrial_customs",
-    "apoc_facility:industrial_director"
+    "apoc_facility:industrial_director",
+    "apoc_facility:ship_stores"
   ],
   "sort": "gear",
   "chance": 0.02,

@@ -1,7 +1,6 @@
 package dev.apoc.ark.cabin;
 
 import dev.apoc.ark.block.ArkBlocks;
-import dev.apoc.ark.block.CabinLiftBlock;
 import dev.apoc.ark.block.CabinSkylightBlock;
 import dev.apoc.ark.block.CabinWallBlock;
 import dev.apoc.ark.block.CabinWallBlock.Finish;
@@ -26,7 +25,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * A cabin's room as blocks: the boundary round it (floor and walls of {@code apoc_ark:cabin_wall}, a skylight or a solid
- * ceiling with lamps) and its lift, in the middle of the south wall at floor level. And what counts
+ * ceiling with lamps) and its fixed foyer, ward and workshop. And what counts
  * against its entity cap.
  */
 public final class CabinRoom {
@@ -34,13 +33,14 @@ public final class CabinRoom {
 
     /**
      * Puts up a room at its saved tier. Grown from {@code from} (null for a new room), the old walls, ceiling
-     * and lift go first: they are inside now. What is in the room stays where it is; the floor stays at its height and
+     * and the retired length of corridor go first. What is in the room stays where it is; the floor stays at its height and
      * only grows outwards; what hung on the old walls falls off.
      */
     public static void build(ServerLevel level, CabinState.Cabin cabin, @Nullable CabinTier from) {
         CabinPlot plot = cabin.plot();
         CabinTier tier = cabin.tier();
         if (from != null) {
+            CabinAnnex.shorten(level, plot, from, tier);
             BoundingBox old = plot.inside(from);
             BoundingBox oldShell = plot.outside(from);
             for (BlockPos p : BlockPos.betweenClosed(oldShell.minX(), CabinPlot.FLOOR_Y, oldShell.minZ(), oldShell.maxX(), oldShell.maxY(), oldShell.maxZ())) {
@@ -56,9 +56,7 @@ public final class CabinRoom {
             BlockState want = ceiling ? ceilingAt(p, inside, cabin) : finishAt(p, inside, wall, cabin);
             if (level.getBlockState(p) != want) level.setBlock(p, want, Block.UPDATE_ALL);
         }
-        BlockState lower = ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(CabinLiftBlock.FACING, CabinPlot.LIFT_FACING);
-        level.setBlockAndUpdate(plot.lift(tier), lower);
-        level.setBlockAndUpdate(plot.lift(tier).above(), lower.cycle(CabinLiftBlock.HALF));
+        CabinAnnex.connect(level, plot, tier);
     }
 
     /** Only change the original boundary. No clearing the room, breaking attachments or replacing the lift. */
@@ -183,6 +181,11 @@ public final class CabinRoom {
 
     /** What counts against the cap in {@code plot}'s room at {@code tier}, as loaded. */
     public static List<Entity> counted(Level level, CabinPlot plot, CabinTier tier) {
-        return level.getEntities((Entity) null, AABB.of(plot.inside(tier)), e -> e.isAlive() && counts(e));
+        var c = plot.centre();
+        var box = new AABB(c.getX() - CabinAnnex.EDGE, c.getY(), c.getZ() - tier.half(),
+                c.getX() + CabinAnnex.EDGE + 1, c.getY() + Math.max(tier.height(), CabinAnnex.HEIGHT), c.getZ() + CabinAnnex.SOUTH + 1);
+        var inside = AABB.of(plot.inside(tier));
+        return level.getEntities((Entity) null, box, e -> e.isAlive() && counts(e) &&
+                (inside.intersects(e.getBoundingBox()) || CabinAnnex.contains(plot, tier, e.blockPosition(), false)));
     }
 }

@@ -187,7 +187,7 @@ public final class Plan {
     Plan(Source source, Map<ResourceLocation, Place> places, List<ResourceLocation> keepOff) {
         this.source = source;
         kinds = new TreeMap<>(places).entrySet().stream().map(e -> new Kind(e.getKey(), e.getValue())).toList();
-        looks = source.access().registryOrThrow(Look.KEY).stream().toList();
+        looks = Look.lands(source.access().registryOrThrow(Look.KEY)).toList();
         sited = new Sited(source, keepOff);
         for (Place.Size size : Place.Size.values()) {
             cells.put(size, new ConcurrentHashMap<>());

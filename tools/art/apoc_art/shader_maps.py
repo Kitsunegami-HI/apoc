@@ -25,7 +25,7 @@ OTHERS = (
     (r'.*(noren|chochin|bed|linen|sack).*', 'cloth'), (r'.*(membrane|nest|flesh).*', 'damp'), (r'.*blood.*', 'oil'), (r'.*(claymore|charge|chemlight|flare).*', 'plastic'), (r'.*', 'paint'),
 )
 # In apoc_facility, where the kits draw all else.
-STRANGERS = r'(?!auto_turret|ordnance_rack)(ark_|ordnance_|blood_decal|grenade_launcher|machine_gun|mast_|mortar|recoilless|rifle_|shoulder|autocannon|wire_mesh_fence_live|.*_mount|.*_gun).*'
+STRANGERS = r'(?!auto_turret|ordnance_rack|ark_aa_turret)(ark_|ordnance_|blood_decal|grenade_launcher|machine_gun|mast_|mortar|recoilless|rifle_|shoulder|autocannon|wire_mesh_fence_live|.*_mount|.*_gun).*'
 # Drawn on, not cut in; and what light goes through.
 SMOOTH = r'.*(star|sprout|leaf|twilight|glass|skylight|port|glow|lit|light|lamp|beacon|particle|decal|noren|wire|flare|charge|membrane|surface|hazard|compass|rune|railing|chochin|lever|dice|spinner|orb|pen|plate_45|barrel|cradle|claymore|knob|handle).*'
 BRIGHT = 10                                 # faces lit from within by so much are lamps
@@ -107,6 +107,8 @@ def main() -> None:
         ns = png.as_posix().partition('/assets/')[2].partition('/')[0]
         if re.search(r'_[ns]$', png.stem):
             continue
+        if ns == 'apoc_ark' and png.stem.startswith(('bridge_', 'drive_', 'suite_', 'workshop_')):
+            continue  # Bridge kit maps are generated alongside their geometry.
         if ns == 'apoc_facility' and not re.fullmatch(STRANGERS, png.stem):
             if not png.with_name(f'{png.stem}_n.png').exists():
                 raise SystemExit(f'{png.stem}: no kit gave it maps, and it is none of STRANGERS')

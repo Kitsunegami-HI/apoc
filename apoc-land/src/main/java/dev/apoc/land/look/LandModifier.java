@@ -39,12 +39,17 @@ import net.neoforged.neoforge.common.world.ModifiableBiomeInfo;
 public record LandModifier(HolderSet<Biome> biomes, Optional<Climate> climate, Map<String, Integer> colours, Optional<AmbientParticleSettings> air,
                            Optional<Holder<SoundEvent>> wind, Optional<AmbientAdditionsSettings> sound,
                            List<MobCategory> without, HolderSet<PlacedFeature> strip, Map<GenerationStep.Decoration, HolderSet<PlacedFeature>> add) implements BiomeModifier {
-    /** Below 0.15 it snows; in degrees, apoc-medical has 30 times it less 6. */
-    public record Climate(boolean rain, float temperature, float downfall) {
+    /**
+     * Below 0.15 it snows; in degrees, apoc-medical has 30 times it less 6.
+     *
+     * @param modifier {@code none}: it is as warm everywhere, and the frozen seas have none of the game's warm patches; as it was if this says none
+     */
+    public record Climate(boolean rain, float temperature, float downfall, Optional<Biome.TemperatureModifier> modifier) {
         static final Codec<Climate> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.BOOL.fieldOf("rain").forGetter(Climate::rain),
                 Codec.FLOAT.fieldOf("temperature").forGetter(Climate::temperature),
-                Codec.FLOAT.fieldOf("downfall").forGetter(Climate::downfall)
+                Codec.FLOAT.fieldOf("downfall").forGetter(Climate::downfall),
+                Biome.TemperatureModifier.CODEC.optionalFieldOf("temperature_modifier").forGetter(Climate::modifier)
         ).apply(i, Climate::new));
     }
 
@@ -83,6 +88,7 @@ public record LandModifier(HolderSet<Biome> biomes, Optional<Climate> climate, M
                     builder.getClimateSettings().setHasPrecipitation(c.rain());
                     builder.getClimateSettings().setTemperature(c.temperature());
                     builder.getClimateSettings().setDownfall(c.downfall());
+                    c.modifier().ifPresent(builder.getClimateSettings()::setTemperatureModifier);
                 });
                 colours.forEach((of, colour) -> {
                     switch (of) {

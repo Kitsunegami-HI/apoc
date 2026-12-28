@@ -34,6 +34,7 @@ import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -81,7 +82,7 @@ final class TestLand {
     /** What our land is of on the edges of its steps where it is steep, and nowhere else. */
     static Set<Block> steep(ServerLevel level) {
         Set<Block> steep = new HashSet<>(), other = new HashSet<>();
-        for (Look look : level.registryAccess().registryOrThrow(Look.KEY)) {
+        for (Look look : Look.lands(level.registryAccess().registryOrThrow(Look.KEY)).toList()) {
             other.add(look.ground().top().getBlock());
             other.add(look.ground().under().getBlock());
             for (Look.Patch p : look.ground().patches()) (p.where() == Look.Lie.STEEP ? steep : other).add(p.block().getBlock());
@@ -117,6 +118,15 @@ final class TestLand {
         return all.stream().filter(l -> l.biomes().contains(biome)).findFirst().filter(l -> l.in(all, level.getSeed(), x, z) == look).isPresent();
     }
 
+    /** Looks that are woods: there stems stand close to whatever is put there. */
+    private static final List<String> WOODS = List.of("mist_wood", "cedar_hills", "cedar_grove", "snow_wood");
+
+    /** Whether there is wood on all four sides of that box. */
+    static boolean wooded(ServerLevel level, BoundingBox box) {
+        for (int x : new int[] {box.minX() - 12, box.maxX() + 12}) for (int z : new int[] {box.minZ() - 12, box.maxZ() + 12}) if (WOODS.stream().noneMatch(name -> is(level, look(level, name), x, z))) return false;
+        return true;
+    }
+
     /** The middle of a stretch of that look, as large as {@code reach} if it is one of the large ones, with whatever lies in it. */
     static ChunkPos middle(ServerLevel level, String name, int reach) {
         Look look = look(level, name);
@@ -128,7 +138,7 @@ final class TestLand {
         return whole(level, name, reach, reach);
     }
 
-    /** @param round so far round it at least there is land of some look, and no river */
+    /** @param round so far round it at least there is land of some look, and no river or sea; of a sea, some sea */
     private static Optional<ChunkPos> whole(ServerLevel level, String name, int reach, int round) {
         Registry<Look> looks = level.registryAccess().registryOrThrow(Look.KEY);
         Look look = look(level, name);
@@ -137,7 +147,7 @@ final class TestLand {
             int x = i * step + 8, z = k * step + 8;
             boolean all = is(level, look, x, z);
             for (int dx = -reach; dx <= reach && all; dx += 8) for (int dz = -reach; dz <= reach && all; dz += 8) all = is(level, look, x + dx, z + dz);
-            if (all && all(level, b -> looks.stream().anyMatch(l -> l.biomes().contains(b)), new BlockPos(x, 0, z), round)) return Optional.of(new ChunkPos(x >> 4, z >> 4));
+            if (all && all(level, b -> looks.stream().anyMatch(l -> l.land().isPresent() == look.land().isPresent() && l.biomes().contains(b)), new BlockPos(x, 0, z), round)) return Optional.of(new ChunkPos(x >> 4, z >> 4));
         }
         return Optional.empty();
     }
