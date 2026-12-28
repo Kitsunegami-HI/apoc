@@ -208,7 +208,8 @@ def turbines(w: Yard) -> None:
         end = lp + run
         w.fill(x, y, z - 2, end + gen, y, z + 2, WALL)
         casing(w, x, x + 1, z, y + 1, TANK, 1, 2)
-        casing(w, lp, end - 1, z, y + 1, LAGGED, 2, 3)
+        casing(w, lp, end - 1, z, y + 1, TANK, 2, 3)
+        casing(w, lp + 1, end - 2, z, y + 1, LAGGED, 2, 3)      # between whole ends: the plates' own ends are open
         casing(w, end + 1, end + gen, z, y + 1, GREEN, 1, 2)
         pipe(w, "x", (x + 2, y + 1, z), (end, y + 1, z), (x + 2, y + 5, z), (lp, y + 5, z))
         pipe(w, "y", (x + 1, y + 3, z), (x + 1, y + 4, z), (lp + 1, y + 4, z))
@@ -795,8 +796,8 @@ def dive_store(w: Yard) -> None:
         . . . . . . . . .
         . . . . . . . . .
         . . . . . . . . r
-        . . . b b . . . r
-        . . . . . . . . g
+        . . . . . . . . r
+        . . . . . b b . g
         L . . . . . . . v
         s . . . . . . . .
         s . p . . . j k k
