@@ -151,10 +151,10 @@ public final class InfectedAnimations {
             .addAnimation("left_leg", rot(smooth(0, -52), smooth(0.4F, 6), smooth(0.8F, -52)))
             .build();
 
-    /** Asleep on its feet under water: it sways with the sea, the arms lifted a little from its sides, the chin down. */
+    /** Asleep on its feet under water: it sways with the sea, the arms lifted a little from its sides, the head back, its face to the top. */
     public static final AnimationDefinition STAND_UNDER = AnimationDefinition.Builder.withLength(6.0F).looping()
             .addAnimation("body", rot(smoothV(0, 3, -4, -4), smoothV(1.5F, 6, 0, 0), smoothV(3, 3, 4, 4), smoothV(4.5F, 0, 0, 0), smoothV(6, 3, -4, -4)))
-            .addAnimation("head", rot(smoothV(0, 18, 4, -8), smoothV(1.5F, 22, 0, -2), smoothV(3, 18, -4, 8), smoothV(4.5F, 14, 0, 2), smoothV(6, 18, 4, -8)))
+            .addAnimation("head", rot(smoothV(0, -44, 4, -6), smoothV(1.5F, -50, 0, -2), smoothV(3, -44, -4, 6), smoothV(4.5F, -38, 0, 2), smoothV(6, -44, 4, -6)))
             .addAnimation("right_arm", rot(smoothV(0, -14, 0, 26), smoothV(1.5F, -20, 0, 32), smoothV(3, -14, 0, 38), smoothV(4.5F, -6, 0, 30), smoothV(6, -14, 0, 26)))
             .addAnimation("left_arm", rot(smoothV(0, -10, 0, -38), smoothV(1.5F, -4, 0, -30), smoothV(3, -10, 0, -26), smoothV(4.5F, -18, 0, -32), smoothV(6, -10, 0, -38)))
             .addAnimation("right_leg", rot(smoothV(0, -2, 0, 2), smoothV(3, 2, 0, 2), smoothV(6, -2, 0, 2)))

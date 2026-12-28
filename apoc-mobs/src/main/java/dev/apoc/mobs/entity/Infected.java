@@ -430,7 +430,7 @@ public class Infected extends Monster {
     }
 
     /** Whom it would hunt now, the best of them; null for nobody. */
-    protected @Nullable LivingEntity prey() {
+    public @Nullable LivingEntity prey() {
         return Targets.best(this);
     }
 

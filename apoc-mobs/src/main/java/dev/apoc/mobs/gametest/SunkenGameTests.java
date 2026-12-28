@@ -12,7 +12,9 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.kind.Instead;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
@@ -271,9 +273,13 @@ public final class SunkenGameTests {
         h.onEachTick(() -> p.setJumping(true));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(all.getFirst().holds() == p && Held.holders(p) == 1, "it does not hold him: " + all.getFirst().getTarget()))
-                .thenExecuteAfter(2, () -> from[0] = p.getY())
+                .thenExecuteAfter(2, () -> {
+                    from[0] = p.getY();
+                    from[1] = p.getX() + p.getZ();
+                })
                 .thenExecuteAfter(40, () -> {
                     double down = from[0] - p.getY();
+                    h.assertTrue(Math.abs(p.getX() + p.getZ() - from[1]) < 0.05, "its claw knocked him aside, " + (p.getX() + p.getZ() - from[1]));
                     h.assertTrue(down > 2.8 && down < 3.2, "held by one he went down " + down + " blocks in two seconds");
                     h.assertTrue(all.getFirst().holds() == p && all.getFirst().distanceTo(p) < 1.5, "it lost him: " + at(h, all.getFirst()) + " and " + h.relativeVec(p.position()));
                     h.assertTrue(p.getHealth() < whole, "it does not claw him");
@@ -281,10 +287,7 @@ public final class SunkenGameTests {
                     for (int i = 0; i < 3; i++) all.add(awake(h, h.relativeVec(p.position()).add(1.2 * Math.sin(i * 2.1), 0, 1.2 * Math.cos(i * 2.1))));
                 })
                 .thenWaitUntil(() -> h.assertTrue(Held.holders(p) == 3, Held.holders(p) + " hold him"))
-                .thenExecuteAfter(2, () -> {
-                    from[0] = p.getY();
-                    from[1] = p.getX();
-                })
+                .thenExecuteAfter(2, () -> from[0] = p.getY())
                 .thenExecuteAfter(20, () -> {
                     double down = from[0] - p.getY();
                     h.assertTrue(down > 1.4 && down < 1.6, "held by three he went down " + down + " blocks in a second");
@@ -439,6 +442,20 @@ public final class SunkenGameTests {
             h.assertTrue(at(h, s).y > 16.9 && s.onGround() && !s.isInWater(), "it is at " + at(h, s));
             h.assertTrue(s.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < 0.17, "on land it is quick");
         });
+    }
+
+    /** Onto land no higher than the water, as most of it is by the sea: where it falls off steeply, and over a shelf one can wade on. */
+    @GameTest(template = SEA, batch = "sunken-bank", timeoutTicks = 600)
+    public static void overABank(GameTestHelper h) {
+        for (int x = 1; x < 20; x++) {
+            for (int z = 8; z < 20; z++) for (int y = 2; y <= (z >= 10 ? 15 : x > 9 ? 14 : 13); y++) h.setBlock(new BlockPos(x, y, z), Blocks.SAND);
+        }
+        List<WaterInfected> both = List.of(asleep(h, new Vec3(4.5, BED, 4.5)), asleep(h, new Vec3(15.5, BED, 4.5)));
+        h.runAfterDelay(20, () -> both.forEach(s -> s.heard(h.absoluteVec(new Vec3(at(h, s).x, 16, 14.5)))));
+        // The first of them may be on its way back by the time the other is there.
+        Set<Entity> out = new HashSet<>();
+        h.onEachTick(() -> both.stream().filter(s -> at(h, s).y > 15.9 && at(h, s).z > 11.5).forEach(out::add));
+        h.succeedWhen(() -> h.assertTrue(out.size() == 2, out.size() + " came out; they are at " + both.stream().map(s -> at(h, s)).toList()));
     }
 
     /** With a slab of rock between it and the noise it finds the way round. */

@@ -62,7 +62,7 @@ public class WaterInfected extends Infected {
     public static final TagKey<EntityType<?>> BOATS = TagKey.create(Registries.ENTITY_TYPE, ApocMobs.id("boats"));
     /** How much of it is out of the water when it is up, in blocks from its feet to the water's top. */
     public static final double UP_TO = 1.3;
-    /** Deeper than this over its feet it is in the water, and does not walk through it. */
+    /** In water deeper than this over its feet it does not walk any more. */
     private static final double DEEP = 1.2;
     /** How fast it sinks when it does nothing else, in blocks a tick. */
     private static final double SINKS = 0.15;
@@ -182,9 +182,9 @@ public class WaterInfected extends Infected {
 
     // --- in the water
 
-    /** Whether it is in the water, and not only its feet: then it is not on foot. */
+    /** Whether it is in water over its waist. In less it is on foot, though it may just be hopping up a bank. */
     public boolean afloat() {
-        return isInWater() && (!onGround() || getFluidHeight(FluidTags.WATER) > DEEP);
+        return getFluidHeight(FluidTags.WATER) > DEEP;
     }
 
     /** Where it last was in water deep enough to sink in, if it ever was. */
@@ -319,7 +319,7 @@ public class WaterInfected extends Infected {
         if (level().isClientSide()) {
             if (rising()) showRise();
             else if (!isInWater() && isAlive() && random.nextInt(4) == 0) level().addParticle(ParticleTypes.FALLING_WATER, getRandomX(0.6), getY(0.2 + random.nextDouble() * 0.7), getRandomZ(0.6), 0, 0, 0);
-        } else if (tickCount % 10 == 0 && getFluidHeight(FluidTags.WATER) > DEEP) {
+        } else if (tickCount % 10 == 0 && afloat()) {
             shore = blockPosition();
         }
     }
@@ -335,20 +335,21 @@ public class WaterInfected extends Infected {
         entityData.set(DATA_RISING, rising);
     }
 
-    /** Clients: a column of bubbles goes before it, a second's way long. */
+    /** Clients: a column of bubbles goes before it, a second's way long; where that comes out of the water it boils. */
     private void showRise() {
-        double ahead = MobsConfig.riseSpeed();
-        for (int i = 0; i < 4; i++) {
-            BlockPos.MutableBlockPos at = BlockPos.containing(getRandomX(0.6), getY() + 1 + random.nextDouble() * ahead, getRandomZ(0.6)).mutable();
+        double ahead = MobsConfig.riseSpeed(), y = getY() + 1.5;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (double up = 0; up <= ahead; up++) {
+            at.set(getX(), y + up, getZ());
             if (level().getFluidState(at).is(FluidTags.WATER)) {
-                level().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, at.getX() + random.nextDouble(), at.getY() + random.nextDouble(), at.getZ() + random.nextDouble(), 0, 0.1, 0);
+                level().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, getRandomX(0.7), y + up + random.nextDouble(), getRandomZ(0.7), 0, 0.1, 0);
                 continue;
             }
-            // Where the column has come out of the water it boils.
-            for (int down = 0; down < ahead && !level().getFluidState(at).is(FluidTags.WATER); down++) at.move(Direction.DOWN);
-            if (!level().getFluidState(at).is(FluidTags.WATER)) continue;
+            at.move(Direction.DOWN);
+            if (!level().getFluidState(at).is(FluidTags.WATER)) return;
             double top = at.getY() + level().getFluidState(at).getHeight(level(), at) + 0.05;
-            level().addParticle(random.nextBoolean() ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH, getRandomX(0.9), top, getRandomZ(0.9), 0, 0.05, 0);
+            for (int i = 0; i < 6; i++) level().addParticle(i % 2 == 0 ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH, getRandomX(1.2), top, getRandomZ(1.2), 0, 0.05, 0);
+            return;
         }
     }
 

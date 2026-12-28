@@ -1,5 +1,6 @@
 package dev.apoc.mobs.ai.water;
 
+import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.entity.Craft;
@@ -12,11 +13,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 /**
  * Takes hold of whoever it is after in the water, or of the boat they sit in, and claws them now and then. What that does to
  * them is {@link Held}'s. It lets go when it has no arm left, or they are out of the water; and when it is dead.
  */
+@EventBusSubscriber(modid = ApocMobs.MODID)
 public class GripGoal extends Goal {
     /** How far it reaches, in blocks. */
     private static final double REACH = 0.9;
@@ -31,6 +36,12 @@ public class GripGoal extends Goal {
     public GripGoal(WaterInfected mob) {
         this.mob = mob;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+    }
+
+    /** Held fast: no blow knocks them about, their holder's least of all. */
+    @SubscribeEvent
+    static void knocked(LivingKnockBackEvent event) {
+        if (Held.holders(event.getEntity()) > 0) event.setCanceled(true);
     }
 
     @Override
