@@ -9,13 +9,23 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +36,9 @@ import net.minecraft.world.phys.Vec3;
  * has its new pose before anything else in a tick moves, beside the one before.
  *
  * <p>It stays where it is left, and is saved with its chunk. With nobody aboard and no way on her it does nothing but look,
- * once a second, whether the water is still where it was.
+ * once a second, whether the water is still where it was; and its engine is heard, if that was left on.
+ *
+ * <p>What one does on it by hand, its doors, switches and lockers, is {@link Fittings}' and has its places in {@link BoatShape}.
  */
 public final class CabinBoat extends Entity {
     private static final List<CabinBoat> SERVER = new CopyOnWriteArrayList<>(), CLIENT = new CopyOnWriteArrayList<>();
@@ -45,8 +57,61 @@ public final class CabinBoat extends Entity {
         setInvulnerable(true);
     }
 
+    // ---- What is on or off aboard, for all to see.
+
+    private static final EntityDataAccessor<Byte> ON = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BYTE);
+
+    /** Whether it is on; a door: whether it is open. */
+    public boolean on(BoatShape.Fixture fixture) {
+        return (entityData.get(ON) >> fixture.ordinal() & 1) != 0;
+    }
+
+    public void set(BoatShape.Fixture fixture, boolean on) {
+        int bit = 1 << fixture.ordinal();
+        entityData.set(ON, (byte) (on ? entityData.get(ON) | bit : entityData.get(ON) & ~bit));
+    }
+
+    /** What is in one of its lockers. */
+    public Container locker(BoatShape.Fixture fixture) {
+        return lockers.stream().filter(locker -> locker.fixture == fixture).findFirst().orElseThrow();
+    }
+
+    /** All that is solid to who is aboard, in its own space. */
+    List<AABB> solid() {
+        return solid(false);
+    }
+
+    /** That to who is {@code within} its bulwark ({@link BoatShape#within}). */
+    List<AABB> solid(boolean within) {
+        return BoatShape.solid(on(BoatShape.Fixture.DOOR_AFT), on(BoatShape.Fixture.DOOR_FORE), within);
+    }
+
+    /** Whether {@code at}, in the world, is in the cabin. */
+    public boolean inCabin(Vec3 at) {
+        return BoatShape.CABIN.contains(now.in(at));
+    }
+
+    @Override
+    public InteractionResult interactAt(Player player, Vec3 at, InteractionHand hand) {
+        // Whoever aims at one of its fixtures says where that is in its own space (BoatAim).
+        BoatShape.Aim aim = hand == InteractionHand.MAIN_HAND && !player.isSpectator() ? BoatShape.at(at, this::on) : null;
+        if (aim == null) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer user) Fittings.use(this, user, aim.fixture(), at);
+        return InteractionResult.sidedSuccess(level().isClientSide());
+    }
+
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        return true;
+    }
+
+    /** What the use key does to {@code fixture}, for whoever aims at it. */
+    public Component use(BoatShape.Fixture fixture) {
+        return Component.translatable("apoc_ark.boat.use." + (fixture.isDoor() ? "door" : fixture.isLocker() ? "locker" : fixture.key()) + (on(fixture) ? ".off" : ".on"));
+    }
+
     /** The boats of {@code level}, on its own side. */
-    static List<CabinBoat> in(Level level) {
+    public static List<CabinBoat> in(Level level) {
         List<CabinBoat> all = level.isClientSide() ? CLIENT : SERVER;
         if (all.isEmpty()) return List.of();
         for (CabinBoat boat : all) if (boat.level() != level) return all.stream().filter(b -> b.level() == level).toList();
@@ -102,6 +167,9 @@ public final class CabinBoat extends Entity {
     /** Whether it still rises or sinks to where the water has it. */
     private boolean settles;
     private boolean told;
+    /** Ticks until the engine is next heard. */
+    private int quiet;
+    final List<Fittings.Locker> lockers = List.of(new Fittings.Locker(this, BoatShape.Fixture.LOCKER_LIFESAVING), new Fittings.Locker(this, BoatShape.Fixture.LOCKER_TOOLS));
 
     public int clock() {
         return clock;
@@ -135,6 +203,11 @@ public final class CabinBoat extends Entity {
         boolean looks = (clock + getId()) % 20 == 0;
         if (looks || seats.isEmpty()) for (BoatShape.Place place : BoatShape.Place.values()) seats.compute(place, (p, seat) -> seat != null && !seat.isRemoved() ? seat : BoatSeat.at(this, p));
         if (!asleep() || looks) sail(level);
+        if (!on(BoatShape.Fixture.ENGINE)) quiet = 0;
+        else if (--quiet <= 0) {
+            quiet = Fittings.HEARD;
+            Fittings.heard(this, level);
+        }
         for (BoatSeat seat : seats.values()) seat.follow();
         if (now.equals(prev)) {
             told = false;
@@ -158,7 +231,12 @@ public final class CabinBoat extends Entity {
             return;
         }
         ServerPlayer helmsman = helmsman();
-        int ahead = helmsman == null ? 0 : push(helmsman.zza), starboard = helmsman == null ? 0 : -push(helmsman.xxa);
+        boolean engine = on(BoatShape.Fixture.ENGINE);
+        int ahead = helmsman == null ? 0 : push(helmsman.zza), starboard = helmsman == null || !engine && speed == 0 ? 0 : -push(helmsman.xxa);
+        if (ahead != 0 && !engine) {
+            ahead = 0;
+            if (clock % 20 == 0) helmsman.displayClientMessage(Component.translatable("apoc_ark.boat.engine_off"), true);
+        }
         boolean peopled = helmsman != null || !aboard.isEmpty() || seats.values().stream().anyMatch(Entity::isVehicle);
         speed = Helm.speed(speed, ahead);
         turn = Helm.turn(turn, starboard, speed);
@@ -204,7 +282,10 @@ public final class CabinBoat extends Entity {
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
-        if (reason.shouldDestroy()) seats.values().forEach(Entity::discard);
+        if (!reason.shouldDestroy()) return;
+        seats.values().forEach(Entity::discard);
+        // What is in the lockers stays where they were.
+        if (!level().isClientSide()) for (Fittings.Locker locker : lockers) Containers.dropContents(level(), BlockPos.containing(locker.at()), locker);
     }
 
     /** Where it was at {@code time} by its count, for all that anyone could have seen. */
@@ -213,6 +294,9 @@ public final class CabinBoat extends Entity {
     }
 
     // ---- The client's.
+
+    /** What of it moves as it is drawn. */
+    public final BoatRig rig = new BoatRig();
 
     /** Before anything moves in this tick, it is where it will be drawn at its end. */
     void follow() {
@@ -244,6 +328,7 @@ public final class CabinBoat extends Entity {
         zo = zOld = prev.z();
         yRotO = (float) prev.yaw();
         setYRot((float) now.yaw());
+        rig.tick(this);
     }
 
     /** Its own word of where it is does ({@link BoatPayloads.At}). */
@@ -252,7 +337,8 @@ public final class CabinBoat extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return Waters.reach(now).inflate(1);
+        // With her mast and whips over the roof.
+        return Waters.reach(now).inflate(1).expandTowards(0, 2.5, 0);
     }
 
     @Override
@@ -260,19 +346,25 @@ public final class CabinBoat extends Entity {
         return distance < 200 * 200;
     }
 
-    // ---- Saved: where it lies, and its heading to the full, or who is saved on it would not be where they were.
+    // ---- Saved: where it lies, its heading to the full, or who is saved on it would not be where they were; what is on, and what is in the lockers.
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(ON, (byte) 0);
+    }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         put(new BoatPose(getX(), getY(), getZ(), tag.getDouble("heading")));
+        entityData.set(ON, tag.getByte("on"));
+        for (Fittings.Locker locker : lockers) ContainerHelper.loadAllItems(tag.getCompound(locker.fixture.key()), locker.getItems(), registryAccess());
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putDouble("heading", now.yaw());
+        tag.putByte("on", entityData.get(ON));
+        for (Fittings.Locker locker : lockers) tag.put(locker.fixture.key(), ContainerHelper.saveAllItems(new CompoundTag(), locker.getItems(), registryAccess()));
     }
 
     /** Its seats, once it has ticked. */

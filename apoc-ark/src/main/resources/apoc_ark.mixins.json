@@ -32,7 +32,9 @@
   ],
   "client": [
     "LevelRendererCloudsMixin",
+    "boat.BoatLampMixin",
     "boat.BoatLocalPlayerMixin",
+    "boat.BoatPickMixin",
     "boat.BoatRainMixin"
   ],
   "injectors": {

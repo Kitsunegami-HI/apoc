@@ -58,14 +58,14 @@ public final class WalkCheck {
         Vec3 was = comes ? player.position() : b.seenAt, from = comes ? pose.in(was) : b.local, first = comes ? from : b.first;
         int steps = ++b.steps > 5 ? 1 : b.steps;
         boolean fast = to.distanceToSqr(first) - player.getDeltaMovement().lengthSqr() > FAR * steps && !player.getServer().isSingleplayerOwner(player.getGameProfile());
-        if (comes && (fast || !onto(player, to))) {
+        if (comes && (fast || !onto(player, boat, to))) {
             refuse(player, "came aboard from where there is no way");
             player.connection.teleport(was.x, was.y, was.z, player.getYRot(), player.getXRot());
             return;
         }
         // Where the server has just put them is not theirs to be blamed for.
-        String wrong = fast ? "too quickly" : comes ? wrong(player, from, to, was, there) : answers && to.equals(from) ? null
-                : Carrying.within(to) ? wrong(player, from, to, was, there) : "away from the boat while";
+        String wrong = fast ? "too quickly" : comes ? wrong(player, boat, from, to, was, there) : answers && to.equals(from) ? null
+                : Carrying.within(to) ? wrong(player, boat, from, to, was, there) : "away from the boat while";
         if (wrong != null) {
             // Its picture of the boat has glided on past where that is here: no telling. The next will do.
             if (walk.seen() > boat.clock) return;
@@ -97,16 +97,19 @@ public final class WalkCheck {
     }
 
     /** Whether at {@code to} they are on the boat, or on its ladder. */
-    private static boolean onto(ServerPlayer player, Vec3 to) {
-        return BoatShape.LADDER.contains(to) || Boxes.in(BoatShape.SOLID, Carrying.box(player, to).expandTowards(0, -0.1, 0));
+    private static boolean onto(ServerPlayer player, CabinBoat boat, Vec3 to) {
+        return BoatShape.LADDER.contains(to) || Boxes.in(boat.solid(), Carrying.box(player, to).expandTowards(0, -0.1, 0));
     }
 
     /** What is wrong with a walk on the boat from {@code from} to {@code to}, in the world from {@code was} to {@code there}; null if nothing is. */
-    private static String wrong(ServerPlayer player, Vec3 from, Vec3 to, Vec3 was, Vec3 there) {
+    private static String wrong(ServerPlayer player, CabinBoat boat, Vec3 from, Vec3 to, Vec3 was, Vec3 there) {
         if (player.noPhysics || player.isSleeping()) return null;
         if (!player.gameMode.isCreative()) {
             Vec3 step = to.subtract(from);
-            if (step.subtract(Boxes.slide(BoatShape.SOLID, Carrying.box(player, from), step, player.maxUpStep(), player.onGround())).horizontalDistanceSqr() > OFF) return "through the boat";
+            AABB stood = Carrying.box(player, from);
+            Vec3 got = BoatShape.within(stood, step) ? BoatShape.slide(boat.solid(true), stood, BoatShape.along(stood, step), player.maxUpStep(), player.onGround())
+                    : Boxes.slide(boat.solid(), stood, step, player.maxUpStep(), player.onGround());
+            if (step.subtract(got).horizontalDistanceSqr() > OFF) return "through the boat";
             Vec3 way = there.subtract(was);
             if (way.subtract(Entity.collideBoundingBox(player, way, at(player, was), player.level(), List.of())).horizontalDistanceSqr() > OFF) return "through blocks";
         }

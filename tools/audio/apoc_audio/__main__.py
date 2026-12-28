@@ -12,6 +12,7 @@
     uv run --project tools/audio apoc-audio firebell    # the bell of a fire watch tower (firebell.py) -> apoc-facility's sounds/fire_bell
     uv run --project tools/audio apoc-audio spring      # the bubbles of a hot spring (spring.py) -> apoc-facility's sounds/spring
     uv run --project tools/audio apoc-audio flare       # a broken reactor that flares (flare.py) -> apoc-facility's sounds/flare
+    uv run --project tools/audio apoc-audio boat        # the cabin boat's engine (boat.py) -> apoc-ark's sounds/boat
     uv run --project tools/audio apoc-audio weapons     # melee weapon sounds (weapons.py) -> apoc-gear's sounds/weapon
 
 For each character in tools/audio/voices/<id>.toml (or the one named), reads its recordings (MP3 or WAV, as delivered)
@@ -39,7 +40,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import crossing, crow, firebell, flare, geiger, infected, land, loudspeaker, safehouse, spring, supply, weapons
+from . import boat, crossing, crow, firebell, flare, geiger, infected, land, loudspeaker, safehouse, spring, supply, weapons
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -87,8 +88,13 @@ def main() -> None:
     sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
     sub.add_parser("spring", help="make the bubbles of a hot spring in apoc-facility")
     sub.add_parser("flare", help="make the knocking pipes and the boiling water of a reactor that flares in apoc-facility")
+    sub.add_parser("boat", help="make the sounds of the cabin boat's engine in apoc-ark")
     sub.add_parser("weapons", help="make the fluorescent tube and thermal katana sounds in apoc-gear")
     args = parser.parse_args()
+    if args.command == "boat":
+        for path in boat.write(ROOT / "apoc-ark/src/main/resources", lambda *sound: write(*sound, boat.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
     if args.command == "loudspeaker":
         for path in loudspeaker.write(ROOT / "apoc-facility/src/main/resources", lambda *sound: write(*sound, loudspeaker.QUALITY)):
             print(path.relative_to(ROOT).as_posix())

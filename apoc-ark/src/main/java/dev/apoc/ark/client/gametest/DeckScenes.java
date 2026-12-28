@@ -3,6 +3,7 @@ package dev.apoc.ark.client.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.boat.Aboard;
+import dev.apoc.ark.boat.BoatAim;
 import dev.apoc.ark.boat.BoatPose;
 import dev.apoc.ark.boat.BoatSeat;
 import dev.apoc.ark.boat.BoatShape;
@@ -25,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -34,23 +36,30 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -146,7 +155,7 @@ public final class DeckScenes {
             MC.resizeDisplay();
             MC.options.pauseOnLostFocus = false;
             MC.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
-            MC.options.renderDistance().set(8);
+            MC.options.renderDistance().set(SCENES.equals("deck_look") ? 16 : 8);
             MC.options.enableVsync().set(false);
             MC.options.framerateLimit().set(120);
             MC.getTutorial().setStep(TutorialSteps.NONE);
@@ -245,7 +254,11 @@ public final class DeckScenes {
 
     // ---- What the player does: turned so far from the bow, going ahead or not.
 
-    private record Does(float yaw, boolean goes) {}
+    private record Does(float yaw, boolean goes, boolean jumps) {
+        Does(float yaw, boolean goes) {
+            this(yaw, goes, false);
+        }
+    }
 
     private interface Driver {
         Does next(Vec3 at);
@@ -259,6 +272,7 @@ public final class DeckScenes {
         Does now = driver.next(boat.pose().in(MC.player.position()));
         MC.player.setYRot((float) boat.pose().yaw() + now.yaw());
         MC.options.keyUp.setDown(now.goes());
+        MC.options.keyJump.setDown(now.jumps());
     }
 
     private static CabinBoat boat() {
@@ -271,8 +285,8 @@ public final class DeckScenes {
     private static Driver pacing() {
         boolean[] ahead = {true};
         return at -> {
-            if (at.z > 5.3) ahead[0] = false;
-            if (at.z < 3.2) ahead[0] = true;
+            if (at.z > 4.3) ahead[0] = false;
+            if (at.z < 3) ahead[0] = true;
             return new Does(ahead[0] ? 0 : 180, true);
         };
     }
@@ -309,7 +323,7 @@ public final class DeckScenes {
                 up = Math.max(up, Math.abs(a[2] - at.getFirst()[2]));
                 double dt = a[0] - b[0];
                 // Where they turn round they slow down: of the pace only what lies between counts.
-                if (dt < 0.002 || a[3] < 3.8 || a[3] > 4.7) continue;
+                if (dt < 0.002 || a[3] < 3.4 || a[3] > 3.9) continue;
                 double pace = Math.abs(a[3] - b[3]) / dt;
                 sum += pace;
                 squares += pace * pace;
@@ -317,6 +331,17 @@ public final class DeckScenes {
             }
             double mean = n == 0 ? 0 : sum / n;
             return String.format(Locale.ROOT, "aside of their line by at most %.4f, up or down by %.4f; pace %.2f, give or take %.2f blocks/s", aside, up, mean, n == 0 ? 0 : Math.sqrt(Math.max(0, squares / n - mean * mean)));
+        }
+
+        /** How far aside of where they jump one who jumps on the spot is seen, and how high that takes them. */
+        String jumps() {
+            double x = at.stream().mapToDouble(a -> a[1]).average().orElse(0), z = at.stream().mapToDouble(a -> a[3]).average().orElse(0), aside = 0, low = 99, high = -99;
+            for (double[] a : at) {
+                aside = Math.max(aside, Math.hypot(a[1] - x, a[3] - z));
+                low = Math.min(low, a[2]);
+                high = Math.max(high, a[2]);
+            }
+            return String.format(Locale.ROOT, "aside of where they jump by at most %.4f, up by %.3f blocks", aside, high - low);
         }
 
         private static double apart(double[] a, double[] b) {
@@ -342,7 +367,7 @@ public final class DeckScenes {
     }
 
     private static Entity mate() {
-        return MC.level.players().stream().filter(p -> p != MC.player && !(p.getVehicle() instanceof BoatSeat)).findFirst().orElse(null);
+        return MC.level.players().stream().filter(p -> p != MC.player && !p.getGameProfile().getName().equals("Helmsman")).findFirst().orElse(null);
     }
 
     @SubscribeEvent
@@ -370,7 +395,10 @@ public final class DeckScenes {
             if (cue.startsWith("line ")) {
                 Line.late = Integer.parseInt(cue.substring(5));
                 driver = null;
-                onClient(() -> MC.options.keyUp.setDown(false));
+                onClient(() -> {
+                    MC.options.keyUp.setDown(false);
+                    MC.options.keyJump.setDown(false);
+                });
                 continue;
             }
             String[] c = cue.split("\\|");
@@ -381,7 +409,8 @@ public final class DeckScenes {
     private static void measure(String part, String what, int who, double seconds) {
         boolean walks = what.equals("walk"), leaves = what.equals("overboard");
         boolean goes = leaves && Line.CAME.containsKey("deck_cue") && (who == 1 || MC.hasSingleplayerServer());
-        driver = walks ? pacing() : at -> goes ? new Does(180, at.z > -9 && at.z < 0) : new Does(who == 0 ? -90 : 90, false);
+        boolean jumps = what.equals("jump"), sits = what.equals("sit"), doors = what.equals("doors");
+        driver = walks ? pacing() : sits || doors ? null : at -> goes ? new Does(180, at.z > -9 && at.z < 0) : new Does(who == 0 ? -90 : 90, false, jumps);
         pause(0.5);
         long fixes = Line.came("boat_fix"), set = Line.came("ClientboundPlayerPositionPacket");
         onClient(() -> {
@@ -393,7 +422,8 @@ public final class DeckScenes {
             behind = 0;
             furthest = 0;
         });
-        pause(seconds - 0.5);
+        if (doors) swings(who, seconds - 0.5);
+        else pause(seconds - 0.5);
         Track mine = self, theirs = other;
         List<BoatPose> way = sailed;
         List<Vec3> mate = seen;
@@ -414,12 +444,40 @@ public final class DeckScenes {
             was = v;
         }
         say("%s: the boat as drawn: %.2f to %.2f blocks/s, changing by at most %.2f from tick to tick; at most %.1f ticks behind its last word, %d of %d ticks past it", part, slowest, fastest, jolt, furthest, behind, way.size());
-        if (!leaves) say("%s: own view: %s", part, walks ? mine.line() : mine.still());
-        if (!leaves && !theirs.at.isEmpty()) say("%s: the other: %s", part, walks ? theirs.line() : theirs.still());
+        if (!leaves) say("%s: own view: %s", part, walks ? mine.line() : jumps ? mine.jumps() : mine.still());
+        if (!leaves && !theirs.at.isEmpty()) say("%s: the other: %s", part, walks ? theirs.line() : jumps ? theirs.jumps() : theirs.still());
         say("%s: set right by the server %d times aboard, %d in the world", part, Line.came("boat_fix") - fixes, Line.came("ClientboundPlayerPositionPacket") - set);
         if (goes) say("%s: went over the stern: now %s, %s", part, Aboard.boat(MC.player) == null ? "on no boat" : "still aboard", MC.player.isInWater() ? "in the water" : "dry");
         if (leaves) overboard(part, goes ? "they" : "the other", mate);
         shot(part);
+    }
+
+    /** The one works the aft door by the use key, the crosshair on it; both count what they see of it, and as whom the crosshair has it. */
+    private static void swings(int who, double seconds) {
+        int turns = 0, clicks = 0;
+        boolean was = MC.submit(() -> boat().on(BoatShape.Fixture.DOOR_AFT)).join();
+        StringBuilder missed = new StringBuilder();
+        long until = System.nanoTime() + (long) (seconds * 1.0E9);
+        for (int i = 0; System.nanoTime() < until; i++) {
+            if (who == 0 && i % 15 == 5 && until - System.nanoTime() > 2.0E9) {
+                boolean open = was;
+                onClient(() -> {
+                    // On the leaf while it is shut, on the frame beside it once it is open.
+                    MC.player.setYRot((float) boat().pose().yaw() + (open ? 151 : 180));
+                    MC.player.setXRot(20);
+                });
+                pause(0.15);
+                String hits = MC.submit(() -> MC.hitResult instanceof EntityHitResult e && BoatAim.of(e) instanceof BoatShape.Aim aim ? aim.fixture().name() : String.valueOf(MC.hitResult.getType())).join();
+                if (!hits.equals("DOOR_AFT")) missed.append(' ').append(open ? "open:" : "shut:").append(hits);
+                onClient(() -> KeyMapping.click(MC.options.keyUse.getKey()));
+                clicks++;
+            }
+            pause(0.1);
+            boolean now = MC.submit(() -> boat().on(BoatShape.Fixture.DOOR_AFT)).join();
+            if (now != was) turns++;
+            was = now;
+        }
+        say("doors: used the aft door %d times%s; saw it go %d times, and it is %s", clicks, missed.isEmpty() ? "" : ", the crosshair was elsewhere:" + missed, turns, was ? "open" : "shut");
     }
 
     /** How {@code who} goes as they leave the boat and it sails off: the farthest in a tick, and the most their speed changed. */
@@ -448,43 +506,144 @@ public final class DeckScenes {
 
     private static void look() {
         MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
         CabinBoat boat = server.submit(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             player.setGameMode(GameType.CREATIVE);
-            player.teleportTo(server.overworld(), at.x, at.y + 3, at.z + 10, 0, 0);
-            return Boats.launch(server.overworld(), at, 0).orElseThrow();
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            shore(level);
+            return Boats.launch(level, at, 0).orElseThrow();
         }).join();
         until("the boat", 60, () -> boat() != null);
         pause(3);
         onClient(() -> MC.options.hideGui = true);
-        ServerPlayer mate = server.submit(() -> BoatTests.hears(TestPlayers.join(server.overworld(), "Mate", p -> {}))).join();
-        server.submit(() -> Carrying.put(mate, boat, new Vec3(1.3, BoatShape.DECK, 4.6), 150)).join();
-        picture(server, boat, "foredeck", new Vec3(0.2, BoatShape.DECK, 3.2), 0, 12);
+        ServerPlayer mate = server.submit(() -> BoatTests.hears(TestPlayers.join(level, "Mate", p -> {}))).join();
+        server.submit(() -> Carrying.put(mate, boat, new Vec3(1.1, BoatShape.DECK, 3.5), 150)).join();
+        outside(server, boat, "shore", new Vec3(8.5, 1.5, 9.5));
+        outside(server, boat, "side", new Vec3(-13, 2.6, 0.5));
+        outside(server, boat, "stern", new Vec3(-6.5, 3.6, -9.5));
+        outside(server, boat, "over", new Vec3(5, 10, -6));
+        picture(server, boat, "foredeck", new Vec3(0.9, BoatShape.DECK, 3.1), 14, 24);
+        picture(server, boat, "afterdeck_shut", new Vec3(-1.4, BoatShape.DECK, -5.4), -28, 14);
+        works(boat, "aft door", new Vec3(0, BoatShape.DECK, -3.6), 0, 5, BoatShape.Fixture.DOOR_AFT);
+        works(boat, "fore door", new Vec3(1.4, BoatShape.DECK, 1), 0, 5, BoatShape.Fixture.DOOR_FORE);
+        picture(server, boat, "afterdeck", new Vec3(-1.4, BoatShape.DECK, -5.4), -28, 14);
+        server.submit(() -> boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.BENCH_3).forEach(seat -> seat.interact(mate, InteractionHand.MAIN_HAND))).join();
         drives(server, boat);
-        server.submit(() -> boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.BENCH_FORE).forEach(seat -> seat.interact(mate, InteractionHand.MAIN_HAND))).join();
-        picture(server, boat, "cabin", new Vec3(-1.9, BoatShape.DECK, -1.6), -28, 14);
-        picture(server, boat, "afterdeck", new Vec3(1.6, BoatShape.DECK, -5.4), 28, 10);
-        picture(server, boat, "ladder", new Vec3(0, BoatShape.DECK, -2.8), 180, 30);
-        server.submit(() -> server.overworld().setWeatherParameters(0, 100000, true, false)).join();
+        picture(server, boat, "cabin", new Vec3(-0.4, BoatShape.DECK, -1.7), -32, 12);
+        picture(server, boat, "cabin_aft", new Vec3(1, BoatShape.DECK, 2.1), 160, 14);
+        sails(server, boat);
+        server.submit(() -> {
+            level.setWeatherParameters(0, 100000, true, false);
+            boat.set(BoatShape.Fixture.LAMP, true);
+            boat.set(BoatShape.Fixture.LIGHTS, true);
+        }).join();
         pause(8);
-        picture(server, boat, "rain_cabin", new Vec3(-1.9, BoatShape.DECK, -1.6), -28, 8);
-        picture(server, boat, "rain_deck", new Vec3(1.6, BoatShape.DECK, -5.4), 28, 10);
+        picture(server, boat, "rain_deck", new Vec3(-1.4, BoatShape.DECK, -5.4), -28, 8);
         onClient(() -> say("rained on: in the cabin %s, on the deck %s", rains(boat(), 0), rains(boat(), -5)));
-        server.submit(() -> server.overworld().setWeatherParameters(100000, 0, false, false)).join();
+        server.submit(() -> {
+            level.setWeatherParameters(100000, 0, false, false);
+            level.setDayTime(13300);
+        }).join();
         pause(8);
-        for (var out : List.of(new Vec3(9, 3.5, 9), new Vec3(-10, 4, -8))) {
-            server.submit(() -> {
-                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-                player.getAbilities().flying = true;
-                player.onUpdateAbilities();
-                Vec3 from = boat.pose().out(out), to = boat.pose().out(new Vec3(0, 0.8, 0)).subtract(from.add(0, 1.6, 0));
-                player.teleportTo(server.overworld(), from.x, from.y, from.z, (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
-            }).join();
-            pause(4);
-            shot("outside_" + (out.z > 0 ? "bow" : "stern"));
-            pause(1);
-        }
+        outside(server, boat, "dusk", new Vec3(8.5, 2.4, 8));
+        server.submit(() -> level.setDayTime(18000)).join();
+        pause(2);
+        outside(server, boat, "night", new Vec3(-7.5, 2.6, 8.5));
+        picture(server, boat, "night_cabin", new Vec3(-0.4, BoatShape.DECK, -1.7), -32, 12);
+        server.submit(() -> boat.set(BoatShape.Fixture.LAMP, false)).join();
+        picture(server, boat, "night_cabin_dark", new Vec3(-0.4, BoatShape.DECK, -1.7), -32, 12);
         server.submit(() -> server.getPlayerList().remove(mate)).join();
+    }
+
+    /** A strip of sand and grass to port, to look from. */
+    private static void shore(ServerLevel level) {
+        BlockPos sea = BlockPos.containing(at);
+        for (int x = 8; x < 40; x++) {
+            for (int z = -40; z < 48; z++) {
+                int up = Math.min(3, (x - 8 + (int) (2 * Math.sin(z * 0.35))) / 3);
+                for (int y = -6; y <= up; y++) level.setBlock(sea.offset(x, y, z), (y == up && up > 1 ? Blocks.GRASS_BLOCK : up > 1 && y < up - 1 ? Blocks.STONE : Blocks.SAND).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** What is to be seen of the boat from {@code out} in its space. */
+    private static void outside(MinecraftServer server, CabinBoat boat, String name, Vec3 out) {
+        server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            Vec3 from = boat.pose().out(out), to = boat.pose().out(new Vec3(0, 1.6, 0)).subtract(from.add(0, 1.6, 0));
+            player.teleportTo(server.overworld(), from.x, from.y, from.z, (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
+        }).join();
+        int wide = MC.options.fov().get();
+        onClient(() -> MC.options.fov().set(48));
+        pause(3);
+        shot(name);
+        onClient(() -> MC.options.fov().set(wide));
+        pause(1);
+    }
+
+    /** Under way, from behind: as whoever stands at the stern is seen in the third person, but they are not to be seen. */
+    private static void sails(MinecraftServer server, CabinBoat boat) {
+        ServerPlayer helmsman = server.submit(() -> {
+            ServerPlayer it = BoatTests.hears(TestPlayers.join(server.overworld(), "Helmsman", p -> {}));
+            Carrying.put(it, boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0);
+            boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(it, InteractionHand.MAIN_HAND));
+            boat.set(BoatShape.Fixture.ENGINE, true);
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, -1, 0, false, false));
+            Carrying.put(player, boat, new Vec3(-0.9, BoatShape.DECK, -5.4), 0);
+            return it;
+        }).join();
+        for (int i = 0; i < 60; i++) {
+            server.submit(() -> helmsman.setPlayerInput(0, 1, false, false)).join();
+            pause(0.1);
+        }
+        onClient(() -> {
+            MC.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            MC.player.setYRot((float) boat().pose().yaw() - 8);
+            MC.player.setXRot(14);
+        });
+        pause(0.5);
+        shot("under_way");
+        pause(1);
+        onClient(() -> {
+            say("under way: %.1f blocks/s", boat.speed() * 20);
+            MC.options.setCameraType(CameraType.FIRST_PERSON);
+        });
+        server.submit(() -> {
+            helmsman.setPlayerInput(0, 0, false, false);
+            server.getPlayerList().getPlayers().getFirst().removeEffect(MobEffects.INVISIBILITY);
+            boat.put(new BoatPose(at.x, boat.pose().y(), at.z, 0));
+            server.getPlayerList().remove(helmsman);
+        }).join();
+        pause(3);
+    }
+
+    /** The player uses {@code fixture} by the use key, from {@code local}, and it goes. */
+    private static void works(CabinBoat boat, String what, Vec3 local, float yaw, float pitch, BoatShape.Fixture fixture) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        boolean was = server.submit(() -> {
+            Carrying.put(server.getPlayerList().getPlayers().getFirst(), boat, local, yaw);
+            return boat.on(fixture);
+        }).join();
+        pause(1);
+        clicks(boat, what, yaw, pitch, fixture, was);
+    }
+
+    private static void clicks(CabinBoat boat, String what, float yaw, float pitch, BoatShape.Fixture fixture, boolean was) {
+        onClient(() -> {
+            MC.player.setYRot((float) boat().pose().yaw() + yaw);
+            MC.player.setXRot(pitch);
+        });
+        pause(0.3);
+        onClient(() -> {
+            say("%s: the crosshair is on %s", what, MC.hitResult instanceof EntityHitResult e && BoatAim.of(e) instanceof BoatShape.Aim aim ? aim.fixture() : MC.hitResult.getType());
+            KeyMapping.click(MC.options.keyUse.getKey());
+        });
+        pause(1);
+        say("%s: it was %s, and is %s for the server, %s for the client", what, was, boat.on(fixture), MC.submit(() -> boat().on(fixture)).join());
     }
 
     private static boolean rains(CabinBoat boat, double z) {
@@ -499,8 +658,26 @@ public final class DeckScenes {
         pause(0.5);
         onClient(() -> KeyMapping.click(MC.options.keyUse.getKey()));
         until("a seat at the helm", 10, () -> MC.player.getVehicle() instanceof BoatSeat);
-        onClient(() -> MC.player.setXRot(8));
-        pause(3);
+        pause(0.5);
+        clicks(boat, "engine", -27, 19, BoatShape.Fixture.ENGINE, false);
+        clicks(boat, "lamp", -32, 36, BoatShape.Fixture.LAMP, false);
+        clicks(boat, "lamp again", -32, 36, BoatShape.Fixture.LAMP, true);
+        clicks(boat, "lights", 33, 35, BoatShape.Fixture.LIGHTS, false);
+        clicks(boat, "lights again", 33, 35, BoatShape.Fixture.LIGHTS, true);
+        shot("helm_down");
+        onClient(() -> {
+            MC.options.hideGui = false;
+            MC.player.setYRot((float) boat().pose().yaw() - 27);
+            MC.player.setXRot(19);
+        });
+        pause(1);
+        shot("helm_hint");
+        onClient(() -> {
+            MC.options.hideGui = true;
+            MC.player.setYRot((float) boat().pose().yaw());
+            MC.player.setXRot(8);
+        });
+        pause(1);
         shot("helm");
         onClient(() -> {
             MC.options.keyUp.setDown(true);

@@ -57,8 +57,8 @@ final class Waters {
 
     /** The upright box about a boat at {@code pose}. */
     static AABB reach(BoatPose pose) {
-        BoatDrift.Slab hull = BoatDrift.slabs(pose).getFirst();
-        double x = hull.halfX() * Math.abs(hull.cos()) + hull.halfZ() * Math.abs(hull.sin()), z = hull.halfX() * Math.abs(hull.sin()) + hull.halfZ() * Math.abs(hull.cos());
+        double a = Math.toRadians(pose.yaw()), s = Math.abs(Math.sin(a)), c = Math.abs(Math.cos(a));
+        double x = BoatShape.BEAM * c + BoatShape.BOW * s, z = BoatShape.BEAM * s + BoatShape.BOW * c;
         return new AABB(pose.x() - x, pose.y() + BoatShape.KEEL, pose.z() - z, pose.x() + x, pose.y() + BoatShape.ROOF, pose.z() + z);
     }
 
