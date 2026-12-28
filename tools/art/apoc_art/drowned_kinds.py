@@ -13,8 +13,7 @@ Some parts of a growth have names of their own, for the game to move or to leave
 - hauler: ``glass``: without it there is the broken window; ``anchor``: the chain from the hand and the anchor on it, in line
   with the arm
 
-``export`` writes the sheets. The shapes go into ``Growths.java`` when the game has these kinds: ``grown()`` has them, by the
-names ``strains.java`` wants.
+``export`` writes the sheets; ``strains`` writes the shapes into ``Growths.java``, from ``grown()``.
 """
 from __future__ import annotations
 
@@ -359,17 +358,17 @@ def belly(g: Grown, d: Dress) -> None:
     g.box('belly', (1, 4, 1), (-4.6, 13.1, 7.4), strand(d.rope, 2, 'rope end'))
 
 
-HAIR_AT = ((-3.6, -3.2, 7), (-1.6, -3.8, 10), (0.8, -3.4, 8), (2.4, -2.6, 5), (-3.8, -0.4, 5), (-1.8, -1, 11), (0.6, -0.6, 9), (2.3, 0, 6), (-2.6, 1.8, 6), (0.2, 1.6, 8))
+HAIR_AT = ((-3.6, -3.2, 3), (-1.6, -3.8, 5), (0.8, -3.4, 4), (2.4, -2.6, 3), (-3.8, -0.4, 3), (-1.8, -1, 5), (0.6, -0.6, 5), (2.3, 0, 3), (-2.6, 1.8, 3), (0.2, 1.6, 4))
+"""Where a lock stands on the crown and how high: no more than a third of a block, or it would go through a low ceiling."""
 
 
 def hair_up(g: Grown, paint, drift: float = 1.4) -> None:
     """Hair as it stands in water: up from the crown, thinner as it goes, all drawn off one way by what current there is."""
     g.bone('hair', 'head', (0, 31.5, 0))
     for i, (x, z, h) in enumerate(HAIR_AT):
-        y, third = 31.4, h / 3
-        g.box('hair', (2, third, 2 - i % 2), (x - 0.5, y, z), paint)
-        g.box('hair', (1 + i % 2, third + 0.2, 1), (x + drift * 0.6, y + third - 0.1, z + 0.2), paint)
-        g.box('hair', (1, third + 0.4, 1), (x + drift * 1.6, y + 2 * third - 0.2, z + 0.3), paint, [('z', (x, y + 2 * third, 0), -12)])
+        y, half = 31.4, h / 2
+        g.box('hair', (2, half, 2 - i % 2), (x - 0.5, y, z), paint)
+        g.box('hair', (1 + i % 2, half + 0.4, 1), (x + drift * 0.7, y + half - 0.2, z + 0.2), paint, [('z', (x, y + half, 0), -14)])
 
 
 def mouth_water(g: Grown) -> None:
@@ -1047,12 +1046,13 @@ def barnacled_finned():
 WEED_AT = ((-3.8, -3.4, 9), (-1.8, -3.8, 13), (0.8, -3.6, 11), (2.4, -2.8, 8), (-3.6, -0.8, 12), (-1.2, -1.2, 16), (1.2, -0.8, 14), (2.8, 0.4, 9), (-2.6, 1.4, 8), (0.2, 1.6, 10))
 
 
-def weed(g: Grown, back: float) -> None:
-    """Kelp for hair, long and up as in the water, leaning ``back`` degrees; and hung with it over shoulders, arms and hips."""
+def weed(g: Grown, back: float, long: float = 1) -> None:
+    """Kelp for hair, ``long`` of its length, up as in the water, leaning ``back`` degrees; and hung with it over shoulders, arms
+    and hips."""
     g.bone('hair', 'head', (0, 31.5, 0))
     lean = [('x', (0, 31.5, 0), -back)] if back else []
     for i, (x, z, h) in enumerate(WEED_AT):
-        y, half = 31, h * 0.5
+        y, half = 31, h * 0.5 * long
         drift = 0.9 + 0.3 * (i % 3)
         g.box('hair', (2, half, 1), (x - 0.4, y, z), blade(KELP, f'weed {i}'), lean)
         g.box('hair', (2 if i % 3 else 1, half + 0.3, 1), (x + drift, y + half - 0.3, z + 0.3), blade(KELP, f'tip {i}'), [('z', (x + drift, y + half, 0), -9 - 4 * (i % 3)), *lean])
@@ -1080,7 +1080,7 @@ def weedy(c: Canvas) -> Canvas:
 def weeded_sunken():
     """Standing among the weed there is nothing to tell him from it."""
     g = sunken_growth(hair=False)
-    weed(g, 0)
+    weed(g, 0, 0.5)
     for x, h in ((-5.4, 6), (-2.6, 4), (3.2, 7)):                                    # out of the belt
         g.box('belly', (2, h, 1), (x, 18.2 - h, 6.7 if abs(x) < 4 else 5.8), blade(KELP, f'belt {x}'))
     return weedy(sunken_body()), infected.glow(A), g
@@ -1089,7 +1089,7 @@ def weeded_sunken():
 def weeded_finned():
     """The weed streams back from the head, so that it trails when he swims."""
     g = finned_growth()
-    weed(g, 38)
+    weed(g, 38, 0.75)
     return weedy(finned_body()), infected.glow(A), g
 
 
