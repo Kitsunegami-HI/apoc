@@ -140,6 +140,7 @@ final class LurkerScenes {
         for (int far : new int[] {30, 60}) {
             for (long time : new long[] {NIGHT, NOON}) {
                 scenes.add(new Scene("lurer_" + far + (time == NOON ? "_day" : "_night"), top.add(0, 1.2, -far), time, p -> {
+                    p.removeAllEffects();
                     buoy(p.serverLevel(), top.add(-3, 0, 0));
                     lurer(p.serverLevel(), top.add(3, 0, 0));
                 }, t -> {

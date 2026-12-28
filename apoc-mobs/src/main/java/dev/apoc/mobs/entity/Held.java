@@ -53,17 +53,23 @@ public interface Held {
      */
     static Vec3 tether(Entity entity, MoverType type, Vec3 by, Vec3 to, double slack) {
         if (type != MoverType.SELF) return by;
-        if (entity.getType().is(WaterInfected.BOATS)) {
-            Vec3 now = entity.position().subtract(to), then = now.add(by);
-            double most = Math.max(slack * slack, now.lengthSqr());
-            if (then.lengthSqr() <= most) return by;
-            double far = then.horizontalDistance(), may = Math.sqrt(Math.max(0, most - then.y * then.y));
-            return far <= may ? by : new Vec3(then.x * may / far - now.x, by.y, then.z * may / far - now.z);
-        }
-        if (!(entity instanceof LivingEntity)) return by;
-        Vec3 way = to.subtract(entity.getBoundingBox().getCenter()), along = way.normalize();
-        double left = Math.clamp(way.length() - slack, 0, MobsConfig.haulSpeed() / 20);
-        return along.scale(left).add(by.subtract(along.scale(by.dot(along))).scale(MobsConfig.heldSpeed()));
+        if (entity.getType().is(WaterInfected.BOATS)) return leash(entity.position().subtract(to), by, slack);
+        return entity instanceof LivingEntity ? haul(to.subtract(entity.getBoundingBox().getCenter()), by, slack, MobsConfig.haulSpeed() / 20, MobsConfig.heldSpeed()) : by;
+    }
+
+    /** What of {@code by} something gets that is at {@code now}, seen from where its chain ends, on {@code slack} blocks of it. */
+    static Vec3 leash(Vec3 now, Vec3 by, double slack) {
+        Vec3 then = now.add(by);
+        double most = Math.max(slack * slack, now.lengthSqr());
+        if (then.lengthSqr() <= most) return by;
+        double far = then.horizontalDistance(), may = Math.sqrt(Math.max(0, most - then.y * then.y));
+        return far <= may ? by : new Vec3(then.x * may / far - now.x, by.y, then.z * may / far - now.z);
+    }
+
+    /** What becomes of {@code by} when one is hauled {@code way}, up to {@code slack} from its end, {@code pace} a tick, and keeps {@code own} of what goes aside. */
+    static Vec3 haul(Vec3 way, Vec3 by, double slack, double pace, double own) {
+        Vec3 along = way.normalize();
+        return along.scale(Math.clamp(way.length() - slack, 0, pace)).add(by.subtract(along.scale(by.dot(along))).scale(own));
     }
 
     /**

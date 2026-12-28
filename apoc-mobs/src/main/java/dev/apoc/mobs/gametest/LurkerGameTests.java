@@ -103,15 +103,16 @@ public final class LurkerGameTests {
         Boat boat = h.spawn(EntityType.BOAT, new Vec3(14.5, 15.4, 10.5));
         IronGolem golem = h.spawn(EntityType.IRON_GOLEM, new Vec3(14.5, 16, 10.5));
         golem.startRiding(boat, true);
-        long[] lit = {0};
+        long[] lit = {0}, gone = {0};
         h.runAfterDelay(20, () -> h.assertFalse(f.fuseBurns() || !sleeper.isDormant(), "a boat four blocks off sets it off"));
         h.onEachTick(() -> {
             if (h.getTick() > 20 && f.isAlive()) boat.setDeltaMovement(new Vec3(f.getX() - boat.getX(), 0, 0).normalize().scale(0.15));
             if (lit[0] == 0 && f.fuseBurns()) lit[0] = h.getTick();
+            if (gone[0] == 0 && f.isRemoved()) gone[0] = h.getTick();
         });
         h.succeedWhen(() -> {
-            h.assertTrue(f.isRemoved(), "it has not gone off yet");
-            h.assertTrue(lit[0] > 0 && Math.abs(h.getTick() - lit[0] - 12) <= 1, "it went off " + (h.getTick() - lit[0]) + " ticks after it was touched");
+            h.assertTrue(gone[0] > 0, "it has not gone off yet");
+            h.assertTrue(lit[0] > 0 && Math.abs(gone[0] - lit[0] - 12) <= 1, "it went off " + (gone[0] - lit[0]) + " ticks after it was touched");
             h.assertTrue(golem.getHealth() < golem.getMaxHealth(), "whoever is in the boat is not hurt");
             h.assertTrue(!sleeper.isDormant(), "its blast wakes nobody");
         });
@@ -470,18 +471,19 @@ public final class LurkerGameTests {
     @GameTest(template = SEA, batch = "lurker-miss", timeoutTicks = 300)
     public static void aMissTakesHimThreeSeconds(GameTestHelper h) {
         Hauler b = (Hauler) h.spawn(InfectedTypes.HAULER.get(), new Vec3(3.5, BED, 10.5));
-        long[] back = {0};
+        long[] back = {0}, there = {0};
         double[] most = {0};
         h.runAfterDelay(20, () -> b.throwAt(h.absoluteVec(new Vec3(18.5, 9, 10.5))));
         h.onEachTick(() -> {
+            if (back[0] > 0 && there[0] == 0 && b.anchor() == Hauler.IN_HAND) there[0] = h.getTick();
             if (b.out() == null) return;
             most[0] = Math.max(most[0], b.out().position().distanceTo(b.chest()));
             if (back[0] == 0 && b.out().comesBack()) back[0] = h.getTick();
         });
         h.succeedWhen(() -> {
-            h.assertTrue(back[0] > 0 && b.anchor() == Hauler.IN_HAND, "it is not back yet");
+            h.assertTrue(there[0] > 0, "it is not back yet");
             h.assertTrue(most[0] >= 12 && most[0] < 13.5, "it flew " + most[0] + " blocks");
-            h.assertTrue(Math.abs(h.getTick() - back[0] - Anchor.HAULED) <= 3, "he hauled it in for " + (h.getTick() - back[0]) + " ticks");
+            h.assertTrue(Math.abs(there[0] - back[0] - Anchor.HAULED) <= 3, "he hauled it in for " + (there[0] - back[0]) + " ticks");
         });
     }
 
