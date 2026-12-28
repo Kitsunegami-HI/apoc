@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/cellphone_detonator"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/cellphone_detonator"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/cellphone_detonator"
+    }
+  }
+}
