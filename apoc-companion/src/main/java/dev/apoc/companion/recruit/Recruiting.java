@@ -189,7 +189,7 @@ public final class Recruiting {
         }
         Roster.markNew(her);
         hires.note(her.getUUID(), owner, who(her));
-        if (Persona.AKARI.equals(her.character()) || Persona.HARU.equals(her.character())) her.act("act_thanks", 44);
+        if (Persona.AKARI.equals(her.character()) || Persona.HARU.equals(her.character()) || Persona.YUI.equals(her.character())) her.act("act_thanks", 44);
         else her.act(post.keepsShop() ? "act_greedy" : "act_greet", post.keepsShop() ? 35 : 30);
         her.say(Lines.RECRUITED);
         LOG.info("{} recruited {} ({}) for {}", player.getGameProfile().getName(), who(her), her.getUUID(), fee);

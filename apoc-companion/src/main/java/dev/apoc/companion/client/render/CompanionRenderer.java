@@ -315,6 +315,10 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             }
         }
         Clip gesture = animator.playing(ACTION);
+        if (gesture != null && gesture.name().equals("act_tail_hug")
+                && (!relaxing || eating || reloading || companion.gun() == Doing.Gun.AIM
+                || companion.stance() != Doing.Stance.SIT || companion.getDeltaMovement().horizontalDistanceSqr() > .004))
+            animator.stop(ACTION, GUN_FADE, now);
         if (gesture != null && (gesture.name().equals("act_listen") || gesture.name().equals("act_thanks"))
                 && (eating || reloading || downed || carried || companion.gun() == Doing.Gun.AIM
                 || (gesture.name().equals("act_listen") && !companion.relaxed()))) animator.stop(ACTION, GUN_FADE, now);

@@ -62,11 +62,39 @@ public final class ArkStyleBlocks {
     public static final DeferredBlock<Block> HAZARD_FLOOR = BLOCKS.registerSimpleBlock("ark_hazard_floor",
             masonry(MapColor.COLOR_GRAY).sound(SoundType.METAL));
 
+    public static final DeferredBlock<Block> BRIDGE_MARBLE = BLOCKS.registerSimpleBlock("bridge_marble", masonry(MapColor.QUARTZ));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_BORDER = BLOCKS.register("bridge_border",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion()));
+    public static final DeferredBlock<Block> BRIDGE_COFFER = BLOCKS.registerSimpleBlock("bridge_coffer", masonry(MapColor.QUARTZ));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_BEAM = BLOCKS.register("bridge_beam",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion().lightLevel(s -> 15)));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_CHAIR = BLOCKS.register("bridge_chair",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion()));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_RAIL = BLOCKS.register("bridge_rail",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion()));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_WINDOW = BLOCKS.register("bridge_window",
+            () -> new BridgeDetail(glass()));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_VAULT = BLOCKS.register("bridge_vault",
+            () -> new BridgeDetail(glass()));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_PIER = BLOCKS.register("bridge_pier",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion().lightLevel(s -> 9)));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_DIAL = BLOCKS.register("bridge_dial",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion().lightLevel(s -> 15)));
+
+    public static final DeferredBlock<BridgeDetail> BRIDGE_CHAMFER = BLOCKS.register("bridge_chamfer",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion()));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_ARMS = BLOCKS.register("bridge_arms",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion().lightLevel(s -> 11)));
+    public static final DeferredBlock<BridgeDetail> BRIDGE_FASCIA = BLOCKS.register("bridge_fascia",
+            () -> new BridgeDetail(masonry(MapColor.QUARTZ).noOcclusion()));
+
     public static final List<DeferredBlock<? extends Block>> BUILDING_BLOCKS = List.of(
             IVORY_PANEL, IVORY_PANEL_STAIRS, IVORY_PANEL_SLAB, IVORY_PANEL_TRIMMED, RUNE_PANEL,
             STONE_TILES, STONE_TILES_STAIRS, STONE_TILES_SLAB, STONE_TILES_INLAID, STONE_TILES_CORNER, COMPASS_TILES,
             POLISHED_STONE, POLISHED_STONE_SLAB, GRAPHITE_FRAME, PILLAR, GLASS, ARCH_SHOULDER, ARCH_KEYSTONE,
-            GLASS_PANE, RAILING, LIGHT_PANEL, LAMP, HAZARD_FLOOR);
+            GLASS_PANE, RAILING, LIGHT_PANEL, LAMP, HAZARD_FLOOR,
+            BRIDGE_MARBLE, BRIDGE_BORDER, BRIDGE_COFFER, BRIDGE_BEAM, BRIDGE_CHAIR, BRIDGE_RAIL,
+            BRIDGE_WINDOW, BRIDGE_VAULT, BRIDGE_PIER, BRIDGE_DIAL, BRIDGE_CHAMFER, BRIDGE_ARMS, BRIDGE_FASCIA);
 
     private ArkStyleBlocks() {}
 

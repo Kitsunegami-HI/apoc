@@ -3,6 +3,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Only the gunsmith and ammunition adapter refers to TaCZ. The standalone ark still runs without it.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}
+
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
@@ -19,7 +30,11 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
+// -ParkScenes=battery: watch seats and live readings, the main gun, its remote sight and the aft drives.
+// -ParkScenes=bridge: tour the bridge, the watch stations and the current mooring's relief, then open the chart.
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
+// -ParkScenes=factory: line controls, upgrades, research and idle states. factory_clip also captures one cycle.
+// -ParkScenes=suite: visit the private foyer, ward, six recovery pods and workshop. With apoc-medical, check use speed.
 // -ParkScenes=cabins: the cabin lift and its screen, a furnished T1 and a T3. Add raid and trade in run/mods for paid upgrades and decorations.
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
 // -ParkScenes=aboard: at the ferry's helm, on its benches, and the take-off (AboardScenes; with companions, from apoc-companion).

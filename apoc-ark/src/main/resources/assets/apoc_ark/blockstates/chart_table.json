@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "wide=false,facing=north": {
       "model": "apoc_ark:block/chart_table"
     },
-    "facing=east": {
+    "wide=false,facing=east": {
       "model": "apoc_ark:block/chart_table",
       "y": 90
     },
-    "facing=south": {
+    "wide=false,facing=south": {
       "model": "apoc_ark:block/chart_table",
       "y": 180
     },
-    "facing=west": {
+    "wide=false,facing=west": {
       "model": "apoc_ark:block/chart_table",
+      "y": 270
+    },
+    "wide=true,facing=north": {
+      "model": "apoc_ark:block/bridge_chart_12"
+    },
+    "wide=true,facing=east": {
+      "model": "apoc_ark:block/bridge_chart_12",
+      "y": 90
+    },
+    "wide=true,facing=south": {
+      "model": "apoc_ark:block/bridge_chart_12",
+      "y": 180
+    },
+    "wide=true,facing=west": {
+      "model": "apoc_ark:block/bridge_chart_12",
       "y": 270
     }
   }
