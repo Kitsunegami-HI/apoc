@@ -31,13 +31,16 @@ public class ClimbGoal extends Goal {
     private static final int AGAIN = 60, LONGEST = 300;
     /** How fast it goes up, in blocks a tick. */
     private static final double RISE = 0.14;
+    /** One that swims and comes to what the ladder hangs on from behind goes round it: so far to one side, in blocks, and for so long, in ticks. */
+    private static final double ROUND = 1.5;
+    private static final int ROUNDS = 15;
 
     private final Infected mob;
     private @Nullable BlockPos foot;
     /** The height of its top, and which way to step off there. */
     private int top;
     private Vec3 off = Vec3.ZERO;
-    private int ticks;
+    private int ticks, round;
     private long next;
 
     public ClimbGoal(Infected mob) {
@@ -69,7 +72,7 @@ public class ClimbGoal extends Goal {
 
     @Override
     public void start() {
-        ticks = 0;
+        ticks = round = 0;
         mob.getNavigation().moveTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 1);
     }
 
@@ -81,6 +84,13 @@ public class ClimbGoal extends Goal {
         boolean on = Math.abs(dx) < 0.5 && Math.abs(dz) < 0.5 && mob.getY() >= foot.getY() - 1.1;
         if (!on && mob.getY() < top - 0.3) {
             mob.setClimbing(false);
+            if (mob.horizontalCollision && mob instanceof WaterInfected of && of.afloat()) round = ROUNDS;
+            if (round > 0) {
+                round--;
+                Vec3 beside = new Vec3(-off.z, 0, off.x).scale(mob.getId() % 2 == 0 ? ROUND : -ROUND);
+                mob.getMoveControl().setWantedPosition(foot.getX() + 0.5 + beside.x, foot.getY(), foot.getZ() + 0.5 + beside.z, 1);
+                return;
+            }
             // The last step: a path ends in the block before it.
             if (mob.getNavigation().isDone()) mob.getMoveControl().setWantedPosition(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 1);
             return;

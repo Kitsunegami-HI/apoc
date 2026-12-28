@@ -13,7 +13,10 @@ import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.gametest.Boarder;
 import dev.apoc.ark.gametest.BoatTests;
 import dev.apoc.ark.gametest.DeckScript;
+import dev.apoc.ark.gametest.InfectedAboardTests;
 import dev.apoc.ark.gametest.TestPlayers;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.HordeService;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
@@ -23,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -50,7 +54,10 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -84,6 +91,9 @@ import org.slf4j.Logger;
  *   <li>{@code -ParkScenes=deck_look}: pictures of the boat, from outside, at the helm, in the cabin, on the afterdeck, and
  *   of rain about it.</li>
  *   <li>{@code -ParkScenes=deck_board}: pictures of zombies at it: at its side, half over that, in the cabin's door.</li>
+ *   <li>{@code -ParkScenes=deck_infected -ParkWith=apoc-mobs}: pictures of the infected as they come by themselves: at its side,
+ *   over that, from a quay, and at the shut door.</li>
+ *   <li>{@code -ParkScenes=deck_horde -ParkWith=apoc-mobs}: a horde for somebody aboard, a picture every second.</li>
  * </ul>
  * {@code -ParkDeckParts=<names of parts>}, said to the server's run, does only those.
  */
@@ -122,6 +132,8 @@ public final class DeckScenes {
                     else world();
                     if (SCENES.equals("deck_look")) look();
                     else if (SCENES.equals("deck_board")) board();
+                    else if (SCENES.equals("deck_infected")) infected();
+                    else if (SCENES.equals("deck_horde")) horde();
                     else follow();
                 } catch (Throwable t) {
                     LOG.error("deck: broken off", t);
@@ -192,7 +204,7 @@ public final class DeckScenes {
             server.overworld().getChunkAt(net.minecraft.core.BlockPos.containing(MIDDLE));
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
-        if (SCENES.equals("deck_look") || SCENES.equals("deck_board")) at = sea;
+        if (SCENES.equals("deck_look") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde")) at = sea;
         else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
@@ -647,6 +659,187 @@ public final class DeckScenes {
         }
         say("under way: %.1f blocks/s", boat.speed() * 20);
         server.submit(() -> server.getPlayerList().remove(helmsman)).join();
+    }
+
+    /** The infected at the boat, each doing what it does by itself: somebody stands aboard, and there is a noise there. */
+    private static void infected() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            CabinBoat it = Boats.launch(level, at, 0).orElseThrow();
+            it.set(BoatShape.Fixture.LAMP, true);
+            return it;
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        pause(3);
+        onClient(() -> MC.options.hideGui = true);
+        ServerPlayer mate = server.submit(() -> {
+            ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Mate", p -> {}));
+            hardy(it);
+            Carrying.put(it, boat, new Vec3(0, BoatShape.DECK, -3.2), 90);
+            return it;
+        }).join();
+        // Two that hang there with the one arm they have, and one that climbs beside them.
+        camera(server, boat, new Vec3(-6.4, 1.2, -8.6), new Vec3(-1.6, 0.6, -3), 48);
+        server.submit(() -> {
+            for (Vec3 to : List.of(new Vec3(-2.95, -0.6, -1.4), new Vec3(-2.9, -0.6, 0.6))) InfectedAboardTests.loses(InfectedAboardTests.puts(level, "sunken", boat.pose().out(to)), "LEFT_ARM");
+            InfectedAboardTests.puts(level, "sunken", boat.pose().out(new Vec3(-2.8, -0.6, -4.4)));
+        }).join();
+        noise(server, boat);
+        pause(1.5);
+        shot("side");
+        pause(1);
+        films("climb", 22, 0.12);
+        clear(server, boat);
+        // A quay to port, and one that comes over from there.
+        server.submit(() -> {
+            BlockPos sea = BlockPos.containing(at);
+            for (int x = 3; x < 9; x++) for (int z = -9; z < 6; z++) for (int y = -3; y <= 1; y++) level.setBlock(sea.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }).join();
+        camera(server, boat, new Vec3(2.2, 1.6, -11), new Vec3(2.4, 1, -4), 48);
+        server.submit(() -> {
+            InfectedAboardTests.puts(level, "shambler", boat.pose().out(new Vec3(6, 1.2, -4)));
+        }).join();
+        films("quay", 60, 0.1);
+        clear(server, boat);
+        // At the shut door, from the cabin.
+        server.submit(() -> {
+            Carrying.put(mate, boat, new Vec3(1.2, BoatShape.DECK, 1.9), 180);
+            Carrying.put(server.getPlayerList().getPlayers().getFirst(), boat, new Vec3(-0.5, BoatShape.DECK, 1.2), 180);
+        }).join();
+        pause(1);
+        onClient(() -> {
+            MC.options.fov().set(60);
+            MC.player.setYRot((float) boat().pose().yaw() + 176);
+            MC.player.setXRot(4);
+        });
+        server.submit(() -> {
+            InfectedAboardTests.puts(level, "shambler", boat.pose().out(new Vec3(-0.6, BoatShape.DECK, -5)));
+            InfectedAboardTests.puts(level, "sunken", boat.pose().out(new Vec3(0.8, BoatShape.DECK, -5)));
+        }).join();
+        noise(server, boat);
+        pause(3);
+        films("door", 12, 0.5);
+        clear(server, boat);
+        // A floater drifts up against her.
+        camera(server, boat, new Vec3(-7.5, 1.6, 5.5), new Vec3(-2, 0.2, 0.6), 60);
+        server.submit(() -> InfectedAboardTests.puts(level, "floater", boat.pose().out(new Vec3(-3.9, -0.4, 1)))).join();
+        pause(0.4);
+        shot("floater_before");
+        server.submit(() -> level.getEntitiesOfClass(Mob.class, boat.getBoundingBox().inflate(24)).forEach(one -> one.moveTo(one.getX() + 0.9, one.getY(), one.getZ()))).join();
+        films("floater", 14, 0.1);
+        // Away from the quay, over a bed that is not too deep: a hauler before her, and she comes at full speed.
+        ServerPlayer helmsman = server.submit(() -> {
+            BlockPos sea = BlockPos.containing(at);
+            for (int x = -60; x < -10; x++) for (int z = -20; z < 50; z++) level.setBlock(sea.offset(x, -6, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            boat.put(new BoatPose(boat.getX() - 34, boat.getY(), boat.getZ() - 12, 0));
+            boat.set(BoatShape.Fixture.ENGINE, true);
+            ServerPlayer it = BoatTests.hears(TestPlayers.join(level, "Helmsman", p -> {}));
+            hardy(it);
+            Carrying.put(it, boat, new Vec3(-0.9, BoatShape.DECK, 0.5), 0);
+            boat.seats().stream().filter(seat -> seat.place() == BoatShape.Place.HELM).forEach(seat -> seat.interact(it, InteractionHand.MAIN_HAND));
+            return it;
+        }).join();
+        pause(2);
+        Mob hauler = server.submit(() -> InfectedAboardTests.puts(level, "hauler", boat.pose().out(new Vec3(4, -5, 24)))).join();
+        double[] far = {0};
+        for (int i = 0; i < 130; i++) {
+            server.submit(() -> {
+                helmsman.setPlayerInput(0, 1, false, false);
+                if (boat.labours()) far[0] = Math.max(far[0], boat.position().distanceTo(hauler.position().add(0, 1.55, 0)));
+            }).join();
+            pause(0.1);
+        }
+        say("on the hauler's chain: at most %.2f blocks from him, now at %.2f blocks/s", far[0], boat.speed() * 20);
+        // From beside the chain, under water: he on the bed, she over him.
+        onClient(() -> MC.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false)));
+        Vec3 he = boat.pose().in(hauler.position()), middle = he.scale(0.5), aside = new Vec3(-he.z, 0, he.x).normalize();
+        camera(server, boat, new Vec3(middle.x, -3.2, middle.z).add(aside.scale(7.5)), new Vec3(middle.x, -1.8, middle.z), 80);
+        films("chain", 6, 0.2);
+        server.submit(() -> {
+            level.getEntities((Entity) null, boat.getBoundingBox().inflate(16), e -> e.getType().toString().endsWith("anchor")).forEach(e -> java.util.Arrays.stream(e.getParts()).filter(Entity::isPickable).findFirst().ifPresent(part -> part.hurt(level.damageSources().generic(), 20)));
+        }).join();
+        for (int i = 0; i < 50; i++) {
+            server.submit(() -> helmsman.setPlayerInput(0, 1, false, false)).join();
+            pause(0.1);
+        }
+        say("with that struck through: %.2f blocks/s", boat.speed() * 20);
+        server.submit(() -> {
+            server.getPlayerList().remove(helmsman);
+            server.getPlayerList().remove(mate);
+        }).join();
+    }
+
+    /** Twelve for somebody aboard, she lying still in open water eight blocks deep. */
+    private static void horde() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            BlockPos sea = BlockPos.containing(at);
+            for (int x = -46; x <= 46; x++) for (int z = -46; z <= 46; z++) level.setBlock(sea.offset(x, -8, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            return Boats.launch(level, at, 0).orElseThrow();
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        onClient(() -> MC.options.hideGui = true);
+        server.submit(() -> {
+            ServerPlayer mate = BoatTests.hears(TestPlayers.join(level, "Mate", p -> {}));
+            hardy(mate);
+            Carrying.put(mate, boat, new Vec3(0.4, BoatShape.DECK, -4.4), 180);
+        }).join();
+        camera(server, boat, new Vec3(-6.5, 3.2, -9.5), new Vec3(-0.6, 0.2, -3), 60);
+        server.submit(() -> {
+            ServerPlayer mate = server.getPlayerList().getPlayers().getLast();
+            GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+            spawning.set(true, server);
+            boolean comes = HordeService.get().request(level, new HordeService.Request(mate.blockPosition(), 12, 1, Optional.empty(), ApocArk.id("test")), List.of(mate.getUUID())).isPresent();
+            spawning.set(false, server);
+            say("a horde comes: %s", comes);
+        }).join();
+        for (int i = 0; i < 40; i++) {
+            pause(0.9);
+            shot("horde_" + (char) ('a' + i / 10) + i % 10);
+        }
+    }
+
+    /** Nothing hurts them, and yet they are somebody to go for. */
+    private static void hardy(ServerPlayer player) {
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4, false, false));
+    }
+
+    private static void noise(MinecraftServer server, CabinBoat boat) {
+        pause(0.2);
+        server.submit(() -> NoiseEvent.post(server.overworld(), boat.position(), 48, ApocArk.id("test"), null)).join();
+    }
+
+    /** The camera at {@code out} in the boat's space, looking at {@code to} there. */
+    private static void camera(MinecraftServer server, CabinBoat boat, Vec3 out, Vec3 to, int wide) {
+        server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            Vec3 from = boat.pose().out(out), way = boat.pose().out(to).subtract(from.add(0, 1.6, 0));
+            player.teleportTo(server.overworld(), from.x, from.y, from.z, (float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG));
+        }).join();
+        onClient(() -> MC.options.fov().set(wide));
+        pause(3);
+    }
+
+    private static void films(String name, int pictures, double every) {
+        for (int i = 0; i < pictures; i++) {
+            shot(name + "_" + (char) ('a' + i / 10) + i % 10);
+            pause(every);
+        }
+    }
+
+    private static void clear(MinecraftServer server, CabinBoat boat) {
+        server.submit(() -> server.overworld().getEntitiesOfClass(Mob.class, boat.getBoundingBox().inflate(24)).forEach(Entity::discard)).join();
+        pause(0.5);
     }
 
     /** A strip of sand and grass to port, to look from. */

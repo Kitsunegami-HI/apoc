@@ -74,3 +74,25 @@ neoForge {
         }
     }
 }
+
+// -ParkWith=apoc-mobs: those mods in the client and the GameTest server too, their jars as players have them, in a run directory of its own, run/with.
+// -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_ark_compat; dev.apoc.ark.gametest.InfectedAboardTests):
+// the infected that hold on to the boat and come aboard. -ParkScenes=deck_infected or deck_horde with it: pictures of that (DeckScenes).
+List<String> with = (project.findProperty('arkWith') ?: '').toString().split(',')*.trim().findAll { it }
+if (with) {
+    with.each { evaluationDependsOn(":${it}") }
+    def seedWith = tasks.register('seedWith', Sync) {
+        from(with.collect { project(":${it}").tasks.named('jar') })
+        into file('run/with/mods')
+    }
+    ['client', 'gameTestServer'].each { neoForge.runs.named(it) { gameDirectory = file('run/with') } }
+    ['runClient', 'runGameTestServer'].each { String name -> tasks.matching { it.name == name }.configureEach { dependsOn seedWith } }
+}
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') { systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_ark_compat' }
+    processResources {
+        from('src/main/resources/data/apoc_ark/structure/gametest') {
+            into 'data/apoc_ark_compat/structure/gametest'
+        }
+    }
+}

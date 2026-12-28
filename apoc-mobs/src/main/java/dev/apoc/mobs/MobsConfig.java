@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how near one wakes them, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, what those of the water hear and do, and the crows. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how near one wakes them, how often they bite, how much they may break, how elites call for help, how many of a horde are here at once, how far off a lamp is seen, what those of the water hear and do, how they come aboard the boats one walks about on, and the crows. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -241,6 +241,27 @@ public final class MobsConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The boats one walks about on (apoc-ark's), and the infected that hold on to them and come aboard.").push("walkedBoats");
+    }
+
+    static final ModConfigSpec.IntValue BOAT_HOLDERS = BUILDER
+            .comment("How many of those of the water can hold on to one. Each leaves her [water] heldBoatSpeed of her speed.")
+            .defineInRange("holders", 4, 0, 32);
+
+    static final ModConfigSpec.IntValue BOAT_HELD = BUILDER
+            .comment("Seconds they hang at her side before they climb over it.")
+            .defineInRange("climbAfterSeconds", 3, 0, 3600);
+
+    static final ModConfigSpec.IntValue ABOARD = BUILDER
+            .comment("How many infected of all kinds can be aboard one at a time. No more than so many come.")
+            .defineInRange("aboard", 6, 0, 256);
+
+    static final ModConfigSpec.IntValue BOAT_DOOR = BUILDER
+            .comment("Seconds they pound at one of her shut doors before it gives, however many of them do.")
+            .defineInRange("doorSeconds", 6, 0, 3600);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("The crows of the dead towns. They harm nobody and help nobody.").push("crows");
     }
 
@@ -460,6 +481,22 @@ public final class MobsConfig {
 
     public static double heldBoatSpeed() {
         return value(HELD_BOAT_SPEED);
+    }
+
+    public static int boatHolders() {
+        return SPEC.isLoaded() ? BOAT_HOLDERS.getAsInt() : BOAT_HOLDERS.getDefault();
+    }
+
+    public static int boatHeldTicks() {
+        return (SPEC.isLoaded() ? BOAT_HELD.getAsInt() : BOAT_HELD.getDefault()) * 20;
+    }
+
+    public static int aboard() {
+        return SPEC.isLoaded() ? ABOARD.getAsInt() : ABOARD.getDefault();
+    }
+
+    public static int boatDoorTicks() {
+        return (SPEC.isLoaded() ? BOAT_DOOR.getAsInt() : BOAT_DOOR.getDefault()) * 20;
     }
 
     public static double floaterDrift() {
