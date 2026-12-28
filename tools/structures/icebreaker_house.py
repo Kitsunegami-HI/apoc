@@ -602,7 +602,7 @@ def daylight(w: Yard) -> None:
             w.set(x + k * a, y, z + k * b, AIR)
     w.put("porthole", 62, 10, 14, "north", lid="open")           # the washroom's
     for x in (59, 60):                                          # whoever had the watch looked in on the four from outside
-        w.put("window_sliding", x, 14, -5, "south", condition="whole")
+        w.put("reinforced_security_glass", x, 14, -5)
     for x in (64, 65):                                          # and the laundry has its light from the library
         w.put("window_sliding", x, 14, 8, "south", condition="whole")
 
@@ -851,8 +851,8 @@ def ice_room(w: Yard, r: Rooms) -> None:
     r.put("cargo_rack west condition=empty", 52, y, 8)
     r.put("office_desk east", 41, y, 7)
     r.put("swivel_chair west", 42, y, 7)
-    r.put("lab_microscope_set west", 48, y + 1, 1)
-    r.put("reception_counter west", 48, y, 1)
+    r.put("lab_microscope_set west", 48, y + 1, 3)
+    r.put("reception_counter west", 48, y, 3)
     r.put("office_desk west", 48, y, 2)
     r.put("swivel_chair east", 47, y, 2)
     r.set("bunker_wall_clock", 52, y + 1, 2, "west", state="off")
