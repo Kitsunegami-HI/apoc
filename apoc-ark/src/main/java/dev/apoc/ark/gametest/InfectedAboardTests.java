@@ -10,6 +10,7 @@ import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.gametest.BoatTests.Sea;
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.WalkableBoats;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -18,7 +19,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -28,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -298,6 +302,23 @@ public final class InfectedAboardTests {
             sea.h().assertTrue(hit[0] && over.isInWater() && !holds(sea, over), "it was " + (hit[0] ? "" : "not ") + "struck on its way over and is at " + sea.on(over));
             gone(List.of(over, maimed));
             sea.done(player);
+        });
+    }
+
+    /** Those that took hold at the corners of her stern, where her side ends and the stern is not begun, get round that and aboard. */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_corner", timeoutTicks = 700)
+    public static void theyClimbRoundTheCornerOfHerStern(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        sea.after(20, () -> {
+            List<Mob> two = List.of(infected(sea, "sunken", new Vec3(2.9, -0.6, -6.1)), infected(sea, "sunken", new Vec3(-2.9, -0.6, -6.1)));
+            noise(sea);
+            Set<Mob> on = new HashSet<>();
+            sea.each(() -> two.stream().filter(one -> aboard(sea, one)).forEach(on::add));
+            sea.after(240, () -> {
+                h.assertTrue(on.size() == 2, on.size() + " got aboard, they are at " + two.stream().map(sea::on).toList());
+                gone(two);
+                sea.done();
+            });
         });
     }
 
@@ -590,6 +611,58 @@ public final class InfectedAboardTests {
                 });
             });
         });
+    }
+
+    /**
+     * A horde for somebody aboard, who keeps still, as she does, out in open water: all twelve come from the bed, well away from her; they hold her and climb aboard, never more
+     * than four at her side nor six aboard; they have him, and the others wait about her.
+     */
+    @GameTest(templateNamespace = NAMESPACE, template = ROOM, batch = "infected_horde", timeoutTicks = 2000)
+    public static void aHordeComesToHerOutOfTheWater(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0, 0, BASIN, BASIN);
+        CabinBoat boat = sea.boat();
+        sea.after(20, () -> {
+            ServerPlayer player = sea.player(new Vec3(0.4, DECK, -4.4));
+            int[] blows = blows(sea, player), most = {0, 0};
+            Set<Mob> came = new HashSet<>();
+            sea.after(FRESH, () -> {
+                // It is off on a test server, and hordes go by it.
+                GameRules.BooleanValue spawning = sea.level().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+                boolean was = spawning.get();
+                spawning.set(true, player.server);
+                Optional<UUID> horde = HordeService.get().request(sea.level(), new HordeService.Request(player.blockPosition(), 12, 1, Optional.empty(), ApocArk.id("test")), List.of(player.getUUID()));
+                spawning.set(was, player.server);
+                h.assertTrue(horde.isPresent(), "no horde comes to her");
+                sea.each(() -> {
+                    int on = 0, at = 0;
+                    for (Mob one : infectedIn(sea)) {
+                        if (came.add(one)) h.assertTrue(one.isInWater() && one.position().subtract(player.position()).horizontalDistance() > 23 && Math.abs(sea.on(one).y - BED) < 0.6, one.getType() + " came up at " + sea.on(one));
+                        if (aboard(sea, one)) on++;
+                        else if (sea.on(one).y < DECK && hangsOn(sea, one)) at++;
+                    }
+                    most[0] = Math.max(most[0], on);
+                    most[1] = Math.max(most[1], at);
+                    h.assertTrue(on <= 6 && at <= 4, on + " are aboard, and " + at + " at her side");
+                });
+                sea.after(1000, () -> {
+                    h.assertTrue(came.size() == 12 && most[0] == 6 && most[1] == 4, came.size() + " came, at most " + most[0] + " aboard and " + most[1] + " at her side");
+                    h.assertTrue(blows[0] > 5, "they struck him " + blows[0] + " times");
+                    for (Mob one : came) h.assertTrue(one.isAlive() && one.position().distanceTo(boat.position()) < 12, "one does not wait about her, but is at " + sea.on(one));
+                    HordeService.get().dismiss(sea.level(), horde.orElseThrow());
+                    gone(List.copyOf(came));
+                    sea.done(player);
+                });
+            });
+        });
+    }
+
+    /** As {@link #holds}, by its own word: she counts one that has let go for a tick more, when another may have its place already. */
+    private static boolean hangsOn(Sea sea, Mob mob) {
+        try {
+            return mob.getClass().getMethod("overSide").invoke(mob) == sea.boat();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** What of {@code anchor}'s chain is there to be struck. */
