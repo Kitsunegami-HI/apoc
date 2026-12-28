@@ -88,7 +88,7 @@ public final class IcebreakerGameTests {
     private IcebreakerGameTests() {}
 
     /** One in the world, and how her numbers are turned into the world's. */
-    private record Ship(ServerLevel level, ChunkPos start, BoundingBox box, BlockPos corner, Rotation turned, List<ChunkPos> chunks) {
+    record Ship(ServerLevel level, ChunkPos start, BoundingBox box, BlockPos corner, Rotation turned, List<ChunkPos> chunks) {
         BlockPos at(int x, int y, int z) {
             return StructureTemplate.transform(new BlockPos(x, y, z).subtract(ROOT), Mirror.NONE, turned, BlockPos.ZERO).offset(corner);
         }
@@ -126,7 +126,7 @@ public final class IcebreakerGameTests {
     }
 
     /** She lies where icebergs were: the first place near the middle of the level that has some in her square, though no more than she takes. Made once for all of these tests. */
-    private static Ship ship(GameTestHelper h) {
+    static Ship ship(GameTestHelper h) {
         if (made != null && made.level.getServer() == h.getLevel().getServer()) return made;
         SeaStructure structure = structure(h);
         Registry<Structure> all = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);

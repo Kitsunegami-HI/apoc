@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [36, 20, 18], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": 1, "occupation": "apoc_facility:icebreaker", "side": "bandits"}}
+    ]}
+  ]
+}
