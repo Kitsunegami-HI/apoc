@@ -2,6 +2,7 @@ package dev.apoc.ark.boat;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,13 @@ public final class CabinBoat extends Entity {
     // ---- What is on or off aboard, for all to see.
 
     private static final EntityDataAccessor<Byte> ON = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BYTE);
+
+    /** Whether its engine works against somebody who holds it, or a chain: to be heard. */
+    private static final EntityDataAccessor<Boolean> LABOURS = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean labours() {
+        return entityData.get(LABOURS);
+    }
 
     /** Whether it is on; a door: whether it is open. */
     public boolean on(BoatShape.Fixture fixture) {
@@ -156,8 +164,14 @@ public final class CabinBoat extends Entity {
 
     // ---- The server's.
 
-    /** Who stands on it: whoever goes with it as it goes. Those in its seats go with those. */
+    /** Who stands on it or holds it: whoever goes with it as it goes. Those in its seats go with those. */
     final Set<Entity> aboard = new LinkedHashSet<>();
+    /** Who has said since its last step that they hold it, and what they leave it of its pace; and the chains it was said to be on. */
+    private final Map<Entity, Float> holders = new HashMap<>();
+    private final List<Chain> moored = new ArrayList<>();
+    /** What all of them leave it for this step, and the chains it is on. */
+    private double left = 1;
+    private List<Chain> chains = List.of();
     private final Map<BoatShape.Place, BoatSeat> seats = new EnumMap<>(BoatShape.Place.class);
     /** Its count of ticks: what clients say they saw is by this. */
     int clock;
@@ -195,14 +209,31 @@ public final class CabinBoat extends Entity {
         return seat != null && seat.getFirstPassenger() instanceof ServerPlayer player ? player : null;
     }
 
+    /** {@code who} holds it back, for its next step. */
+    void hold(Entity who, float slowed) {
+        holders.put(who, Mth.clamp(slowed, 0, 1));
+        Carrying.hold(who, this);
+    }
+
+    /** It is on a chain, for its next step. */
+    void moor(Vec3 to, double length) {
+        moored.add(new Chain(to, length));
+    }
+
     /** One tick on, before anybody in the level moves. */
     void advance(ServerLevel level) {
+        Vec3 went = now.minus(prev);
         prev = now;
         clock++;
+        left = 1;
+        for (float slowed : holders.values()) left *= slowed;
+        holders.clear();
+        chains = List.copyOf(moored);
+        moored.clear();
         if (!level.isPositionEntityTicking(blockPosition())) return;
         boolean looks = (clock + getId()) % 20 == 0;
         if (looks || seats.isEmpty()) for (BoatShape.Place place : BoatShape.Place.values()) seats.compute(place, (p, seat) -> seat != null && !seat.isRemoved() ? seat : BoatSeat.at(this, p));
-        if (!asleep() || looks) sail(level);
+        if (!asleep() || looks) sail(level, went);
         if (!on(BoatShape.Fixture.ENGINE)) quiet = 0;
         else if (--quiet <= 0) {
             quiet = Fittings.HEARD;
@@ -224,7 +255,8 @@ public final class CabinBoat extends Entity {
         BoatPayloads.toWatchers(this, new BoatPayloads.At(getId(), tick, pose));
     }
 
-    private void sail(ServerLevel level) {
+    /** {@code went} is how far the last step took it. */
+    private void sail(ServerLevel level, Vec3 went) {
         AABB about = Waters.reach(now).inflate(2);
         if (!level.hasChunksAt(Mth.floor(about.minX), Mth.floor(about.minZ), Mth.floor(about.maxX), Mth.floor(about.maxZ))) {
             speed = turn = 0;
@@ -238,7 +270,7 @@ public final class CabinBoat extends Entity {
             if (clock % 20 == 0) helmsman.displayClientMessage(Component.translatable("apoc_ark.boat.engine_off"), true);
         }
         boolean peopled = helmsman != null || !aboard.isEmpty() || seats.values().stream().anyMatch(Entity::isVehicle);
-        speed = Helm.speed(speed, ahead);
+        speed = Helm.speed(speed, ahead, left);
         turn = Helm.turn(turn, starboard, speed);
         swell = Helm.towards(swell, peopled || speed != 0 ? 1 : 0, 1 / SETTLES);
 
@@ -248,12 +280,32 @@ public final class CabinBoat extends Entity {
         double sinks = surface.isPresent() ? surface.getAsDouble() + heave - now.y() : -1, dy = Math.clamp(sinks * 0.15, -0.15, 0.15);
         if (Math.abs(dy) < 1.0E-5) dy = 0;
         settles = dy != 0;
-        if (speed == 0 && turn == 0 && dy == 0) return;
+        if (speed == 0 && turn == 0 && dy == 0) {
+            entityData.set(LABOURS, ahead != 0 && left < 1);
+            return;
+        }
 
         Waters waters = Waters.about(level, this, now);
         double course = Math.toRadians(now.yaw() + turn), dx = -Math.sin(course) * speed, dz = Math.cos(course) * speed;
+        Vec3 at = new Vec3(now.x(), now.y(), now.z()), step = new Vec3(dx, dy, dz), let = Chain.let(chains, at, went, step);
+        double round = 0;
+        if (let != step) {
+            // What a chain takes from the step it takes from her way.
+            round = Math.toDegrees(Math.atan2(dx * let.z - dz * let.x, dx * let.x + dz * let.z));
+            speed = Math.signum(speed) * let.horizontalDistance();
+            dx = let.x;
+            dz = let.z;
+        }
+        entityData.set(LABOURS, ahead != 0 && (left < 1 || let != step));
         speed *= Math.pow(BREAKING, waters.breakAt(level, now.moved(dx, dy, dz, turn)));
-        BoatDrift.Got got = new BoatDrift(now, waters.solid()).go(now, dx, dy, dz, turn);
+        BoatDrift drift = new BoatDrift(now, waters.solid());
+        BoatDrift.Got got = drift.go(now, dx, dy, dz, turn);
+        // Along what is in her way, or shoved off it, she gets no further from what she is chained to either.
+        if (!Chain.allow(chains, at, went, got.pose().minus(now))) {
+            speed = 0;
+            got = drift.go(now, 0, dy, 0, turn);
+            if (!Chain.allow(chains, at, went, got.pose().minus(now))) got = drift.go(now, 0, dy, 0, 0);
+        }
         now = got.pose();
         if (!got.turned()) turn = 0;
         settles &= got.rose();
@@ -263,10 +315,16 @@ public final class CabinBoat extends Entity {
         else if (got.aside() != 0) {
             // What it runs along takes some of its way, and turns it alongside.
             speed *= Math.cos(Math.toRadians(got.aside()));
-            if (Math.abs(got.aside()) < 60) turn = Helm.towards(turn, Math.signum(got.aside()) * 0.5, 0.15);
+            alongside(got.aside());
         }
+        // So does a chain she pulls at aslant: round it.
+        alongside(round);
         setPos(now.x(), now.y(), now.z());
         setYRot((float) Mth.wrapDegrees(now.yaw()));
+    }
+
+    private void alongside(double aside) {
+        if (aside != 0 && Math.abs(aside) < 60) turn = Helm.towards(turn, Math.signum(aside) * 0.5, 0.15);
     }
 
     private static int push(float input) {
@@ -350,7 +408,7 @@ public final class CabinBoat extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(ON, (byte) 0);
+        builder.define(ON, (byte) 0).define(LABOURS, false);
     }
 
     @Override
