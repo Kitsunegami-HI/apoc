@@ -74,12 +74,13 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class LoadoutScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "loadout".equals(System.getProperty("apoc.gear.scenes"));
+    private static final String SCENE = System.getProperty("apoc.gear.scenes", "");
+    private static final boolean ENABLED = "loadout".equals(SCENE) || "faces".equals(SCENE) || "faces_fit".equals(SCENE);
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final double GROUND = -60;
+    static final double GROUND = -60;
 
     private enum Stage {
-        TITLE, LANGUAGE, LOADING,
+        TITLE, LANGUAGE, LOADING, FACES,
         ROW1_FRONT, ROW1_BACK, ROW2_FRONT, ROW2_BACK, FIT_COMPARE, BACK_CLOSEUP, NIGHT_GLOW,
         WORN_FRONT, WORN_BACK, WORN_CLOSE, WORN_ROW2_FRONT, WORN_CLOSE_2,
         PACKS_TACTICAL_BACK, PACKS_TACTICAL_FRONT, PACKS_ANIME_BACK, PACKS_ANIME_CLOSE,
@@ -122,6 +123,11 @@ public final class LoadoutScenes {
                 MC.getTutorial().setStep(TutorialSteps.NONE);
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
+                if (SCENE.startsWith("faces")) {
+                    FacewearScenes.start(SCENE.equals("faces_fit"));
+                    next(Stage.FACES);
+                    return;
+                }
                 onServer(LoadoutScenes::dress);
                 for (var item : ApocGear.CARRIERS) {
                     List<Component> lines = item.toStack().getTooltipLines(Item.TooltipContext.EMPTY, MC.player, TooltipFlag.NORMAL);
@@ -130,6 +136,7 @@ public final class LoadoutScenes {
                 onServer(p -> stand(p, 0, -1.6, 0, 8));
                 next(Stage.ROW1_FRONT);
             }
+            case FACES -> FacewearScenes.tick();
             case ROW1_FRONT -> {
                 if (ticks < 80) return;
                 grab("row1_front");
@@ -442,7 +449,7 @@ public final class LoadoutScenes {
     }
 
     /** The mannequins' own connections send nothing: the viewer is told what they wear. */
-    private static void wear(ServerPlayer viewer, ServerPlayer mannequin, EquipmentSlot slot, ItemStack stack) {
+    static void wear(ServerPlayer viewer, ServerPlayer mannequin, EquipmentSlot slot, ItemStack stack) {
         mannequin.setItemSlot(slot, stack);
         viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), List.of(Pair.of(slot, stack.copy()))));
     }
@@ -492,7 +499,7 @@ public final class LoadoutScenes {
         viewer.getInventory().setItem(9, new ItemStack(Items.COOKED_BEEF, 8));
     }
 
-    private static ServerPlayer mannequin(ServerLevel level, int index, double x, double z, float yaw) {
+    static ServerPlayer mannequin(ServerLevel level, int index, double x, double z, float yaw) {
         ClientInformation skin = new ClientInformation("en_us", 2, ChatVisiblity.FULL, true, 127, HumanoidArm.RIGHT, false, false);
         GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("gear_scene_" + index).getBytes()), "gear_" + index);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, skin);
@@ -511,7 +518,7 @@ public final class LoadoutScenes {
         standAt(player, x, GROUND + 0.5, z, yaw, pitch);
     }
 
-    private static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
+    static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
         player.teleportTo(player.serverLevel(), x, y, z, yaw, pitch);
@@ -528,7 +535,7 @@ public final class LoadoutScenes {
         Screenshot.grab(MC.gameDirectory, name, MC.getMainRenderTarget(), m -> LOG.info("apoc-gear loadout scene {}: {}", name, m.getString()));
     }
 
-    private static void onServer(Consumer<ServerPlayer> act) {
+    static void onServer(Consumer<ServerPlayer> act) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
     }
