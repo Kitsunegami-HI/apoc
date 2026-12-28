@@ -139,6 +139,7 @@ public final class LibGameTests {
             RegionQuery.Info info = RegionQuery.get().at(h.getLevel(), h.absolutePos(BlockPos.ZERO));
             h.assertTrue(info.equals(RegionQuery.Info.NEUTRAL), "expected a neutral region, got " + info);
             h.assertFalse(RegionQuery.get().risk(h.getLevel(), h.absolutePos(BlockPos.ZERO)), "an absent region service has a danger zone");
+            h.assertTrue(RegionQuery.get().cycle(h.getLevel(), h.absolutePos(BlockPos.ZERO)).isEmpty(), "an absent region service keeps a clock");
         }
         h.succeed();
     }

@@ -74,6 +74,18 @@ public record SurgeRules(boolean enabled, double calmMinutes, double calmJitterM
         return Math.max(1, Math.round(minutes * TICKS_PER_MINUTE));
     }
 
+    /** How long a phase is that has not begun, in active ticks: what {@link #length} varies round. */
+    long usual(SurgePhase phase, int surge) {
+        double minutes = switch (phase) {
+            case CALM -> peaceAfter(surge) ? season.peaceMinutes() : calmMinutes * (season.surges() <= 0 ? 1 : Math.pow(season.calmFactor(), Math.max(0, surge) % season.surges()));
+            case WARNING -> warningMinutes;
+            case WAVE -> waveMinutes;
+            case EBB -> ebbMinutes;
+            case AFTERMATH -> (aftermathMinMinutes + Math.max(aftermathMinMinutes, aftermathMaxMinutes)) / 2;
+        };
+        return Math.max(1, Math.round(minutes * TICKS_PER_MINUTE));
+    }
+
     /**
      * How many of those withdrawn in each region are owed there: {@code carryOver} of the total, rounded once, shared
      * out by each region's exact part rounded down, the rest one each to the regions with the largest remainders (the

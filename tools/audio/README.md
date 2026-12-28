@@ -81,6 +81,14 @@ uv run --project tools/audio apoc-audio boat
 
 `boat.py`，做法同上：后甲板底下一台两缸的老柴油机，发动（`start`，起动机带几转，着了）、怠速（`idle`，每秒 9 下，两缸轻重不一样，有点瘸）、开着走（`work`，每秒 27 下连成一片，加上船边的水声）、熄火（`stop`），写到 `apoc-ark/src/main/resources/assets/apoc_ark/sounds/boat/`。`idle` 和 `work` 各 4 秒，首尾接得上，循环放；两个之间怎么过渡、按船速变多少调写在 `client/boat/BoatSound`。
 
+## 堆舱炸了的声音
+
+```
+uv run --project tools/audio apoc-audio reactor
+```
+
+`reactor.py`，做法同上：推一下燃料束（`clunk`）、汽笛（`horn`，三支一起，最低的 104 赫兹，5 秒）、近处的爆炸（`blast`，先一声没有音高的裂响，再是地面滚过来的低音，钢板撕开，东西陆续掉下来）、几百格外听到的（`far`，高音都被空气吃掉了，滚几遍）、耳鸣（`ringing`）、堆盖砸在冰上（`lid`），写到 `apoc-facility/src/main/resources/assets/apoc_facility/sounds/reactor/`。预兆里的水管用上面 `flare` 的，响的时刻在 `reactor/Course`；爆炸声什么时候传到、用哪一个在 `client/radiation/ReactorNoise`。
+
 ## 盖革计数器的声音
 
 ```

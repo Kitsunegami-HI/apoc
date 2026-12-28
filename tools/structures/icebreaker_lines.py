@@ -179,6 +179,7 @@ SPILL = [(97, 4), (98, 3), (98, 4), (99, 2), (99, 3), (100, 1), (100, 2), (100, 
 STUCK = (92, 6, -2, 1)                                          # x, z, from y to y: a bundle drawn half out and left, its head over the water
 STAGE = (99, 100, -1, 1, -10)                                   # the diver's stage on its chains under the sea cock: x0 x1 z0 z1, its layer
 LID = {99: 3, 100: 3, 101: 3, 102: 4, 103: 4, 104: 4, 105: 4}   # the port vessel's lid, thrown aft: x -> its layer; round (102, 5)
+HORNS = [(65, 41, 0), (39, 34, 0), (122, 19, 0)]                 # on the vent tower, over the bridge, on the after house
 PLANK = [(90, 5), (91, 5)]                                      # from where they tipped the ice, over the pit
 WELL = (112, 113, -5, -4)                                       # the pump room's, down to the sea
 TROUGH = (81, 97, 17, -6)                                       # the port plant's cooling water came out here: x0 x1, out to z, its floor's layer

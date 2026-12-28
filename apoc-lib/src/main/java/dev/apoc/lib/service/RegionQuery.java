@@ -45,6 +45,21 @@ public interface RegionQuery {
     }
 
     /**
+     * Where the map's clock stands at {@code pos}: how long since everything there was last made new, and how long until it
+     * will be, in ticks of play; empty where nobody keeps one. For what is to happen early or late in the time between two
+     * refreshes; whether there has been one is told by the epoch ({@link #epochAt}) alone. Lib 1.59.0.
+     */
+    default Optional<Cycle> cycle(ServerLevel level, BlockPos pos) {
+        return Optional.empty();
+    }
+
+    /**
+     * @param since ticks of play since the last refresh
+     * @param until ticks of play until the next, as far as it is settled by now
+     */
+    record Cycle(long since, long until) {}
+
+    /**
      * @param disaster  which disaster, such as {@code apoc_raid:ash_storm}
      * @param phase     where it stands
      * @param intensity 0–1, by the region type here

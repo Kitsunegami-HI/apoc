@@ -1,5 +1,7 @@
 {
   "values": [
-    "apoc_facility:ordnance"
+    "apoc_facility:ordnance",
+    "apoc_facility:reactor_core",
+    "apoc_facility:reactor_blast"
   ]
 }

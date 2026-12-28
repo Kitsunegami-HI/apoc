@@ -10,7 +10,7 @@ there); and she flares every four minutes. What is broken is the port plant and 
 
 Her outside, her decks with their walls, stairs, doors, windows and locked rooms, the waist with the reactor hall and what is under it are here and in
 icebreaker_rooms.py; the rooms of the house in icebreaker_house.py, those below and aft in icebreaker_below.py. The waist is in functions of its own (``waist_``), and
-in the third tile.
+in the third tile. What is left of her once the reactor has blown up is icebreaker_torn.py's: two templates beside her own, of the cells that are another then.
 
 X -12..163, Y -11..51 (Y=0 is the layer of the sea ice), Z -38..30; see icebreaker_lines.py. Icebergs that stand where the template writes the sea's top layer are
 cleared away by the structure type (``clear``), above and below.
@@ -28,9 +28,10 @@ import icebreaker_below as below  # noqa: E402
 import icebreaker_house as house  # noqa: E402
 import icebreaker_lines as L  # noqa: E402
 import icebreaker_rooms as R  # noqa: E402
+import icebreaker_torn as torn  # noqa: E402
 from icebreaker_rooms import A, AIR, CLEAR, DRIFT, GRATING, HOT_STONE, HULL, IVORY, LATTICE, NEXT, PLATE, RED, TANK, TRUSS, VOID, WALL, WATER, YELLOW, Yard, dice, noise  # noqa: E402
-from jigsaw_writer import export_jigsaw_tiles  # noqa: E402
-from nbt_writer import FULL_CUBE_BLOCKS, OPP, ROOT, StructureBuilder, big, collides, loot_marks, nbt_compound, nbt_int, nbt_list  # noqa: E402
+from jigsaw_writer import _write_sparse_nbt, export_jigsaw_tiles  # noqa: E402
+from nbt_writer import FULL_CUBE_BLOCKS, OPP, ROOT, StructureBuilder, big, collides, loot_marks, nbt_compound, nbt_int, nbt_list, nbt_string  # noqa: E402
 from room_kit import walk  # noqa: E402
 from sea_kit import assert_all_in_reach, assert_tight  # noqa: E402
 
@@ -357,6 +358,19 @@ def points(ps):
     return nbt_list(9, [point(p) for p in ps])
 
 
+def reactor():
+    """What the source has to know to blow up (dev.apoc.facility.reactor.ReactorData), from its own block: the bundle one can push, its head first; her horns; from where
+    the blast is seen, over the deck and before her port side; the templates of what is left, both from the same corner; from where the lid flies to where."""
+    def there(x: float, y: float, z: float):
+        return point((x - L.SOURCE[0], y - L.SOURCE[1], z - L.SOURCE[2]))
+    x, z, lo, hi = L.STUCK
+    return nbt_compound({
+        "stuck": nbt_list(9, [there(x, y, z) for y in range(hi, lo - 1, -1)]), "horns": nbt_list(9, [there(*at) for at in L.HORNS]),
+        "seen": nbt_list(9, [there(94, 13, 5), there(94, 24, 5), there(94, 4, 18)]),
+        "torn": nbt_string(A + "icebreaker/torn"), "lid": nbt_string(A + "icebreaker/torn_lid"), "corner": there(L.FOOT[0], L.LOW, L.FOOT[2]),
+        "lid_from": there(102, 4, 5), "lid_to": there(torn.LID[0], 1, torn.LID[1]), "lid_round": torn.ROUND})
+
+
 def no_steam(w: Yard, x0: int, x1: int, z0: int, z1: int) -> None:
     """Water over hot stone steams where there is air over it: with shaders that looks like grey stones floating, and in the hall it hid the core. The game's unseen
     block is no air."""
@@ -409,7 +423,8 @@ def waist_plant(w: Yard) -> None:
     w.set(*L.SOURCE, A + "radiation_source", {"facing": "north", "waterlogged": "true"}, {
         "id": A + "radiation_source", "radius": float(L.RADIUS), "strength": L.QUIET,
         "flare": nbt_compound({**{k: nbt_int(20 * s) for k, s in L.ROUND.items()}, "strength": L.BRIGHT}),
-        "glow": nbt_compound({"pit": point(L.GLOW["pit"]), "wide": L.GLOW["wide"], "high": float(L.GLOW["high"]), "pipes": points(L.GLOW["pipes"]), "hull": points(L.GLOW["hull"])})})
+        "glow": nbt_compound({"pit": point(L.GLOW["pit"]), "wide": L.GLOW["wide"], "high": float(L.GLOW["high"]), "pipes": points(L.GLOW["pipes"]), "hull": points(L.GLOW["hull"])}),
+        "reactor": reactor()})
     no_steam(w, 84, 107, -9, 9)
     for x in range(89, 104):
         w.railing(x, 4, -1, "south")
@@ -896,6 +911,17 @@ def check(w: Yard) -> dict:
     return lengths
 
 
+def blown(w: Yard) -> tuple[dict, dict]:
+    """The cells that are another once the reactor has blown up, and those of its lid on the ice."""
+    after = Yard(w.min_x, w.max_x, w.min_y, w.max_y, w.min_z, w.max_z)
+    after.cells = dict(w.cells)
+    where = torn.tear(after, L.solid())
+    after.auto_connect_blocks()
+    assert_tight(after, 0)
+    print("blown up:", torn.check(w, after, where))
+    return torn.changed(w, after), torn.lid(after)
+
+
 BOXES = 13                                                      # of the rooms icebreaker_rooms.py does; the others count their own
 
 
@@ -941,6 +967,11 @@ def main() -> None:
         other_mods=[(*L.CALL, {"Name": "apoc_raid:pickup_beacon"}, None), (*RELIC, {"Name": "apoc_anomaly:relic_marker"}, {"chance": 0.6}), *house.OTHER_MODS],
     )
     flag().save("icebreaker", "flag")
+    x0, x1, z0, z1 = L.FOOT
+    for name, cells in zip(("torn", "torn_lid"), blown(w)):
+        assert not any(nbt for _, _, nbt in cells.values()), "what is left of her holds no data"
+        _write_sparse_nbt(data / f"structure/icebreaker/{name}.nbt", x1 - x0 + 1, L.TOP - L.LOW + 1, z1 - z0 + 1,
+                          {(x - x0, y - L.LOW, z - z0): cell[:2] for (x, y, z), cell in cells.items()}, {})
     print(len(w.cells), "cells in", len(meta), "pieces:", ", ".join(f"{m['tile']} {m['blocks']}" for m in meta))
 
 

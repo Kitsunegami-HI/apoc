@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.RegionQuery;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -69,6 +70,35 @@ class SurgeClockTest {
         assertTrue(run(clock, 1001, 1000 + 899, random).isEmpty());
         assertEquals(List.of(new SurgeClock.Step.Wave(2)), clock.advance(1000 + 900, R, random));
         assertEquals(List.of(new SurgeClock.Step.Wave(3)), run(clock, 1000 + 901, 1000 + 1800, random));
+    }
+
+    /** From the end of one surge to that of the next: from the calm on the clock knows both to the tick, before that it goes by what is usual. */
+    @Test
+    void whereTheMapStandsBetweenTwoRefreshes() {
+        SurgeClock clock = new SurgeClock();
+        RandomSource random = RandomSource.create(4);
+        clock.advance(1000, R, random);
+        long end = 1000 + clock.length() + (5 + 10 + 2) * MINUTE;
+        assertEquals(new RegionQuery.Cycle(0, end - 1000), clock.cycle(1000, R));
+        run(clock, 1001, end - 1, random);
+        assertEquals(SurgePhase.EBB, clock.phase());
+        assertEquals(new RegionQuery.Cycle(end - 1 - 1000, 1), clock.cycle(end - 1, R));
+        // The surge is over, and all is new; the calm to come is a shorter one, by the season.
+        clock.advance(end, R, random);
+        assertEquals(new RegionQuery.Cycle(0, clock.length() + 93 * MINUTE + (5 + 10 + 2) * MINUTE), clock.cycle(end, R));
+        long calm = end + clock.length();
+        run(clock, end + 1, calm, random);
+        assertEquals(SurgePhase.CALM, clock.phase());
+        assertEquals(new RegionQuery.Cycle(calm - end, clock.length() + (5 + 10 + 2) * MINUTE), clock.cycle(calm, R));
+        // Kept with the world, and a pause counts for neither side.
+        SurgeClock read = SurgeClock.load(clock.save(new CompoundTag(), null), null);
+        assertEquals(clock.cycle(calm, R), read.cycle(calm, R));
+        read.advance(calm + 5000, R, random);
+        assertEquals(clock.cycle(calm, R), read.cycle(calm + 5000, R));
+        // A surge called off is none: nothing was made new by it.
+        clock.force(SurgePhase.WARNING, calm + 10, R, random);
+        clock.force(SurgePhase.CALM, calm + 20, R, random);
+        assertEquals(calm + 20 - end, clock.cycle(calm + 20, R).since());
     }
 
     @Test

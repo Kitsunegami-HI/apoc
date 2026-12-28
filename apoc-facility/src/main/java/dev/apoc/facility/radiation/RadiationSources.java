@@ -5,6 +5,7 @@ import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.service.RadiationQuery;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -44,6 +45,11 @@ public final class RadiationSources {
     };
 
     private RadiationSources() {}
+
+    /** Those loaded that can blow up. */
+    public static List<RadiationSourceBlockEntity> reactors(ServerLevel level) {
+        return LOADED.getOrDefault(level, Set.of()).stream().filter(source -> source.reactor() != null).toList();
+    }
 
     static void loaded(ServerLevel level, RadiationSourceBlockEntity source) {
         LOADED.computeIfAbsent(level, l -> new LinkedHashSet<>()).add(source);
