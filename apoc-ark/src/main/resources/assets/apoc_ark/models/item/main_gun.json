@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_ark:block/bridge_marble"
+  },
+  "children": {
+    "plinth": {
+      "parent": "apoc_ark:block/drive_plinth"
+    },
+    "breech": {
+      "parent": "apoc_ark:block/drive_breech"
+    },
+    "slide": {
+      "parent": "apoc_ark:block/drive_slide"
+    },
+    "port": {
+      "parent": "apoc_ark:block/drive_port"
+    },
+    "starboard": {
+      "parent": "apoc_ark:block/drive_starboard"
+    },
+    "crown": {
+      "parent": "apoc_ark:block/drive_crown"
+    },
+    "cabin": {
+      "parent": "apoc_ark:block/drive_cabin"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [22, 215, 0],
+      "scale": [0.08, 0.08, 0.08],
+      "translation": [-1.8, -1.1, 0]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    },
+    "ground": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    },
+    "fixed": {
+      "rotation": [0, 45, 0],
+      "scale": [0.044, 0.044, 0.044]
+    }
+  }
+}

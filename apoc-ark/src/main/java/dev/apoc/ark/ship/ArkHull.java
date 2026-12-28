@@ -3,6 +3,8 @@ package dev.apoc.ark.ship;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.battery.DeckMachine;
+import dev.apoc.ark.battery.Machinery;
 import dev.apoc.ark.block.CabinLiftBlock;
 import dev.apoc.map.Silhouette;
 import dev.apoc.map.Silhouettes;
@@ -123,6 +125,17 @@ public final class ArkHull {
             ark.setBlock(info.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (marker.id().equals(INFIRMARY_BOUNDS)) {
                 bounds.add(info.pos());
+                continue;
+            }
+            DeckMachine machine = switch (marker.id().getPath()) {
+                case "main_gun" -> Machinery.MAIN_GUN.get();
+                case "drive_engine" -> Machinery.ENGINE.get();
+                case "vector_thruster" -> Machinery.THRUSTER.get();
+                default -> null;
+            };
+            if (machine != null) {
+                if (!machine.install(ark, info.pos(), marker.facing() == null ? Direction.NORTH : marker.facing()))
+                    LOG.warn("No room for {} at {}", marker.id(), info.pos());
                 continue;
             }
             Optional<ArkPoint> point = ArkPoint.byId(marker.id());
