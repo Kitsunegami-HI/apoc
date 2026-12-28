@@ -330,18 +330,18 @@ def fore_hold(w: Yard) -> None:
         . . 2 2 . . . k
         . . 2 k . r . .
     """, {"2": "crate_stack x2", "c": ("shipping_crate west", loot_marks(base=14)), "k": "crate_stack", "r": "cable_reel west"})
-    # To port forward what was to make light and heat: drums rank on rank, the dynamo, reels of cable; and the mast.
+    # To port forward what was to make light and heat: drums in two ranks, the dynamo, reels of cable; and the mast.
     r.plan(24, y, 3, """
         . . . r r . . . . .
-        s . . . . . . . . .
-        s . o o o o . g . 2
-        s . o o o o . . . 2
-        s . o o o o . . . e
+        . . . . . . . . . .
+        . . o o o o . g . 2
+        . . o o o o . . . 2
+        . . . . . . . . . e
         . . . . . . . . . .
         . . . T T T T T T T
         . . . . . . . p p p
     """, {"o": "oil_drum north", "g": "trailer_generator north state=off", "r": "cable_reel north", "e": ("export_supply_pallet south", loot_marks(base=14)), "T": "gantry_steel_truss",
-          "p": "steel_post axis=x", "2": "crate_stack x2", "s": BARE.format("east")})
+          "p": "steel_post axis=x", "2": "crate_stack x2"})
     for x in range(28, 33):
         w.set(x, y + 1, 9, TRUSS)
     # By the door the last of it, as it came down the hatch.
@@ -484,12 +484,12 @@ def hot_crew_room(w: Yard) -> None:
         . . . . . . s s
         . . . . . . b b
         . . . . . . . .
-        . . . . . . . .
+        . r . . . . . .
         l . . . . . b b
         l . . t . . . .
         . . . m . . s s
         . . F . . . b b
-    """, {"b": "cargo_rack north condition=empty", "s": "cargo_rack north condition=empty", "L": ("crew_locker south", loot_marks(base=18)), "l": BARE.format("east") + " x2", "t": "folding_table north",
+    """, {"r": "left_behind south thing=bedding", "b": "cargo_rack north condition=empty", "s": "cargo_rack north condition=empty", "L": ("crew_locker south", loot_marks(base=18)), "l": BARE.format("east") + " x2", "t": "folding_table north",
           "m": "mess_bench north", "F": ("steel_footlocker north", loot_marks(base=20))})
     r.set("radiator", 75, y, -2, "south", state="off")
     r.set("bunker_wall_clock", 73, y + 2, 2, "east", state="off")
@@ -560,8 +560,8 @@ def duty_room(w: Yard) -> None:
         s . . . . . . .
         s . . t . . . w
         . . . . . . . .
-        v . B B . a . L
-    """, {"e": "engine_control_panel south", "c": "ship_console south", "h": "swivel_chair north", "d": "office_desk south + radio_station south state=off", "s": SHELF.format("east") + " x2",
+        v . B B f a . L
+    """, {"f": "left_behind north thing=flask", "e": "engine_control_panel south", "c": "ship_console south", "h": "swivel_chair north", "d": "office_desk south + radio_station south state=off", "s": SHELF.format("east") + " x2",
           "t": "folding_table north", "w": "water_dispenser_military west", "v": "field_stove north state=off", "a": SHELF.format("north") + " x2",
           "L": ("crew_locker north", loot_marks(base=22)), "B": "mess_bench north"})
     r.set("bunker_wall_clock", 121, y + 2, 10, "north", state="off")
@@ -834,16 +834,16 @@ def after_crew(w: Yard) -> None:
     r = rooms(w)
     r.plan(113, y, 2, """
         L . . . . r
-        B # . . . .
+        B # w . . .
         . . . . . s
         B # . . . s
         . . . . . .
         B # . . . t
         . . . . . m
-        B # . . . E
+        B # i . . E
         . . . . . .
         F . e e . c
-    """, {"E": "bunk east x2", "L": ("crew_locker south", loot_marks(base=22)), "B": "bunk west x2", "s": BARE.format("west") + " x2", "t": "folding_table north", "m": "mess_bench north", "r": "laundry_rack west",
+    """, {"w": "left_behind west thing=work_boots", "i": "left_behind west thing=indoor_shoes","E": "bunk east x2", "L": ("crew_locker south", loot_marks(base=22)), "B": "bunk west x2", "s": BARE.format("west") + " x2", "t": "folding_table north", "m": "mess_bench north", "r": "laundry_rack west",
           "F": ("steel_footlocker north", loot_marks(base=22)), "e": BARE.format("north"), "c": "crate_stack"})
     r.done()
 

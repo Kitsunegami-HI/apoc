@@ -68,7 +68,7 @@ uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_clini
 | `coastal_lighthouse` 灯塔 | 40×38×46 | 1 | `coast_rooms.py` | fitter | 13 + 3 | 脚本、测试、磁卡测试 | 不查 |
 | `cargo_wharf` 驳船码头 | 64×28×64 | 4 | `coast_rooms.py` | fitter | 35 + 5 | 脚本、测试、磁卡测试 | 不查 |
 | `oyster_raft` 养蚝筏 | 34×13×26 | 1，三种摆法 | 脚本里 | fitter | 4 | 脚本 | 查（会游泳） |
-| `icebreaker` 破冰船 | 176×63×69 | 9 | `icebreaker_rooms.py`，数都在 `icebreaker_lines.py` | room_kit | 13 + 4，屋里多数还空着 | 脚本 | 查（会游泳） |
+| `icebreaker` 破冰船 | 176×63×69 | 9 | `icebreaker_rooms.py`；主甲板以下、尾楼和甲板上 `icebreaker_below.py`；楼里 `icebreaker_house.py`。数都在 `icebreaker_lines.py` | room_kit | 13 + 4；下面和尾楼 33 + 9，逐间写在 `WORTH` | 脚本 | 查（会游泳） |
 | `container_port` 集装箱港 | 160×38×160 | 25 | `port_rooms.py` | fitter | 134 + 18 | 脚本（只查锁着的）、测试、磁卡测试 | 不查 |
 | `town_workshop` 郊外铁工所 | 36×16×32 | 1 | 脚本里 | factory_kit + room_kit | 12 | 脚本、测试、磁卡测试 | 查 |
 | `relay_substation` 变电中继所 | 44×26×40 | 1 | 脚本里 | factory_kit + room_kit | 17 + 3 | 脚本、测试、磁卡测试 | 查 |
