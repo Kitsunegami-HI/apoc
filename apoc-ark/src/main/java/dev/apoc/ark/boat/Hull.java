@@ -4,7 +4,7 @@ package dev.apoc.ark.boat;
 final class Hull {
     static final float WHOLE = 200;
     /** What is left of one somebody finds at a pier. */
-    static final float FOUND = 10;
+    static final float FOUND = 11;
 
     private Hull() {}
 
@@ -16,11 +16,11 @@ final class Hull {
         return points > WHOLE * 2 / 3 ? 1 : points > WHOLE / 3 ? 0.8 : 0.5;
     }
 
-    /** From the nearest part of her, even when her middle is out of reach. */
-    static float blast(double distance, double radius) {
+    /** From the nearest part of her, even when her middle is out of reach; {@code seen} is how much of her nothing stands before. */
+    static float blast(double distance, double radius, double seen) {
         double reach = 2 * radius;
-        if (reach <= 0 || distance > reach) return 0;
-        double f = 1 - distance / reach;
+        if (reach <= 0 || distance > reach || seen <= 0) return 0;
+        double f = (1 - distance / reach) * seen;
         return (float) ((f * f + f) / 2 * 7 * reach + 1);
     }
 

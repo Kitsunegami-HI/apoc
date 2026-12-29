@@ -31,7 +31,7 @@ SPAWN_MARKERS = [
 # Her middle, on the waterline (the water stands 8/9 high): beside the T-head, her bow to the shore, the side it stove in towards it.
 WRECK = (30.95, 6 + 8 / 9, 36.8), {
     "id": "apoc_ark:cabin_boat", "heading": 180.0, "Rotation": nbt_list(5, [180.0, 0.0]),
-    "derelict": True, "hull": 10.0, "chance": 0.5,
+    "derelict": True, "hull": 11.0, "chance": 0.5,
 }
 
 

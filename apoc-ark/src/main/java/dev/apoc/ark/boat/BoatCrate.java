@@ -52,10 +52,10 @@ public final class BoatCrate extends Entity {
         BoatCrate crate = new BoatCrate(Boats.CRATE.get(), level);
         int slot = 0;
         for (Fittings.Locker locker : boat.lockers) {
-            for (int i = 0; i < locker.getContainerSize(); i++) crate.contents.setItem(slot++, locker.removeItemNoUpdate(i));
+            for (int i = 0; i < locker.getContainerSize(); i++) crate.contents.setItem(slot++, locker.getItem(i).copy());
         }
         crate.setPos(boat.getX(), Waters.surface(level, boat.pose()).orElse(boat.getY()) - 0.35, boat.getZ());
-        level.addFreshEntity(crate);
+        if (level.addFreshEntity(crate)) boat.lockers.forEach(Fittings.Locker::clearContent);
     }
 
     @Override

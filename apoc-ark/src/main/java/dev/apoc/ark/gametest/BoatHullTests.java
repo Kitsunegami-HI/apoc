@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -291,6 +292,29 @@ public final class BoatHullTests {
         for (int i = 0; i < 10; i++) player.getCooldowns().tick();
     }
 
+    @GameTest(template = ROOM, batch = "boat_shot_first", timeoutTicks = 600)
+    public static void whoStandsBeforeTheWallIsHitFirst(GameTestHelper h) {
+        Sea sea = Sea.with(h, 0);
+        CabinBoat boat = sea.boat();
+        sea.after(10, () -> {
+            Husk husk = sea.husk(new Vec3(-1, BoatShape.DECK, -3.2));
+            Arrow arrow = arrow(sea, new Vec3(-1, 1.6, -5), new Vec3(0, 0, 3));
+            Vec3 from = boat.pose().out(new Vec3(3, 2, -0.61));
+            ThrownTrident trident = new ThrownTrident(sea.level(), from.x, from.y, from.z, new ItemStack(Items.TRIDENT));
+            trident.setDeltaMovement(-2, 0, 0);
+            sea.level().addFreshEntity(trident);
+            sea.after(1, () -> {
+                h.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the wall behind him took the arrow");
+                h.assertTrue(trident.isAlive(), "the trident is gone");
+                sea.near(200, boat.hull(), 0, "her hull");
+                arrow.discard();
+                trident.discard();
+                husk.discard();
+                sea.done();
+            });
+        });
+    }
+
     @GameTest(template = ROOM, batch = "boat_hatch_refused", timeoutTicks = 600)
     public static void aRefusedRepairOrRefuelingTakesNothing(GameTestHelper h) {
         Sea sea = Sea.with(h, 16);
@@ -438,6 +462,8 @@ public final class BoatHullTests {
                 Entity boat = EntityType.create(tag, sea.level()).orElseThrow();
                 Vec3 at = sea.boat().pose().out(new Vec3(0, 0, chance == 0 ? 10 : -10));
                 boat.moveTo(at.x, at.y, at.z, boat.rotate(Rotation.CLOCKWISE_90), 0);
+                // A world that is being made saves her with its chunk before anybody sees her.
+                boat = saved(boat);
                 sea.level().addFreshEntity(boat);
                 boats.add((CabinBoat) boat);
             }

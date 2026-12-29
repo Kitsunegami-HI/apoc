@@ -65,8 +65,7 @@ public final class Boats {
         if (BoatDrift.slabs(there).stream().anyMatch(part -> about.solid().stream().anyMatch(part::touches))) return Optional.empty();
         boat.put(pose);
         boat.condition(hull, fuel, derelict);
-        level.addFreshEntity(boat);
-        return Optional.of(boat);
+        return level.addFreshEntity(boat) ? Optional.of(boat) : Optional.empty();
     }
 
     /** Puts one, or a derelict, on the first water with room for it from 7 to 40 blocks before {@code from}, its bow away from there. */
