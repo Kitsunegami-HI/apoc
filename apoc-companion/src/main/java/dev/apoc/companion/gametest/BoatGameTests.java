@@ -161,10 +161,9 @@ public final class BoatGameTests {
         Trip t = launch(h, 18, 14);
         Entity[] enemy = {null};
         h.startSequence().thenWaitUntil(t::seated).thenExecute(() -> {
-            // On the far rim to starboard, which she looks at from the bench.
-            enemy[0] = CombatGameTests.shooter(h, 0.5, 13);
-            enemy[0].moveTo(h.absoluteVec(new Vec3(0.5, 3, 13)));
-            Squaddies.face(t.player, enemy[0].getEyePosition());
+            // On the far rim ahead, where both of them look.
+            enemy[0] = CombatGameTests.shooter(h, 18.5, 39.5);
+            enemy[0].moveTo(h.absoluteVec(new Vec3(18.5, 3, 39.5)));
             Squads.wheel(t.player, Squaddies.sky(), WheelEntry.FREE_FIRE);
         }).thenWaitUntil(() -> h.assertTrue(SquadBrains.of(t.her).fighting(), "the enemy is not known"))
                 .thenIdle(2).thenExecute(() -> h.assertTrue(!t.her.isPassenger(), "still seated in a fight"))
