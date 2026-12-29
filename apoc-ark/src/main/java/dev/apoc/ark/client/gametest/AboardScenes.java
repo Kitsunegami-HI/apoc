@@ -208,7 +208,7 @@ public final class AboardScenes {
     }
 
     /** As an operator has it: those of apoc-companion's who may be taken on stand about {@code player}, and he has taken on three. */
-    private static void crew(ServerPlayer player) {
+    static void crew(ServerPlayer player) {
         MinecraftServer server = player.server;
         var source = player.createCommandSourceStack().withPermission(4).withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, "apoc_companion candidates");

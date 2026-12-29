@@ -70,6 +70,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -94,6 +95,8 @@ import org.slf4j.Logger;
  *   <li>{@code -ParkScenes=deck_board}: pictures of zombies at it: at its side, half over that, in the cabin's door.</li>
  *   <li>{@code -ParkScenes=deck_infected -ParkWith=apoc-mobs}: pictures of the infected as they come by themselves: at its side,
  *   over that, from a quay, and at the shut door.</li>
+ *   <li>{@code :apoc-companion:runClient -PcompanionWith=apoc-ark,apoc-map -ParkScenes=deck_companions}: companions who come aboard
+ *   after their player, from the water, and sit down on the bench.</li>
  *   <li>{@code -ParkScenes=deck_horde -ParkWith=apoc-mobs}: a horde for somebody aboard, a picture every second.</li>
  * </ul>
  * {@code -ParkDeckParts=<names of parts>}, said to the server's run, does only those.
@@ -136,6 +139,7 @@ public final class DeckScenes {
                     else if (SCENES.equals("deck_board")) board();
                     else if (SCENES.equals("deck_infected")) infected();
                     else if (SCENES.equals("deck_horde")) horde();
+                    else if (SCENES.equals("deck_companions")) companions();
                     else follow();
                 } catch (Throwable t) {
                     LOG.error("deck: broken off", t);
@@ -206,7 +210,7 @@ public final class DeckScenes {
             server.overworld().getChunkAt(net.minecraft.core.BlockPos.containing(MIDDLE));
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
-        if (SCENES.equals("deck_look") || SCENES.equals("deck_hull") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde")) at = sea;
+        if (SCENES.equals("deck_look") || SCENES.equals("deck_hull") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde") || SCENES.equals("deck_companions")) at = sea;
         else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
@@ -700,6 +704,50 @@ public final class DeckScenes {
     }
 
     /** The infected at the boat, each doing what it does by itself: somebody stands aboard, and there is a noise there. */
+    private static void companions() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            CabinBoat it = Boats.launch(level, at, 0).orElseThrow();
+            it.set(BoatShape.Fixture.LAMP, true);
+            return it;
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        pause(2);
+        server.submit(() -> {
+            // They are only to be found on firm ground.
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            BlockPos ground = BlockPos.containing(at).offset(-20, 0, 0);
+            for (BlockPos p : BlockPos.betweenClosed(ground.offset(-6, 0, -6), ground.offset(6, 0, 6))) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+            player.teleportTo(level, ground.getX() + 0.5, ground.getY() + 1, ground.getZ() + 0.5, 0, 0);
+        }).join();
+        pause(2);
+        server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            AboardScenes.crew(player);
+            // In the water abeam, one behind the other.
+            double off = 4;
+            for (var her : level.getEntities((Entity) null, new AABB(player.blockPosition()).inflate(12), e -> e.getType().builtInRegistryHolder().key().location().getNamespace().equals("apoc_companion"))) {
+                Vec3 to = boat.pose().out(new Vec3(-off, -0.6, -3.4));
+                her.teleportTo(to.x, to.y, to.z);
+                off += 2.2;
+            }
+            Carrying.put(player, boat, new Vec3(0, BoatShape.DECK, -4.8), 105);
+        }).join();
+        onClient(() -> {
+            MC.options.hideGui = true;
+            MC.player.setYRot(105);
+            MC.player.setXRot(18);
+        });
+        films("aboard", 30, 0.25);
+        pause(12);
+        onClient(() -> say("%s", MC.level.getEntitiesOfClass(Mob.class, MC.player.getBoundingBox().inflate(16)).stream().map(e -> e.getName().getString() + " in " + e.getVehicle()).toList()));
+        picture(server, boat, "bench", new Vec3(-1.6, BoatShape.DECK, -1), -72, 12);
+        picture(server, boat, "bench_aft", new Vec3(-0.6, BoatShape.DECK, 2), -140, 14);
+    }
+
     private static void infected() {
         MinecraftServer server = MC.getSingleplayerServer();
         ServerLevel level = server.overworld();
