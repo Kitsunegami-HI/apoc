@@ -209,6 +209,9 @@ public final class ChartTests {
             guard.setNoGravity(true);
             guard.setNoAi(true);
             guard.setPos(target.getX() - (guard == inner ? 12 : 17), target.getY(), target.getZ());
+            // Over the edge of the target's chunk nothing holds theirs, and ticks go by here faster than chunks load.
+            surface.setChunkForced(guard.chunkPosition().x, guard.chunkPosition().z, true);
+            surface.getChunk(guard.chunkPosition().x, guard.chunkPosition().z);
             surface.addFreshEntity(guard);
         }
         h.assertTrue(MainBattery.fire(operator, shot), "corner shot refused");
@@ -217,6 +220,7 @@ public final class ChartTests {
         h.startSequence().thenIdle(MainBattery.FLIGHT - 4).thenExecute(() -> {
             h.assertTrue(inner.getHealth() == health && target.getHealth() == health, "damage before arrival");
         }).thenIdle(65 - MainBattery.FLIGHT + 4).thenWaitUntil(() -> h.assertTrue(target.getHealth() < health, "the shot has not come down")).thenExecute(() -> {
+            for (var guard : List.of(inner, outer)) surface.setChunkForced(guard.chunkPosition().x, guard.chunkPosition().z, false);
             h.assertTrue(inner.getHealth() < health && outer.getHealth() == health, "wrong blast radius at 12 / 17 blocks");
             inner.discard();
             outer.discard();
