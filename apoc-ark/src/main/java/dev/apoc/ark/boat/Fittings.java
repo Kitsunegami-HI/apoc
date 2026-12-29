@@ -5,6 +5,8 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.boat.BoatShape.Fixture;
 import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.CompanionQuery;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +82,7 @@ public final class Fittings {
             return;
         }
         boolean on = !boat.on(fixture);
-        if (fixture.isDoor() && !on && stands(boat, fixture)) {
+        if (fixture.isDoor() && !on && stands(boat, fixture, null)) {
             player.displayClientMessage(Component.translatable("apoc_ark.boat.in_the_door"), true);
             return;
         }
@@ -95,9 +97,10 @@ public final class Fittings {
     }
 
     /** Throws open whichever shut door {@code reach}, in the boat's space, comes to; whether there was one. */
-    static boolean force(CabinBoat boat, AABB reach) {
+    static boolean force(CabinBoat boat, AABB reach, Entity who) {
         for (Fixture door : new Fixture[] {Fixture.DOOR_AFT, Fixture.DOOR_FORE}) {
             if (boat.on(door) || !door.box.intersects(reach)) continue;
+            if (CompanionQuery.get().ownerOf(who) != null && stands(boat, door, who)) return false;
             boat.set(door, true);
             play(boat, SoundEvents.COPPER_DOOR_OPEN, door, 1.4f, 0.6f);
             return true;
@@ -106,10 +109,10 @@ public final class Fittings {
     }
 
     /** Whether somebody is where the door's leaf would be. */
-    private static boolean stands(CabinBoat boat, Fixture door) {
+    private static boolean stands(CabinBoat boat, Fixture door, @Nullable Entity except) {
         AABB leaf = door.box.inflate(0.02);
         Vec3 at = boat.now.out(leaf.getCenter());
-        return !boat.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 4, 4, 4), e -> !e.isSpectator() && Carrying.box(e, boat.now.in(e.position())).intersects(leaf)).isEmpty();
+        return !boat.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 4, 4, 4), e -> e != except && !e.isSpectator() && Carrying.box(e, boat.now.in(e.position())).intersects(leaf)).isEmpty();
     }
 
     /** The engine is heard by whatever listens for people: the further, the faster it works. */
@@ -131,6 +134,11 @@ public final class Fittings {
     }
 
     // ---- The bench.
+
+    /** Where somebody lifted off a shoulder rests, on either half of the bench. */
+    static boolean onBench(Vec3 at) {
+        return at.closerThan(BoatShape.lying(true), 0.1) || at.closerThan(BoatShape.lying(false), 0.1);
+    }
 
     /** Whether somebody lies, or stands, on that place of the bench. */
     static boolean lies(CabinBoat boat, BoatShape.Place place) {

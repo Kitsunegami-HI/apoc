@@ -21,6 +21,7 @@ import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.npc.Awareness;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -775,7 +776,10 @@ public final class SquadBrain {
             }
             TacticalDirective directive = TacticalDirective.active(c, now);
             if (directive != null) job = directed(c, job, directive);
-            if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
+            // A post on a moving deck goes with her. There is no formation to fit to the blocks below it.
+            if (c.aboard() != null && (job.kind() == Job.Kind.FORMATION || job.kind() == Job.Kind.HOLD || job.kind() == Job.Kind.COVER || job.kind() == Job.Kind.FIGHT))
+                job = job.at(c.position(), job.yaw(), job.halt());
+            else if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
             jobs.put(c.getUUID(), job);
         }
 
@@ -1720,7 +1724,8 @@ public final class SquadBrain {
         var leisure = orders.downtime();
         var meal = leisure.place(p, c.getUUID(), now);
         if (!job.urgent() && (meal != null || leisure.relaxed() && l.still(now) >= 16)
-                && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now) && !CraftCabin.get().aboard(p)) {
+                && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now) && !CraftCabin.get().aboard(p)
+                && c.aboard() == null && Decks.under(p) == null) {
             Vec3 centre = meal != null ? meal.centre() : p.position();
             Vec3 seat;
             if (meal != null) seat = meal.seat();

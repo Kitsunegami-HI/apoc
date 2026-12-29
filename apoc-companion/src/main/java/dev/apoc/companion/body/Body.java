@@ -301,6 +301,13 @@ public final class Body {
                 return;
             }
         }
+        // A formation or cover on blocks would take her over the side.
+        if (her.aboard() != null) {
+            her.getNavigation().stop();
+            if (brain != null) brain.board().claim(her.getUUID(), her.position());
+            gun(j, a, brain, leader);
+            return;
+        }
         // Out of a player's line of fire first, the nearest way out: at once, running, if he aims.
         ServerPlayer inLine = brain == null ? null : Spots.inLineOfFire(her, brain, false);
         boolean aimedAt = inLine != null && Aiming.aiming(inLine);

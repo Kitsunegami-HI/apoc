@@ -27,6 +27,7 @@ import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.Skills;
 import dev.apoc.mobs.bandit.Gunhand;
 import dev.apoc.mobs.bandit.gun.Firearm;
+import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.npc.Marksmanship;
 import dev.apoc.mobs.npc.Smoke;
 import java.util.EnumSet;
@@ -278,8 +279,18 @@ public final class Fight {
         // and then a better one (not while she clears a jam).
         noWay.values().removeIf(until -> until <= now);
         Positions.Pick told = directive == null ? null : directive.pick();
+        boolean aboard = her.aboard() != null;
         boolean stay = directive != null && directive.move() == TacticalDirective.Move.HOLD && inLeash(her.blockPosition(), j);
-        if (stay) {
+        Vec3 deck = null;
+        if (aboard) {
+            // Out of the cabin to the nearer deck, then shoot from there. A posted guard keeps her place.
+            if (!stay && BoatGoal.follows(her)) deck = Boats.walkable().deck(her.aboard(), her).orElse(null);
+            stay = deck == null || flat(her.position(), deck) <= 0.2;
+            holding = stay;
+            pick = new Positions.Pick(stay ? her.blockPosition() : BlockPos.containing(deck), Stances.Cover.NONE, Doing.Lean.NONE, null, false, 0);
+            if (stay) her.getNavigation().stop();
+            brain.board().claim(her.getUUID(), stay ? her.position() : deck);
+        } else if (stay) {
             if (pick == null || flat(her.position(), Vec3.atBottomCenterOf(pick.spot())) > THERE && phase != Phase.UP) {
                 pick = new Positions.Pick(her.blockPosition(), Stances.Cover.NONE, Doing.Lean.NONE, null, false, 0);
                 holding = true;
@@ -308,7 +319,8 @@ public final class Fight {
         // RL directive (move, hunker, throw, medicate) cancel clearing and let the directive run while firing/reloading stay blocked.
         if (jammed && !holster.switching()) {
             if (directive == null || directive.macro() == TacticalDirective.MacroAction.CLEAR_JAM) {
-                if (directive != null && directive.pick() != null && clearAt == null) {
+                if (aboard) clearAt = her.position();
+                else if (directive != null && directive.pick() != null && clearAt == null) {
                     Vec3 toldSpot = Vec3.atBottomCenterOf(directive.pick().spot());
                     if (!Jams.seen(her.level(), toldSpot, brain.board().known())) {
                         clearAt = toldSpot;
@@ -354,10 +366,10 @@ public final class Fight {
             reload(gun, brain, now, wantTacticalReload);
         }
 
-        Vec3 spot = pick != null && !holding ? Vec3.atBottomCenterOf(pick.spot()) : her.position();
+        Vec3 spot = pick != null && !holding ? (deck != null ? deck : Vec3.atBottomCenterOf(pick.spot())) : her.position();
         boolean leaningOut = phase == Phase.UP && pick != null && pick.leanAt() != null;
         boolean ready = gun != null && !busy && !jammed && reloadUntil < 0 && gun.loaded(her);
-        if (!stay && flat(her.position(), spot) > THERE && !leaningOut && !waiting(now)) {
+        if (!stay && (aboard || flat(her.position(), spot) > THERE) && !leaningOut && !waiting(now)) {
             moveTo(spot, j, brain, target, now);
             if (target != null && may && ready) engage(target, gun, brain, j, now, directive, defend);
             else if (target != null && now - facedAt <= KEEP_FACING) keepFacing(target, j, now);
@@ -366,7 +378,7 @@ public final class Fight {
         boolean arrived = phase == Phase.MOVE;
         if (arrived) phase = Phase.DOWN;
         if (pick != null) brain.board().claim(her.getUUID(), spot);
-        takeStance(brain, target, arrived, now, directive == null ? null : directive.stance());
+        takeStance(brain, target, arrived, now, aboard ? Doing.Stance.STAND : directive == null ? null : directive.stance());
 
         if (!defend && directive != null && directive.macro() == TacticalDirective.MacroAction.SELF_MEDICATE) {
             down(target, j);
@@ -964,6 +976,13 @@ public final class Fight {
     private void go(Vec3 to, double speed, long now, Job job) {
         if (now < retryAt || !her.onGround() && !her.isInWater()) return;
         var nav = her.getNavigation();
+        if (her.aboard() != null) {
+            if (nav.isDone() || now - pathAt >= Body.REPICK) {
+                nav.moveTo(to.x, to.y, to.z, speed);
+                pathAt = now;
+            }
+            return;
+        }
         BlockPos target = BlockPos.containing(to);
         if (nav.isDone() || !target.equals(pathedTo) || now - pathAt >= Body.REPICK) {
             pathAt = now;

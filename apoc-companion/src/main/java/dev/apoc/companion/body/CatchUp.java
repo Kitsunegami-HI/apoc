@@ -9,7 +9,10 @@ import dev.apoc.companion.hub.Duty;
 import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.CraftCabin;
+import dev.apoc.mobs.ai.boat.Decks;
+import dev.apoc.mobs.entity.Boats;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -40,6 +43,12 @@ final class CatchUp {
                 || orders.help(her.getUUID()) != null || orders.focus(her.getUUID()) != null
                 || orders.bed(her.getUUID()) != null) return false;
 
+        Entity boat = Decks.under(owner);
+        if (boat != null) {
+            Vec3 deck = Boats.walkable().deck(boat, owner).orElse(null);
+            return deck != null && owner.level().noBlockCollision(her, her.getDimensions(Pose.STANDING).makeBoundingBox(deck))
+                    && rejoin(her, brain, deck);
+        }
         // Search near the player's floor, not a heightmap (which could place her on the roof).
         var level = owner.serverLevel();
         Vec3 best = null;
@@ -65,7 +74,10 @@ final class CatchUp {
                 }
             }
         }
-        if (best == null) return false;
+        return best != null && rejoin(her, brain, best);
+    }
+
+    private static boolean rejoin(CompanionEntity her, SquadBrain brain, Vec3 best) {
         her.getNavigation().stop();
         her.teleportTo(best.x, best.y, best.z);
         her.setDeltaMovement(Vec3.ZERO);

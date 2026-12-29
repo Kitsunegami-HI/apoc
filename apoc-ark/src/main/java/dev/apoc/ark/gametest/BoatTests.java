@@ -13,6 +13,7 @@ import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.boat.WalkCheck;
 import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.WalkableBoats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
@@ -845,6 +846,8 @@ public final class BoatTests {
                 four.add(player);
             }
             ServerPlayer carrier = sea.player(new Vec3(0.8, DECK, 0));
+            WalkableBoats boats = WalkableBoats.get();
+            h.assertTrue(boats.seat(boat, carrier).isEmpty(), "the helm counted as a free bench place");
             Husk husk = sea.husk(new Vec3(0.8, DECK, 0.5));
             husk.startRiding(carrier, true);
             BoatSeat aft = sea.seat(BoatShape.Place.BENCH_2), fore = sea.seat(BoatShape.Place.BENCH_3);
@@ -854,8 +857,10 @@ public final class BoatTests {
             aft.interact(carrier, InteractionHand.MAIN_HAND);
             h.assertTrue(husk.getVehicle() == carrier, "laid on the one who still sits there");
             four.get(1).stopRiding();
+            h.assertTrue(boats.seat(boat, carrier).orElse(null) == aft, "did not offer the nearer of two free places");
             aft.interact(carrier, InteractionHand.MAIN_HAND);
             h.assertTrue(!husk.isPassenger() && !carrier.isPassenger() && Aboard.boat(husk) == boat, "nobody was laid on the bench");
+            h.assertTrue(boats.lying(husk) && boats.seat(boat, carrier).isEmpty(), "offered a seat on somebody lying there");
             Vec3 lies = sea.on(husk);
             h.assertTrue(lies.x > 1.7 && lies.y > DECK + 0.4 && lies.z < -0.5, "they lie at " + lies);
             // Nobody sits on them, but there is room beside.

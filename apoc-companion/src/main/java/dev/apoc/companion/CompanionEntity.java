@@ -1,6 +1,7 @@
 package dev.apoc.companion;
 
 import dev.apoc.companion.body.Body;
+import dev.apoc.companion.body.BoatGoal;
 import dev.apoc.companion.body.FireGoal;
 import dev.apoc.companion.body.JobGoal;
 import dev.apoc.companion.body.ReflexGoal;
@@ -22,6 +23,8 @@ import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.mobs.ai.boat.DeckNavigation;
+import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import java.util.Optional;
@@ -43,6 +46,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -52,11 +56,13 @@ import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The companion. The trader keeps shop at her stall ({@link #openShop}). A recruited companion
@@ -200,6 +206,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     private boolean candidate;
     /** Her body at her job; whom she aims at this tick (worked out once a tick), and when. */
     private final Body body = new Body(this);
+    private final PathNavigation land = navigation;
+    private @Nullable DeckNavigation deck;
+    private @Nullable Entity aboard;
     private final Cargo cargo = new Cargo();
     public Cargo cargo() { return cargo; }
     private @Nullable LivingEntity aimedAt;
@@ -273,6 +282,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new BoatGoal(this));
         // Keeping shop: what comes at her first, then a player down, then herself; back to her shop when she has strayed.
         // A companion (each goal says which it is for): her reflexes; a job that will not wait (an order to be somewhere,
         // someone to help up, far behind, in an aiming player's way); firing as the rule lets her; herself; her job.
@@ -850,6 +860,29 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return body;
     }
 
+    /** The boat she goes with, even in the tick she gets up from its bench. */
+    public @Nullable Entity aboard() {
+        return aboard;
+    }
+
+    /** Switch before any goal can take a path from shore onto a moving deck or the other way round. */
+    private void findBoat() {
+        aboard = getOwnerUUID() == null || isInWater() ? null : Decks.under(this);
+        if (aboard != null && deck == null) deck = new DeckNavigation(this, level());
+        PathNavigation now = aboard == null ? land : deck;
+        if (navigation != now) {
+            navigation.stop();
+            navigation = now;
+        }
+        if (aboard != null && isPassenger() && dev.apoc.companion.hub.Duty.free(this)) {
+            SquadBrain brain = SquadBrains.of(this);
+            if (brain != null && brain.fighting()) {
+                stopRiding();
+                getNavigation().stop();
+            }
+        }
+    }
+
     /**
      * She dies a companion: she is nobody's any more. Only when she dies for good: with permanent death on, or by
      * {@code /kill}; otherwise apoc-medical holds her instead and she waits to be rescued ({@code rescue.Rescues}).
@@ -927,7 +960,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
     @Override
     public void stopRiding() {
         InBed here = getVehicle() == null ? null : bed();
+        boolean seated = aboard != null && isPassenger() && here == null && !(getVehicle() instanceof Player);
         super.stopRiding();
+        // Take the deck's support now, before the boat sails on without her next tick.
+        if (seated && !isPassenger() && !isRemoved()) move(MoverType.SELF, new Vec3(0, -0.01, 0));
         if (here == null || isPassenger()) return;
         refreshDimensions();
         if (level().isClientSide() || isRemoved() || !dev.apoc.companion.squad.Beds.pod(level().getBlockState(here.head()))) return;
@@ -981,6 +1017,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             openShopHere = false;
             openShop(blockPosition());
         }
+        if (!level().isClientSide()) findBoat();
         super.tick();
         if (!level().isClientSide()) {
             if (candidate && getOwnerUUID() == null && hasRestriction()

@@ -73,6 +73,7 @@ public final class FireGoal extends GuardGoal {
     /** A step across her line to {@code point}, away from {@code friend}, to a spot of her own. */
     private void stepAside(SquadBrain brain, Entity friend, Vec3 point) {
         blocked = 0;
+        if (her.aboard() != null) return;
         Vec3 line = point.subtract(her.position()), across = new Vec3(-line.z, 0, line.x).normalize();
         if (across.dot(friend.position().subtract(her.position())) > 0) across = across.scale(-1);
         net.minecraft.core.BlockPos spot = Spots.pick(her, brain, her.position().add(across.scale(2)), 1.5, false, her.getYRot(), false);

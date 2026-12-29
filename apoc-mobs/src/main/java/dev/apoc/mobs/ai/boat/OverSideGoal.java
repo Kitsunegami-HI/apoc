@@ -116,14 +116,18 @@ public abstract class OverSideGoal extends Goal {
     protected void goesOver(Vec3 to, double deck, int ticks) {
         if (over == 0) from = mob.getY() - boat.getY();
         mob.setClimbing(true);
-        double was = across((double) over / ticks), t = (double) ++over / ticks, start = boat.getY() + from;
+        goes(step(mob.position(), boat.getY() + from, to, deck, over++, ticks));
+        across = over >= ticks;
+    }
+
+    /** The step over the rail, with both ends as high as they are now. The first step is number zero. */
+    public static Vec3 step(Vec3 at, double start, Vec3 to, double deck, int over, int ticks) {
+        double was = across((double) over / ticks), t = (double) (over + 1) / ticks;
         double top = Math.max(deck + HIGH, Math.max(start, to.y) + 0.1);
         double y = t < 0.5 ? Mth.lerp(t / 0.5, start, top) : Mth.lerp(Mth.square((t - 0.5) / 0.5), top, to.y);
         // So much of what is left of the way across as this tick is of the time that is left.
         double share = was >= 1 ? 1 : (across(t) - was) / (1 - was);
-        Vec3 at = mob.position();
-        goes(new Vec3((to.x - at.x) * share, y - at.y, (to.z - at.z) * share));
-        across = over >= ticks;
+        return new Vec3((to.x - at.x) * share, y - at.y, (to.z - at.z) * share);
     }
 
     /** Whether it is over her side, and lets go of her: it is done once it stands on deck, which is a tick later or two. */

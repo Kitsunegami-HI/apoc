@@ -85,6 +85,7 @@ public final class Positions {
      */
     public static List<Pick> ranked(CompanionEntity her, SquadBrain brain, Job job, @Nullable LivingEntity target, @Nullable BlockPos current,
                                     boolean holdingFire, java.util.function.Predicate<BlockPos> avoid, int most) {
+        if (her.aboard() != null) return List.of();
         Level level = her.level();
         double reach = reach(her);
         Vec3 centre = job.anchor();

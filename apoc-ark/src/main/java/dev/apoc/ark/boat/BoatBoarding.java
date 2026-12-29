@@ -84,6 +84,23 @@ public final class BoatBoarding implements WalkableBoats {
     }
 
     @Override
+    public Optional<Entity> seat(Entity boat, Entity who) {
+        if (!(boat instanceof CabinBoat it)) return Optional.empty();
+        BoatSeat nearest = null;
+        for (BoatSeat seat : it.seats()) {
+            if (!seat.place().onBench() || seat.isRemoved() || seat.isVehicle() || Fittings.lies(it, seat.place())) continue;
+            if (nearest == null || who.distanceToSqr(seat) < who.distanceToSqr(nearest)) nearest = seat;
+        }
+        return Optional.ofNullable(nearest);
+    }
+
+    @Override
+    public boolean lying(Entity who) {
+        CabinBoat boat = aboard(who);
+        return boat != null && !who.isPassenger() && Fittings.onBench(boat.now.in(who.position()));
+    }
+
+    @Override
     public Optional<Way> way(Entity who, Vec3 to) {
         CabinBoat boat = aboard(who);
         DeckPlan plan = boat == null ? null : plan(boat, who);
@@ -97,6 +114,6 @@ public final class BoatBoarding implements WalkableBoats {
     public boolean force(Entity boat, Entity who) {
         if (!(boat instanceof CabinBoat it)) return false;
         AABB reach = Carrying.box(who, it.now.in(who.position())).inflate(ARM);
-        return Fittings.force(it, reach);
+        return Fittings.force(it, reach, who);
     }
 }

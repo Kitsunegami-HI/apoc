@@ -26,7 +26,7 @@ public record Place(@Nullable Entity on, Vec3 at) {
     }
 
     /** What of {@code boat} is at {@code at} now. */
-    static Place on(@Nullable Entity boat, Vec3 at) {
+    public static Place on(@Nullable Entity boat, Vec3 at) {
         return new Place(boat, boat == null ? at : at.subtract(boat.position()).yRot(boat.getYRot() * Mth.DEG_TO_RAD));
     }
 
