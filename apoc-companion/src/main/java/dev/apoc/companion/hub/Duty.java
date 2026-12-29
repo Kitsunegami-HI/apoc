@@ -10,6 +10,7 @@ import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.lib.service.WalkableBoats;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -67,7 +68,8 @@ public final class Duty {
      * job, fires at nothing and keeps still.
      */
     public static boolean free(CompanionEntity her) {
-        return canAct(her) && !her.laidUp() && !CraftCabin.get().takenAlong(her);
+        return canAct(her) && !her.laidUp() && !CraftCabin.get().takenAlong(her)
+                && (her.aboard() == null || !WalkableBoats.get().lying(her));
     }
 
     /**

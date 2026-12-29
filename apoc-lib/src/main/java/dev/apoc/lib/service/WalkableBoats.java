@@ -10,7 +10,8 @@ import net.minecraft.world.phys.Vec3;
  * Boats one walks about on while they sail, for whatever comes at them out of the water or over the side. Such a boat is one
  * entity and no blocks: whoever stands on her goes with her and is stopped by her walls without a word, but the game's path
  * finding sees water where her deck is, and nothing can take hold of her. This is for that: to hang on to her, to chain her,
- * to come aboard, and to find one's way there. Provided by apoc-ark, whose boat it is; without it there are none. Lib 1.60.0.
+ * to come aboard, and to find one's way there. Provided by apoc-ark, whose boat it is; without it there are none. Lib 1.60.0,
+ * the bench 1.61.0.
  *
  * <p>Asked on the server thread. All places are in the world, as the server has the boat in this tick; she moves, so they are
  * asked for again in each. An entity that is no such boat is held, moored and boarded by nobody.
@@ -53,6 +54,14 @@ public interface WalkableBoats {
      */
     Optional<Vec3> deck(Entity boat, Entity who);
 
+    /** The nearest free place on the bench to ride, never the helm. Somebody lying there takes their places too. Lib 1.61.0. */
+    Optional<Entity> seat(Entity boat, Entity who);
+
+    /** Whether {@code who} lies on the bench. They go with the boat on their feet, without riding a seat. Lib 1.61.0. */
+    default boolean lying(Entity who) {
+        return false;
+    }
+
     /**
      * {@code who} is {@link #under aboard} and wants to where {@code to} is aboard, or as near to it as one can stand: the next
      * place to walk to. Empty if there is no way: one of them is not aboard or is on the cabin's roof, or {@code who} is too
@@ -93,6 +102,11 @@ public interface WalkableBoats {
 
         @Override
         public Optional<Vec3> deck(Entity boat, Entity who) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<Entity> seat(Entity boat, Entity who) {
             return Optional.empty();
         }
 

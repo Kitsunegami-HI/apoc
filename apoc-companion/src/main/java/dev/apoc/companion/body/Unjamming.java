@@ -4,9 +4,9 @@ import dev.apoc.companion.Carried;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.brain.Jams;
 import dev.apoc.lib.service.GunWear;
+import dev.apoc.mobs.ai.boat.Place;
 import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * A companion clearing her jammed gun where she has stopped (design doc: companions, squad AI, 卡壳; lib 1.35.0): in a fight
@@ -23,7 +23,7 @@ final class Unjamming {
 
     private final CompanionEntity her;
     private long doneAt = -1;
-    private @Nullable Vec3 at;
+    private @Nullable Place at;
     private @Nullable ItemStack gun;
     private int hits;
 
@@ -34,11 +34,11 @@ final class Unjamming {
     /** A tick of hers clearing it where she is, stopped. Whether it is cleared now. */
     boolean tick(long now) {
         ItemStack held = her.getMainHandItem();
-        if (doneAt >= 0 && (held != gun || Math.hypot(her.getX() - at.x, her.getZ() - at.z) > MOVED || her.hardHits() != hits)) cancel();
+        if (doneAt >= 0 && (held != gun || her.position().subtract(at.now()).horizontalDistance() > MOVED || her.hardHits() != hits)) cancel();
         if (doneAt < 0) {
             int ticks = Jams.ticks();
             doneAt = now + ticks;
-            at = her.position();
+            at = Place.on(her.aboard(), her.position());
             gun = held;
             hits = her.hardHits();
             her.act(Jams.CLIP, ticks);

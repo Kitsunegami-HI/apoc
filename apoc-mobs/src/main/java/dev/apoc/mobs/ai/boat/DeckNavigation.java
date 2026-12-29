@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Node;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * finding sees water, she says where to go next. All that sends it anywhere sends it by this, so what a kind does it does there
  * as on land. Whatever it is after off the boat, it goes as near to that as her deck does.
  *
- * <p>A shut door in the way it pounds at, whoever is with it too, until that gives.
+ * <p>The infected pound at a shut door until it gives. A companion simply opens it.
  */
 public class DeckNavigation extends GroundPathNavigation {
     /** So near where it was to go it is there; and from her middle, how far out it looks for the deck's edge. In blocks. */
@@ -31,13 +32,15 @@ public class DeckNavigation extends GroundPathNavigation {
     /** Ticks between two blows at a door; and how long it stays near where it goes next before it is there, for a corner it comes round before that. */
     private static final int BLOWS = 20, STAYS = 10;
 
-    private final Infected mob;
     private int blows, near;
     private boolean shutOut;
 
-    public DeckNavigation(Infected mob, Level level) {
+    public DeckNavigation(Mob mob, Level level) {
         super(mob, level);
-        this.mob = mob;
+    }
+
+    private @Nullable Entity aboard() {
+        return mob instanceof Infected one ? one.aboard() : Decks.under(mob);
     }
 
     /** To somebody, or to a place on the boat. It is one step long, for the game's sake: what lies between is asked in each tick. */
@@ -72,15 +75,16 @@ public class DeckNavigation extends GroundPathNavigation {
     }
 
     private @Nullable Path to(Vec3 at) {
-        return mob.aboard() == null ? null : leg(Place.on(mob.aboard(), at)::now, false);
+        Entity boat = aboard();
+        return boat == null ? null : leg(Place.on(boat, at)::now, false);
     }
 
     /** The next of the way to {@code to}, however high over the deck that is, or to where she is nearest to it; null if there is none. */
     private @Nullable WalkableBoats.Way next(Vec3 to) {
-        Entity boat = mob.aboard();
+        Entity boat = aboard();
         if (boat == null) return null;
         WalkableBoats.Way way = way(to);
-        if (way != null) return way;
+        if (way != null || !(mob instanceof Infected)) return way;
         Vec3 middle = boat.position(), out = to.subtract(middle).multiply(1, 0, 1).normalize();
         for (double edge : EDGES) {
             way = way(middle.add(out.scale(edge)));
@@ -139,7 +143,11 @@ public class DeckNavigation extends GroundPathNavigation {
             stop();
         } else if (way.shut()) {
             shutOut = true;
-            pound(way.next());
+            if (mob instanceof Infected one) pound(one, way.next());
+            else {
+                Entity boat = aboard();
+                if (boat != null) Decks.boats().force(boat, mob);
+            }
         } else {
             near = way.next().subtract(mob.position()).horizontalDistance() > THERE ? 0 : near + 1;
             if (near < STAYS) mob.getMoveControl().setWantedPosition(way.next().x, way.next().y, way.next().z, speedModifier);
@@ -148,7 +156,7 @@ public class DeckNavigation extends GroundPathNavigation {
     }
 
     /** At the shut door before it, behind which is {@code next}. */
-    private void pound(Vec3 next) {
+    private void pound(Infected mob, Vec3 next) {
         Entity boat = mob.aboard();
         mob.getLookControl().setLookAt(next.x, next.y + 1.5, next.z);
         if (mob.goesOffOnTouch()) {

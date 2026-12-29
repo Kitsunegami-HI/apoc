@@ -2,6 +2,7 @@ package dev.apoc.mobs.ai.boat;
 
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,7 +121,13 @@ public class StepOffGoal extends OverSideGoal {
         boolean water = false;
         for (int down = 0; down <= DOWN; down++) water |= mob.level().getFluidState(BlockPos.containing(side).below(down)).is(FluidTags.WATER);
         if (water && mob instanceof WaterInfected && mob.getTarget() == null && mob.level().noBlockCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(side))) return true;
-        for (double off = 0; off <= FURTHEST; off += 0.4) {
+        ground = landing(mob, side, out, FURTHEST, box -> true);
+        return ground != null || water;
+    }
+
+    /** The first block top past the rail with headroom and room among whoever is there. */
+    public static @Nullable Vec3 landing(Entity mob, Vec3 side, Vec3 out, double reach, Predicate<AABB> free) {
+        for (double off = 0; off <= reach; off += 0.4) {
             Vec3 at = side.add(out.scale(off));
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int y = BlockPos.containing(mob.position()).getY() + 1; y >= Math.floor(side.y); y--) {
@@ -129,11 +136,10 @@ public class StepOffGoal extends OverSideGoal {
                 if (shape.isEmpty()) continue;
                 Vec3 top = new Vec3(at.x, y + shape.max(Direction.Axis.Y) + 0.01, at.z);
                 AABB there = mob.getDimensions(mob.getPose()).makeBoundingBox(top);
-                if (!mob.level().noBlockCollision(mob, there)) break;
-                ground = top;
-                return true;
+                if (!mob.level().noBlockCollision(mob, there) || !free.test(there)) break;
+                return top;
             }
         }
-        return water;
+        return null;
     }
 }

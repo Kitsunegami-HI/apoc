@@ -68,7 +68,7 @@ public final class ReflexGoal extends Goal {
         if (her.getOwnerUUID() == null || her.keepsShop() || !Duty.free(her) || her.level().isClientSide()) return false;
         long now = her.level().getGameTime();
         Vec3 danger = danger();
-        if (danger != null) {
+        if (danger != null && (her.aboard() == null || BoatGoal.follows(her))) {
             kind = Kind.FLEE;
             from = danger;
             return true;
@@ -78,6 +78,7 @@ public final class ReflexGoal extends Goal {
             shoved = atArmsLength(now);
             if (shoved != null) {
                 if (CloseDefense.dangerous(shoved)) {
+                    if (her.aboard() != null && !BoatGoal.follows(her)) return false;
                     kind = Kind.FLEE;
                     from = shoved.position();
                     return true;
@@ -87,7 +88,7 @@ public final class ReflexGoal extends Goal {
             }
         }
         // At a fighting job her fighting body sees to cover itself; at a treatment under way she keeps at it.
-        if (now - lastCover >= COVER_AGAIN && !her.body().job().kind().fighting() && !her.body().tending() && hitInTheOpen(now)) {
+        if (her.aboard() == null && now - lastCover >= COVER_AGAIN && !her.body().job().kind().fighting() && !her.body().tending() && hitInTheOpen(now)) {
             Vec3 cover = cover(her.hitBy());
             if (cover != null) {
                 kind = Kind.COVER;
@@ -107,11 +108,11 @@ public final class ReflexGoal extends Goal {
             case FLEE -> {
                 Vec3 still = danger();
                 if (still != null) from = still;
-                yield still != null;
+                yield still != null && (her.aboard() == null || BoatGoal.follows(her));
             }
             case STRIKE -> danger() == null && defense.active(shoved);
             case SHOVE -> false;
-            case COVER -> her.level().getGameTime() < coverUntil && her.hitBy() != null && her.hitBy().isAlive();
+            case COVER -> her.aboard() == null && her.level().getGameTime() < coverUntil && her.hitBy() != null && her.hitBy().isAlive();
         };
     }
 
