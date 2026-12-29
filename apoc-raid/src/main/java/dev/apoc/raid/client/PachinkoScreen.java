@@ -1,14 +1,13 @@
 package dev.apoc.raid.client;
 
 import dev.apoc.raid.arcade.ArcadePayloads;
+import dev.apoc.raid.arcade.PachinkoRound;
 import dev.apoc.raid.arcade.PachinkoSim;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -24,7 +23,8 @@ public final class PachinkoScreen extends Screen {
     private static final int BOARD_PX_H = 220;
     private static final int SIDE_W = 126;
 
-    private final Optional<BlockPos> blockPos;
+    private final long session;
+    private int frame;
     private final String ownerName;
     private final boolean isOwner;
     private final long cost;
@@ -46,7 +46,7 @@ public final class PachinkoScreen extends Screen {
 
     public PachinkoScreen(ArcadePayloads.OpenPachinko data) {
         super(Component.translatable("item.apoc_raid.pachinko_machine"));
-        this.blockPos = data.pos();
+        this.session = data.session();
         this.ownerName = data.ownerName();
         this.isOwner = data.isOwner();
         this.cost = data.cost();
@@ -55,13 +55,14 @@ public final class PachinkoScreen extends Screen {
         this.highScorer = data.highScorer();
         this.balance = data.balance();
         this.walletPresent = data.walletPresent();
-        this.sim = new PachinkoSim(System.nanoTime());
+        this.sim = new PachinkoSim(session == 0 ? System.nanoTime() : session);
         if (isOwner) {
             sim.trayBalls = ballsPerBuy;
         }
     }
 
     public void onBallsResult(ArcadePayloads.PachinkoBallsResult res) {
+        if (res.session() != session) return;
         if (res.ballsGranted() > 0) {
             sim.trayBalls += res.ballsGranted();
             playUi(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.5f);
@@ -85,7 +86,11 @@ public final class PachinkoScreen extends Screen {
                 : Component.translatable("apoc_raid.arcade.pachinko.buy_balls", cost, ballsPerBuy);
 
         addRenderableWidget(Button.builder(buyLabel, btn -> {
-            PacketDistributor.sendToServer(new ArcadePayloads.PachinkoBuyBalls(blockPos));
+            if (session == 0) {
+                onBallsResult(new ArcadePayloads.PachinkoBallsResult(0, ballsPerBuy, balance, "apoc_raid.arcade.pachinko.owner_free"));
+            } else {
+                PacketDistributor.sendToServer(new ArcadePayloads.PachinkoBuyBalls(session));
+            }
         }).bounds(panelX + 4, boardY + 114, SIDE_W - 8, 22).build());
     }
 
@@ -96,9 +101,12 @@ public final class PachinkoScreen extends Screen {
         // Run 2 physics sub-steps per MC tick (~40Hz smooth motion)
         for (int step = 0; step < 2; step++) {
             if (holdingFire && sim.launch(launchPower)) {
+                sendInput(launchPower, false);
                 playUi(SoundEvents.DISPENSER_DISPENSE, 1.8f, 0.12f);
             }
             PachinkoSim.Event ev = sim.tick();
+            frame++;
+            if (ev == PachinkoSim.Event.JACKPOT || frame % PachinkoRound.SYNC_FRAMES == 0) sendInput(0, false);
             handleSimEvent(ev);
         }
     }
@@ -118,7 +126,6 @@ public final class PachinkoScreen extends Screen {
                     highScore = sim.bestScore;
                     highScorer = Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getScoreboardName() : "";
                 }
-                PacketDistributor.sendToServer(new ArcadePayloads.PachinkoReport(blockPos, sim.bestScore, true));
             }
             default -> {}
         }
@@ -279,12 +286,15 @@ public final class PachinkoScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
+    private void sendInput(float power, boolean finish) {
+        if (session != 0 && Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new ArcadePayloads.PachinkoInput(session, frame, power, finish));
+    }
+
+    /** However the screen goes: closed, or another screen opened over it. */
     @Override
-    public void onClose() {
-        if (sim.bestScore > highScore && blockPos.isPresent()) {
-            PacketDistributor.sendToServer(new ArcadePayloads.PachinkoReport(blockPos, sim.bestScore, false));
-        }
-        super.onClose();
+    public void removed() {
+        sendInput(0, true);
+        super.removed();
     }
 
     @Override

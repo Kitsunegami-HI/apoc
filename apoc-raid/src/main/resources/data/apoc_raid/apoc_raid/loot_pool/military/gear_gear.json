@@ -47,6 +47,16 @@
     {"item": "apoc_gear:ballistic_sunglasses", "weight": 1, "worth": 18},
     {"item": {"id": "apoc_gear:ballistic_sunglasses", "components": {"apoc_gear:pattern": "tan"}}, "weight": 0.4, "worth": 18},
     {"item": "apoc_gear:aviator_glasses", "weight": 0.8, "worth": 15},
-    {"item": "apoc_gear:round_glasses", "weight": 0.8, "worth": 8}
+    {"item": "apoc_gear:round_glasses", "weight": 0.8, "worth": 8},
+    {"item": "apoc_gear:concertina_wire", "max": 3, "weight": 1.5, "worth": 15},
+    {"item": "apoc_gear:laser_trip_alarm", "weight": 1, "worth": 45},
+    {"item": "apoc_gear:motion_sensor_beacon", "weight": 0.6, "worth": 90},
+    {"item": "apoc_gear:tactical_binoculars", "weight": 1, "worth": 80},
+    {"item": "apoc_gear:riot_shield", "weight": 0.8, "worth": 90},
+    {"item": "apoc_gear:deployable_shield", "weight": 0.6, "worth": 140},
+    {"item": "apoc_gear:briefcase_shield", "weight": 0.4, "worth": 200},
+    {"item": "apoc_gear:ballistic_shield", "weight": 0.4, "worth": 260},
+    {"item": "apoc_gear:shot_detector", "weight": 0.3, "worth": 220},
+    {"item": "apoc_gear:thermal_monocular", "weight": 0.2, "worth": 480}
   ]
 }

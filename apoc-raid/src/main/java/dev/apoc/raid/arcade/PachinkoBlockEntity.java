@@ -47,6 +47,7 @@ public final class PachinkoBlockEntity extends BlockEntity {
     private int highScore;
     private String highScorer = "";
     private long totalRevenue;
+    private long nextCelebration;
 
     public PachinkoBlockEntity(BlockPos pos, BlockState state) {
         super(ArcadeLoot.PACHINKO_BE.get(), pos, state);
@@ -118,13 +119,14 @@ public final class PachinkoBlockEntity extends BlockEntity {
     }
 
     /** Records a new parlor high score and triggers in-world neon fever lights/sounds when hitting 777 jackpot! */
-    public void reportResult(ServerPlayer player, int score, boolean jackpot) {
+    void reportResult(ServerPlayer player, int score, boolean jackpot) {
         if (score > highScore) {
             highScore = score;
             highScorer = player.getScoreboardName();
             setChanged();
         }
-        if (jackpot && level instanceof ServerLevel serverLevel) {
+        if (jackpot && level instanceof ServerLevel serverLevel && serverLevel.getGameTime() >= nextCelebration) {
+            nextCelebration = serverLevel.getGameTime() + 40;
             BlockState state = getBlockState();
             if (state.hasProperty(PachinkoBlock.ACTIVE)) {
                 serverLevel.setBlock(worldPosition, state.setValue(PachinkoBlock.ACTIVE, true), Block.UPDATE_ALL);
