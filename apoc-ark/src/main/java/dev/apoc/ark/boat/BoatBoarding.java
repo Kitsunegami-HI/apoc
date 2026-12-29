@@ -33,6 +33,7 @@ public final class BoatBoarding implements WalkableBoats {
         CabinBoat nearest = null;
         double least = within * within;
         for (CabinBoat boat : CabinBoat.in(level)) {
+            if (boat.sinking()) continue;
             double off = BoatShape.off(boat.now.in(pos));
             if (off > least) continue;
             nearest = boat;
@@ -70,7 +71,7 @@ public final class BoatBoarding implements WalkableBoats {
 
     @Override
     public Optional<Vec3> deck(Entity boat, Entity who) {
-        if (!(boat instanceof CabinBoat it)) return Optional.empty();
+        if (!(boat instanceof CabinBoat it) || it.sinking()) return Optional.empty();
         DeckPlan plan = plan(it, who);
         if (plan == null) return Optional.empty();
         Vec3 at = it.now.in(who.position());

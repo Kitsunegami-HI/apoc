@@ -687,7 +687,7 @@ public final class BoatTests {
     }
 
     /** {@code turn} degrees to starboard of the bow. */
-    private static Arrow shoot(Sea sea, ServerPlayer player, float turn) {
+    static Arrow shoot(Sea sea, ServerPlayer player, float turn) {
         Arrow arrow = new Arrow(sea.level(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
         arrow.shootFromRotation(player, 0, (float) sea.boat().pose().yaw() + turn, 0, 3, 0);
         arrow.setDeltaMovement(sea.boat().pose().turnOut(new Vec3(-Math.signum(turn) * 3, 0, 0)));

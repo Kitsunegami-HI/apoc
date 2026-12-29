@@ -23,6 +23,7 @@
     "ServerLevelWeatherMixin",
     "ServerPlayerMixin",
     "WalkNodeEvaluatorMixin",
+    "boat.ArrowSound",
     "boat.BoatConnectionMixin",
     "boat.BoatEntityMixin",
     "boat.BoatLevelMixin",

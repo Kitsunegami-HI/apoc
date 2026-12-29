@@ -1,5 +1,7 @@
 package dev.apoc.ark.boat;
 
+import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.boat.BoatShape.Fixture;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -9,8 +11,11 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,6 +23,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -28,6 +34,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
  * has its new pose before anything else in a tick moves, beside the one before.
  *
  * <p>It stays where it is left, and is saved with its chunk. With nobody aboard and no way on her it does nothing but look,
- * once a second, whether the water is still where it was; and its engine is heard, if that was left on.
+ * once a second, whether the water is still where it was; and its engine is heard and burns fuel, if that was left on.
  *
  * <p>What one does on it by hand, its doors, switches and lockers, is {@link Fittings}' and has its places in {@link BoatShape}.
  */
@@ -47,6 +54,8 @@ public final class CabinBoat extends Entity {
     private static final double BREAKING = 0.97;
     /** Ticks for the swell to have her as people come aboard, and to let her be once they left. */
     private static final double SETTLES = 40;
+    /** Ticks after she is lost until the lockers come up and until she breaks up. */
+    private static final int LOCKERS = 60, BREAKS_UP = 300;
 
     /** Where it was a tick ago and where it is. */
     BoatPose prev = new BoatPose(0, 0, 0, 0), now = prev;
@@ -61,6 +70,9 @@ public final class CabinBoat extends Entity {
     // ---- What is on or off aboard, for all to see.
 
     private static final EntityDataAccessor<Byte> ON = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> HULL = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DERELICT = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BOOLEAN);
 
     /** Whether its engine works against somebody who holds it, or a chain: to be heard. */
     private static final EntityDataAccessor<Boolean> LABOURS = SynchedEntityData.defineId(CabinBoat.class, EntityDataSerializers.BOOLEAN);
@@ -70,18 +82,23 @@ public final class CabinBoat extends Entity {
     }
 
     /** Whether it is on; a door: whether it is open. */
-    public boolean on(BoatShape.Fixture fixture) {
+    public boolean on(Fixture fixture) {
         return (entityData.get(ON) >> fixture.ordinal() & 1) != 0;
     }
 
-    public void set(BoatShape.Fixture fixture, boolean on) {
+    public void set(Fixture fixture, boolean on) {
+        if (fixture == Fixture.HATCH || on && !fixture.isDoor() && (derelict() || sinking() || fixture == Fixture.ENGINE && fuelPercent() == 0)) return;
         int bit = 1 << fixture.ordinal();
         entityData.set(ON, (byte) (on ? entityData.get(ON) | bit : entityData.get(ON) & ~bit));
     }
 
     /** What is in one of its lockers. */
-    public Container locker(BoatShape.Fixture fixture) {
+    public Container locker(Fixture fixture) {
         return lockers.stream().filter(locker -> locker.fixture == fixture).findFirst().orElseThrow();
+    }
+
+    boolean hasLockers() {
+        return !isRemoved() && sunk < LOCKERS;
     }
 
     /** All that is solid to who is aboard, in its own space. */
@@ -91,7 +108,7 @@ public final class CabinBoat extends Entity {
 
     /** That to who is {@code within} its bulwark ({@link BoatShape#within}). */
     List<AABB> solid(boolean within) {
-        return BoatShape.solid(on(BoatShape.Fixture.DOOR_AFT), on(BoatShape.Fixture.DOOR_FORE), within);
+        return BoatShape.solid(on(Fixture.DOOR_AFT), on(Fixture.DOOR_FORE), within);
     }
 
     /** Whether {@code at}, in the world, is in the cabin. */
@@ -114,8 +131,35 @@ public final class CabinBoat extends Entity {
     }
 
     /** What the use key does to {@code fixture}, for whoever aims at it. */
-    public Component use(BoatShape.Fixture fixture) {
+    public Component use(Fixture fixture) {
+        if (fixture == Fixture.HATCH) return derelict() ? Component.translatable("apoc_ark.boat.use.hatch.derelict", hullPercent())
+                : Component.translatable("apoc_ark.boat.use.hatch.on", hullPercent(), fuelPercent());
         return Component.translatable("apoc_ark.boat.use." + (fixture.isDoor() ? "door" : fixture.isLocker() ? "locker" : fixture.key()) + (on(fixture) ? ".off" : ".on"));
+    }
+
+    public int hullPercent() {
+        return entityData.get(HULL);
+    }
+
+    public int fuelPercent() {
+        return entityData.get(FUEL);
+    }
+
+    public boolean derelict() {
+        return entityData.get(DERELICT);
+    }
+
+    public boolean sinking() {
+        return hullPercent() == 0;
+    }
+
+    /** As much as one can see of the damage from the percentage alone. */
+    public boolean holed() {
+        return hullPercent() <= 33;
+    }
+
+    Component state() {
+        return Component.translatable("apoc_ark.boat.state", hullPercent(), fuelPercent());
     }
 
     /** The boats of {@code level}, on its own side. */
@@ -183,10 +227,70 @@ public final class CabinBoat extends Entity {
     private boolean told;
     /** Ticks until the engine is next heard. */
     private int quiet;
-    final List<Fittings.Locker> lockers = List.of(new Fittings.Locker(this, BoatShape.Fixture.LOCKER_LIFESAVING), new Fittings.Locker(this, BoatShape.Fixture.LOCKER_TOOLS));
+    private float hull = Hull.WHOLE;
+    private int fuel = tank();
+    private int sunk;
+    final List<Fittings.Locker> lockers = List.of(new Fittings.Locker(this, Fixture.LOCKER_LIFESAVING), new Fittings.Locker(this, Fixture.LOCKER_TOOLS));
 
     public int clock() {
         return clock;
+    }
+
+    /** What the server keeps, before rounding for whoever looks at her. */
+    public float hull() {
+        return hull;
+    }
+
+    public int fuel() {
+        return fuel;
+    }
+
+    public static int tank() {
+        return Hull.tank(ArkConfig.canisterMinutes());
+    }
+
+    void fuel(int left) {
+        int full = tank();
+        fuel = Math.clamp(left, 0, full);
+        entityData.set(FUEL, Hull.percent(fuel, full));
+    }
+
+    void condition(float points, int left, boolean derelict) {
+        entityData.set(DERELICT, derelict);
+        fuel(derelict ? 0 : left);
+        hull(points);
+    }
+
+    /** Setting her hull by hand also puts a derelict back in order once she is whole. */
+    public void hull(float points) {
+        if (sinking()) return;
+        double was = Hull.pace(hull);
+        hull = Math.clamp(points, 0, Hull.WHOLE);
+        entityData.set(HULL, Hull.percent(hull, Hull.WHOLE));
+        if (hull == Hull.WHOLE || sinking()) entityData.set(DERELICT, false);
+        double pace = Hull.pace(hull);
+        if (pace < was) say(pace == 0.8 ? "battered" : "holed");
+        if (!sinking()) return;
+        set(Fixture.ENGINE, false);
+        set(Fixture.LAMP, false);
+        set(Fixture.LIGHTS, false);
+        entityData.set(LABOURS, false);
+        moored.clear();
+        chains = List.of();
+    }
+
+    /** Only a knock or blast rings out at full volume. */
+    void damage(float points, float volume) {
+        if (points <= 0 || derelict() || sinking()) return;
+        hull(hull - points);
+        if (volume > 0) playSound(SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, volume, 0.6f);
+    }
+
+    private void say(String line) {
+        Component message = Component.translatable("apoc_ark.boat." + line);
+        Stream.concat(aboard.stream(), BoatSeat.sitting(this).stream()).distinct().forEach(e -> {
+            if (e instanceof ServerPlayer player) player.displayClientMessage(message, true);
+        });
     }
 
     /** Blocks a tick, ahead. */
@@ -201,7 +305,7 @@ public final class CabinBoat extends Entity {
 
     /** Whether it lies still and nobody is on it: nothing is done or said then. */
     public boolean asleep() {
-        return speed == 0 && turn == 0 && swell == 0 && !settles && aboard.isEmpty() && helmsman() == null;
+        return !sinking() && speed == 0 && turn == 0 && swell == 0 && !settles && aboard.isEmpty() && helmsman() == null;
     }
 
     @Nullable ServerPlayer helmsman() {
@@ -211,13 +315,14 @@ public final class CabinBoat extends Entity {
 
     /** {@code who} holds it back, for its next step. */
     void hold(Entity who, float slowed) {
+        if (sinking()) return;
         holders.put(who, Mth.clamp(slowed, 0, 1));
         Carrying.hold(who, this);
     }
 
     /** It is on a chain, for its next step. */
     void moor(Vec3 to, double length) {
-        moored.add(new Chain(to, length));
+        if (!sinking()) moored.add(new Chain(to, length));
     }
 
     /** One tick on, before anybody in the level moves. */
@@ -226,15 +331,38 @@ public final class CabinBoat extends Entity {
         prev = now;
         clock++;
         left = 1;
-        for (float slowed : holders.values()) left *= slowed;
+        int claws = 0;
+        for (var holder : holders.entrySet()) {
+            left *= holder.getValue();
+            if (!(holder.getKey() instanceof Player)) claws++;
+        }
         holders.clear();
         chains = List.copyOf(moored);
         moored.clear();
         if (!level.isPositionEntityTicking(blockPosition())) return;
+        if (sinking()) sunk++;
+        if (claws > 0) damage(claws / 20f, clock % 40 == 0 ? 0.25f : 0);
         boolean looks = (clock + getId()) % 20 == 0;
         if (looks || seats.isEmpty()) for (BoatShape.Place place : BoatShape.Place.values()) seats.compute(place, (p, seat) -> seat != null && !seat.isRemoved() ? seat : BoatSeat.at(this, p));
         if (!asleep() || looks) sail(level, went);
-        if (!on(BoatShape.Fixture.ENGINE)) quiet = 0;
+        if (sunk == LOCKERS) BoatCrate.release(this, level);
+        if (sunk >= BREAKS_UP) {
+            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(), 100, 1.5, 1, 1.5, 0.1);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_PLANKS.defaultBlockState()), getX(), getY(), getZ(), 80, 1.5, 1, 1.5, 0.2);
+            playSound(SoundEvents.WOOD_BREAK, 2, 0.5f);
+            discard();
+            return;
+        }
+        if (on(Fixture.ENGINE)) {
+            fuel(Hull.burn(fuel, working()));
+            if (fuel == 0) {
+                set(Fixture.ENGINE, false);
+                entityData.set(LABOURS, false);
+                Fittings.play(this, Boats.ENGINE_STOP.get(), Fixture.ENGINE, 1, 1);
+                say("no_fuel");
+            }
+        }
+        if (!on(Fixture.ENGINE)) quiet = 0;
         else if (--quiet <= 0) {
             quiet = Fittings.HEARD;
             Fittings.heard(this, level);
@@ -255,6 +383,10 @@ public final class CabinBoat extends Entity {
         BoatPayloads.toWatchers(this, new BoatPayloads.At(getId(), tick, pose));
     }
 
+    boolean working() {
+        return Math.abs(speed) > 0.01 || labours();
+    }
+
     /** {@code went} is how far the last step took it. */
     private void sail(ServerLevel level, Vec3 went) {
         AABB about = Waters.reach(now).inflate(2);
@@ -262,22 +394,23 @@ public final class CabinBoat extends Entity {
             speed = turn = 0;
             return;
         }
-        ServerPlayer helmsman = helmsman();
-        boolean engine = on(BoatShape.Fixture.ENGINE);
+        ServerPlayer helmsman = sinking() || derelict() ? null : helmsman();
+        boolean engine = on(Fixture.ENGINE);
         int ahead = helmsman == null ? 0 : push(helmsman.zza), starboard = helmsman == null || !engine && speed == 0 ? 0 : -push(helmsman.xxa);
         if (ahead != 0 && !engine) {
             ahead = 0;
-            if (clock % 20 == 0) helmsman.displayClientMessage(Component.translatable("apoc_ark.boat.engine_off"), true);
+            if (clock % 20 == 0) helmsman.displayClientMessage(Component.translatable(fuel == 0 ? "apoc_ark.boat.no_fuel" : "apoc_ark.boat.engine_off"), true);
         }
         boolean peopled = helmsman != null || !aboard.isEmpty() || seats.values().stream().anyMatch(Entity::isVehicle);
-        speed = Helm.speed(speed, ahead, left);
+        speed = Helm.speed(speed, ahead, sinking() ? 1 : left * Hull.pace(hull));
         turn = Helm.turn(turn, starboard, speed);
         swell = Helm.towards(swell, peopled || speed != 0 ? 1 : 0, 1 / SETTLES);
 
-        OptionalDouble surface = Waters.surface(level, now);
+        OptionalDouble surface = sinking() ? OptionalDouble.empty() : Waters.surface(level, now);
         double heave = swell * (0.03 * Math.sin(clock * Mth.TWO_PI / 97) + 0.02 * Math.sin(clock * Mth.TWO_PI / 61));
         // With no water under her she falls until she lies on something.
         double sinks = surface.isPresent() ? surface.getAsDouble() + heave - now.y() : -1, dy = Math.clamp(sinks * 0.15, -0.15, 0.15);
+        if (sinking()) dy = -Hull.descent(sunk);
         if (Math.abs(dy) < 1.0E-5) dy = 0;
         settles = dy != 0;
         if (speed == 0 && turn == 0 && dy == 0) {
@@ -311,8 +444,10 @@ public final class CabinBoat extends Entity {
         settles &= got.rose();
         // Aground: the keel is on the bottom, the water lower than it would float.
         if (!got.rose() && sinks < -0.2) speed = Math.abs(speed) < 0.01 ? 0 : speed * 0.8;
-        if (Math.abs(got.aside()) == 180) speed = 0;
-        else if (got.aside() != 0) {
+        if (got.aside() == 180) {
+            damage(Hull.knock(speed), 1);
+            speed = 0;
+        } else if (got.aside() != 0) {
             // What it runs along takes some of its way, and turns it alongside.
             speed *= Math.cos(Math.toRadians(got.aside()));
             alongside(got.aside());
@@ -343,7 +478,7 @@ public final class CabinBoat extends Entity {
         if (!reason.shouldDestroy()) return;
         seats.values().forEach(Entity::discard);
         // What is in the lockers stays where they were.
-        if (!level().isClientSide()) for (Fittings.Locker locker : lockers) Containers.dropContents(level(), BlockPos.containing(locker.at()), locker);
+        if (!level().isClientSide() && sunk < BREAKS_UP) for (Fittings.Locker locker : lockers) Containers.dropContents(level(), BlockPos.containing(locker.at()), locker);
     }
 
     /** Where it was at {@code time} by its count, for all that anyone could have seen. */
@@ -408,13 +543,16 @@ public final class CabinBoat extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(ON, (byte) 0).define(LABOURS, false);
+        builder.define(ON, (byte) 0).define(LABOURS, false).define(HULL, 100).define(FUEL, 100).define(DERELICT, false);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         put(new BoatPose(getX(), getY(), getZ(), tag.getDouble("heading")));
         entityData.set(ON, tag.getByte("on"));
+        condition(tag.getFloat("hull"), tag.getInt("fuel"), tag.getBoolean("derelict"));
+        sunk = tag.getInt("sunk");
+        if (sinking()) speed = tag.getDouble("speed");
         for (Fittings.Locker locker : lockers) ContainerHelper.loadAllItems(tag.getCompound(locker.fixture.key()), locker.getItems(), registryAccess());
     }
 
@@ -422,6 +560,11 @@ public final class CabinBoat extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putDouble("heading", now.yaw());
         tag.putByte("on", entityData.get(ON));
+        tag.putFloat("hull", hull);
+        tag.putInt("fuel", fuel);
+        tag.putBoolean("derelict", derelict());
+        tag.putInt("sunk", sunk);
+        if (sinking()) tag.putDouble("speed", speed);
         for (Fittings.Locker locker : lockers) tag.put(locker.fixture.key(), ContainerHelper.saveAllItems(new CompoundTag(), locker.getItems(), registryAccess()));
     }
 

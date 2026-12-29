@@ -193,7 +193,7 @@ public final class Carrying {
         for (CabinBoat boat : player.isSpectator() ? List.<CabinBoat>of() : CabinBoat.in(player.level())) {
             Vec3 local = boat.now.in(to);
             boolean stays = b != null && b.boat == boat && b.local.distanceToSqr(local) < 1.0E-4;
-            if (player.isPassenger() || !stays && !over(player, boat, local)) continue;
+            if (player.isPassenger() || !stays && (boat.sinking() || !over(player, boat, local))) continue;
             player.setXRot(pitch);
             if (stays) fix(player, b);
             else put(player, boat, local, (float) (yaw - boat.now.yaw()));
@@ -322,6 +322,7 @@ public final class Carrying {
         List<CabinBoat> boats = solidTo(e);
         if (boats.isEmpty()) return motion;
         for (CabinBoat boat : boats) {
+            if (boat.sinking() && (b == null || b.boat != boat)) continue;
             Vec3 local = boat.now.in(e.position());
             if (BoatShape.far(local, motion.length() + e.getBbWidth() + e.getBbHeight())) continue;
             b = Aboard.make(e);
@@ -403,7 +404,7 @@ public final class Carrying {
     }
 
     private static @Nullable CabinBoat climbed(Entity e) {
-        for (CabinBoat boat : CabinBoat.in(e.level())) if (BoatShape.LADDER.contains(boat.now.in(e.position()))) return boat;
+        for (CabinBoat boat : CabinBoat.in(e.level())) if (!boat.sinking() && BoatShape.LADDER.contains(boat.now.in(e.position()))) return boat;
         return null;
     }
 

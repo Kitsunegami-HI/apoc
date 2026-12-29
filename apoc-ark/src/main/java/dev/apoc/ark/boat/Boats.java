@@ -24,6 +24,8 @@ public final class Boats {
             .sized(5, 3).fireImmune().clientTrackingRange(12).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false).build("cabin_boat"));
     public static final Supplier<EntityType<BoatSeat>> SEAT = TYPES.register("boat_seat", () -> EntityType.Builder.<BoatSeat>of(BoatSeat::new, MobCategory.MISC)
             .sized(0.8f, 0.8f).noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false).build("boat_seat"));
+    public static final Supplier<EntityType<BoatCrate>> CRATE = TYPES.register("boat_crate", () -> EntityType.Builder.<BoatCrate>of(BoatCrate::new, MobCategory.MISC)
+            .sized(1.2f, 0.55f).fireImmune().updateInterval(2).build("boat_crate"));
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocArk.MODID);
     /** The engine: caught, turning over, at work, run down. The two in the middle go on for as long as it does. */
@@ -37,6 +39,7 @@ public final class Boats {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        BoatShots.ATTACHMENTS.register(modBus);
         SOUNDS.register(modBus);
     }
 
@@ -45,6 +48,11 @@ public final class Boats {
 
     /** Puts a boat on the water at {@code at}, or open under it, its bow towards {@code yaw}; empty if there is no water, or something is in the way. */
     public static Optional<CabinBoat> launch(ServerLevel level, Vec3 at, float yaw) {
+        return launch(level, at, yaw, Hull.WHOLE, CabinBoat.tank(), false);
+    }
+
+    /** Hull in points, fuel in ticks of idling. */
+    public static Optional<CabinBoat> launch(ServerLevel level, Vec3 at, float yaw, float hull, int fuel, boolean derelict) {
         BlockPos.MutableBlockPos down = BlockPos.containing(at).mutable();
         for (int i = 0; i < DROP && !Waters.wet(level, down) && level.getBlockState(down).getCollisionShape(level, down).isEmpty(); i++) down.move(Direction.DOWN);
         BoatPose pose = new BoatPose(at.x, down.getY() + 0.5, at.z, yaw);
@@ -56,6 +64,7 @@ public final class Boats {
         Waters about = Waters.about(level, boat, pose);
         if (BoatDrift.slabs(there).stream().anyMatch(part -> about.solid().stream().anyMatch(part::touches))) return Optional.empty();
         boat.put(pose);
+        boat.condition(hull, fuel, derelict);
         level.addFreshEntity(boat);
         return Optional.of(boat);
     }

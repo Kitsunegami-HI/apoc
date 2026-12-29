@@ -107,7 +107,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   prepared.</li>
  *   <li>{@code voyage cancel}: calls the voyage off, while it has not set off yet.</li>
  *   <li>{@code boat place}: puts a boat ({@link CabinBoat}) on the nearest water the way one looks, its bow away from them;
- *   {@code boat remove} takes the nearest away.</li>
+ *   {@code boat wreck} puts a derelict there. {@code boat hull} sets the nearest one's hull, {@code boat remove} takes her away.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code hull silhouette}: takes the hull's silhouette again, after building on it (it is also taken when the hull
  *   is placed and every time the server starts).</li>
@@ -213,7 +213,11 @@ public final class ArkCommands {
                         .then(Commands.literal("cancel")
                                 .executes(c -> voyageCancel(c.getSource()))))
                 .then(Commands.literal("boat").requires(ArkCommands::op)
-                        .then(Commands.literal("place").executes(c -> placeBoat(c.getSource())))
+                        .then(Commands.literal("place").executes(c -> placeBoat(c.getSource(), false)))
+                        .then(Commands.literal("wreck").executes(c -> placeBoat(c.getSource(), true)))
+                        .then(Commands.literal("hull")
+                                .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+                                        .executes(c -> boatHull(c.getSource(), IntegerArgumentType.getInteger(c, "percent")))))
                         .then(Commands.literal("remove").executes(c -> removeBoat(c.getSource()))))
                 .then(Commands.literal("hull").requires(ArkCommands::op)
                         .then(Commands.literal("place")
@@ -528,17 +532,29 @@ public final class ArkCommands {
         return 1;
     }
 
-    private static int placeBoat(CommandSourceStack source) {
+    private static int placeBoat(CommandSourceStack source, boolean wreck) {
         float yaw = source.getRotation().y;
         Vec3 way = Vec3.directionFromRotation(0, yaw), from = source.getPosition();
         for (int off = 7; off <= 40; off++) {
             Vec3 at = from.add(way.scale(off));
-            if (Boats.launch(source.getLevel(), at, yaw).isEmpty()) continue;
-            source.sendSuccess(() -> Component.translatable("apoc_ark.command.boat.placed", Mth.floor(at.x), Mth.floor(at.z)), true);
+            Optional<CabinBoat> boat = wreck ? Boats.launch(source.getLevel(), at, yaw, 10, 0, true) : Boats.launch(source.getLevel(), at, yaw);
+            if (boat.isEmpty()) continue;
+            source.sendSuccess(() -> Component.translatable(wreck ? "apoc_ark.command.boat.wreck" : "apoc_ark.command.boat.placed", Mth.floor(at.x), Mth.floor(at.z)), true);
             return 1;
         }
         source.sendFailure(Component.translatable("apoc_ark.command.boat.no_water"));
         return 0;
+    }
+
+    private static int boatHull(CommandSourceStack source, int percent) {
+        CabinBoat boat = Boats.nearest(source.getLevel(), source.getPosition(), 64).orElse(null);
+        if (boat == null || boat.sinking()) {
+            source.sendFailure(Component.translatable(boat == null ? "apoc_ark.command.boat.none" : "apoc_ark.command.boat.sinking"));
+            return 0;
+        }
+        boat.hull(percent * 2);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.boat.hull", percent), true);
+        return 1;
     }
 
     private static int removeBoat(CommandSourceStack source) {
