@@ -145,6 +145,7 @@
     "apoc_medical:folding_surgery_bed": 250,
     "apoc_medical:purifying_core": 120,
     "apoc_ark:fuel_canister": 15,
+    "apoc_ark:boat_key": 1500,
     "apoc_ark:cabin_library": 900,
     "apoc_ark:cabin_palace": 1600,
     "apoc_ark:cabin_permit": 1200,

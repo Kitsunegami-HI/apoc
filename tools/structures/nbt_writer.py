@@ -1252,6 +1252,8 @@ def _encode_payload(tag_type: int, val) -> bytes:
         return struct.pack(">i", int(val))
     if tag_type == 4:
         return struct.pack(">q", int(val))
+    if tag_type == 5:
+        return struct.pack(">f", float(val))
     if tag_type == 6:
         return struct.pack(">d", float(val))
     if tag_type == 8:

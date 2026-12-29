@@ -90,6 +90,7 @@ import org.slf4j.Logger;
  *   {@code :apoc-ark:runGuest -ParkScenes=deck_join}: two clients on a server of its own.</li>
  *   <li>{@code -ParkScenes=deck_look}: pictures of the boat, from outside, at the helm, in the cabin, on the afterdeck, and
  *   of rain about it.</li>
+ *   <li>{@code -ParkScenes=deck_hull}: battered, holed, going down, and what comes up; and as one finds her at a pier.</li>
  *   <li>{@code -ParkScenes=deck_board}: pictures of zombies at it: at its side, half over that, in the cabin's door.</li>
  *   <li>{@code -ParkScenes=deck_infected -ParkWith=apoc-mobs}: pictures of the infected as they come by themselves: at its side,
  *   over that, from a quay, and at the shut door.</li>
@@ -131,6 +132,7 @@ public final class DeckScenes {
                     if (SCENES.equals("deck_join")) join();
                     else world();
                     if (SCENES.equals("deck_look")) look();
+                    else if (SCENES.equals("deck_hull")) hull();
                     else if (SCENES.equals("deck_board")) board();
                     else if (SCENES.equals("deck_infected")) infected();
                     else if (SCENES.equals("deck_horde")) horde();
@@ -204,7 +206,7 @@ public final class DeckScenes {
             server.overworld().getChunkAt(net.minecraft.core.BlockPos.containing(MIDDLE));
             return new Vec3(MIDDLE.x, server.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 2000, 2000) - 0.5, MIDDLE.z);
         }).join();
-        if (SCENES.equals("deck_look") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde")) at = sea;
+        if (SCENES.equals("deck_look") || SCENES.equals("deck_hull") || SCENES.equals("deck_board") || SCENES.equals("deck_infected") || SCENES.equals("deck_horde")) at = sea;
         else DeckScript.start(server, sea, 1, System.getProperty(DeckScript.PARTS_ONLY, ""), () -> {});
     }
 
@@ -550,6 +552,42 @@ public final class DeckScenes {
     // ---- Pictures.
 
     private static Vec3 at;
+
+    private static void hull() {
+        MinecraftServer server = MC.getSingleplayerServer();
+        ServerLevel level = server.overworld();
+        CabinBoat boat = server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.setGameMode(GameType.CREATIVE);
+            player.teleportTo(level, at.x, at.y + 3, at.z + 10, 0, 0);
+            return Boats.launch(level, at, 0).orElseThrow();
+        }).join();
+        until("the boat", 60, () -> boat() != null);
+        pause(3);
+        onClient(() -> MC.options.hideGui = true);
+        server.submit(() -> {
+            boat.locker(BoatShape.Fixture.LOCKER_TOOLS).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 12));
+            boat.hull(120);
+        }).join();
+        pause(1);
+        outside(server, boat, "battered", new Vec3(8.5, 2.2, 5));
+        server.submit(() -> boat.hull(50)).join();
+        pause(3);
+        outside(server, boat, "holed", new Vec3(9, 1.6, 7));
+        server.submit(() -> boat.hull(0)).join();
+        pause(1.5);
+        outside(server, boat, "sinking", new Vec3(9, 3, 7));
+        pause(2.5);
+        outside(server, boat, "crate", new Vec3(5, 3.5, 5));
+        until("her end", 60, () -> boat() == null);
+        CabinBoat wreck = server.submit(() -> Boats.launch(level, at, 0, 10, 0, true).orElseThrow()).join();
+        until("the wreck", 60, () -> boat() != null);
+        pause(2);
+        outside(server, wreck, "wreck", new Vec3(9, 2.2, 7));
+        outside(server, wreck, "wreck_over", new Vec3(5, 8, -9));
+        picture(server, wreck, "wreck_deck", new Vec3(-1.4, BoatShape.DECK, -5.4), -28, 24);
+        picture(server, wreck, "wreck_cabin", new Vec3(-0.4, BoatShape.DECK, -1.7), -32, 12);
+    }
 
     private static void look() {
         MinecraftServer server = MC.getSingleplayerServer();
