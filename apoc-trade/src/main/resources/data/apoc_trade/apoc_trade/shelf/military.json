@@ -95,6 +95,40 @@
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tactical_baton",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tactical_baton"}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "entrenching_shovel",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:entrenching_shovel"}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m9_bayonet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m9_bayonet"}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "kukri",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:kukri"}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tactical_tomahawk",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tactical_tomahawk"}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
       "id": "45_70",
       "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 12, "components": {"minecraft:custom_data": {"AmmoId": "tacz:45_70"}}}},
@@ -230,6 +264,41 @@
       "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:decoy_grenade"}},
       "category": "ammo",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "door_booby_trap",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:door_booby_trap"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "pressure_mine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:pressure_mine"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "bouncing_betty",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:bouncing_betty"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "slam_mine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:slam_mine"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m15_wp_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m15_wp_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
@@ -642,6 +711,75 @@
       "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:optiwand"}},
       "category": "gear",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "concertina_wire",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:concertina_wire", "count": 2}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tactical_binoculars",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tactical_binoculars"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "laser_trip_alarm",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:laser_trip_alarm"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "riot_shield",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:riot_shield"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "motion_sensor_beacon",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:motion_sensor_beacon"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "deployable_shield",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:deployable_shield"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "briefcase_shield",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:briefcase_shield"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "ballistic_shield",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:ballistic_shield"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "shot_detector",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:shot_detector"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "thermal_monocular",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:thermal_monocular"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],

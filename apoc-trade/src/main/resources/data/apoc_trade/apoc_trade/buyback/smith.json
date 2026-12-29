@@ -30,6 +30,20 @@
       "items": [
         {"ingredient": {"item": "apoc_gear:fire_axe"}},
         {"ingredient": {"item": "apoc_gear:combat_knife"}},
+        {"ingredient": {"item": "apoc_gear:fluorescent_tube"}},
+        {"ingredient": {"item": "apoc_gear:crowbar"}},
+        {"ingredient": {"item": "apoc_gear:machete"}},
+        {"ingredient": {"item": "apoc_gear:tactical_baton"}},
+        {"ingredient": {"item": "apoc_gear:entrenching_shovel"}},
+        {"ingredient": {"item": "apoc_gear:m9_bayonet"}},
+        {"ingredient": {"item": "apoc_gear:kukri"}},
+        {"ingredient": {"item": "apoc_gear:tactical_tomahawk"}},
+        {"ingredient": {"item": "apoc_gear:butterfly_knife"}},
+        {"ingredient": {"item": "apoc_gear:karambit"}},
+        {"ingredient": {"item": "apoc_gear:red_rebel_icepick"}},
+        {"ingredient": {"item": "apoc_gear:reaver_dagger"}},
+        {"ingredient": {"item": "apoc_gear:uchigatana"}},
+        {"ingredient": {"item": "apoc_gear:thermal_katana"}},
         {"ingredient": {"item": "apoc_gear:baseball_bat"}},
         {"ingredient": {"item": "apoc_gear:kitchen_knife"}}
       ]

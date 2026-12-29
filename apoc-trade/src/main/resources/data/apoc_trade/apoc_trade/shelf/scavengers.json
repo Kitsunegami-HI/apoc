@@ -141,6 +141,40 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "crowbar",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:crowbar"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "machete",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:machete"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "bear_trap",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:bear_trap"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "cellphone_detonator",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:cellphone_detonator"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "ied_charge",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:ied_charge"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
       "id": "face_cloth_skull",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:face_cloth", "components": {"apoc_gear:pattern": "skull"}}},
       "category": "gear",

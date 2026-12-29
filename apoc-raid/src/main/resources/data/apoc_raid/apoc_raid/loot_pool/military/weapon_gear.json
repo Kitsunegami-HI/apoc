@@ -21,6 +21,27 @@
     {"item": "apoc_gear:m18_smoke_green", "max": 1, "weight": 1, "worth": 25},
     {"item": "apoc_gear:m18_smoke_red", "max": 1, "weight": 1, "worth": 25},
     {"item": "apoc_gear:rdg2b_smoke", "max": 2, "weight": 2, "worth": 30},
-    {"item": "apoc_gear:decoy_grenade", "max": 1, "weight": 1, "worth": 30}
+    {"item": "apoc_gear:decoy_grenade", "max": 1, "weight": 1, "worth": 30},
+    {"item": "apoc_gear:crowbar", "weight": 3, "worth": 35},
+    {"item": "apoc_gear:entrenching_shovel", "weight": 3, "worth": 55},
+    {"item": "apoc_gear:machete", "weight": 2, "worth": 45},
+    {"item": "apoc_gear:tactical_baton", "weight": 2, "worth": 50},
+    {"item": "apoc_gear:m9_bayonet", "weight": 2, "worth": 120},
+    {"item": "apoc_gear:kukri", "weight": 1, "worth": 130},
+    {"item": "apoc_gear:tactical_tomahawk", "weight": 1, "worth": 150},
+    {"item": "apoc_gear:butterfly_knife", "weight": 0.6, "worth": 150},
+    {"item": "apoc_gear:karambit", "weight": 0.6, "worth": 160},
+    {"item": "apoc_gear:red_rebel_icepick", "weight": 0.6, "worth": 220},
+    {"item": "apoc_gear:reaver_dagger", "weight": 0.4, "worth": 240},
+    {"item": "apoc_gear:uchigatana", "weight": 0.4, "worth": 320},
+    {"item": "apoc_gear:thermal_katana", "weight": 0.3, "worth": 600},
+    {"item": "apoc_gear:door_booby_trap", "max": 2, "weight": 2, "worth": 25},
+    {"item": "apoc_gear:bear_trap", "weight": 2, "worth": 35},
+    {"item": "apoc_gear:pressure_mine", "max": 2, "weight": 2, "worth": 45},
+    {"item": "apoc_gear:bouncing_betty", "weight": 1, "worth": 80},
+    {"item": "apoc_gear:slam_mine", "weight": 1, "worth": 85},
+    {"item": "apoc_gear:m15_wp_grenade", "weight": 1, "worth": 75},
+    {"item": "apoc_gear:ied_charge", "weight": 0.6, "worth": 110},
+    {"item": "apoc_gear:cellphone_detonator", "weight": 0.6, "worth": 20}
   ]
 }
