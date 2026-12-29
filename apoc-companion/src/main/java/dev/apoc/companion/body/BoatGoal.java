@@ -5,6 +5,7 @@ import dev.apoc.companion.Doing;
 import dev.apoc.companion.brain.Job;
 import dev.apoc.companion.brain.SquadBrains;
 import dev.apoc.companion.hub.Duty;
+import dev.apoc.companion.recruit.Roster;
 import dev.apoc.companion.squad.OrderKind;
 import dev.apoc.companion.squad.Squads;
 import dev.apoc.lib.service.WalkableBoats;
@@ -26,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
 /** Following her player onto a moving boat and ashore again. While he swims she keeps her place. A fight is {@link Fight}'s. */
 public final class BoatGoal extends Goal {
     private static final int CLIMB = 15, LOOK = 10;
-    /** Blocks from the hull, blocks from her player, and blocks a tick. */
-    private static final double REACH = 3, ASHORE = 12, SLOW = 1.0 / 20;
+    /** Blocks from the hull and blocks a tick. */
+    private static final double REACH = 3, SLOW = 1.0 / 20;
 
     private final CompanionEntity her;
     private @Nullable Entity boat;
@@ -49,6 +50,31 @@ public final class BoatGoal extends Goal {
         return order == OrderKind.FOLLOW || order == OrderKind.REGROUP;
     }
 
+    private static boolean idle(CompanionEntity her) {
+        var brain = SquadBrains.of(her);
+        if (brain != null && brain.fighting()) return false;
+        Job.Kind job = her.body().job().kind();
+        return job == Job.Kind.FORMATION || job == Job.Kind.HOLD || job == Job.Kind.STAY || job == Job.Kind.SOCIAL;
+    }
+
+    /** A job can take over her movement only once she is off the bench. */
+    public static boolean canSit(CompanionEntity her) {
+        if (!Roster.keepsSnapshot(her)) return false;
+        if (!Duty.free(her)) return true;
+        var order = Squads.orders(her.getOwnerUUID()).standing(her.getUUID());
+        return idle(her) && (order.kind() != OrderKind.HOLD && order.kind() != OrderKind.MOVE_TO || order.target() == null);
+    }
+
+    private @Nullable Place post() {
+        var brain = SquadBrains.of(her);
+        return brain == null ? null : brain.post(her);
+    }
+
+    private boolean onRoof() {
+        return her.aboard() != null && !her.isPassenger() && her.onGround() && her.getY() > her.aboard().getY() + 1
+                && Boats.walkable().way(her, her.position()).isEmpty();
+    }
+
     @Override
     public boolean canUse() {
         if (her.getOwnerUUID() == null || her.level().isClientSide()) return false;
@@ -58,21 +84,20 @@ public final class BoatGoal extends Goal {
             look = now + LOOK;
         }
         ServerPlayer owner = SquadBrains.withOwner(her);
-        if (owner == null || her.isVehicle()) return false;
-        if (across != null || landing > 0) return boat != null && !boat.isRemoved() && Duty.free(her);
+        if (owner == null || her.isVehicle() || !Duty.free(her)) return false;
+        if (across != null || landing > 0) return boat != null && !boat.isRemoved();
         if (swimming) return boat != null && !boat.isRemoved() && her.isInWater() && follows(her)
-                && Duty.free(her) && Decks.under(owner) == null && her.distanceToSqr(owner) < CatchUp.REJOIN_SQR
+                && Decks.under(owner) == null && her.distanceToSqr(owner) < CatchUp.REJOIN_SQR
                 && Boats.near((ServerLevel) her.level(), her.position(), REACH) == boat;
         if (her.aboard() == null) {
-            Entity his = Decks.under(owner);
-            if (his == null || her.isPassenger() || her.distanceToSqr(owner) >= CatchUp.REJOIN_SQR || !follows(her) || !Duty.free(her)) return false;
-            boat = his;
+            Place post = post();
+            Entity to = post == null ? Decks.under(owner) : post.on();
+            if (to == null || to.isRemoved() || her.isPassenger()) return false;
+            if (post == null && (!follows(her) || her.distanceToSqr(owner) >= CatchUp.REJOIN_SQR)) return false;
+            boat = to;
             return true;
         }
-        var brain = SquadBrains.of(her);
-        if (brain != null && brain.fighting() || !Duty.free(her)) return false;
-        Job.Kind job = her.body().job().kind();
-        if (job != Job.Kind.FORMATION && job != Job.Kind.HOLD && job != Job.Kind.STAY && job != Job.Kind.SOCIAL) return false;
+        if (!onRoof() && !idle(her)) return false;
         if (follows(her) && !her.isPassenger() && her.distanceToSqr(owner) >= CatchUp.REJOIN_SQR) return false;
         boat = her.aboard();
         return true;
@@ -120,8 +145,19 @@ public final class BoatGoal extends Goal {
             landing--;
             return;
         }
+        if (onRoof()) {
+            board(boats);
+            return;
+        }
         if (!follows(her)) {
-            her.getNavigation().stop();
+            Place post = post();
+            if (post == null || post.on() != boat || her.isPassenger()) her.getNavigation().stop();
+            else if (her.aboard() == null) board(boats);
+            else {
+                Vec3 at = post.now();
+                if (at.subtract(her.position()).horizontalDistance() > 0.3) walk(at, 1);
+                else her.getNavigation().stop();
+            }
             return;
         }
         if (swimming) {
@@ -142,7 +178,7 @@ public final class BoatGoal extends Goal {
         }
         if (his == boat || owner.isInWater()) {
             rest(boats, owner);
-        } else if (his == null && slow && her.distanceToSqr(owner) <= ASHORE * ASHORE && owner.onGround() && !owner.isPassenger()
+        } else if (his == null && slow && owner.onGround() && !owner.isPassenger()
                 && !owner.level().noBlockCollision(owner, owner.getBoundingBox().move(0, -0.08, 0))) {
             if (her.isPassenger()) her.stopRiding();
             else ashore(boats, owner);
@@ -156,7 +192,7 @@ public final class BoatGoal extends Goal {
             return;
         }
         Vec3 side = boats.side(boat, her.position());
-        if (Boats.near((ServerLevel) her.level(), her.position(), REACH) != boat) {
+        if (her.aboard() == null && Boats.near((ServerLevel) her.level(), her.position(), REACH) != boat) {
             if (her.isInWater()) {
                 her.getNavigation().stop();
                 her.setDeltaMovement(side.subtract(her.position()).normalize().scale(0.18));
@@ -165,7 +201,7 @@ public final class BoatGoal extends Goal {
         }
         her.getNavigation().stop();
         if (!her.onGround() && !her.isInWater()) return;
-        rail = Place.on(boat, side);
+        rail = her.aboard() == null ? Place.on(boat, side) : null;
         across = Place.on(boat, deck);
         floor = deck.y - boat.getY();
         start = her.getY() - boat.getY();
@@ -194,7 +230,7 @@ public final class BoatGoal extends Goal {
 
     private void rest(WalkableBoats boats, ServerPlayer owner) {
         if (her.isPassenger()) return;
-        Entity seat = boats.seat(boat, her).orElse(null);
+        Entity seat = canSit(her) ? boats.seat(boat, her).orElse(null) : null;
         if (seat == null) {
             // One pace out onto the nearer deck, clear of the doorway.
             Vec3 at = boats.deck(boat, owner).orElse(null);
@@ -205,7 +241,7 @@ public final class BoatGoal extends Goal {
             Vec3 away = at.subtract(boat.position()).multiply(1, 0, 1).normalize();
             Vec3 beside = at.add(away);
             walk(boats.way(her, beside).isPresent() ? beside : at, 1);
-        } else if (seat.position().subtract(her.position()).horizontalDistance() < 1 && her.startRiding(seat)) {
+        } else if (Math.abs(seat.getY() - her.getY()) < 0.6 && seat.position().subtract(her.position()).horizontalDistance() < 1 && her.startRiding(seat)) {
             her.getNavigation().stop();
         } else walk(seat.position(), 1);
     }

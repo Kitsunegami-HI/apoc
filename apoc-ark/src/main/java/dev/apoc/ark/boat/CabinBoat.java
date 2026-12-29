@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -351,7 +352,7 @@ public final class CabinBoat extends Entity {
         int claws = 0;
         for (var holder : holders.entrySet()) {
             left *= holder.getValue();
-            if (!(holder.getKey() instanceof Player)) claws++;
+            if (holder.getKey() instanceof Enemy) claws++;
         }
         holders.clear();
         chains = List.copyOf(moored);

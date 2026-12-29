@@ -61,6 +61,19 @@ public final class Roster {
         return hire.plight() == Plight.FINE && hire.waiting().isEmpty();
     }
 
+    /** A seat that the game never saves would take its passenger with it unless we keep her on unload. */
+    public static boolean keepsSnapshot(CompanionEntity her) {
+        Hires.Hire hire = current(Hires.of(her.getServer()), her);
+        return hire != null && movable(hire);
+    }
+
+    private static @Nullable Hires.Hire current(Hires hires, CompanionEntity her) {
+        UUID id = her.getUUID();
+        Hires.Hire hire = hires.of(id).orElse(null);
+        if (hire == null || !matches(hire, her) || hires.parked(id) || her.getHealth() <= 0) return null;
+        return her.getPersistentData().getLong(GENERATION) == hires.generation(id) ? hire : null;
+    }
+
     private static CompoundTag snapshot(CompanionEntity her) {
         Gear.of(her).flush();
         CompoundTag tag = her.saveWithoutId(new CompoundTag());
@@ -246,16 +259,15 @@ public final class Roster {
                 || her.getRemovalReason() != null && her.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) return;
         Hires hires = Hires.of(level.getServer());
         UUID id = her.getUUID();
-        Hires.Hire hire = hires.of(id).orElse(null);
-        if (hire == null || !matches(hire, her) || hires.parked(id) || her.getHealth() <= 0) return;
-        if (patient(hire) && hires.care(id) != null && !leftover(her)) {
+        Hires.Hire hire = current(hires, her);
+        if (hire == null) return;
+        if (patient(hire) && hires.care(id) != null) {
             hires.care(id).pause();
             her.getUpFromBed();
             hires.remember(id, snapshot(her), true);
             return;
         }
         if (!movable(hire)) return;
-        if (her.getPersistentData().getLong(GENERATION) != hires.generation(id)) return;
         boolean park = (!hire.onDuty() || level.getServer().getPlayerList().getPlayer(hire.owner()) == null)
                 && !Rescues.inDanger(level.getServer(), hire, her);
         CompoundTag tag = snapshot(her);

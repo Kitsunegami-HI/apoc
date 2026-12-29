@@ -22,6 +22,7 @@ import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ai.boat.Decks;
+import dev.apoc.mobs.ai.boat.Place;
 import dev.apoc.mobs.npc.Awareness;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -166,8 +167,8 @@ public final class SquadBrain {
      */
     private final Map<UUID, Job> deferrable = new HashMap<>();
     private final Map<UUID, DeferKind> deferKinds = new HashMap<>();
-    /** Where each held when told to hold where she stood (her UUID and the order's time), and those still held this round. */
-    private final Map<String, Vec3> holds = new HashMap<>();
+    /** Posts still held this round. A post on deck goes with the boat. */
+    private final Map<String, Place> holds = new HashMap<>();
     private final java.util.Set<String> heldNow = new java.util.HashSet<>();
     private final Map<UUID, Order> lastStanding = new HashMap<>(), lastHelp = new HashMap<>();
     /** The last supply trip each took up (its job's key): going on with it is nothing new to her. */
@@ -642,7 +643,7 @@ public final class SquadBrain {
             return leader != null && c.distanceToSqr(leader) > LEASH_REGROUP * LEASH_REGROUP;
         }
         return standing.kind() == OrderKind.MOVE_TO && standing.target() != null
-                && standing.target().pos().distanceToSqr(c.position()) > LEASH_HOLD * LEASH_HOLD;
+                && post(c, standing).now().distanceToSqr(c.position()) > LEASH_HOLD * LEASH_HOLD;
     }
 
     @Nullable CompanionEntity guardOf(UUID member) { return workGuards.get(member); }
@@ -776,10 +777,12 @@ public final class SquadBrain {
             }
             TacticalDirective directive = TacticalDirective.active(c, now);
             if (directive != null) job = directed(c, job, directive);
-            // A post on a moving deck goes with her. There is no formation to fit to the blocks below it.
-            if (c.aboard() != null && (job.kind() == Job.Kind.FORMATION || job.kind() == Job.Kind.HOLD || job.kind() == Job.Kind.COVER || job.kind() == Job.Kind.FIGHT))
-                job = job.at(c.position(), job.yaw(), job.halt());
-            else if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
+            // There is no formation to fit to the blocks below the boat.
+            if (c.aboard() != null && (job.kind() == Job.Kind.FORMATION || job.kind() == Job.Kind.HOLD || job.kind() == Job.Kind.COVER || job.kind() == Job.Kind.FIGHT)) {
+                Place post = job.kind() == Job.Kind.HOLD || job.kind() == Job.Kind.FIGHT ? post(c) : null;
+                Vec3 at = post != null && post.on() == c.aboard() ? post.now() : c.position();
+                job = job.at(at, job.yaw(), job.halt());
+            } else if (job.kind() == Job.Kind.FORMATION) job = indoors.adjust(this, c, job, following.getOrDefault(c.getOwnerUUID(), List.of()), now);
             jobs.put(c.getUUID(), job);
         }
 
@@ -912,6 +915,19 @@ public final class SquadBrain {
         return true;
     }
 
+    /** A point he named is shared. Told to stay, each keeps her own place. */
+    private Place post(CompanionEntity her, Order order) {
+        UUID who = order.target() == null || order.to() != null ? her.getUUID() : her.getOwnerUUID();
+        String key = who + "|" + order.givenAt();
+        heldNow.add(key);
+        return holds.computeIfAbsent(key, k -> order.target() == null ? Place.on(Decks.under(her), her.position()) : Place.of(level, order.target().pos()));
+    }
+
+    public @Nullable Place post(CompanionEntity her) {
+        Order order = Squads.orders(her.getOwnerUUID()).standing(her.getUUID());
+        return order.kind() == OrderKind.HOLD || order.kind() == OrderKind.MOVE_TO ? post(her, order) : null;
+    }
+
     /** The jobs of a group of one player's companions under one standing order. */
     private void standing(List<Spec> specs, ServerPlayer p, Leader l, Order order, List<CompanionEntity> group, Halt halt, long now) {
         UUID pid = p.getUUID();
@@ -948,15 +964,13 @@ public final class SquadBrain {
                     List<Float> ways = spread(at.yaw(), group.size());
                     for (int i = 0; i < group.size(); i++) {
                         CompanionEntity her = group.get(i);
-                        String key = her.getUUID() + "|" + order.givenAt();
-                        heldNow.add(key);
-                        Vec3 spot = holds.computeIfAbsent(key, k -> her.position());
+                        Vec3 spot = post(her, order).now();
                         Job job = new Job(Job.Kind.HOLD, "hold|" + her.getUUID() + "|" + order.givenAt(), pid, spot, ways.get(i), null, null, false, Halt.MOVING, false);
                         specs.add(new Spec(job, c -> c == her ? ORDERED + 1 : Assign.CANNOT, false, null));
                     }
                 } else {
-                    ring(specs, pid, "hold|" + pid + "|" + order.givenAt(), t.pos(), facing(at.at(), t.pos(), at.yaw()), group, Job.Kind.HOLD,
-                            order.kind() == OrderKind.MOVE_TO || order.target() != null);
+                    Vec3 centre = post(group.getFirst(), order).now();
+                    ring(specs, pid, "hold|" + pid + "|" + order.givenAt(), centre, facing(at.at(), t.pos(), at.yaw()), group, Job.Kind.HOLD, true);
                 }
             }
             case RETREAT -> {
@@ -988,13 +1002,7 @@ public final class SquadBrain {
                     leash = LEASH_REGROUP;
                 }
                 case HOLD, MOVE_TO -> {
-                    if (order.target() == null) {
-                        String key = her.getUUID() + "|" + order.givenAt();
-                        heldNow.add(key);
-                        centre = holds.computeIfAbsent(key, k -> her.position());
-                    } else {
-                        centre = order.target().pos();
-                    }
+                    centre = post(her, order).now();
                     leash = LEASH_HOLD;
                 }
                 default -> {
@@ -1911,7 +1919,9 @@ public final class SquadBrain {
             // What those who hold and watch go by: another kind of order in between turns none of them round.
             if (order.kind().slot() == OrderKind.Slot.STANDING) given.put(leader.getUUID(), new Given(leader.position(), leader.getYRot()));
             for (CompanionEntity c : members) {
-                if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID()) || !c.lyingAwake()) continue;
+                if (!leader.getUUID().equals(c.getOwnerUUID()) || order.to() != null && !order.to().equals(c.getUUID())) continue;
+                if (order.kind() == OrderKind.HOLD || order.kind() == OrderKind.MOVE_TO) post(c, order);
+                if (!c.lyingAwake()) continue;
                 if (MedicalApi.get().tended(c) || order.kind() == OrderKind.MEAL
                         || order.kind() == OrderKind.FOCUS_FIRE || order.kind() == OrderKind.HOLD) continue;
                 // To a supply pod only those go who have something there: the rest lie on.

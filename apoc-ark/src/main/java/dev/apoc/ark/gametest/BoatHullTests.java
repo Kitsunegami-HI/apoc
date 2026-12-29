@@ -79,11 +79,17 @@ public final class BoatHullTests {
         CabinBoat boat = sea.boat();
         sea.after(10, () -> {
             Husk husk = sea.husk(new Vec3(3, -0.8, 0));
-            Sea.Task claws = sea.each(() -> WalkableBoats.get().hold(boat, husk, 0.6f));
+            Entity other = h.spawn(EntityType.ARMOR_STAND, new Vec3(1, 1, 1));
+            other.moveTo(boat.position().add(-3, -0.8, 0));
+            Sea.Task claws = sea.each(() -> {
+                WalkableBoats.get().hold(boat, husk, 0.6f);
+                WalkableBoats.get().hold(boat, other, 1);
+            });
             sea.after(21, () -> {
-                sea.near(199, boat.hull(), 0.001, "her hull after one second");
+                sea.near(199, boat.hull(), 0.001, "only the husk should claw at her hull");
                 sea.tasks().remove(claws);
                 husk.discard();
+                other.discard();
                 sea.done();
             });
         });

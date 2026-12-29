@@ -867,19 +867,21 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     /** Switch before any goal can take a path from shore onto a moving deck or the other way round. */
     private void findBoat() {
-        aboard = getOwnerUUID() == null || isInWater() ? null : Decks.under(this);
+        aboard = !isPassenger() && (getOwnerUUID() == null || isInWater()) ? null : Decks.under(this);
         if (aboard != null && deck == null) deck = new DeckNavigation(this, level());
         PathNavigation now = aboard == null ? land : deck;
         if (navigation != now) {
             navigation.stop();
             navigation = now;
         }
-        if (aboard != null && isPassenger() && dev.apoc.companion.hub.Duty.free(this)) {
-            SquadBrain brain = SquadBrains.of(this);
-            if (brain != null && brain.fighting()) {
-                stopRiding();
-                getNavigation().stop();
-            }
+        if (aboard != null && isPassenger() && !BoatGoal.canSit(this)) getUpFromBench();
+    }
+
+    /** Leave the unsaved seat before her watch or rescue ties her to this chunk. */
+    public void getUpFromBench() {
+        if (isPassenger() && !laidUp() && Decks.under(this) != null) {
+            stopRiding();
+            getNavigation().stop();
         }
     }
 

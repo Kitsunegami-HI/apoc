@@ -284,7 +284,9 @@ public final class Fight {
         Vec3 deck = null;
         if (aboard) {
             // Out of the cabin to the nearer deck, then shoot from there. A posted guard keeps her place.
-            if (!stay && BoatGoal.follows(her)) deck = Boats.walkable().deck(her.aboard(), her).orElse(null);
+            var post = brain.post(her);
+            if (post != null && post.on() == her.aboard()) deck = post.now();
+            else if (!stay && BoatGoal.follows(her)) deck = Boats.walkable().deck(her.aboard(), her).orElse(null);
             stay = deck == null || flat(her.position(), deck) <= 0.2;
             holding = stay;
             pick = new Positions.Pick(stay ? her.blockPosition() : BlockPos.containing(deck), Stances.Cover.NONE, Doing.Lean.NONE, null, false, 0);

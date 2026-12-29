@@ -135,6 +135,7 @@ public final class Rescues {
         if (hire == null) return false;
         if (cause.is(DamageTypes.FELL_OUT_OF_WORLD)) toGround(her);
         if (!hire.plight().limp()) {
+            her.getUpFromBench();
             GlobalPos at = GlobalPos.of(her.level().dimension(), her.blockPosition());
             hires.seen(her.getUUID(), at);
             // Nothing of her left to save: she counts as dead at once, as if the map had refreshed where she lies.
@@ -213,6 +214,7 @@ public final class Rescues {
             Hires.Hire hire = hires.of(companion).orElse(null);
             CompanionEntity her = Whereabouts.find(owner.server, companion);
             if (hire == null || her == null || !hire.active() || her.level() != owner.level() || her.distanceTo(owner) > WITH_HIM) continue;
+            her.getUpFromBench();
             hires.setWaiting(companion, Optional.of(new Hires.Watch(at, epoch(owner.server, GlobalPos.of(her.level().dimension(), her.blockPosition())))));
         }
     }
