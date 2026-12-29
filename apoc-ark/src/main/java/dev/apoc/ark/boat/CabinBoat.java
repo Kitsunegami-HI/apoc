@@ -179,6 +179,17 @@ public final class CabinBoat extends Entity {
         (level.isClientSide() ? CLIENT : SERVER).removeIf(boat -> boat.level() == level);
     }
 
+    /** A structure turns her with its pier, and says so as of any entity: her own heading is finer, but knows nothing of that. */
+    private double heading(double own) {
+        return Math.abs(Mth.wrapDegrees(own - getYRot())) < 0.01 ? own : getYRot();
+    }
+
+    /** Whether she is there at all is settled first. */
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer player) {
+        return chance >= 1 && super.broadcastToPlayer(player);
+    }
+
     public BoatPose pose() {
         return now;
     }
@@ -186,9 +197,11 @@ public final class CabinBoat extends Entity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        // A structure turns her with its pier, and says so as of any entity; her own heading is finer, but knows nothing of that.
-        double yaw = Math.abs(Mth.wrapDegrees(now.yaw() - getYRot())) < 0.01 ? now.yaw() : getYRot();
-        if (track.empty()) put(new BoatPose(getX(), getY(), getZ(), yaw));
+        if (track.empty()) {
+            double was = speed;
+            put(new BoatPose(getX(), getY(), getZ(), heading(now.yaw())));
+            speed = was;
+        }
         (level().isClientSide() ? CLIENT : SERVER).add(this);
     }
 
@@ -560,7 +573,7 @@ public final class CabinBoat extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        put(new BoatPose(getX(), getY(), getZ(), tag.getDouble("heading")));
+        put(new BoatPose(getX(), getY(), getZ(), heading(tag.getDouble("heading"))));
         entityData.set(ON, tag.getByte("on"));
         condition(tag.getFloat("hull"), tag.getInt("fuel"), tag.getBoolean("derelict"));
         sunk = tag.getInt("sunk");

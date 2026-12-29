@@ -25,11 +25,13 @@ class HullTest {
 
     @Test
     void aBlastReachesTwiceItsRadius() {
-        assertEquals(57, Hull.blast(0, 4));
-        assertEquals(22, Hull.blast(4, 4));
-        assertEquals(1, Hull.blast(8, 4));
-        assertEquals(0, Hull.blast(8.001, 4));
-        assertEquals(0, Hull.blast(0, 0));
+        assertEquals(57, Hull.blast(0, 4, 1));
+        assertEquals(22, Hull.blast(4, 4, 1));
+        assertEquals(1, Hull.blast(8, 4, 1));
+        assertEquals(0, Hull.blast(8.001, 4, 1));
+        assertEquals(0, Hull.blast(0, 0, 1));
+        assertEquals(22, Hull.blast(0, 4, 0.5));
+        assertEquals(0, Hull.blast(0, 4, 0));
     }
 
     @Test
