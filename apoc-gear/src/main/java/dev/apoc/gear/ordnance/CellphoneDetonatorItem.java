@@ -49,7 +49,7 @@ public final class CellphoneDetonatorItem extends Item {
 
         double maxDistSq = RANGE * RANGE;
         int dialed = 0;
-        for (BlockPos pos : ActiveCharges.inLevel(player.getUUID(), level.dimension())) {
+        for (BlockPos pos : ActiveCharges.inLevel(player.getUUID(), level)) {
             if (!level.isLoaded(pos) || pos.distToCenterSqr(player.position()) > maxDistSq) continue;
             if (level.getBlockEntity(pos) instanceof IedChargeBlockEntity ied && !ied.isTriggered()
                     && player.getUUID().equals(ied.ownerInfo().uuid())) {

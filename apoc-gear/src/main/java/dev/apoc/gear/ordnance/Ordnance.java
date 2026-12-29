@@ -270,6 +270,7 @@ public final class Ordnance {
     private Ordnance() {}
 
     public static void register(IEventBus modBus) {
+        ActiveCharges.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);

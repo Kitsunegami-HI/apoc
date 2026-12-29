@@ -1,9 +1,11 @@
 package dev.apoc.raid.gametest;
 
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.arcade.ArcadeLoot;
+import dev.apoc.raid.arcade.ArcadeSession;
 import dev.apoc.raid.arcade.PachinkoBlockEntity;
 import dev.apoc.raid.arcade.PocketMcGame;
 import dev.apoc.raid.arcade.PocketWorldData;
@@ -242,6 +244,85 @@ public final class Batch2LootGameTests {
     }
 
     @GameTest(template = EMPTY)
+    public static void consoleSaveIsBoundToOwnerDeviceAndOneOpening(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos pos = h.absolutePos(new BlockPos(2, 2, 2));
+        ServerPlayer owner = RaidTestPlayers.at(h, 2.5, 2, 3.5);
+        ServerPlayer visitor = RaidTestPlayers.at(h, 3.5, 2, 3.5);
+        try {
+            level.setBlockAndUpdate(pos, ArcadeLoot.CONSOLE_BLOCK.get().defaultBlockState());
+            var be = (TheWorldConsoleBlockEntity) level.getBlockEntity(pos);
+            ItemStack console = new ItemStack(ArcadeLoot.CONSOLE_ITEM.get());
+            ArcadeLoot.CONSOLE_BLOCK.get().setPlacedBy(level, pos, level.getBlockState(pos), owner, console);
+            var original = be.world();
+            byte[] blank = new byte[PocketMcGame.PACKED_BYTES];
+            long id = ArcadeSession.open(owner, be);
+            ArcadeSession.save(visitor, id, blank);
+            ArcadeSession.save(visitor, ArcadeSession.open(visitor, be), blank);
+            h.assertTrue(be.world().equals(original), "visitor changed the owner's save");
+            ArcadeSession.save(owner, id, blank);
+            ArcadeSession.save(owner, id, original.bytes());
+            h.assertTrue(be.world().equals(new PocketWorldData(blank)), "missing save or accepted a replay");
+
+            long stale = ArcadeSession.open(owner, be);
+            level.removeBlock(pos, false);
+            level.setBlockAndUpdate(pos, ArcadeLoot.CONSOLE_BLOCK.get().defaultBlockState());
+            ArcadeLoot.CONSOLE_BLOCK.get().setPlacedBy(level, pos, level.getBlockState(pos), owner, console);
+            var replacement = (TheWorldConsoleBlockEntity) level.getBlockEntity(pos);
+            ArcadeSession.save(owner, stale, blank);
+            h.assertTrue(replacement.world().equals(original), "overwrote a new console at the same position");
+            long distant = ArcadeSession.open(owner, replacement);
+            owner.setPos(owner.position().add(16, 0, 0));
+            ArcadeSession.save(owner, distant, blank);
+            owner.setPos(owner.position().add(-16, 0, 0));
+            ArcadeSession.save(owner, distant, blank);
+            h.assertTrue(replacement.world().equals(original), "out-of-range session remained usable");
+
+            owner.setItemInHand(InteractionHand.MAIN_HAND, console);
+            long previous = ArcadeSession.open(owner, console);
+            ItemStack other = console.copy();
+            owner.setItemInHand(InteractionHand.MAIN_HAND, other);
+            ArcadeSession.save(owner, previous, blank);
+            h.assertTrue(!other.has(ArcadeLoot.POCKET_WORLD.get()), "save followed a swapped item");
+            owner.setItemInHand(InteractionHand.OFF_HAND, console);
+            long held = ArcadeSession.open(owner, console);
+            ArcadeSession.save(owner, held, blank);
+            h.assertTrue(console.has(ArcadeLoot.POCKET_WORLD.get()) && !other.has(ArcadeLoot.POCKET_WORLD.get()),
+                    "the wrong hand received the save");
+        } finally {
+            RaidTestPlayers.leave(owner);
+            RaidTestPlayers.leave(visitor);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void arcadeRechecksPermissionBeforeSavingOrPlaying(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos pos = h.absolutePos(new BlockPos(3, 2, 3));
+        ServerPlayer player = RaidTestPlayers.at(h, 3.5, 2, 2.5);
+        Consumer<PlayerActionEvent> deny = event -> {
+            if (event.player() == player) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(PlayerActionEvent.class, deny);
+        try {
+            ItemStack console = new ItemStack(ArcadeLoot.CONSOLE_ITEM.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, console);
+            ArcadeSession.save(player, ArcadeSession.open(player, console), new byte[PocketMcGame.PACKED_BYTES]);
+            h.assertTrue(!console.has(ArcadeLoot.POCKET_WORLD.get()), "vetoed save");
+            level.setBlockAndUpdate(pos, ArcadeLoot.PACHINKO_BLOCK.get().defaultBlockState());
+            var machine = (PachinkoBlockEntity) level.getBlockEntity(pos);
+            long id = ArcadeSession.open(player, machine);
+            ArcadeSession.play(player, id, 0, 0.5f, false);
+            h.assertTrue(ArcadeSession.buy(player, id) == null, "vetoed session stayed open");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(deny);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
     public static void pachinkoOwnerPlaysFreeAndVisitorPaysOwnerWallet(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos pos = h.absolutePos(new BlockPos(3, 2, 3));
@@ -279,16 +360,27 @@ public final class Batch2LootGameTests {
             h.assertTrue(be != null && be.isOwner(owner) && !be.isOwner(visitor), "pachinko owner mismatch");
 
             // Owner plays for free: balance untouched.
-            PachinkoBlockEntity.BuyOutcome ownerBuy = be.buyBalls(owner);
+            long ownerId = ArcadeSession.open(owner, be);
+            PachinkoBlockEntity.BuyOutcome ownerBuy = ArcadeSession.buy(owner, ownerId);
             h.assertTrue(ownerBuy.balls() == PachinkoBlockEntity.BALLS_PER_BUY, "owner did not receive free balls");
             h.assertTrue(balances.get(owner.getUUID()) == 100L, "owner should not be charged");
 
             // Visitor pays PLAY_COST (20) -> deducted from visitor and credited straight to owner!
-            PachinkoBlockEntity.BuyOutcome visitorBuy = be.buyBalls(visitor);
+            h.assertTrue(ArcadeSession.buy(visitor, ownerId) == null, "visitor reused the owner's session");
+            long visitorId = ArcadeSession.open(visitor, be);
+            PachinkoBlockEntity.BuyOutcome visitorBuy = ArcadeSession.buy(visitor, visitorId);
             h.assertTrue(visitorBuy.balls() == PachinkoBlockEntity.BALLS_PER_BUY, "visitor did not receive balls");
             h.assertTrue(balances.get(visitor.getUUID()) == 30L, "visitor balance should be 30, got " + balances.get(visitor.getUUID()));
             h.assertTrue(balances.get(owner.getUUID()) == 120L, "owner should receive visitor's 20 coins, got " + balances.get(owner.getUUID()));
             h.assertTrue(be.totalRevenue() == 20L, "machine revenue should track 20 coins");
+            ArcadeSession.play(visitor, visitorId, 0, 0, true);
+            h.assertTrue(ArcadeSession.buy(visitor, visitorId) == null, "closed session bought balls");
+            long busy = ArcadeSession.open(visitor, be);
+            for (int i = 0; i < 50; i++) ArcadeSession.play(visitor, busy, 0, 0, false);
+            h.assertTrue(ArcadeSession.buy(visitor, busy) == null && be.totalRevenue() == 20L, "unbounded requests in one tick");
+            level.removeBlock(pos, false);
+            level.setBlockAndUpdate(pos, ArcadeLoot.PACHINKO_BLOCK.get().defaultBlockState());
+            h.assertTrue(ArcadeSession.buy(owner, ownerId) == null, "session followed a replacement cabinet");
         } finally {
             PachinkoBlockEntity.setTestWallet(null);
             RaidTestPlayers.leave(owner);

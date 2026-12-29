@@ -2,9 +2,11 @@ package dev.apoc.raid;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.apoc.raid.arcade.PachinkoRound;
 import dev.apoc.raid.arcade.PachinkoSim;
 import dev.apoc.raid.arcade.PocketMcGame;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,82 @@ class ArcadeUnitTests {
         int[] fb = new int[80 * 45];
         restored.renderAbgr(fb, 80, 45);
         assertTrue(fb[0] != 0 && fb[fb.length / 2] != 0);
+    }
+
+    @Test
+    void serverReplaysOnlyIssuedBallsAndNeverRepeatsAWin() {
+        int wins = 0;
+        for (long seed = 1; seed <= 12; seed++) {
+            PachinkoSim screen = new PachinkoSim(seed);
+            screen.trayBalls = 50;
+            PachinkoRound server = new PachinkoRound(seed, 50, 0);
+            PachinkoRound unpaid = new PachinkoRound(seed, 0, 0);
+            for (int i = 0; i < 1600; i++) {
+                float power = 0.35f + (i % 7) * 0.1f;
+                if (screen.launch(power)) {
+                    assertFalse(server.advance(i, power, i * 25L));
+                    unpaid.advance(i, power, i * 25L);
+                }
+                boolean won = screen.tick() == PachinkoSim.Event.JACKPOT;
+                int frame = i + 1;
+                if (won || frame % PachinkoRound.SYNC_FRAMES == 0) {
+                    long now = frame * 25L;
+                    assertEquals(won, server.advance(frame, 0, now));
+                    assertEquals(screen.bestScore, server.score());
+                    assertFalse(server.advance(frame, 0, now));
+                    assertFalse(server.advance(frame - 1, power, now));
+                    assertFalse(unpaid.advance(frame, 0, now));
+                    assertEquals(0, unpaid.score());
+                    if (won) wins++;
+                }
+            }
+        }
+        assertTrue(wins > 0, "exercise a real win");
+    }
+
+    @Test
+    void whatASlowConnectionHeldBackStillCounts() {
+        PachinkoSim screen = new PachinkoSim(7L);
+        screen.trayBalls = 50;
+        PachinkoRound server = new PachinkoRound(7L, 50, 0);
+        for (int i = 0; i < 1000; i++) {
+            // The first ten seconds come all at once.
+            long now = Math.max(10_000, i * 25L);
+            if (screen.launch(0.65f)) server.advance(i, 0.65f, now);
+            screen.tick();
+            if ((i + 1) % PachinkoRound.SYNC_FRAMES == 0) {
+                server.advance(i + 1, 0, now);
+                assertEquals(screen.bestScore, server.score());
+            }
+        }
+        assertTrue(server.score() > 0);
+    }
+
+    @Test
+    void aBallInTheGateDoesNotHideAJackpot() {
+        PachinkoSim sim = new PachinkoSim(100L);
+        sim.trayBalls = 50;
+        int fevers = 0, jackpots = 0;
+        for (int i = 0; i < 650; i++) {
+            sim.launch(0.65f);
+            int before = sim.feverTicks;
+            if (sim.tick() == PachinkoSim.Event.JACKPOT) jackpots++;
+            if (sim.feverTicks > before) fevers++;
+        }
+        assertTrue(fevers > 0);
+        assertEquals(fevers, jackpots);
+    }
+
+    @Test
+    void invalidLaunchesAndAcceleratedTimeCannotScore() {
+        PachinkoRound server = new PachinkoRound(42L, 50, 0);
+        for (int i = 0; i < 1000; i++) {
+            server.advance(i, Float.NaN, 0);
+            server.advance(i, 1.1f, 0);
+            server.advance(i, 0.7f, 0);
+        }
+        assertFalse(server.advance(Integer.MAX_VALUE, 1, 10_000));
+        assertEquals(0, server.score());
     }
 
     @Test
