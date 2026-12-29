@@ -186,7 +186,9 @@ public final class CabinBoat extends Entity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (track.empty()) put(new BoatPose(getX(), getY(), getZ(), now.yaw()));
+        // A structure turns her with its pier, and says so as of any entity; her own heading is finer, but knows nothing of that.
+        double yaw = Math.abs(Mth.wrapDegrees(now.yaw() - getYRot())) < 0.01 ? now.yaw() : getYRot();
+        if (track.empty()) put(new BoatPose(getX(), getY(), getZ(), yaw));
         (level().isClientSide() ? CLIENT : SERVER).add(this);
     }
 
@@ -230,6 +232,8 @@ public final class CabinBoat extends Entity {
     private float hull = Hull.WHOLE;
     private int fuel = tank();
     private int sunk;
+    /** How likely one that came with a structure is there at all: settled once she first ticks, and only where there is water. */
+    private float chance = 1;
     final List<Fittings.Locker> lockers = List.of(new Fittings.Locker(this, Fixture.LOCKER_LIFESAVING), new Fittings.Locker(this, Fixture.LOCKER_TOOLS));
 
     public int clock() {
@@ -340,6 +344,14 @@ public final class CabinBoat extends Entity {
         chains = List.copyOf(moored);
         moored.clear();
         if (!level.isPositionEntityTicking(blockPosition())) return;
+        if (chance < 1) {
+            boolean lies = random.nextFloat() < chance && Waters.surface(level, now).isPresent();
+            chance = 1;
+            if (!lies) {
+                discard();
+                return;
+            }
+        }
         if (sinking()) sunk++;
         if (claws > 0) damage(claws / 20f, clock % 40 == 0 ? 0.25f : 0);
         boolean looks = (clock + getId()) % 20 == 0;
@@ -552,6 +564,7 @@ public final class CabinBoat extends Entity {
         entityData.set(ON, tag.getByte("on"));
         condition(tag.getFloat("hull"), tag.getInt("fuel"), tag.getBoolean("derelict"));
         sunk = tag.getInt("sunk");
+        chance = tag.contains("chance") ? tag.getFloat("chance") : 1;
         if (sinking()) speed = tag.getDouble("speed");
         for (Fittings.Locker locker : lockers) ContainerHelper.loadAllItems(tag.getCompound(locker.fixture.key()), locker.getItems(), registryAccess());
     }
@@ -564,6 +577,7 @@ public final class CabinBoat extends Entity {
         tag.putInt("fuel", fuel);
         tag.putBoolean("derelict", derelict());
         tag.putInt("sunk", sunk);
+        if (chance < 1) tag.putFloat("chance", chance);
         if (sinking()) tag.putDouble("speed", speed);
         for (Fittings.Locker locker : lockers) tag.put(locker.fixture.key(), ContainerHelper.saveAllItems(new CompoundTag(), locker.getItems(), registryAccess()));
     }

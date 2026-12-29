@@ -28,7 +28,7 @@ public final class BoatKeyItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!(player instanceof ServerPlayer sp)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         // The ark's pools are no sea.
-        if (ArkDimension.isArk(level) || Boats.ahead(sp.serverLevel(), sp.position(), sp.getYRot()).isEmpty()) {
+        if (ArkDimension.isArk(level) || Boats.ahead(sp.serverLevel(), sp.position(), sp.getYRot(), false).isEmpty()) {
             sp.displayClientMessage(Component.translatable("apoc_ark.boat.no_water"), true);
             return InteractionResultHolder.fail(stack);
         }

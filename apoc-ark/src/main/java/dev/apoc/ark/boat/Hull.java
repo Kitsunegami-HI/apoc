@@ -3,6 +3,8 @@ package dev.apoc.ark.boat;
 /** What she can take and what it costs her to go on. Points for the hull, ticks of idling for the fuel. */
 final class Hull {
     static final float WHOLE = 200;
+    /** What is left of one somebody finds at a pier. */
+    static final float FOUND = 10;
 
     private Hull() {}
 

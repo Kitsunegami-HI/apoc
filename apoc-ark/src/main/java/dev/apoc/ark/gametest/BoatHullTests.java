@@ -3,8 +3,8 @@ package dev.apoc.ark.gametest;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.boat.Aboard;
 import dev.apoc.ark.boat.BoatCrate;
-import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.BoatShape.Fixture;
+import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.boat.Carrying;
@@ -20,8 +20,11 @@ import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
@@ -404,6 +408,64 @@ public final class BoatHullTests {
                     sea.done();
                 });
             });
+        });
+    }
+
+    /** As a structure puts her there: turned with it, by vanilla's word alone; and only so often as it says. */
+    @GameTest(template = ROOM, batch = "boat_at_pier", timeoutTicks = 600)
+    public static void liesAtAPierAsThatIsTurned(GameTestHelper h) {
+        Sea sea = Sea.with(h, 16);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "apoc_ark:cabin_boat");
+        tag.putBoolean("derelict", true);
+        tag.putFloat("hull", 10);
+        tag.putDouble("heading", 180);
+        ListTag turned = new ListTag();
+        turned.add(FloatTag.valueOf(180));
+        turned.add(FloatTag.valueOf(0));
+        tag.put("Rotation", turned);
+        sea.after(10, () -> {
+            List<CabinBoat> boats = new ArrayList<>();
+            for (float chance : new float[] {0, 0.9999f}) {
+                tag.putFloat("chance", chance);
+                Entity boat = EntityType.create(tag, sea.level()).orElseThrow();
+                Vec3 at = sea.boat().pose().out(new Vec3(0, 0, chance == 0 ? 10 : -10));
+                boat.moveTo(at.x, at.y, at.z, boat.rotate(Rotation.CLOCKWISE_90), 0);
+                sea.level().addFreshEntity(boat);
+                boats.add((CabinBoat) boat);
+            }
+            sea.after(5, () -> {
+                CabinBoat never = boats.getFirst(), lies = boats.getLast();
+                h.assertTrue(never.isRemoved(), "she is there though she never should be");
+                h.assertTrue(lies.isAlive() && lies.derelict() && lies.hullPercent() == 5 && lies.fuel() == 0, "she is not there as she was left");
+                sea.near(0, Mth.wrapDegrees(lies.pose().yaw() - 270), 0.01, "her heading");
+                CabinBoat read = (CabinBoat) saved(lies);
+                h.assertTrue(read.derelict() && !((CabinBoat) saved(read)).isRemoved(), "she was not saved as she is");
+                lies.discard();
+                sea.done();
+            });
+        });
+    }
+
+    @GameTest(template = ROOM, batch = "boat_key", timeoutTicks = 600)
+    public static void aKeyPutsHerOnTheWaterOnce(GameTestHelper h) {
+        Sea sea = Sea.with(h, 16);
+        sea.after(10, () -> {
+            sea.boat().discard();
+            ServerPlayer player = BoatTests.hears(TestPlayers.join(sea.level(), p -> {}));
+            Vec3 middle = Vec3.atCenterOf(sea.middle());
+            player.teleportTo(sea.level(), middle.x, sea.surface() + 6, middle.z - 9, 0, 0);
+            ItemStack key = ArkItems.BOAT_KEY.toStack();
+            player.setItemInHand(InteractionHand.MAIN_HAND, key);
+            player.setYRot(180);
+            key.use(sea.level(), player, InteractionHand.MAIN_HAND);
+            h.assertTrue(key.getCount() == 1, "the key is gone and there was no water that way");
+            player.setYRot(0);
+            key.use(sea.level(), player, InteractionHand.MAIN_HAND);
+            CabinBoat boat = Boats.nearest(sea.level(), middle, 20).orElse(null);
+            h.assertTrue(key.isEmpty() && boat != null && boat.hullPercent() == 100 && boat.fuelPercent() == 100 && !boat.derelict(), "no whole boat for the key");
+            boat.discard();
+            sea.done(player);
         });
     }
 }

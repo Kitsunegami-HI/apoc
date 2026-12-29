@@ -533,17 +533,13 @@ public final class ArkCommands {
     }
 
     private static int placeBoat(CommandSourceStack source, boolean wreck) {
-        float yaw = source.getRotation().y;
-        Vec3 way = Vec3.directionFromRotation(0, yaw), from = source.getPosition();
-        for (int off = 7; off <= 40; off++) {
-            Vec3 at = from.add(way.scale(off));
-            Optional<CabinBoat> boat = wreck ? Boats.launch(source.getLevel(), at, yaw, 10, 0, true) : Boats.launch(source.getLevel(), at, yaw);
-            if (boat.isEmpty()) continue;
-            source.sendSuccess(() -> Component.translatable(wreck ? "apoc_ark.command.boat.wreck" : "apoc_ark.command.boat.placed", Mth.floor(at.x), Mth.floor(at.z)), true);
-            return 1;
+        Optional<CabinBoat> boat = Boats.ahead(source.getLevel(), source.getPosition(), source.getRotation().y, wreck);
+        if (boat.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.boat.no_water"));
+            return 0;
         }
-        source.sendFailure(Component.translatable("apoc_ark.command.boat.no_water"));
-        return 0;
+        source.sendSuccess(() -> Component.translatable(wreck ? "apoc_ark.command.boat.wreck" : "apoc_ark.command.boat.placed", boat.get().getBlockX(), boat.get().getBlockZ()), true);
+        return 1;
     }
 
     private static int boatHull(CommandSourceStack source, int percent) {

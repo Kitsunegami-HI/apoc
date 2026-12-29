@@ -69,6 +69,17 @@ public final class Boats {
         return Optional.of(boat);
     }
 
+    /** Puts one, or a derelict, on the first water with room for it from 7 to 40 blocks before {@code from}, its bow away from there. */
+    public static Optional<CabinBoat> ahead(ServerLevel level, Vec3 from, float yaw, boolean derelict) {
+        Vec3 way = Vec3.directionFromRotation(0, yaw);
+        for (int off = 7; off <= 40; off++) {
+            Vec3 at = from.add(way.scale(off));
+            Optional<CabinBoat> boat = derelict ? launch(level, at, yaw, Hull.FOUND, 0, true) : launch(level, at, yaw);
+            if (boat.isPresent()) return boat;
+        }
+        return Optional.empty();
+    }
+
     /** The boat nearest to {@code at}, no further than {@code within}. */
     public static Optional<CabinBoat> nearest(ServerLevel level, Vec3 at, double within) {
         return CabinBoat.in(level).stream().filter(boat -> boat.position().closerThan(at, within)).min(Comparator.comparingDouble(boat -> boat.distanceToSqr(at)));

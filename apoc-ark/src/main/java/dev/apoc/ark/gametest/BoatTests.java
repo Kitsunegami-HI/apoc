@@ -120,6 +120,8 @@ public final class BoatTests {
             BlockPos middle = h.absolutePos(new BlockPos(3, 60, 3));
             // What a test that failed near here has left.
             level.getEntitiesOfClass(CabinBoat.class, new AABB(middle).inflate(60)).forEach(Entity::discard);
+            // And whoever is still about from the batch before may see her move.
+            level.players().forEach(BoatTests::hears);
             for (BlockPos p : BlockPos.betweenClosed(middle.offset(-wide, -DEEP, -along), middle.offset(wide, 6, along))) {
                 boolean rim = Math.abs(p.getX() - middle.getX()) == wide || Math.abs(p.getZ() - middle.getZ()) == along || p.getY() == middle.getY() - DEEP;
                 set(level, p, rim && p.getY() <= middle.getY() ? Blocks.STONE : p.getY() <= middle.getY() ? Blocks.WATER : Blocks.AIR);
