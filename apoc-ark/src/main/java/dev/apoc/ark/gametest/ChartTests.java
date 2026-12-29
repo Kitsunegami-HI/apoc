@@ -214,7 +214,7 @@ public final class ChartTests {
             surface.addFreshEntity(guard);
         }
         // Ticks go by here faster than chunks load, and what is in one that has not is not hurt.
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(List.of(target, inner, outer).stream().allMatch(e -> surface.isPositionEntityTicking(e.blockPosition())), "not loaded yet")).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(List.of(inner, outer).stream().allMatch(e -> surface.isPositionEntityTicking(e.blockPosition())), "those beside the target are not loaded yet")).thenExecute(() -> {
             h.assertTrue(MainBattery.fire(operator, shot), "corner shot refused");
             h.assertFalse(MainBattery.fire(operator, shot), "fired before reloading");
             operator.stopRiding();
