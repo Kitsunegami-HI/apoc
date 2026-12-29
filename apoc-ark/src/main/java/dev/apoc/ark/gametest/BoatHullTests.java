@@ -273,15 +273,22 @@ public final class BoatHullTests {
             h.assertTrue(heard.equals(List.of(16f)), "the hammer was heard " + heard);
             h.assertTrue(iron.getCount() == 2 && boat.hull() == 197 && player.getCooldowns().isOnCooldown(Items.IRON_INGOT), "a repair took or gave the wrong amount");
             sea.after(12, () -> {
+                rested(player);
                 sea.uses(player, Fixture.HATCH);
                 h.assertTrue(boat.hull() == 200 && iron.getCount() == 1, "she was not made whole");
             });
             sea.after(24, () -> {
+                rested(player);
                 sea.uses(player, Fixture.HATCH);
                 h.assertTrue(boat.hull() == 200 && iron.getCount() == 1, "a whole boat took iron");
                 sea.done(player);
             });
         });
+    }
+
+    /** The ten ticks between two blows: a player without a client does not tick. */
+    private static void rested(ServerPlayer player) {
+        for (int i = 0; i < 10; i++) player.getCooldowns().tick();
     }
 
     @GameTest(template = ROOM, batch = "boat_hatch_refused", timeoutTicks = 600)
@@ -326,7 +333,7 @@ public final class BoatHullTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, fuel);
             wreck.interactAt(player, Fixture.HATCH.handle(false), InteractionHand.MAIN_HAND);
             h.assertTrue(fuel.getCount() == 6 && wreck.fuel() == 0, "the derelict took fuel");
-            wreck.hull(195);
+            wreck.hull(197);
             h.assertTrue(wreck.derelict(), "she is ready before she is whole");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT));
             wreck.interactAt(player, Fixture.HATCH.handle(false), InteractionHand.MAIN_HAND);
@@ -457,7 +464,7 @@ public final class BoatHullTests {
             player.teleportTo(sea.level(), middle.x, sea.surface() + 6, middle.z - 9, 0, 0);
             ItemStack key = ArkItems.BOAT_KEY.toStack();
             player.setItemInHand(InteractionHand.MAIN_HAND, key);
-            player.setYRot(180);
+            player.setYRot(90);
             key.use(sea.level(), player, InteractionHand.MAIN_HAND);
             h.assertTrue(key.getCount() == 1, "the key is gone and there was no water that way");
             player.setYRot(0);

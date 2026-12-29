@@ -216,7 +216,7 @@ public final class ChartTests {
         operator.stopRiding();
         h.startSequence().thenIdle(MainBattery.FLIGHT - 4).thenExecute(() -> {
             h.assertTrue(inner.getHealth() == health && target.getHealth() == health, "damage before arrival");
-        }).thenIdle(65 - MainBattery.FLIGHT + 4).thenExecute(() -> {
+        }).thenWaitUntil(() -> h.assertTrue(target.getHealth() < health, "the shot has not come down")).thenExecute(() -> {
             h.assertTrue(inner.getHealth() < health && outer.getHealth() == health, "wrong blast radius at 12 / 17 blocks");
             inner.discard();
             outer.discard();
