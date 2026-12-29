@@ -69,7 +69,7 @@ public final class RaidClient {
         SearchHints.clientHandler = SearchHintHud::receive;
         SupplyClient.setup();
         NeuralyzerFlash.clientHandler = NeuralyzerFlashHud::trigger;
-        ArcadePayloads.openConsoleClient = p -> Minecraft.getInstance().setScreen(new TheWorldConsoleScreen(p.pos(), p.world()));
+        ArcadePayloads.openConsoleClient = p -> Minecraft.getInstance().setScreen(new TheWorldConsoleScreen(p.session(), p.world()));
         ArcadePayloads.openPachinkoClient = p -> Minecraft.getInstance().setScreen(new PachinkoScreen(p));
         ArcadePayloads.pachinkoResultClient = p -> {
             if (Minecraft.getInstance().screen instanceof PachinkoScreen screen) screen.onBallsResult(p);
