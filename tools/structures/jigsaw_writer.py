@@ -373,7 +373,8 @@ def _format_final_state(name: str, props: dict[str, str]) -> str:
     return f"{name}[{parts}]"
 
 
-def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, entities: dict) -> int:
+def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, entities: dict, mobs=()) -> int:
+    """{@code entities} are the block entities' nbt by place; {@code mobs} what is no block: places from the corner, in blocks, and nbt with its id."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     palette: list[tuple[str, tuple[tuple[str, str], ...]]] = []
     palette_idx: dict[tuple[str, tuple[tuple[str, str], ...]], int] = {}
@@ -409,7 +410,11 @@ def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, en
         "size": nbt_list(3, [sx, sy, sz]),
         "palette": nbt_list(10, palette_tags),
         "blocks": nbt_list(10, blocks),
-        "entities": nbt_list(10, []),
+        "entities": nbt_list(10, [{
+            "pos": nbt_list(6, [float(v) for v in at]),
+            "blockPos": nbt_list(3, [int(v) for v in at]),
+            "nbt": nbt_compound(nbt),
+        } for at, nbt in mobs]),
     }
     raw = encode_root_compound(root)
     with gzip.GzipFile(filename=out_path, mode="wb", mtime=0) as f:

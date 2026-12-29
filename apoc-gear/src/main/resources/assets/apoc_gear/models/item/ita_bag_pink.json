@@ -1,6 +1,33 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_gear:item/ita_bag_pink"
+    "particle": "apoc_gear:item/ita_bag_pink"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/ita_bag_pink"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/backpack"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/backpack"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/backpack"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/backpack"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/backpack"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/backpack"
+    }
   }
 }

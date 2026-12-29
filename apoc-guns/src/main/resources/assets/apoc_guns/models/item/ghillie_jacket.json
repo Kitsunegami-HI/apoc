@@ -1,7 +1,34 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_guns:item/ghillie_jacket"
+    "particle": "apoc_guns:item/ghillie_jacket"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_guns:item/ghillie_jacket"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_guns:item/armour_chest"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_guns:item/armour_chest"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_guns:item/armour_chest"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_guns:item/armour_chest"
+    },
+    "ground": {
+      "parent": "apoc_guns:item/armour_chest"
+    },
+    "fixed": {
+      "parent": "apoc_guns:item/armour_chest"
+    }
   },
   "overrides": [
     {

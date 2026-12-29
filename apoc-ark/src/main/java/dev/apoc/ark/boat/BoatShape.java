@@ -28,6 +28,16 @@ public final class BoatShape {
     private static final double CEILING = px(43), EAVES = px(45.4), MAST = px(81.5);
     /** The cabin's walls: out and in. */
     static final double SIDE = px(38), SIDE_IN = px(36), AFT = px(-35), AFT_IN = px(-33.5), FORE = px(41), FORE_IN = px(39.5);
+    /** Through the walls, for shots alone. A sheet covers the aftermost pane to starboard. */
+    private static final List<AABB> WINDOWS = List.of(
+            new AABB(SIDE_IN, px(22), px(-31), SIDE, px(37), px(-11.5)),
+            new AABB(SIDE_IN, px(22), px(-8), SIDE, px(37), px(11.5)),
+            new AABB(-SIDE, px(22), px(-8), -SIDE_IN, px(37), px(11.5)),
+            new AABB(SIDE_IN, px(22), px(15), SIDE, px(37), px(36)),
+            new AABB(-SIDE, px(22), px(15), -SIDE_IN, px(37), px(36)),
+            new AABB(px(-34.5), px(22.5), FORE_IN, px(-2.5), px(37.5), px(45)),
+            new AABB(px(0.5), px(22.5), FORE_IN, px(10.5), px(37.5), px(45)),
+            new AABB(px(14.5), px(22), AFT, px(31.5), px(36.5), AFT_IN));
     /** The rail beside the cabin, lower than the gunwale. */
     private static final double SIDE_RAIL = 1.306;
 
@@ -123,7 +133,8 @@ public final class BoatShape {
         ENGINE(new AABB(px(-8.2), px(21), px(33), px(-3), px(29), px(38.6))),
         /** The board before the wheel: to port, and to starboard. */
         LAMP(new AABB(px(-9.6), px(18.4), px(30.3), px(-2.8), px(22), px(33))), LIGHTS(new AABB(px(-26.4), px(18.4), px(30.3), px(-19.2), px(22.4), px(34.8))),
-        LOCKER_LIFESAVING(new AABB(px(-35.7), DECK, AFT_IN, px(-22.9), px(36.1), px(-24.5))), LOCKER_TOOLS(new AABB(px(-22.9), DECK, AFT_IN, px(-10.1), px(36.1), px(-24.5)));
+        LOCKER_LIFESAVING(new AABB(px(-35.7), DECK, AFT_IN, px(-22.9), px(36.1), px(-24.5))), LOCKER_TOOLS(new AABB(px(-22.9), DECK, AFT_IN, px(-10.1), px(36.1), px(-24.5))),
+        HATCH(new AABB(px(-9.5), px(7.4), px(-60.5), px(9.5), px(8.3), px(-41.5)));
 
         private static final double FRAME = px(3);
         /** Where it is, a door while it is shut. */
@@ -175,6 +186,12 @@ public final class BoatShape {
 
     static List<AABB> solid(boolean aftOpen, boolean foreOpen, boolean within) {
         return (within ? WITHIN_IT : SOLID).get((aftOpen ? 1 : 0) + (foreOpen ? 2 : 0));
+    }
+
+    /** Both faces of a wall count, including the outer one where a box ends. */
+    static boolean window(Vec3 at) {
+        for (AABB pane : WINDOWS) if (pane.distanceToSqr(at) < 1e-12) return true;
+        return false;
     }
 
     /** Its outline for the world about it: the hull with the gunwale, narrower to the bow, and the cabin over that. */

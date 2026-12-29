@@ -121,6 +121,8 @@ public final class BoatTests {
             BlockPos middle = h.absolutePos(new BlockPos(3, 60, 3));
             // What a test that failed near here has left.
             level.getEntitiesOfClass(CabinBoat.class, new AABB(middle).inflate(60)).forEach(Entity::discard);
+            // And whoever is still about from the batch before may see her move.
+            level.players().forEach(BoatTests::hears);
             for (BlockPos p : BlockPos.betweenClosed(middle.offset(-wide, -DEEP, -along), middle.offset(wide, 6, along))) {
                 boolean rim = Math.abs(p.getX() - middle.getX()) == wide || Math.abs(p.getZ() - middle.getZ()) == along || p.getY() == middle.getY() - DEEP;
                 set(level, p, rim && p.getY() <= middle.getY() ? Blocks.STONE : p.getY() <= middle.getY() ? Blocks.WATER : Blocks.AIR);
@@ -688,7 +690,7 @@ public final class BoatTests {
     }
 
     /** {@code turn} degrees to starboard of the bow. */
-    private static Arrow shoot(Sea sea, ServerPlayer player, float turn) {
+    static Arrow shoot(Sea sea, ServerPlayer player, float turn) {
         Arrow arrow = new Arrow(sea.level(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
         arrow.shootFromRotation(player, 0, (float) sea.boat().pose().yaw() + turn, 0, 3, 0);
         arrow.setDeltaMovement(sea.boat().pose().turnOut(new Vec3(-Math.signum(turn) * 3, 0, 0)));

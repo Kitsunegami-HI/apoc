@@ -79,6 +79,7 @@ public final class BoatSeat extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || isVehicle()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer carrier && boat() instanceof CabinBoat boat) {
+            if (boat.sinking() && Aboard.boat(player) != boat) return InteractionResult.PASS;
             if (carries(player) instanceof LivingEntity carried) {
                 Fittings.lay(boat, carrier, carried, place());
                 return InteractionResult.CONSUME;
@@ -86,6 +87,12 @@ public final class BoatSeat extends Entity {
             if (Fittings.lies(boat, place())) return InteractionResult.PASS;
         }
         return level().isClientSide() || player.startRiding(this) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (place() == BoatShape.Place.HELM && passenger instanceof ServerPlayer player && boat() instanceof CabinBoat boat) player.displayClientMessage(boat.state(), true);
     }
 
     /** Whom {@code player} has on their shoulder, whoever put them there, if this is where one lays them; null if nobody. */

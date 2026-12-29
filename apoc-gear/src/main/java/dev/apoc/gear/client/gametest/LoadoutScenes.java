@@ -75,12 +75,12 @@ import org.slf4j.Logger;
 public final class LoadoutScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String SCENE = System.getProperty("apoc.gear.scenes", "");
-    private static final boolean ENABLED = "loadout".equals(SCENE) || "faces".equals(SCENE) || "faces_fit".equals(SCENE);
+    private static final boolean ENABLED = List.of("loadout", "faces", "faces_fit", "carriers", "carriers_fit").contains(SCENE);
     private static final Minecraft MC = Minecraft.getInstance();
     static final double GROUND = -60;
 
     private enum Stage {
-        TITLE, LANGUAGE, LOADING, FACES,
+        TITLE, LANGUAGE, LOADING, FACES, CARRIERS,
         ROW1_FRONT, ROW1_BACK, ROW2_FRONT, ROW2_BACK, FIT_COMPARE, BACK_CLOSEUP, NIGHT_GLOW,
         WORN_FRONT, WORN_BACK, WORN_CLOSE, WORN_ROW2_FRONT, WORN_CLOSE_2,
         PACKS_TACTICAL_BACK, PACKS_TACTICAL_FRONT, PACKS_ANIME_BACK, PACKS_ANIME_CLOSE,
@@ -128,6 +128,11 @@ public final class LoadoutScenes {
                     next(Stage.FACES);
                     return;
                 }
+                if (SCENE.startsWith("carriers")) {
+                    CarrierScenes.start(SCENE.equals("carriers_fit"));
+                    next(Stage.CARRIERS);
+                    return;
+                }
                 onServer(LoadoutScenes::dress);
                 for (var item : ApocGear.CARRIERS) {
                     List<Component> lines = item.toStack().getTooltipLines(Item.TooltipContext.EMPTY, MC.player, TooltipFlag.NORMAL);
@@ -137,6 +142,7 @@ public final class LoadoutScenes {
                 next(Stage.ROW1_FRONT);
             }
             case FACES -> FacewearScenes.tick();
+            case CARRIERS -> CarrierScenes.tick();
             case ROW1_FRONT -> {
                 if (ticks < 80) return;
                 grab("row1_front");
