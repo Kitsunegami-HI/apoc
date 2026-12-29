@@ -86,7 +86,7 @@ public final class BoatBoarding implements WalkableBoats {
 
     @Override
     public Optional<Entity> seat(Entity boat, Entity who) {
-        if (!(boat instanceof CabinBoat it)) return Optional.empty();
+        if (!(boat instanceof CabinBoat it) || it.sinking()) return Optional.empty();
         BoatSeat nearest = null;
         for (BoatSeat seat : it.seats()) {
             if (!seat.place().onBench() || seat.isRemoved() || seat.isVehicle() || Fittings.lies(it, seat.place())) continue;
