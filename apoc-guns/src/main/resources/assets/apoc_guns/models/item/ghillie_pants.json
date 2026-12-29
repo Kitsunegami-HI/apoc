@@ -1,7 +1,34 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_guns:item/ghillie_pants"
+    "particle": "apoc_guns:item/ghillie_pants"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_guns:item/ghillie_pants"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_guns:item/armour_legs"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_guns:item/armour_legs"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_guns:item/armour_legs"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_guns:item/armour_legs"
+    },
+    "ground": {
+      "parent": "apoc_guns:item/armour_legs"
+    },
+    "fixed": {
+      "parent": "apoc_guns:item/armour_legs"
+    }
   },
   "overrides": [
     {

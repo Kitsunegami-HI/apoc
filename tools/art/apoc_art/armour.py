@@ -1,5 +1,4 @@
-"""apoc-guns' armour (M3.5): thirteen ballistic helmets and twelve body armors across classes 2 to 5
-(16x16 icons + 2x fine 3D HumanoidModels on 128x128 sheets).
+"""apoc-guns armour. Inventory sprites at 16x16 and 2x fine HumanoidModels on 128x128 sheets.
 
 Every worn model is authored in ``partmodel.Model`` at 2x player resolution (1 unit = 0.5 vanilla pixel = 1/32 block)
 so helmets clear the player's outer hair layer and apoc-optics NVG straps while SAPI/Granit plates, cummerbunds,
@@ -66,531 +65,6 @@ def legend(body: Ramp, **extra: Colour) -> dict[str, Colour]:
 
 
 # --- Icons (16x16) ----------------------------------------------------------------------------------------------------
-
-def bump_helmet() -> Canvas:
-    return art("""
-................
-................
-................
-.....cdMMdc.....
-...cddeMMeddc...
-..cddeffffeedc..
-..ddeeffffeedd..
-.cdSSSSSSSSSSdc.
-.cdde..dd..eedc.
-..cdddddddddddc.
-...k........k...
-....k......k....
-.....kkkkkk.....
-................
-................
-................
-""", legend(BLACK, M=P.IRON[4], S=P.IRON[3], k=BLACK[2]))
-
-
-def riot_helmet() -> Canvas:
-    return art("""
-................
-................
-......gggg......
-....cdddddddc...
-...cdeeeeeeedc..
-..cddeffffeeddc.
-..cdGGGGGGGGddc.
-..cdGffffffGdcc.
-..cdGGGGGGGGdcc.
-..bcddddddddccb.
-..bbccccccccbbb.
-..kkbbbbbbbbkk..
-....k......k....
-.....kkkkkk.....
-................
-................
-""", legend(OFFWHITE, g=BLACK[3], G=PRESS_BLUE[4], k=BLACK[2]))
-
-
-def steel_helmet() -> Canvas:
-    return art("""
-................
-................
-................
-.....cddddc.....
-...cdeeeeeedc...
-..cdeeffeeeedc..
-..ddeffeeeeedd..
-.cdeeeeeeeeeedc.
-.cdeeeeeeeeeedc.
-bbcccccccccccccb
-abbbbbbbbbbbbbba
-...k........k...
-....k......k....
-.....kkkkkk.....
-................
-................
-""", legend(P.OLIVE, k=P.LEATHER[2]))
-
-
-def kevlar_helmet() -> Canvas:
-    return art("""
-................
-................
-................
-.....cddddc.....
-...cdeeeeeedc...
-..cdeeffeeeedc..
-..ddeffeeeeedd..
-.cGGGGGGGGGGGGc.
-.cGGkkGGGGkkGGc.
-.cddddddddddddc.
-.bddddbccbddddb.
-..bdb......bdb..
-...k........k...
-....kkkkkkkk....
-................
-................
-""", legend(P.NAVY, G=P.IRON[4], k=BLACK[1]))
-
-
-def press_helmet() -> Canvas:
-    return art("""
-................
-................
-................
-.....cddddc.....
-...cdeeeeeedc...
-..cWWWWWWWWWWc..
-..cWkWWkWkWkWc..
-..cWWWWWWWWWWc..
-.cdeeeeeeeeeedc.
-.bddddbccbddddb.
-.bddddb..bddddb.
-..bdb......bdb..
-...k........k...
-....kkkkkkkk....
-................
-................
-""", legend(PRESS_BLUE, W=WHITE[6], k=BLACK[2]))
-
-
-def _6b47_helmet() -> Canvas:
-    return art("""
-................
-................
-......mMMm......
-....cdMMMMdc....
-...cddeMMeedc...
-..cdEefffeEedc..
-..ddeeefffeeedd.
-.cSSdeeeeeedSSc.
-.cddeEddddEeedc.
-.bddddb..bddddb.
-..bdb......bdb..
-...k........k...
-....kkkkkkkk....
-................
-................
-................
-""", legend(EMR, E=P.OLIVE[3], M=P.OLIVE[2], m=P.OLIVE[1], S=P.IRON[3], k=EMR[0]))
-
-
-def combat_helmet() -> Canvas:
-    return art("""
-................
-................
-.......mm.......
-.....cdMMdc.....
-...cdeeMMeedc...
-..cdeeffeeeedc..
-..ddeffeeeeedd..
-.cSssssssssssSc.
-.cdddccccccdddc.
-.bdddCCCCCCdddb.
-.bdddCCCCCCdddb.
-..k..........k..
-...k........k...
-....kkkkkkkk....
-................
-................
-""", legend(P.CHARCOAL, M=P.IRON[4], m=P.IRON[2], S=P.IRON[5], s=P.IRON[3], C=BLACK[3], k=STRAP[1]))
-
-
-def exfil_helmet() -> Canvas:
-    return art("""
-................
-................
-......kmmk......
-....cdMMMMdc....
-...cddeMMeddc...
-..cdeeffffeedc..
-..ddeeffffeedd..
-.ckkkkkkkkkkkkc.
-.cddeCCCCCCeedc.
-.bddeCCCCCCeedb.
-..kk........kk..
-...k........k...
-....kkkkkkkk....
-................
-................
-................
-""", legend(MC_TAN, M=BLACK[3], m=BLACK[2], k=BLACK[2], C=COYOTE[2]))
-
-
-def mich_helmet() -> Canvas:
-    return art("""
-................
-................
-.......mm.......
-.....cdMMdc.....
-...cdeeeeeedc...
-..cdeeffeeeedc..
-..cKKKKKKKKKKc..
-.cdeeeeeeeeeedc.
-.cddddddddddddc.
-.bddddbccbddddb.
-..bdb......bdb..
-...k........k...
-....kkkkkkkk....
-................
-................
-................
-""", legend(COYOTE, M=BLACK[3], m=BLACK[2], K=P.OLIVE[2], k=STRAP[2]))
-
-
-def zsh_helmet() -> Canvas:
-    return art("""
-................
-................
-.....cccccc.....
-...cddddddddc...
-..cdeeeeeeeedc..
-..cdGGGGGGGGdc..
-.cdGGggggggGGdc.
-.cdGGGGGGGGGGdc.
-.bSSddddddddSSb.
-.bdddb....bdddb.
-..kddb....bddk..
-...k........k...
-....kkkkkkkk....
-................
-................
-................
-""", legend(FORTRESS, G=P.IRON[5], g=PRESS_BLUE[2], S=P.IRON[4], k=BLACK[2]))
-
-
-def bastion_helmet() -> Canvas:
-    return art("""
-................
-.....cccccc.....
-....cCCCCCCc....
-...cCMMMMMMCc...
-..cdCMMMMMMCdc..
-..ddeffffffedd..
-.cSSddddddddSSc.
-.cdddCCCCCCdddc.
-.bdddCCCCCCdddb.
-..k..........k..
-...k........k...
-....kkkkkkkk....
-................
-................
-................
-................
-""", legend(DESERT, C=COYOTE[1], M=BLACK[3], S=P.IRON[4], k=COYOTE[2]))
-
-
-def altyn_helmet() -> Canvas:
-    return art("""
-................
-.....cccccc.....
-...cddddddddc...
-..cdeeeeeeeedc..
-..cdccccccccdc..
-.ccGGGGGGGGGGcc.
-.bbGggssggggGbb.
-.KbGggggggggGb..
-.KbGGGGGGGGGGb..
-.Kbdccccccccdb..
-..bdccccccccdb..
-...bccddddccb...
-....bbbbbbbb....
-................
-................
-................
-""", legend(P.OLIVE, G=BLACK[1], g=ALTYN_GLASS[3], s=ALTYN_GLASS[6], K=BLACK[2]))
-
-
-def maska_helmet() -> Canvas:
-    return art("""
-................
-.....cccccc.....
-...cddddddddc...
-..cdeeeeeeeedc..
-..cdccccccccdc..
-.ccddddddddddcc.
-.bbddccccccddbb.
-.bbdcGGGGGGcdbb.
-.bbcddddddddcbb.
-.bbcddddddddcbb.
-..bcddddddddcb..
-...bccccccccb...
-....bbbbbbbb....
-................
-................
-................
-""", legend(FORTRESS, G=BLACK[0]))
-
-
-def soft_vest() -> Canvas:
-    return art("""
-................
-....cc....cc....
-...cddc..cddc...
-...cddbccbddc...
-..ccdddddddddc..
-..cdddffffdddc..
-..cddfeffefddc..
-..cddffffffddc..
-..cdddddddddddc.
-..kdddddddddkk..
-..kddccccccddk..
-..cdddddddddddc.
-...ccccccccccc..
-................
-................
-................
-""", legend(BLACK, k=P.IRON[3]))
-
-
-def module_3m() -> Canvas:
-    return art("""
-................
-....bb....bb....
-...bOOb..bOOb...
-...bddb..bddb...
-..ccdddddddddc..
-..cddeeeeeeddc..
-..cddeffffeedc..
-..kddffffffddk..
-..kddddddddddk..
-..bbccccccccbb..
-................
-................
-................
-................
-................
-................
-""", legend(OFFWHITE, O=RED[3], k=BLACK[2]))
-
-
-def _6b2_vest() -> Canvas:
-    return art("""
-................
-...bbb....bbb...
-..bcddbccbddcb..
-..bcddddddddcb..
-..bcdeeffeedcb..
-..kddccccccddk..
-..kddfdeedfdck..
-..kddccccccddk..
-..kddfdeedfdck..
-..bcddddddddcb..
-..bccccccccccb..
-...bbbbbbbbbb...
-................
-................
-................
-................
-""", legend(KHAKI, k=P.OLIVE[1]))
-
-
-def police_vest() -> Canvas:
-    return art("""
-................
-....cc....cc....
-...cddc..cddc...
-...cddbccbddc...
-..ccdddddddddc..
-..cWWWWWWWWWWc..
-..cWkWkWkkWkWc..
-..cWWWWWWWWWWc..
-..cdddddddddddc.
-..kddccccccdddk.
-..kdddddddddddk.
-..cdddddddddddc.
-...ccccccccccc..
-................
-................
-................
-""", legend(P.NAVY, W=WHITE[6], k=P.NAVY[1]))
-
-
-def press_vest() -> Canvas:
-    return art("""
-................
-....cc....cc....
-...cddc..cddc...
-...cddbccbddc...
-..ccdddddddddc..
-..cWWWWWWWWWWc..
-..cWkWWkWkWkWc..
-..cWWWWWWWWWWc..
-..ccdeeeeeedcc..
-..kddccccccdddk.
-..kdddddddddddk.
-..cdddddddddddc.
-...bbbbbbbbbbb..
-................
-................
-................
-""", legend(PRESS_BLUE, W=WHITE[6], k=BLACK[2]))
-
-
-def _6b23_armor() -> Canvas:
-    return art("""
-................
-...kbb....bbk...
-..kcddbccbddck..
-..kcdeeeeeedck..
-..bdeeffffeedb..
-..bddeffffeedb..
-..bcddccccddcb..
-..kddccccccddk..
-..kddeeeeeeddk..
-..bcddddddddcb..
-..bccccccccccb..
-....dddddddd....
-....cccccccc....
-................
-................
-................
-""", legend(P.OLIVE, k=P.OLIVE[1]))
-
-
-def jpc_carrier() -> Canvas:
-    return art("""
-................
-....kk....kk....
-...kbbk..kbbk...
-...bddbccbddb...
-..ccddddddddcc..
-..cdeeeeeeeedc..
-..cdeeffffeedc..
-.kkdccccccccdkk.
-..ccddddddddcc..
-.kkdccccccccdkk.
-..bbcddddddcbb..
-................
-................
-................
-................
-................
-""", legend(MC_TAN, k=BLACK[2]))
-
-
-def plate_carrier() -> Canvas:
-    return art("""
-................
-....bb....bb....
-...bddb..bddb...
-...bddbccbddb...
-..bbddddddddbb..
-..bdeeeeeeeedb..
-..bdcccccccccb..
-..bdeeeeeeeedb..
-..bdcccccccccb..
-..bdeeeeeeeedb..
-..bfffbfffbfffb.
-..bfggbfggbfggb.
-..bfffbfffbfffb.
-..bbbbbbbbbbbbb.
-................
-................
-""", legend(COYOTE))
-
-
-def _6b45_armor() -> Canvas:
-    return art("""
-................
-...kbb....bbk...
-..kcddbccbddck..
-..bcddddddddcb..
-..bdeeffffeedb..
-..bdeeeeeeeedb..
-..bdccccccccdb..
-..keeeeeeeeeek..
-..kddddddddddk..
-..kcddddddddck..
-..bccccccccccb..
-....dddddddd....
-....dddddddd....
-.....cccccc.....
-................
-................
-""", legend(EMR, k=EMR[0]))
-
-
-def slick_carrier() -> Canvas:
-    return art("""
-................
-....cc....cc....
-...cddc..cddc...
-...cddbccbddc...
-..ccdddddddddc..
-..cddddddddddc..
-..cddffffffddc..
-..cddffffffddc..
-..ccdeeeeeedcc..
-..kkddddddddkk..
-..kkcccccccckk..
-...bbbbbbbbbb...
-................
-................
-................
-................
-""", legend(BLACK, k=P.IRON[2]))
-
-
-def iotv_armor() -> Canvas:
-    return art("""
-................
-...kbc....cbk...
-..kcddbccbddck..
-.ccddddddddddcc.
-cdddeeeeeeeedddc
-cdd.eeeeeeee.ddc
-cdd.eccccccd.ddc
-.c..eeeeeeee..c.
-....dddddddd....
-....dccccccd....
-....dddddddd....
-....dddddddd....
-.....dddddd.....
-......dddd......
-................
-................
-""", legend(DESERT, k=DESERT[1]))
-
-
-def heavy_armor() -> Canvas:
-    return art("""
-................
-...kcccccccck...
-.ccdgggggggdcc..
-cddcdddddddcddc.
-cdddeeeeeeeedddc
-cdd.eeeeeeee.ddc
-cdd.eSSSSSSd.ddc
-.c..eeeeeeee..c.
-....eSSSSSSd....
-....eeeeeeee....
-....dddddddd....
-....dddddddd....
-.....dddddd.....
-.....deeeed.....
-......dddd......
-................
-""", legend(FORTRESS, S=FORTRESS[2], k=FORTRESS[0]))
-
 
 def ushanka_hat() -> Canvas:
     return art("""
@@ -675,98 +149,6 @@ def _beret_icon(wool: Ramp, badge: Colour):
 ................
 ................
 """, legend(wool, k=BLACK[1], B=badge))
-    return draw
-
-
-def _ghillie_hood_icon(a: Ramp, b: Ramp, c: Ramp):
-    def draw() -> Canvas:
-        return art("""
-................
-.....cAdAc......
-...cAdBfBdAc....
-..cBAdedefABc...
-..AdBeffffeBAd..
-..AdBdc..cdBAd..
-..AdBc....cBAd..
-..BAd......dAB..
-..cAd......dAc..
-..cBc......cBc..
-...c........c...
-................
-................
-................
-................
-................
-""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
-    return draw
-
-
-def _ghillie_jacket_icon(a: Ramp, b: Ramp, c: Ramp):
-    def draw() -> Canvas:
-        return art("""
-................
-...cAd..dAc.....
-..cBAddddABc....
-.cAdBefffeBAd...
-.BAdBefefeBAdB..
-.AdB.efefe.BAd..
-.cB..dBeBd..Bc..
-.c...efefe...c..
-.....dBeBd......
-....cAdBdAc.....
-....BAd.dAB.....
-....cA...Ac.....
-.....c...c......
-................
-................
-................
-""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
-    return draw
-
-
-def _ghillie_pants_icon(a: Ramp, b: Ramp, c: Ramp):
-    def draw() -> Canvas:
-        return art("""
-................
-................
-....cAdBdAc.....
-....BAdedAB.....
-....AdBefAd.....
-....BAd.dAB.....
-....AdB.BAd.....
-....BAd.dAB.....
-....cAd.dAc.....
-....BAd.dAB.....
-....cBc.cBc.....
-.....c...c......
-................
-................
-................
-................
-""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
-    return draw
-
-
-def _ghillie_boots_icon(a: Ramp, b: Ramp, c: Ramp):
-    def draw() -> Canvas:
-        return art("""
-................
-................
-................
-................
-................
-...cAc....cAc...
-...BAd....dAB...
-...AdB....BAd...
-..cAdB....BAd c.
-..BAdB....BAdB..
-.cBddd....dddBc.
-.kdddd....ddddk.
-.kkkkk....kkkkk.
-................
-................
-................
-""".replace('d c.', 'dc..'), legend(a, A=a[4], B=b[3], c=c[2], d=a[2], k=BLACK[1]))
     return draw
 
 
@@ -1142,83 +524,6 @@ SNIPER_BIOMES = {
 }
 
 
-def _sniper_hood_icon(pattern: str | None = None):
-    a, b, _, _, _, _, _, accent, _ = SNIPER_BIOMES[pattern]
-    body = b if pattern == 'snow' else a
-
-    def draw() -> Canvas:
-        return art("""
-................
-.....cWWdcc.....
-...cdWddddWWc...
-..cdWdddddWddc..
-..cdddddddddddc.
-.WcdWAAAAAAWddc.
-.bcddAAkkAAddcb.
-.bcddddddddddcb.
-..bcdd....ddcb..
-...bc......cb...
-...bW......Wb...
-................
-................
-................
-................
-................
-""", legend(body, W=accent, A=AI2_ORANGE[5], k=BLACK[1]))
-    return draw
-
-
-def _sniper_cloak_icon(pattern: str | None = None):
-    _, _, _, vest_r, _, fur_r, _, accent, _ = SNIPER_BIOMES[pattern]
-
-    def draw() -> Canvas:
-        return art("""
-................
-..FFF......ccc..
-.FFFFb....bccWc.
-.FFFbbccccbWcWc.
-bFFWbdRddRdcWWcb
-bFFWbdddRdddcWcb
-.FFbcdRddRddcbb.
-.bWbcdddddddcWb.
-...bcdddddddc...
-...Wcdddddddc...
-...Wcddccdddc...
-....WccccccW....
-.....bbbbbb.....
-................
-................
-................
-""", legend(vest_r, F=fur_r[4], W=accent, R=KITSUNE_RED[4]))
-    return draw
-
-
-def _sniper_pants_icon(pattern: str | None = None):
-    a, b, _, _, _, _, leather_r, accent, _ = SNIPER_BIOMES[pattern]
-    pants_r = b if pattern == 'snow' else a
-
-    def draw() -> Canvas:
-        return art("""
-................
-...llllllllll...
-...lWddMMddWl...
-...cddceecddc...
-...cdddccdddc...
-..Wcddd..dddcW..
-..Wcddd..dddcW..
-...cddd..dddc...
-...llll..llll...
-...lMll..llMl...
-...llll..llll...
-...llll..llll...
-...kllk..kllk...
-...akkk..kkka...
-................
-................
-""", legend(pants_r, W=accent, l=leather_r[3], k=leather_r[1], M=BRASS[4]))
-    return draw
-
-
 def _nikita_skull_mask_icon() -> Canvas:
     return art("""
 ................
@@ -1350,49 +655,12 @@ def _make_icon(fn, name: str):
     return fn
 
 
-ICONS = (
-    bump_helmet,
-    riot_helmet,
-    steel_helmet,
-    kevlar_helmet,
-    press_helmet,
-    _make_icon(_6b47_helmet, '6b47_helmet'),
-    combat_helmet,
-    exfil_helmet,
-    mich_helmet,
-    zsh_helmet,
-    bastion_helmet,
-    altyn_helmet,
-    maska_helmet,
-    soft_vest,
-    _make_icon(module_3m, 'module_3m'),
-    _make_icon(_6b2_vest, '6b2_vest'),
-    police_vest,
-    press_vest,
-    _make_icon(_6b23_armor, '6b23_armor'),
-    jpc_carrier,
-    plate_carrier,
-    _make_icon(_6b45_armor, '6b45_armor'),
-    slick_carrier,
-    iotv_armor,
-    heavy_armor,
+OTHER_ICONS = (
     ushanka_hat,
     tactical_cap,
     backwards_cap,
     _make_icon(_beret_icon(VDV_BLUE, BRASS[5]), 'blue_beret'),
     _make_icon(_beret_icon(BERET_RED, BRASS[5]), 'red_beret'),
-    _make_icon(_ghillie_hood_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_hood'),
-    _make_icon(_ghillie_hood_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_hood_desert'),
-    _make_icon(_ghillie_hood_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_hood_snow'),
-    _make_icon(_ghillie_jacket_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_jacket'),
-    _make_icon(_ghillie_jacket_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_jacket_desert'),
-    _make_icon(_ghillie_jacket_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_jacket_snow'),
-    _make_icon(_ghillie_pants_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_pants'),
-    _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_pants_desert'),
-    _make_icon(_ghillie_pants_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_pants_snow'),
-    _make_icon(_ghillie_boots_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_boots'),
-    _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_boots_desert'),
-    _make_icon(_ghillie_boots_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_boots_snow'),
     _make_icon(_armor_repair_kit, 'armor_repair_kit'),
     _make_icon(_tactical_pants_icon(BLACK, BLACK, BLACK, BLACK), 'combat_pants_black'),
     _make_icon(_tactical_pants_icon(MC_TAN, COYOTE, COYOTE, MC_TAN), 'combat_pants_tan'),
@@ -1413,17 +681,8 @@ ICONS = (
     _make_icon(_red_phosphorus_6b23_icon, 'red_phosphorus_6b23'),
     _make_icon(_juggernaut_plate_helmet_icon, 'juggernaut_plate_helmet'),
     _make_icon(_juggernaut_plate_armor_icon, 'juggernaut_plate_armor'),
-    _make_icon(_sniper_hood_icon(), 'sniper_hood'),
-    _make_icon(_sniper_hood_icon('desert'), 'sniper_hood_desert'),
-    _make_icon(_sniper_hood_icon('snow'), 'sniper_hood_snow'),
-    _make_icon(_sniper_cloak_icon(), 'sniper_cloak'),
-    _make_icon(_sniper_cloak_icon('desert'), 'sniper_cloak_desert'),
-    _make_icon(_sniper_cloak_icon('snow'), 'sniper_cloak_snow'),
     _make_icon(_juggernaut_plate_pants_icon, 'juggernaut_plate_pants'),
     _make_icon(_juggernaut_plate_boots_icon, 'juggernaut_plate_boots'),
-    _make_icon(_sniper_pants_icon(), 'sniper_pants'),
-    _make_icon(_sniper_pants_icon('desert'), 'sniper_pants_desert'),
-    _make_icon(_sniper_pants_icon('snow'), 'sniper_pants_snow'),
     _make_icon(_nikita_skull_mask_icon, 'nikita_skull_mask'),
     _make_icon(_nikita_assault_carrier_icon, 'nikita_assault_carrier'),
     _make_icon(_vyacheslav_bandana_icon, 'vyacheslav_bandana'),
@@ -1768,7 +1027,7 @@ def model_riot_helmet() -> Model:
                 return PRESS_BLUE[6]
             return PRESS_BLUE[4]
         return fabric(BLACK, 'riot_vf', 2)(tx)
-    visor = m.child(head, (0, -11.5, -10.3), (-0.34, 0, 0))
+    visor = m.child(m.group('stowed', parent=head), (0, -11.5, -10.3), (-0.34, 0, 0))
     m.box(visor, (-10, 10), (10.5, 15.0), (-11.4, -10.4), visor_paint)
     return m
 
@@ -1783,7 +1042,7 @@ def model_steel_helmet() -> Model:
     m.box(head, (10.06, 11.06), (3.0, 8.0), (-2.94, 10.06), sh, faces=('DOWN', 'UP', 'NORTH', 'EAST'), both=True)
     strap_p = fabric(P.LEATHER, 'ssh_ch', 2)
     _chinstrap(m, head, strap_p, up_hi=3.6)
-    m.box(head, (-5, 5), (-2.2, -1.2), (-6.0, -4.0), strap_p)
+    _box(m, head, (-5, 5), (-1.82, -1.08), (-6.32, -4.32), strap_p, grow=(.24, 0, 0))
     return m
 
 
@@ -1803,7 +1062,7 @@ def model_kevlar_helmet() -> Model:
                 return P.IRON[6]
             return P.IRON[4]
         return BLACK[2]
-    m.box(head, (-7, 7), (12.2, 15.2), (-11.3, -10.3), goggle_face)
+    m.box(m.group('stowed', parent=head), (-7, 7), (12.2, 15.2), (-11.3, -10.3), goggle_face)
     _chinstrap(m, head, fabric(P.NAVY, 'kh_ch', 2), up_hi=3.0)
     return m
 
@@ -1898,7 +1157,7 @@ def model_zsh_helmet() -> Model:
                 return P.IRON[6]
             return P.IRON[4]
         return BLACK[2]
-    visor = m.child(head, (0, -11.8, -10.3), (-0.32, 0, 0))
+    visor = m.child(m.group('stowed', parent=head), (0, -11.8, -10.3), (-0.32, 0, 0))
     m.box(visor, (-10, 10), (10.2, 15.0), (-11.4, -10.4), visor_paint)
     _chinstrap(m, head, fabric(BLACK, 'zsh_ch', 2), up_hi=2.5)
     return m
@@ -1963,6 +1222,7 @@ def model_altyn_helmet() -> Model:
     m.box(head, (10.16, 11.16), (10.3, 12.2), (-11.06, -3.06), metal_trim(P.IRON, 2), both=True)
     m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), fabric(BLACK, 'altyn_rad', 2),
           faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+    head = m.group('glass_frame', parent=head)
     # Continuous olive titanium face shield base
     m.box(head, (-10, 10), (0.3, 13.4), (-11.3, -10.3), shield)
     # Signature thick protruding matte-black armoured glass housing (+2 fine units = 1 vanilla px proud of shield)
@@ -2363,7 +1623,7 @@ def _ghillie_jacket(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
     m.box(body, (-9, 9), (-22.0, 0.0), (-5, 5), solid)
     # Hunched sniper shoulder yoke & multi-tier back bush hump (grow=0.14 clears hood inner x=±9.06)
     _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
-    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (-9, 9), (-15.0, 1.62), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
     # Staggered ragged chest foliage clusters + side ribcage tufts
     m.box(body, (1, 9), (-18.5, -3.5), (-7.16, -5.16), fringe3)
@@ -2373,7 +1633,7 @@ def _ghillie_jacket(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
     # Full shaggy bush sleeves on left_arm (mirrored to right_arm), offset cleanly from torso planes
     la = m.group('left_arm_shell')
     _box(m, la, (-3, 7), (-17.6, 4.5), (-5, 5), fringe2, grow=0.06)
-    _box(m, la, (-2, 8), (0.2, 6.4), (-6, 6), fringe2, grow=0.22)
+    _box(m, la, (-2, 8), (0.2, 6.03), (-6, 6), fringe2, grow=0.22)
     m.box(la, (7.16, 9.16), (-11.0, 1.0), (-4, 4), fringe3)
     m.box(la, (6.16, 8.16), (-17.5, -8.5), (-3.8, 4.2), fringe3)
     m.box(la, (-0.5, 6.5), (-16.0, -2.0), (5.18, 7.18), fringe2)
@@ -2883,16 +2143,7 @@ def model_juggernaut_plate_pants() -> Model:
 def _sniper_hood(pattern: str | None = None) -> Model:
     """Camouflage sniper hood fitted with a dark-amber laser rangefinder monocular, painted by biome."""
     a, b, c, _, _, _, _, _, seed = SNIPER_BIOMES[pattern]
-    m = _ghillie_hood(a, b, c, seed + 'h')
-    head = next(ch for ch in m.root.children if ch.name == 'head_shell')
-
-    def optic(tx: Texel) -> Colour:
-        if tx.face == 'NORTH' and tx.i == 1 and tx.j == 1:
-            return AI2_ORANGE[5]
-        return metal_trim(BLACK, 2)(tx)
-
-    m.box(head, (-6.5, -3.5), (5.6, 8.2), (-11.4, -9.4), optic)
-    return m
+    return _ghillie_hood(a, b, c, seed + 'h')
 
 
 def _sniper_cloak(pattern: str | None = None) -> Model:
@@ -2915,7 +2166,7 @@ def _sniper_cloak(pattern: str | None = None) -> Model:
     fringe2 = ghillie_paint(a, b, c, seed + '_f2', fringe_bottom=2)
     fringe3 = ghillie_paint(a, b, c, seed + '_f3', fringe_bottom=3)
     _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
-    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(body, (-9, 9), (-15.0, 1.62), (6.20, 9.20), fringe2, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
     m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
 
     # Asymmetric shoulders: thick fur pelt on left arm, ragged ghillie brush sleeve on right arm
@@ -3255,6 +2506,28 @@ PATTERNS: dict[str, dict[str, callable]] = {
 }
 
 
+# The same ids drive the icon, mesh, pattern and item display lists.
+HELMETS = ('bump_helmet', 'riot_helmet', 'steel_helmet', 'kevlar_helmet', 'press_helmet',
+           '6b47_helmet', 'combat_helmet', 'exfil_helmet', 'mich_helmet', 'zsh_helmet',
+           'bastion_helmet', 'altyn_helmet', 'maska_helmet')
+VESTS = ('soft_vest', 'module_3m', '6b2_vest', 'police_vest', 'press_vest', '6b23_armor',
+         'jpc_carrier', 'plate_carrier', '6b45_armor', 'slick_carrier', 'iotv_armor', 'heavy_armor')
+FIELD_KIT = (*HELMETS, *VESTS, *PATTERNS)
+
+
+def _kit_icon(name, pattern):
+    def render():
+        from . import armour_icons
+        if name in PATTERNS:
+            return armour_icons.camo(name, pattern)
+        return armour_icons.draw(name)
+    return _make_icon(render, name + ('_' + pattern if pattern else ''))
+
+
+KIT_ICONS = tuple(_kit_icon(name, pat) for name in FIELD_KIT for pat in (None, *PATTERNS.get(name, ())))
+ICONS = KIT_ICONS + OTHER_ICONS
+
+
 # --- Generated Java Client Class --------------------------------------------------------------------------------------
 
 JAVA = '''package dev.apoc.guns.client;
@@ -3262,6 +2535,7 @@ JAVA = '''package dev.apoc.guns.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.lib.service.MountQuery;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -3314,7 +2588,13 @@ public final class ArmourModels {
                 .map(holder -> (Item) holder.get())
                 .filter(item -> THREE_D.contains(BuiltInRegistries.ITEM.getKey(item).getPath()))
                 .toArray(Item[]::new);
+        var renderer = new ArmourItemRenderer(Minecraft.getInstance());
         event.registerItem(new IClientItemExtensions() {
+            @Override
+            public ArmourItemRenderer getCustomRenderer() {
+                return renderer;
+            }
+
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
                 String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
@@ -3323,6 +2603,7 @@ public final class ArmourModels {
                 model.setAllVisible(false);
                 if (slot == EquipmentSlot.HEAD) {
                     model.head.visible = true;
+                    fitMount(model.head.getChild("shell"), !MountQuery.get().mounted(stack).isEmpty());
                 } else if (slot == EquipmentSlot.CHEST) {
                     model.body.visible = true;
                     model.rightArm.visible = true;
@@ -3338,6 +2619,18 @@ public final class ArmourModels {
                 return model;
             }
         }, items);
+    }
+
+    /** Mounted optics replace the empty socket or a stowed shield. The Altyn glass
+     * recesses into its housing. Set both states because the baked shell is shared. */
+    static void fitMount(ModelPart shell, boolean mounted) {
+        if (shell.hasChild("dovetail")) shell.getChild("dovetail").visible = !mounted;
+        if (shell.hasChild("stowed")) shell.getChild("stowed").visible = !mounted;
+        if (shell.hasChild("glass_frame")) {
+            ModelPart frame = shell.getChild("glass_frame");
+            frame.zScale = mounted ? .23F : 1;
+            frame.z = -10.3F * (1 - frame.zScale);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -3377,6 +2670,7 @@ public final class ArmourModels {
         public WornModel(ModelPart root) {
             super(root);
             this.headShell = this.head.hasChild("shell") ? this.head.getChild("shell") : null;
+            if (headShell != null && headShell.hasChild("liner")) headShell.getChild("liner").visible = false;
             this.headPlacard = this.headShell != null && this.headShell.hasChild("placard") ? this.headShell.getChild("placard") : null;
             this.bodyShell = this.body.hasChild("shell") ? this.body.getChild("shell") : null;
             this.bodyPlacard = this.bodyShell != null && this.bodyShell.hasChild("placard") ? this.bodyShell.getChild("placard") : null;
@@ -3494,23 +2788,51 @@ def generate_java(built: dict[str, Model]) -> str:
             .replace('@BUILDERS@', '\n\n'.join(builders)))
 
 
-def _patterns(a) -> list:
-    """Each patterned armour piece's list of patterns, and its item model overrides."""
+def _item_models(a) -> list:
+    """Keep sprites and worn sheets separate. Inventory overrides point to the complete variant model."""
     import json
     from .export import model_json
     out = []
-    for name, variants in PATTERNS.items():
-        patterns = list(variants)
-        listing = a / 'patterns' / f'{name}.json'
-        listing.parent.mkdir(parents=True, exist_ok=True)
-        listing.write_text(json.dumps({'patterns': patterns}, indent=2) + '\n', encoding='utf-8')
-        out.append(listing)
-        overrides = [{'predicate': {'apoc_guns:pattern': i + 1}, 'model': f'apoc_guns:item/{name}_{p}'}
-                     for i, p in enumerate(patterns)]
-        model = a / 'models/item' / f'{name}.json'
-        model.write_text(model_json({'parent': 'minecraft:item/generated', 'textures': {'layer0': f'apoc_guns:item/{name}'},
-                                     'overrides': overrides}), encoding='utf-8')
-        out.append(model)
+
+    def model(name, data):
+        path = a / 'models/item' / f'{name}.json'
+        path.write_text(model_json(data), encoding='utf-8')
+        out.append(path)
+
+    def pose(rot, offset, scale):
+        return dict(rotation=rot, translation=offset, scale=[scale] * 3)
+
+    for kind, size in (('head', .49), ('chest', .41), ('legs', .42), ('feet', .56)):
+        hand = pose([-5, 6, -6] if kind == 'head' else [10, -10, -6], [-.8, 4.45, -2.8], size)
+        third = pose([53, 14, 0], [0, 1, 1.6], size * 1.16)
+        views = {**{f'firstperson_{s}hand': hand for s in ('left', 'right')},
+                 **{f'thirdperson_{s}hand': third for s in ('left', 'right')},
+                 'ground': pose([70, 0, 0], [0, 2.6, 0], size),
+                 'fixed': pose([0, 0, 0], [0, 0, 0], size * 1.7)}
+        parent = 'armour_' + kind
+        model(parent, {'parent': 'minecraft:builtin/entity', 'display': views})
+        for name in FIELD_KIT:
+            slot = ('head' if name in HELMETS or name.endswith('_hood') else 'legs' if name.endswith('_pants')
+                    else 'feet' if name.endswith('_boots') else 'chest')
+            if slot != kind:
+                continue
+            variants = list(PATTERNS.get(name, ()))
+            if variants:
+                listing = a / 'patterns' / f'{name}.json'
+                listing.parent.mkdir(parents=True, exist_ok=True)
+                listing.write_text(json.dumps({'patterns': variants}, indent=2) + '\n', encoding='utf-8')
+                out.append(listing)
+            for pat in ('', *variants):
+                item = name + ('_' + pat if pat else '')
+                sprite = 'apoc_guns:item/' + item
+                data = {'parent': 'neoforge:item/default', 'loader': 'neoforge:separate_transforms',
+                        'textures': {'particle': sprite}, 'base': {'parent': 'minecraft:item/generated',
+                        'textures': {'layer0': sprite}},
+                        'perspectives': {v: {'parent': 'apoc_guns:item/' + parent} for v in views}}
+                if variants and not pat:
+                    data['overrides'] = [{'predicate': {'apoc_guns:pattern': i + 1}, 'model': sprite + '_' + p}
+                                         for i, p in enumerate(variants)]
+                model(item, data)
     return out
 
 
@@ -3633,24 +2955,32 @@ def _bare(plane: float, axis: int, side: int, a, b, cubes) -> bool:
 
 
 def export(root) -> list:
+    from . import armour_detail
     from .export import assets
     a = assets(root, 'guns', 'apoc_guns')
-    out = write_items(a, [(f.__name__, f) for f in ICONS])
+    (a / 'models/item').mkdir(parents=True, exist_ok=True)
+    out = write_items(a, [(f.__name__, f) for f in OTHER_ICONS])
+    out += _item_models(a)
+    for f in KIT_ICONS:
+        out.append(f().save(a / 'textures/item' / f'{f.__name__}.png'))
     built: dict[str, Model] = {}
     for name, fn in MODELS_3D.items():
         m = fn()
         tex, _ = m.paint(MODEL_SIZE)
         _apart(m, tex)
+        if name in FIELD_KIT:
+            armour_detail.finish(m, name)
+            tex, _ = m.paint(MODEL_SIZE)
         built[name] = m
         out.append(tex.save(a / 'textures/models/armor' / f'{name}.png'))
     for name, variants in PATTERNS.items():
         base_uvs = [(c.uv, c.size) for _, c in built[name].cubes()]
         for pattern, fn in variants.items():
             pm = fn()
+            armour_detail.finish(pm, name, pattern)
             tex, _ = pm.paint(MODEL_SIZE)
             assert [(c.uv, c.size) for _, c in pm.cubes()] == base_uvs, f'{name}__{pattern} UV layout mismatch'
             out.append(tex.save(a / 'textures/models/armor' / f'{name}__{pattern}.png'))
-    out += _patterns(a)
     java_path = root / 'apoc-guns/src/main/java/dev/apoc/guns/client/ArmourModels.java'
     java_path.parent.mkdir(parents=True, exist_ok=True)
     java_path.write_text(generate_java(built), encoding='utf-8', newline='\n')

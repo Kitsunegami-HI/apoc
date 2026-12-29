@@ -1,7 +1,34 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_guns:item/sniper_hood"
+    "particle": "apoc_guns:item/sniper_hood"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_guns:item/sniper_hood"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_guns:item/armour_head"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_guns:item/armour_head"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_guns:item/armour_head"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_guns:item/armour_head"
+    },
+    "ground": {
+      "parent": "apoc_guns:item/armour_head"
+    },
+    "fixed": {
+      "parent": "apoc_guns:item/armour_head"
+    }
   },
   "overrides": [
     {

@@ -66,12 +66,13 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocGuns.MODID, value = Dist.CLIENT)
 public final class ArmourScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "armour".equals(System.getProperty("apoc.guns.scenes"));
+    private static final String SCENE = System.getProperty("apoc.guns.scenes", "");
+    private static final boolean ENABLED = List.of("armour", "field", "field_fit").contains(SCENE);
     private static final Minecraft MC = Minecraft.getInstance();
-    private static final double GROUND = -60;
+    static final double GROUND = -60;
 
     private enum Stage {
-        TITLE, LANGUAGE, LOADING,
+        TITLE, LANGUAGE, LOADING, FIELD,
         TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, PANTS_FRONT, PANTS_CLOSE_LEFT, PANTS_CLOSE_RIGHT, PANTS_BACK, BOSS_FRONT, BOSS_CLOSE_LEFT, BOSS_CLOSE_RIGHT, BOSS_BACK, GOONS_FRONT, GOONS_CLOSE, GOONS_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS, PANTS_ICONS, BOSS_ICONS,
         DONE
     }
@@ -110,6 +111,11 @@ public final class ArmourScenes {
                 MC.getTutorial().setStep(TutorialSteps.NONE);
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
+                if (SCENE.startsWith("field")) {
+                    FieldKitScenes.start(SCENE.equals("field_fit"));
+                    next(Stage.FIELD);
+                    return;
+                }
                 onServer(ArmourScenes::dress);
                 for (var item : ApocGuns.ARMOUR) {
                     List<Component> lines = new ItemStack(item.get()).getTooltipLines(Item.TooltipContext.EMPTY, MC.player, TooltipFlag.NORMAL);
@@ -118,6 +124,7 @@ public final class ArmourScenes {
                 onServer(p -> stand(p, 0, -1.8, 0, 6));
                 next(Stage.TIER23_FRONT);
             }
+            case FIELD -> FieldKitScenes.tick();
             case TIER23_FRONT -> {
                 if (ticks < 80) return;
                 grab("tier23_front");
@@ -299,7 +306,7 @@ public final class ArmourScenes {
         Screenshot.grab(MC.gameDirectory, name, MC.getMainRenderTarget(), m -> LOG.info("apoc-guns armour scene {}: {}", name, m.getString()));
     }
 
-    private static void onServer(Consumer<ServerPlayer> act) {
+    static void onServer(Consumer<ServerPlayer> act) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
     }
@@ -439,7 +446,7 @@ public final class ArmourScenes {
         }
     }
 
-    private static ServerPlayer spawnMannequin(ServerLevel level, int index, double x, double z, float yaw) {
+    static ServerPlayer spawnMannequin(ServerLevel level, int index, double x, double z, float yaw) {
         ClientInformation skin = new ClientInformation("en_us", 2, ChatVisiblity.FULL, true, 127, HumanoidArm.RIGHT, false, false);
         GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("armour_scene_" + index).getBytes()), "armour_" + index);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, skin);
@@ -458,7 +465,7 @@ public final class ArmourScenes {
         standAt(player, x, GROUND + 0.5, z, yaw, pitch);
     }
 
-    private static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
+    static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
         player.teleportTo(player.serverLevel(), x, y, z, yaw, pitch);
