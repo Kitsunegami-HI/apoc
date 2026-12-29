@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -55,7 +56,7 @@ final class ArmourItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(.5, .5, .5);
         pose.scale(1, -1, -1);
         pose.translate(0, -center / 16, 0);
-        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light, overlay, -1);
+        model.renderToBuffer(pose, ItemRenderer.getFoilBufferDirect(buffers, RenderType.entityCutoutNoCull(texture), true, stack.hasFoil()), light, overlay, -1);
         pose.popPose();
     }
 }

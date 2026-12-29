@@ -66,12 +66,14 @@ public final class ArmourModels {
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
                 String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-                WornModel model = CACHE.computeIfAbsent(path, key -> new WornModel(Minecraft.getInstance().getEntityModels().bakeLayer(layer(key))));
+                // With something mounted it is a model of its own: apoc-companion keeps a mesh for each model it is given.
+                boolean mounted = slot == EquipmentSlot.HEAD && !MountQuery.get().mounted(stack).isEmpty();
+                WornModel model = CACHE.computeIfAbsent(mounted ? path + " mounted" : path, key -> new WornModel(Minecraft.getInstance().getEntityModels().bakeLayer(layer(path))));
                 copyPose(original, model);
                 model.setAllVisible(false);
                 if (slot == EquipmentSlot.HEAD) {
                     model.head.visible = true;
-                    fitMount(model.head.getChild("shell"), !MountQuery.get().mounted(stack).isEmpty());
+                    fitMount(model.head.getChild("shell"), mounted);
                 } else if (slot == EquipmentSlot.CHEST) {
                     model.body.visible = true;
                     model.rightArm.visible = true;
