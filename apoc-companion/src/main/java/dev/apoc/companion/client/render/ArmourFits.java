@@ -175,7 +175,9 @@ public final class ArmourFits {
 
     private static void gear(CompanionEntity companion, Rig rig, Body body, List<Piece> pieces, List<Object> key) {
         Gear gear = Gear.of(companion);
-        String bodyFit = ApocGear.rigFit(companion.getItemBySlot(EquipmentSlot.CHEST));
+        ItemStack chest = companion.getItemBySlot(EquipmentSlot.CHEST);
+        String bodyFit = ApocGear.rigFit(chest);
+        boolean pack = !gear.get(GearSlot.BACKPACK).isEmpty(), framed = GearLayer.framed(chest);
         for (GearSlot slot : GearSlot.values()) {
             ItemStack stack = gear.get(slot);
             if (stack.isEmpty()) continue;
@@ -183,17 +185,22 @@ public final class ArmourFits {
             boolean onBody = slot == GearSlot.RIG || slot == GearSlot.BACKPACK;
             String name = item.getPath() + (onBody ? bodyFit : "");
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
-            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent("gear:" + name,
-                    k -> gearMesh(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)), onBody,
-                            slot == GearSlot.BACKPACK ? body.fit().forBackpack(rig) : body.fit(), body.boneIndex()));
+            // As on a player: a pack takes the place of a rig's rear pouch, and stands off a frame on the armour's back.
+            Object worn = onBody ? List.of("gear", name, pack, framed) : List.of("gear", name);
+            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent(worn, k -> {
+                ModelPart root = Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name));
+                if (onBody) GearLayer.fitCarrier(root.getChild("body").getChild("shell"), pack, framed);
+                return gearMesh(root, onBody, slot == GearSlot.BACKPACK ? body.fit().forBackpack(rig) : body.fit(), body.boneIndex());
+            });
             key.add(mesh);
             String pattern = stack.get(ApocGear.PATTERN);
-            String sheet = pattern != null && exists(ApocGear.id("textures/models/gear/" + item.getPath() + "__" + pattern + ".png"))
-                    ? item.getPath() + "__" + pattern : name;
+            // Each fit has sheets of its own, patterned ones too.
+            String sheet = pattern != null && exists(ApocGear.id("textures/models/gear/" + name + "__" + pattern + ".png"))
+                    ? name + "__" + pattern : name;
             ResourceLocation texture = ApocGear.id("textures/models/gear/" + sheet + ".png");
             key.add(texture);
             List<Layer> layers = new ArrayList<>();
-            layers.add(new Layer(RenderType.armorCutoutNoCull(texture), -1, false));
+            layers.add(new Layer(GearLayer.type(sheet, texture), -1, false));
             if (GearModels.GLOWS.contains(sheet)) layers.add(new Layer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")), -1, true));
             TextureMask mask = TextureMask.of(texture);
             pieces.add(new Piece(mesh, layers, mask == null ? List.of() : List.of(mask), covers(slot)));

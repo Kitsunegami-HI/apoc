@@ -69,7 +69,7 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             PieceModel model = baked.computeIfAbsent(name, key -> new PieceModel(models.bakeLayer(layer(key))));
             copy(getParentModel(), model, onBody);
             if (onBody) {
-                fitCarrier(model.body.getChild("shell"), !gear.get(GearSlot.BACKPACK).isEmpty(), chest.is(BACK_FRAME));
+                fitCarrier(model.body.getChild("shell"), !gear.get(GearSlot.BACKPACK).isEmpty(), framed(chest));
             } else {
                 ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
                 if (fit == null) fit = HeadFit.of(head, entity);
@@ -80,22 +80,29 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             String pattern = Patterns.listed(stack);
             String sheet = pattern == null ? name : name + "__" + pattern;
             ResourceLocation texture = ApocGear.id("textures/models/gear/" + sheet + ".png");
-            boolean reflective = GearModels.GLOWS.contains(sheet);
-            // The armour pass offsets depth towards the viewer, hiding the coincident reflective strips.
-            // Keep the vest on the same depth plane as its eyes pass, as for the item in hand.
-            RenderType type = reflective ? RenderType.entityCutoutNoCull(texture) : RenderType.armorCutoutNoCull(texture);
-            model.renderToBuffer(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY, -1);
-            if (reflective) {
+            model.renderToBuffer(pose, buffers.getBuffer(type(sheet, texture)), light, OverlayTexture.NO_OVERLAY, -1);
+            if (GearModels.GLOWS.contains(sheet)) {
                 VertexConsumer glow = buffers.getBuffer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")));
                 model.renderToBuffer(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
             }
         }
     }
 
+    /** The armour pass offsets depth towards the viewer, hiding the coincident reflective strips: a vest
+     * with those is kept on the same depth plane as its eyes pass, as for the item in hand. */
+    public static RenderType type(String sheet, ResourceLocation texture) {
+        return GearModels.GLOWS.contains(sheet) ? RenderType.entityCutoutNoCull(texture) : RenderType.armorCutoutNoCull(texture);
+    }
+
+    /** Whether a raised frame stands out of the back of {@code chest}. */
+    public static boolean framed(ItemStack chest) {
+        return chest.is(BACK_FRAME);
+    }
+
     /** The rear utility pouch clips onto the same loops as a backpack. The pack replaces it.
      * A raised exoskeleton frame is 13.3 half pixels deep. Extend only the rear of the
      * harness, leaving the front buckles against the armour. Reset on every draw. */
-    static void fitCarrier(ModelPart shell, boolean hasPack, boolean frame) {
+    public static void fitCarrier(ModelPart shell, boolean hasPack, boolean frame) {
         if (shell.hasChild("lumbar")) shell.getChild("lumbar").visible = !hasPack;
         if (!shell.hasChild("cargo")) return;
         ModelPart cargo = shell.getChild("cargo");
