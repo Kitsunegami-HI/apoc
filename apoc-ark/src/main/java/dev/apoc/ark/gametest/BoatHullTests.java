@@ -254,14 +254,14 @@ public final class BoatHullTests {
     }
 
     @GameTest(template = ROOM, batch = "boat_mend", timeoutTicks = 600)
-    public static void ironMendsFivePointsAtATime(GameTestHelper h) {
+    public static void ironMendsThreePointsAtATime(GameTestHelper h) {
         Sea sea = Sea.with(h, 0);
         CabinBoat boat = sea.boat();
         sea.after(10, () -> {
             ServerPlayer player = sea.player(AFT);
             ItemStack iron = new ItemStack(Items.IRON_INGOT, 3);
             player.setItemInHand(InteractionHand.MAIN_HAND, iron);
-            boat.hull(192);
+            boat.hull(194);
             List<Float> heard = new ArrayList<>();
             Consumer<NoiseEvent> hears = e -> {
                 if (e.kind().equals(ApocArk.id("boat_repair"))) heard.add(e.loudness());
