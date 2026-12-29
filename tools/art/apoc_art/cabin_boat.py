@@ -1066,6 +1066,16 @@ def belongings(old: bool = False) -> Part:
     return s
 
 
+def net_crate(s: Part, x: float = 0, y: float = 0, z: float = 0) -> None:
+    """The fish crate with a net and its floats in it, lashed down; so far from where it stands on her roof."""
+    x0, x1, z0, z1 = x - 34, x - 15, z - 22, z - 6
+    ribs_ = lambda p: (p.lift(-p.every(5, 1.2, 'x', 2.5) * p.box(2, 3, p.w - 2, p.h - 2, .2) * .13), p.lay('#1d2422', p.box(p.w / 2 - 4, 2.4, p.w / 2 + 4, 4.6, .4)), p.lift(p.box(0, 0, p.w, 1.6, .1) * .06))
+    s.box((x0, y + 46.8, z0), (x1, y + 54.4, z1), 'plastic:#5f7681', on={'side': ribs_}, skip=('down', 'up'))
+    s.box((x0 + .1, y + 46.9, z0 + .1), (x1 - .1, y + 54.3, z1 - .1), 'cloth:#5b6b52', only=('up',), hollow=True, keep=True, on={'up': lambda p: (p.lift((p.cloud(5, 'net', octaves=3) - .5) * .2), p.lift(-np.maximum(p.every(2.6, .6, 'x'), p.every(2.6, .6, 'y')) * .06))})
+    for a, b, r in ((-29, -17, 2.4), (-21, -11, 2.2), (-24.4, -17.6, 1.9)): s.cyl('y', (x + a, z + b), r, y + 53.6, y + 55.4, 'plastic:#a06a42', sides=7, r2=r * .6)
+    for a in (x - 29.6, x - 20): s.tube([(a, y + 46.9, z0 - 2.4), (a, y + 54.7, z0 - .3), (a, y + 54.9, z1 + .3), (a, y + 46.9, z1 + 2.4)], .35, 'cloth:#99906f', sides=3, ends=False)
+
+
 def salvage(old: bool = False) -> Part:
     """What was put on her roof since: a sheet of solar cells that keeps her lamp alight, a crate with a net in it."""
     s = Part('salvage')
@@ -1078,12 +1088,14 @@ def salvage(old: bool = False) -> Part:
     for x in (15.4, 31.6):
         for z, h in ((-27, 47.2), (1, 51.4)): s.box((x, 46.6, z), (x + 1.4, h, z + 1.4), 'timber:#7a7060', skip=('down',))
     s.tube([(13, 49.4, -18), (8, 47.3, -17), (1.6, 47.9, -15.4), (.6, 50.6, -14.8)], .35, 'rubber', sides=3, ends=False)
-    x0, x1, z0, z1 = -34, -15, -22, -6
-    ribs_ = lambda p: (p.lift(-p.every(5, 1.2, 'x', 2.5) * p.box(2, 3, p.w - 2, p.h - 2, .2) * .13), p.lay('#1d2422', p.box(p.w / 2 - 4, 2.4, p.w / 2 + 4, 4.6, .4)), p.lift(p.box(0, 0, p.w, 1.6, .1) * .06))
-    s.box((x0, 46.8, z0), (x1, 54.4, z1), 'plastic:#5f7681', on={'side': ribs_}, skip=('down', 'up'))
-    s.box((x0 + .1, 46.9, z0 + .1), (x1 - .1, 54.3, z1 - .1), 'cloth:#5b6b52', only=('up',), hollow=True, keep=True, on={'up': lambda p: (p.lift((p.cloud(5, 'net', octaves=3) - .5) * .2), p.lift(-np.maximum(p.every(2.6, .6, 'x'), p.every(2.6, .6, 'y')) * .06))})
-    for x, z, r in ((-29, -17, 2.4), (-21, -11, 2.2), (-24.4, -17.6, 1.9)): s.cyl('y', (x, z), r, 53.6, 55.4, 'plastic:#a06a42', sides=7, r2=r * .6)
-    for x in (-29.6, -20): s.tube([(x, 46.9, z0 - 2.4), (x, 54.7, z0 - .3), (x, 54.9, z1 + .3), (x, 46.9, z1 + 2.4)], .35, 'cloth:#99906f', sides=3, ends=False)
+    net_crate(s)
+    return s
+
+
+def crate(old: bool = False) -> Part:
+    """The same crate afloat: what comes up when she goes down. Its middle at nothing, its bottom too."""
+    s = Part('crate')
+    net_crate(s, 24.5, -46.8, 14)
     return s
 
 
@@ -1159,7 +1171,7 @@ PARTS = {
     'door_aft': (door_aft, ((-16.6, 0, 0), 'slides')), 'door_fore': (door_fore, ((30.4, 0, FORE_IN), 'y -90')), 'hatch': (hatch, ((0, 8, -42), 'x')),
     'lamp_off': (lambda o: lamp(False), None), 'lamp_on': (lambda o: lamp(True), None), 'lights_off': (lambda o: lights(False), None), 'lights_on': (lambda o: lights(True), None),
     'heater_off': (lambda o: heater_light(False), None), 'heater_on': (lambda o: heater_light(True), None),
-    'pump': (pump, None), 'belongings': (belongings, None), 'leeks': (leeks, None), 'salvage': (salvage, None), 'lifebuoy': (buoy, None),
+    'pump': (pump, None), 'belongings': (belongings, None), 'leeks': (leeks, None), 'salvage': (salvage, None), 'crate': (crate, None), 'lifebuoy': (buoy, None),
     'engine': (well, None), 'hole': (hole, None), 'growth': (growth, None),
 }
 WRECKED = ('hull', 'house', 'cabin', 'glass', 'door_aft', 'door_fore', 'hatch')

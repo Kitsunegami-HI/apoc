@@ -3,6 +3,7 @@ package dev.apoc.ark.client.boat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.boat.BoatCrate;
 import dev.apoc.ark.boat.BoatPose;
 import dev.apoc.ark.boat.BoatRig;
 import dev.apoc.ark.boat.BoatShape.Fixture;
@@ -35,7 +36,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 final class BoatRenderer extends EntityRenderer<CabinBoat> {
     /** Of each lamp and switch its two models are drawn in turn; of the others the one there is. */
     private static final List<String> NAMES = List.of("hull", "house", "cabin", "glass", "wheel", "radar", "screw", "door_aft", "door_fore", "hatch",
-            "lamp_off", "lamp_on", "lights_off", "lights_on", "heater_off", "heater_on", "pump", "belongings", "leeks", "salvage", "lifebuoy");
+            "lamp_off", "lamp_on", "lights_off", "lights_on", "heater_off", "heater_on", "pump", "belongings", "leeks", "salvage", "lifebuoy",
+            "hull_wreck", "house_wreck", "cabin_wreck", "glass_wreck", "door_aft_wreck", "door_fore_wreck", "hatch_wreck", "hole", "engine", "growth", "crate");
     private static final Map<String, ModelResourceLocation> MODELS = new LinkedHashMap<>();
     /** From this far off, in blocks, what is small in the cabin is not drawn, nor the screw; and from this, what is small on deck. */
     private static final double SMALL_WITHIN = 48, SMALL_ON_DECK = 96;
@@ -66,31 +68,56 @@ final class BoatRenderer extends EntityRenderer<CabinBoat> {
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees((float) -(pose.yaw() % 360)));
         Hand draw = new Hand(stack, buffers);
-        draw.part("hull", light);
-        draw.part("house", light);
-        draw.part("hatch", light);
+        boolean wreck = boat.derelict(), hole = wreck || boat.holed();
+        draw.part(hole ? "hull_wreck" : "hull", light);
+        if (hole) draw.part("hole", light);
+        draw.part(wreck ? "house_wreck" : "house", light);
+        if (wreck) {
+            draw.part("growth", light);
+            draw.part("engine", light);
+            // The lid runs aft from its hinge. Turn about the axis pointing to starboard to lift it.
+            draw.turned("hatch_wreck", light, Axis.XN, -100, 0, 8, -42, 0);
+        } else draw.part("hatch", light);
         draw.part(boat.on(Fixture.LIGHTS) ? "lights_on" : "lights_off", light);
-        draw.part("cabin", inside);
+        draw.part(wreck ? "cabin_wreck" : "cabin", inside);
         if (middling) {
-            for (String name : List.of("pump", "leeks", "salvage", "lifebuoy")) draw.part(name, light);
+            for (String name : List.of("pump", "salvage", "lifebuoy")) draw.part(name, light);
+            if (!wreck) draw.part("leeks", light);
             draw.turned("radar", light, Axis.YP, rig.at(BoatRig.Part.RADAR, partialTick), 0, 65, -8, 0);
         }
         if (near) {
             draw.turned("screw", light, Axis.ZP, rig.at(BoatRig.Part.SCREW, partialTick), 0, -8, -89.5f, 0);
-            draw.part("belongings", inside);
+            if (!wreck) draw.part("belongings", inside);
             draw.part(boat.on(Fixture.LAMP) ? "lamp_on" : "lamp_off", inside);
             draw.part(boat.on(Fixture.ENGINE) ? "heater_on" : "heater_off", inside);
             draw.turned("wheel", inside, Axis.ZP, rig.at(BoatRig.Part.WHEEL, partialTick), -14.4f, 20.4f, 28.9f, 24);
         }
         stack.pushPose();
         stack.translate(ease(rig.at(BoatRig.Part.DOOR_AFT, partialTick)) * -16.6f / 16, 0, 0);
-        draw.part("door_aft", between);
+        draw.part(wreck ? "door_aft_wreck" : "door_aft", between);
         stack.popPose();
         float swung = rig.at(BoatRig.Part.DOOR_FORE, partialTick);
-        draw.turned("door_fore", swung > 0.5f ? inside : between, Axis.YP, ease(swung) * -90, 30.4f, 0, 39.5f, 0);
-        draw.part("glass", between);
+        draw.turned(wreck ? "door_fore_wreck" : "door_fore", swung > 0.5f ? inside : between, Axis.YP, ease(swung) * -90, 30.4f, 0, 39.5f, 0);
+        draw.part(wreck || boat.hullPercent() <= 66 ? "glass_wreck" : "glass", between);
         stack.popPose();
         super.render(boat, yaw, partialTick, stack, buffers, light);
+    }
+
+    static final class Crate extends EntityRenderer<BoatCrate> {
+        Crate(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public void render(BoatCrate crate, float yaw, float partialTick, PoseStack stack, MultiBufferSource buffers, int light) {
+            new Hand(stack, buffers).part("crate", light);
+            super.render(crate, yaw, partialTick, stack, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(BoatCrate crate) {
+            return TextureAtlas.LOCATION_BLOCKS;
+        }
     }
 
     /** {@code light} with the cabin's lamp on. */

@@ -357,6 +357,10 @@ public final class ArkConfig {
                     "while her engine runs; half of it with a door open.")
             .defineInRange("warmth", 20.0, 0.0, 100.0);
 
+    private static final ModConfigSpec.IntValue CANISTER_MINUTES = BUILDER
+            .comment("Server: minutes a cabin boat runs on a canister under way. Four times as long idling.")
+            .defineInRange("canisterMinutes", 10, 1, 240);
+
     static {
         BUILDER.pop();
     }
@@ -371,6 +375,10 @@ public final class ArkConfig {
     /** {@code [boat] warmth}: what a cabin boat's heater adds in there, in degrees Celsius. */
     public static float boatWarmth() {
         return (float) (SPEC.isLoaded() ? BOAT_WARMTH.getAsDouble() : BOAT_WARMTH.getDefault());
+    }
+
+    public static int canisterMinutes() {
+        return SPEC.isLoaded() ? CANISTER_MINUTES.getAsInt() : CANISTER_MINUTES.getDefault();
     }
 
     /** What the guards go by: the config as loaded, or what a GameTest put in its place. */

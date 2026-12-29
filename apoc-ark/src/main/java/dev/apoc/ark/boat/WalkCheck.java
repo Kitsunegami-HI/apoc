@@ -58,7 +58,7 @@ public final class WalkCheck {
         Vec3 was = comes ? player.position() : b.seenAt, from = comes ? pose.in(was) : b.local, first = comes ? from : b.first;
         int steps = ++b.steps > 5 ? 1 : b.steps;
         boolean fast = to.distanceToSqr(first) - player.getDeltaMovement().lengthSqr() > FAR * steps && !player.getServer().isSingleplayerOwner(player.getGameProfile());
-        if (comes && (fast || !onto(player, boat, to))) {
+        if (comes && (boat.sinking() || fast || !onto(player, boat, to))) {
             refuse(player, "came aboard from where there is no way");
             player.connection.teleport(was.x, was.y, was.z, player.getYRot(), player.getXRot());
             return;

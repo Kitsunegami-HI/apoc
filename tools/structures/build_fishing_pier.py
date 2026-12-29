@@ -4,7 +4,8 @@ Bounds: X=0..35, Y=-6..15, Z=0..43 (36x22x44 <= 48^3), ground_level=6 (local Y=0
   - Landward village (Z=0..15): cobblestone lane, West Fisherman's Cottage, East Fishmonger Stall & Tackle Repair Shed,
     fish drying racks, nets, coiled rope, sign, life-ring cabinet.
   - Seaward wooden T-pier (Z=16..43): timber boardwalk & T-head on pier_piling reaching Y=-6, winch, bollards, fenders,
-    warning strobe, lower side landing stage, and 2 moored fishing_skiff_wreck boats.
+    warning strobe, lower side landing stage, and 2 moored fishing_skiff_wreck boats. East of the T-head, now and then, the
+    cooperative's cabin boat with a hole in her side (apoc-ark's entity; without it there is none).
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jigsaw_writer import VoxelWorld, _write_sparse_nbt  # noqa: E402
 from coast_rooms import pier  # noqa: E402
-from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS  # noqa: E402
+from nbt_writer import FULL_CUBE_BLOCKS, INDESTRUCTIBLE_BLOCKS, nbt_list  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_PATH = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/fishing_pier/main.nbt"
@@ -26,6 +27,12 @@ SPAWN_MARKERS = [
     (28, 1, 9),   # inside tackle repair shed
     (17, 2, 37),  # pier T-head platform
 ]
+
+# Her middle, on the waterline (the water stands 8/9 high): beside the T-head, her bow to the shore, the side it stove in towards it.
+WRECK = (30.95, 6 + 8 / 9, 36.8), {
+    "id": "apoc_ark:cabin_boat", "heading": 180.0, "Rotation": nbt_list(5, [180.0, 0.0]),
+    "derelict": True, "hull": 11.0, "chance": 0.5,
+}
 
 
 def build_fishing_pier() -> VoxelWorld:
@@ -199,7 +206,7 @@ def export_single(w: VoxelWorld) -> None:
         cells_d[pos] = (name, props)
         if be is not None:
             ent_d[pos] = be
-    n = _write_sparse_nbt(STRUCT_PATH, sx, sy, sz, cells_d, ent_d)
+    n = _write_sparse_nbt(STRUCT_PATH, sx, sy, sz, cells_d, ent_d, [WRECK])
 
     POOL_PATH.parent.mkdir(parents=True, exist_ok=True)
     POOL_PATH.write_text(json.dumps({
