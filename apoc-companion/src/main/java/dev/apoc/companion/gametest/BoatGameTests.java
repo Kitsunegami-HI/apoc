@@ -151,7 +151,9 @@ public final class BoatGameTests {
             t.player.doTick();
             h.assertTrue(t.player.isInWater() && WalkableBoats.get().under(t.player).isEmpty(), "he is not in the water");
             t.her.stopRiding();
-        }).thenExecuteFor(40, t::aboard).thenExecute(t::seated).thenExecute(t::done).thenSucceed();
+        }).thenExecuteFor(40, t::aboard)
+                // Vanilla lets nobody sit down again within three seconds.
+                .thenWaitUntil(t::seated).thenExecute(t::done).thenSucceed();
     }
 
     @GameTest(templateNamespace = CompatTests.NAMESPACE, template = Squaddies.FIELD, batch = "boat_fight", timeoutTicks = 500)
