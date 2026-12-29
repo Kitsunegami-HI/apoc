@@ -15,6 +15,14 @@
       "category": "materials"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
+      "id": "boat_key",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:boat_key"}},
+      "limit": 1,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
       "id": "signal_flare",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:signal_flare"}},

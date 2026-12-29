@@ -50,6 +50,8 @@ public final class ArkItems {
     public static final DeferredItem<Item> FUEL_CANISTER = ITEMS.registerSimpleItem("fuel_canister", new Item.Properties().stacksTo(16));
     /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
     public static final DeferredItem<Item> DROP_POD = ITEMS.registerSimpleItem("drop_pod");
+    /** A cabin boat ({@code CabinBoat}), as the mechanic sells her. */
+    public static final DeferredItem<BoatKeyItem> BOAT_KEY = ITEMS.register("boat_key", () -> new BoatKeyItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     public static final Map<CabinDesign, DeferredItem<Item>> PATTERNS = patterns();
 
@@ -79,7 +81,10 @@ public final class ArkItems {
     }
 
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(DROP_POD);
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(DROP_POD);
+            event.accept(BOAT_KEY);
+        }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) event.accept(FUEL_CANISTER);
         // A testing tool and fixtures for builders: in the operator items tab, not the survival ones.
         if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
