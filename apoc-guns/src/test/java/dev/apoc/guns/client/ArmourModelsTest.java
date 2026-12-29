@@ -5,12 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import javax.imageio.ImageIO;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -36,10 +44,6 @@ class ArmourModelsTest {
             "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
             "gorka_pants", "tactical_jeans", "tracksuit_pants",
             "juggernaut_plate_pants", "sniper_pants");
-    private static final Set<String> NEW_PANTS = Set.of(
-            "combat_pants_black", "combat_pants_tan", "combat_pants_emr", "police_pants_navy",
-            "gorka_pants", "tactical_jeans", "tracksuit_pants",
-            "juggernaut_plate_pants", "sniper_pants");
     private static final Set<String> BOOTS = Set.of(
             "ghillie_boots",
             "combat_boots_black", "combat_boots_tan", "jungle_boots", "work_boots", "tactical_sneakers",
@@ -62,6 +66,107 @@ class ArmourModelsTest {
     private static final List<String> BIOME_PATTERNS = List.of("desert", "snow");
     private static final Set<String> WITH_HEAD_PLACARD = Set.of("press_helmet", "kirara_helmet");
     private static final Set<String> WITH_BODY_PLACARD = Set.of("police_vest", "press_vest", "kirara_armor");
+
+    private static final Set<String> FIELD_HELMETS = Set.of("bump_helmet", "riot_helmet", "steel_helmet",
+            "kevlar_helmet", "press_helmet", "6b47_helmet", "combat_helmet", "exfil_helmet", "mich_helmet",
+            "zsh_helmet", "bastion_helmet", "altyn_helmet", "maska_helmet", "ghillie_hood", "sniper_hood");
+
+    private static final Set<String> FIELD_VESTS = Set.of("soft_vest", "module_3m", "6b2_vest", "police_vest",
+            "press_vest", "6b23_armor", "jpc_carrier", "plate_carrier", "6b45_armor", "slick_carrier",
+            "iotv_armor", "heavy_armor", "ghillie_jacket", "sniper_cloak");
+
+    private static JsonObject itemModel(String name) throws IOException {
+        try (var data = ArmourModelsTest.class.getResourceAsStream("/assets/apoc_guns/models/item/" + name + ".json")) {
+            assertNotNull(data, name);
+            return JsonParser.parseReader(new InputStreamReader(data, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    @Test
+    void inventoryAndHandSelectTheSameLook() throws IOException {
+        int looks = 0;
+        Set<String> icons = new HashSet<>();
+        List<String> failures = new ArrayList<>();
+        for (String name : ArmourModels.THREE_D) {
+            if (!FIELD_HELMETS.contains(name) && !FIELD_VESTS.contains(name) && !PATTERNED.contains(name)) continue;
+            String slot = HELMETS.contains(name) ? "head" : CHESTS.contains(name) ? "chest" : PANTS.contains(name) ? "legs" : "feet";
+            assertEquals("minecraft:builtin/entity", itemModel("armour_" + slot).get("parent").getAsString());
+            var base = itemModel(name);
+            var model = ArmourItemRenderer.bake(name);
+            var quads = new QuadCollector();
+            model.renderToBuffer(new PoseStack(), quads, 0, 0, -1);
+            var faces = quads.finish();
+            assertFalse(faces.isEmpty(), name);
+            checkCoplanar(name, faces, failures);
+            for (int i = 0; i <= (PATTERNED.contains(name) ? BIOME_PATTERNS.size() : 0); i++) {
+                String id = i == 0 ? name : name + "_" + BIOME_PATTERNS.get(i - 1);
+                if (i > 0) {
+                    var entry = base.getAsJsonArray("overrides").get(i - 1).getAsJsonObject();
+                    assertEquals(i, entry.getAsJsonObject("predicate").get("apoc_guns:pattern").getAsInt(), id);
+                    assertEquals("apoc_guns:item/" + id, entry.get("model").getAsString());
+                }
+                var item = itemModel(id);
+                assertEquals("neoforge:separate_transforms", item.get("loader").getAsString());
+                assertEquals("apoc_guns:item/" + id, item.getAsJsonObject("base").getAsJsonObject("textures")
+                        .get("layer0").getAsString());
+                for (String view : List.of("firstperson_lefthand", "firstperson_righthand", "thirdperson_lefthand",
+                        "thirdperson_righthand", "ground", "fixed")) {
+                    assertEquals("apoc_guns:item/armour_" + slot, item.getAsJsonObject("perspectives")
+                            .getAsJsonObject(view).get("parent").getAsString(), id + " " + view);
+                }
+                try (var in = ArmourModelsTest.class.getResourceAsStream("/assets/apoc_guns/textures/item/" + id + ".png")) {
+                    assertNotNull(in);
+                    var image = ImageIO.read(in);
+                    assertEquals(16, image.getWidth());
+                    assertEquals(16, image.getHeight());
+                    assertTrue(icons.add(Arrays.toString(image.getRGB(0, 0, 16, 16, null, 0, 16))), id);
+                }
+                looks++;
+            }
+        }
+        assertEquals(46, looks);
+        assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
+    }
+
+    @Test
+    void mountedDevicesLeaveRoomAndResetForTheNextWearer() {
+        for (String name : FIELD_HELMETS) {
+            var shell = new ArmourModels.WornModel(ArmourModels.createLayer(name).bakeRoot()).head.getChild("shell");
+            ArmourModels.fitMount(shell, true);
+            for (String part : List.of("dovetail", "stowed")) {
+                if (shell.hasChild(part)) assertFalse(shell.getChild(part).visible, name);
+            }
+            if (name.equals("altyn_helmet")) {
+                QuadCollector frame = new QuadCollector();
+                shell.getChild("glass_frame").render(new PoseStack(), frame, 0, 0);
+                for (Quad q : frame.finish()) for (Vector3f v : q.v) {
+                    assertTrue(v.z > -11.25F && v.z < -9.8F, name + " frame " + v.z);
+                }
+            }
+            ArmourModels.fitMount(shell, false);
+            for (String part : List.of("dovetail", "stowed")) {
+                if (shell.hasChild(part)) assertTrue(shell.getChild(part).visible, name);
+            }
+            if (shell.hasChild("glass_frame")) {
+                assertEquals(1, shell.getChild("glass_frame").zScale);
+                assertEquals(0, shell.getChild("glass_frame").z, 1e-5);
+            }
+        }
+    }
+
+    @Test
+    void fieldHelmetsAndVestsDoNotFightAtTheCollar() {
+        List<String> failures = new ArrayList<>();
+        for (String head : FIELD_HELMETS) for (String chest : FIELD_VESTS) {
+            QuadCollector output = new QuadCollector();
+            var helmet = new ArmourModels.WornModel(ArmourModels.createLayer(head).bakeRoot());
+            helmet.young = false;
+            helmet.renderToBuffer(new PoseStack(), output, 0, 0, -1);
+            ArmourItemRenderer.bake(chest).renderToBuffer(new PoseStack(), output, 0, 0, -1);
+            checkCoplanar(head + "+" + chest, output.finish(), failures);
+        }
+        assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
+    }
 
     @Test
     void everyModelBakesAndHasAssets() {
@@ -223,7 +328,7 @@ class ArmourModelsTest {
             }
         }
         for (String chest : CHESTS) {
-            for (String pants : NEW_PANTS) {
+            for (String pants : PANTS) {
                 List<Quad> combined = new ArrayList<>();
                 for (String piece : List.of(chest, pants)) {
                     ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(piece).bakeRoot());

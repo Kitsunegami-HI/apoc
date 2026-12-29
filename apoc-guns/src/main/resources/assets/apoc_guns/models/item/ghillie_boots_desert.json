@@ -1,6 +1,33 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_guns:item/ghillie_boots_desert"
+    "particle": "apoc_guns:item/ghillie_boots_desert"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_guns:item/ghillie_boots_desert"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_guns:item/armour_feet"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_guns:item/armour_feet"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_guns:item/armour_feet"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_guns:item/armour_feet"
+    },
+    "ground": {
+      "parent": "apoc_guns:item/armour_feet"
+    },
+    "fixed": {
+      "parent": "apoc_guns:item/armour_feet"
+    }
   }
 }
