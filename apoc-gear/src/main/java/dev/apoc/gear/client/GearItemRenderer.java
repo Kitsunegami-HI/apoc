@@ -2,11 +2,13 @@ package dev.apoc.gear.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.CarrierItem;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,21 +19,23 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /** Use the wearable itself outside inventory slots. These shells never inherit a wearer's pose or fit. */
-final class FacewearRenderer extends BlockEntityWithoutLevelRenderer {
+final class GearItemRenderer extends BlockEntityWithoutLevelRenderer {
+    private final Map<String, CarrierModel> carriers = new HashMap<>();
     private final Map<String, ModelPart> shells = new HashMap<>();
 
-    private FacewearRenderer(Minecraft mc) {
+    private GearItemRenderer(Minecraft mc) {
         super(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels());
     }
 
     static void register(RegisterClientExtensionsEvent event) {
-        FacewearRenderer renderer = new FacewearRenderer(Minecraft.getInstance());
+        GearItemRenderer renderer = new GearItemRenderer(Minecraft.getInstance());
         IClientItemExtensions extension = new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 return renderer;
             }
         };
+        ApocGear.CARRIERS.forEach(item -> event.registerItem(extension, item.get()));
         ApocGear.WEARABLES.forEach(item -> event.registerItem(extension, item.get()));
     }
 
@@ -44,6 +48,19 @@ final class FacewearRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
                              int light, int overlay) {
         String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (stack.getItem() instanceof CarrierItem) {
+            CarrierModel model = carriers.computeIfAbsent(name, CarrierModel::bake);
+            pose.pushPose();
+            pose.translate(.5, .5, .5);
+            model.position(pose, false);
+            model.mesh().render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(texture(name, stack))), light, overlay);
+            if (GearModels.GLOWS.contains(name)) {
+                var stripes = ApocGear.id("textures/models/gear/" + name + "_glow.png");
+                model.mesh().render(pose, buffers.getBuffer(RenderType.eyes(stripes)), LightTexture.FULL_BRIGHT, overlay);
+            }
+            pose.popPose();
+            return;
+        }
         ModelPart shell = shells.computeIfAbsent(name, key -> GearModels.createLayer(key).bakeRoot()
                 .getChild("head").getChild("shell"));
         pose.pushPose();
