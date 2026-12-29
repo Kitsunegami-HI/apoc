@@ -1,6 +1,33 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_gear:item/scav_vest"
+    "particle": "apoc_gear:item/scav_vest"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/scav_vest"
+    }
+  },
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/chest_rig"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/chest_rig"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/chest_rig"
+    },
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/chest_rig"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/chest_rig"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/chest_rig"
+    }
   }
 }

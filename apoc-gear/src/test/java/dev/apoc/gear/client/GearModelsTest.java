@@ -204,11 +204,12 @@ class GearModelsTest {
     }
 
     @Test
-    void everyFacewearLookKeepsItsSpriteAndUsesTheWearableInHand() throws Exception {
+    void everyWearableLookKeepsItsSpriteAndUsesItsModelInHand() throws Exception {
         int looks = 0;
         for (String name : GearModels.LAYERS) {
-            if (onBody(name)) continue;
-            checkFacewearViews(name);
+            if (!name.equals(baseName(name))) continue;
+            String parent = RIG_BASES.contains(name) ? "chest_rig" : PACK_BASES.contains(name) ? "backpack" : "facewear";
+            checkItemViews(name, parent);
             looks++;
             if (!PATTERNED_ITEMS.contains(name)) continue;
             var variants = resourceJson("patterns/" + name).getAsJsonArray("patterns");
@@ -219,12 +220,14 @@ class GearModelsTest {
                 var override = overrides.get(i).getAsJsonObject();
                 assertEquals(i + 1, override.getAsJsonObject("predicate").get("apoc_gear:pattern").getAsInt(), id);
                 assertEquals("apoc_gear:item/" + id, override.get("model").getAsString(), id);
-                checkFacewearViews(id);
+                checkItemViews(id, parent);
                 looks++;
             }
         }
-        assertEquals(29, looks);
-        assertEquals("minecraft:builtin/entity", resourceJson("models/item/facewear").get("parent").getAsString());
+        assertEquals(29 + 36, looks);
+        for (String parent : List.of("facewear", "chest_rig", "backpack")) {
+            assertEquals("minecraft:builtin/entity", resourceJson("models/item/" + parent).get("parent").getAsString());
+        }
     }
 
     private static JsonObject resourceJson(String path) throws Exception {
@@ -234,14 +237,14 @@ class GearModelsTest {
         }
     }
 
-    private static void checkFacewearViews(String id) throws Exception {
+    private static void checkItemViews(String id, String parent) throws Exception {
         var item = resourceJson("models/item/" + id);
         assertEquals("neoforge:separate_transforms", item.get("loader").getAsString(), id);
         assertEquals("apoc_gear:item/" + id, item.getAsJsonObject("base").getAsJsonObject("textures")
                 .get("layer0").getAsString(), id);
         for (String view : List.of("ground", "fixed", "firstperson_righthand", "firstperson_lefthand",
                 "thirdperson_righthand", "thirdperson_lefthand")) {
-            assertEquals("apoc_gear:item/facewear", item.getAsJsonObject("perspectives")
+            assertEquals("apoc_gear:item/" + parent, item.getAsJsonObject("perspectives")
                     .getAsJsonObject(view).get("parent").getAsString(), id + " " + view);
         }
         try (var stream = GearModelsTest.class.getResourceAsStream("/assets/apoc_gear/textures/item/" + id + ".png")) {
@@ -392,6 +395,86 @@ class GearModelsTest {
             }
         }
         assertTrue(failures.isEmpty(), () -> "Rig + backpack coplanar z-fighting:\n" + String.join("\n", failures));
+    }
+
+    @Test
+    void carryModelsStandOnTheirActualLowestPointAndKeepAllCargo() {
+        assertEquals(PACK_BASES, GearModels.PACKS);
+        for (String name : PACK_BASES) {
+            var pack = CarrierModel.bake(name);
+            assertTrue(pack.pack(), name);
+            ModelPart shell = GearModels.createLayer(name).bakeRoot().getChild("body").getChild("shell");
+            assertTrue(shell.hasChild("suspension"), name);
+            assertTrue(shell.hasChild("cargo"), name);
+            QuadCollector bareCargo = new QuadCollector();
+            shell.getChild("cargo").render(new PoseStack(), bareCargo, 0, 0);
+            PoseStack pose = new PoseStack();
+            pack.position(pose, true);
+            QuadCollector standing = new QuadCollector();
+            pack.mesh().render(pose, standing, 0, 0);
+            var quads = standing.finish();
+            assertEquals(bareCargo.finish().size(), quads.size(), name);
+            assertTrue(quads.size() < renderQuads(name).size(), name + " still has shoulder straps");
+            Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+            Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+            for (Quad q : quads) for (Vector3f v : q.v) {
+                min.min(v);
+                max.max(v);
+            }
+            assertEquals(0, min.y, 1e-4, name + " bottom");
+            assertEquals(0, min.z + max.z, 1e-4, name + " centre Z");
+            assertEquals(0, min.x + max.x, 1e-4, name + " centre X");
+            assertTrue(max.y > 4 && max.y < 16, name + " height " + max.y);
+        }
+    }
+
+    @Test
+    void cargoClearsTheRigAndShoulderStrapsStayBelowTheChin() {
+        // Bare shell coordinates are half-pixels, with positive Y down from the neckline.
+        for (String suffix : List.of("", "_over", "_heavy", "_bulky")) {
+            float belt = 0;
+            for (String rig : RIG_BASES) {
+                var shell = GearModels.createLayer(rig + suffix).bakeRoot().getChild("body").getChild("shell");
+                GearLayer.fitCarrier(shell, true, false);
+                for (Quad q : shellGeometry(shell)) for (Vector3f v : q.v) belt = Math.max(belt, v.z);
+            }
+            for (String pack : PACK_BASES) {
+                String name = pack + suffix;
+                var shell = GearModels.createLayer(name).bakeRoot().getChild("body").getChild("shell");
+                for (Quad q : shellGeometry(shell.getChild("suspension"))) for (Vector3f v : q.v) {
+                    assertTrue(v.y >= 0, name + " strap above neckline");
+                }
+                for (Quad q : shellGeometry(shell.getChild("cargo"))) for (Vector3f v : q.v) {
+                    assertTrue(v.z > belt, name + " cargo inside belt");
+                }
+            }
+        }
+    }
+
+    @Test
+    void switchingWearersResetsTheRearPouchAndPackFrame() {
+        for (String suffix : List.of("", "_over", "_heavy", "_bulky")) {
+            for (String name : List.of("6sh117_rig", "smersh_rig")) {
+                var shell = GearModels.createLayer(name + suffix).bakeRoot().getChild("body").getChild("shell");
+                GearLayer.fitCarrier(shell, true, false);
+                assertFalse(shell.getChild("lumbar").visible);
+                GearLayer.fitCarrier(shell, false, false);
+                assertTrue(shell.getChild("lumbar").visible);
+            }
+            for (String name : PACK_BASES) {
+                var shell = GearModels.createLayer(name + suffix).bakeRoot().getChild("body").getChild("shell");
+                var cargo = shell.getChild("cargo");
+                var harness = shell.getChild("suspension");
+                float start = cargo.z;
+                GearLayer.fitCarrier(shell, true, true);
+                assertTrue(cargo.z > 13.3F, name);
+                assertEquals(start * harness.zScale + harness.z, cargo.z, 1e-4, name);
+                GearLayer.fitCarrier(shell, true, false);
+                assertEquals(start, cargo.z, 1e-5, name);
+                assertEquals(1, harness.zScale, 1e-5, name);
+                assertEquals(0, harness.z, 1e-5, name);
+            }
+        }
     }
 
     @Test
