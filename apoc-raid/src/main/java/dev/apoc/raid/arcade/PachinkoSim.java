@@ -104,6 +104,7 @@ public final class PachinkoSim {
         if (feverTicks > 0) feverTicks--;
 
         Event highest = Event.NONE;
+        boolean jackpot = false;
 
         // Advance 3-reel slot machine
         if (spinTicks > 0) {
@@ -130,7 +131,7 @@ public final class PachinkoSim {
                     trayBalls += 35;
                     score += (targetReels[0] == 7 ? 777 : 300);
                     bestScore = Math.max(bestScore, score);
-                    highest = Event.JACKPOT;
+                    jackpot = true;
                 }
             }
         } else if (pendingSpins > 0) {
@@ -232,7 +233,8 @@ public final class PachinkoSim {
                 it.remove();
             }
         }
-        return highest;
+        // A ball may fall into the gate in the same frame the gate opens.
+        return jackpot ? Event.JACKPOT : highest;
     }
 
     private void startSpin() {

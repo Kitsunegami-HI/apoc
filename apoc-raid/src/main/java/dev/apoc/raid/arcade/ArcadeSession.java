@@ -87,8 +87,10 @@ public final class ArcadeSession {
     private boolean inReach(ServerPlayer player) {
         Object device = target.get();
         if (device instanceof ItemStack stack) {
-            return stack.is(ArcadeLoot.CONSOLE_ITEM.get())
-                    && (player.getMainHandItem() == stack || player.getOffhandItem() == stack);
+            // Wherever it is on them by now: they may have turned to another slot before the screen came up.
+            if (!stack.is(ArcadeLoot.CONSOLE_ITEM.get())) return false;
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) if (player.getInventory().getItem(i) == stack) return true;
+            return false;
         }
         if (!(device instanceof BlockEntity be) || be.isRemoved() || be.getLevel() != player.level()) return false;
         BlockPos pos = be.getBlockPos();
@@ -131,6 +133,8 @@ public final class ArcadeSession {
         }
         session.lastInput = Util.getMillis();
         boolean won = session.round.advance(frame, power, session.lastInput);
+        // What it can no longer follow it would never count again: no more balls are sold for it.
+        if (session.round.lost()) close(player);
         if (finish || won) machine.reportResult(player, Math.min(999_999, session.round.score()), won);
     }
 }

@@ -287,13 +287,14 @@ public final class PachinkoScreen extends Screen {
     }
 
     private void sendInput(float power, boolean finish) {
-        if (session != 0) PacketDistributor.sendToServer(new ArcadePayloads.PachinkoInput(session, frame, power, finish));
+        if (session != 0 && Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new ArcadePayloads.PachinkoInput(session, frame, power, finish));
     }
 
+    /** However the screen goes: closed, or another screen opened over it. */
     @Override
-    public void onClose() {
+    public void removed() {
         sendInput(0, true);
-        super.onClose();
+        super.removed();
     }
 
     @Override

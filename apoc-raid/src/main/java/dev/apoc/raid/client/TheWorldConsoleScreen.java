@@ -221,15 +221,12 @@ public final class TheWorldConsoleScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_PLACE, pitch, 0.35f));
     }
 
-    @Override
-    public void onClose() {
-        PacketDistributor.sendToServer(new ArcadePayloads.SaveConsoleWorld(session, dirty ? game.pack() : new byte[0]));
-        super.onClose();
-    }
-
-    /** However the screen goes (closed, or another screen opened over it), its LCD texture is let go of with it. */
+    /** However the screen goes (closed, or another screen opened over it), its world is saved and its LCD texture let go of. */
     @Override
     public void removed() {
+        if (Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(new ArcadePayloads.SaveConsoleWorld(session, dirty ? game.pack() : new byte[0]));
+        }
         if (texture != null) {
             Minecraft.getInstance().getTextureManager().release(texId);
             texture = null;

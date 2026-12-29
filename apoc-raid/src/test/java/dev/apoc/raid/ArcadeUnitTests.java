@@ -82,6 +82,39 @@ class ArcadeUnitTests {
     }
 
     @Test
+    void whatASlowConnectionHeldBackStillCounts() {
+        PachinkoSim screen = new PachinkoSim(7L);
+        screen.trayBalls = 50;
+        PachinkoRound server = new PachinkoRound(7L, 50, 0);
+        for (int i = 0; i < 1000; i++) {
+            // The first ten seconds come all at once.
+            long now = Math.max(10_000, i * 25L);
+            if (screen.launch(0.65f)) server.advance(i, 0.65f, now);
+            screen.tick();
+            if ((i + 1) % PachinkoRound.SYNC_FRAMES == 0) {
+                server.advance(i + 1, 0, now);
+                assertEquals(screen.bestScore, server.score());
+            }
+        }
+        assertTrue(server.score() > 0);
+    }
+
+    @Test
+    void aBallInTheGateDoesNotHideAJackpot() {
+        PachinkoSim sim = new PachinkoSim(100L);
+        sim.trayBalls = 50;
+        int fevers = 0, jackpots = 0;
+        for (int i = 0; i < 650; i++) {
+            sim.launch(0.65f);
+            int before = sim.feverTicks;
+            if (sim.tick() == PachinkoSim.Event.JACKPOT) jackpots++;
+            if (sim.feverTicks > before) fevers++;
+        }
+        assertTrue(fevers > 0);
+        assertEquals(fevers, jackpots);
+    }
+
+    @Test
     void invalidLaunchesAndAcceleratedTimeCannotScore() {
         PachinkoRound server = new PachinkoRound(42L, 50, 0);
         for (int i = 0; i < 1000; i++) {
