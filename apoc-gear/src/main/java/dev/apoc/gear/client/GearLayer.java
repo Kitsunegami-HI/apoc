@@ -22,9 +22,12 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -34,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
  * pieces, which have no model here, are not drawn.
  */
 public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
+    private static final TagKey<Item> BACK_FRAME = TagKey.create(Registries.ITEM, ApocGear.id("back_frame"));
     private final EntityModelSet models;
     private final Map<String, PieceModel> baked = new HashMap<>();
 
@@ -52,7 +56,8 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
         // Not one that has never worn anything: asking would give every zombie a gear of its own.
         if (entity.isInvisible() || !entity.hasData(Gear.TYPE)) return;
         Gear gear = Gear.of(entity);
-        String bodyFit = ApocGear.rigFit(entity.getItemBySlot(EquipmentSlot.CHEST));
+        ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
+        String bodyFit = ApocGear.rigFit(chest);
         HeadFit fit = null;
         for (GearSlot slot : GearSlot.values()) {
             ItemStack stack = gear.get(slot);
@@ -63,7 +68,9 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
             PieceModel model = baked.computeIfAbsent(name, key -> new PieceModel(models.bakeLayer(layer(key))));
             copy(getParentModel(), model, onBody);
-            if (!onBody) {
+            if (onBody) {
+                fitCarrier(model.body.getChild("shell"), !gear.get(GearSlot.BACKPACK).isEmpty(), framed(chest));
+            } else {
                 ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
                 if (fit == null) fit = HeadFit.of(head, entity);
                 boolean underVisor = slot == GearSlot.EYES && (head.is(ApocTags.Items.COVERS_EYES)
@@ -72,13 +79,39 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             }
             String pattern = Patterns.listed(stack);
             String sheet = pattern == null ? name : name + "__" + pattern;
-            VertexConsumer buffer = buffers.getBuffer(RenderType.armorCutoutNoCull(ApocGear.id("textures/models/gear/" + sheet + ".png")));
-            model.renderToBuffer(pose, buffer, light, OverlayTexture.NO_OVERLAY, -1);
+            ResourceLocation texture = ApocGear.id("textures/models/gear/" + sheet + ".png");
+            model.renderToBuffer(pose, buffers.getBuffer(type(sheet, texture)), light, OverlayTexture.NO_OVERLAY, -1);
             if (GearModels.GLOWS.contains(sheet)) {
                 VertexConsumer glow = buffers.getBuffer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")));
                 model.renderToBuffer(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
             }
         }
+    }
+
+    /** The armour pass offsets depth towards the viewer, hiding the coincident reflective strips: a vest
+     * with those is kept on the same depth plane as its eyes pass, as for the item in hand. */
+    public static RenderType type(String sheet, ResourceLocation texture) {
+        return GearModels.GLOWS.contains(sheet) ? RenderType.entityCutoutNoCull(texture) : RenderType.armorCutoutNoCull(texture);
+    }
+
+    /** Whether a raised frame stands out of the back of {@code chest}. */
+    public static boolean framed(ItemStack chest) {
+        return chest.is(BACK_FRAME);
+    }
+
+    /** The rear utility pouch clips onto the same loops as a backpack. The pack replaces it.
+     * A raised exoskeleton frame is 13.3 half pixels deep. Extend only the rear of the
+     * harness, leaving the front buckles against the armour. Reset on every draw. */
+    public static void fitCarrier(ModelPart shell, boolean hasPack, boolean frame) {
+        if (shell.hasChild("lumbar")) shell.getChild("lumbar").visible = !hasPack;
+        if (!shell.hasChild("cargo")) return;
+        ModelPart cargo = shell.getChild("cargo");
+        ModelPart straps = shell.getChild("suspension");
+        float rest = cargo.getInitialPose().z;
+        cargo.z = frame ? Math.max(13.52F, rest) : rest;
+        float front = 9.88F; // front of the heavy fit
+        straps.zScale = (cargo.z + front) / (rest + front);
+        straps.z = front * (straps.zScale - 1);
     }
 
     /** Read the model predicate used by optics itself, for a device worn directly or on a helmet.

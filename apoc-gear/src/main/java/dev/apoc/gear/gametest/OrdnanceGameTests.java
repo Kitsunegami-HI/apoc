@@ -6,6 +6,7 @@ import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.ordnance.ActiveCharges;
 import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.C4ChargeBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlock;
@@ -413,6 +414,37 @@ public final class OrdnanceGameTests {
                 releaseArena(h);
             }
         });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_stale_m57")
+    public static void stalePositionsCannotTriggerReplacements(GameTestHelper h) {
+        prepareArena(h);
+        ServerPlayer player = player(h, 5.5, 1.0, 9.0, 180, 0);
+        ServerLevel level = h.getLevel();
+        try {
+            h.setBlock(6, 1, 7, Ordnance.C4_CHARGE_BLOCK.get().defaultBlockState().setValue(C4ChargeBlock.FACING, Direction.UP));
+            h.setBlock(8, 1, 7, Ordnance.CLAYMORE_BLOCK.get());
+            BlockPos a = h.absolutePos(new BlockPos(6, 1, 7));
+            BlockPos b = h.absolutePos(new BlockPos(8, 1, 7));
+            var charge = (PlacedChargeBlockEntity) level.getBlockEntity(a);
+            var mine = (ClaymoreBlockEntity) level.getBlockEntity(b);
+            charge.setOwner(new OrdnanceBlast.OrdnanceOwner(UUID.randomUUID(), true));
+            // Both positions used to belong to the player. One is now another player's, the other unowned.
+            UUID id = player.getUUID();
+            ActiveCharges.track(id, level, a);
+            ActiveCharges.track(id, level, b);
+            h.assertTrue(ActiveCharges.inLevel(id, level).size() == 2, "missing stale candidates");
+            h.assertTrue(M57DetonatorItem.detonateOwned(level, player) == 0, "accepted a stale position");
+            h.assertTrue(!charge.isArmed() && !mine.isTriggered(), "replacement was triggered");
+            charge.setOwner(OrdnanceBlast.OrdnanceOwner.of(player));
+            mine.setOwner(OrdnanceBlast.OrdnanceOwner.of(player));
+            h.assertTrue(M57DetonatorItem.detonateOwned(level, player) == 2, "owner cannot trigger both devices");
+            h.assertTrue(charge.isArmed() && mine.isTriggered(), "owner's devices unchanged");
+            h.succeed();
+        } finally {
+            leave(player);
+            releaseArena(h);
+        }
     }
 
     @GameTest(template = ARENA, batch = "ordnance_c4_m57", timeoutTicks = 200)

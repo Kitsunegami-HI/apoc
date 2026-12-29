@@ -52,16 +52,17 @@ public final class M57DetonatorItem extends Item {
 
         double maxDistSq = RANGE * RANGE;
         int triggered = 0;
-        for (BlockPos pos : ActiveCharges.inLevel(player.getUUID(), level.dimension())) {
+        var owner = player.getUUID();
+        for (BlockPos pos : ActiveCharges.inLevel(owner, level)) {
             if (!level.isLoaded(pos) || pos.distToCenterSqr(player.position()) > maxDistSq) continue;
-            if (level.getBlockEntity(pos) instanceof PlacedChargeBlockEntity charge) {
+            var target = level.getBlockEntity(pos);
+            if (target instanceof PlacedChargeBlockEntity charge && owner.equals(charge.owner())) {
                 charge.arm(1);
                 triggered++;
-            } else if (level.getBlockEntity(pos) instanceof ClaymoreBlockEntity claymore) {
+            } else if (target instanceof ClaymoreBlockEntity claymore && owner.equals(claymore.owner())) {
                 claymore.triggerIn(1);
                 triggered++;
-            } else if (level.getBlockEntity(pos) instanceof SlamMineBlockEntity slam
-                    && player.getUUID().equals(slam.ownerInfo().uuid())) {
+            } else if (target instanceof SlamMineBlockEntity slam && owner.equals(slam.ownerInfo().uuid())) {
                 slam.triggerIn(1);
                 triggered++;
             }

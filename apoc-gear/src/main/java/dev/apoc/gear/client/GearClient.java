@@ -77,7 +77,7 @@ public final class GearClient {
 
     @SubscribeEvent
     static void itemRenderers(RegisterClientExtensionsEvent event) {
-        FacewearRenderer.register(event);
+        GearItemRenderer.register(event);
     }
 
     @SubscribeEvent
