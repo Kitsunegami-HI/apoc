@@ -49,6 +49,7 @@ public final class ArcadeLoot {
     private ArcadeLoot() {}
 
     public static void register(IEventBus modBus) {
+        ArcadeSession.register(modBus);
         COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

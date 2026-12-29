@@ -2,7 +2,6 @@ package dev.apoc.raid.arcade;
 
 import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +49,7 @@ public final class TheWorldConsoleItem extends BlockItem {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             PocketWorldData data = stack.get(ArcadeLoot.POCKET_WORLD.get());
             byte[] world = data != null ? data.bytes() : new PocketMcGame().pack();
-            ArcadePayloads.openConsole(serverPlayer, Optional.empty(), world);
+            ArcadePayloads.openConsole(serverPlayer, stack, world);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
