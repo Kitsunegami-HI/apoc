@@ -86,6 +86,10 @@ final class Horde {
     private static final double[] BESIDE = {0, 1.5, -1.5, 3, -3};
     private static final double STEP = 1.1, OVER = 6;
     private static final int HEADED = 1200;
+    /** Places in which the leader is put to the test at a time: another mod may refuse it any of them. */
+    private static final int PLACES = 8;
+    /** Ticks they wait behind a leader that gets no further. */
+    private static final int STUCK = 400;
 
     final UUID id = UUID.randomUUID();
     final ServerLevel level;
@@ -107,6 +111,9 @@ final class Horde {
     private boolean headless;
     /** The way the crowd found, for the leader to go on along when the last of them has turned real. */
     private @Nullable Walkers trail;
+    /** How far along it the leader had come, and when. */
+    private double led;
+    private int ledAt;
 
     Horde(ServerLevel level, HordeService.Request request, Collection<UUID> players, HordeMix mix, int elites) {
         this.level = level;
@@ -144,10 +151,9 @@ final class Horde {
     private boolean head(List<ServerPlayer> after) {
         ServerPlayer p = nearest(after, request.target().getCenter());
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(mix.leader().orElseThrow());
-        Vec3 feet = crowd == null ? null : ahead(type, p);
-        if (feet == null) feet = aside(type, p);
         if (crowd != null) trail = crowd.way();
-        leader = feet == null ? null : spawn(type, feet, p, null);
+        leader = crowd == null ? null : ahead(type, p);
+        if (leader == null) leader = aside(type, p);
         if (leader == null) return false;
         headless = false;
         lead(leader, after);
@@ -155,8 +161,9 @@ final class Horde {
     }
 
     /** Along the road, in the middle or a little to either side, the first place far off that is broad enough for it. */
-    private @Nullable Vec3 ahead(EntityType<?> type, ServerPlayer p) {
+    private @Nullable Mob ahead(EntityType<?> type, ServerPlayer p) {
         Walkers way = crowd.way();
+        int tried = 0;
         for (int i = 1; i < way.size(); i++) {
             Walkers.Point from = way.point(i - 1), point = way.point(i);
             Vec3 at = new Vec3(point.x(), point.y(), point.z());
@@ -165,19 +172,22 @@ final class Horde {
             for (double off : BESIDE) {
                 Vec3 feet = stand(type, at.add(across.scale(off)));
                 // Later than the horde itself it may not turn up before anybody's eyes.
-                if (feet != null && (ticks == 0 || !seen(feet, type.getHeight(), q -> true))) return feet;
+                if (feet == null || ticks > 0 && seen(feet, type.getHeight(), q -> true)) continue;
+                Mob mob = spawn(type, feet, p, null);
+                if (mob != null || ++tried == PLACES) return mob;
             }
         }
         return null;
     }
 
-    private @Nullable Vec3 aside(EntityType<?> type, ServerPlayer p) {
+    private @Nullable Mob aside(EntityType<?> type, ServerPlayer p) {
         for (int i = 0; i < TRIES; i++) {
             BlockPos column = column(p, i);
             if (!level.isPositionEntityTicking(column)) continue;
             BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
             Vec3 feet = Math.abs(at.getY() - p.getY()) > OVER ? null : stand(type, Vec3.atBottomCenterOf(at));
-            if (feet != null && !seen(feet, type.getHeight(), q -> true)) return feet;
+            Mob mob = feet == null || seen(feet, type.getHeight(), q -> true) ? null : spawn(type, feet, p, null);
+            if (mob != null) return mob;
         }
         return null;
     }
@@ -228,12 +238,16 @@ final class Horde {
         return players.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(from))).orElseThrow();
     }
 
-    /** Whether the crowd's first is about to pass its leader: they come behind it, till it is at whom they are after. */
+    /** Whether the crowd's first is about to pass its leader: they come behind it, till it is at whom they are after or gets no further. */
     private boolean overtakes() {
         if (leader == null || !leader.isAlive() || !crowd.walker(crowd.first(), 0, front)) return false;
         Walkers way = crowd.way();
         double lead = way.along(leader.position());
-        return lead < way.length() - 14 && front.along > lead - 4;
+        if (Math.abs(lead - led) > 1) {
+            led = lead;
+            ledAt = ticks;
+        }
+        return ticks - ledAt < STUCK && lead < way.length() - 14 && front.along > lead - 4;
     }
 
     private boolean room(boolean hit) {
@@ -287,7 +301,7 @@ final class Horde {
         }
         crowd.redirect(ahead);
         boolean full = !room(false);
-        crowd.hold(full || overtakes());
+        crowd.hold(overtakes() || full);
         if (full) return;
         if (ready) bring(after, first);
         else if (fromWater > 0) bring(after, -1);

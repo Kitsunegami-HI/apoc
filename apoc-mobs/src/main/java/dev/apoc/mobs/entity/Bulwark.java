@@ -19,6 +19,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -46,6 +48,7 @@ public final class Bulwark extends Monster {
     private boolean roared, kneelingSize;
     private float striking;
     private @Nullable Vec3 road;
+    private int roadUntil;
     private Vec3 was = Vec3.ZERO;
     private boolean stopped;
     /** Seconds it has not got on. */
@@ -212,6 +215,11 @@ public final class Bulwark extends Monster {
         return strike(null, source, amount);
     }
 
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return !effect.is(MobEffects.MOVEMENT_SLOWDOWN) && super.canBeAffected(effect);
+    }
+
     /** Wire and webs tear at it, and do not hold it. */
     @Override
     public void makeStuckInBlock(BlockState state, Vec3 slowed) {}
@@ -279,9 +287,10 @@ public final class Bulwark extends Monster {
         return true;
     }
 
-    /** The horde knows where to go even while there is a wall between them; {@code road} is the next stretch of the way it found, or null. */
+    /** The horde knows where to go even while there is a wall between them; {@code road} is the next stretch of the way it found, or null, and good for a second. */
     public void follow(LivingEntity prey, @Nullable Vec3 road) {
         this.road = road;
+        roadUntil = tickCount + 20;
         if (getTarget() == null && Targets.fair(this, prey)) setTarget(prey);
     }
 
@@ -325,6 +334,7 @@ public final class Bulwark extends Monster {
             roared = true;
         }
         Vec3 to = target.position().subtract(position());
+        if (tickCount > roadUntil) road = null;
         Vec3 next = road != null && to.lengthSqr() > 16 * 16 ? road : target.position();
         // On the way it looks where it goes: what stands there is what it has to strike.
         Vec3 way = next.subtract(position());
@@ -335,15 +345,17 @@ public final class Bulwark extends Monster {
         if (!close) {
             // A town is full of things to strike. It walks over and round them, and strikes only what has brought it to a stand.
             if (tickCount % 20 == 0) {
-                stopped = position().distanceToSqr(was) < 0.25;
+                // A third of what it walks in a second, whatever its knees leave it.
+                double pace = 13 * getAttributeValue(Attributes.MOVEMENT_SPEED) * getAttributeValue(Attributes.MOVEMENT_SPEED);
+                stopped = position().distanceToSqr(was) < pace * pace;
                 stoppedFor = stopped ? stoppedFor + 1 : 0;
                 was = position();
             }
             if (!stopped || tickCount % 5 != 0 || !blow.blocked(this)) {
-                if (tickCount % 10 == 0) {
-                    // Where it finds no way and nothing to strike it shoves straight on.
-                    if (stoppedFor > 5) getMoveControl().setWantedPosition(next.x, next.y, next.z, 1);
-                    else if (next == road) getNavigation().moveTo(road.x, road.y, road.z, 1);
+                // Where it finds no way and nothing to strike it shoves straight on.
+                if (stoppedFor > 5) getMoveControl().setWantedPosition(next.x, next.y, next.z, 1);
+                else if (tickCount % 10 == 0) {
+                    if (next == road) getNavigation().moveTo(road.x, road.y, road.z, 1);
                     else getNavigation().moveTo(target, 1);
                 }
                 return;

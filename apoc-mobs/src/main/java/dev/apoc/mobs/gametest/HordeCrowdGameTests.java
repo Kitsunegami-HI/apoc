@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -44,6 +45,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -87,6 +90,44 @@ public final class HordeCrowdGameTests {
                 stage.check(crowd.isRemoved() || head(stage, crowd).distanceTo(p.position()) > leader.distanceTo(p) + 1, "they have passed their leader");
                 stage.over();
             }).thenSucceed();
+        });
+    }
+
+    /** A leader that gets no further holds them up for a while, not for good. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-stuck", timeoutTicks = 800)
+    public static void theyPassALeaderThatIsStuck(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            HordeService.Request request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("season_end")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            HordeCrowd crowd = Hordes.crowd(id);
+            Mob leader = Hordes.leader(id);
+            stage.check(crowd != null && leader != null, "missing leader or walkers");
+            leader.setNoAi(true);
+            Walkers way = crowd.way();
+            double at = way.along(leader.position());
+            h.startSequence().thenExecuteAfter(300, () -> stage.check(way.along(head(stage, crowd)) < at, "they did not wait for it"))
+                    .thenExecuteAfter(360, () -> {
+                        stage.check(way.along(head(stage, crowd)) > at + 5, "they still wait behind it");
+                        stage.over();
+                    }).thenSucceed();
+        });
+    }
+
+    /** Refused the first place on the road, the leader takes the next. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-refused", timeoutTicks = 400)
+    public static void theLeaderTakesTheNextPlace(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            int[] refused = {0};
+            Consumer<MobSpawnEvent.PositionCheck> veto = event -> {
+                if (event.getEntity().getType() == InfectedTypes.BULWARK.get() && refused[0]++ < 3) event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+            };
+            NeoForge.EVENT_BUS.addListener(MobSpawnEvent.PositionCheck.class, veto);
+            stage.after.add(() -> NeoForge.EVENT_BUS.unregister(veto));
+            HordeService.Request request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("season_end")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            stage.check(refused[0] == 4 && Hordes.leader(id) != null, "no leader after " + refused[0] + " places");
+            stage.over();
+            h.succeed();
         });
     }
 

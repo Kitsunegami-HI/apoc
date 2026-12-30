@@ -13,7 +13,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** One sweep across the space ahead. Hard blocks can take several blows. */
 public final class BulwarkBlow {
@@ -56,6 +59,7 @@ public final class BulwarkBlow {
         Map<BlockPos, Dent> next = hit ? new HashMap<>() : Map.of();
         for (double ahead = 0.25; ahead < REACH - 1; ahead += 0.5) {
             Vec3 on = mob.position().add(way.scale(ahead));
+            AABB body = new AABB(on.x - HALF, on.y, on.z - HALF, on.x + HALF, mob.getBoundingBox().maxY, on.z + HALF);
             int bottom = -1;
             for (int y = 0; y < Math.max(3, Math.ceil(mob.getBbHeight())) && (bottom < 0 || y < bottom + 3); y++) {
                 for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(on.x - HALF, on.y + y, on.z - HALF), BlockPos.containing(on.x + HALF, on.y + y, on.z + HALF))) {
@@ -63,10 +67,11 @@ public final class BulwarkBlow {
                     if (dx * dx + dz * dz > REACH * REACH || !inFront(mob.getYRot(), dx, dz)) continue;
                     BlockState state = mob.level().getBlockState(at);
                     var shape = state.getCollisionShape(mob.level(), at);
-                    if (shape.isEmpty() || at.getY() + shape.max(Direction.Axis.Y) <= mob.getY()
-                            || at.getY() + shape.min(Direction.Axis.Y) >= mob.getBoundingBox().maxY || !Breaking.allowed(mob, at, state)) continue;
+                    if (shape.isEmpty() || !Shapes.joinIsNotEmpty(shape.move(at.getX(), at.getY(), at.getZ()), Shapes.create(body), BooleanOp.AND)
+                            || !Breaking.allowed(mob, at, state)) continue;
                     // What it can step over does not stop it; a blow takes that along with the rest.
-                    if (!hit && at.getY() + shape.max(Direction.Axis.Y) <= mob.getY() + mob.maxUpStep()) continue;
+                    double up = at.getY() + shape.max(Direction.Axis.Y) - mob.getY();
+                    if (!hit && up <= mob.maxUpStep() && !mob.level().getBlockCollisions(mob, mob.getBoundingBox().move(way.scale(ahead)).move(0, up, 0)).iterator().hasNext()) continue;
                     if (!hit) return true;
                     if (bottom < 0) bottom = y;
                     Dent old = dents.get(at);
