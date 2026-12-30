@@ -547,6 +547,23 @@ public final class MobsScenes {
             }));
         }
         HordeAfarScenes.add(SCENES);
+        for (String name : List.of("ray_glide", "ray_carry", "ray_drop", "ray_cut")) {
+            boolean yard = name.equals("ray_drop"), cut = name.equals("ray_cut");
+            Vec3 camera = yard ? new Vec3(4.5, GROUND + 9, -2.5) : new Vec3(2.5, GROUND, 1.5);
+            SCENES.add(new Scene(name, cut ? 24 : 36, camera, yard ? 24 : 22, yard ? 29 : name.equals("ray_carry") ? -35 : -30, level -> {
+                build(level, -4, 3, 4, 11, yard ? 4 : 1, true);
+                if (yard) level.setBlockAndUpdate(BlockPos.containing(camera).below(), Blocks.STONE_BRICKS.defaultBlockState());
+                var ray = still(level, InfectedTypes.RAY.get(), 0.5, 7.5, 164);
+                ray.setPos(0.5, GROUND + (yard ? 6 : cut ? 9 : name.equals("ray_carry") ? 6 : 4), 7.5);
+                if (yard || name.equals("ray_carry")) {
+                    still(level, InfectedTypes.SHAMBLER.get(), 0.5, 7.5, 164).startRiding(ray);
+                    if (yard) ray.dip(22);
+                } else if (cut) {
+                    ray.getParts()[1].hurt(level.damageSources().arrow(new Arrow(EntityType.ARROW, level), null), 10);
+                    ray.setNoAi(false);
+                }
+            }));
+        }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }
 

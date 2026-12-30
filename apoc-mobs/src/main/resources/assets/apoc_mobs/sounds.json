@@ -1,4 +1,16 @@
 {
+  "entity.ray.flap": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.flap",
+    "sounds": [{"name": "minecraft:entity.phantom.flap", "type": "event", "pitch": 0.65}]
+  },
+  "entity.ray.moan": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.moan",
+    "sounds": [{"name": "minecraft:entity.phantom.ambient", "type": "event", "pitch": 0.55}]
+  },
+  "entity.ray.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.death",
+    "sounds": [{"name": "minecraft:entity.phantom.death", "type": "event", "pitch": 0.65}]
+  },
   "entity.infected.ambient": {
     "subtitle": "subtitles.apoc_mobs.entity.infected.ambient",
     "sounds": [{"name": "minecraft:entity.zombie.ambient", "type": "event"}]

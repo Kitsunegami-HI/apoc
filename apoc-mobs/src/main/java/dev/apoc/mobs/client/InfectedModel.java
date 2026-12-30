@@ -5,6 +5,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Finned;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.WaterInfected;
 import java.util.EnumMap;
 import java.util.Map;
@@ -131,6 +132,23 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
         // What came off is not drawn.
         limbs.forEach((limb, part) -> part.visible = !entity.limb(limb).gone());
         showCrystals(entity.isElite());
+        if (entity.getVehicle() instanceof Ray) {
+            float sway = Mth.sin(ageInTicks * 0.15F) * 0.12F;
+            limbs.get(Limb.LEFT_ARM).xRot = limbs.get(Limb.RIGHT_ARM).xRot = -2.95F;
+            limbs.get(Limb.LEFT_LEG).xRot = 0.18F + sway;
+            limbs.get(Limb.RIGHT_LEG).xRot = 0.18F - sway;
+            head.xRot = 0.35F;
+            return;
+        }
+        if (entity.justLanded()) {
+            body.y += 3;
+            body.xRot = 0.7F;
+            limbs.get(Limb.LEFT_LEG).y += 3;
+            limbs.get(Limb.RIGHT_LEG).y += 3;
+            limbs.get(Limb.LEFT_LEG).xRot = -0.72F;
+            limbs.get(Limb.RIGHT_LEG).xRot = -0.72F;
+            return;
+        }
         WaterAnimations.Now own = WaterAnimations.of(entity, ageInTicks);
         if (own != null) {
             play(own.animation(), own.millis(), 1.0F);

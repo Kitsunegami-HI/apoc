@@ -85,6 +85,12 @@ public final class Hordes implements HordeService {
         return ALL.values().stream().mapToInt(Horde::present).sum();
     }
 
+    /** A dismissed horde may still have a few fighting on the ground. Its escort leaves at once. */
+    public static boolean active(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde != null && horde.active();
+    }
+
     /** Those of horde {@code id} that are here; empty if there is no such horde. */
     public static List<Mob> of(UUID id) {
         Horde horde = ALL.get(id);
