@@ -5,11 +5,13 @@ import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.Floater;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -50,6 +52,7 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
         addLayer(new CoreGlowLayer(this, this::textures));
         addLayer(new Cuts.Layer<>(this, context.bakeLayer(Cuts.LAYER)));
         addLayer(new GrowthLayer(this, new Growth.All(context::bakeLayer), type));
+        if (type.equals(InfectedTypes.GUNNER.getId())) addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 
     private Textures textures(Infected entity) {

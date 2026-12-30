@@ -11,6 +11,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimations;
+import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -21,6 +22,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Vector3f;
 
 /**
@@ -45,7 +47,7 @@ import org.joml.Vector3f;
  * pixel, the rest by a quarter) and without the core, posed by the same animations. Its texture leaves the hood clear in
  * front of the core ({@link #CORE_WINDOW}).
  */
-public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.Joints {
+public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.Joints, ArmedModel {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocMobs.id("infected"), "main");
     public static final ModelLayerLocation OUTER = new ModelLayerLocation(ApocMobs.id("infected"), "outer");
     /**
@@ -187,6 +189,17 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
                 if (windingUp) play(InfectedAnimations.DRAW_BREATH, through(entity, ageInTicks, InfectedAnimations.DRAW_BREATH), 1);
                 else play(InfectedAnimations.SCREAM, now, 1);
             }
+            case GUNNER -> {
+                float progress = entity.actProgress(ageInTicks - entity.tickCount);
+                float up = windingUp ? progress : 1;
+                float kick = entity.act() == -4 ? (1 - progress) * 0.18F : 0;
+                float pitch = head.xRot - Mth.HALF_PI - kick;
+                ModelPart right = part(Limb.RIGHT_ARM), left = part(Limb.LEFT_ARM);
+                right.xRot = Mth.lerp(up, right.xRot, pitch);
+                right.yRot = Mth.lerp(up, right.yRot, head.yRot - 0.2F);
+                left.xRot = Mth.lerp(up, left.xRot, pitch + 0.12F);
+                left.yRot = Mth.lerp(up, left.yRot, head.yRot + 0.6F);
+            }
             case BREAKER -> {
                 AnimationDefinition swing = windingUp ? InfectedAnimations.HEAVE : InfectedAnimations.SMASH;
                 play(swing, through(entity, ageInTicks, swing), 1);
@@ -218,6 +231,11 @@ public class InfectedModel extends HierarchicalModel<Infected> implements Cuts.J
     /** Whether to draw an elite's shoulder crystals. */
     void showCrystals(boolean show) {
         if (crystals != null) crystals.visible = show;
+    }
+
+    @Override
+    public void translateToHand(HumanoidArm arm, PoseStack pose) {
+        toJoint(arm == HumanoidArm.RIGHT ? Limb.RIGHT_ARM : Limb.LEFT_ARM, pose);
     }
 
     @Override

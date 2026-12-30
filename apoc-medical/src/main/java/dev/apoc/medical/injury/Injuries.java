@@ -6,6 +6,8 @@ import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.Drugs;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -119,11 +121,11 @@ public final class Injuries {
         return injury != null ? injury.effects().bleed() > 0 : id.equals(LIGHT_BLEED) || id.equals(HEAVY_BLEED);
     }
 
-    /** The part's health lost per second to its wounds, {@code flows} of it (0–1) under what holds bleeding back: all of a hemorrhage. */
+    /** The part's health lost per second to its wounds, {@code flows} of it (0–1) under what holds bleeding back: only a whole-body drug holds a hemorrhage. */
     public static float bleed(Body body, Part part, float flows) {
         float sum = 0;
         for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
-            sum += effects(e.getKey(), e.getValue()).bleed() * e.getValue().severity() * (e.getKey().equals(HEMORRHAGE) ? 1 : flows);
+            sum += effects(e.getKey(), e.getValue()).bleed() * e.getValue().severity() * (e.getKey().equals(HEMORRHAGE) ? Drugs.wholeBleedFactor(body) : flows);
         }
         return sum;
     }
@@ -137,23 +139,35 @@ public final class Injuries {
         return Math.max(0, sum);
     }
 
+    static boolean ignoresFracture(Body body, Part part) {
+        return Drugs.active(body, Drug.EffectTypes.IGNORE_FRACTURES)
+                || (part == Part.LEFT_LEG || part == Part.RIGHT_LEG) && Drugs.active(body, Drug.EffectTypes.IGNORE_LEGS);
+    }
+
     /** The worst debuff multiplier among the part's wounds; 0 when none has one. */
     public static float debuff(Body body, Part part) {
         float worst = 0;
-        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) worst = Math.max(worst, effects(e.getKey(), e.getValue()).debuff());
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
+            if (e.getKey().equals(FRACTURE) && ignoresFracture(body, part)) continue;
+            worst = Math.max(worst, effects(e.getKey(), e.getValue()).debuff());
+        }
         return worst;
     }
 
     /** The most levels the part's wounds add to its limb's limp or tremor ({@link Injury.Effects#grade}); 0 for none. */
     public static int grade(Body body, Part part) {
         int most = 0;
-        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) most = Math.max(most, effects(e.getKey(), e.getValue()).grade());
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
+            if (e.getKey().equals(FRACTURE) && ignoresFracture(body, part)) continue;
+            most = Math.max(most, effects(e.getKey(), e.getValue()).grade());
+        }
         return most;
     }
 
     /** Ages every wound a tick and takes off those whose injury lasts only so long, but for a {@link Wound#lasting lasting} one. */
     public static void age(Body body) {
-        body.ageWounds();
+        boolean locked = Drugs.wholeBleedFactor(body) == 0;
+        body.ageWounds(id -> locked && bleeds(id));
         body.removeWoundsIf((id, wound) -> {
             Injury injury = byId.get(id);
             return injury != null && injury.duration() > 0 && !wound.lasting() && wound.age() >= injury.duration();

@@ -6,6 +6,7 @@
   "mixins": [
     "ArrowHits",
     "EntityHeld",
+    "GunnerBolt",
     "ProjectileHits",
     "ServerLevelParts"
   ],

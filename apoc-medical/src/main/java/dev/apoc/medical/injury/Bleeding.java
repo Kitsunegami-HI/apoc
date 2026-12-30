@@ -16,7 +16,7 @@ public enum Bleeding {
 
     public static Bleeding on(Body body, Part part) {
         if (!Subsystem.BLEEDING.on()) return NONE;
-        if (open(body.wound(part, Injuries.HEMORRHAGE))) return HEMORRHAGE;
+        if (open(body.wound(part, Injuries.HEMORRHAGE)) && Drugs.wholeBleedFactor(body) > 0) return HEMORRHAGE;
         boolean heavy = open(body.wound(part, Injuries.HEAVY_BLEED));
         if (!heavy && !open(body.wound(part, Injuries.LIGHT_BLEED)) || Drugs.bleedFactor(body, part) <= 0) return NONE;
         return heavy ? HEAVY : LIGHT;

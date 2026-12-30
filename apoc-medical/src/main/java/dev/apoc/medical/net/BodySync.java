@@ -15,6 +15,7 @@ import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.injury.Limbs;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -51,9 +52,9 @@ public final class BodySync {
      * it (surgery off a surgery bed), and no more whether a drug's use is interrupted by being hurt. 13: whether a limb is
      * off, and the motion of a cautery iron. 14: whether a limb is a prosthetic, and which drugs are.
      * 15: how many of a drug a use takes, what it needs besides, and what is said of it (desperate measures).
-     * 16: whether an overdose is near (skills).
+     * 16: whether an overdose is near (skills). 17: calming and blurred sight. 18: limp or tremor actually felt.
      */
-    static final String VERSION = "16";
+    static final String VERSION = "18";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -86,7 +87,8 @@ public final class BodySync {
         LivingEntity helping = player instanceof ServerPlayer rescuer ? Rescue.helping(rescuer) : null;
         BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && !body.fainted() && Conditions.canSprint(player),
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
-                new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))),
+                new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null)),
+                        round(Drugs.level(body, Drug.EffectTypes.CALM, null)), round(Drugs.level(body, Drug.EffectTypes.BLUR, null))),
                 Overdose.near(body.drugLoad()));
         return new BodyState(List.copyOf(parts), feel, down);
     }
@@ -105,7 +107,13 @@ public final class BodySync {
             wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
         }
         float hp = Subsystem.PARTS.on() ? body.hp(part) : body.max(part) * body.health() / body.maxHealth();
-        return new BodyState.PartState(round(hp), round(body.max(part)), round(body.fullMax(part)), body.heavy(part), body.severed(part), body.prosthetic(part), List.copyOf(wounds));
+        boolean penalty = body.disabled(part) && !body.severed(part) && switch (part) {
+            case LEFT_LEG, RIGHT_LEG -> Limbs.limp(body) > 0;
+            case LEFT_ARM, RIGHT_ARM -> Limbs.tremor(body) > 0;
+            default -> false;
+        };
+        return new BodyState.PartState(round(hp), round(body.max(part)), round(body.fullMax(part)), body.heavy(part),
+                body.severed(part), body.prosthetic(part), penalty, List.copyOf(wounds));
     }
 
     private static int seconds(int ticks) {

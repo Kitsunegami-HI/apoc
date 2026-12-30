@@ -33,6 +33,15 @@
     {"item": "apoc_medical:first_aid_case", "weight": 2, "worth": 120},
     {"item": "apoc_medical:trauma_kit", "weight": 1, "worth": 150},
     {"item": "apoc_medical:inhibitor", "weight": 2, "worth": 40},
-    {"item": "apoc_medical:health_scanner", "weight": 2, "worth": 40}
+    {"item": "apoc_medical:health_scanner", "weight": 2, "worth": 40},
+    {"item": "apoc_medical:adrenaline", "weight": 1, "worth": 70},
+    {"item": "apoc_medical:strong_painkiller", "weight": 3, "worth": 30},
+    {"item": "apoc_medical:stimulant", "weight": 3, "worth": 35},
+    {"item": "apoc_medical:sedative", "weight": 3, "worth": 15},
+    {"item": "apoc_medical:antidote", "weight": 2, "worth": 30},
+    {"item": "apoc_medical:detox_course", "weight": 2, "worth": 45},
+    {"item": "apoc_medical:healing_mixture", "weight": 2, "worth": 40},
+    {"item": "apoc_medical:bleeding_lock", "weight": 2, "worth": 60},
+    {"item": "apoc_medical:lifeline", "weight": 1, "worth": 90}
   ]
 }

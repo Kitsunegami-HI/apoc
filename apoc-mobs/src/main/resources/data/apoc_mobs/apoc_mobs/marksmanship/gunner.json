@@ -1,0 +1,7 @@
+{
+  "spread": 6.0,
+  "raise": 25,
+  "burst": [2, 4],
+  "pause": [15, 30],
+  "range": 28
+}

@@ -1,0 +1,15 @@
+{
+  "item": "apoc_medical:lifeline",
+  "tier": "lifesaving",
+  "use_ticks": 30,
+  "target": "self",
+  "animation": "inject",
+  "player_only": true,
+  "load": 40,
+  "curve": {"hold": 6000},
+  "effects": [{"type": "apoc_medical:hold_lethal", "level": 1}],
+  "aftermath": [
+    {"type": "apoc_medical:hurt", "level": 4, "ticks": 1, "part": "chest"},
+    {"type": "apoc_medical:weakness", "level": 2, "ticks": 12000}
+  ]
+}

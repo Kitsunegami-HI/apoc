@@ -37,6 +37,14 @@ class SickSightTest {
         assertEquals(0.85f, SickSight.blurStrength(coma));
     }
 
+    @Test
+    void aSedativeHalvesPainSwayAndTheInjectionBlursSight() {
+        var symptoms = new BodyState.Symptoms(Map.of(), 0, 1, 0.18f);
+        var state = new BodyState(java.util.List.of(), new BodyState.Feel(1, true, false, 0, symptoms), BodyState.DownState.NONE);
+        assertEquals(0.125f, SickSight.of(state).sway());
+        assertEquals(0.18f, SickSight.blurStrength(state));
+    }
+
     private static Malaise sight(Map<Symptom, Integer> felt) {
         return SickSight.of(new BodyState.Symptoms(felt, 0));
     }

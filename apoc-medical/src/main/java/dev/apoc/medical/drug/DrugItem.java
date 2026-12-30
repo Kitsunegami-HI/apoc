@@ -2,6 +2,8 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.net.TreatPackets;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Collections;
 import java.util.List;
@@ -53,17 +55,11 @@ public class DrugItem extends Item {
             Drug drug = id == null ? null : Drugs.get(id);
             if (drug == null) return InteractionResultHolder.pass(stack);
             Drugs.Choice choice = Drugs.choose(Bodies.of(server), id, drug, Surgery.Site.of(Lying.is(server)));
-            if (choice instanceof Drugs.Nothing nothing) {
-                server.displayClientMessage(nothing.reason(), true);
-                return InteractionResultHolder.fail(stack);
-            }
-            if (Radiation.needsBed(server, drug)) {
-                server.displayClientMessage(Component.translatable("apoc_medical.drug.needs_bed"), true);
-                return InteractionResultHolder.fail(stack);
-            }
-            Component lacks = drug.lacks(server, stack);
-            if (lacks != null) {
-                server.displayClientMessage(lacks, true);
+            Component refusal = choice instanceof Drugs.Nothing nothing ? nothing.reason()
+                    : Radiation.needsBed(server, drug) ? Component.translatable("apoc_medical.drug.needs_bed") : drug.lacks(server, stack);
+            if (refusal != null) {
+                server.displayClientMessage(refusal, true);
+                BodySync.sendTo(server, new TreatPackets.StopUse(hand));
                 return InteractionResultHolder.fail(stack);
             }
             if (choice instanceof Drugs.On on && on.surgery()) OPERATIONS.put(server, new Operation(this, on.part(), on.site()));
@@ -116,12 +112,11 @@ public class DrugItem extends Item {
         Drug drug = id == null ? null : Drugs.get(id);
         if (drug == null) return stack;
         Operation operation = OPERATIONS.remove(player);
-        Drugs.Result result = operation != null && operation.item() == this ? Drugs.operate(player, player, id, operation.part(), operation.site())
-                : Drugs.administer(player, id);
-        if (result == Drugs.Result.USED && !player.getAbilities().instabuild) {
+        boolean surgery = operation != null && operation.item() == this;
+        Drugs.finish(player, player, id, surgery ? operation.part() : null, surgery ? operation.site() : Surgery.Site.NONE, () -> {
             if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
             else stack.shrink(drug.count());
-        }
+        });
         return stack;
     }
 

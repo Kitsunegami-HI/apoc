@@ -35,6 +35,9 @@ CHAR = ramp('char', '#0b0a0a', '#131110', '#1c1918', '#272220', '#332c29', '#403
 YELLOW = ramp('hard_hat', '#3c2a08', '#5f430c', '#8a6413', '#b5861d', '#d3a531', '#e6c057', '#f2d98a')
 FIRECOAT = ramp('firecoat', '#13120f', '#1f1d18', '#2e2a22', '#40392d', '#54493a', '#6a5c49', '#83735c')
 HELMET = ramp('fire_helmet', '#1e0b08', '#34110c', '#521a12', '#74261a', '#943526', '#ad4b38', '#c46954')
+DRAB = ramp('drab', '#14160f', '#1f2218', '#2d3123', '#3e4330', '#50563e', '#636a4d', '#7a8161')
+HELM = ramp('helm', '#171a18', '#232825', '#323934', '#444c46', '#586159', '#6f786f', '#8a9389')
+WEBBING = ramp('webbing', '#1c1a12', '#2c2a1d', '#403d2b', '#55513a', '#6b664a', '#827c5c', '#9a9473')
 
 
 # --- Painters of growths --------------------------------------------------------------------------------------------------
@@ -326,8 +329,51 @@ def breaker():
     return recolour(infected.shambler(look(P.ASH)), P.CALCITE, YELLOW), infected.glow(A), g
 
 
+# --- The one with a gun --------------------------------------------------------------------------------------------------------------
+
+def pouch(t: Texel):
+    """A magazine pouch: its flap over the upper third, a seam under it."""
+    if t.face != 'NORTH':
+        return WEBBING[2 if t.face == 'DOWN' else 3]
+    return WEBBING[1] if t.j == 2 else WEBBING[5 if t.j < 2 else 3 + (t.i % 2 == 0 and t.j == 3)]
+
+
+def gunner():
+    """What is left of a soldier: helmet and plate carrier still on, and his right hand grown fast to the grip of his gun."""
+    body = recolour(recolour(infected.shambler(look(P.ASH)), P.WORK, DRAB), P.CALCITE, WEBBING)
+    glow = infected.glow(A)
+    shine(glow, RIGHT_ARM, P.CRYSTAL, [(1 + y % 2, y, 3) for y in (5, 6, 7, 8, 9)])
+    shine(glow, BODY, P.CRYSTAL, [(0, 1, 3), (1, 2, 3)])
+    g = Growth()
+    shell = lambda tag, base=4: lump(HELM, base, tag, rough=0.22)
+    g.box('head', (9, 2, 9), (-4.5, 30.6, -4.6), shell('shell'))
+    g.box('head', (7, 1, 7), (-3.5, 32.6, -3.7), shell('crown', 5))
+    g.box('head', (9, 1, 1), (-4.5, 30.8, 4.2), shell('rim', 3))
+    g.box('head', (9, 1, 6), (-4.5, 29.6, -4.6), shell('side'))
+    g.box('head', (9, 2, 5), (-4.5, 27.6, -4.6), shell('nape', 3))                                   # over the ears and the nape
+    g.box('head', (3, 2, 1), (-1.5, 31.8, 4), flat(HELM[1]))                                        # where the night sight went
+    for size, at, deg in (((2, 4, 2), (1.6, 31.4, -3.4), -20), ((1, 3, 1), (3.2, 31.4, -1.2), -34), ((1, 3, 1), (0.6, 32, -4.6), 8)):
+        g.box('head', size, at, gem(P.CRYSTAL), [('z', (at[0] + size[0] / 2, at[1], at[2]), deg)])     # what came out through it
+    g.box('body', (9, 9, 1), (-4.5, 13.6, 1.8), lump(WEBBING, 2, 'plate', rough=0.3))
+    g.box('body', (6, 1, 1), (-3, 22.6, 1.8), lump(WEBBING, 3, 'collar', rough=0.1))
+    g.box('body', (9, 10, 1), (-4.5, 13.2, -2.9), lump(WEBBING, 2, 'back plate', rough=0.3))
+    for x in (-4.5, 2.5):                                                                          # straps
+        g.box('body', (2, 1, 6), (x, 23.4, -3), lump(WEBBING, 3, f'strap {x}', rough=0.1))
+    for x in (-4.4, -1.3):                                                                         # the third pouch is torn off
+        g.box('body', (3, 4, 2), (x, 13.8, 2.4), pouch)
+    for size, at, deg in (((2, 4, 1), (1, 18.6, 2.3), -14), ((1, 3, 1), (3, 17.6, 2.3), -30), ((1, 2, 1), (0.4, 17.4, 2.4), 24)):
+        g.box('body', size, at, gem(P.CRYSTAL), [('z', (at[0] + size[0] / 2, at[1], at[2]), deg)])     # shot through here
+    g.box('right_arm', (5, 5, 5), (-8.5, 12.2, -2.5), lump(P.ASH_BLUE, 3, 'grip', P.CRYSTAL, 0.16))      # hand and grip are one
+    g.box('right_arm', (3, 4, 3), (-9.6, 13.4, -1.6), lump(P.ASH_BLUE, 4, 'wrist', P.CRYSTAL, 0.12))
+    g.box('right_arm', (1, 4, 1), (-9.4, 16.2, 0.2), gem(P.CRYSTAL), [('z', (-9, 16.4, 1), 26)])
+    g.box('right_arm', (1, 3, 1), (-5.4, 16, 1.8), gem(P.CRYSTAL), [('z', (-5, 16, 2), -18)])
+    g.box('left_arm', (5, 3, 5), (3.5, 20, -2.5), lump(DRAB, 3, 'pad', rough=0.3))
+    return body, glow, g
+
+
 KINDS = (Kind('lunger', lunger), Kind('bloater', bloater, 128), Kind('festerer', festerer), Kind('spitter', spitter), Kind('scorcher', scorcher, 128),
-         Kind('screamer', screamer, 128), Kind('resonator', resonator, 128), Kind('breaker', breaker, 128))
+         Kind('screamer', screamer, 128), Kind('resonator', resonator, 128), Kind('breaker', breaker, 128),
+         Kind('gunner', gunner))
 SHIPPED = tuple(k.id for k in KINDS)
 
 
