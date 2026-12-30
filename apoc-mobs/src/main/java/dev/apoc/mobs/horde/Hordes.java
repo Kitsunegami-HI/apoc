@@ -32,8 +32,18 @@ public final class Hordes implements HordeService {
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
 
     private static int searched = Integer.MIN_VALUE;
+    private static @Nullable Integer seed;
 
     private Hordes() {}
+
+    static int seed(ServerLevel level) {
+        return seed != null ? seed : level.random.nextInt();
+    }
+
+    /** For tests: how the next crowds are scattered; null for at random. */
+    public static void setSeedForTests(@Nullable Integer seed) {
+        Hordes.seed = seed;
+    }
 
     static boolean maySearch(ServerLevel level) {
         int tick = level.getServer().getTickCount();

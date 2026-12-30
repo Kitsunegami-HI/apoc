@@ -252,6 +252,9 @@ public final class HordeCrowdGameTests {
 
     /** The only way in is a straight, one-block-wide bridge. The first rows are in line with the shot. */
     private static UUID bridge(Stage stage, ServerPlayer player) {
+        // Where each walks is chance, and with it whom a shot or a blast finds.
+        Hordes.setSeedForTests(6);
+        stage.after.add(() -> Hordes.setSeedForTests(null));
         ServerLevel level = stage.h.getLevel();
         BlockPos start = player.blockPosition().above(3);
         Map<BlockPos, BlockState> was = new HashMap<>();
