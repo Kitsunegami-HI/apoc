@@ -81,15 +81,15 @@ public class ShootGoal extends Goal {
         if (!canContinueToUse() || !(mob.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
         if (mob.act() == -4 && mob.actProgress(0) >= 1) mob.setAct(-1);
+        LivingEntity target = mob.getTarget();
         if (clicks > 0) {
             if (now < next) return;
             mob.playSound(MobsSounds.GUNNER_DRY.get(), 1, 1);
             next = now + CLICK;
             done = --clicks == 0;
-            if (done && mob.getTarget() == null) mob.follow(last);
+            if (done && (target == null || !target.isAlive() || !Smoke.sees(mob, target))) mob.investigate(last);
             return;
         }
-        LivingEntity target = mob.getTarget();
         if (target != null && target.isAlive() && Smoke.sees(mob, target)) {
             double d = mob.distanceTo(target);
             if (d <= CLUB || d > shooting.range()) {
@@ -100,17 +100,17 @@ public class ShootGoal extends Goal {
             aim = target.getBoundingBox().getCenter();
             seen = now;
         } else if (last == null || now - seen > MEMORY) {
-            if (last != null) {
-                mob.setTarget(null);
-                mob.follow(last);
-            }
+            if (last != null) mob.investigate(last);
             done = true;
             return;
         }
         mob.getLookControl().setLookAt(aim.x, aim.y, aim.z, 30, 40);
-        if (now < next) return;
-        mob.getNavigation().stop();
         try {
+            if (now < next) {
+                if (mob.act() < 0) gun.cycle(mob);
+                return;
+            }
+            mob.getNavigation().stop();
             if (!gun.loaded(mob)) {
                 done = true;
                 return;

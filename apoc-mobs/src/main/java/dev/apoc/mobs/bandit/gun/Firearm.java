@@ -23,6 +23,9 @@ public interface Firearm {
     /** It is brought up to fire, or let down. */
     default void raise(Mob by, boolean up) {}
 
+    /** Work a manual action between shots, as soon as the gun allows it. */
+    default void cycle(Mob by) {}
+
     /** A finite load, including the chamber. */
     default void load(Mob by, int rounds) {}
 

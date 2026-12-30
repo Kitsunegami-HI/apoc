@@ -467,7 +467,8 @@ public class Infected extends Monster {
 
     /** Sets what it is {@link #act() at}, from now. */
     public void setAct(int act) {
-        entityData.set(DATA_ACT, act);
+        // A second shot can restart recoil before the first has finished on the client.
+        entityData.set(DATA_ACT, act, this instanceof Gunner && act < 0);
         actTicks = 0;
     }
 

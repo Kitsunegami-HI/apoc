@@ -21,6 +21,9 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -58,7 +61,7 @@ public final class GunnerGameTests {
         Consumer<PlayLevelSoundEvent.AtPosition> hear = e -> {
             if (e.getSound() != null && e.getSound().value() == MobsSounds.GUNNER_DRY.get()) clicks[0]++;
         };
-        NeoForge.EVENT_BUS.addListener(hear);
+        listen(h, hear);
         Set<Integer> shots = new HashSet<>();
         h.onEachTick(() -> {
             if (t.act() == 25) raised[0]++;
@@ -75,14 +78,33 @@ public final class GunnerGameTests {
             h.assertTrue(t.getMainHandItem().is(Items.CROSSBOW) && t.act() == 0, "it put the weapon away or kept it raised");
             h.assertFalse(sleeper.isDormant(), "the shots woke nobody");
             h.assertTrue(clicks[0] == 3, "heard " + clicks[0] + " clicks");
-            NeoForge.EVENT_BUS.unregister(hear);
         });
+    }
+
+    /** Exercise the failure callback without failing the running test. Timeouts take the same path. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "gunner-listener")
+    public static void aFailedTestStopsListening(GameTestHelper h) {
+        Infected t = armed(h);
+        GameTestInfo failed = h.testInfo.copyReset();
+        int[] heard = {0};
+        Consumer<PlayLevelSoundEvent.AtPosition> hear = e -> heard[0]++;
+        listen(new GameTestHelper(failed), hear);
+        try {
+            t.playSound(MobsSounds.GUNNER_DRY.get(), 1, 1);
+            h.assertTrue(heard[0] == 1, "the listener was never registered");
+            failed.getListeners().forEach(listener -> listener.testFailed(failed, null));
+            t.playSound(MobsSounds.GUNNER_DRY.get(), 1, 1);
+            h.assertTrue(heard[0] == 1, "a failed test still heard the next click");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(hear);
+        }
+        h.succeed();
     }
 
     /** Out of sight behind a wall to the side, then lost altogether. The shots still go straight ahead. */
     @GameTest(template = MobsGameTests.ARENA, batch = "gunner-memory", timeoutTicks = 150)
     public static void keepsFiringAtTheLastPlace(GameTestHelper h) {
-        Infected t = armed(h);
+        Infected t = withSpareBolt(h);
         // Something the hunt will not pick up again through the wall.
         Cow prey = h.spawn(EntityType.COW, new Vec3(8.5, 0, 2.5));
         prey.setNoAi(true);
@@ -99,7 +121,10 @@ public final class GunnerGameTests {
             }
             if (lost[0] < 0) return;
             long ticks = now - lost[0];
-            if (ticks == 60) h.assertTrue(t.act() < 0, "it lowered its weapon early");
+            if (ticks <= 60) {
+                h.assertTrue(CrossbowItem.isCharged(t.getMainHandItem()), "ran out of bolts before the memory expired");
+                h.assertTrue(t.act() != 0 && t.lead() == null, "gave up after " + ticks + " ticks");
+            }
             for (Arrow bolt : bolts(h, t)) {
                 if (!shots.add(bolt.getId())) continue;
                 t.setTarget(null);
@@ -108,10 +133,43 @@ public final class GunnerGameTests {
             }
         });
         h.succeedWhen(() -> {
+            h.assertTrue(lost[0] >= 0 && h.getLevel().getGameTime() - lost[0] > 60, "not three seconds yet");
             h.assertTrue(shots.size() >= 2 && t.act() == 0, "it has fired " + shots.size() + " and is at " + t.act());
             h.assertTrue(t.lead() != null && t.lead().distanceTo(there) < 0.01, "it went looking at " + t.lead());
             h.assertFalse(t.getNavigation().isDone(), "it did not go to look");
         });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "gunner-retaliation", timeoutTicks = 150)
+    public static void losesEvenThePlayerWhoHitIt(GameTestHelper h) {
+        Infected t = withSpareBolt(h);
+        t.setNoAi(true);
+        ServerPlayer player = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        onFinish(h, () -> TestPlayers.leave(player));
+        Vec3 there = player.position();
+        for (int z = 0; z < 16; z++) {
+            for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(11, y, z), Blocks.STONE);
+        }
+        h.startSequence().thenExecuteAfter(3, () -> {
+            t.setNoAi(false);
+            h.assertTrue(t.hurt(h.getLevel().damageSources().playerAttack(player), 1), "the first hit missed");
+        }).thenWaitUntil(() -> h.assertTrue(t.act() == 25 && t.getTarget() == player, "not retaliating"))
+                .thenExecute(() -> player.moveTo(h.absoluteVec(new Vec3(14.5, 0, 12.5))))
+                .thenExecuteAfter(70, () -> {
+                    h.assertTrue(t.getTarget() == null && t.lead() != null && t.lead().distanceTo(there) < 0.1,
+                            "retaliation tracked the hidden player");
+                    h.assertTrue(t.hurt(h.getLevel().damageSources().playerAttack(player), 1), "the next hit missed");
+                }).thenWaitUntil(() -> h.assertTrue(t.getTarget() == player, "it ignored a fresh attack")).thenSucceed();
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "gunner-recoil")
+    public static void anotherRoundRestartsRecoil(GameTestHelper h) {
+        Infected t = armed(h);
+        t.setAct(-4);
+        t.getEntityData().packDirty();
+        t.setAct(-4);
+        h.assertTrue(t.getEntityData().isDirty(), "the second kick was not sent to the client");
+        h.succeed();
     }
 
     @GameTest(template = MobsGameTests.ARENA, batch = "gunner-close")
@@ -150,16 +208,30 @@ public final class GunnerGameTests {
     public static void aBoltPassesThroughItsOwnSide(GameTestHelper h) {
         Infected t = armed(h);
         t.setNoAi(true);
-        Infected other = h.spawnWithNoFreeWill(InfectedTypes.SHAMBLER.get(), FROM.add(0, 0, -4));
+        Infected other = h.spawnWithNoFreeWill(InfectedTypes.SHAMBLER.get(), FROM.add(0, 0, -1));
         other.draw(0, true);
-        IronGolem prey = golem(h, FROM.add(0, 0, -10));
-        Arrow arrow = new Arrow(h.getLevel(), t, new ItemStack(Items.ARROW), t.getMainHandItem());
-        h.assertFalse(other.hurt(h.getLevel().damageSources().arrow(arrow, t), 5), "a bolt hurt another infected");
-        Firearms.of(t.getMainHandItem()).fire(t, new Vec3(0, 0, -1), 10);
-        h.succeedWhen(() -> {
-            h.assertTrue(prey.getHealth() < prey.getMaxHealth(), "the bolt did not reach the golem");
-            h.assertTrue(other.getHealth() == other.getMaxHealth() && other.getLastHurtByMob() == null && other.getTarget() != t, "it turned on the gunner");
-        });
+        IronGolem prey = golem(h, FROM.add(0, 0, -2.3));
+        Firearms.of(t.getMainHandItem()).fire(t, new Vec3(0, 0, -1), 2.3);
+        bolts(h, t).getFirst().tick();
+        h.assertTrue(prey.getHealth() < prey.getMaxHealth(), "the bolt skipped the golem in the same tick");
+        h.assertTrue(other.getHealth() == other.getMaxHealth() && other.getLastHurtByMob() == null && other.getTarget() != t, "it turned on the gunner");
+        h.succeed();
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "gunner-wall")
+    public static void aBoltStopsAtTheWallBehindItsOwnSide(GameTestHelper h) {
+        Infected t = armed(h);
+        t.setNoAi(true);
+        h.spawnWithNoFreeWill(InfectedTypes.SHAMBLER.get(), FROM.add(0, 0, -1));
+        h.setBlock(new BlockPos(8, 1, 11), Blocks.STONE);
+        Firearms.of(t.getMainHandItem()).fire(t, new Vec3(0, 0, -1), 4);
+        Arrow fired = bolts(h, t).getFirst();
+        Arrow bolt = EntityType.ARROW.create(h.getLevel());
+        bolt.load(fired.saveWithoutId(new CompoundTag()));
+        fired.discard();
+        bolt.tick();
+        h.assertTrue(Math.abs(bolt.getZ() - h.absolutePos(new BlockPos(8, 1, 12)).getZ()) < 0.1, "the bolt missed the wall");
+        h.succeed();
     }
 
     @GameTest(template = MobsGameTests.ARENA, batch = "gunner-loot")
@@ -199,6 +271,41 @@ public final class GunnerGameTests {
         h.assertTrue(mix.draw(false, 60, 10, id -> 1, Gunner.ID::equals, h.getLevel().random) == null, "a second came");
         h.assertTrue(Marksmanship.of(Gunner.ID).spread() == 3 * Marksmanship.of(ApocMobs.id("gunman")).spread(), "wrong spread");
         h.succeed();
+    }
+
+    /** Even at the shortest pauses the third shot must not end the test by emptying the weapon. */
+    private static Infected withSpareBolt(GameTestHelper h) {
+        Infected t = armed(h);
+        CompoundTag tag = t.saveWithoutId(new CompoundTag());
+        tag.putInt("SpareBolts", 3);
+        t.load(tag);
+        return t;
+    }
+
+    private static void listen(GameTestHelper h, Consumer<PlayLevelSoundEvent.AtPosition> hear) {
+        NeoForge.EVENT_BUS.addListener(hear);
+        onFinish(h, () -> NeoForge.EVENT_BUS.unregister(hear));
+    }
+
+    /** A failed assertion or a timeout must leave nothing behind for the next test. */
+    private static void onFinish(GameTestHelper h, Runnable cleanup) {
+        h.testInfo.addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo test) {}
+
+            @Override
+            public void testPassed(GameTestInfo test, GameTestRunner runner) {
+                cleanup.run();
+            }
+
+            @Override
+            public void testFailed(GameTestInfo test, GameTestRunner runner) {
+                cleanup.run();
+            }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo test, GameTestInfo again, GameTestRunner runner) {}
+        });
     }
 
     private static Infected armed(GameTestHelper h) {

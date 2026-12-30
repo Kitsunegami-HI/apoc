@@ -17,21 +17,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /** The gun stays in the hand, even empty. Only the bolts that do not fit in a crossbow are counted beside it. */
-@EventBusSubscriber(modid = ApocMobs.MODID)
 public class Gunner extends Infected {
     public static final ResourceLocation ID = ApocMobs.id("gunner");
     private int spareBolts;
@@ -127,19 +125,18 @@ public class Gunner extends Infected {
         spareBolts = tag.getInt("SpareBolts");
     }
 
-    /** A bolt passes through the herd, including the separate hit boxes of a crawler. */
-    @SubscribeEvent
-    static void impact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile().getOwner() instanceof Gunner) || !(event.getRayTraceResult() instanceof EntityHitResult hit)) return;
-        var target = hit.getEntity() instanceof InfectedPiece<?> part ? part.getParent() : hit.getEntity();
-        if (target.getType().is(ApocTags.Entities.INFECTED)) event.setCanceled(true);
+    /** A separate hit box belongs to the same side as its parent. */
+    public static boolean friendly(Entity target) {
+        if (target instanceof PartEntity<?> part) target = part.getParent();
+        return target.getType().is(ApocTags.Entities.INFECTED);
     }
 
-    /** Gun mods can deal damage without a vanilla impact. Stop it before the hit is booked. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    static void incoming(LivingIncomingDamageEvent event) {
-        DamageSource source = event.getSource();
-        if (source.getEntity() instanceof Gunner && source.getDirectEntity() != source.getEntity()
-                && event.getEntity().getType().is(ApocTags.Entities.INFECTED)) event.setCanceled(true);
+    /** Retaliation would otherwise put the unseen attacker straight back as the target. */
+    public void investigate(Vec3 last) {
+        for (WrappedGoal goal : targetSelector.getAvailableGoals()) {
+            if (goal.getGoal() instanceof HurtByTargetGoal) goal.stop();
+        }
+        setTarget(null);
+        follow(last);
     }
 }
