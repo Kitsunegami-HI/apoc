@@ -97,6 +97,15 @@ public final class FurReach {
             }
             return;
         }
+        if (s != null && s.kind.duet() && frame-s.frame<=1) {
+            float w = CompanyMotion.weight(s.progress*s.kind.duration,s.kind.duration);
+            boolean dance = s.kind==Pose.DANCE;
+            float angle=Mth.wrapDegrees(event.getYaw()-mc.player.yBodyRot);
+            w *= Mth.clamp((74-Math.abs(angle))/35,0,1);
+            event.setYaw(Mth.rotLerp(w,event.getYaw(),mc.player.yBodyRot-(dance?0:50)));
+            event.setPitch(Mth.lerp(w,event.getPitch(),dance?23:29));
+            return;
+        }
         if (s == null || s.kind != Pose.NEST && s.kind != Pose.LINGER || frame - s.frame > 1) return;
         float w = Mth.clamp(Math.min(s.progress, 1 - s.progress) * (s.kind == Pose.LINGER ? 120 : 5), 0, 1);
         if (s.kind == Pose.LINGER) {
@@ -128,7 +137,7 @@ public final class FurReach {
     /** A separate timeline for paired gestures. Animation layers may also supply a shoulder support pose. */
     public static float support(CompanionEntity c, float pt) {
         Pose pose = c.togetherPose();
-        if (!(pose.closeUp() || pose == Pose.RUB || pose == Pose.CURL || pose == Pose.LAP || pose == Pose.BRUSH || pose == Pose.LINGER) || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
+        if (!(pose.closeUp() || pose.duet() || pose == Pose.RUB || pose == Pose.CURL || pose == Pose.LAP || pose == Pose.BRUSH || pose == Pose.LINGER) || c.reaction() == 0 || Together.part(c.reaction()) != pose) return 0;
         float t = (Together.age(c.reaction(), c.level().getGameTime()) + pt) / pose.duration;
         return t > 0 && t < 1 ? t : 0;
     }
@@ -166,6 +175,13 @@ public final class FurReach {
     void landmark(dev.apoc.companion.geo.cache.object.GeoBone b, Matrix4f matrix) {
         if (kind == Pose.NONE) return;
         String name = b.getName();
+        if (kind == Pose.DANCE && (name.equals("LeftHand") || name.equals("RightHand"))) {
+            local.set(inverse).mul(matrix);
+            Vec3 hand=point(b.getPivotX(), b.getPivotY()-1, b.getPivotZ());
+            if (name.equals("LeftHand")) armA=hand;
+            else armB=hand;
+            return;
+        }
         if (!name.equals("Head") && !name.equals("RightArm") && !name.equals("LeftArm")) return;
         local.set(inverse).mul(matrix);
         if (name.equals("Head")) {
@@ -247,6 +263,7 @@ public final class FurReach {
     private static int side(Player p) { return p.getMainArm() == HumanoidArm.RIGHT ? -1 : 1; }
 
     private Vec3 origin(int sign, boolean slim) {
+        if (kind == Pose.DANCE) return Palm.shoulder(sign,slim).add(DuetMotion.shoulder(her,progress*kind.duration),0,0);
         if (kind == Pose.LAP) return Palm.shoulder(sign, slim).add(0,
                 -9.7 * Palm.UNIT * CompanyMotion.weight(progress * kind.duration, kind.duration), 0);
         return Palm.shoulder(sign, slim).add(0, -3.1 * Palm.UNIT * bend, 3.6 * Palm.UNIT * bend);
@@ -286,7 +303,9 @@ public final class FurReach {
         } else {
             if (armA == null || armB == null) return null;
             goal = (armA.x > armB.x) == (sign > 0) ? armA : armB;
-            goal = goal.add(.055 * sign, -.065 + .025 * Math.sin(t * 12.57), .075);
+            if (kind == Pose.SNUG) goal=goal.add(.178,-.105,-.026);
+            else if (kind == Pose.DANCE) goal=goal.add(.026*sign,0,-.012);
+            else goal = goal.add(.055 * sign, -.065 + .025 * Math.sin(t * 12.57), .075);
         }
         return Palm.reach(surfaces, origin(sign, slim), sign, slim, false, goal, weight, aim, dt);
     }
@@ -302,8 +321,9 @@ public final class FurReach {
         if (kind == Pose.CURL && !earTarget() || kind == Pose.BRUSH && Together.opposite(her.reaction()))
             side = last != null ? last.side : Palm.tailHand(surfaces, side(owner));
         if (kind == Pose.LINGER) side = -1;
+        if (kind == Pose.SNUG) side = 1;
         if (last != null && last.side != side) last = null;
-        boolean both = kind == Pose.LAP || kind == Pose.CUP || kind == Pose.NEST || kind == Pose.HUG;
+        boolean both = kind == Pose.DANCE || kind == Pose.LAP || kind == Pose.CUP || kind == Pose.NEST || kind == Pose.HUG;
         var left = both || side > 0 ? solve(1, slim, last) : null;
         var right = both || side < 0 ? solve(-1, slim, last) : null;
         if (left == null && right == null) { LAST.remove(owner); return; }

@@ -31,7 +31,8 @@ public final class Together {
         LINGER(.438, .317, 2400), LAP(.57, .48, 900), BRUSH(0, .72, 180), PARADE(0, 1.45, 240),
         PILLOW(0, .545, 900), RUB(0, .654, 126), CURL(.04, .709, 170), SOFA(0, 0, 0),
         READ(0, 0, 0), NOTES(0, 0, 0), LEAVES(0, 0, 0), TEA(0, 0, 0),
-        LISTEN(0, 0, 0), WARM(0, 0, 0), VIEW(0, 0, 0);
+        LISTEN(0, 0, 0), WARM(0, 0, 0), VIEW(0, 0, 0),
+        SNUG(.49, .36, 2400), DANCE(0, .885, 540);
 
         public final double left, forward;
         public final int duration;
@@ -43,7 +44,8 @@ public final class Together {
         }
 
         public boolean tender() { return this == PILLOW || this == RUB || this == CURL; }
-        public boolean company() { return tender() || this == LINGER || this == LAP || this == BRUSH || this == PARADE; }
+        public boolean duet() { return this == SNUG || this == DANCE; }
+        public boolean company() { return duet() || tender() || this == LINGER || this == LAP || this == BRUSH || this == PARADE; }
         public boolean touch() { return this == EAR || this == TAIL; }
         public boolean closeUp() { return this == CHEEK || this == CUP || this == NEST; }
         public boolean atHome() { return ordinal()>=READ.ordinal() && ordinal()<=VIEW.ordinal(); }
@@ -226,6 +228,8 @@ public final class Together {
         };
         return switch (pose) {
             case PARADE -> bond.close() || bond.confides();
+            case SNUG -> bond.affection() >= 27 && bond.trust() >= trust + 7 && bond.mood(now) >= -2;
+            case DANCE -> bond.affection() >= 21 && bond.trust() >= trust + 4 && bond.mood(now) >= 0;
             case LINGER -> bond.affection() >= 20 && bond.trust() >= trust + 2;
             case RUB -> bond.affection() >= 23 && bond.trust() >= trust + 4 && bond.mood(now) >= 0
                     && style.respond(Pose.EAR, bond, now).accepts();
@@ -241,8 +245,23 @@ public final class Together {
     }
 
     private boolean room(ServerPlayer p, Pose pose) {
-        if (pose.tender() && (style() == Closeness.OTHER || !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+        if ((pose.tender() || pose.duet()) && (style() == Closeness.OTHER || !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
                 || p.isFallFlying() || p.isSleeping() || Math.abs(p.getScale() - 1) > .03)) return false;
+        if (pose.duet()) {
+            if (Math.abs(her.getScale()-1) > .03 || !her.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                    || Math.abs(p.getY()-her.getY()) > .15) return false;
+            // Include the full step to either side and the return path of a large tail.
+            Vec3 center = pose.spot(p.position(), p.yBodyRot);
+            double a = Math.toRadians(p.yBodyRot);
+            for (int i = -1; i <= 1; ++i) {
+                double side = i * (pose == Pose.DANCE ? .26 : .095);
+                Vec3 v = center.add(side*Math.cos(a), 0, side*Math.sin(a));
+                var box = new net.minecraft.world.phys.AABB(v.x-.32, v.y+.03, v.z-.32, v.x+.32, v.y+1.96, v.z+.32);
+                if (!her.level().noCollision(her, box) || her.level().containsAnyLiquid(box)
+                        || !her.level().getBlockCollisions(her, box.deflate(.29,0,.29).move(0,-.10,0)).iterator().hasNext()) return false;
+            }
+            return true;
+        }
         if (pose == Pose.LAP || pose == Pose.PILLOW) {
             if (!p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) return false;
             // Check the whole resting length, including the head end and the seat.
@@ -394,8 +413,8 @@ public final class Together {
         if (gift != Reply.NONE) return !Squads.orders(owner).engagement().quiet()
                 && (passed || Hires.of(owner.server).gift(owner, her) == gift);
         if (wanted == Pose.OFFER) return style().proposal(history, now) != Pose.NONE
-                && (!proposal.tender() || readyFor(proposal, history, style(), now) && room(owner, proposal));
-        if (wanted == Pose.PILLOW && her.togetherPose() == wanted
+                && (!(proposal.tender() || proposal.duet()) || readyFor(proposal, history, style(), now) && room(owner, proposal));
+        if ((wanted == Pose.PILLOW || wanted.duet()) && her.togetherPose() == wanted
                 && Math.abs(net.minecraft.util.Mth.wrapDegrees(owner.yBodyRot - restingYaw)) > 22) return false;
         return room(owner, wanted) && readyFor(wanted, history, style(), now);
     }
@@ -561,6 +580,10 @@ public final class Together {
             var extra = now < dampUntil ? Pose.BRUSH : style().request(history, now);
             Pose bid = style().affection(history, now);
             if (now >= dampUntil && bid != Pose.NONE && readyFor(bid, history, style(), now) && room(owner, bid)) extra = bid;
+            if (now >= dampUntil && style().recollection(history,now) == Pose.NONE) {
+                Pose suggestion = style().duet(history, now);
+                if (suggestion != Pose.NONE && room(owner, suggestion)) extra = suggestion;
+            }
             if (extra != Pose.NONE && readyFor(extra, history, style(), now) && room(owner, extra)) idea = extra;
         }
         calmTicks = 0;
@@ -607,6 +630,20 @@ public final class Together {
             if (Memento.handing(her)) return t < Memento.PASS ? style().first : style().pleased;
             if (her.togetherPose().company()) {
                 if (t < 18) return style().first;
+                if (her.togetherPose().duet()) {
+                    boolean dancing = her.togetherPose() == Pose.DANCE;
+                    long beat = t % (dancing ? 120 : 220);
+                    if (t >= her.togetherPose().duration - 22) return style().pleased;
+                    return switch (style()) {
+                        case SENRYOU -> beat < 28 ? Face.SMUG : beat < 60 ? Face.FLUSTERED : Face.HAPPY;
+                        case NEKOYASHIKI -> beat < 41 ? Face.DEFAULT : Face.CONTENT;
+                        case KOTOBA -> !dancing && beat > 72 ? Face.SLEEPY : Face.CONTENT;
+                        case KOSAKA_AKANE -> beat < 60 ? Face.SMUG : Face.CONTENT;
+                        case UZUKI_AKARI -> beat < 46 ? Face.FOCUS : Face.PRAISE;
+                        case MAKINO_HARU -> beat < 87 ? Face.HAPPY : Face.CONTENT;
+                        default -> beat < 28 ? Face.PUZZLED : Face.CONTENT;
+                    };
+                }
                 if (her.togetherPose() == Pose.PILLOW) return t % 210 < 55 ? style().pleased : Face.CONTENT;
                 if (her.togetherPose() == Pose.LAP) return t > 96 ? Face.SLEEPY : Face.CONTENT;
                 if (her.togetherPose() == Pose.PARADE) return t < 74 ? Face.FLUSTERED : style().pleased;

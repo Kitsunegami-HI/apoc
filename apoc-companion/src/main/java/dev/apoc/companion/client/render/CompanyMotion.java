@@ -35,7 +35,9 @@ public final class CompanyMotion {
         if (!action.company() || c.downed() || c.limp() || c.isPassenger()) return;
         float t = Together.age(c.reaction(), c.level().getGameTime()) + pt;
         float w = weight(t, action.duration);
-        if (action == Pose.PILLOW) {
+        if (action.duet()) {
+            DuetMotion.place(c, rig, pose, t, w);
+        } else if (action == Pose.PILLOW) {
             var hip = rig.bone("RightLeg");
             pose.translate(0, (.139 - (hip == null ? .64 : hip.getPivotY() / 32.0)) * w, 0);
         } else if (action == Pose.LAP) {
@@ -57,6 +59,10 @@ public final class CompanyMotion {
         Pose pose = c.togetherPose();
         var role = Closeness.of(c.character().getPath());
         float w = weight(t, pose.duration);
+        if (pose.duet()) {
+            DuetMotion.animate(c, rig, t, w);
+            return;
+        }
         float pace = switch (role) {
             case MAKINO_HARU -> .235f;
             case KOTOBA -> .062f;

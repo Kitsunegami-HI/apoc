@@ -93,6 +93,25 @@ public enum Closeness {
         return dev.apoc.companion.bond.Together.readyFor(option, bond, this, now) ? option : Pose.NONE;
     }
 
+    /** Take a turn in the existing invitation rotation without displacing remembered promises. */
+    public Pose duet(Bond bond, long now) {
+        if (this == OTHER || proposal(bond,now) == Pose.NONE) return Pose.NONE;
+        int turn = Math.floorMod(now / 1800 + ordinal(), 7);
+        int threshold = switch (this) {
+            case MAKINO_HARU, SENRYOU -> 1;
+            case KOSAKA_AKANE, HAIBARA_YUI -> 3;
+            case UZUKI_AKARI -> 5;
+            default -> 7;
+        };
+        Pose idea = switch (turn) {
+            case 0 -> Pose.SNUG;
+            case 1 -> Pose.DANCE;
+            case 2 -> bond.mood(now) >= threshold ? Pose.DANCE : Pose.SNUG;
+            default -> Pose.NONE;
+        };
+        return idea != Pose.NONE && Together.readyFor(idea, bond, this, now) ? idea : Pose.NONE;
+    }
+
     public Pose request(Bond bond, long now) {
         if (bond.affection() < 24 || proposal(bond, now) == Pose.NONE || bond.mood(now) < -3) return Pose.NONE;
         int period = (int) ((now / 1200 + ordinal()) % 4);
