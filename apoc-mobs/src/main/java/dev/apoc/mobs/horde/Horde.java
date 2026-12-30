@@ -11,6 +11,7 @@ import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.ai.water.OpenWater;
 import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Bulwark;
+import dev.apoc.mobs.entity.Clump;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Ray;
@@ -99,6 +100,8 @@ final class Horde {
     /** Which side they come from. */
     private final double side;
     private final List<Mob> here = new ArrayList<>();
+    /** A single rides under its own id. Once wrapped, keep its place against the ball until it reappears. */
+    private final Map<UUID, UUID> loads = new HashMap<>();
     private final Map<ResourceLocation, Integer> came = new HashMap<>();
     private int left, elites, ticks, turn;
     private boolean calledBack, pending;
@@ -333,6 +336,14 @@ final class Horde {
         }
         if (ticks % EVERY != 0) return true;
         here.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
+        loads.entrySet().removeIf(entry -> {
+            if (level.getEntity(entry.getKey()) instanceof Infected mob && mob.isAlive()) {
+                if (mob.isPassenger() || !mob.onGround() && !mob.isInWater()) return false;
+                here.add(mob);
+                return true;
+            }
+            return !(level.getEntity(entry.getValue()) instanceof Clump ball && ball.isAlive());
+        });
         List<ServerPlayer> after = after();
         if (after.isEmpty() || ticks > LONGEST) callBack();
         if (calledBack) {
@@ -355,14 +366,14 @@ final class Horde {
         if (!here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
             nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? 600 : 20);
         }
-        return left > 0 || !here.isEmpty();
+        return left > 0 || !here.isEmpty() || !loads.isEmpty();
     }
 
     boolean active() {
         return !calledBack;
     }
 
-    /** They come beside the horde. Neither its size nor a place on the ground is spent on one. */
+    /** Only the passengers come out of the horde, and only once the escort has spawned. */
     private boolean air(ServerPlayer p) {
         ResourceLocation next = mix.drawAir(Threat.forSpawn(level, p.blockPosition()), this::came,
                 BuiltInRegistries.ENTITY_TYPE::containsKey, level.random);
@@ -376,17 +387,63 @@ final class Horde {
             if (level.isOutsideBuildHeight(at) || !level.canSeeSky(at) || !mayBe(at)) continue;
             Mob mob = spawn(BuiltInRegistries.ENTITY_TYPE.get(next), at, p);
             if (mob == null) continue;
-            if (mob instanceof Ray ray) ray.join(id, p);
             came.merge(next, 1, Integer::sum);
             return true;
         }
         return false;
     }
 
+    /** With no visible walkers, turn back out of sight where possible. */
+    @Nullable Vec3 rendezvous(Vec3 player) {
+        Vec3 fallback = null;
+        for (int i = 0; i < TRIES; i++) {
+            double angle = side + (level.random.nextDouble() - 0.5) * SPREAD;
+            double far = 49 + level.random.nextDouble() * 6;
+            BlockPos column = BlockPos.containing(player.add(Math.cos(angle) * far, 0, Math.sin(angle) * far));
+            if (!level.isPositionEntityTicking(column)) continue;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).above(6);
+            if (level.isOutsideBuildHeight(at) || !mayBe(at)) continue;
+            fallback = Vec3.atBottomCenterOf(at);
+            if (!seen(fallback, 1, p -> true)) break;
+        }
+        return fallback;
+    }
+
+    void lift(Mob load) {
+        int taken = load instanceof Clump clump ? clump.count() : 1;
+        loads.put(load.getUUID(), load.getUUID());
+        if (load instanceof Infected) came.merge(BuiltInRegistries.ENTITY_TYPE.getKey(load.getType()), 1, Integer::sum);
+        left -= taken;
+        elites = Math.min(elites, left);
+        fromWater = Math.min(fromWater, left);
+        if (crowd != null) {
+            crowd.takeNearest(load.position(), taken);
+            if (crowd.left() == 0) disband();
+        }
+    }
+
+    boolean pickedUp(Mob mob, Mob load) {
+        if (!here.remove(mob) && !loads.containsKey(mob.getUUID())) return false;
+        loads.put(mob.getUUID(), load.getUUID());
+        return true;
+    }
+
+    void arrived(Mob mob, boolean airborne) {
+        came.merge(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()), 1, Integer::sum);
+        if (airborne) loads.put(mob.getUUID(), mob.getUUID());
+        else here.add(mob);
+    }
+
     /** No more come, and those not fighting are gone; the others go as they are done. */
     void callBack() {
         left = 0;
         calledBack = true;
+        for (UUID load : loads.values()) {
+            Entity carried = level.getEntity(load);
+            if (carried instanceof Clump ball) ball.withdraw(loads.keySet());
+            else if (carried instanceof Mob mob) mob.discard();
+        }
+        loads.clear();
         disband();
         withdraw();
     }
@@ -407,6 +464,7 @@ final class Horde {
     }
 
     private boolean nearby(ServerPlayer p) {
+        for (UUID load : loads.values()) if (level.getEntity(load) instanceof Mob mob && near(p, mob.position(), APART)) return true;
         if (here.isEmpty() && crowd == null) return near(p, request.target().getCenter(), APART);
         return here.stream().anyMatch(mob -> near(p, mob.position(), APART)) || crowd != null && crowd.near(p.position(), APART);
     }
@@ -489,23 +547,25 @@ final class Horde {
             BlockPos at = BlockPos.containing(feet);
             if (!level.isPositionEntityTicking(at) || !fits(type, at, feet)) return false;
             mob = spawn(type, feet, p, front);
-            if (mob != null) {
-                crowd.removeWalker(index);
-                if (crowd.left() == 0) disband();
-            }
         } else {
             boolean wet = water && (fromWater > 0 || random.nextFloat() < OpenWater.about(level, p.position()));
             mob = wet ? outOfWater(p, threat) : overLand(p, next);
             // Where there is no spot of the one kind, one of the other comes.
             if (mob == null) mob = wet ? overLand(p, next) : water ? outOfWater(p, threat) : null;
-            if (mob != null && fromWater > 0) fromWater--;
         }
         if (mob == null) return false;
+        if (mob instanceof Ray) {
+            came.merge(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()), 1, Integer::sum);
+            return true;
+        }
+        if (feet != null) {
+            crowd.removeWalker(index);
+            if (crowd.left() == 0) disband();
+        } else if (fromWater > 0) fromWater--;
         left--;
         // Those of the water have no elites: one that would be is as the others.
         if (elite) elites--;
-        came.merge(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()), 1, Integer::sum);
-        here.add(mob);
+        arrived(mob, false);
         lead(mob, after);
         return true;
     }
@@ -551,12 +611,16 @@ final class Horde {
         MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.EVENT, null);
         NeoForge.EVENT_BUS.post(check);
         if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL || !mob.checkSpawnObstruction(level)) return null;
+        if (mob instanceof Ray ray) ray.join(id, towards, left, Hordes.seed(level));
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
         if (walker != null && type == InfectedTypes.SHAMBLER.get() && mob instanceof Infected infected) {
             infected.takeAfter(crowd.look(walker.look));
             infected.setHealth(infected.getMaxHealth());
         }
-        return !mob.isSpawnCancelled() && level.tryAddFreshEntityWithPassengers(mob) ? mob : null;
+        if (mob.isSpawnCancelled() || !level.tryAddFreshEntityWithPassengers(mob)) return null;
+        // A custom mix may put the ray at the head or even among the walkers.
+        if (mob instanceof Ray && mob.getFirstPassenger() instanceof Mob load) lift(load);
+        return mob;
     }
 
     /**

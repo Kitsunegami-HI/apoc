@@ -31,6 +31,11 @@ public class HuntGoal extends TargetGoal {
     @Override
     public boolean canUse() {
         if (infected.getRandom().nextInt(reducedTickDelay(10)) != 0) return false;
+        Player after = infected.rayPlayer();
+        if (after != null) {
+            candidate = after;
+            return infected.distanceTo(after) <= Targets.range(infected, after) && Targets.prey(infected, after);
+        }
         candidate = Targets.best(infected);
         return candidate != null;
     }

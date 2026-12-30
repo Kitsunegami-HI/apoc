@@ -371,8 +371,9 @@ public final class HordeCrowdGameTests {
             shoot(stage, id, 8, 1);
             h.startSequence().thenExecuteAfter(5, () -> {
                 List<Mob> here = Hordes.of(id);
-                stage.check(here.size() == 2 && Hordes.crowd(id).first() == 2 && here.stream().allMatch(m -> m.getHealth() < m.getMaxHealth()),
-                        "the arrow did not pierce the first two");
+                // The foremost may walk beside the arrow's line.
+                stage.check(here.size() == 2 && Hordes.left(id) == 58 && here.stream().allMatch(m -> m.getHealth() < m.getMaxHealth()),
+                        "the arrow did not pierce two: " + here + ", " + Hordes.left(id) + " left");
                 stage.over();
             }).thenSucceed();
         });

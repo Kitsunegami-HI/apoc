@@ -1,0 +1,4 @@
+{
+  "leader": "apoc_mobs:ray",
+  "entries": [{"entity": "apoc_mobs:shambler", "weight": 1}]
+}

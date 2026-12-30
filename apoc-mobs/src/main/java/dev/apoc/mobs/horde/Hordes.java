@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
@@ -40,7 +41,7 @@ public final class Hordes implements HordeService {
         return seed != null ? seed : level.random.nextInt();
     }
 
-    /** For tests: how the next crowds are scattered; null for at random. */
+    /** For tests: how the next crowds are scattered and how many a ray brings; null for at random. */
     public static void setSeedForTests(@Nullable Integer seed) {
         Hordes.seed = seed;
     }
@@ -99,6 +100,25 @@ public final class Hordes implements HordeService {
     public static boolean active(UUID id) {
         Horde horde = ALL.get(id);
         return horde != null && horde.active();
+    }
+
+    public static @Nullable Vec3 rendezvous(UUID id, Vec3 player) {
+        return ALL.get(id).rendezvous(player);
+    }
+
+    public static void lift(UUID id, Mob load) {
+        ALL.get(id).lift(load);
+    }
+
+    /** Even a lone ray may pick up somebody already counted in a horde. */
+    public static void pickedUp(Mob mob, Mob load) {
+        for (Horde horde : ALL.values()) if (horde.pickedUp(mob, load)) return;
+    }
+
+    /** A clump can open between the horde's ticks, even after the last one on the ground dies. */
+    public static void arrived(UUID id, Mob mob) {
+        Horde horde = ALL.get(id);
+        if (horde != null && horde.active()) horde.arrived(mob, !mob.onGround() && !mob.isInWater());
     }
 
     /** Those of horde {@code id} that are here; empty if there is no such horde. */

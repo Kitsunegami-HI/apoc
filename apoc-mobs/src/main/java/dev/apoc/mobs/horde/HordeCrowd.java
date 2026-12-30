@@ -8,6 +8,7 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -163,7 +164,7 @@ public final class HordeCrowd extends Entity {
         return count;
     }
 
-    int left() {
+    public int left() {
         return count - gone.cardinality();
     }
 
@@ -171,12 +172,50 @@ public final class HordeCrowd extends Entity {
         return gone.nextClearBit(0);
     }
 
+    public int last() {
+        return gone.previousClearBit(count - 1);
+    }
+
     public @Nullable ResourceLocation look(int bits) {
         return looks[bits & (looks.length - 1)];
     }
 
+    /** A bend can put the centre of the bounds off the road. Aim for an actual walker. */
+    public @Nullable Vec3 pickup(Predicate<Walkers.Walker> clear) {
+        int i = nearest(position(), clear);
+        if (i < 0 || !walker(i, 0, one)) return null;
+        return new Vec3(one.x, one.y, one.z);
+    }
+
+    private int nearest(Vec3 at, Predicate<Walkers.Walker> eligible) {
+        int nearest = -1;
+        double best = Double.POSITIVE_INFINITY;
+        for (int i = first(); i < count; i++) {
+            if (!walker(i, 0, one)) continue;
+            double d = at.distanceToSqr(one.x, one.y, one.z);
+            if (d < best && eligible.test(one)) {
+                best = d;
+                nearest = i;
+            }
+        }
+        return nearest;
+    }
+
+    /** Only if the road is empty do we draw on those still waiting to enter it. */
+    void takeNearest(Vec3 at, int number) {
+        while (number-- > 0 && first() < count) {
+            int i = nearest(at, w -> true);
+            gone.set(i < 0 ? first() : i);
+        }
+        syncGone();
+    }
+
     void removeWalker(int index) {
         gone.set(index);
+        syncGone();
+    }
+
+    private void syncGone() {
         CompoundTag data = new CompoundTag();
         data.putLongArray("g", gone.toLongArray());
         entityData.set(GONE, data);
@@ -236,7 +275,7 @@ public final class HordeCrowd extends Entity {
     void redirect(List<Walkers.Point> ahead) {
         if (!walker(first(), 0, one)) return;
         double head = one.along;
-        int last = gone.previousClearBit(count - 1);
+        int last = last();
         double tail = walker(last, 0, one) ? one.along : way.start();
         if (ahead.isEmpty() && tail - way.start() <= 16) return;
         Walkers joined = way.join(Math.max(way.start(), tail - 2), head, ahead, first());
