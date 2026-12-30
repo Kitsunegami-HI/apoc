@@ -171,7 +171,7 @@ final class Horde {
         // Give the first few walkers room on the road, still at least 64 blocks out where possible.
         Walkers.Point start = road.getFirst();
         double far = Math.hypot(start.x() - p.getX(), start.z() - p.getZ());
-        crowd = HordeCrowd.place(level, road, left - fromWater, level.random.nextInt(), mix.leader().isPresent() ? 0.1 : Math.clamp(far - 64, 0.1, 10));
+        crowd = HordeCrowd.place(level, road, left - fromWater, Hordes.seed(level), mix.leader().isPresent() ? 0.1 : Math.clamp(far - 64, 0.1, 10));
         searched = ticks;
         return crowd != null;
     }
