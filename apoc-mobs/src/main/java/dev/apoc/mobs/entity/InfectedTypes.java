@@ -81,6 +81,11 @@ public final class InfectedTypes {
                     .clientTrackingRange(10).updateInterval(1).build(ApocMobs.MODID + ":bulwark"));
     private static final DeferredItem<Item> BULWARK_EGG = ITEMS.register("bulwark_spawn_egg", () ->
             new DeferredSpawnEggItem(BULWARK, 0xC6B899, 0x815FAD, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ray>> RAY = TYPES.register("ray", () ->
+            EntityType.Builder.<Ray>of(Ray::new, MobCategory.MONSTER).sized(0.8F, 1.8F).eyeHeight(1.5F)
+                    .clientTrackingRange(10).updateInterval(2).build(ApocMobs.MODID + ":ray"));
+    private static final DeferredItem<Item> RAY_EGG = ITEMS.register("ray_spawn_egg", () ->
+            new DeferredSpawnEggItem(RAY, 0x484353, 0x9F8CFF, new Item.Properties()));
 
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
@@ -181,6 +186,7 @@ public final class InfectedTypes {
         KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
         event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
         event.put(BULWARK.get(), Bulwark.attributes().build());
+        event.put(RAY.get(), Ray.attributes().build());
         event.put(WRECK_MIMIC.get(), WreckMimic.attributes().build());
     }
 
@@ -203,6 +209,7 @@ public final class InfectedTypes {
             EGGS.forEach(event::accept);
             event.accept(WRECK_EGG);
             event.accept(BULWARK_EGG);
+            event.accept(RAY_EGG);
         }
     }
 }

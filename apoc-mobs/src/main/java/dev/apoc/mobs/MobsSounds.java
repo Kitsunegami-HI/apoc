@@ -13,6 +13,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MobsSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocMobs.MODID);
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_FLAP = sound("entity.ray.flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_MOAN = sound("entity.ray.moan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_DEATH = sound("entity.ray.death");
+
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_AMBIENT = sound("entity.infected.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_HURT = sound("entity.infected.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_DEATH = sound("entity.infected.death");

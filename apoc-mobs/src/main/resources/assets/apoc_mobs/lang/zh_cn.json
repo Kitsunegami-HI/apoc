@@ -1,6 +1,11 @@
 {
   "entity.apoc_mobs.bulwark": "巨躯",
   "item.apoc_mobs.bulwark_spawn_egg": "巨躯刷怪蛋",
+  "entity.apoc_mobs.ray": "灰鳐",
+  "item.apoc_mobs.ray_spawn_egg": "灰鳐刷怪蛋",
+  "subtitles.apoc_mobs.entity.ray.flap": "灰鳐振翅",
+  "subtitles.apoc_mobs.entity.ray.moan": "灰鳐低鸣",
+  "subtitles.apoc_mobs.entity.ray.death": "灰鳐死亡",
   "entity.apoc_mobs.wreck_mimic": "拟态废车",
   "item.apoc_mobs.wreck_mimic_spawn_egg": "拟态废车刷怪蛋",
   "entity.apoc_mobs.shambler": "蹒跚者",

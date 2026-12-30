@@ -13,6 +13,7 @@ import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.threat.Threat;
 import java.util.ArrayList;
@@ -94,6 +95,7 @@ final class Horde {
     @Nullable HordeCrowd crowd;
     @Nullable Mob leader;
     private final Walkers.Walker front = new Walkers.Walker();
+    private int nextAir = 300;
 
     Horde(ServerLevel level, HordeService.Request request, Collection<UUID> players, HordeMix mix, int elites) {
         this.level = level;
@@ -278,7 +280,35 @@ final class Horde {
             // Those of the water do not see him go. Tell them every time.
             for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
         }
+        if (!here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
+            nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? 600 : 20);
+        }
         return left > 0 || !here.isEmpty();
+    }
+
+    boolean active() {
+        return !calledBack;
+    }
+
+    /** They come beside the horde. Neither its size nor a place on the ground is spent on one. */
+    private boolean air(ServerPlayer p) {
+        ResourceLocation next = mix.drawAir(Threat.forSpawn(level, p.blockPosition()), this::came,
+                BuiltInRegistries.ENTITY_TYPE::containsKey, level.random);
+        if (next == null) return false;
+        for (int i = 0; i < TRIES; i++) {
+            double angle = side + (level.random.nextDouble() - 0.5) * SPREAD;
+            double far = 49 + level.random.nextDouble() * 14;
+            BlockPos column = BlockPos.containing(p.getX() + Math.cos(angle) * far, p.getY(), p.getZ() + Math.sin(angle) * far);
+            if (!level.isPositionEntityTicking(column)) continue;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).above(16);
+            if (level.isOutsideBuildHeight(at) || !level.canSeeSky(at) || !mayBe(at)) continue;
+            Mob mob = spawn(BuiltInRegistries.ENTITY_TYPE.get(next), at, p);
+            if (mob == null) continue;
+            if (mob instanceof Ray ray) ray.join(id, p);
+            came.merge(next, 1, Integer::sum);
+            return true;
+        }
+        return false;
     }
 
     /** No more come, and those not fighting are gone; the others go as they are done. */

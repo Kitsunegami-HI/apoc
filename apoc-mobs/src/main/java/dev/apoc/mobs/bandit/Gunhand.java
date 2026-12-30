@@ -312,8 +312,8 @@ public final class Gunhand {
 
     /** The middle of {@code part} of {@code body}, by height on its box. */
     public static Vec3 point(LivingEntity body, Marksmanship.Part part) {
-        Vec3 feet = body.position();
-        return new Vec3(feet.x, body.getBoundingBox().minY + body.getBbHeight() * part.height, feet.z);
+        var box = body.getBoundingBox();
+        return new Vec3(body.getX(), box.minY + box.getYsize() * part.height, body.getZ());
     }
 
     /** Which way a shot from {@code from} at {@code at} goes: straying {@code spread} degrees to either side (half up and down). */

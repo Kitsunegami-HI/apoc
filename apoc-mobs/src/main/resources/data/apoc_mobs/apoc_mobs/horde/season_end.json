@@ -13,6 +13,9 @@
     {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1},
     {"entity": "apoc_mobs:gunner", "weight": 2, "from": 60, "most": 1}
   ],
+  "air": [
+    {"entity": "apoc_mobs:ray", "weight": 1, "from": 70, "most": 2}
+  ],
   "water": [
     {"entity": "apoc_mobs:sunken", "weight": 80},
     {"entity": "apoc_mobs:finned", "weight": 16, "from": 20},

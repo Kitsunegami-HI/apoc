@@ -151,6 +151,7 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** Whether it is on its way up something: clients draw it reaching. */
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LANDED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     /** The id of its {@link Strain}; empty for the common kind. */
     private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
@@ -195,6 +196,10 @@ public class Infected extends Monster {
     /** For how many ticks it has been at what {@link #act()} says. */
     private int actTicks;
     private boolean scaling;
+    private @Nullable Vec3 waitingAt;
+    private int waitingSince;
+    private boolean fallingFromRay;
+    private int crouchTicks;
     /** Struck in the head or the core. Not saved. */
     private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
@@ -252,6 +257,7 @@ public class Infected extends Monster {
         builder.define(DATA_ACT, 0);
         builder.define(DATA_STRAIN, "");
         builder.define(DATA_CLIMBING, false);
+        builder.define(LANDED, false);
     }
 
     @Override
@@ -413,12 +419,49 @@ public class Infected extends Monster {
             // up to its new health (vanilla 1.21.1's leaders kept their old health: design decision 40).
             if (!drawn && level() instanceof ServerLevel server) draw(Threat.forSpawn(server, blockPosition()), getHealth() >= getMaxHealth());
             updatePose();
+            if (crouchTicks > 0 && --crouchTicks == 0) entityData.set(LANDED, false);
+            if (fallingFromRay && (onGround() || isInWater() || isPassenger())) {
+                fallingFromRay = false;
+                if (onGround()) {
+                    entityData.set(LANDED, true);
+                    crouchTicks = 10;
+                }
+            }
             if (fuse > 0) burnFuse();
         }
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
         if (inPieces()) for (LyingPart part : parts) part.follow();
+    }
+
+    /** The passenger still ticks and takes damage, but all goals wait until it has landed and stood up. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || getVehicle() instanceof Ray || fallingFromRay || crouchTicks > 0;
+    }
+
+    void droppedByRay(Vec3 after) {
+        waitingAt = null;
+        follow(after);
+        setOnGround(false);
+        setDeltaMovement(Vec3.ZERO);
+        fallingFromRay = true;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return !fallingFromRay && super.causeFallDamage(distance, multiplier, source);
+    }
+
+    public boolean justLanded() {
+        return entityData.get(LANDED);
+    }
+
+    /** A failed path, or five seconds trying to go somewhere without getting a block further. */
+    boolean blocked() {
+        var path = getNavigation().getPath();
+        return path != null && !path.canReach() || waitingAt != null && tickCount - waitingSince >= 100;
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -442,6 +485,11 @@ public class Infected extends Monster {
         }
         if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+        if (getTarget() == null && lead == null) waitingAt = null;
+        else if (waitingAt == null || distanceToSqr(waitingAt) >= 1) {
+            waitingAt = position();
+            waitingSince = tickCount;
+        }
         if (everyHalfSecond) generatorGoal.look();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
@@ -1030,6 +1078,8 @@ public class Infected extends Monster {
         if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
         if (harmless) tag.putBoolean("Harmless", true);
+        if (fallingFromRay) tag.putBoolean("FallingFromRay", true);
+        if (crouchTicks > 0) tag.putInt("CrouchTicks", crouchTicks);
         if (calls > 0) {
             tag.putInt("Calls", calls);
             tag.putLong("LastCall", lastCall);
@@ -1050,6 +1100,9 @@ public class Infected extends Monster {
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && dormant >= LEANING && dormant <= STANDING ? dormant : AWAKE);
         harmless = tag.getBoolean("Harmless");
+        fallingFromRay = tag.getBoolean("FallingFromRay");
+        crouchTicks = tag.getInt("CrouchTicks");
+        entityData.set(LANDED, crouchTicks > 0);
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
@@ -1149,7 +1202,7 @@ public class Infected extends Monster {
 
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
-        return dormancy() == LYING || isCrawling();
+        return !(getVehicle() instanceof Ray) && (dormancy() == LYING || isCrawling());
     }
 
     /** How far its body leans down (up below zero) as it lies, in degrees, round the neck: of one that swims so. */
