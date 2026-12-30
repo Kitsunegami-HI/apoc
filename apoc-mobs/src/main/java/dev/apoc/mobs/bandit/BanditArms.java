@@ -26,7 +26,7 @@ public record BanditArms(ResourceLocation tier, List<Arm> weapons) {
     public static final CodecJsonLoader<BanditArms> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_arms", CODEC) {};
 
     /** One of the weapons of {@code tier}, at random by weight; empty if there are none. */
-    static ItemStack pick(ResourceLocation tier, RandomSource random) {
+    public static ItemStack pick(ResourceLocation tier, RandomSource random) {
         List<Arm> all = LOADER.entries().values().stream().filter(arms -> arms.tier.equals(tier)).flatMap(arms -> arms.weapons.stream()).toList();
         return WeightedRandom.getRandomItem(random, all).map(arm -> arm.chosen().copy()).orElse(ItemStack.EMPTY);
     }

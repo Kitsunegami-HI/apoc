@@ -1,0 +1,5 @@
+{
+  "entity": "apoc_mobs:gunner",
+  "value": 0.5,
+  "sorts": ["food", "ammo", "medicine", "goods", "valuables"]
+}

@@ -271,11 +271,22 @@ public final class MobsScenes {
             shoot(level, frozen, 0.29, 1.1, 16, 0.8F);
             shoot(level, rotten, 0, 1.55, 30, 1);
         }));
+        SCENES.add(new Scene("gunner_front", 20, front, 0, 12, level -> still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180)));
+        SCENES.add(new Scene("gunner_side", 20, new Vec3(4.5, GROUND, 3.5), 90, 12, level -> still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180)));
+        SCENES.add(new Scene("gunner_raising", 15, new Vec3(3.5, GROUND, 0.5), 45, 10, level ->
+                still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180).setAct(25)));
+        SCENES.add(new Scene("gunner_firing", 3, new Vec3(4.5, GROUND, 2.5), 75, 8, level ->
+                still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180).setAct(-4)));
+        SCENES.add(new Scene("gunner_clubbing", 4, new Vec3(3.5, GROUND, 3.5), 90, 12, level -> {
+            Infected gunner = still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180);
+            level.broadcastEntityEvent(gunner, Infected.EVENT_ATTACK);
+        }));
         for (double z : new double[] {4.5, 26}) {
             SCENES.add(new Scene("kinds_night_" + (z > 10 ? "far" : "near"), 20, new Vec3(0.5, GROUND, -4.5), 0, z > 10 ? 0 : 4, level -> {
                 level.setDayTime(18000);
                 List<EntityType<Infected>> kinds = List.of(InfectedTypes.SHAMBLER.get(), InfectedTypes.LUNGER.get(), InfectedTypes.BLOATER.get(), InfectedTypes.FESTERER.get(),
-                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(), InfectedTypes.BREAKER.get());
+                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(),
+                        InfectedTypes.BREAKER.get(), InfectedTypes.GUNNER.get());
                 for (int i = 0; i < kinds.size(); i++) still(level, kinds.get(i), 0.5 + (kinds.size() / 2 - i) * (z > 10 ? 2.6 : 1.55), z, 180);
             }));
         }

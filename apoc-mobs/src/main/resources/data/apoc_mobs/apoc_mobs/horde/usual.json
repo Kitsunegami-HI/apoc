@@ -9,7 +9,8 @@
     {"entity": "apoc_mobs:breaker", "weight": 4, "from": 40, "most": 2},
     {"entity": "apoc_mobs:festerer", "weight": 4, "from": 45, "most": 2},
     {"entity": "apoc_mobs:scorcher", "weight": 3, "from": 45, "most": 1},
-    {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1}
+    {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1},
+    {"entity": "apoc_mobs:gunner", "weight": 2, "from": 60, "most": 1}
   ],
   "water": [
     {"entity": "apoc_mobs:sunken", "weight": 80},

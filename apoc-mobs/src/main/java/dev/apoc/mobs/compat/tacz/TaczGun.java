@@ -77,6 +77,35 @@ public final class TaczGun implements Firearm {
     }
 
     @Override
+    public boolean shotgun(Mob by) {
+        ItemStack stack = by.getMainHandItem();
+        return TimelessAPI.getCommonGunIndex(IGun.getIGunOrNull(stack).getGunId(stack))
+                .map(index -> "shotgun".equals(index.getType())).orElse(false);
+    }
+
+    @Override
+    public boolean automatic(Mob by) {
+        ItemStack stack = by.getMainHandItem();
+        return IGun.getIGunOrNull(stack).getFireMode(stack) == FireMode.AUTO;
+    }
+
+    /** One of the few rounds is already in the chamber. The operator fires one at a time, even on automatic. */
+    @Override
+    public void load(Mob by, int rounds) {
+        ItemStack stack = by.getMainHandItem();
+        IGun gun = IGun.getIGunOrNull(stack);
+        data(stack).ifPresent(data -> {
+            int total = Math.clamp(rounds, 0, AttachmentDataUtils.getAmmoCountWithAttachment(stack, data));
+            boolean chambered = total > 0 && data.getBolt() != Bolt.OPEN_BOLT;
+            gun.setCurrentAmmoCount(stack, chambered ? total - 1 : total);
+            gun.setBulletInBarrel(stack, chambered);
+            List<FireMode> modes = data.getFireModeSet();
+            if (modes.contains(FireMode.AUTO)) gun.setFireMode(stack, FireMode.AUTO);
+            else if (modes.contains(FireMode.SEMI)) gun.setFireMode(stack, FireMode.SEMI);
+        });
+    }
+
+    @Override
     public boolean loaded(Mob by) {
         ItemStack stack = by.getMainHandItem();
         IGun gun = IGun.getIGunOrNull(stack);

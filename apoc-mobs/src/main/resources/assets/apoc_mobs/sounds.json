@@ -155,6 +155,14 @@
     "subtitle": "subtitles.apoc_mobs.entity.bandit.death",
     "sounds": [{"name": "minecraft:entity.player.death", "type": "event"}]
   },
+  "entity.gunner.raise": {
+    "subtitle": "subtitles.apoc_mobs.entity.gunner.raise",
+    "sounds": [{"name": "minecraft:item.crossbow.loading_start", "type": "event", "pitch": 0.7}]
+  },
+  "entity.gunner.dry": {
+    "subtitle": "subtitles.apoc_mobs.entity.gunner.dry",
+    "sounds": [{"name": "minecraft:block.dispenser.fail", "type": "event", "pitch": 1.6}]
+  },
   "entity.bandit.reload": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.reload",
     "sounds": [{"name": "minecraft:block.iron_trapdoor.open", "type": "event", "pitch": 1.5}]
