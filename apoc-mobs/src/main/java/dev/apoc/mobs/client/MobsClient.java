@@ -53,6 +53,7 @@ public final class MobsClient {
         for (DeferredHolder<EntityType<?>, EntityType<Infected>> type : InfectedTypes.all()) {
             event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
         }
+        event.registerEntityRenderer(InfectedTypes.HORDE_CROWD.get(), CrowdRenderer::new);
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
         event.registerEntityRenderer(InfectedTypes.WRECK_MIMIC.get(), WreckMimicRenderer::new);
         event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);

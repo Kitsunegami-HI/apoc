@@ -471,7 +471,7 @@ public final class MobsScenes {
         }
         // A horde on its way, by day and by night; the player turns to it before the picture ({@link #turn}).
         for (long time : new long[] {6000, 18000}) {
-            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 270, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
+            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 760, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
                 build(level, 0, 1, 0, 1, 0, false);
                 level.setDayTime(200 * 24000 + time); // the 200th day: threat 50, so of every kind
                 GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
@@ -499,6 +499,7 @@ public final class MobsScenes {
                 if (awake) car.hurt(level.damageSources().generic(), 1);
             }));
         }
+        HordeAfarScenes.add(SCENES);
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
     }
 
@@ -675,7 +676,7 @@ public final class MobsScenes {
             }
             case RUNNING -> {
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
-                if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
+                if (SCENES.get(index).name().startsWith("horde_") && !SCENES.get(index).name().startsWith("horde_afar") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
                     stage = Stage.SHOOT;
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -689,7 +690,10 @@ public final class MobsScenes {
 
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
-        if (!ENABLED || stage != Stage.SHOOT) return;
+        if (!ENABLED) return;
+        if ((stage == Stage.RUNNING || stage == Stage.SHOOT) && SCENES.get(index).name().startsWith("horde_afar"))
+            HordeAfarScenes.frame(SCENES.get(index).name(), ticks, stage == Stage.SHOOT);
+        if (stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-mobs-" + SCENES.get(index).name() + ".png";
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-mobs scene {}: {}", name, m.getString()));

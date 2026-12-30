@@ -18,21 +18,34 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
-/**
- * The hordes there are ({@link HordeService}, which apoc-raid's surges, pursuits, signals and crates ask): the entity layer
- * alone, no proxies further out yet, so those who find no room wait their turn. In memory only.
- */
+/** The hordes asked for through {@link HordeService}. Both the crowd and the real ones belong to one request. */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Hordes implements HordeService {
     public static final Hordes SERVICE = new Hordes();
     private static final Logger LOG = LogUtils.getLogger();
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
 
+    private static int searched = Integer.MIN_VALUE;
+
     private Hordes() {}
+
+    static boolean maySearch(ServerLevel level) {
+        int tick = level.getServer().getTickCount();
+        if (searched == tick) return false;
+        searched = tick;
+        return true;
+    }
+
+    public static @Nullable HordeCrowd crowd(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde == null ? null : horde.crowd;
+    }
 
     /** None where nothing hostile may spawn, with nobody to be after, or with no spot for the first to come up now. */
     @Override
@@ -41,7 +54,7 @@ public final class Hordes implements HordeService {
         if (mix == null || request.size() <= 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return Optional.empty();
         Horde horde = new Horde(level, request, players, mix, HordeMix.elites(request.size(), DifficultyQuery.get().near(level, request.target()), level.random));
         List<ServerPlayer> after = horde.after();
-        if (after.isEmpty() || !horde.bring(after)) return Optional.empty();
+        if (after.isEmpty() || !horde.start(after)) return Optional.empty();
         ALL.put(horde.id, horde);
         LOG.debug("A horde of {} for {} at {}", request.size(), request.cause(), request.target().toShortString());
         return Optional.of(horde.id);
@@ -64,7 +77,7 @@ public final class Hordes implements HordeService {
 
     /** How many of all hordes are here now. */
     static int here() {
-        return ALL.values().stream().mapToInt(h -> h.here().size()).sum();
+        return ALL.values().stream().mapToInt(Horde::present).sum();
     }
 
     /** Those of horde {@code id} that are here; empty if there is no such horde. */
@@ -81,8 +94,28 @@ public final class Hordes implements HordeService {
 
     /** All of them are gone, wherever they are and whatever they do. */
     public static void clear() {
-        ALL.values().forEach(horde -> horde.here().forEach(Mob::discard));
+        ALL.values().forEach(horde -> {
+            horde.here().forEach(Mob::discard);
+            horde.callBack();
+        });
         ALL.clear();
+    }
+
+    /** Before the projectiles move, while vanilla can still find the new targets. */
+    @SubscribeEvent
+    static void shots(LevelTickEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || ALL.isEmpty()) return;
+        for (Horde horde : List.copyOf(ALL.values())) if (horde.level == level && horde.crowd != null) horde.shots();
+    }
+
+    @SubscribeEvent
+    static void blast(ExplosionEvent.Start event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        int left = 12;
+        for (Horde horde : List.copyOf(ALL.values())) {
+            if (horde.level == level && horde.crowd != null) left -= horde.blast(event.getExplosion().center(), event.getExplosion().radius() * 2, left);
+            if (left == 0) break;
+        }
     }
 
     @SubscribeEvent
@@ -93,6 +126,7 @@ public final class Hordes implements HordeService {
 
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
+        searched = Integer.MIN_VALUE;
         ALL.clear();
     }
 }

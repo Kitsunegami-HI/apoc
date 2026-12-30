@@ -124,6 +124,7 @@
   "subtitles.apoc_mobs.ambient.crow.flock": "远处的鸦群",
   "entity.apoc_mobs.crow": "乌鸦",
   "item.apoc_mobs.crow_spawn_egg": "乌鸦刷怪蛋",
+  "entity.apoc_mobs.horde_crowd": "尸群",
   "entity.apoc_mobs.crow_flock": "鸦群",
   "commands.apoc_mobs.crows.about": "80 格内 %s 只乌鸦，256 格内 %s 群；上一次没来的原因：%s",
   "commands.apoc_mobs.crows.why.not_yet": "还没有过",

@@ -11,6 +11,7 @@ import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.ai.water.OpenWater;
 import dev.apoc.mobs.entity.Boats;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.threat.Threat;
 import java.util.ArrayList;
@@ -37,9 +38,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -47,13 +50,11 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 
 /**
- * One horde (design doc, mobs: hordes, the entity layer): how many are still to come, and those who are here. They come one
- * after another from one side, out of sight, a few dozen blocks off; no more are here at once than the config allows, and the
- * next come as those fall. Each is told now and then where the nearest of the players they are after is; finding a way there
- * and all the rest it does as any infected.
+ * One horde. Those walking in from afar still count as left until they come near or under fire.
+ * With no road they come up out of sight as before. Each real one gets a lead on the nearest player.
  *
  * <p>They come over land, ice being land too; or, where whoever they are after has open water about them, out of that, from its
- * bed: as many of them as there is water ({@link OpenWater#about}), asked anew for each that comes. Those of the water see
+ * bed: as many of them as there is water ({@link OpenWater#about}). Those of the water see
  * nobody: they go by what the horde tells them, as if they had heard it.
  *
  * <p>It is over when all have come and fallen, when none of the players is near any of them any more, or after
@@ -89,7 +90,10 @@ final class Horde {
     private final List<Mob> here = new ArrayList<>();
     private final Map<ResourceLocation, Integer> came = new HashMap<>();
     private int left, elites, ticks, turn;
-    private boolean calledBack;
+    private boolean calledBack, pending;
+    private int searched, fromWater;
+    @Nullable HordeCrowd crowd;
+    private final Walkers.Walker front = new Walkers.Walker();
 
     Horde(ServerLevel level, HordeService.Request request, Collection<UUID> players, HordeMix mix, int elites) {
         this.level = level;
@@ -105,13 +109,140 @@ final class Horde {
         return List.copyOf(here);
     }
 
+    int present() {
+        return here.size();
+    }
+
     int left() {
         return left;
     }
 
+    /** On a busy tick the first comes as before. The rest get their turn to look for a road. */
+    boolean start(List<ServerPlayer> after) {
+        pending = MobsConfig.seenComing();
+        return pending && approach(after) || room(false) && bring(after, -1);
+    }
+
+    private boolean approach(List<ServerPlayer> after) {
+        ServerPlayer p = nearest(after, request.target().getCenter());
+        float threat = Threat.forSpawn(level, p.blockPosition());
+        float wet = mix.hasForWater(threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey) ? OpenWater.about(level, p.position()) : 0;
+        pending = false;
+        if (wet == 1 || mix.draw(false, threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, level.random) == null) return false;
+        if (!Hordes.maySearch(level)) {
+            pending = true;
+            return false;
+        }
+        List<Walkers.Point> road = HordeWay.find(level, p.blockPosition(), side, null);
+        if (road.isEmpty()) return false;
+        // Do not accept a request on the strength of a road ending entirely in a safe zone.
+        if (road.stream().noneMatch(point -> {
+            double d = p.distanceToSqr(point.x(), point.y(), point.z());
+            return d >= NEAREST * NEAREST && d <= FARTHEST * FARTHEST && mayBe(BlockPos.containing(point.x(), point.y(), point.z()));
+        })) return false;
+        // Roll the usual share once per arrival so that a water arrival never takes away a visible walker.
+        if (wet > 0) for (int i = 0; i < left; i++) if (level.random.nextFloat() < wet) fromWater++;
+        if (left == fromWater) return false;
+        // Give the first few rows room on the road, still at least 64 blocks out where possible.
+        Walkers.Point start = road.getFirst();
+        double far = Math.hypot(start.x() - p.getX(), start.z() - p.getZ());
+        crowd = HordeCrowd.place(level, road, left - fromWater, level.random.nextInt(), Math.clamp(far - 64, 0.1, 10));
+        searched = ticks;
+        return crowd != null;
+    }
+
+    private static ServerPlayer nearest(List<ServerPlayer> players, Vec3 from) {
+        return players.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(from))).orElseThrow();
+    }
+
+    private boolean room(boolean hit) {
+        return here.size() < MobsConfig.hordeHere() + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere();
+    }
+
+    private void disband() {
+        if (crowd != null) crowd.discard();
+        crowd = null;
+    }
+
+    /** Leave those behind on the same road, even if for now there is no way to extend it. */
+    private void advance(List<ServerPlayer> after) {
+        if (crowd.isRemoved() || !MobsConfig.seenComing()) {
+            disband();
+            return;
+        }
+        crowd.center();
+        List<Walkers.Point> ahead = List.of();
+        int first = crowd.first();
+        boolean ready = false;
+        if (crowd.walker(first, 0, front)) {
+            Vec3 at = new Vec3(front.x, front.y, front.z);
+            ServerPlayer target = nearest(after, at);
+            Walkers.Point end = crowd.end();
+            if (ticks - searched >= 40 && !near(target, at, 10) && target.distanceToSqr(end.x(), end.y(), end.z()) > 100 && Hordes.maySearch(level)) {
+                searched = ticks;
+                ahead = HordeWay.find(level, target.blockPosition(), side, at);
+            }
+            double d = level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()).mapToDouble(p -> p.distanceToSqr(at)).min().orElseThrow();
+            ready = d <= 30 * 30 || d <= FARTHEST * FARTHEST && !seen(at, HEAD, p -> true);
+        } else if (front.along > crowd.way().length()) {
+            disband();
+            return;
+        }
+        crowd.redirect(ahead);
+        boolean full = !room(false);
+        crowd.hold(full);
+        if (full) return;
+        if (ready) bring(after, first);
+        else if (fromWater > 0) bring(after, -1);
+    }
+
+    /** A single broad query. Of the boxes in the next two ticks take the first along the shot. */
+    void shots() {
+        if (crowd.isRemoved() || !room(true)) return;
+        for (Projectile shot : level.getEntitiesOfClass(Projectile.class, crowd.bounds().inflate(16))) {
+            if (crowd == null || !room(true)) break;
+            Vec3 from = shot.position(), velocity = shot.getDeltaMovement();
+            if (velocity.lengthSqr() < 1.0e-6) continue;
+            Vec3 to = from.add(velocity.scale(2));
+            if (!crowd.bounds().inflate(1).intersects(new AABB(from, to).inflate(0.01))) continue;
+            double nearest = Double.POSITIVE_INFINITY;
+            Vec3 end = null;
+            int hit = -1;
+            for (int i = crowd.first(); i < crowd.count(); i++) {
+                if (!crowd.walker(i, 0, front)) continue;
+                AABB box = new AABB(front.x - 0.3, front.y, front.z - 0.3, front.x + 0.3, front.y + 1.95, front.z + 0.3);
+                Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
+                if (contact != null && from.distanceToSqr(contact) < nearest) {
+                    nearest = from.distanceToSqr(contact);
+                    end = contact;
+                    hit = i;
+                }
+            }
+            if (end == null || level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot)).getType() != HitResult.Type.MISS) continue;
+            List<ServerPlayer> after = after();
+            if (!after.isEmpty()) bring(after, hit);
+        }
+    }
+
+    int blast(Vec3 center, double radius, int limit) {
+        if (crowd.isRemoved() || crowd.bounds().distanceToSqr(center) > (radius + 1) * (radius + 1)) return 0;
+        List<ServerPlayer> after = after();
+        if (after.isEmpty()) return 0;
+        int made = 0;
+        for (int i = crowd.first(); crowd != null && i < crowd.count() && made < limit && room(true); i++) {
+            if (crowd.walker(i, 0, front) && center.distanceToSqr(front.x, front.y, front.z) <= radius * radius && bring(after, i)) made++;
+        }
+        return made;
+    }
+
     /** One tick; whether there is still a horde. */
     boolean tick() {
-        if (++ticks % EVERY != 0) return true;
+        ticks++;
+        if (pending && left > 0) {
+            List<ServerPlayer> players = after();
+            if (!players.isEmpty()) approach(players);
+        }
+        if (ticks % EVERY != 0) return true;
         here.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
         List<ServerPlayer> after = after();
         if (after.isEmpty() || ticks > LONGEST) callBack();
@@ -119,7 +250,8 @@ final class Horde {
             withdraw();
             return !here.isEmpty();
         }
-        if (left > 0 && here.size() < MobsConfig.hordeHere() && Hordes.here() < MobsConfig.hordesHere()) bring(after);
+        if (crowd != null) advance(after);
+        else if (left > 0 && room(false)) bring(after, -1);
         if (!here.isEmpty()) lead(here.get(turn++ % here.size()), after);
         // Those of the water do not see him go, and in it, or aboard a boat, it costs them next to nothing to go after him: they are told every time.
         for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
@@ -130,6 +262,7 @@ final class Horde {
     void callBack() {
         left = 0;
         calledBack = true;
+        disband();
         withdraw();
     }
 
@@ -145,7 +278,12 @@ final class Horde {
     List<ServerPlayer> after() {
         return level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()
                 && (players.isEmpty() ? near(p, request.target().getCenter(), BY_TARGET) : players.contains(p.getUUID()))
-                && (here.isEmpty() ? near(p, request.target().getCenter(), APART) : here.stream().anyMatch(mob -> near(p, mob.position(), APART)))).toList();
+                && nearby(p)).toList();
+    }
+
+    private boolean nearby(ServerPlayer p) {
+        if (!here.isEmpty()) return here.stream().anyMatch(mob -> near(p, mob.position(), APART));
+        return crowd == null ? near(p, request.target().getCenter(), APART) : crowd.bounds().distanceToSqr(p.position()) <= APART * APART;
     }
 
     private static boolean near(ServerPlayer p, Vec3 pos, double blocks) {
@@ -154,7 +292,7 @@ final class Horde {
 
     private void lead(Mob mob, List<ServerPlayer> after) {
         if (mob.getTarget() != null) return;
-        ServerPlayer p = after.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).orElseThrow();
+        ServerPlayer p = nearest(after, mob.position());
         if (mob instanceof WaterInfected of) lead(of, p);
         else if (mob instanceof Infected infected) infected.follow(p.position());
         else mob.getNavigation().moveTo(p, 1);
@@ -180,22 +318,44 @@ final class Horde {
     }
 
     /** Brings the next, if there is a spot for it now; whether it came. */
-    boolean bring(List<ServerPlayer> after) {
+    private boolean bring(List<ServerPlayer> after, int index) {
         RandomSource random = level.random;
-        ServerPlayer p = after.get(random.nextInt(after.size()));
+        if (index >= 0 && !crowd.walker(index, 0, front)) return false;
+        Vec3 feet = index < 0 ? null : new Vec3(front.x, front.y, front.z);
+        ServerPlayer p = feet == null ? after.get(random.nextInt(after.size())) : nearest(after, feet);
         float threat = Threat.forSpawn(level, p.blockPosition());
         boolean elite = random.nextInt(left) < elites;
         ResourceLocation next = mix.draw(elite, threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, random);
         boolean water = mix.hasForWater(threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey);
         if (next == null && (elite || !water)) {
             if (elite) elites--;
-            else left = 0;
+            else {
+                left = 0;
+                disband();
+            }
             return false;
         }
-        boolean wet = water && random.nextFloat() < OpenWater.about(level, p.position());
-        Mob mob = wet ? outOfWater(p, threat) : overLand(p, next);
-        // Where there is no spot of the one kind, one of the other comes.
-        if (mob == null) mob = wet ? overLand(p, next) : water ? outOfWater(p, threat) : null;
+        Mob mob;
+        if (feet != null) {
+            if (next == null) {
+                disband();
+                return false;
+            }
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(next);
+            BlockPos at = BlockPos.containing(feet);
+            if (!level.isPositionEntityTicking(at) || !fits(type, at, feet)) return false;
+            mob = spawn(type, at, p, front);
+            if (mob != null) {
+                crowd.removeWalker(index);
+                if (crowd.left() == 0) disband();
+            }
+        } else {
+            boolean wet = water && (fromWater > 0 || random.nextFloat() < OpenWater.about(level, p.position()));
+            mob = wet ? outOfWater(p, threat) : overLand(p, next);
+            // Where there is no spot of the one kind, one of the other comes.
+            if (mob == null) mob = wet ? overLand(p, next) : water ? outOfWater(p, threat) : null;
+            if (mob != null && fromWater > 0) fromWater--;
+        }
         if (mob == null) return false;
         left--;
         // Those of the water have no elites: one that would be is as the others.
@@ -236,14 +396,23 @@ final class Horde {
     }
 
     private @Nullable Mob spawn(EntityType<?> type, BlockPos at, ServerPlayer towards) {
+        return spawn(type, at, towards, null);
+    }
+
+    private @Nullable Mob spawn(EntityType<?> type, BlockPos at, ServerPlayer towards, @Nullable Walkers.Walker walker) {
         if (!(type.create(level) instanceof Mob mob)) return null;
+        Vec3 feet = walker == null ? Vec3.atBottomCenterOf(at) : new Vec3(walker.x, walker.y, walker.z);
         float yaw = (float) (Mth.atan2(towards.getZ() - at.getZ(), towards.getX() - at.getX()) * Mth.RAD_TO_DEG) - 90;
-        mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        mob.moveTo(feet.x, feet.y, feet.z, yaw, 0);
         SpawnOrigin.mark(mob, SpawnOrigin.of(SpawnOrigin.Kind.NATURAL, CAUSE));
         MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.EVENT, null);
         NeoForge.EVENT_BUS.post(check);
         if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL || !mob.checkSpawnObstruction(level)) return null;
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        if (walker != null && type == InfectedTypes.SHAMBLER.get() && mob instanceof Infected infected) {
+            infected.takeAfter(crowd.look(walker.look));
+            infected.setHealth(infected.getMaxHealth());
+        }
         return !mob.isSpawnCancelled() && level.tryAddFreshEntityWithPassengers(mob) ? mob : null;
     }
 
@@ -257,7 +426,8 @@ final class Horde {
             BlockPos column = column(p, i);
             if (!level.isPositionEntityTicking(column)) continue;
             BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-            if (fits(type, at)) found.add(at);
+            Vec3 feet = Vec3.atBottomCenterOf(at);
+            if (fits(type, at, feet) && !seen(feet, type.getHeight(), q -> true)) found.add(at);
         }
         return found.stream().min(Comparator.comparingInt(BlockPos::getY)).orElse(null);
     }
@@ -270,10 +440,9 @@ final class Horde {
         return BlockPos.containing(p.getX() + Math.cos(angle) * far, p.getY(), p.getZ() + Math.sin(angle) * far);
     }
 
-    private boolean fits(EntityType<?> type, BlockPos at) {
-        if (!SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type) && !onIce(type, at)
-                || !level.noCollision(type.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) return false;
-        return mayBe(at) && !seen(Vec3.atBottomCenterOf(at), type.getHeight(), p -> true);
+    private boolean fits(EntityType<?> type, BlockPos at, Vec3 feet) {
+        return (SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, at, type) || onIce(type, at))
+                && level.noCollision(type.getSpawnAABB(feet.x, feet.y, feet.z)) && mayBe(at);
     }
 
     /** Whether any may come up at {@code at} at all. */
