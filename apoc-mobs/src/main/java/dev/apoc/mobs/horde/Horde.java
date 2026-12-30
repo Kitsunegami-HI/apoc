@@ -144,7 +144,7 @@ final class Horde {
         // Roll the usual share once per arrival so that a water arrival never takes away a visible walker.
         if (wet > 0) for (int i = 0; i < left; i++) if (level.random.nextFloat() < wet) fromWater++;
         if (left == fromWater) return false;
-        // Give the first few rows room on the road, still at least 64 blocks out where possible.
+        // Give the first few walkers room on the road, still at least 64 blocks out where possible.
         Walkers.Point start = road.getFirst();
         double far = Math.hypot(start.x() - p.getX(), start.z() - p.getZ());
         crowd = HordeCrowd.place(level, road, left - fromWater, level.random.nextInt(), Math.clamp(far - 64, 0.1, 10));
@@ -181,9 +181,23 @@ final class Horde {
             Walkers.Point end = crowd.end();
             if (ticks - searched >= 40 && !near(target, at, 10) && target.distanceToSqr(end.x(), end.y(), end.z()) > 100 && Hordes.maySearch(level)) {
                 searched = ticks;
-                ahead = HordeWay.find(level, target.blockPosition(), side, at);
+                ahead = HordeWay.find(level, target.blockPosition(), side, new Vec3(front.centerX, front.y, front.centerZ));
             }
-            double d = level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()).mapToDouble(p -> p.distanceToSqr(at)).min().orElseThrow();
+            // The nearest may be well off to one side, especially on a bend.
+            double d = Double.POSITIVE_INFINITY;
+            for (int i = first; i < crowd.count(); i++) {
+                if (!crowd.walker(i, 0, front)) continue;
+                for (ServerPlayer player : level.players()) {
+                    if (!player.isAlive() || player.isSpectator()) continue;
+                    double distance = player.distanceToSqr(front.x, front.y, front.z);
+                    if (distance < d) {
+                        d = distance;
+                        first = i;
+                    }
+                }
+            }
+            crowd.walker(first, 0, front);
+            at = new Vec3(front.x, front.y, front.z);
             ready = d <= 30 * 30 || d <= FARTHEST * FARTHEST && !seen(at, HEAD, p -> true)
                     // Nor may a shade walk on into a place where none may come up: at its edge it is the last chance.
                     || !mayBe(BlockPos.containing(at.add(Vec3.directionFromRotation(0, front.yaw).scale(3))));

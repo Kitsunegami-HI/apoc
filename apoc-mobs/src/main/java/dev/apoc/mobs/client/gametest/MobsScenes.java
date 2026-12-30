@@ -675,8 +675,9 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
+                if (SCENES.get(index).name().startsWith("horde_afar")) return;
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
-                if (SCENES.get(index).name().startsWith("horde_") && !SCENES.get(index).name().startsWith("horde_afar") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
+                if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
                     stage = Stage.SHOOT;
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -691,8 +692,8 @@ public final class MobsScenes {
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED) return;
-        if ((stage == Stage.RUNNING || stage == Stage.SHOOT) && SCENES.get(index).name().startsWith("horde_afar"))
-            HordeAfarScenes.frame(SCENES.get(index).name(), ticks, stage == Stage.SHOOT);
+        if (stage == Stage.RUNNING && SCENES.get(index).name().startsWith("horde_afar")
+                && HordeAfarScenes.frame(SCENES.get(index).name())) stage = Stage.SHOOT;
         if (stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-mobs-" + SCENES.get(index).name() + ".png";
@@ -737,6 +738,9 @@ public final class MobsScenes {
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
+        boolean afar = index < SCENES.size() && SCENES.get(index).name().startsWith("horde_afar");
+        if (afar) HordeAfarScenes.begin(mc.options);
+        else HordeAfarScenes.restore(mc.options);
         if (index >= SCENES.size()) {
             stage = Stage.DONE;
             LOG.info("apoc-mobs scenes done: {} pictures in {}", SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
@@ -755,6 +759,7 @@ public final class MobsScenes {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.teleportTo(level, scene.camera().x, scene.camera().y, scene.camera().z, scene.yaw(), scene.pitch());
             }
+            if (afar) HordeAfarScenes.ready();
         });
         stage = Stage.RUNNING;
     }

@@ -82,14 +82,14 @@ public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
 
     /** One conservative box per lane per segment. Frustum takes immutable boxes. */
     private static AABB[] boxes(Walkers way) {
-        AABB[] result = new AABB[way.size() * 7];
+        AABB[] result = new AABB[way.size() * 15];
         for (int i = 0; i < way.size() - 1; i++) {
             Walkers.Point a = way.point(i), b = way.point(i + 1);
             double dx = b.x() - a.x(), dz = b.z() - a.z(), length = Math.max(0.001, Math.hypot(dx, dz));
-            for (int lane = -3; lane <= 3; lane++) {
+            for (int lane = -7; lane <= 7; lane++) {
                 double x = -lane * dz / length, z = lane * dx / length;
-                result[i * 7 + lane + 3] = new AABB(a.x() + x, a.y(), a.z() + z, b.x() + x, b.y(), b.z() + z)
-                        .inflate(2, 0.2, 2).expandTowards(0, 2, 0);
+                result[i * 15 + lane + 7] = new AABB(a.x() + x, a.floor(lane), a.z() + z, b.x() + x, b.floor(lane), b.z() + z)
+                        .inflate(2 + Math.abs(lane), 1, 2 + Math.abs(lane)).expandTowards(0, 2, 0);
             }
         }
         return result;
@@ -106,19 +106,19 @@ public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
         Vec3 eye = entityRenderDispatcher.camera.getPosition();
         double x = Mth.lerp(partial, crowd.xOld, crowd.getX()), y = Mth.lerp(partial, crowd.yOld, crowd.getY()), z = Mth.lerp(partial, crowd.zOld, crowd.getZ());
         AABB[] bounds = boxes.computeIfAbsent(crowd.way(), CrowdRenderer::boxes);
-        float time = (crowd.level().getGameTime() % 80 + partial) / 80;
+        float time = (crowd.level().getGameTime() % 800 + partial) / 80;
         int count = 0;
         boolean near = false;
         for (int i = crowd.first(); i < crowd.count(); i++) {
             if (!crowd.walker(i, partial, walker)) continue;
             double d = eye.distanceToSqr(walker.x, walker.y, walker.z);
-            if (d > 128 * 128 || frustum != null && !frustum.isVisible(bounds[walker.segment * 7 + 3 + (int) Math.round(walker.offset)])) continue;
+            if (d > 128 * 128 || frustum != null && !frustum.isVisible(bounds[walker.segment * 15 + 7 + (int) Math.round(walker.offset)])) continue;
             Visible v = visible[count++];
             v.x = (float) (walker.x - x);
             v.y = (float) (walker.y - y);
             v.z = (float) (walker.z - z);
             v.turn = (180 - walker.yaw) * Mth.DEG_TO_RAD;
-            v.frame = (int) ((time + walker.phase) * STEPS) % STEPS + (walker.walking ? 0 : STEPS);
+            v.frame = (int) ((time * walker.rate + walker.phase) * STEPS) % STEPS + (walker.walking ? 0 : STEPS);
             v.light = LevelRenderer.getLightColor(crowd.level(), at.set(walker.x, walker.y + 1, walker.z));
             v.look = looks.computeIfAbsent(crowd.look(walker.look), id -> InfectedRenderer.Textures.of(SHAMBLER, id));
             v.near = d <= 48 * 48;

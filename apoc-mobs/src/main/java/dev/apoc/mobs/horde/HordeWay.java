@@ -19,10 +19,10 @@ import org.slf4j.Logger;
 public final class HordeWay {
     private static final Logger LOG = LogUtils.getLogger();
     private static final int RADIUS = 48, SIDE = RADIUS * 2 + 1, CENTER = SIDE * SIDE / 2;
-    private static final int WIDE = SIDE * 2 + 8;
+    private static final int WIDE = SIDE * 2 + 16;
     private static final HordeWay GRID = new HordeWay();
 
-    private final LevelChunk[] chunks = new LevelChunk[14 * 14];
+    private final LevelChunk[] chunks = new LevelChunk[15 * 15];
     private final float[] heights = new float[WIDE * WIDE];
     private final int[] distance = new int[SIDE * SIDE], next = new int[SIDE * SIDE];
     private final IntHeapPriorityQueue open = new IntHeapPriorityQueue();
@@ -46,8 +46,8 @@ public final class HordeWay {
         x0 = player.getX() - 2 * RADIUS;
         z0 = player.getZ() - 2 * RADIUS;
         bottom = level.getMinBuildHeight();
-        for (int z = 0; z < 14; z++) for (int x = 0; x < 14; x++) {
-            chunks[z * 14 + x] = level.getChunkSource().getChunkNow((x0 >> 4) + x, (z0 >> 4) + z);
+        for (int z = 0; z < 15; z++) for (int x = 0; x < 15; x++) {
+            chunks[z * 15 + x] = level.getChunkSource().getChunkNow(((x0 - 8) >> 4) + x, ((z0 - 8) >> 4) + z);
         }
         Arrays.fill(heights, Float.NaN);
         Arrays.fill(distance, Integer.MAX_VALUE);
@@ -111,31 +111,41 @@ public final class HordeWay {
             int to = i == CENTER ? i : next[i];
             int x = x(i), z = z(i);
             float y = height(x, z);
-            int width = width(x, z, y, x(to) - x(prev), z(to) - z(prev));
+            long ground = ground(x, z, y, x(to) - x(prev), z(to) - z(prev));
             double px = x + 0.5, pz = z + 0.5;
             if (i != start && i != CENTER) {
                 px += (x(prev) + x(to) - 2 * x) * 0.125;
                 pz += (z(prev) + z(to) - 2 * z) * 0.125;
             }
-            path.add(new Walkers.Point(px, y, pz, width));
+            path.add(new Walkers.Point(px, y, pz, ground));
             if (i == CENTER) return path;
             // The search checked this column too. Keep steps and dips lost by linear interpolation.
             int dx = (x(to) - x) / 2, dz = (z(to) - z) / 2;
             float mid = height(x + dx, z + dz);
-            if (mid != (y + height(x(to), z(to))) / 2) {
-                path.add(new Walkers.Point(x + dx + 0.5, mid, z + dz + 0.5, width(x + dx, z + dz, mid, dx, dz)));
+            long middle = ground(x + dx, z + dz, mid, dx, dz);
+            if (mid != y || mid != height(x(to), z(to)) || middle != ground
+                    || middle != ground(x(to), z(to), height(x(to), z(to)), dx, dz)) {
+                path.add(new Walkers.Point(x + dx + 0.5, mid, z + dz + 0.5, middle));
             }
             prev = i;
         }
     }
 
-    private int width(int x, int z, float y, int dx, int dz) {
+    /** Each side ends independently at the first wall, drop, water or unloaded column. */
+    private long ground(int x, int z, float y, int dx, int dz) {
         double len = Math.hypot(dx, dz);
-        for (int w = 1; w <= 3; w++) {
-            int sx = (int) Math.round(dz * w / len), sz = (int) Math.round(-dx * w / len);
-            if (height(x + sx, z + sz) != y || height(x - sx, z - sz) != y) return w - 1;
+        long ground = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            float previous = y;
+            for (int w = 1; w <= 7; w++) {
+                int sx = (int) Math.round(-side * dz * w / len), sz = (int) Math.round(side * dx * w / len);
+                float h = height(x + sx, z + sz);
+                if (Math.abs(h - previous) > 1) break;
+                ground = Walkers.Point.step(ground, side * w, h - y);
+                previous = h;
+            }
         }
-        return 3;
+        return ground;
     }
 
     private int x(int cell) {
@@ -152,10 +162,10 @@ public final class HordeWay {
 
     /** Only the chunks found at the outset. Even a shape query must not ask the level for a neighbour. */
     private float height(int x, int z) {
-        int key = (z - z0 + 4) * WIDE + x - x0 + 4;
+        int key = (z - z0 + 8) * WIDE + x - x0 + 8;
         if (!Float.isNaN(heights[key])) return heights[key];
-        int cx = (x >> 4) - (x0 >> 4), cz = (z >> 4) - (z0 >> 4);
-        LevelChunk chunk = cx < 0 || cz < 0 ? null : chunks[cz * 14 + cx];
+        int cx = (x >> 4) - ((x0 - 8) >> 4), cz = (z >> 4) - ((z0 - 8) >> 4);
+        LevelChunk chunk = chunks[cz * 15 + cx];
         if (chunk != null) {
             int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y >= bottom) {

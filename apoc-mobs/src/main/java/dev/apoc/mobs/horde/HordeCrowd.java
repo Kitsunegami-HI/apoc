@@ -57,7 +57,7 @@ public final class HordeCrowd extends Entity {
     public static @Nullable HordeCrowd place(ServerLevel level, List<Walkers.Point> path, int count, int seed, double head) {
         HordeCrowd crowd = InfectedTypes.HORDE_CROWD.get().create(level);
         if (crowd == null) return null;
-        crowd.road(new Walkers(path, seed));
+        crowd.road(new Walkers(path, seed, count, 0));
         crowd.clock(head, head, false);
         // A small sample of the local shambler mix. The client's data packs need not know the biome rules.
         Walkers.Point start = path.getFirst();
@@ -190,10 +190,10 @@ public final class HordeCrowd extends Entity {
 
     /** Only the front stops at once. Those still coming close the gaps until the packed line catches them. */
     void hold(boolean hold) {
-        // After a shot the next row can still be waiting off the road. Restart the clock for it too.
+        // After a shot the next walker can still be waiting off the road. Restart the clock for it too.
         if (hold == stopped || hold && !walker(first(), 0, one)) return;
         double advance = (level().getGameTime() - since) * Walkers.PACE;
-        clock(free + advance, hold ? one.along + one.packed : packed, hold);
+        clock(free + advance, hold ? way.stop(first(), one.along, packed + advance) : packed, hold);
     }
 
     boolean near(Vec3 player, double radius) {
@@ -203,7 +203,7 @@ public final class HordeCrowd extends Entity {
             onRoad = true;
             if (player.distanceToSqr(one.x, one.y, one.z) <= radius * radius) return true;
         }
-        // Between rows, those waiting at the start still belong to this horde.
+        // Between arrivals, those waiting at the start still belong to this horde.
         Walkers.Point start = way.point(0);
         return !onRoad && player.distanceToSqr(start.x(), start.y(), start.z()) <= radius * radius;
     }
@@ -238,7 +238,9 @@ public final class HordeCrowd extends Entity {
         double head = one.along;
         int last = gone.previousClearBit(count - 1);
         double tail = walker(last, 0, one) ? one.along : way.start();
-        if (!ahead.isEmpty() || tail - way.start() > 16) road(way.join(Math.max(way.start(), tail - 2), head, ahead, first()));
+        if (ahead.isEmpty() && tail - way.start() <= 16) return;
+        Walkers joined = way.join(Math.max(way.start(), tail - 2), head, ahead, first());
+        if (joined != way) road(joined);
     }
 
     @Override

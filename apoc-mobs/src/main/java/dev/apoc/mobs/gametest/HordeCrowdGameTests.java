@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import com.mojang.authlib.GameProfile;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.RegionQuery;
@@ -14,7 +15,7 @@ import dev.apoc.mobs.horde.HordeWay;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.horde.LoadedBlocks;
 import dev.apoc.mobs.horde.Walkers;
-import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +26,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -88,6 +94,32 @@ public final class HordeCrowdGameTests {
             stage.check(path.stream().anyMatch(point -> Math.abs(point.x() - at.getX() - 15.5) <= 1.5 && Math.abs(point.z() - p.getZ()) > 6), "through the wall");
             BlockPos far = at.offset(16000, 0, 0);
             stage.check(!level.hasChunkAt(far) && HordeWay.find(level, far, 0, null).isEmpty() && !level.hasChunkAt(far), "loaded land to walk on");
+            stage.over();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-kerb", timeoutTicks = 400)
+    public static void aKerbOnOneSideAndAWallOnTheOther(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            ServerLevel level = h.getLevel();
+            BlockPos middle = p.blockPosition().east(40);
+            Map<BlockPos, BlockState> was = new HashMap<>();
+            stage.after.add(() -> was.forEach((at, state) -> level.setBlockAndUpdate(at, state)));
+            for (int x = -4; x <= 4; x++) {
+                for (int y = 0; y <= 2; y++) {
+                    BlockPos at = middle.offset(x, y, -3);
+                    was.put(at, level.getBlockState(at));
+                    level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                }
+                BlockPos at = middle.offset(x, 0, 5);
+                was.put(at, level.getBlockState(at));
+                level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            }
+            List<Walkers.Point> path = HordeWay.find(level, p.blockPosition(), 0, null);
+            Walkers.Point point = path.stream().filter(q -> BlockPos.containing(q.x(), q.y(), q.z()).equals(middle)).findFirst().orElseThrow();
+            stage.check(point.width(-1) == 7 && point.width(1) == 2, "one side cut off the other");
+            stage.check(point.floor(-5) == middle.getY() + 1 && point.floor(-6) == middle.getY(), "missed the kerb");
             stage.over();
             h.succeed();
         });
@@ -263,28 +295,35 @@ public final class HordeCrowdGameTests {
             stage.after.add(() -> MobsConfig.setHordeHereForTests(was));
             UUID id = bridge(stage, p);
             HordeCrowd crowd = Hordes.crowd(id);
-            EmbeddedChannel wire = (EmbeddedChannel) p.connection.getConnection().channel();
-            HordeCrowd copy = new HordeCrowd(InfectedTypes.HORDE_CROWD.get(), h.getLevel());
+            // Keep this observer outside vanilla tracking. Only the crowd can send it changes.
+            ServerLevel level = h.getLevel();
+            var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "observer"), false);
+            ServerPlayer observer = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+            List<ClientboundSetEntityDataPacket> packets = new ArrayList<>();
+            new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), observer, cookie) {
+                @Override
+                public void send(Packet<?> packet) {
+                    if (packet instanceof ClientboundSetEntityDataPacket data && data.id() == crowd.getId()) packets.add(data);
+                }
+            };
+            HordeCrowd copy = new HordeCrowd(InfectedTypes.HORDE_CROWD.get(), level);
             copy.getEntityData().assignValues(crowd.getEntityData().getNonDefaultValues());
-            crowd.startSeenByPlayer(p);
+            crowd.startSeenByPlayer(observer);
             shoot(stage, id, 5, 0);
             h.startSequence().thenExecuteAfter(12, () -> {
-                wire.flushOutbound();
-                for (Object message : wire.outboundMessages()) {
-                    if (message instanceof ClientboundSetEntityDataPacket data && data.id() == crowd.getId()) {
-                        copy.getEntityData().assignValues(data.packedItems());
-                    }
-                }
                 Walkers.Walker one = new Walkers.Walker();
-                stage.check(copy.first() == 1 && copy.walker(1, 0, one) && !one.walking, "observer missed the stop");
+                stage.check(crowd.first() == 1 && crowd.walker(1, 0, one) && !one.walking, "server did not stop");
+                for (var data : packets) copy.getEntityData().assignValues(data.packedItems());
+                stage.check(copy.first() == 1, "observer missed the shot");
+                stage.check(copy.walker(1, 0, one), "observer lost the new head");
+                stage.check(!one.walking, "observer missed the stop");
                 stage.check(head(stage, copy).distanceTo(head(stage, crowd)) < 0.001, "observer kept walking");
-                crowd.stopSeenByPlayer(p);
-                int before = wire.outboundMessages().size();
-                crowd.startSeenByPlayer(p);
-                wire.flushOutbound();
-                stage.check(wire.outboundMessages().stream().skip(before).anyMatch(message ->
-                        message instanceof ClientboundSetEntityDataPacket data && data.id() == crowd.getId()
-                                && data.packedItems().equals(crowd.getEntityData().getNonDefaultValues())), "new observer got stale pairing data");
+                crowd.stopSeenByPlayer(observer);
+                packets.clear();
+                crowd.startSeenByPlayer(observer);
+                stage.check(packets.stream().anyMatch(data -> data.packedItems().equals(crowd.getEntityData().getNonDefaultValues())),
+                        "new observer got stale pairing data");
+                crowd.stopSeenByPlayer(observer);
                 stage.over();
             }).thenSucceed();
         });
