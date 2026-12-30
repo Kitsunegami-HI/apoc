@@ -363,10 +363,10 @@ def gunner():
         g.box('body', (3, 4, 2), (x, 13.8, 2.4), pouch)
     for size, at, deg in (((2, 4, 1), (1, 18.6, 2.3), -14), ((1, 3, 1), (3, 17.6, 2.3), -30), ((1, 2, 1), (0.4, 17.4, 2.4), 24)):
         g.box('body', size, at, gem(P.CRYSTAL), [('z', (at[0] + size[0] / 2, at[1], at[2]), deg)])     # shot through here
-    g.box('right_arm', (5, 6, 5), (-8.5, 9.4, -2.5), lump(P.ASH_BLUE, 3, 'grip', P.CRYSTAL, 0.16))      # hand and grip are one
-    g.box('right_arm', (3, 4, 3), (-9.6, 11, -1), lump(P.ASH_BLUE, 4, 'wrist', P.CRYSTAL, 0.12))
-    g.box('right_arm', (1, 4, 1), (-9.4, 13.6, 0.6), gem(P.CRYSTAL), [('z', (-9, 14, 1), 26)])
-    g.box('right_arm', (1, 3, 1), (-5, 13.4, 1.8), gem(P.CRYSTAL), [('z', (-5, 14, 2), -18)])
+    g.box('right_arm', (5, 5, 5), (-8.5, 12.2, -2.5), lump(P.ASH_BLUE, 3, 'grip', P.CRYSTAL, 0.16))      # hand and grip are one
+    g.box('right_arm', (3, 4, 3), (-9.6, 13.4, -1.6), lump(P.ASH_BLUE, 4, 'wrist', P.CRYSTAL, 0.12))
+    g.box('right_arm', (1, 4, 1), (-9.4, 16.2, 0.2), gem(P.CRYSTAL), [('z', (-9, 16.4, 1), 26)])
+    g.box('right_arm', (1, 3, 1), (-5.4, 16, 1.8), gem(P.CRYSTAL), [('z', (-5, 16, 2), -18)])
     g.box('left_arm', (5, 3, 5), (3.5, 20, -2.5), lump(DRAB, 3, 'pad', rough=0.3))
     return body, glow, g
 
