@@ -11,6 +11,14 @@ import org.junit.jupiter.api.Test;
 
 class RayFlightTest {
     @Test
+    void eachRayBuildsUpFromItsOwnFirstTrip() {
+        for (boolean pair : new boolean[] {false, true}) {
+            int[] loads = {pair ? 2 : 1, 3, 5, 8, 8};
+            for (int i = 0; i < loads.length; i++) assertEquals(loads[i], RayFlight.loadSize(i, pair));
+        }
+    }
+
+    @Test
     void turnsWideThenComesToRestOverTheMark() {
         Vec3 at = Vec3.ZERO, mark = new Vec3(0, 0, -18);
         float yaw = 0;

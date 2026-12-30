@@ -46,6 +46,11 @@ public final class Feedback {
 
     private Feedback() {}
 
+    public static void clump(ServerLevel level, Vec3 at) {
+        sound(level, at, MobsSounds.SPLASH.get(), 1.5F, 0.65F);
+        cloud(level, at, 0.5, 0.3, 1);
+    }
+
     public static void plate(ServerLevel level, Vec3 at) {
         sound(level, at, MobsSounds.BULWARK_PLATE.get(), 1.5F, 1);
         send(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), at, 12, 0.3, 0.4, 0.14);

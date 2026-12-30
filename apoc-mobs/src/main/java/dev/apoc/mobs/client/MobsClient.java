@@ -46,6 +46,7 @@ public final class MobsClient {
         event.registerLayerDefinition(GobRenderer.LAYER, GobRenderer::create);
         Growths.ALL.forEach((id, create) -> event.registerLayerDefinition(Growth.layer(id), create));
         event.registerLayerDefinition(RayRenderer.LAYER, GreatModels::ray);
+        event.registerLayerDefinition(ClumpRenderer.LAYER, GreatModels::clump);
         event.registerLayerDefinition(CrowModel.LAYER, CrowModel::createBodyLayer);
     }
 
@@ -58,6 +59,7 @@ public final class MobsClient {
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
         event.registerEntityRenderer(InfectedTypes.BULWARK.get(), BulwarkRenderer::new);
         event.registerEntityRenderer(InfectedTypes.RAY.get(), RayRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.CLUMP.get(), ClumpRenderer::new);
         event.registerEntityRenderer(InfectedTypes.WRECK_MIMIC.get(), WreckMimicRenderer::new);
         event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);
         event.registerEntityRenderer(InfectedTypes.GOB.get(), GobRenderer::new);

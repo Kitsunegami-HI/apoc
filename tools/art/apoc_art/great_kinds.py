@@ -128,6 +128,57 @@ def ray() -> Beast:
     return b
 
 
+# --- What the ray brings ------------------------------------------------------------------------------------------------------------
+
+def cloth(of: Ramp, base: int, tag: str):
+    """What they had on: worn, in folds."""
+    def paint(t: Texel):
+        n = h01(tag, t.face, t.i, t.j)
+        fold = (t.i + t.j // 2 + int(h01(tag, 'f') * 4)) % 5 == 0
+        i = base + (1 if t.face == TOP else -2 if t.face == BOTTOM else 0) - fold + (1 if n > 0.86 else -1 if n < 0.12 else 0)
+        return of[max(0, min(len(of) - 1, i))]
+    return paint
+
+
+def clump() -> Beast:
+    """Several of them wound into one another, a block and a half through: backs outward, heads and arms where they will. How many
+    there are it does not show."""
+    b = Beast()
+    b.bone('ball', None, (0, 12, 0))
+    skin = lambda tag, base=4: flesh(P.ASH, base, tag, 0.7)
+    wears = ((P.WORK, 3), (P.CHARCOAL, 3), (P.TEAL, 3), (P.OLIVE, 3), (P.LINEN, 3), (P.WORK, 2), (P.DENIM, 3))
+    b.box('ball', (14, 14, 14), (-7, 5, -7), flesh(P.ASH_BLUE, 1, 'inside', 1.4))
+    # The backs: each a trunk lying over the ball at its own slant.
+    backs = (((9, 13, 5), (-9, 6, 5), (('z', (-4, 12, 7), 24),)), ((9, 13, 5), (0, 5, 5.4), (('z', (4, 12, 7), -32),)),
+             ((5, 13, 9), (-11.4, 5, -5), (('x', (-9, 12, 0), 18),)), ((5, 13, 9), (6.4, 6, -4), (('x', (9, 12, 0), -26),)),
+             ((9, 13, 5), (-4, 5, -11), (('z', (0, 12, -9), 40),)), ((13, 5, 9), (-7, 17.6, -5), (('z', (0, 19, 0), 9),)), ((13, 5, 9), (-6, 1, -4), (('z', (0, 4, 0), -8),)))
+    for i, ((size, at, turns), (of, base)) in enumerate(zip(backs, wears)):
+        b.box('ball', size, at, cloth(of, base, f'back {i}'), turns)
+    # Arms round one another, legs that stick out.
+    limbs = (((4, 12, 4), (-3, 9, 8.6), 62, 10), ((4, 12, 4), (3, 3, 8.4), -38, 0), ((4, 12, 4), (-11.6, 10, 1), 20, 50), ((4, 11, 4), (8.4, 10, -1), -14, -52),
+             ((4, 12, 4), (-8, -3, 0), -24, 14), ((4, 12, 4), (5, -4, 2), 18, -20), ((4, 12, 4), (1, 16, -8), 58, -34), ((4, 11, 4), (-9, 15, 3), -66, 20), ((4, 11, 4), (2, 8, -12.4), 72, 0))
+    for i, (size, at, az, ax) in enumerate(limbs):
+        mid = (at[0] + 2, at[1] + 6, at[2] + 2)
+        turns = [('z', mid, az), ('x', mid, ax)]
+        of, base = wears[(i * 3 + 1) % len(wears)]
+        w, h, d = size
+        b.box('ball', (w, h - 5, d), at, cloth(of, base, f'sleeve {i}'), turns)                           # the sleeve, and the hand out of it
+        b.box('ball', (w - 1, 5, d - 1), (at[0] + 0.5, at[1] + h - 5, at[2] + 0.5), skin(f'hand {i}'), turns)
+    # Heads, not all the right way up; the cores of those that face out are what there is to aim at.
+    heads = (((-6.4, 11, 7.6), 24, -6), ((2.6, 4.6, 8), -148, 0), ((8, 12, -1), -20, 0), ((-13, 4, -4), 70, 0), ((-2, 19.6, 0), 12, 30), ((-3, 8, -14), 100, 0))
+    for i, (at, az, ax) in enumerate(heads):
+        mid = tuple(v + 3.5 for v in at)
+        turns = [('z', mid, az), ('x', mid, ax)]
+        b.box('ball', (7, 7, 7), at, skin(f'head {i}', 5), turns)
+        out = 1 if at[2] > -5 else -1
+        front = at[2] + 6.6 if out > 0 else at[2] - 0.6
+        b.box('ball', (4, 2, 1), (at[0] + 1.5, at[1] + 4, front), gem(P.CRYSTAL, 2, True), turns)
+        for x in (1, 4):
+            b.box('ball', (2, 1, 1), (at[0] + x, at[1] + 2.6, front - 0.2 * out), flat(P.FISSURE[0]), turns)
+        b.box('ball', (4, 1, 1), (at[0] + 1.5, at[1] + 0.8, front - 0.2 * out), flat(P.FISSURE[0]), turns)
+    return b
+
+
 # --- The great one ------------------------------------------------------------------------------------------------------------------
 
 def plated(tag: str, base: int = 4):
@@ -251,7 +302,7 @@ public final class GreatModels {
     private GreatModels() {}
 @METHODS@}
 '''
-KINDS = {'ray': (ray, 256), 'bulwark': (bulwark, 256)}
+KINDS = {'ray': (ray, 256), 'clump': (clump, 256), 'bulwark': (bulwark, 256)}
 
 
 def export(root) -> list:

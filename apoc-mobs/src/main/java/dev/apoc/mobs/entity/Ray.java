@@ -1,12 +1,15 @@
 package dev.apoc.mobs.entity;
 
+import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.HitLocator;
+import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.Hordes;
+import dev.apoc.mobs.threat.Threat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,23 +26,28 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Comes beside a horde, taking those stuck outside over the wall one at a time. */
+/** Each trip brings more over the wall, first from the approaching horde and then from the ground. */
 public final class Ray extends Monster {
     private static final TagKey<EntityType<?>> CARRIED = TagKey.create(Registries.ENTITY_TYPE, ApocMobs.id("carried"));
     private static final EntityDataAccessor<Float> LEFT = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.FLOAT);
@@ -54,6 +62,10 @@ public final class Ray extends Monster {
     private @Nullable Infected fetch;
     private final Map<UUID, Integer> retry = new HashMap<>();
     private int reachingSince;
+    private int firstLoad, trips, gathering;
+    private @Nullable Vec3 pickup;
+    private boolean fromCrowd;
+    private int missed, unlifted;
     private @Nullable RayFlight.Drop yard;
     private int look, empty, warn, falling, nextDrop;
     private boolean leaving;
@@ -94,6 +106,8 @@ public final class Ray extends Monster {
         if (horde != null) tag.putUUID("Horde", horde);
         if (player != null) tag.putUUID("After", player);
         tag.putBoolean("Leaving", leaving);
+        tag.putInt("Trips", trips);
+        tag.putInt("Gathering", gathering);
         tag.putFloat("LeftWing", entityData.get(LEFT));
         tag.putFloat("RightWing", entityData.get(RIGHT));
         tag.putInt("Spin", spin);
@@ -107,6 +121,8 @@ public final class Ray extends Monster {
         horde = tag.hasUUID("Horde") ? tag.getUUID("Horde") : null;
         player = tag.hasUUID("After") ? tag.getUUID("After") : null;
         leaving = tag.getBoolean("Leaving");
+        trips = tag.getInt("Trips");
+        gathering = tag.getInt("Gathering");
         if (tag.contains("LeftWing")) {
             entityData.set(LEFT, tag.getFloat("LeftWing"));
             entityData.set(RIGHT, tag.getFloat("RightWing"));
@@ -116,9 +132,55 @@ public final class Ray extends Monster {
         }
     }
 
-    public void join(UUID horde, Player after) {
+    /** Set before finalizing, so an escort can only bring as many as are still on the way. */
+    public void join(UUID horde, Player after, int left, int seed) {
+        firstLoad = Math.min(left, draw(RandomSource.create(seed)));
         this.horde = horde;
         player = after.getUUID();
+    }
+
+    private static int draw(RandomSource random) {
+        return RayFlight.loadSize(0, !random.nextBoolean());
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData group) {
+        group = super.finalizeSpawn(world, difficulty, reason, group);
+        if (!(world instanceof ServerLevel level) || isVehicle()) return group;
+        int count = horde == null ? draw(random) : firstLoad;
+        if (count > 0 && !load(level, count, true)) setSpawnCancelled(true);
+        return group;
+    }
+
+    /** At spawn the game adds the passengers together. On later trips we add the load ourselves. */
+    private boolean load(ServerLevel level, int count, boolean spawning) {
+        Mob load;
+        if (count == 1) {
+            Player target = player == null ? null : level.getPlayerByUUID(player);
+            load = Clump.common(level, position(), Threat.forSpawn(level, target == null ? blockPosition() : target.blockPosition()));
+        } else {
+            Clump clump = InfectedTypes.CLUMP.get().create(level);
+            clump.count(count);
+            if (player != null) clump.follow(player, horde);
+            load = clump;
+        }
+        Vec3 feet = hands(load);
+        if (!level.noBlockCollision(load, load.getBoundingBox().move(feet.subtract(load.position())))) {
+            if (!spawning) return false;
+            // An egg used on the ground must leave room below the hands.
+            setPos(position().add(0, 2, 0));
+        }
+        if (SpawnOrigin.marked(this)) SpawnOrigin.mark(load, SpawnOrigin.get(this));
+        if (load.isSpawnCancelled() || !load.startRiding(this, true)) return false;
+        positionRider(load);
+        if (spawning) return true;
+        if (!level.addFreshEntity(load)) {
+            load.stopRiding();
+            return false;
+        }
+        Hordes.lift(horde, load);
+        return true;
     }
 
     @Override
@@ -152,13 +214,18 @@ public final class Ray extends Monster {
         return false;
     }
 
-    private Vec3 hands() {
-        return position().add(HitLocator.alongBody(getYRot(), new Vec3(0, -HANG, FORWARD)));
+    /** The fingers reach a quarter block below the ray. They hold the top of a ball or a pair of shoulders. */
+    static double hang(Entity rider) {
+        return rider instanceof Clump ? 0.25 + rider.getBbHeight() : HANG;
+    }
+
+    private Vec3 hands(Entity rider) {
+        return position().add(HitLocator.alongBody(getYRot(), new Vec3(0, -hang(rider), FORWARD)));
     }
 
     @Override
     protected void positionRider(Entity rider, MoveFunction move) {
-        Vec3 at = hands();
+        Vec3 at = hands(rider);
         move.accept(rider, at.x, at.y, at.z);
         rider.setYRot(getYRot());
         rider.setYHeadRot(getYRot());
@@ -167,7 +234,7 @@ public final class Ray extends Monster {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        return hands();
+        return hands(passenger);
     }
 
     @Override
@@ -202,13 +269,26 @@ public final class Ray extends Monster {
             return;
         }
         player = after.getUUID();
-        if (getFirstPassenger() instanceof Infected carried && carried.isAlive()) {
+        Entity carried = getFirstPassenger();
+        if (carried instanceof Clump clump) clump.follow(player, horde);
+        if (carried != null && (!carried.isAlive() || !(carried instanceof Infected || carried instanceof Clump))) {
+            release(null);
+            carried = null;
+        }
+        if (carried != null && gathering == 0) {
             carry(level, after, carried);
             return;
         }
-        if (isVehicle()) release(null);
         warn = 0;
         yard = null;
+        if (carried == null) {
+            gathering = 0;
+            if (horde != null && Hordes.left(horde) > 0) {
+                resupply(level, after);
+                return;
+            }
+            pickup = null;
+        } else gathering--;
         if (fetch != null && !ready(fetch, after)) fetch = null;
         if (fetch != null && reachingSince != 0 && tickCount - reachingSince >= 100) {
             retry.put(fetch.getUUID(), tickCount + 600);
@@ -221,13 +301,67 @@ public final class Ray extends Monster {
         }
         if (fetch == null) {
             entityData.set(REACH, false);
+            if (carried != null) {
+                if (gathering == 0) carry(level, after, carried);
+                else fly(level, position());
+                return;
+            }
             if (++empty >= 1200) leaving = true;
             double angle = tickCount * 0.018;
             fly(level, after.position().add(18 * Math.cos(angle), 10, 18 * Math.sin(angle)));
             return;
         }
         empty = 0;
+        // A candidate found within six seconds may still be some way off.
+        if (carried != null && gathering == 0) gathering = 1;
         pickUp(level);
+    }
+
+    private void resupply(ServerLevel level, Player after) {
+        // A clear descent can still leave too little room to lift the load.
+        HordeCrowd crowd = missed >= 10 || unlifted >= 3 ? null : Hordes.crowd(horde);
+        if (fromCrowd != (crowd != null)) {
+            fromCrowd = crowd != null;
+            pickup = null;
+        }
+        if (crowd != null) {
+            if (tickCount >= look) {
+                Vec3 feet = crowd.pickup(w -> RayFlight.canLift(level, w.x, w.y, w.z));
+                missed = feet == null ? missed + 1 : 0;
+                pickup = feet == null ? null : feet.add(0, 2.25, 0);
+                look = tickCount + 10;
+            }
+        } else {
+            double far = pickup == null ? 0 : pickup.subtract(after.position()).horizontalDistance();
+            if (far < 48 || far > 56) pickup = null;
+            if (pickup == null && tickCount >= look) {
+                pickup = Hordes.rendezvous(horde, after.position());
+                look = tickCount + 20;
+            }
+        }
+        if (pickup == null) {
+            entityData.set(REACH, false);
+            fly(level, crowd == null ? position() : crowd.position());
+            return;
+        }
+        if (pickup.subtract(position()).horizontalDistanceSqr() > 4) {
+            entityData.set(REACH, false);
+            fly(level, pickup);
+            return;
+        }
+        entityData.set(REACH, true);
+        // Out of sight there is no street to descend to. Stay above the surrounding roofs.
+        if (crowd == null && getY() > pickup.y) pickup = new Vec3(pickup.x, getY(), pickup.z);
+        if (!hover(level, pickup, getYRot())) return;
+        int count = Math.min(Hordes.left(horde), RayFlight.loadSize(trips, false));
+        if (load(level, count, false)) {
+            missed = 0;
+            unlifted = 0;
+            empty = 0;
+            nextDrop = 0;
+        } else unlifted++;
+        pickup = null;
+        entityData.set(REACH, false);
     }
 
     private void pickUp(ServerLevel level) {
@@ -249,15 +383,45 @@ public final class Ray extends Monster {
             break;
         }
         entityData.set(REACH, true);
-        Vec3 above = at.add(0, HANG, 0).subtract(Vec3.directionFromRotation(0, yaw).scale(back));
-        if (!hover(level, above, yaw) || !level.noCollision(fetch, fetch.getBoundingBox().move(hands().subtract(at)))) return;
-        fetch.stopInPlace();
-        if (fetch.startRiding(this)) {
-            positionRider(fetch);
-            fetch = null;
-            nextDrop = 0;
-            entityData.set(REACH, false);
+        // A growing ball needs room under the hands, even before the next one goes in.
+        double height = isVehicle() ? 2.25 : HANG;
+        Vec3 above = at.add(0, height, 0).subtract(Vec3.directionFromRotation(0, yaw).scale(back));
+        if (!hover(level, above, yaw)) return;
+        if (isVehicle()) {
+            int size = getFirstPassenger() instanceof Clump ball ? ball.count() + 1 : 2;
+            double width = 1.5 * Clump.scaleFor(size);
+            Vec3 centre = hands(fetch).add(0, HANG - 0.25 - width / 2, 0);
+            if (!level.noBlockCollision(this, AABB.ofSize(centre, width, width, width))) return;
         }
+        int count;
+        if (getFirstPassenger() instanceof Infected first) {
+            Clump ball = InfectedTypes.CLUMP.get().create(level);
+            if (!ball.startRiding(this, true)) return;
+            positionRider(ball);
+            if (!level.addFreshEntity(ball)) {
+                ball.stopRiding();
+                return;
+            }
+            ball.follow(player, horde);
+            ball.take(first);
+            ball.take(fetch);
+            count = ball.count();
+        } else if (getFirstPassenger() instanceof Clump ball) {
+            ball.take(fetch);
+            positionRider(ball);
+            count = ball.count();
+        } else {
+            if (!level.noCollision(fetch, fetch.getBoundingBox().move(hands(fetch).subtract(at)))) return;
+            fetch.stopInPlace();
+            if (!fetch.startRiding(this)) return;
+            positionRider(fetch);
+            Hordes.pickedUp(fetch, fetch);
+            count = 1;
+        }
+        gathering = count < RayFlight.loadSize(trips, false) ? 120 : 0;
+        fetch = null;
+        nextDrop = 0;
+        entityData.set(REACH, false);
     }
 
     /** Work from paths they already paid for. A horde never borrows a neighbour's infected. */
@@ -286,7 +450,7 @@ public final class Ray extends Monster {
                 && RayFlight.top((ServerLevel) level(), mob.getBlockX(), mob.getBlockZ()) <= mob.getY() + 1;
     }
 
-    private void carry(ServerLevel level, Player after, Infected passenger) {
+    private void carry(ServerLevel level, Player after, Entity passenger) {
         if (warn == 0 && tickCount >= nextDrop) {
             yard = RayFlight.drop(after.blockPosition(), getYRot(), (x, z) -> RayFlight.floor(level, x, z, passenger),
                     drop -> drop.fits(level));
@@ -308,7 +472,7 @@ public final class Ray extends Monster {
         BlockPos column = BlockPos.containing(yard.ground());
         if (RayFlight.floor(level, column.getX(), column.getZ(), passenger) == yard.ground().y && yard.fits(level)) {
             release(after);
-            look = tickCount + 100;
+            trips++;
         } else {
             yard = null;
             warn = 0;
@@ -318,7 +482,9 @@ public final class Ray extends Monster {
     private void release(@Nullable Player after) {
         Entity rider = getFirstPassenger();
         ejectPassengers();
-        if (after != null && rider instanceof Infected infected) infected.droppedByRay(after.position());
+        if (after != null && rider instanceof Infected infected) infected.droppedByRay(after);
+        if (after != null && rider instanceof Clump clump) clump.droppedByRay();
+        gathering = 0;
         warn = 0;
         yard = null;
     }
