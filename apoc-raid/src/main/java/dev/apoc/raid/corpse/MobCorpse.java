@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -53,6 +54,9 @@ public class MobCorpse extends Corpse {
     private static final long UNKNOWN = Long.MIN_VALUE;
     /** What the dead one was called, where that is not just what its kind is: a boss's own name, its type every boss's. */
     private @Nullable Component called;
+    /** Some monsters take longer than vanilla to fall and dissolve. */
+    private @Nullable LivingEntity falling;
+    private @Nullable CorpsePose.Shape prone, upright;
 
     public MobCorpse(EntityType<? extends MobCorpse> type, Level level) {
         super(type, level);
@@ -64,6 +68,7 @@ public class MobCorpse extends Corpse {
         corpse.moveTo(dead.getX(), dead.getY(), dead.getZ(), dead.yBodyRot, 0);
         corpse.entityData.set(MOB, BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString());
         corpse.entityData.set(DYING, true);
+        if (broadInfected(dead.getType())) corpse.falling = dead;
         corpse.setCustomName(dead.getCustomName());
         corpse.called = calledOf(dead);
         corpse.diedAt = Regions.now(level.getServer());
@@ -98,6 +103,29 @@ public class MobCorpse extends Corpse {
         return Optional.ofNullable(ResourceLocation.tryParse(entityData.get(MOB))).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
     }
 
+    public static boolean broadInfected(EntityType<?> type) {
+        return type.is(ApocTags.Entities.INFECTED) && type.is(ApocTags.Entities.BOSS) && type.getWidth() > 1;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (MOB.equals(key)) mob().filter(MobCorpse::broadInfected).ifPresent(type -> sizeFor(type.getDimensions()));
+    }
+
+    /** Where it cannot lie flat the renderer leaves the upper half standing out of the ground. */
+    protected void sizeFor(EntityDimensions body) {
+        double width = body.width(), height = body.height();
+        prone = CorpsePose.Shape.lying(height, width, width * 0.75);
+        upright = CorpsePose.Shape.lying(width, width, height / 2);
+    }
+
+    @Override
+    CorpsePose.Shape shape(CorpsePose pose) {
+        if (prone == null) return super.shape(pose);
+        return pose == CorpsePose.FRONT || pose == CorpsePose.BACK ? prone : upright;
+    }
+
     /** Whether the monster itself is still to be seen dying. */
     public boolean dying() {
         return entityData.get(DYING);
@@ -105,6 +133,8 @@ public class MobCorpse extends Corpse {
 
     @Override
     List<CorpsePose> wanted() {
+        // Broad infected land face down, with the spines clear of the ground.
+        if (prone != null) return List.of(CorpsePose.FRONT);
         return wanted(getUUID());
     }
 
@@ -139,6 +169,8 @@ public class MobCorpse extends Corpse {
         if (epoch == UNKNOWN && level() instanceof ServerLevel level) epoch = epochNow(level);
         super.tick();
         if (level() instanceof ServerLevel level && dying() && tickCount >= DYING_TICKS) {
+            if (falling != null && !falling.isRemoved() && falling.isDeadOrDying()) return;
+            falling = null;
             entityData.set(DYING, false);
             level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.3, getZ(), 40, 0.4, 0.2, 0.4, 0);
         }

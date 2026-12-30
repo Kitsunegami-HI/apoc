@@ -188,6 +188,7 @@ public class Infected extends Monster {
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
     private @Nullable Place lead;
     private long leadUntil;
+    private boolean behindLeader;
     /** What it runs from, until then ({@link #repel}). */
     private @Nullable Vec3 repelledFrom;
     private long repelledUntil;
@@ -927,6 +928,15 @@ public class Infected extends Monster {
         return lead() == null || lead.on() == null || lead.on().isRemoved() ? null : lead.on();
     }
 
+    public void followLeader(Vec3 where) {
+        heard(where);
+        behindLeader = true;
+    }
+
+    public boolean behindLeader() {
+        return behindLeader;
+    }
+
     /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}: a fresh lead. */
     public void follow(Vec3 where) {
         follow(where, level().getGameTime() + LEAD_TICKS);
@@ -935,6 +945,7 @@ public class Infected extends Monster {
     /** Sets out to look at {@code where} until game time {@code until}, unless it has a target. */
     public void follow(Vec3 where, long until) {
         if (getTarget() != null || until <= level().getGameTime()) return;
+        behindLeader = false;
         lead = Place.of(level(), where);
         leadUntil = until;
         mindWater();

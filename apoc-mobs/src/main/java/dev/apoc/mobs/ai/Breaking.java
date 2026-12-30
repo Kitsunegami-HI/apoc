@@ -4,6 +4,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -53,7 +54,7 @@ public final class Breaking {
     /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, a player near, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
         if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)
-                && !(mob instanceof Infected infected && infected.hasSmashingArm() && wall(level, pos, state))) return false;
+                && !((mob instanceof Bulwark || mob instanceof Infected infected && infected.hasSmashingArm()) && wall(level, pos, state))) return false;
         if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, PLAYER_RANGE, e -> !e.isSpectator()) == null) return false;
         if (regions.get().at(level, pos).safeZone()) return false;
         if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;

@@ -12,6 +12,7 @@
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
 | `drowned_kinds.py`、`drowned_sheet.py` | apoc-mobs 水里的五种感染体（沉者、泅者、浮胀者、引灯者、拖锚者），沉者和泅者按水域换的三种样子，画法同 `strains.py`；给负责人看的样张 |
+| `great_kinds.py` | apoc-mobs 不是人形的感染体：灰鳐（抓着别的感染体飞）和巨躯，整个模型连形状写成 `GreatModels.java`，有名字的部件给游戏动 |
 | `crow.py` | apoc-mobs 的乌鸦：`CrowModel` 的贴图（每单位两像素），同一张上还有鸦群远看用的 `CrowFar`；颜色是压暗的蓝灰，亮处只在背、头顶、嘴脊和翅膀的羽边 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py`、`supply.py`、`supply_pod.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222）、apoc-raid 的空投箱和补给舱 |

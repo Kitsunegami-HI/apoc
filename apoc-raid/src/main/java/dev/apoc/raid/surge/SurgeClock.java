@@ -241,6 +241,11 @@ public final class SurgeClock extends SavedData {
         return surge;
     }
 
+    /** A late wave can skip intervals, so its index alone cannot tell us this. */
+    boolean lastWave() {
+        return phase == SurgePhase.WAVE && nextWaveAt >= phaseEnd;
+    }
+
     /** The last wave of this surge, from 1. */
     public int wave() {
         return wave;

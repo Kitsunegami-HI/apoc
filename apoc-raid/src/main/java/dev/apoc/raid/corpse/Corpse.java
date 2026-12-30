@@ -90,9 +90,13 @@ public abstract class Corpse extends Entity implements SearchableEntity {
     /** The poses it would lie in, the first it has room for. */
     abstract List<CorpsePose> wanted();
 
+    CorpsePose.Shape shape(CorpsePose pose) {
+        return pose.shape;
+    }
+
     /** Lays it out on the ground it is on. */
     void lay() {
-        CorpseLie lie = CorpseLie.find(level(), position(), getYRot(), wanted());
+        CorpseLie lie = CorpseLie.find(level(), position(), getYRot(), wanted(), this::shape);
         entityData.set(POSE, lie.pose().ordinal());
         setPos(lie.at());
         setYRot(lie.yaw());
@@ -105,7 +109,7 @@ public abstract class Corpse extends Entity implements SearchableEntity {
     void laidOut() {}
 
     private void placeParts() {
-        List<CorpsePose.Piece> pieces = pose().pieces();
+        List<CorpsePose.Piece> pieces = shape(pose()).pieces();
         for (int i = 0; i < parts.length; i++) parts[i].place(pieces.get(Math.min(i, pieces.size() - 1)).box(position(), getYRot()));
     }
 

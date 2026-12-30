@@ -76,6 +76,12 @@ public final class InfectedTypes {
     private static final DeferredItem<Item> WRECK_EGG = ITEMS.register("wreck_mimic_spawn_egg", () ->
             new DeferredSpawnEggItem(WRECK_MIMIC, 0xBFB9A9, 0x812F46, new Item.Properties()));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Bulwark>> BULWARK = TYPES.register("bulwark", () ->
+            EntityType.Builder.<Bulwark>of(Bulwark::new, MobCategory.MONSTER).sized(1.8F, 4.2F).eyeHeight(3.65F)
+                    .clientTrackingRange(10).updateInterval(1).build(ApocMobs.MODID + ":bulwark"));
+    private static final DeferredItem<Item> BULWARK_EGG = ITEMS.register("bulwark_spawn_egg", () ->
+            new DeferredSpawnEggItem(BULWARK, 0xC6B899, 0x815FAD, new Item.Properties()));
+
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
@@ -174,6 +180,7 @@ public final class InfectedTypes {
     private static void attributes(EntityAttributeCreationEvent event) {
         KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
         event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
+        event.put(BULWARK.get(), Bulwark.attributes().build());
         event.put(WRECK_MIMIC.get(), WreckMimic.attributes().build());
     }
 
@@ -182,6 +189,8 @@ public final class InfectedTypes {
      * director checks only the placement, not the rules, so its spawns ignore light (design decision 17). Those of the water in it.
      */
     private static void placements(RegisterSpawnPlacementsEvent event) {
+        event.register(BULWARK.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(WRECK_MIMIC.get(), WreckMimic.ROAD, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         KINDS.forEach((type, kind) -> event.register(type.get(), kind.archetype().ofTheWater() ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
@@ -193,6 +202,7 @@ public final class InfectedTypes {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             EGGS.forEach(event::accept);
             event.accept(WRECK_EGG);
+            event.accept(BULWARK_EGG);
         }
     }
 }

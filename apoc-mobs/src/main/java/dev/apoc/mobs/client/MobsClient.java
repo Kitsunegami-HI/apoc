@@ -55,6 +55,7 @@ public final class MobsClient {
         }
         event.registerEntityRenderer(InfectedTypes.HORDE_CROWD.get(), CrowdRenderer::new);
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
+        event.registerEntityRenderer(InfectedTypes.BULWARK.get(), BulwarkRenderer::new);
         event.registerEntityRenderer(InfectedTypes.WRECK_MIMIC.get(), WreckMimicRenderer::new);
         event.registerEntityRenderer(InfectedTypes.FALLEN_PART.get(), FallenPartRenderer::new);
         event.registerEntityRenderer(InfectedTypes.GOB.get(), GobRenderer::new);

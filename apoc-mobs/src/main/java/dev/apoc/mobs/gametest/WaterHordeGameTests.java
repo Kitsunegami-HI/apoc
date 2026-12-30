@@ -62,6 +62,18 @@ public final class WaterHordeGameTests {
 
     private WaterHordeGameTests() {}
 
+    @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-no-leader", timeoutTicks = 200)
+    public static void theHordeComesEvenIfItsLeaderHasNoGround(GameTestHelper h) {
+        stage(h, (stage, p) -> {
+            sea(stage, p, 3);
+            row(stage, p);
+            UUID id = asked(stage, request(h, p, 1, "season_end"));
+            stage.check(Hordes.leader(id) == null && Hordes.of(id).getFirst() instanceof WaterInfected, "expected only a swimmer");
+            stage.over();
+            h.succeed();
+        });
+    }
+
     /** To one in a boat that lies still they come up from the bed, 24 to 40 blocks off, awake and all under water; and three of them hold her, the others keep to a side each. */
     @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-comes", timeoutTicks = 1200)
     public static void outAtSeaTheyComeFromTheBed(GameTestHelper h) {

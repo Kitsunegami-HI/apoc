@@ -21,6 +21,7 @@ public class InvestigateGoal extends Goal {
     private final double speed;
     /** Times it stood still short of the lead and set out again. */
     private int stalls;
+    private boolean behindLeader;
 
     public InvestigateGoal(Infected mob, double speed) {
         this.mob = mob;
@@ -41,6 +42,7 @@ public class InvestigateGoal extends Goal {
     @Override
     public void start() {
         stalls = 0;
+        behindLeader = mob.behindLeader();
         move();
     }
 
@@ -50,6 +52,10 @@ public class InvestigateGoal extends Goal {
         if (lead == null) return;
         if (mob.position().distanceTo(lead) < (mob.aboard() == null ? ARRIVED : ARRIVED_ABOARD)) {
             mob.dropLead();
+        } else if (behindLeader != mob.behindLeader()) {
+            // Change course as soon as the horde closes in or loses its leader.
+            mob.getNavigation().stop();
+            start();
         } else if (mob.getNavigation().isDone() && (mob.tickCount + mob.getId()) % 20 == 0) {
             // Stopped short (no way there: a roof, a wall): try again a few times, then give it up.
             if (++stalls > MAX_STALLS) mob.dropLead();

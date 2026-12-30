@@ -9,6 +9,7 @@ import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Hounds;
+import dev.apoc.mobs.entity.BulwarkPart;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WreckMimic;
@@ -508,6 +509,41 @@ public final class MobsScenes {
                 }
                 var car = still(level, InfectedTypes.WRECK_MIMIC.get(), 0.5, 4.5, 180);
                 if (awake) car.hurt(level.damageSources().generic(), 1);
+            }));
+        }
+        for (String name : List.of("front", "side", "back", "open", "sweep", "knee", "crawl", "horde")) {
+            int ticks = switch (name) {
+                case "open" -> 14;
+                case "sweep" -> 30;
+                default -> 38;
+            };
+            float yaw = switch (name) {
+                case "side" -> 90;
+                case "back" -> 180;
+                case "front" -> 0;
+                default -> 34;
+            };
+            boolean horde = name.equals("horde");
+            Vec3 camera = new Vec3(0.5, GROUND + (horde ? 2.8 : 0.6), 5.5)
+                    .subtract(Vec3.directionFromRotation(0, yaw).scale(horde ? 10 : 6.5));
+            SCENES.add(new Scene("bulwark_" + name, ticks, camera, yaw, horde ? 12 : 3, level -> {
+                boolean blow = name.equals("open") || name.equals("sweep");
+                var boss = still(level, InfectedTypes.BULWARK.get(), 0.5, blow ? 5.5 : 7.5, 180);
+                if (name.equals("knee") || name.equals("crawl")) {
+                    for (var part : boss.getParts()) {
+                        if (part.place == BulwarkPart.Place.LEFT || name.equals("crawl") && part.place == BulwarkPart.Place.RIGHT) {
+                            boss.invulnerableTime = 0;
+                            part.hurt(level.damageSources().generic(), 40);
+                        }
+                    }
+                }
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, blow ? 1.5 : -12.5, 0);
+                prey.setInvisible(true);
+                boss.setTarget(prey);
+                boss.setNoAi(false);
+                if (horde) for (int i = 0; i < 10; i++) {
+                    still(level, InfectedTypes.SHAMBLER.get(), -2.5 + i % 5 * 1.5 + i / 5 * 0.6, 9 + i / 5 * 1.7, 180);
+                }
             }));
         }
         HordeAfarScenes.add(SCENES);

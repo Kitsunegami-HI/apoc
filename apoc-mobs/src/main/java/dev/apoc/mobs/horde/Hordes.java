@@ -32,14 +32,29 @@ public final class Hordes implements HordeService {
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
 
     private static int searched = Integer.MIN_VALUE;
+    private static @Nullable Integer seed;
 
     private Hordes() {}
+
+    static int seed(ServerLevel level) {
+        return seed != null ? seed : level.random.nextInt();
+    }
+
+    /** For tests: how the next crowds are scattered; null for at random. */
+    public static void setSeedForTests(@Nullable Integer seed) {
+        Hordes.seed = seed;
+    }
 
     static boolean maySearch(ServerLevel level) {
         int tick = level.getServer().getTickCount();
         if (searched == tick) return false;
         searched = tick;
         return true;
+    }
+
+    public static @Nullable Mob leader(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde == null ? null : horde.leader;
     }
 
     public static @Nullable HordeCrowd crowd(UUID id) {
@@ -50,7 +65,7 @@ public final class Hordes implements HordeService {
     /** None where nothing hostile may spawn, with nobody to be after, or with no spot for the first to come up now. */
     @Override
     public Optional<UUID> request(ServerLevel level, Request request, Collection<UUID> players) {
-        HordeMix mix = HordeMix.ALL.entries().get(request.profile().orElse(HordeMix.USUAL));
+        HordeMix mix = request.profile().map(HordeMix.ALL.entries()::get).orElseGet(() -> HordeMix.ALL.entries().get(HordeMix.USUAL));
         if (mix == null || request.size() <= 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return Optional.empty();
         Horde horde = new Horde(level, request, players, mix, HordeMix.elites(request.size(), DifficultyQuery.get().near(level, request.target()), level.random));
         List<ServerPlayer> after = horde.after();
@@ -95,6 +110,7 @@ public final class Hordes implements HordeService {
     /** All of them are gone, wherever they are and whatever they do. */
     public static void clear() {
         ALL.values().forEach(horde -> {
+            if (horde.leader != null) horde.leader.discard();
             horde.here().forEach(Mob::discard);
             horde.callBack();
         });

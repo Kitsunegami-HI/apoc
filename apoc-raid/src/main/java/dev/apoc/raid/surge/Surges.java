@@ -372,9 +372,14 @@ public final class Surges {
             int tier = RegionQuery.get().at(level, target).tier();
             // The horde follows the cluster's players and breaks up once none of them is near (lib 1.2.0, #110).
             List<UUID> following = cluster.stream().map(Entity::getUUID).toList();
-            Optional<UUID> horde = hordes().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), cause), following);
+            SurgeClock c = clock(level.getServer());
+            Optional<ResourceLocation> profile = Optional.empty();
+            if (cause.equals(CAUSE) && c != null && c.lastWave() && RaidConfig.surge().peaceAfter(c.surge())) {
+                String name = RaidConfig.LAST_WAVE_PROFILE.get();
+                if (!name.isEmpty()) profile = Optional.of(ResourceLocation.parse(name));
+            }
+            Optional<UUID> horde = hordes().request(level, new HordeService.Request(target, wanted, tier, profile, cause), following);
             if (horde.isPresent()) {
-                SurgeClock c = clock(level.getServer());
                 if (c != null && cause.equals(CAUSE)) c.addHorde(level.dimension(), horde.get()); // a wave's: called back at the ebb
                 return new Burst(true, List.of(), Math.max(0, extra));
             }

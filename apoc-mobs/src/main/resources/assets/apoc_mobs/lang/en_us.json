@@ -1,4 +1,6 @@
 {
+  "entity.apoc_mobs.bulwark": "Bulwark",
+  "item.apoc_mobs.bulwark_spawn_egg": "Bulwark Spawn Egg",
   "entity.apoc_mobs.wreck_mimic": "Wreck Mimic",
   "item.apoc_mobs.wreck_mimic_spawn_egg": "Wreck Mimic Spawn Egg",
   "entity.apoc_mobs.shambler": "Shambler",
@@ -78,6 +80,11 @@
   "subtitles.apoc_mobs.entity.infected.draw_breath": "Screamer draws breath",
   "subtitles.apoc_mobs.entity.infected.scream": "Screamer screams",
   "subtitles.apoc_mobs.entity.infected.strike": "Scream strikes",
+  "subtitles.apoc_mobs.entity.bulwark.step": "Bulwark stomps",
+  "subtitles.apoc_mobs.entity.bulwark.roar": "Bulwark roars",
+  "subtitles.apoc_mobs.entity.bulwark.plate": "Bone plates clatter",
+  "subtitles.apoc_mobs.entity.bulwark.blow": "Bulwark sweeps its arm",
+  "subtitles.apoc_mobs.entity.bulwark.knee": "Bulwark’s knee cracks",
   "subtitles.apoc_mobs.entity.infected.heave": "Breaker heaves its arm",
   "subtitles.apoc_mobs.entity.infected.smash": "Breaker smashes down",
   "subtitles.apoc_mobs.entity.gunner.raise": "Gunner raises weapon",
