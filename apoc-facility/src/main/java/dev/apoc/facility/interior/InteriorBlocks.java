@@ -9,10 +9,13 @@ import dev.apoc.facility.kit.ContainerBlock;
 import dev.apoc.facility.kit.DecalBlock;
 import dev.apoc.facility.kit.LampPropBlock;
 import dev.apoc.facility.kit.Look;
+import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Stuff;
 import dev.apoc.facility.kit.TallLampBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
@@ -114,6 +117,26 @@ public final class InteriorBlocks {
     public static final DeferredBlock<BigBlock> MANOR_PORTRAIT = INTERIOR.big("manor_portrait", 2, 2, 1, Stuff.WOOD, MapColor.GOLD, Look.VARIANT2);
     public static final DeferredBlock<PropBlock> MANOR_SCRAPS = INTERIOR.loose("manor_scraps", false, Stuff.PAPER, MapColor.QUARTZ);
     public static final DeferredBlock<PropBlock> MANOR_PUDDLE = INTERIOR.loose("manor_puddle", false, Stuff.CLOTH, MapColor.WATER);
+
+    // Its outside
+    public static final DeferredBlock<Block> MANOR_STONE = INTERIOR.cube("manor_stone", Stuff.CONCRETE, MapColor.TERRACOTTA_GRAY);
+    public static final DeferredBlock<StairBlock> MANOR_STONE_STAIRS = INTERIOR.stairs("manor_stone_stairs", MANOR_STONE, Stuff.CONCRETE, MapColor.TERRACOTTA_GRAY);
+    public static final DeferredBlock<SlabBlock> MANOR_STONE_SLAB = INTERIOR.slab("manor_stone_slab", Stuff.CONCRETE, MapColor.TERRACOTTA_GRAY);
+    public static final DeferredBlock<Block> MANOR_TRIM = INTERIOR.cube("manor_trim", Stuff.CONCRETE, MapColor.STONE);
+    public static final DeferredBlock<StairBlock> MANOR_TRIM_STAIRS = INTERIOR.stairs("manor_trim_stairs", MANOR_TRIM, Stuff.CONCRETE, MapColor.STONE);
+    public static final DeferredBlock<SlabBlock> MANOR_TRIM_SLAB = INTERIOR.slab("manor_trim_slab", Stuff.CONCRETE, MapColor.STONE);
+    public static final DeferredBlock<Block> MANOR_TILE = INTERIOR.cube("manor_tile", Stuff.CERAMIC, MapColor.TERRACOTTA_ORANGE);
+    public static final DeferredBlock<Block> MANOR_SLATE = INTERIOR.cube("manor_slate", Stuff.CERAMIC, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<StairBlock> MANOR_SLATE_STAIRS = INTERIOR.stairs("manor_slate_stairs", MANOR_SLATE, Stuff.CERAMIC, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<SlabBlock> MANOR_SLATE_SLAB = INTERIOR.slab("manor_slate_slab", Stuff.CERAMIC, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<BigBlock> MANOR_ARCH = INTERIOR.big("manor_arch", 4, 2, 1, Stuff.CONCRETE, MapColor.TERRACOTTA_GRAY);
+    public static final DeferredBlock<PropBlock> MANOR_BALUSTRADE = INTERIOR.prop("manor_balustrade", Stuff.CONCRETE, MapColor.STONE, Look.VARIANT2);
+    public static final DeferredBlock<PropBlock> MANOR_CHIMNEY_POTS = INTERIOR.prop("manor_chimney_pots", Stuff.CERAMIC, MapColor.WARPED_NYLIUM);
+    public static final DeferredBlock<BigBlock> MANOR_FINIAL = INTERIOR.big("manor_finial", 1, 2, 1, Stuff.LIGHT, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<BigBlock> MANOR_SHUTTER = INTERIOR.big("manor_shutter", 1, 4, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.VARIANT);
+    public static final DeferredBlock<BigBlock> MANOR_SASH = INTERIOR.big("manor_sash", 2, 2, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.PANE);
+    public static final DeferredBlock<BigBlock> MANOR_GLASS_DOOR = INTERIOR.big("manor_glass_door", 2, 4, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.PANE);
+    public static final DeferredBlock<PlantBlock> MANOR_ROSE = INTERIOR.plant("manor_rose", false, Look.VARIANT);
 
     private InteriorBlocks() {}
 }

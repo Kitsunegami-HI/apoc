@@ -225,6 +225,7 @@ def manor_ceiling(k):
 
 # --- Joinery ---------------------------------------------------------------------------------------------------------
 
+WHITE_ = 'timber:#c3c0af'
 DADO, TRIM, GILT = 'timber:#979f91', 'timber:#abb0a1', 'brass'
 RAW = Tone('#4c4235', '#6a5e4c', '#877a65', '#a1957f', of='wood')
 
@@ -304,6 +305,9 @@ def manor_window(k):
         mitred(s, [(.2, H - 3.6), (.2, H + 1.1), (-2.3, H + 1.1), (-2.3, H - 3.6)], -6.0, W + 6.0, TRIM, g('lintel'), (0,))
         mitred(s, [(.35, H + .8), (.35, H + 4.2), (-4.8, H + 4.2), (-4.8, H + 3.4), (-3.7, H + 2.6), (-2.9, H + 1.6), (-2.6, H + .8)], -7.6, W + 7.6, TRIM, g('crown'), (0,))
         mitred(s, [(.7, -.4), (.7, 1.6), (-4.4, 1.6), (-4.4, -.4)], -7.4, W + 7.4, TRIM, g('sill', .16), (0,)), s.box((1.4, 0, .7), (W - 1.4, 1.5, 16.05), TRIM, on=g('sill2', .2))
+        # outside, near the wall's face, a white surround: the wall is two blocks thick and the glass stands deep in it
+        for lo, hi in (((0, 0), (3.6, H)), ((W - 3.6, 0), (W, H)), ((3.6, H - 3.6), (W - 3.6, H)), ((3.6, 0), (W - 3.6, 2.4))): s.box((*lo, 25), (*hi, 29), WHITE_, on=g(f'out{lo}'))
+        s.box((22, 2.4, 25.6), (26, H - 3.6, 28.4), WHITE_, on=g('outpost')), s.box((3.6, 45.4, 25.6), (22, 48.6, 28.4), WHITE_, on=g('outbar')), s.box((26, 45.4, 25.6), (W - 3.6, 48.6, 28.4), WHITE_, on=g('outbar2'))
         z0, z1 = 9, 11.4
         s.box((1.4, 45.4, z0 - .4), (W - 1.4, 48.4, z1 + .4), TRIM, on=g('transom'))
         s.box((22.4, 1.6, z0 - .3), (25.6, 45.4, z1 + .3), TRIM, on=g('post')), s.box((22.8, 48.4, z0), (25.2, H - 1.4, z1), TRIM, on=g('post2'))

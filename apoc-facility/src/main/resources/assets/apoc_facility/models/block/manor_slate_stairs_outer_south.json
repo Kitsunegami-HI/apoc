@@ -1,0 +1,33 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/manor_slate_ns",
+    "c_south": "apoc_facility:block/manor_slate_ns",
+    "cap": "apoc_facility:block/manor_slate_cap",
+    "c_east": "apoc_facility:block/manor_slate_ew",
+    "wood": "apoc_facility:block/town_roof_boards",
+    "back": "apoc_facility:block/manor_slate_board"
+  },
+  "sheets": {"c_south": [8, 8], "c_east": [8, 8]},
+  "quads": [
+    {"texture": "#c_south", "points": [[16, 20.6, 16, 0, 0], [16, 4.6, 0, 0, 0], [0, 4.6, 0, 0, 0], [0, 4.6, 0, 0, 0]]},
+    {"texture": "#cap", "points": [[16, 4.6, 0, 0, 0], [16, 3.6, 0, 0, 1], [0, 3.6, 0, 16, 1], [0, 4.6, 0, 16, 0]]},
+    {"texture": "#c_east", "points": [[0, 4.6, 0, 0, 0], [0, 4.6, 16, 0, 0], [16, 20.6, 16, 0, 0], [16, 20.6, 16, 0, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[0, 4.6, 0, 0, 0], [0, 3.6, 0, 0, 1], [0, 3.6, 16, 16, 1], [0, 4.6, 16, 16, 0]]},
+    {"texture": "#wood", "points": [[16, 3.6, 0, 0, 12.4], [16, 0, 0, 0, 16], [0, 0, 0, 16, 16], [0, 3.6, 0, 16, 12.4]], "cullface": "north"},
+    {"texture": "#wood", "points": [[0, 3.6, 0, 0, 12.4], [0, 0, 0, 0, 16], [0, 0, 16, 16, 16], [0, 3.6, 16, 16, 12.4]], "cullface": "west"},
+    {"texture": "#wood", "points": [[0, 4.6, 16, 0, 11.4], [0, 0, 16, 0, 16], [11.4, 0, 16, 11.4, 16], [11.4, 16, 16, 11.4, 0]], "cullface": "south"},
+    {"texture": "#wood", "points": [[11.4, 16, 16, 11.4, 0], [11.4, 0, 16, 11.4, 16], [16, 0, 16, 16, 16], [16, 16, 16, 16, 0]], "cullface": "south"},
+    {"texture": "#back", "points": [[16, 20.6, 16, 16, 0], [11.4, 16, 16, 11.4, 4.6], [16, 16, 16, 16, 4.6], [16, 16, 16, 16, 4.6]], "ambientocclusion": false},
+    {"texture": "#wood", "points": [[16, 16, 11.4, 4.6, 0], [16, 0, 11.4, 4.6, 16], [16, 0, 0, 16, 16], [16, 4.6, 0, 16, 11.4]], "cullface": "east"},
+    {"texture": "#wood", "points": [[16, 16, 16, 0, 0], [16, 0, 16, 0, 16], [16, 0, 11.4, 4.6, 16], [16, 16, 11.4, 4.6, 0]], "cullface": "east"},
+    {"texture": "#back", "points": [[16, 16, 16, 0, 4.6], [16, 16, 11.4, 4.6, 4.6], [16, 20.6, 16, 0, 0], [16, 20.6, 16, 0, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[17.4673, 20.6415, 14.8935, 0, 0], [1.6673, 4.7415, -0.9065, 0, 16], [1.1713, 5.7274, -1.4026, 2.1333, 16], [16.9713, 21.6274, 14.3974, 2.1333, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[16.9713, 21.6274, 14.3974, 2.1333, 0], [1.1713, 5.7274, -1.4026, 2.1333, 16], [-1.4026, 5.7274, 1.1713, 4.2667, 16], [14.3974, 21.6274, 16.9713, 4.2667, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[14.3974, 21.6274, 16.9713, 4.2667, 0], [-1.4026, 5.7274, 1.1713, 4.2667, 16], [-0.9065, 4.7415, 1.6673, 6.4, 16], [14.8935, 20.6415, 17.4673, 6.4, 0]], "ambientocclusion": false},
+    {"texture": "#cap", "points": [[-0.9065, 4.7415, 1.6673, 6.18, 3.44], [-1.4026, 5.7274, 1.1713, 6.18, 2.23], [1.1713, 5.7274, -1.4026, 9.82, 2.23], [1.6673, 4.7415, -0.9065, 9.82, 3.44]], "ambientocclusion": false},
+    {"texture": "#wood", "points": [[0, 0, 16, 0, 0], [0, 0, 0, 0, 16], [16, 0, 0, 16, 16], [16, 0, 16, 16, 0]], "cullface": "down"}
+  ]
+}
