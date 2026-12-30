@@ -106,7 +106,7 @@ public final class Infection {
     private static boolean warded(Body body) {
         for (Dose dose : body.drugs()) {
             Drug drug = Drugs.get(dose.drug());
-            if (drug == null || !drug.has(Drug.EffectTypes.WARD_INFECTION) || drug.curve().strength(dose.age()) <= 0) continue;
+            if (drug == null || Drugs.level(body, drug, Drug.EffectTypes.WARD_INFECTION) <= 0 || drug.curve().strength(dose.age()) <= 0) continue;
             body.drugs().remove(dose);
             return true;
         }

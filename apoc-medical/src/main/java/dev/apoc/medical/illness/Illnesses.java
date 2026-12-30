@@ -32,12 +32,15 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 public final class Illnesses {
     public static final ResourceLocation INFECTION = ApocMedical.id("infection"), OVERDOSE = ApocMedical.id("overdose");
 
+    public static final ResourceLocation WITHDRAWAL = ApocMedical.id("withdrawal");
+
     /** The stage of those that do not run by their own clock; 0 for none. */
     private static final Map<ResourceLocation, ToIntFunction<Body>> DRIVEN = Map.of(
             INFECTION, Infection::stageOf,
             Radiation.RADIATION, Radiation::stage,
             Miasma.MIASMA, Miasma::stage,
             Temperature.HYPOTHERMIA, Temperature::stage,
+            WITHDRAWAL, body -> Drugs.active(body, Drug.EffectTypes.CALM) ? 0 : body.dependence().withdrawal(kind -> Drugs.working(body, kind)),
             OVERDOSE, body -> body.drugLoad() > 0 ? Overdose.stage(body.drugLoad()) : 0);
 
     private static volatile Map<ResourceLocation, Illness> byId = Map.of();
@@ -63,7 +66,7 @@ public final class Illnesses {
 
     /** Catches {@code id}, from its beginning; nothing for someone who has it. */
     public static void infect(Body body, ResourceLocation id) {
-        if (Subsystem.ILLNESS.on() && byId.containsKey(id) && !body.illnesses().containsKey(id)) body.setIllness(id, 0);
+        if (Subsystem.ILLNESS.on() && !DRIVEN.containsKey(id) && byId.containsKey(id) && !body.illnesses().containsKey(id)) body.setIllness(id, 0);
     }
 
     /** Cures {@code id}, if it is no further than {@code stage}; at any stage if that is 0. */
@@ -86,6 +89,12 @@ public final class Illnesses {
         byId.forEach((id, illness) -> illness.symptoms(stage(body, id)).forEach((symptom, level) -> worst.merge(symptom, level, Math::max)));
         int drugNausea = Math.round(Drugs.level(body, Drug.EffectTypes.NAUSEA, null));
         if (drugNausea > 0) worst.merge(Symptom.NAUSEA, Math.min(Symptom.BAD, drugNausea), Math::max);
+        int dizziness = Math.round(Drugs.level(body, Drug.EffectTypes.DIZZINESS, null));
+        if (dizziness > 0) worst.merge(Symptom.DIZZINESS, Math.min(Symptom.BAD, dizziness), Math::max);
+        int weakness = Math.round(Drugs.level(body, Drug.EffectTypes.WEAKNESS, null));
+        if (weakness > 0) worst.merge(Symptom.WEAKNESS, Math.min(Symptom.BAD, weakness), Math::max);
+        if (Drugs.active(body, Drug.EffectTypes.STIMULATE)) worst.remove(Symptom.WEAKNESS);
+        if (Drugs.active(body, Drug.EffectTypes.CALM)) worst.remove(Symptom.TREMOR);
         return worst;
     }
 

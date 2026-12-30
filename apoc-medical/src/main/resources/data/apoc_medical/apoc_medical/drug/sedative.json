@@ -1,0 +1,17 @@
+{
+  "item": "apoc_medical:sedative",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "pill",
+  "player_only": true,
+  "classes": ["sedative"],
+  "load": 20,
+  "addiction": {"class": "sedative", "amount": 5},
+  "curve": {"hold": 6000},
+  "effects": [{"type": "apoc_medical:calm", "level": 1}],
+  "side_effects": [
+    {"type": "apoc_medical:drowsy", "level": 1},
+    {"type": "apoc_medical:attack_speed", "level": -0.15}
+  ]
+}

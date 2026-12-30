@@ -472,6 +472,7 @@ public final class MedicalScreen extends UiScreen {
         } else if (scan.load() > 0) {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.load", scan.load())));
         }
+        for (String kind : scan.addictions()) lines.add(TextBlock.Line.of(Scan.addiction(kind), UiSkin.NEGATIVE));
         String clock = HudMath.clock(scan.seconds());
         if (scan.stage() > 0) {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.infected.stage", scan.stage(), clock), UiSkin.NEGATIVE));

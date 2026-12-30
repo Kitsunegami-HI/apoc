@@ -7,6 +7,13 @@
     { "id": "apoc_medical:rad_kit", "required": false },
     { "id": "apoc_medical:chelating_injector", "required": false },
     { "id": "apoc_medical:medic_bag", "required": false },
-    { "id": "apoc_medical:first_aid_case", "required": false }
+    { "id": "apoc_medical:first_aid_case", "required": false },
+    { "id": "apoc_medical:adrenaline", "required": false },
+    { "id": "apoc_medical:strong_painkiller", "required": false },
+    { "id": "apoc_medical:stimulant", "required": false },
+    { "id": "apoc_medical:antidote", "required": false },
+    { "id": "apoc_medical:detox_course", "required": false },
+    { "id": "apoc_medical:healing_mixture", "required": false },
+    { "id": "apoc_medical:bleeding_lock", "required": false }
   ]
 }

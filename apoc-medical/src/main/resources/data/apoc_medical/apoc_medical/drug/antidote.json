@@ -1,0 +1,14 @@
+{
+  "item": "apoc_medical:antidote",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "drink",
+  "player_only": true,
+  "load": 0,
+  "effects": [{"type": "apoc_medical:purge_load", "level": 40}],
+  "side_effects": [
+    {"type": "apoc_medical:hurt", "level": 3, "part": "abdomen"},
+    {"type": "apoc_medical:starve", "level": 4}
+  ]
+}

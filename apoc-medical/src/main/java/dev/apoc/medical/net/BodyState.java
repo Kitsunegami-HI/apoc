@@ -119,12 +119,20 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      *
      * @param felt   which, and how bad; aches are in the pain instead
      * @param drowsy how drowsy drugs make the player (the edge of sight darkens)
+     * @param calm   how much a sedative steadies the view
+     * @param blur   how far the drug itself blurs sight
      */
-    public record Symptoms(Map<Symptom, Integer> felt, float drowsy) {
+    public record Symptoms(Map<Symptom, Integer> felt, float drowsy, float calm, float blur) {
+        public Symptoms(Map<Symptom, Integer> felt, float drowsy) {
+            this(felt, drowsy, 0, 0);
+        }
+
         public static final Symptoms NONE = new Symptoms(Map.of(), 0);
         static final StreamCodec<RegistryFriendlyByteBuf, Symptoms> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.map(n -> new EnumMap<>(Symptom.class), NeoForgeStreamCodecs.enumCodec(Symptom.class), ByteBufCodecs.VAR_INT), Symptoms::felt,
                 ByteBufCodecs.FLOAT, Symptoms::drowsy,
+                ByteBufCodecs.FLOAT, Symptoms::calm,
+                ByteBufCodecs.FLOAT, Symptoms::blur,
                 Symptoms::new);
 
         /** How bad {@code symptom} is; 0 for not at all. */
