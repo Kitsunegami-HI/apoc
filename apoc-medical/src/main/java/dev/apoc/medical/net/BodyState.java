@@ -26,9 +26,10 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
     /**
      * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
      * a share), whether it is heavily hurt, whether it is a limb that has come off or a prosthetic in the place of one, and
-     * its wounds.
+     * its wounds. A disabled limb can be free of its limp or tremor while a drug works.
      */
-    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic, List<WoundState> wounds) {
+    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic,
+            boolean limpOrTremor, List<WoundState> wounds) {
         private static final StreamCodec<RegistryFriendlyByteBuf, List<WoundState>> WOUNDS = WoundState.STREAM_CODEC.apply(ByteBufCodecs.list());
         static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
@@ -38,13 +39,15 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
                     buf.writeBoolean(s.heavy);
                     buf.writeBoolean(s.severed);
                     buf.writeBoolean(s.prosthetic);
+                    buf.writeBoolean(s.limpOrTremor);
                     WOUNDS.encode(buf, s.wounds);
                 },
-                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
+                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(),
+                        buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
 
         /** A part none of whose maximum is taken off. */
         public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
-            this(hp, max, max, heavy, false, false, wounds);
+            this(hp, max, max, heavy, false, false, false, wounds);
         }
 
         /** Whether it has the wound {@code injury}. */

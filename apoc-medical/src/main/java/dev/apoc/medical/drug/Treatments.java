@@ -336,21 +336,16 @@ public final class Treatments {
             user.displayClientMessage(lacks, true);
             return;
         }
-        Drugs.Result result;
-        if (t.surgery != Surgery.Site.NONE) {
-            result = Drugs.operate(user, patient, t.drug, t.part, t.surgery);
-            if (result == Drugs.Result.NOTHING) user.displayClientMessage(Component.translatable("apoc_medical.surgery.nothing_here"), true);
-        } else if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part, Surgery.Site.NONE) instanceof Drugs.Nothing nothing) {
-            user.displayClientMessage(nothing.reason(), true);
-            return;
-        } else {
-            result = Drugs.administer(user, patient, t.drug, t.part);
+        Drugs.Result result = Drugs.finish(user, patient, t.drug, t.part, t.surgery, () -> {
+            ItemStack stack = slot(user, t.slot);
+            if (stack.isDamageableItem()) {
+                ItemStack whole = stack.copy();
+                stack.hurtAndBreak(1, user.serverLevel(), user, item -> breaks(user, whole));
+            } else stack.shrink(drug.count());
+        });
+        if (t.surgery != Surgery.Site.NONE && result == Drugs.Result.NOTHING) {
+            user.displayClientMessage(Component.translatable("apoc_medical.surgery.nothing_here"), true);
         }
-        if (result != Drugs.Result.USED || user.getAbilities().instabuild) return;
-        ItemStack stack = slot(user, t.slot);
-        ItemStack whole = stack.copy();
-        if (stack.isDamageableItem()) stack.hurtAndBreak(1, user.serverLevel(), user, item -> breaks(user, whole));
-        else stack.shrink(drug.count());
     }
 
     /**

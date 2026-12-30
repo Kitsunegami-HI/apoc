@@ -8,10 +8,12 @@ import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.Preset;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dependence;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
@@ -24,23 +26,34 @@ import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Limbs;
 import dev.apoc.medical.miasma.Miasma;
+import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.net.TreatPackets;
 import dev.apoc.medical.scan.Scan;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
 /** Move the dose clock by hand, keeping the actual use, damage and aftermath paths. */
 @GameTestHolder(ApocMedical.MODID)
@@ -195,6 +208,57 @@ public final class StrongDrugGameTests {
     }
 
     @GameTest(template = EMPTY)
+    public static void refusedCourseStopsOnlyThePredictedHand(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection()).add(TreatPackets.StopUse.TYPE.id());
+        EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+        ItemStack course = new ItemStack(MedicalItems.DETOX_COURSE.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, course);
+        course.use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        TreatPackets.StopUse stop = null;
+        for (Object m; (m = channel.readOutbound()) != null; ) {
+            if (m instanceof ClientboundCustomPayloadPacket packet && packet.payload() instanceof TreatPackets.StopUse p) stop = p;
+        }
+        h.assertTrue(stop != null && stop.hand() == InteractionHand.OFF_HAND, "no correction for the refused hand");
+        // Stand in for the client, which already began the use before the reply arrived.
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        h.assertTrue(player.isUsingItem(), "no use to stop");
+        stop.stop(player);
+        h.assertFalse(player.isUsingItem() || course.isEmpty(), "the refused course continued or was spent");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MedicalItems.PAINKILLER.get()));
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        stop.stop(player);
+        h.assertTrue(player.isUsingItem(), "the other hand was stopped");
+        player.stopUsingItem();
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void courseRefusedAtTheEndSaysWhy(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Dependence d = Bodies.of(player).dependence();
+        d.set("analgesic", 0.01);
+        ItemStack course = new ItemStack(MedicalItems.DETOX_COURSE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, course);
+        course.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(player.isUsingItem(), "course never started");
+        EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+        channel.releaseOutbound();
+        d.advance(course.getUseDuration(player), kind -> false);
+        course.finishUsingItem(h.getLevel(), player);
+        boolean told = false;
+        for (Object m; (m = channel.readOutbound()) != null; ) {
+            if (m instanceof ClientboundSystemChatPacket chat && chat.overlay() && chat.content().getContents() instanceof TranslatableContents line
+                    && line.getKey().equals("apoc_medical.drug.no_course")) told = true;
+        }
+        h.assertTrue(told && course.getCount() == 1 && d.all().isEmpty(), "refusal at completion lost its reason or spent the course");
+        player.stopUsingItem();
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
     public static void aCourseLastsADay(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
@@ -270,6 +334,61 @@ public final class StrongDrugGameTests {
     }
 
     @GameTest(template = EMPTY)
+    public static void takingAnotherDrugDoesNotTickEarlierDoses(GameTestHelper h) {
+        ServerPlayer player = survivor(h), medic = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_ARM, 2);
+        Bodies.apply(player, body);
+        use(h, player, "healing_mixture");
+        float healed = body.total();
+        use(h, player, "painkiller");
+        close(h, healed, body.total());
+        h.assertTrue(Drugs.administer(medic, player, ApocMedical.id("sedative"), Part.CHEST) == Drugs.Result.USED, "second treatment failed");
+        close(h, healed, body.total());
+        use(h, player, "healing_mixture");
+        close(h, healed, body.total());
+        age(player, 1);
+        close(h, healed + 0.1, body.total());
+        body.drugs().clear();
+        body.addWound(Part.RIGHT_LEG, Injuries.HEAVY_BLEED, 1);
+        use(h, player, "tourniquet");
+        float leg = body.hp(Part.RIGHT_LEG);
+        use(h, player, "painkiller");
+        h.assertTrue(body.hp(Part.RIGHT_LEG) == leg, "a new dose drained the limb again");
+        leave(medic);
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void theScreenShowsTheDamageButOnlyThePenaltiesFelt(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_LEG, 0);
+        body.set(Part.LEFT_ARM, 0);
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        Bodies.apply(player, body);
+        use(h, player, "adrenaline");
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        BodyState.STREAM_CODEC.encode(buf, BodySync.state(player, body));
+        BodyState seen = BodyState.STREAM_CODEC.decode(buf);
+        buf.release();
+        var leg = seen.parts().get(Part.LEFT_LEG.ordinal());
+        h.assertTrue(leg.disabled() && leg.has(Injuries.FRACTURE) && !leg.limpOrTremor(), "wrong leg details on adrenaline");
+        h.assertTrue(seen.parts().get(Part.LEFT_ARM.ordinal()).limpOrTremor(), "adrenaline hid the tremor");
+        age(player, 3600);
+        h.assertTrue(BodySync.part(body, Part.LEFT_LEG).limpOrTremor(), "limp did not return");
+        use(h, player, "sedative");
+        var arm = BodySync.part(body, Part.LEFT_ARM);
+        h.assertTrue(arm.disabled() && !arm.limpOrTremor(), "wrong arm details on sedative");
+        h.assertTrue(BodySync.part(body, Part.LEFT_LEG).limpOrTremor(), "sedative hid the limp");
+        age(player, 6000);
+        h.assertTrue(BodySync.part(body, Part.LEFT_ARM).limpOrTremor(), "tremor did not return");
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
     public static void adrenalineAlone(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
@@ -290,8 +409,11 @@ public final class StrongDrugGameTests {
         close(h, 0, Conditions.pain(body));
         close(h, walk, player.getAttributeValue(Attributes.MOVEMENT_SPEED));
         h.assertTrue(Conditions.canSprint(player) && Limbs.limp(body) == 0 && !body.cannotStand(), "bad legs still count");
+        float before = body.total();
+        h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.PAIN) == null && body.wound(Part.RIGHT_LEG, Injuries.PAIN) == null, "pain before jumping");
         Limbs.strain(player);
-        h.assertTrue(player.isAlive(), "a jump strained the legs");
+        close(h, before, body.total());
+        h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.PAIN) == null && body.wound(Part.RIGHT_LEG, Injuries.PAIN) == null, "a jump left strain pain");
         age(player, 1200);
         h.assertTrue(Drugs.exhausted(body) && Conditions.pain(body) > 0 && Limbs.cannotStand(body), "no crash");
         body.dependence().set("stimulant", 50);
@@ -411,6 +533,51 @@ public final class StrongDrugGameTests {
         close(h, before - 3, body.total());
         age(player, 2401);
         close(h, before - 3, body.total());
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void aLockCannotReopenWoundsWithBleedingOff(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 1);
+        use(h, player, "bleeding_lock");
+        float before = body.total();
+        MedicalConfig.without(Subsystem.BLEEDING, () -> age(player, 2400));
+        age(player, 2401);
+        close(h, before, body.total());
+        h.assertTrue(Bleeding.on(body, Part.LEFT_ARM) == Bleeding.LIGHT && Bleeding.on(body, Part.RIGHT_ARM) == Bleeding.HEAVY,
+                "the lock worsened a wound while bleeding was off");
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void creativeAtExpiryTakesNoDrugDamage(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        Downed.enter(player, body, player.damageSources().generic());
+        Downed.revive(player, null);
+        use(h, player, "lifeline");
+        body.setStabilized(true);
+        float chest = body.hp(Part.CHEST);
+        player.setGameMode(GameType.CREATIVE);
+        age(player, 6000);
+        close(h, chest, body.hp(Part.CHEST));
+        h.assertFalse(body.dead() || DamagePipeline.killing(player), "creative player waiting for death");
+        h.assertTrue(Illnesses.level(body, Symptom.WEAKNESS) == 2, "weakness was skipped too");
+        player.setGameMode(GameType.SURVIVAL);
+        age(player, 6001);
+        close(h, chest, body.hp(Part.CHEST));
+        age(player, 18000);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 1);
+        use(h, player, "bleeding_lock");
+        float arm = body.hp(Part.RIGHT_ARM);
+        player.setGameMode(GameType.CREATIVE);
+        age(player, 2400);
+        close(h, arm, body.hp(Part.RIGHT_ARM));
         leave(player);
         h.succeed();
     }

@@ -4,6 +4,7 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.client.ClientTreatment;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.DrugItem;
 import dev.apoc.medical.drug.Treatments;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -11,9 +12,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -65,6 +69,22 @@ public final class TreatPackets {
         }
     }
 
+    /** Undo a use the client started before the server could check it. Only the hand goes over the wire. */
+    public record StopUse(InteractionHand hand) implements CustomPacketPayload {
+        public static final Type<StopUse> TYPE = new Type<>(ApocMedical.id("stop_drug_use"));
+        static final StreamCodec<RegistryFriendlyByteBuf, StopUse> STREAM_CODEC = StreamCodec.composite(
+                NeoForgeStreamCodecs.enumCodec(InteractionHand.class), StopUse::hand, StopUse::new);
+
+        public void stop(Player player) {
+            if (player.getUsedItemHand() == hand && player.getUseItem().getItem() instanceof DrugItem) player.stopUsingItem();
+        }
+
+        @Override
+        public Type<StopUse> type() {
+            return TYPE;
+        }
+    }
+
     /** Give up while downed or unconscious, bleeding out immediately. */
     public record GiveUp() implements CustomPacketPayload {
         public static final Type<GiveUp> TYPE = new Type<>(ApocMedical.id("give_up"));
@@ -96,10 +116,13 @@ public final class TreatPackets {
         }
     }
 
-    /** New packets of their own channel version; apoc-medical's older ones are in {@link BodySync}. 2: whom to operate on, not which bed at. 3: give up while downed. */
+    /**
+     * On a separate channel version from {@link BodySync}. 2: whom to operate on, not which bed at.
+     * 3: give up while downed. 4: stop a refused use in hand.
+     */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("3")
+        event.registrar(ApocMedical.MODID).versioned("4")
                 .playToServer(UseOnPart.TYPE, UseOnPart.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.request(user, p.patient(), p.slot(), Part.byId(p.part()));
                 })
@@ -112,6 +135,7 @@ public final class TreatPackets {
                 .playToServer(GiveUp.TYPE, GiveUp.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user && Downed.is(user)) Downed.bleedOut(user);
                 })
+                .playToClient(StopUse.TYPE, StopUse.STREAM_CODEC, (p, context) -> p.stop(context.player()))
                 .playToClient(Under.TYPE, Under.STREAM_CODEC, (p, context) -> ClientTreatment.under(p));
     }
 }

@@ -153,7 +153,7 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(user);
-        return administer(user, user, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(user)))) == Result.USED;
+        return administer(user, user, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(user))), null) == Result.USED;
     }
 
     /**
@@ -184,7 +184,7 @@ public final class Drugs {
         ResourceLocation id = idOf(stack.getItem());
         Drug drug = byId.get(id);
         Body body = Reconciler.settle(patient);
-        return administer(user, patient, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(patient)))) == Result.USED;
+        return administer(user, patient, body, id, drug, choose(body, id, drug, Surgery.Site.of(Lying.is(patient))), null) == Result.USED;
     }
 
     /**
@@ -371,10 +371,7 @@ public final class Drugs {
      * chosen now, no surgery, or takes it off. A use in hand that began as surgery ends by {@link #operate} instead.
      */
     public static Result administer(ServerPlayer player, ResourceLocation id) {
-        Drug drug = byId.get(id);
-        if (drug == null) return Result.NOTHING;
-        Body body = Reconciler.settle(player);
-        return administer(player, player, body, id, drug, choose(body, id, drug, Surgery.Site.NONE));
+        return finish(player, player, id, null, Surgery.Site.NONE, null);
     }
 
     /**
@@ -382,10 +379,7 @@ public final class Drugs {
      * plain use, if it can go there now ({@link #chooseOn}, no surgery); a drug taken off goes back to the user.
      */
     public static Result administer(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part) {
-        Drug drug = byId.get(id);
-        if (drug == null) return Result.NOTHING;
-        Body body = Reconciler.settle(patient);
-        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, Surgery.Site.NONE));
+        return finish(user, patient, id, part, Surgery.Site.NONE, null);
     }
 
     /**
@@ -394,10 +388,18 @@ public final class Drugs {
      * surgery bed only if the patient still lies on one. Otherwise nothing is done and nothing spent ({@link Result#NOTHING}).
      */
     public static Result operate(ServerPlayer user, LivingEntity patient, ResourceLocation id, Part part, Surgery.Site site) {
+        return site == Surgery.Site.NONE ? Result.NOTHING : finish(user, patient, id, part, site, null);
+    }
+
+    /** Recheck the use once, choosing the part now for a plain use in hand. Only a use that goes ahead spends the item. */
+    static Result finish(ServerPlayer user, LivingEntity patient, ResourceLocation id, @Nullable Part part, Surgery.Site site, @Nullable Runnable spend) {
         Drug drug = byId.get(id);
-        if (drug == null || site == Surgery.Site.NONE || site == Surgery.Site.BED && !Lying.is(patient)) return Result.NOTHING;
+        if (drug == null || site == Surgery.Site.BED && !Lying.is(patient)) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
-        return chooseOn(body, id, drug, part, site) instanceof On on && on.surgery() ? administer(user, patient, body, id, drug, on) : Result.NOTHING;
+        Choice choice = part == null ? choose(body, id, drug, site) : chooseOn(body, id, drug, part, site);
+        if (site != Surgery.Site.NONE && !(choice instanceof On on && on.surgery())) return Result.NOTHING;
+        if (choice instanceof Nothing nothing) user.displayClientMessage(nothing.reason(), true);
+        return administer(user, patient, body, id, drug, choice, user.getAbilities().instabuild ? null : spend);
     }
 
     /**
@@ -406,7 +408,7 @@ public final class Drugs {
      * surgery operates on the part as well ({@link Surgery#operate}). Seeing to a real hurt is practice for {@code user}, a
      * player or not (lib 1.55.0 {@link Skills}): a surgery at surgery, any other at dressing.
      */
-    private static Result administer(LivingEntity user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
+    private static Result administer(LivingEntity user, LivingEntity patient, Body body, ResourceLocation id, Drug drug, Choice choice, @Nullable Runnable spend) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (user == patient && drug.playerOnly() && (Downed.out(user) || body.held()
                 || body.downed() && !drug.item().any(item -> item.builtInRegistryHolder().is(ApocTags.Items.USABLE_WHILE_DOWNED)))) return Result.NOTHING;
@@ -416,6 +418,8 @@ public final class Drugs {
             giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
+        // Damage can kill the user and empty the inventory before this call returns.
+        if (spend != null) spend.run();
         boolean operates = on.surgery();
         if (operates) Skills.get().did(user, Skills.SURGERY, 1);
         else if (hurt(body, drug, on.part())) Skills.get().did(user, Skills.DRESSING, 1);
@@ -440,12 +444,16 @@ public final class Drugs {
         if (existing != null) {
             if (existing.age() > drug.curve().full()) existing.setAge(drug.curve().full());
             existing.setAftermathStarted(false);
-            if (drug.has(Drug.EffectTypes.GET_UP)) existing.setTreated(false);
+            if (drug.has(Drug.EffectTypes.GET_UP)) {
+                existing.setTreated(false);
+                work(patient, body, existing);
+            }
         } else {
-            body.drugs().add(new Dose(id, on.part()));
+            // Only a new dose gets a first tick. The others keep their own clocks.
+            Dose dose = new Dose(id, on.part());
+            body.drugs().add(dose);
+            work(patient, body, dose);
         }
-        // Instant drugs (a bandage) work this very tick.
-        work(patient, body);
         if (operates && !patient.isDeadOrDying()) Surgery.operate(user, patient, on.part(), on.site(), drug);
         return Result.USED;
     }
@@ -495,10 +503,15 @@ public final class Drugs {
      * and draining for this tick; doses whose curve has ended taken off.
      */
     public static void work(LivingEntity player, Body body) {
+        work(player, body, null);
+    }
+
+    private static void work(LivingEntity player, Body body, @Nullable Dose justTaken) {
         boolean changed = false;
         List<Drain> drains = new java.util.ArrayList<>(), hurts = new java.util.ArrayList<>();
         for (Iterator<Dose> it = body.drugs().iterator(); it.hasNext(); ) {
             Dose dose = it.next();
+            if (justTaken != null && dose != justTaken) continue;
             Drug drug = byId.get(dose.drug());
             if (drug == null) {
                 it.remove();
@@ -585,6 +598,7 @@ public final class Drugs {
             }
         }
         if (changed && !player.isDeadOrDying() && !body.dead()) Bodies.apply(player, body);
+        if (player instanceof Player p && p.getAbilities().invulnerable) return;
         // Draining goes through the damage pipeline as bleeding, so an emptied chest downs and an emptied head kills.
         for (Drain d : drains) {
             if (player.isDeadOrDying() || body.dead() || body.downed()) break;
@@ -598,6 +612,7 @@ public final class Drugs {
 
     /** Only wounds still open when the lock wears off count. Check heavy ones before upgrading light ones. */
     private static void reopen(Body body, List<Drain> hurts, float damage) {
+        if (!Subsystem.BLEEDING.on()) return;
         for (Part part : Part.ALL) {
             Wound heavy = body.wound(part, Injuries.HEAVY_BLEED);
             if (heavy != null && !heavy.treated()) hurts.add(new Drain(part, damage));
@@ -623,7 +638,7 @@ public final class Drugs {
             float power = e.level() * factor;
             ResourceLocation type = e.type(), which = e.id().orElse(null);
             if (type.equals(Drug.EffectTypes.HURT)) {
-                if (!(patient instanceof Player p && p.getAbilities().invulnerable)) hurts.add(new Drain(e.part().orElse(part), power));
+                hurts.add(new Drain(e.part().orElse(part), power));
             } else if (type.equals(Drug.EffectTypes.WOUND)) {
                 if (part != null && Injuries.on(which)) body.addWound(part, which, power);
             } else if (type.equals(Drug.EffectTypes.CATCH_ILLNESS)) {

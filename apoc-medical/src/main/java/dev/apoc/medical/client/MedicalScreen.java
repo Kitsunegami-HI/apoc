@@ -412,7 +412,7 @@ public final class MedicalScreen extends UiScreen {
             lines.add(TextBlock.Line.gap());
             if (part.has(Injuries.HEMORRHAGE)) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.severed.raw"), UiSkin.NEGATIVE));
             lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.severed.leg" : "apoc_medical.screen.severed.arm"), UiSkin.NEGATIVE));
-        } else if (picked.limb() && part.disabled()) {
+        } else if (part.limpOrTremor()) {
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.limp" : "apoc_medical.screen.tremor"), UiSkin.NEGATIVE));
             boolean loose = part.wounds().stream().anyMatch(w -> w.injury().equals(Injuries.FRACTURE) && !w.treated());
