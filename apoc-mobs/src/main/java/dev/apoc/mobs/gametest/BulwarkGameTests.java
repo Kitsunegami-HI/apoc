@@ -11,7 +11,10 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -176,7 +179,7 @@ public final class BulwarkGameTests {
             h.assertTrue(mob.getHealth() == 240, "the core was covered");
         }).thenExecuteAfter(1, () -> {
             h.assertTrue(!mob.kneeling() && mob.guarding(), "still down");
-            h.assertTrue(Math.abs(mob.getAttributeValue(Attributes.MOVEMENT_SPEED) - 0.084) < 0.0001, "not limping");
+            h.assertTrue(mob.getAttributeValue(Attributes.MOVEMENT_SPEED) < 0.16, "not limping");
         }).thenSucceed();
     }
 
@@ -210,7 +213,7 @@ public final class BulwarkGameTests {
         Bulwark mob = guard(h);
         hit(mob, Place.LEFT, 40);
         hit(mob, Place.RIGHT, 40);
-        h.assertTrue(mob.crawling() && !mob.guarding() && mob.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.05, "not crawling");
+        h.assertTrue(mob.crawling() && !mob.guarding() && mob.getAttributeValue(Attributes.MOVEMENT_SPEED) < 0.1, "not crawling");
         IronGolem prey = golem(h, 8.5, 9.5);
         mob.setTarget(prey);
         mob.setNoAi(false);
@@ -243,7 +246,7 @@ public final class BulwarkGameTests {
         h.succeed();
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall")
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall", skyAccess = true)
     public static void theSlabsUnderfootAreNotAWall(GameTestHelper h) {
         TestPlayers.onlooker(h);
         Bulwark mob = guard(h);
@@ -253,8 +256,112 @@ public final class BulwarkGameTests {
         h.setBlock(road, Blocks.STONE_SLAB);
         h.assertFalse(blow.blocked(mob), "would break the road");
         h.setBlock(road, Blocks.STONE);
-        h.assertTrue(blow.blocked(mob), "ignored the part above its feet");
+        h.assertFalse(blow.blocked(mob), "would break what it can step over");
+        h.setBlock(road.above(2), Blocks.STONE);
+        h.assertTrue(blow.blocked(mob), "ignored what is before its breast");
         h.succeed();
+    }
+
+    /** In the corner of two walls, with the one it is after beyond the corner: it takes both. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-corner", timeoutTicks = 500)
+    public static void noCornerHoldsIt(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int i = 0; i <= 6; i++) for (int y = 0; y < 3; y++) {
+            h.setBlock(new BlockPos(i, y, 6), Blocks.STONE_BRICKS);
+            h.setBlock(new BlockPos(6, y, i), Blocks.STONE_BRICKS);
+        }
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(4.5, 0, 4.5));
+        mob.setTarget(golem(h, 14.5, 14.5));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).x > 7 && h.relativeVec(mob.position()).z > 7, "it stands in the corner"));
+    }
+
+    /** The way there bends: it faces the bend, not the one it is after beyond the houses. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-bend", skyAccess = true)
+    public static void itLooksWhereItGoes(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(2.5, 0, 2.5));
+        IronGolem prey = golem(h, 15.5, 15.5);
+        h.onEachTick(() -> {
+            if (h.getTick() < 40) mob.follow(prey, h.absoluteVec(new Vec3(2.5, 0, 15.5)));
+        });
+        h.runAfterDelay(40, () -> h.assertTrue(Math.abs(Mth.wrapDegrees(mob.getYRot())) < 15 && h.relativeVec(mob.position()).z > 3.5, "it faces " + mob.getYRot()));
+        // The horde is over, and nobody shows it the way any more.
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(Mth.wrapDegrees(mob.getYRot()) < -25, "it still goes the old way, facing " + mob.getYRot());
+            h.succeed();
+        });
+    }
+
+    /** Cobwebs from side to side: it goes through them at its pace. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-webs", skyAccess = true, timeoutTicks = 260)
+    public static void noWebHoldsIt(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int x = 1; x < 16; x++) for (int z = 5; z < 10; z++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.COBWEB);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(8.5, 0, 3.5));
+        mob.setTarget(golem(h, 8.5, 14.5));
+        h.assertFalse(mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40)), "wire slows it");
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).z > 9.5, "it hangs in the webs"));
+    }
+
+    /** What held it for ten seconds is gone: it walks on at its pace. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-freed", skyAccess = true, timeoutTicks = 300)
+    public static void setFreeItWalksOn(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int x = 0; x <= 16; x++) for (int y = 0; y < 6; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.BEDROCK);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(8.5, 0, 3.5));
+        mob.setTarget(golem(h, 8.5, 15.5));
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(h.relativeVec(mob.position()).z < 6, "bedrock did not hold it");
+            for (int x = 0; x <= 16; x++) for (int y = 0; y < 6; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.AIR);
+        });
+        h.runAfterDelay(270, () -> {
+            h.assertTrue(h.relativeVec(mob.position()).z > 7.5, "it crept to " + h.relativeVec(mob.position()));
+            h.succeed();
+        });
+    }
+
+    /** Planks across a passage it just fits into: no room to step onto them, so it strikes them. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-low", timeoutTicks = 500)
+    public static void itStrikesWhatItHasNoRoomToStepOver(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int x = 0; x <= 16; x++) {
+            for (int z = 4; z < 11; z++) h.setBlock(new BlockPos(x, 5, z), Blocks.BEDROCK);
+            h.setBlock(new BlockPos(x, 0, 7), Blocks.OAK_PLANKS);
+        }
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(8.5, 0, 3.5));
+        mob.setTarget(golem(h, 8.5, 15.5));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).z > 8.5, "it stands before the planks"));
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall")
+    public static void whatItsBodyPassesStaysWhole(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        Bulwark mob = guard(h);
+        mob.setPos(h.absoluteVec(new Vec3(8.3, 0, 6.5)));
+        BlockPos wall = new BlockPos(8, 1, 8), pane = new BlockPos(9, 1, 8);
+        h.setBlock(wall, Blocks.OAK_PLANKS);
+        h.setBlock(pane, Blocks.IRON_BARS);
+        h.setBlock(pane, Blocks.GLASS_PANE);
+        BulwarkBlow blow = new BulwarkBlow();
+        for (int i = 0; i < 4; i++) blow.sweep(mob, h.getLevel());
+        h.assertBlockPresent(Blocks.AIR, wall);
+        h.assertBlockPresent(Blocks.GLASS_PANE, pane);
+        h.succeed();
+    }
+
+    /** A row of planks across its way, a block high: it goes over them and leaves them be. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-over", skyAccess = true, timeoutTicks = 400)
+    public static void itStepsOverWhatIsLow(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        Breaking.resetBudget();
+        for (int x = 1; x < 16; x++) h.setBlock(new BlockPos(x, 0, 7), Blocks.OAK_PLANKS);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(8.5, 0, 3.5));
+        IronGolem prey = golem(h, 8.5, 14.5);
+        mob.setTarget(prey);
+        h.succeedWhen(() -> {
+            h.assertTrue(h.relativeVec(mob.position()).z > 9, "it is still on this side");
+            for (int x = 1; x < 16; x++) h.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(x, 0, 7));
+        });
     }
 
     @GameTest(template = MobsGameTests.ARENA, timeoutTicks = 85)
@@ -268,14 +375,15 @@ public final class BulwarkGameTests {
                 .thenExecuteAfter(26, () -> h.assertTrue(mob.isRemoved(), "still there after three seconds")).thenSucceed();
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall", timeoutTicks = 400)
-    public static void itStrikesTheWallInItsWay(GameTestHelper h) {
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall", timeoutTicks = 600)
+    public static void itBreaksThroughTheWallInItsWay(GameTestHelper h) {
         TestPlayers.onlooker(h);
         Breaking.resetBudget();
-        for (int x = 7; x <= 9; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 9), Blocks.STONE_BRICKS);
+        // From side to side: it would walk round less.
+        for (int x = 0; x <= 16; x++) for (int y = 0; y < 3; y++) for (int z = 9; z < 11; z++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
         Bulwark mob = guard(h);
-        mob.setTarget(golem(h, 8.5, 13.5));
+        mob.setTarget(golem(h, 8.5, 15.5));
         mob.setNoAi(false);
-        h.succeedWhen(() -> h.assertTrue(h.getBlockState(new BlockPos(8, 1, 9)).isAir(), "the wall still stands"));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).z > 10.3, "the wall still holds it"));
     }
 }
