@@ -39,6 +39,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
@@ -79,6 +80,27 @@ public final class HordeCrowdGameTests {
                 stage.check(leader.distanceTo(p) < from - 1, "the leader stood still");
                 stage.over();
             }).thenSucceed();
+        });
+    }
+
+    /** A street full of barrels, no two blocks of it free: the leader stands on them. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-clutter", timeoutTicks = 400)
+    public static void theLeaderStandsOnTheClutter(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            ServerLevel level = h.getLevel();
+            Map<BlockPos, BlockState> was = new HashMap<>();
+            stage.after.add(() -> was.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+            for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-94, 0, -94), p.blockPosition().offset(94, 0, 94))) {
+                if (Math.floorMod(at.getX(), 2) != 0 || Math.floorMod(at.getZ(), 2) != 0 || at.distSqr(p.blockPosition()) < 400 || !level.getBlockState(at).isAir()) continue;
+                was.put(at.immutable(), level.getBlockState(at));
+                level.setBlock(at, Blocks.BARREL.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            HordeService.Request request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("season_end")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(level, request, List.of(p.getUUID())).orElseThrow();
+            Mob leader = Hordes.leader(id);
+            stage.check(leader != null && level.noCollision(leader) && leader.getY() > p.getY() + 0.9, "no leader on the barrels: " + leader);
+            stage.over();
+            h.succeed();
         });
     }
 
