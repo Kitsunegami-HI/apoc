@@ -91,6 +91,11 @@ public final class Squads {
             dev.apoc.companion.rescue.Ward.interact(player, patient);
             return;
         }
+        if (spot.kind() == PingKind.GROUND && (dev.apoc.companion.bond.Sofa.point(player, spot.target().block(), now)
+                || dev.apoc.companion.bond.RoomTime.point(player,spot.target().block(),now))) {
+            mark(player, orders, spot, null, orders.selected(), now);
+            return;
+        }
         if (spot.kind() == PingKind.GROUND && dev.apoc.companion.rescue.Ward.point(player, spot.target().pos())) {
             mark(player, orders, spot, null, null, now);
             return;
@@ -377,6 +382,8 @@ public final class Squads {
     // --- what an order does
 
     private static void order(ServerPlayer player, Orders orders, Order order, @Nullable Spot shown) {
+        for (Entity e : recipients(player)) if (e instanceof CompanionEntity c && (c.together().sofa().active() || c.together().room().active())
+                && (order.to() == null || order.to().equals(c.getUUID()))) c.together().end();
         if (orders.engagement() == Engagement.SILENT && order.kind().explosive()) {
             player.displayClientMessage(Component.translatable("apoc_companion.field.hold"), true);
             return;

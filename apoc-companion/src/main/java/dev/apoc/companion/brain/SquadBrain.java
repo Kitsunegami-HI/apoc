@@ -1731,6 +1731,12 @@ public final class SquadBrain {
         var orders = Squads.orders(p);
         var leisure = orders.downtime();
         var meal = leisure.place(p, c.getUUID(), now);
+        if (meal == null && leisure.relaxed() && !job.urgent() && quietFor(c,now)
+                && orders.standing(c.getUUID()).kind()==OrderKind.FOLLOW
+                && (c.together().room().active() || c.together().sofa().active())) {
+            var spot=c.together().sofa().active()?c.together().sofa().destination():c.together().room().destination();
+            return new Job(Job.Kind.SOCIAL,"room|"+c.getUUID(),p.getUUID(),spot,c.getYRot(),null,null,false,Halt.REST,false);
+        }
         if (!job.urgent() && (meal != null || leisure.relaxed() && l.still(now) >= 16)
                 && orders.standing(c.getUUID()).kind() == OrderKind.FOLLOW && quietFor(c, now) && !CraftCabin.get().aboard(p)
                 && c.aboard() == null && Decks.under(p) == null) {

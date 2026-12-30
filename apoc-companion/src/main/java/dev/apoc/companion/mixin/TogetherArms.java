@@ -54,6 +54,32 @@ abstract class TogetherArms {
             }
         }
         if (player.isVehicle()) return;
+        if (player.isPassenger() && dev.apoc.companion.bond.Sofa.rider(player) != null) {
+            for (var c : player.level().getEntitiesOfClass(CompanionEntity.class, player.getBoundingBox().inflate(1.8))) {
+                if (!dev.apoc.companion.bond.Sofa.neighbours(player,c)) continue;
+                companion$left = model.leftArm.storePose();
+                companion$right = model.rightArm.storePose();
+                companion$leftScale = model.leftArm.yScale;
+                companion$rightScale = model.rightArm.yScale;
+                companion$head = model.head.storePose();
+                companion$body = model.body.storePose();
+                companion$legL = model.leftLeg.storePose();
+                companion$legR = model.rightLeg.storePose();
+                for (var part : new ModelPart[]{model.body,model.head,model.leftArm,model.rightArm,model.leftLeg,model.rightLeg})
+                    part.y += 1.85f;
+                model.leftLeg.yRot = -.14f;
+                model.rightLeg.yRot = .14f;
+                model.leftArm.xRot = model.rightArm.xRot = -.73f;
+                model.leftArm.yRot = .35f;
+                model.rightArm.yRot = -.35f;
+                float turn = dev.apoc.companion.bond.Together.opposite(c.reaction()) ? 1 : -1;
+                model.head.yRot = net.minecraft.util.Mth.clamp(model.head.yRot,-.58f,.58f) + .18f*turn;
+                model.head.xRot = .17f;
+                model.hat.copyFrom(model.head);
+                break;
+            }
+            return;
+        }
         float recline = dev.apoc.companion.client.render.TenderMotion.reclining(player, age - player.tickCount);
         if (recline > 0) {
             companion$left = model.leftArm.storePose();
