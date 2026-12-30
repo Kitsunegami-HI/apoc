@@ -258,7 +258,7 @@ public final class HordeCrowdGameTests {
             Walkers.Walker waiting = new Walkers.Walker();
             h.startSequence()
                     .thenExecuteAfter(60, () -> {
-                        stage.check(crowd.way().along(head(stage, crowd)) > crowd.way().along(from) + 3, "not coming closer");
+                        stage.check(head(stage, crowd).distanceTo(from) > 3 && crowd.way().along(head(stage, crowd)) > crowd.way().along(from), "not coming closer");
                         p.moveTo(p.getX() + 12, p.getY(), p.getZ());
                         TestPlayers.aim(p, head(stage, crowd));
                     })

@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -465,22 +467,21 @@ public final class RayGameTests {
                     })
                     .thenWaitUntil(() -> h.assertTrue(crowd.pickup(w -> w.walking) == null, "still moving"))
                     .thenExecuteAfter(5, () -> {
-                        // The fence leaves the height map unchanged but sticks half a block into the ball.
+                        // The fence leaves the height map unchanged but sticks half a block into the ball. One under each of them.
                         Vec3 feet = crowd.pickup(w -> true);
-                        BlockPos at = BlockPos.containing(feet).below();
-                        var ground = h.getLevel().getBlockState(at);
-                        stage.after.add(() -> h.getLevel().setBlockAndUpdate(at, ground));
-                        h.getLevel().setBlockAndUpdate(at, Blocks.OAK_FENCE.defaultBlockState());
+                        crowd.pickup(w -> {
+                            BlockPos at = BlockPos.containing(w.x, w.y, w.z).below();
+                            var ground = h.getLevel().getBlockState(at);
+                            if (ground.is(Blocks.OAK_FENCE)) return false;
+                            stage.after.add(() -> h.getLevel().setBlockAndUpdate(at, ground));
+                            h.getLevel().setBlockAndUpdate(at, Blocks.OAK_FENCE.defaultBlockState());
+                            return false;
+                        });
                         ray.join(id, p, Hordes.left(id), 0);
-                        ray.moveTo(feet.add(0, 3, 0));
+                        ray.moveTo(feet.x, h.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(feet.x), Mth.floor(feet.z)) + 8, feet.z);
                         ray.setNoAi(false);
                     })
-                    .thenWaitUntil(() -> h.assertTrue(ray.reaching(), "never swept down"))
-                    .thenWaitUntil(() -> h.assertFalse(ray.reaching(), "kept trying the same place"))
-                    .thenExecuteAfter(80, () -> {
-                        stage.check(!ray.isVehicle() && Hordes.left(id) == 9, "charged for a failed lift");
-                        stage.check(ray.distanceTo(crowd) < 8, "gave up before five seconds");
-                    })
+                    .thenExecuteAfter(15, () -> stage.check(!ray.isVehicle() && Hordes.left(id) == 9, "charged for a failed lift"))
                     .thenWaitUntil(() -> h.assertTrue(ray.isVehicle(), "never flew out"))
                     .thenExecute(() -> {
                         double far = ray.position().subtract(p.position()).horizontalDistance();

@@ -65,7 +65,7 @@ public final class Ray extends Monster {
     private int firstLoad, trips, gathering;
     private @Nullable Vec3 pickup;
     private boolean fromCrowd;
-    private int missed;
+    private int missed, unlifted;
     private @Nullable RayFlight.Drop yard;
     private int look, empty, warn, falling, nextDrop;
     private boolean leaving;
@@ -319,7 +319,7 @@ public final class Ray extends Monster {
 
     private void resupply(ServerLevel level, Player after) {
         // A clear descent can still leave too little room to lift the load.
-        HordeCrowd crowd = missed >= 10 ? null : Hordes.crowd(horde);
+        HordeCrowd crowd = missed >= 10 || unlifted >= 3 ? null : Hordes.crowd(horde);
         if (fromCrowd != (crowd != null)) {
             fromCrowd = crowd != null;
             pickup = null;
@@ -327,7 +327,7 @@ public final class Ray extends Monster {
         if (crowd != null) {
             if (tickCount >= look) {
                 Vec3 feet = crowd.pickup(w -> RayFlight.canLift(level, w.x, w.y, w.z));
-                if (feet == null) missed++;
+                missed = feet == null ? missed + 1 : 0;
                 pickup = feet == null ? null : feet.add(0, 2.25, 0);
                 look = tickCount + 10;
             }
@@ -356,9 +356,10 @@ public final class Ray extends Monster {
         int count = Math.min(Hordes.left(horde), RayFlight.loadSize(trips, false));
         if (load(level, count, false)) {
             missed = 0;
+            unlifted = 0;
             empty = 0;
             nextDrop = 0;
-        } else missed++;
+        } else unlifted++;
         pickup = null;
         entityData.set(REACH, false);
     }

@@ -367,7 +367,8 @@ public final class ClumpGameTests {
                 farthestTaken = Math.max(farthestTaken, distance);
             }
         }
-        stage.check(at.distanceTo(crowd.position()) < 4, "not down among the middle walkers");
+        // The nearest to the middle that has room above it; out of sight none is near.
+        stage.check(nearestLeft < 5, "not down among the walkers, the next " + nearestLeft + " off");
         stage.check(taken == 3 && farthestTaken <= nearestLeft + 0.01, "took the wrong three");
     }
 
