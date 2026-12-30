@@ -325,7 +325,10 @@ public final class Bulwark extends Monster {
             roared = true;
         }
         Vec3 to = target.position().subtract(position());
-        float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+        Vec3 next = road != null && to.lengthSqr() > 16 * 16 ? road : target.position();
+        // On the way it looks where it goes: what stands there is what it has to strike.
+        Vec3 way = next.subtract(position());
+        float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
         setYRot(Mth.approachDegrees(getYRot(), yaw, 15));
         setYHeadRot(getYRot());
         boolean close = to.lengthSqr() <= BulwarkBlow.REACH * BulwarkBlow.REACH;
@@ -338,7 +341,6 @@ public final class Bulwark extends Monster {
             }
             if (!stopped || tickCount % 5 != 0 || !blow.blocked(this)) {
                 if (tickCount % 10 == 0) {
-                    Vec3 next = road != null && to.lengthSqr() > 16 * 16 ? road : target.position();
                     // Where it finds no way and nothing to strike it shoves straight on.
                     if (stoppedFor > 5) getMoveControl().setWantedPosition(next.x, next.y, next.z, 1);
                     else if (next == road) getNavigation().moveTo(road.x, road.y, road.z, 1);
@@ -348,7 +350,7 @@ public final class Bulwark extends Monster {
             }
         }
         getNavigation().stop();
-        if (level().getGameTime() >= nextBlow && BulwarkBlow.inFront(getYRot(), to.x, to.z)) {
+        if (level().getGameTime() >= nextBlow && BulwarkBlow.inFront(getYRot(), way.x, way.z)) {
             striking = getYRot();
             entityData.set(BLOW, level().getGameTime());
             nextBlow = level().getGameTime() + BulwarkBlow.INTERVAL;

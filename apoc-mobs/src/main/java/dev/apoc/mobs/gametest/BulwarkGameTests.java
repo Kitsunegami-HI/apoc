@@ -11,6 +11,7 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -257,6 +258,18 @@ public final class BulwarkGameTests {
         h.setBlock(road.above(2), Blocks.STONE);
         h.assertTrue(blow.blocked(mob), "ignored what is before its breast");
         h.succeed();
+    }
+
+    /** The way there bends: it faces the bend, not the one it is after beyond the houses. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-bend", skyAccess = true)
+    public static void itLooksWhereItGoes(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(2.5, 0, 2.5));
+        mob.follow(golem(h, 15.5, 15.5), h.absoluteVec(new Vec3(2.5, 0, 15.5)));
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(Math.abs(Mth.wrapDegrees(mob.getYRot())) < 15 && h.relativeVec(mob.position()).z > 3.5, "it faces " + mob.getYRot());
+            h.succeed();
+        });
     }
 
     /** Cobwebs from side to side: it goes through them at its pace. */
