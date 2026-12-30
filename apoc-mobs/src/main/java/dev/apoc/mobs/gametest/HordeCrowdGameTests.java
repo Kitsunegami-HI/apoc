@@ -7,11 +7,14 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.gametest.HordeGameTests.Stage;
 import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.HordeWay;
 import dev.apoc.mobs.horde.Hordes;
+import dev.apoc.mobs.horde.LoadedBlocks;
 import dev.apoc.mobs.horde.Walkers;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +24,18 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -62,6 +69,9 @@ public final class HordeCrowdGameTests {
                 BlockPos step = at.offset(4, 0, z);
                 was.put(step, level.getBlockState(step));
                 level.setBlockAndUpdate(step, Blocks.STONE.defaultBlockState());
+                BlockPos between = at.offset(9, 0, z);
+                was.put(between, level.getBlockState(between));
+                level.setBlockAndUpdate(between, Blocks.STONE.defaultBlockState());
                 if (Math.abs(z) > 6) continue;
                 for (int y = 0; y < 6; y++) {
                     BlockPos wall = at.offset(15, y, z);
@@ -71,7 +81,9 @@ public final class HordeCrowdGameTests {
             }
             List<Walkers.Point> path = HordeWay.find(level, at, 0, null);
             stage.check(!path.isEmpty() && path.getFirst().x() > at.getX() + 40, "no road from the east");
-            stage.check(path.stream().anyMatch(point -> point.y() == at.getY() + 1), "missed the step");
+            for (int x : List.of(4, 9)) {
+                stage.check(path.stream().anyMatch(point -> Math.abs(point.x() - p.getX() - x) < 0.5 && point.y() == at.getY() + 1), "missed step at " + x);
+            }
             stage.check(path.stream().allMatch(point -> point.y() <= at.getY() + 1), "over the roof");
             stage.check(path.stream().anyMatch(point -> Math.abs(point.x() - at.getX() - 15.5) <= 1.5 && Math.abs(point.z() - p.getZ()) > 6), "through the wall");
             BlockPos far = at.offset(16000, 0, 0);
@@ -79,6 +91,39 @@ public final class HordeCrowdGameTests {
             stage.over();
             h.succeed();
         });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-glass", timeoutTicks = 400)
+    public static void noSpawnOnGlass(GameTestHelper h) {
+        HordeGameTests.stage(h, (stage, p) -> {
+            ServerLevel level = h.getLevel();
+            Map<BlockPos, BlockState> was = new HashMap<>();
+            stage.after.add(() -> was.forEach((pos, state) -> level.setBlockAndUpdate(pos, state)));
+            BlockPos middle = p.blockPosition().below();
+            for (BlockPos at : BlockPos.betweenClosed(middle.offset(-42, 0, -42), middle.offset(42, 0, 42))) {
+                was.put(at.immutable(), level.getBlockState(at));
+                level.setBlockAndUpdate(at, Blocks.GLASS.defaultBlockState());
+            }
+            stage.check(!HordeWay.find(level, p.blockPosition(), 0, null).isEmpty(), "no road over glass");
+            stage.check(HordeGameTests.request(h, p, 20, List.of(p.getUUID())).isEmpty(), "accepted a horde with nowhere to spawn");
+            stage.over();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-unloaded-ray")
+    public static void aShotDoesNotLoadLand(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos here = h.absolutePos(BlockPos.ZERO);
+        int cx = here.getX() >> 4, cz = here.getZ() >> 4;
+        while (level.getChunkSource().getChunkNow(cx, cz) != null) cx++;
+        BlockPos far = new BlockPos(cx << 4, level.getMaxBuildHeight() - 1, here.getZ());
+        Vec3 start = far.west(2).getCenter();
+        var hit = new LoadedBlocks(level).clip(new ClipContext(start, start.add(40, 0, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, new Arrow(EntityType.ARROW, level)));
+        h.assertTrue(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(far)
+                && level.getChunkSource().getChunkNow(cx, cz) == null, "shot went into unloaded land");
+        h.succeed();
     }
 
     @GameTest(template = MobsGameTests.ARENA, batch = "horde-approach", timeoutTicks = 1000)
@@ -150,6 +195,137 @@ public final class HordeCrowdGameTests {
             TestPlayers.leave(p);
             h.startSequence().thenExecuteAfter(10, () -> {
                 stage.check(Hordes.left(id) == null && crowd.isRemoved(), "still after a player who left");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    /** The only way in is a straight, one-block-wide bridge. The first rows are in line with the shot. */
+    private static UUID bridge(Stage stage, ServerPlayer player) {
+        ServerLevel level = stage.h.getLevel();
+        BlockPos start = player.blockPosition().above(3);
+        Map<BlockPos, BlockState> was = new HashMap<>();
+        stage.after.add(() -> was.forEach((at, state) -> level.setBlockAndUpdate(at, state)));
+        for (int x = 0; x <= 90; x++) {
+            BlockPos at = start.east(x);
+            was.put(at, level.getBlockState(at));
+            level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+        }
+        player.moveTo(Vec3.atBottomCenterOf(start.above()));
+        return ask(stage, player);
+    }
+
+    private static Arrow shoot(Stage stage, UUID id, double speed, int pierce) {
+        Arrow arrow = new Arrow(EntityType.ARROW, stage.h.getLevel());
+        if (pierce > 0) {
+            CompoundTag tag = arrow.saveWithoutId(new CompoundTag());
+            tag.putByte("PierceLevel", (byte) pierce);
+            arrow.load(tag);
+        }
+        arrow.setPos(head(stage, Hordes.crowd(id)).add(-4, 1, 0));
+        arrow.setDeltaMovement(speed, 0, 0);
+        stage.h.getLevel().addFreshEntity(arrow);
+        stage.after.add(arrow::discard);
+        return arrow;
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-arrow-two-ticks", timeoutTicks = 400)
+    public static void oneArrowOneWalker(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            UUID id = bridge(stage, p);
+            Arrow arrow = shoot(stage, id, 2.5, 0);
+            h.startSequence().thenExecuteAfter(5, () -> {
+                stage.check(arrow.isRemoved() && Hordes.of(id).size() == 1 && Hordes.left(id) == 59, "the second was behind the first");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-pierce", timeoutTicks = 400)
+    public static void aPiercingArrowHitsTwoInOneTick(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            UUID id = bridge(stage, p);
+            shoot(stage, id, 8, 1);
+            h.startSequence().thenExecuteAfter(5, () -> {
+                List<Mob> here = Hordes.of(id);
+                stage.check(here.size() == 2 && Hordes.crowd(id).first() == 2 && here.stream().allMatch(m -> m.getHealth() < m.getMaxHealth()),
+                        "the arrow did not pierce the first two");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    /** Check the individual packets as well as a fresh pairing after vanilla cached the starting state. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-sync", timeoutTicks = 400)
+    public static void observersGetTheStopAndTheMissingWalker(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            int was = MobsConfig.setHordeHereForTests(1);
+            stage.after.add(() -> MobsConfig.setHordeHereForTests(was));
+            UUID id = bridge(stage, p);
+            HordeCrowd crowd = Hordes.crowd(id);
+            EmbeddedChannel wire = (EmbeddedChannel) p.connection.getConnection().channel();
+            HordeCrowd copy = new HordeCrowd(InfectedTypes.HORDE_CROWD.get(), h.getLevel());
+            copy.getEntityData().assignValues(crowd.getEntityData().getNonDefaultValues());
+            crowd.startSeenByPlayer(p);
+            shoot(stage, id, 5, 0);
+            h.startSequence().thenExecuteAfter(12, () -> {
+                wire.flushOutbound();
+                for (Object message : wire.outboundMessages()) {
+                    if (message instanceof ClientboundSetEntityDataPacket data && data.id() == crowd.getId()) {
+                        copy.getEntityData().assignValues(data.packedItems());
+                    }
+                }
+                Walkers.Walker one = new Walkers.Walker();
+                stage.check(copy.first() == 1 && copy.walker(1, 0, one) && !one.walking, "observer missed the stop");
+                stage.check(head(stage, copy).distanceTo(head(stage, crowd)) < 0.001, "observer kept walking");
+                crowd.stopSeenByPlayer(p);
+                int before = wire.outboundMessages().size();
+                crowd.startSeenByPlayer(p);
+                wire.flushOutbound();
+                stage.check(wire.outboundMessages().stream().skip(before).anyMatch(message ->
+                        message instanceof ClientboundSetEntityDataPacket data && data.id() == crowd.getId()
+                                && data.packedItems().equals(crowd.getEntityData().getNonDefaultValues())), "new observer got stale pairing data");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-resume", timeoutTicks = 400)
+    public static void anEmptyRoadStartsAgain(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            int was = MobsConfig.setHordeHereForTests(1);
+            stage.after.add(() -> MobsConfig.setHordeHereForTests(was));
+            UUID id = bridge(stage, p);
+            HordeCrowd crowd = Hordes.crowd(id);
+            shoot(stage, id, 5, 0);
+            Walkers.Walker one = new Walkers.Walker();
+            h.startSequence().thenExecuteAfter(80, () -> {
+                Vec3 at = head(stage, crowd);
+                stage.check(crowd.walker(crowd.first(), 0, one) && !one.walking, "not stopped");
+                h.getLevel().explode(null, at.x + 4, at.y + 1, at.z, 4, Level.ExplosionInteraction.NONE);
+                stage.check(crowd.first() >= 9 && !crowd.walker(crowd.first(), 0, one), "the road was not emptied");
+                Hordes.of(id).forEach(Mob::discard);
+            }).thenExecuteAfter(40, () -> {
+                stage.check(crowd.walker(crowd.first(), 0, one) && one.walking, "the next row never entered");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-near-walker", timeoutTicks = 400)
+    public static void aWalkerStillInReachKeepsTheHorde(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            UUID id = bridge(stage, p);
+            HordeCrowd crowd = Hordes.crowd(id);
+            shoot(stage, id, 5, 0);
+            h.startSequence().thenExecuteAfter(6, () -> {
+                Mob mob = Hordes.of(id).getFirst();
+                mob.setNoAi(true);
+                mob.moveTo(p.position().add(88, 0, 0));
+                p.moveTo(p.position().add(-52, 0, 0));
+                stage.check(mob.distanceTo(p) > 128 && head(stage, crowd).distanceTo(p.position()) < 128, "bad separation");
+            }).thenExecuteAfter(10, () -> {
+                stage.check(Hordes.crowd(id) == crowd && !crowd.isRemoved(), "near walkers abandoned the player");
                 stage.over();
             }).thenSucceed();
         });

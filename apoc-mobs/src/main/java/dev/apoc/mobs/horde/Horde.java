@@ -38,11 +38,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -135,10 +133,13 @@ final class Horde {
         }
         List<Walkers.Point> road = HordeWay.find(level, p.blockPosition(), side, null);
         if (road.isEmpty()) return false;
-        // Do not accept a request on the strength of a road ending entirely in a safe zone.
+        // A walkable road (glass, for example) need not have a single legal spawn.
         if (road.stream().noneMatch(point -> {
             double d = p.distanceToSqr(point.x(), point.y(), point.z());
-            return d >= NEAREST * NEAREST && d <= FARTHEST * FARTHEST && mayBe(BlockPos.containing(point.x(), point.y(), point.z()));
+            if (d < NEAREST * NEAREST || d > FARTHEST * FARTHEST) return false;
+            Vec3 feet = new Vec3(point.x(), point.y(), point.z());
+            BlockPos at = BlockPos.containing(feet);
+            return level.isPositionEntityTicking(at) && fits(InfectedTypes.SHAMBLER.get(), at, feet);
         })) return false;
         // Roll the usual share once per arrival so that a water arrival never takes away a visible walker.
         if (wet > 0) for (int i = 0; i < left; i++) if (level.random.nextFloat() < wet) fromWater++;
@@ -198,32 +199,10 @@ final class Horde {
         else if (fromWater > 0) bring(after, -1);
     }
 
-    /** A single broad query. Of the boxes in the next two ticks take the first along the shot. */
-    void shots() {
-        if (crowd.isRemoved() || !room(true)) return;
-        for (Projectile shot : level.getEntitiesOfClass(Projectile.class, crowd.bounds().inflate(16))) {
-            if (crowd == null || !room(true)) break;
-            Vec3 from = shot.position(), velocity = shot.getDeltaMovement();
-            if (velocity.lengthSqr() < 1.0e-6) continue;
-            Vec3 to = from.add(velocity.scale(2));
-            if (!crowd.bounds().inflate(1).intersects(new AABB(from, to).inflate(0.01))) continue;
-            double nearest = Double.POSITIVE_INFINITY;
-            Vec3 end = null;
-            int hit = -1;
-            for (int i = crowd.first(); i < crowd.count(); i++) {
-                if (!crowd.walker(i, 0, front)) continue;
-                AABB box = new AABB(front.x - 0.3, front.y, front.z - 0.3, front.x + 0.3, front.y + 1.95, front.z + 0.3);
-                Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
-                if (contact != null && from.distanceToSqr(contact) < nearest) {
-                    nearest = from.distanceToSqr(contact);
-                    end = contact;
-                    hit = i;
-                }
-            }
-            if (end == null || level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot)).getType() != HitResult.Type.MISS) continue;
-            List<ServerPlayer> after = after();
-            if (!after.isEmpty()) bring(after, hit);
-        }
+    boolean hit(int index) {
+        if (crowd == null || crowd.isRemoved() || !room(true)) return false;
+        List<ServerPlayer> after = after();
+        return !after.isEmpty() && bring(after, index);
     }
 
     int blast(Vec3 center, double radius, int limit) {
@@ -284,8 +263,8 @@ final class Horde {
     }
 
     private boolean nearby(ServerPlayer p) {
-        if (!here.isEmpty()) return here.stream().anyMatch(mob -> near(p, mob.position(), APART));
-        return crowd == null ? near(p, request.target().getCenter(), APART) : crowd.bounds().distanceToSqr(p.position()) <= APART * APART;
+        if (here.isEmpty() && crowd == null) return near(p, request.target().getCenter(), APART);
+        return here.stream().anyMatch(mob -> near(p, mob.position(), APART)) || crowd != null && crowd.near(p.position(), APART);
     }
 
     private static boolean near(ServerPlayer p, Vec3 pos, double blocks) {
@@ -465,6 +444,6 @@ final class Horde {
     private boolean sees(ServerPlayer p, Vec3 head) {
         Vec3 eye = p.getEyePosition(), to = head.subtract(eye);
         return to.length() < APART && p.getViewVector(1).dot(to.normalize()) > VIEW
-                && level.clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, (Entity) p)).getType() == HitResult.Type.MISS;
+                && new LoadedBlocks(level).clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, (Entity) p)).getType() == HitResult.Type.MISS;
     }
 }

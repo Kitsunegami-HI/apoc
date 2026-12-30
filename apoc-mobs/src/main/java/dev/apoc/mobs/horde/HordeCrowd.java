@@ -5,16 +5,20 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.kind.Strain;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -40,7 +44,8 @@ public final class HordeCrowd extends Entity {
     private int count;
     private long since;
     private double free, packed;
-    private boolean stopped;
+    private boolean stopped, sentDirectly;
+    private final Set<ServerPlayer> watching = new HashSet<>();
     private AABB bounds;
 
     public HordeCrowd(EntityType<? extends HordeCrowd> type, Level level) {
@@ -107,6 +112,30 @@ public final class HordeCrowd extends Entity {
         if (key == GONE) gone = BitSet.valueOf(entityData.get(GONE).getLongArray("g"));
     }
 
+    /** Vanilla may skip the stationary marker outside simulation distance even while players track it. */
+    void sendChanges() {
+        if (!entityData.isDirty()) return;
+        var changes = entityData.packDirty();
+        if (changes == null) return;
+        sentDirectly = true;
+        var packet = new ClientboundSetEntityDataPacket(getId(), changes);
+        for (ServerPlayer player : watching) player.connection.send(packet);
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        watching.add(player);
+        // The pairing packet carries ServerEntity's cached values, which may predate a direct send.
+        if (sentDirectly) player.connection.send(new ClientboundSetEntityDataPacket(getId(), entityData.getNonDefaultValues()));
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        watching.remove(player);
+        super.stopSeenByPlayer(player);
+    }
+
     private void road(Walkers line) {
         CompoundTag data = new CompoundTag();
         data.putIntArray("p", line.encode());
@@ -161,9 +190,22 @@ public final class HordeCrowd extends Entity {
 
     /** Only the front stops at once. Those still coming close the gaps until the packed line catches them. */
     void hold(boolean hold) {
-        if (hold == stopped || !walker(first(), 0, one)) return;
+        // After a shot the next row can still be waiting off the road. Restart the clock for it too.
+        if (hold == stopped || hold && !walker(first(), 0, one)) return;
         double advance = (level().getGameTime() - since) * Walkers.PACE;
         clock(free + advance, hold ? one.along + one.packed : packed, hold);
+    }
+
+    boolean near(Vec3 player, double radius) {
+        boolean onRoad = false;
+        for (int i = first(); i < count; i++) {
+            if (!walker(i, 0, one)) continue;
+            onRoad = true;
+            if (player.distanceToSqr(one.x, one.y, one.z) <= radius * radius) return true;
+        }
+        // Between rows, those waiting at the start still belong to this horde.
+        Walkers.Point start = way.point(0);
+        return !onRoad && player.distanceToSqr(start.x(), start.y(), start.z()) <= radius * radius;
     }
 
     AABB bounds() {
@@ -196,7 +238,7 @@ public final class HordeCrowd extends Entity {
         double head = one.along;
         int last = gone.previousClearBit(count - 1);
         double tail = walker(last, 0, one) ? one.along : way.start();
-        if (!ahead.isEmpty() || tail - way.start() > 16) road(way.join(Math.max(way.start(), tail - 2), head, ahead));
+        if (!ahead.isEmpty() || tail - way.start() > 16) road(way.join(Math.max(way.start(), tail - 2), head, ahead, first()));
     }
 
     @Override

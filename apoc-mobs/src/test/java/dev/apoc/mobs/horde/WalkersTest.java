@@ -57,6 +57,36 @@ class WalkersTest {
     }
 
     @Test
+    void fourAbreastFileOntoABridgeWithoutJumping() {
+        Walkers road = street(3, 6);
+        Walkers.Walker[] before = new Walkers.Walker[20];
+        for (int i = 0; i < before.length; i++) {
+            before[i] = new Walkers.Walker();
+            assertTrue(road.place(i, 40, 40, false, before[i]));
+        }
+        List<Walkers.Point> bridge = new ArrayList<>();
+        for (int x = 60; x >= 0; x -= 2) bridge.add(new Walkers.Point(x + 0.5, -60, -2.5, 0));
+        Walkers joined = Walkers.decode(road.join(0, before[0].along, bridge).encode());
+        for (int tick = 0; tick <= 400; tick++) {
+            double clock = 40 + tick * Walkers.PACE;
+            for (int i = 0; i < before.length; i++) {
+                Walkers.Walker old = before[i], now = new Walkers.Walker();
+                assertTrue(joined.place(i, clock, clock, false, now));
+                assertTrue(Math.hypot(old.x - now.x, old.z - now.z) <= 1, "jump at " + tick + " for " + i);
+                assertTrue(now.along >= old.along - 0.00001, "went backwards");
+                for (int j = 0; j < i; j++) {
+                    assertTrue(Math.hypot(before[j].x - now.x, before[j].z - now.z) >= 0.6, "overlap at " + tick + " for " + i);
+                }
+                before[i] = now;
+            }
+        }
+        for (Walkers.Walker one : before) {
+            assertTrue(one.along > 42);
+            assertEquals(0, one.offset, 1e-6);
+        }
+    }
+
+    @Test
     void changingCourseKeepsThePartStillInUse() {
         Walkers old = street(2, 12);
         Walkers joined = old.join(18, 30, List.of(old.point(15), new Walkers.Point(70.5, -59, -4.5, 1)));

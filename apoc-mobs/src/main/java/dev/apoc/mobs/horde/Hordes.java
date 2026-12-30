@@ -105,7 +105,7 @@ public final class Hordes implements HordeService {
     @SubscribeEvent
     static void shots(LevelTickEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level) || ALL.isEmpty()) return;
-        for (Horde horde : List.copyOf(ALL.values())) if (horde.level == level && horde.crowd != null) horde.shots();
+        HordeShots.check(level, ALL.values());
     }
 
     @SubscribeEvent
@@ -121,7 +121,10 @@ public final class Hordes implements HordeService {
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         // Over a copy: what comes may have another horde asked for.
-        for (Horde horde : List.copyOf(ALL.values())) if (!horde.tick()) ALL.remove(horde.id);
+        for (Horde horde : List.copyOf(ALL.values())) {
+            if (!horde.tick()) ALL.remove(horde.id);
+            else if (horde.crowd != null) horde.crowd.sendChanges();
+        }
     }
 
     @SubscribeEvent

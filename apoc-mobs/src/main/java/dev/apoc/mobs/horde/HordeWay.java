@@ -109,15 +109,9 @@ public final class HordeWay {
         int prev = start;
         for (int i = start; ; i = next[i]) {
             int to = i == CENTER ? i : next[i];
-            double dx = x(to) - x(prev), dz = z(to) - z(prev), len = Math.hypot(dx, dz);
             int x = x(i), z = z(i);
             float y = height(x, z);
-            int width = 0;
-            for (int w = 1; w <= 3; w++) {
-                int sx = (int) Math.round(dz * w / len), sz = (int) Math.round(-dx * w / len);
-                if (height(x + sx, z + sz) != y || height(x - sx, z - sz) != y) break;
-                width = w;
-            }
+            int width = width(x, z, y, x(to) - x(prev), z(to) - z(prev));
             double px = x + 0.5, pz = z + 0.5;
             if (i != start && i != CENTER) {
                 px += (x(prev) + x(to) - 2 * x) * 0.125;
@@ -125,8 +119,23 @@ public final class HordeWay {
             }
             path.add(new Walkers.Point(px, y, pz, width));
             if (i == CENTER) return path;
+            // The search checked this column too. Keep steps and dips lost by linear interpolation.
+            int dx = (x(to) - x) / 2, dz = (z(to) - z) / 2;
+            float mid = height(x + dx, z + dz);
+            if (mid != (y + height(x(to), z(to))) / 2) {
+                path.add(new Walkers.Point(x + dx + 0.5, mid, z + dz + 0.5, width(x + dx, z + dz, mid, dx, dz)));
+            }
             prev = i;
         }
+    }
+
+    private int width(int x, int z, float y, int dx, int dz) {
+        double len = Math.hypot(dx, dz);
+        for (int w = 1; w <= 3; w++) {
+            int sx = (int) Math.round(dz * w / len), sz = (int) Math.round(-dx * w / len);
+            if (height(x + sx, z + sz) != y || height(x - sx, z - sz) != y) return w - 1;
+        }
+        return 3;
     }
 
     private int x(int cell) {

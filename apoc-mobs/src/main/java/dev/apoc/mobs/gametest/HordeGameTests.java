@@ -184,7 +184,8 @@ public final class HordeGameTests {
                     .thenWaitUntil(() -> h.assertTrue(Hordes.of(id).size() >= 4, "only " + Hordes.of(id).size()))
                     .thenExecute(() -> {
                         all.addAll(Hordes.of(id));
-                        p.moveTo(p.getX(), p.getY(), p.getZ() + 200);
+                        // Beyond even a tail still ninety blocks out on this side.
+                        p.moveTo(p.getX(), p.getY(), p.getZ() + 240);
                     })
                     .thenExecuteAfter(10, () -> {
                         stage.check(Hordes.left(id) == null, "it is still there");
