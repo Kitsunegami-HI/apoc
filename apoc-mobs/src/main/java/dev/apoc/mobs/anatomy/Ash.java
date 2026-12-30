@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Floater;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
@@ -58,7 +59,8 @@ public final class Ash {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (event.isCanceled() || !(entity.level() instanceof ServerLevel level) || Anatomies.of(entity.getType()) == null || burst(entity)) return;
+        if (event.isCanceled() || !(entity.level() instanceof ServerLevel level) || burst(entity)) return;
+        if (!(entity instanceof Bulwark) && Anatomies.of(entity.getType()) == null) return;
         if (entity instanceof Infected infected && infected.fuseBurns()) return; // it lies there until it goes off
         crumble(level, entity);
     }
@@ -79,6 +81,11 @@ public final class Ash {
         int now = event.getServer().getTickCount();
         DEAD.removeIf(d -> {
             if (d.entity().isRemoved() || burst(d.entity())) return true;
+            if (d.entity() instanceof Bulwark boss) {
+                if (now < d.at() + Bulwark.FALL) return false;
+                Dissolving.entity(boss, DOWNWARD, Bulwark.DYING - Bulwark.FALL, ASH_COLOUR);
+                return true;
+            }
             // A shattered core crumbles at once, over the whole dying time; any other body falls first.
             // One that hung at the top of the water goes down first, whatever it died of.
             int fall = d.entity() instanceof Floater ? Floater.SINKS : d.entity().hasData(Anatomies.STATE) && Anatomies.state(d.entity()).shattered() ? 0 : FALL_TICKS;

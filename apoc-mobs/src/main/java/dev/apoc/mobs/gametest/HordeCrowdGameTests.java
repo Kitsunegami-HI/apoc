@@ -64,6 +64,24 @@ public final class HordeCrowdGameTests {
         return new Vec3(one.x, one.y, one.z);
     }
 
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-road", timeoutTicks = 400)
+    public static void theLeaderIsThereBeforeTheFirstWalker(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            p.setInvulnerable(false);
+            HordeService.Request request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("season_end")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            HordeCrowd crowd = Hordes.crowd(id);
+            Mob leader = Hordes.leader(id);
+            stage.check(crowd != null && leader != null && Hordes.left(id) == 10 && crowd.count() == 10, "missing leader or walkers");
+            double from = leader.distanceTo(p);
+            stage.check(from < head(stage, crowd).distanceTo(p.position()) && from > 40, "not at the head of the road");
+            h.startSequence().thenExecuteAfter(60, () -> {
+                stage.check(leader.distanceTo(p) < from - 1, "the leader stood still");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
     @GameTest(template = MobsGameTests.ARENA, batch = "horde-road", timeoutTicks = 400)
     public static void roundTheRoofAndOverAStep(GameTestHelper h) {
         HordeGameTests.stage(h, 6, (stage, p) -> {

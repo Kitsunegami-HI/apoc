@@ -299,7 +299,7 @@ public final class RaidConfig {
             .comment("Minutes of waves.")
             .defineInRange("waveMinutes", SurgeRules.DEFAULT.waveMinutes(), 0.05, 1000.0);
 
-    static final ModConfigSpec.DoubleValue SURGE_WAVE_INTERVAL = BUILDER
+    public static final ModConfigSpec.DoubleValue SURGE_WAVE_INTERVAL = BUILDER
             .comment("Seconds between two waves; the first comes as the waves begin.")
             .defineInRange("waveIntervalSeconds", SurgeRules.DEFAULT.waveIntervalSeconds(), 1.0, 3600.0);
 
@@ -331,6 +331,10 @@ public final class RaidConfig {
     public static final ModConfigSpec.IntValue SURGE_SEASON = BUILDER
             .comment("How many surges a season has; after the last comes the peace, a long calm. 0: no seasons, every surge is like the first.")
             .defineInRange("seasonSurges", SurgeRules.DEFAULT.season().surges(), 0, 1000);
+
+    public static final ModConfigSpec.ConfigValue<String> LAST_WAVE_PROFILE = BUILDER
+            .comment("Horde profile for the last wave of a season. Empty for the ordinary horde.")
+            .define("lastWaveProfile", "apoc_mobs:season_end", o -> o instanceof String s && (s.isEmpty() || ResourceLocation.tryParse(s) != null));
 
     static final ModConfigSpec.DoubleValue SURGE_GROWTH = BUILDER
             .comment("Each surge of a season is larger than the one before by this factor: the waves, and the director's budget during them.")

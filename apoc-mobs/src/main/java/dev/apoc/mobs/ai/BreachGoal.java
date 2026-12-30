@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,10 +69,14 @@ public class BreachGoal extends Goal {
         state = mob.level().getBlockState(block);
         hits = 0;
         stage = -1;
-        int most = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
-        // An arm made for it is twice as fast at what the others can break too.
-        needed = mob.hasSmashingArm() && state.is(ApocTags.Blocks.BREAKABLE) ? most / 2 : most;
+        needed = ticks(mob, block, state, mob.hasSmashingArm());
         mob.getNavigation().stop();
+    }
+
+    /** A smashing arm is twice as fast at what the others can break too. */
+    static int ticks(Mob mob, BlockPos block, BlockState state, boolean smashing) {
+        int most = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
+        return smashing && state.is(ApocTags.Blocks.BREAKABLE) ? most / 2 : most;
     }
 
     @Override

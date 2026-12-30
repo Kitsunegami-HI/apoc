@@ -6,6 +6,7 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.kind.Waters;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
@@ -24,9 +25,14 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param water   what comes out of the water, for whoever is on it or beside it; without any, all come over land
  * @param elites  what an elite of it is; of those out of the water none is
  * @param others  how much of a horde may be other mods' or vanilla's, 0–1 (design doc: at most 0.15)
+ * @param leader  one extra mob walking ahead of the horde
  */
-public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
+public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others, Optional<ResourceLocation> leader) {
     public static final ResourceLocation USUAL = ApocMobs.id("usual");
+
+    public HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
+        this(entries, water, elites, others, Optional.empty());
+    }
 
     /** One that comes over land alone. */
     public HordeMix(List<Entry> entries, List<Entry> elites, float others) {
@@ -62,7 +68,8 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
             Entry.CODEC.listOf().fieldOf("entries").forGetter(HordeMix::entries),
             Entry.CODEC.listOf().optionalFieldOf("water", List.of()).forGetter(HordeMix::water),
             Entry.CODEC.listOf().optionalFieldOf("elites", List.of()).forGetter(HordeMix::elites),
-            Codec.floatRange(0, 1).optionalFieldOf("others", 0.15F).forGetter(HordeMix::others)
+            Codec.floatRange(0, 1).optionalFieldOf("others", 0.15F).forGetter(HordeMix::others),
+            ResourceLocation.CODEC.optionalFieldOf("leader").forGetter(HordeMix::leader)
     ).apply(i, HordeMix::new));
 
     public static final CodecJsonLoader<HordeMix> ALL = new CodecJsonLoader<>("apoc_mobs/horde", CODEC) {};

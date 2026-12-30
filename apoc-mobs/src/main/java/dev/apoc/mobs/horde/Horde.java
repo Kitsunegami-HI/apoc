@@ -10,6 +10,7 @@ import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.ai.boat.Decks;
 import dev.apoc.mobs.ai.water.OpenWater;
 import dev.apoc.mobs.entity.Boats;
+import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
@@ -91,6 +92,7 @@ final class Horde {
     private boolean calledBack, pending;
     private int searched, fromWater;
     @Nullable HordeCrowd crowd;
+    @Nullable Mob leader;
     private final Walkers.Walker front = new Walkers.Walker();
 
     Horde(ServerLevel level, HordeService.Request request, Collection<UUID> players, HordeMix mix, int elites) {
@@ -118,7 +120,27 @@ final class Horde {
     /** On a busy tick the first comes as before. The rest get their turn to look for a road. */
     boolean start(List<ServerPlayer> after) {
         pending = MobsConfig.seenComing();
-        return pending && approach(after) || room(false) && bring(after, -1);
+        boolean road = pending && approach(after);
+        if (mix.leader().isEmpty()) return road || room(false) && bring(after, -1);
+
+        // The leader is real from the start, never a walker or one of the counted arrivals.
+        ServerPlayer p = nearest(after, request.target().getCenter());
+        ResourceLocation id = mix.leader().get();
+        if (road) {
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+            // Broad as it is, it may not fit where the road begins: then the first place along it, still far off.
+            for (int i = 1; type != null && leader == null && i < crowd.way().size(); i++) {
+                Walkers.Point point = crowd.way().point(i);
+                BlockPos at = BlockPos.containing(point.x(), point.y(), point.z());
+                if (near(p, at.getCenter(), FARTHEST)) break;
+                if (level.isPositionEntityTicking(at) && fits(type, at, Vec3.atBottomCenterOf(at))) leader = spawn(type, at, p);
+            }
+        } else if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) leader = overLand(p, id);
+        // Open water or a low passage can still admit the rest of the horde.
+        if (leader == null) return road || room(false) && bring(after, -1);
+        pending = false;
+        lead(leader, after);
+        return true;
     }
 
     private boolean approach(List<ServerPlayer> after) {
@@ -147,7 +169,7 @@ final class Horde {
         // Give the first few walkers room on the road, still at least 64 blocks out where possible.
         Walkers.Point start = road.getFirst();
         double far = Math.hypot(start.x() - p.getX(), start.z() - p.getZ());
-        crowd = HordeCrowd.place(level, road, left - fromWater, level.random.nextInt(), Math.clamp(far - 64, 0.1, 10));
+        crowd = HordeCrowd.place(level, road, left - fromWater, level.random.nextInt(), mix.leader().isPresent() ? 0.1 : Math.clamp(far - 64, 0.1, 10));
         searched = ticks;
         return crowd != null;
     }
@@ -247,9 +269,15 @@ final class Horde {
         }
         if (crowd != null) advance(after);
         else if (left > 0 && room(false)) bring(after, -1);
-        if (!here.isEmpty()) lead(here.get(turn++ % here.size()), after);
-        // Those of the water do not see him go, and in it, or aboard a boat, it costs them next to nothing to go after him: they are told every time.
-        for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
+        if (leader != null) {
+            if (leader.isAlive()) lead(leader, after);
+            else leader = null;
+            for (Mob mob : here) lead(mob, after);
+        } else {
+            if (!here.isEmpty()) lead(here.get(turn++ % here.size()), after);
+            // Those of the water do not see him go. Tell them every time.
+            for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
+        }
         return left > 0 || !here.isEmpty();
     }
 
@@ -288,7 +316,20 @@ final class Horde {
     private void lead(Mob mob, List<ServerPlayer> after) {
         if (mob.getTarget() != null) return;
         ServerPlayer p = nearest(after, mob.position());
-        if (mob instanceof WaterInfected of) lead(of, p);
+        if (mob != leader && leader != null && leader.isAlive()) {
+            ServerPlayer prey = nearest(after, leader.position());
+            if (!near(prey, leader.position(), 12)) {
+                Vec3 back = leader.position().subtract(prey.position()).multiply(1, 0, 1).normalize();
+                int slot = here.indexOf(mob) % 16;
+                Vec3 to = leader.position().add(back.scale(2 + 1.2 * (slot / 4)))
+                        .add(-back.z * (slot % 4 - 1.5), 0, back.x * (slot % 4 - 1.5));
+                if (mob instanceof Infected infected) infected.followLeader(to);
+                else mob.getNavigation().moveTo(to.x, to.y, to.z, 1);
+                return;
+            }
+        }
+        if (mob instanceof Bulwark boss) boss.follow(p);
+        else if (mob instanceof WaterInfected of) lead(of, p);
         else if (mob instanceof Infected infected) infected.follow(p.position());
         else mob.getNavigation().moveTo(p, 1);
     }

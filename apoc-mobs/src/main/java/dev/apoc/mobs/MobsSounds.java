@@ -45,6 +45,11 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SMASH = sound("entity.infected.smash");
     public static final DeferredHolder<SoundEvent, SoundEvent> GUNNER_RAISE = sound("entity.gunner.raise");
     public static final DeferredHolder<SoundEvent, SoundEvent> GUNNER_DRY = sound("entity.gunner.dry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_STEP = sound("entity.bulwark.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_ROAR = sound("entity.bulwark.roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_PLATE = sound("entity.bulwark.plate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_BLOW = sound("entity.bulwark.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_KNEE = sound("entity.bulwark.knee");
     // Those of the water, while they are in it: duller than on land.
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_AMBIENT = sound("entity.infected_water.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_HURT = sound("entity.infected_water.hurt");

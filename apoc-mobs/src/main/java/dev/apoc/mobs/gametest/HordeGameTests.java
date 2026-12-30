@@ -238,7 +238,7 @@ public final class HordeGameTests {
         });
     }
 
-    /** None comes while monsters may not spawn, nor of a make-up there is none of. */
+    /** None comes while monsters may not spawn, an unknown profile gets the usual horde. */
     @GameTest(template = MobsGameTests.ARENA, batch = "horde-may-not", timeoutTicks = 200)
     public static void noneComesWhereNoneMay(GameTestHelper h) {
         stage(h, (stage, p) -> {
@@ -247,10 +247,56 @@ public final class HordeGameTests {
             stage.check(request(h, p, 5, List.of(p.getUUID())).isEmpty(), "one came with doMobSpawning off");
             spawning.set(true, h.getLevel().getServer());
             HordeService.Request odd = new HordeService.Request(p.blockPosition(), 5, 1, Optional.of(ApocMobs.id("nothing")), ApocMobs.id("gametest"));
-            stage.check(HordeService.get().request(h.getLevel(), odd, List.of(p.getUUID())).isEmpty(), "one came of no make-up");
+            stage.check(HordeService.get().request(h.getLevel(), odd, List.of(p.getUUID())).isPresent(), "unknown profile did not fall back");
             stage.check(request(h, p, 5, List.of(p.getUUID())).isPresent(), "none came with all as it should be");
             stage.over();
             h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-leader", timeoutTicks = 200)
+    public static void theyFollowUntilTheirLeaderIsClose(GameTestHelper h) {
+        follow(h, false);
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-leader-dead", timeoutTicks = 200)
+    public static void theyGoOnWithoutTheirLeader(GameTestHelper h) {
+        follow(h, true);
+    }
+
+    private static void follow(GameTestHelper h, boolean dies) {
+        stage(h, (stage, p) -> {
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
+            HordeService.Request request = new HordeService.Request(p.blockPosition(), 1, 1, Optional.of(ApocMobs.id("season_end")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            Mob leader = Hordes.leader(id);
+            stage.check(leader != null && leader.getType() == InfectedTypes.BULWARK.get() && Hordes.left(id) == 1, "the first was counted or missing");
+            stage.after.add(leader::discard);
+            leader.setNoAi(true);
+            Vec3 back = new Vec3(1, 0, 0);
+            leader.moveTo(p.position().add(back.scale(32)));
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(!Hordes.of(id).isEmpty(), "no follower"))
+                    .thenExecute(() -> Hordes.of(id).getFirst().moveTo(p.position().add(back.scale(22))))
+                    .thenWaitUntil(() -> {
+                        Infected mob = (Infected) Hordes.of(id).getFirst();
+                        var nav = mob.getNavigation();
+                        h.assertTrue(!nav.isDone() && nav.getPath().getTarget().getX() > leader.getBlockX(), "not walking behind it");
+                    }).thenExecute(() -> {
+                        Infected mob = (Infected) Hordes.of(id).getFirst();
+                        Vec3 to = mob.lead();
+                        stage.check(to != null && to.subtract(leader.position()).dot(back) >= 1.99 && to.distanceTo(leader.position()) <= 6, "not behind it");
+                        if (dies) leader.kill();
+                        else leader.moveTo(p.position().add(back.scale(10)));
+                    }).thenExecuteAfter(9, () -> {
+                        Infected mob = (Infected) Hordes.of(id).getFirst();
+                        var nav = mob.getNavigation();
+                        stage.check(p.position().equals(mob.lead()) && !nav.isDone() && nav.getPath().getTarget().equals(p.blockPosition()),
+                                "still walking to the leader's old position");
+                        Hordes.SERVICE.dismiss(h.getLevel(), id);
+                        stage.check(Hordes.left(id) == null && (dies || leader.isAlive()), "recall counted or took the leader");
+                        stage.over();
+                    }).thenSucceed();
         });
     }
 

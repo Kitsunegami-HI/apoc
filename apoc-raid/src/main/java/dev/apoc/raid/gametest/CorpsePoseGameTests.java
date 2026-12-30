@@ -5,6 +5,7 @@ import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.corpse.CorpseLie;
 import dev.apoc.raid.corpse.CorpsePose;
 import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.corpse.MobCorpse;
 import dev.apoc.raid.search.SearchMenu;
 import java.util.EnumSet;
 import java.util.List;
@@ -20,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -246,6 +248,30 @@ public final class CorpsePoseGameTests {
         player.kill();
         RaidTestPlayers.leave(player);
         return h.getLevel().getEntities(Corpses.TYPE.get(), c -> c.owner().equals(Optional.of(player.getUUID()))).getFirst();
+    }
+
+    @GameTest(template = ARENA)
+    public static void aBroadBodyLiesAlongTheWallAndCanBeSearchedAtEitherEnd(GameTestHelper h) {
+        floor(h);
+        fill(h, Blocks.STONE, 4, 1, 10, 12, 3, 10);
+        // The raid tests run without the mobs mod.
+        MobCorpse body = new MobCorpse(Corpses.MOB.get(), h.getLevel()) {
+            { sizeFor(EntityDimensions.scalable(1.8F, 4.2F)); }
+        };
+        body.moveTo(h.absoluteVec(new Vec3(8.5, 1, 8.5)), 0, 0);
+        h.getLevel().addFreshEntity(body);
+        h.startSequence().thenExecuteAfter(4, () -> {
+            h.assertTrue(body.pose() == CorpsePose.FRONT && Math.abs(body.getYRot()) == 90, "it lies through the wall");
+            ServerPlayer player = RaidTestPlayers.at(h, 8.5, 1, 4.5);
+            try {
+                for (double x : new double[] {-2, 2}) {
+                    Entity hit = aimedAt(player, body.position().add(x, 0, 0.8));
+                    h.assertTrue(hit != null && hit.is(body), "missed the body at " + x);
+                }
+            } finally {
+                RaidTestPlayers.leave(player);
+            }
+        }).thenSucceed();
     }
 
     /** Aimed at anywhere along its body, lying straight or askew, it opens; past its ends it is not there. */

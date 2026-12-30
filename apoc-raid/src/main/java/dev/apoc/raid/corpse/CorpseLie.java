@@ -1,8 +1,10 @@
 package dev.apoc.raid.corpse;
 
+import dev.apoc.raid.corpse.CorpsePose.Shape;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,16 +39,21 @@ public record CorpseLie(CorpsePose pose, Vec3 at, float yaw) {
      * faced. With room for none of them it sits on a stair it fell on, or lies curled up.
      */
     public static CorpseLie find(Level level, Vec3 fell, float yaw, List<CorpsePose> wanted) {
+        return find(level, fell, yaw, wanted, pose -> pose.shape);
+    }
+
+    static CorpseLie find(Level level, Vec3 fell, float yaw, List<CorpsePose> wanted, Function<CorpsePose, Shape> shape) {
         List<Vec3> blocks = blocksUnder(level, fell);
         List<Vec3> places = new ArrayList<>(blocks);
         if (ground(level, fell)) places.addFirst(fell);
         int facing = Math.round(yaw / 45);
         for (CorpsePose pose : wanted) {
+            Shape body = shape.apply(pose);
             for (Vec3 place : places) {
                 for (int eighth : EIGHTHS) {
                     float turned = Mth.wrapDegrees((facing + eighth) * 45f);
                     Vec3 at = pose == CorpsePose.SITTING ? againstWall(level, place, turned) : place;
-                    if (at != null && room(level, pose, at, turned) && groundUnder(level, pose, at, turned)) return new CorpseLie(pose, at, turned);
+                    if (at != null && room(level, body, at, turned) && groundUnder(level, body, at, turned)) return new CorpseLie(pose, at, turned);
                 }
             }
         }
@@ -55,7 +62,7 @@ public record CorpseLie(CorpsePose pose, Vec3 at, float yaw) {
         if (stair.getBlock() instanceof StairBlock && stair.getValue(StairBlock.HALF) == Half.BOTTOM) {
             Vec3 at = under.getBottomCenter().add(0, 1, 0);
             float turned = stair.getValue(StairBlock.FACING).getOpposite().toYRot();
-            if (room(level, CorpsePose.STAIRS, at, turned)) return new CorpseLie(CorpsePose.STAIRS, at, turned);
+            if (room(level, shape.apply(CorpsePose.STAIRS), at, turned)) return new CorpseLie(CorpsePose.STAIRS, at, turned);
         }
         return new CorpseLie(CorpsePose.CURLED, blocks.isEmpty() ? fell : blocks.getFirst(), Mth.wrapDegrees(Math.round(yaw / 90) * 90f));
     }
@@ -91,36 +98,36 @@ public record CorpseLie(CorpsePose pose, Vec3 at, float yaw) {
     }
 
     /** Whether no block is in the body's way. */
-    private static boolean room(Level level, CorpsePose pose, Vec3 at, float yaw) {
+    private static boolean room(Level level, Shape body, Vec3 at, float yaw) {
         Vec3 along = CorpsePose.along(yaw);
-        double x = Math.abs(along.x) * pose.halfLength + Math.abs(along.z) * pose.halfWidth;
-        double z = Math.abs(along.z) * pose.halfLength + Math.abs(along.x) * pose.halfWidth;
-        AABB around = new AABB(at.x - x, at.y + OVER, at.z - z, at.x + x, at.y + pose.height, at.z + z);
+        double x = Math.abs(along.x) * body.halfLength() + Math.abs(along.z) * body.halfWidth();
+        double z = Math.abs(along.z) * body.halfLength() + Math.abs(along.x) * body.halfWidth();
+        AABB around = new AABB(at.x - x, at.y + OVER, at.z - z, at.x + x, at.y + body.height(), at.z + z);
         for (VoxelShape shape : level.getBlockCollisions(null, around)) {
             for (AABB block : shape.toAabbs()) {
-                if (block.maxY > around.minY && block.minY < around.maxY && overlap(block, pose, at, along)) return false;
+                if (block.maxY > around.minY && block.minY < around.maxY && overlap(block, body, at, along)) return false;
             }
         }
         return true;
     }
 
     /** Whether {@code block} and the body, which may lie askew, overlap seen from above: no line keeps them apart. */
-    private static boolean overlap(AABB block, CorpsePose pose, Vec3 at, Vec3 along) {
+    private static boolean overlap(AABB block, Shape body, Vec3 at, Vec3 along) {
         double dx = block.getCenter().x - at.x, dz = block.getCenter().z - at.z;
         double bx = block.getXsize() / 2, bz = block.getZsize() / 2;
         double ax = Math.abs(along.x), az = Math.abs(along.z);
-        return Math.abs(dx) < bx + pose.halfLength * ax + pose.halfWidth * az
-                && Math.abs(dz) < bz + pose.halfLength * az + pose.halfWidth * ax
-                && Math.abs(dx * along.x + dz * along.z) < pose.halfLength + bx * ax + bz * az
-                && Math.abs(dz * along.x - dx * along.z) < pose.halfWidth + bx * az + bz * ax;
+        return Math.abs(dx) < bx + body.halfLength() * ax + body.halfWidth() * az
+                && Math.abs(dz) < bz + body.halfLength() * az + body.halfWidth() * ax
+                && Math.abs(dx * along.x + dz * along.z) < body.halfLength() + bx * ax + bz * az
+                && Math.abs(dz * along.x - dx * along.z) < body.halfWidth() + bx * az + bz * ax;
     }
 
     /** Whether there is ground under the middle of the body and both its ends, on either side. */
-    private static boolean groundUnder(Level level, CorpsePose pose, Vec3 at, float yaw) {
+    private static boolean groundUnder(Level level, Shape body, Vec3 at, float yaw) {
         Vec3 along = CorpsePose.along(yaw);
-        Vec3 side = new Vec3(along.z, 0, -along.x).scale(pose.halfWidth - 0.2);
+        Vec3 side = new Vec3(along.z, 0, -along.x).scale(body.halfWidth() - 0.2);
         for (int end = -1; end <= 1; end++) {
-            Vec3 middle = at.add(along.scale(end * (pose.halfLength - 0.1)));
+            Vec3 middle = at.add(along.scale(end * (body.halfLength() - 0.1)));
             if (!ground(level, middle.add(side)) || !ground(level, middle.subtract(side))) return false;
         }
         return true;
