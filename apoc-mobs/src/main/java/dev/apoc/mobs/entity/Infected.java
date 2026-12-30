@@ -467,7 +467,8 @@ public class Infected extends Monster {
 
     /** Sets what it is {@link #act() at}, from now. */
     public void setAct(int act) {
-        entityData.set(DATA_ACT, act);
+        // A second shot can restart recoil before the first has finished on the client.
+        entityData.set(DATA_ACT, act, this instanceof Gunner && act < 0);
         actTicks = 0;
     }
 
@@ -1176,7 +1177,8 @@ public class Infected extends Monster {
             light();
             return true;
         }
-        boolean bite = archetype().onlyBites() || isArmless() || random.nextFloat() < MobsConfig.biteChance();
+        boolean club = this instanceof Gunner && !getMainHandItem().isEmpty();
+        boolean bite = archetype().onlyBites() || isArmless() || !club && random.nextFloat() < MobsConfig.biteChance();
         float damage = blow(bite);
         Strain strain = strain();
         DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this, strain == null ? InfectedDamage.CLAW : strain.claw().damage());

@@ -80,7 +80,7 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
      * @param came      how many of a type have come already
      * @param installed which types there are
      */
-    @Nullable ResourceLocation draw(boolean elite, float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
+    public @Nullable ResourceLocation draw(boolean elite, float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
         return draw(may(elite ? elites : entries, threat, size, came, installed), random);
     }
 

@@ -82,8 +82,8 @@ public final class Crows {
     private static final int FEW = 6;
     /** What is posted as a noise and is smelt: blood. */
     private static final ResourceLocation SMELL = ResourceLocation.fromNamespaceAndPath("apoc_medical", "blood");
-    /** A bandit's gun, as a player's is posted. */
-    private static final float GUN = 64;
+    /** How far a gunshot carries, as a player's is posted. */
+    public static final float GUN = 64;
 
     private Crows() {}
 

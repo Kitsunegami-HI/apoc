@@ -23,6 +23,21 @@ public interface Firearm {
     /** It is brought up to fire, or let down. */
     default void raise(Mob by, boolean up) {}
 
+    /** Work a manual action between shots, as soon as the gun allows it. */
+    default void cycle(Mob by) {}
+
+    /** A finite load, including the chamber. */
+    default void load(Mob by, int rounds) {}
+
+    /** Whether it can keep firing as long as the trigger is held. */
+    default boolean automatic(Mob by) {
+        return false;
+    }
+
+    default boolean shotgun(Mob by) {
+        return false;
+    }
+
     /** Whether there is a round in it. */
     boolean loaded(Mob by);
 

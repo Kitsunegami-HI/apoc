@@ -32,6 +32,8 @@ public enum Archetype {
     RESONATOR("resonator", 28, 0.22, 2.0),
     /** Takes down walls, and smashes whoever it reaches, with its right arm. From threat 40. */
     BREAKER("breaker", 45, 0.18, 3.0, Trait.WIDE),
+    /** What is left of a soldier fires what is left in the gun. From threat 60. */
+    GUNNER("gunner", 30, 0.18, 4.0, Trait.CLIMBS),
     /** The mainstay of the water: stands on the bed in small groups, comes up at a noise and drags down whoever is there. From threat 0. */
     SUNKEN("sunken", 28, 0.15, 3.0, Trait.CLIMBS, Trait.OF_THE_WATER),
     /** The water's runner: swims round a noise, comes in from behind, claws once and is gone. On land it can only crawl. From threat 20. */

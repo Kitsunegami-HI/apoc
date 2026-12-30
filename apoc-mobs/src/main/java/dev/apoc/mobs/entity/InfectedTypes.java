@@ -57,6 +57,7 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCREAMER = type(Archetype.SCREAMER, false, 0xBCB8A5, 0x35B1C0);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> GUNNER = type(Archetype.GUNNER, false, 0x515741, 0x292C2E);
     // Those of the water (WaterInfected; Finned).
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SUNKEN = type(Archetype.SUNKEN, false, 0x2F4A45, 0x7A62D8);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FINNED = type(Archetype.FINNED, false, 0x191F25, 0x3C6075);
@@ -116,6 +117,7 @@ public final class InfectedTypes {
     /** Those that do more than data can say have a class of their own. */
     private static EntityType.EntityFactory<Infected> maker(Archetype archetype) {
         return switch (archetype) {
+            case GUNNER -> Gunner::new;
             case FINNED -> Finned::new;
             case FLOATER -> Floater::new;
             case LURER -> Lurer::new;

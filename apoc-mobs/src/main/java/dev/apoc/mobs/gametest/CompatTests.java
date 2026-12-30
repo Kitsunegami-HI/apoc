@@ -20,6 +20,8 @@ final class CompatTests {
 
     @SubscribeEvent
     static void register(RegisterGameTestsEvent event) {
-        if (ModList.get().isLoaded("tacz") && ModList.get().isLoaded("touhou_little_maid")) event.register(MaidGameTests.class);
+        if (!ModList.get().isLoaded("tacz")) return;
+        event.register(TaczGameTests.class);
+        if (ModList.get().isLoaded("touhou_little_maid")) event.register(MaidGameTests.class);
     }
 }
