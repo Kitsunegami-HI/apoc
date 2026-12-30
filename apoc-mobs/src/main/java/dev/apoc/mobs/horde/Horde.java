@@ -105,6 +105,8 @@ final class Horde {
     private int nextAir = 300;
     /** Whether its leader has still to find a place: broad as it is, there are few in a town. */
     private boolean headless;
+    /** The way the crowd found, for the leader to go on along when the last of them has turned real. */
+    private @Nullable Walkers trail;
 
     Horde(ServerLevel level, HordeService.Request request, Collection<UUID> players, HordeMix mix, int elites) {
         this.level = level;
@@ -144,6 +146,7 @@ final class Horde {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(mix.leader().orElseThrow());
         Vec3 feet = crowd == null ? null : ahead(type, p);
         if (feet == null) feet = aside(type, p);
+        if (crowd != null) trail = crowd.way();
         leader = feet == null ? null : spawn(type, feet, p, null);
         if (leader == null) return false;
         headless = false;
@@ -314,6 +317,7 @@ final class Horde {
             withdraw();
             return !here.isEmpty();
         }
+        if (crowd != null) trail = crowd.way();
         if (headless && ticks < HEADED && ticks % 20 == 0) head(after);
         if (crowd != null) advance(after);
         else if (left > 0 && room(false)) bring(after, -1);
@@ -390,6 +394,13 @@ final class Horde {
     }
 
     private void lead(Mob mob, List<ServerPlayer> after) {
+        if (mob instanceof Bulwark boss) {
+            // It has whom it is after from the first, and needs the way there all the same.
+            ServerPlayer p = nearest(after, boss.position());
+            boolean there = trail != null && p.distanceToSqr(trail.end().x(), trail.end().y(), trail.end().z()) < 16 * 16;
+            boss.follow(p, there ? trail.onward(boss.position(), 12) : null);
+            return;
+        }
         if (mob.getTarget() != null) return;
         ServerPlayer p = nearest(after, mob.position());
         if (mob != leader && leader != null && leader.isAlive()) {
@@ -404,8 +415,7 @@ final class Horde {
                 return;
             }
         }
-        if (mob instanceof Bulwark boss) boss.follow(p, crowd == null ? null : crowd.way().onward(boss.position(), 12));
-        else if (mob instanceof WaterInfected of) lead(of, p);
+        if (mob instanceof WaterInfected of) lead(of, p);
         else if (mob instanceof Infected infected) infected.follow(p.position());
         else mob.getNavigation().moveTo(p, 1);
     }

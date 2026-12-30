@@ -65,7 +65,7 @@ public final class HordeCrowdGameTests {
         return new Vec3(one.x, one.y, one.z);
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-road", timeoutTicks = 400)
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-bulwark-road", timeoutTicks = 700)
     public static void theLeaderIsThereBeforeTheFirstWalker(GameTestHelper h) {
         HordeGameTests.stage(h, 6, (stage, p) -> {
             p.setInvulnerable(false);
@@ -78,6 +78,8 @@ public final class HordeCrowdGameTests {
             stage.check(from < head(stage, crowd).distanceTo(p.position()) && from > 40, "not at the head of the road");
             h.startSequence().thenExecuteAfter(60, () -> {
                 stage.check(leader.distanceTo(p) < from - 1, "the leader stood still");
+            }).thenExecuteAfter(300, () -> {
+                stage.check(leader.distanceTo(p) < from - 20, "the leader stopped on the way: from " + from + " to " + leader.distanceTo(p));
                 stage.over();
             }).thenSucceed();
         });
@@ -385,7 +387,9 @@ public final class HordeCrowdGameTests {
                 Vec3 at = head(stage, crowd);
                 stage.check(crowd.walker(crowd.first(), 0, one) && !one.walking, "not stopped");
                 h.getLevel().explode(null, at.x + 4, at.y + 1, at.z, 4, Level.ExplosionInteraction.NONE);
-                stage.check(crowd.first() >= 9 && !crowd.walker(crowd.first(), 0, one), "the road was not emptied");
+                // One that would stand in another turns real only with the next.
+                for (int i = 0; i < 3 && crowd.walker(crowd.first(), 0, one); i++) h.getLevel().explode(null, one.x, one.y + 1, one.z, 4, Level.ExplosionInteraction.NONE);
+                stage.check(crowd.first() >= 9 && !crowd.walker(crowd.first(), 0, one), "the road was not emptied: " + crowd.first() + " gone, " + Hordes.of(id).size() + " here");
                 Hordes.of(id).forEach(Mob::discard);
             }).thenExecuteAfter(40, () -> {
                 stage.check(crowd.walker(crowd.first(), 0, one) && one.walking, "the next row never entered");

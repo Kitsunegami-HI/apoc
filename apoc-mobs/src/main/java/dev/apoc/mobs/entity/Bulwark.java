@@ -275,7 +275,7 @@ public final class Bulwark extends Monster {
     /** The horde knows where to go even while there is a wall between them; {@code road} is the next stretch of the way it found, or null. */
     public void follow(LivingEntity prey, @Nullable Vec3 road) {
         this.road = road;
-        if (Targets.fair(this, prey)) setTarget(prey);
+        if (getTarget() == null && Targets.fair(this, prey)) setTarget(prey);
     }
 
     @Override
