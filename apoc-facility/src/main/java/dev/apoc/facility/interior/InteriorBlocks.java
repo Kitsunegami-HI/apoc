@@ -99,5 +99,21 @@ public final class InteriorBlocks {
     public static final DeferredBlock<PropBlock> SAWTOOTH_SKYLIGHT = INTERIOR.prop("sawtooth_skylight", Stuff.GLASS, MapColor.COLOR_LIGHT_BLUE, Look.PANE);
     public static final DeferredBlock<PropBlock> FACTORY_SAFETY_SIGN = INTERIOR.loose("factory_safety_sign", true, Stuff.LIGHT, MapColor.COLOR_YELLOW, Look.SAFETY_SIGN);
 
+    // --- 5. A western house in the hills ---
+    public static final DeferredBlock<Block> MANOR_WALLPAPER = INTERIOR.cube("manor_wallpaper", Stuff.WALL, MapColor.TERRACOTTA_CYAN);
+    public static final DeferredBlock<Block> MANOR_WALLPAPER_WORN = INTERIOR.cube("manor_wallpaper_worn", Stuff.WALL, MapColor.TERRACOTTA_CYAN);
+    public static final DeferredBlock<Block> MANOR_FLOOR = INTERIOR.cube("manor_floor", Stuff.TIMBER, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<Block> MANOR_CEILING = INTERIOR.cube("manor_ceiling", Stuff.TIMBER, MapColor.QUARTZ);
+    public static final DeferredBlock<PropBlock> MANOR_CEILING_BROKEN = INTERIOR.loose("manor_ceiling_broken", false, Stuff.TIMBER, MapColor.QUARTZ);
+    public static final DeferredBlock<PropBlock> MANOR_WAINSCOT = INTERIOR.prop("manor_wainscot", Stuff.TIMBER, MapColor.TERRACOTTA_LIGHT_GREEN);
+    public static final DeferredBlock<PropBlock> MANOR_CORNICE = INTERIOR.loose("manor_cornice", true, Stuff.TIMBER, MapColor.QUARTZ, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> MANOR_WINDOW = INTERIOR.big("manor_window", 3, 4, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.PANE);
+    public static final DeferredBlock<BigBlock> MANOR_CURTAIN = INTERIOR.big("manor_curtain", 2, 4, 1, Stuff.CLOTH, MapColor.QUARTZ, Look.VARIANT);
+    public static final DeferredBlock<PropBlock> MANOR_CURTAIN_ROD = INTERIOR.loose("manor_curtain_rod", true, Stuff.LIGHT, MapColor.GOLD);
+    public static final DeferredBlock<BigBlock> MANOR_DOORWAY = INTERIOR.big("manor_doorway", 2, 4, 1, Stuff.TIMBER, MapColor.QUARTZ);
+    public static final DeferredBlock<BigBlock> MANOR_PORTRAIT = INTERIOR.big("manor_portrait", 2, 2, 1, Stuff.WOOD, MapColor.GOLD, Look.VARIANT2);
+    public static final DeferredBlock<PropBlock> MANOR_SCRAPS = INTERIOR.loose("manor_scraps", false, Stuff.PAPER, MapColor.QUARTZ);
+    public static final DeferredBlock<PropBlock> MANOR_PUDDLE = INTERIOR.loose("manor_puddle", false, Stuff.CLOTH, MapColor.WATER);
+
     private InteriorBlocks() {}
 }

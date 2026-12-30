@@ -1,0 +1,6 @@
+{
+  "grade": {"tint": "#FFF4E2", "wash": "#B7A582", "wash_amount": 0.05, "saturation": 0.95, "exposure": 0.55, "lift": 0.02},
+  "particles": [
+    {"shape": "flake", "color": "#F6E8C6", "alpha": 0.55, "size": [0.006, 0.016], "count": 260, "radius": 7, "fall": 0.012, "blend": "add", "flutter": 0.8, "roofed": true, "pulse": 0.5}
+  ]
+}

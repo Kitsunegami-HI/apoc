@@ -1,0 +1,11 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {"particle": "apoc_facility:block/manor_puddle", "up": "apoc_facility:block/manor_puddle"},
+  "sheets": {"up": "joined"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 0.12, 16], "faces": {"up": {"texture": "#up"}}}
+  ]
+}
