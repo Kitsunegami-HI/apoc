@@ -160,7 +160,7 @@ public final class Walkers {
     }
 
     /** How far along the way it passes nearest to {@code at}. */
-    double along(Vec3 at) {
+    public double along(Vec3 at) {
         return distance[nearest(at)];
     }
 

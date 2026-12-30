@@ -76,10 +76,14 @@ public final class HordeCrowdGameTests {
             stage.check(crowd != null && leader != null && Hordes.left(id) == 10 && crowd.count() == 10, "missing leader or walkers");
             double from = leader.distanceTo(p);
             stage.check(from < head(stage, crowd).distanceTo(p.position()) && from > 40, "not at the head of the road");
+            Walkers way = crowd.way();
+            double begun = way.along(leader.position());
             h.startSequence().thenExecuteAfter(60, () -> {
-                stage.check(leader.distanceTo(p) < from - 1, "the leader stood still");
+                stage.check(way.along(leader.position()) > begun + 1, "the leader stood still");
             }).thenExecuteAfter(300, () -> {
-                stage.check(leader.distanceTo(p) < from - 20, "the leader stopped on the way: from " + from + " to " + leader.distanceTo(p));
+                // The way winds: how much nearer they are says little.
+                double gone = way.along(leader.position()) - begun;
+                stage.check(gone > 20, "the leader stopped on the way, " + gone + " along, " + leader.distanceTo(p) + " off");
                 stage.check(crowd.isRemoved() || head(stage, crowd).distanceTo(p.position()) > leader.distanceTo(p) + 1, "they have passed their leader");
                 stage.over();
             }).thenSucceed();

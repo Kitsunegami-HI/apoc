@@ -295,15 +295,15 @@ public final class BulwarkGameTests {
                 .thenExecuteAfter(26, () -> h.assertTrue(mob.isRemoved(), "still there after three seconds")).thenSucceed();
     }
 
-    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall", timeoutTicks = 400)
-    public static void itStrikesTheWallInItsWay(GameTestHelper h) {
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-wall", timeoutTicks = 600)
+    public static void itBreaksThroughTheWallInItsWay(GameTestHelper h) {
         TestPlayers.onlooker(h);
         Breaking.resetBudget();
         // From side to side: it would walk round less.
-        for (int x = 0; x <= 16; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 9), Blocks.STONE_BRICKS);
+        for (int x = 0; x <= 16; x++) for (int y = 0; y < 3; y++) for (int z = 9; z < 11; z++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
         Bulwark mob = guard(h);
-        mob.setTarget(golem(h, 8.5, 13.5));
+        mob.setTarget(golem(h, 8.5, 15.5));
         mob.setNoAi(false);
-        h.succeedWhen(() -> h.assertTrue(BlockPos.betweenClosedStream(0, 2, 9, 16, 2, 9).anyMatch(b -> h.getBlockState(b).isAir()), "the wall still stands"));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).z > 10.3, "the wall still holds it"));
     }
 }
