@@ -318,7 +318,7 @@ public final class Ray extends Monster {
     }
 
     private void resupply(ServerLevel level, Player after) {
-        // After five seconds under cover, use the same approach as a horde without walkers.
+        // A clear descent can still leave too little room to lift the load.
         HordeCrowd crowd = missed >= 10 ? null : Hordes.crowd(horde);
         if (fromCrowd != (crowd != null)) {
             fromCrowd = crowd != null;
@@ -327,7 +327,7 @@ public final class Ray extends Monster {
         if (crowd != null) {
             if (tickCount >= look) {
                 Vec3 feet = crowd.pickup(w -> RayFlight.canLift(level, w.x, w.y, w.z));
-                missed = feet == null ? missed + 1 : 0;
+                if (feet == null) missed++;
                 pickup = feet == null ? null : feet.add(0, 2.25, 0);
                 look = tickCount + 10;
             }
@@ -357,10 +357,10 @@ public final class Ray extends Monster {
         if (load(level, count, false)) {
             missed = 0;
             empty = 0;
-            pickup = null;
             nextDrop = 0;
-            entityData.set(REACH, false);
-        }
+        } else missed++;
+        pickup = null;
+        entityData.set(REACH, false);
     }
 
     private void pickUp(ServerLevel level) {

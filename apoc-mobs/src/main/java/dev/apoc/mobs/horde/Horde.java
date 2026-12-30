@@ -438,17 +438,18 @@ final class Horde {
     void callBack() {
         left = 0;
         calledBack = true;
+        disband();
+        withdraw();
+    }
+
+    private void withdraw() {
+        // A stray ray may have lifted one of the fighters since the last look.
         for (UUID load : loads.values()) {
             Entity carried = level.getEntity(load);
             if (carried instanceof Clump ball) ball.withdraw(loads.keySet());
             else if (carried instanceof Mob mob) mob.discard();
         }
         loads.clear();
-        disband();
-        withdraw();
-    }
-
-    private void withdraw() {
         here.removeIf(mob -> {
             if (mob.getTarget() != null && mob.getTarget().isAlive()) return false;
             mob.discard();
@@ -617,9 +618,17 @@ final class Horde {
             infected.takeAfter(crowd.look(walker.look));
             infected.setHealth(infected.getMaxHealth());
         }
-        if (mob.isSpawnCancelled() || !level.tryAddFreshEntityWithPassengers(mob)) return null;
-        // A custom mix may put the ray at the head or even among the walkers.
-        if (mob instanceof Ray && mob.getFirstPassenger() instanceof Mob load) lift(load);
+        if (mob.isSpawnCancelled()) return null;
+        Entity load = mob instanceof Ray ? mob.getFirstPassenger() : null;
+        boolean added = level.tryAddFreshEntityWithPassengers(mob);
+        // Other mobs may deliberately be replaced on joining. Only a ray needs both joins to succeed.
+        if (!(mob instanceof Ray)) return added ? mob : null;
+        if (!added || !mob.isAddedToLevel() || load != null && !load.isAddedToLevel()) {
+            if (load != null) load.discard();
+            mob.discard();
+            return null;
+        }
+        if (load instanceof Mob passenger) lift(passenger);
         return mob;
     }
 

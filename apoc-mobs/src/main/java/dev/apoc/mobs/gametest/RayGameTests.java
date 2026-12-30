@@ -10,12 +10,14 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.RayPart;
+import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.npc.Marksmanship;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,6 +33,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -364,6 +368,32 @@ public final class RayGameTests {
         });
     }
 
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-after-recall", timeoutTicks = 200)
+    public static void aStrayCannotKeepARecalledFighter(GameTestHelper h) {
+        HordeGameTests.stage(h, (stage, p) -> {
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 1, 1, Optional.of(ApocMobs.id("gametest/dry")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            var fighter = Hordes.of(id).getFirst();
+            stage.after.add(fighter::discard);
+            Vec3 at = HordeGameTests.OUTSIDE.add(0, 0, 12);
+            fighter.moveTo(h.absoluteVec(at));
+            fighter.setOnGround(true);
+            fighter.setNoAi(true);
+            fighter.setTarget(p);
+            stage.check(Hordes.SERVICE.dismiss(h.getLevel(), id), "did not leave the fighter");
+            Ray ray = emptyRay(h, at.add(0, 4, 0), 1);
+            stage.after.add(ray::discard);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(ray.reaching(), "never reached for the fighter"))
+                    .thenWaitUntil(() -> h.assertTrue(Hordes.left(id) == null, "horde still here"))
+                    .thenExecute(() -> {
+                        stage.check(fighter.isRemoved() && !ray.isVehicle(), "forgot the fighter in the air");
+                        stage.over();
+                    }).thenSucceed();
+        });
+    }
+
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-leader", timeoutTicks = 200)
     public static void aRayAtTheHeadAlsoPaysForItsLoad(GameTestHelper h) {
         HordeGameTests.stage(h, (stage, p) -> {
@@ -377,6 +407,87 @@ public final class RayGameTests {
                 stage.check(Hordes.active(id) && Hordes.of(id).isEmpty(), "lost or duplicated the passenger");
                 stage.over();
             }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-refused", timeoutTicks = 300)
+    public static void aRefusedRayLeavesNoPassenger(GameTestHelper h) {
+        refuseJoin(h, false);
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-load-refused", timeoutTicks = 300)
+    public static void aRefusedPassengerLeavesNoRay(GameTestHelper h) {
+        refuseJoin(h, true);
+    }
+
+    private static void refuseJoin(GameTestHelper h, boolean passenger) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            Hordes.setSeedForTests(12345);
+            stage.after.add(() -> Hordes.setSeedForTests(null));
+            List<Entity> refused = new ArrayList<>();
+            Consumer<EntityJoinLevelEvent> veto = event -> {
+                Entity joining = event.getEntity();
+                if (refused.isEmpty() && (passenger ? joining.getVehicle() : joining) instanceof Ray ray) {
+                    refused.add(ray);
+                    refused.add(ray.getFirstPassenger());
+                    event.setCanceled(true);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, veto);
+            stage.after.add(() -> NeoForge.EVENT_BUS.unregister(veto));
+            var request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("gametest/ray_leader")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            stage.check(refused.size() == 2 && refused.stream().allMatch(Entity::isRemoved), "left half a pair");
+            stage.check(Hordes.leader(id) instanceof Ray ray && ray.getFirstPassenger() instanceof Clump ball && ball.count() == 2, "no retry");
+            HordeCrowd crowd = Hordes.crowd(id);
+            stage.check(Hordes.left(id) == 8 && crowd != null && crowd.left() == 8, "charged for the refused load");
+            stage.over();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-lift", timeoutTicks = 1500)
+    public static void whenEightWillNotFitItFliesOut(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            int was = MobsConfig.setHordeHereForTests(1);
+            stage.after.add(() -> MobsConfig.setHordeHereForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("gametest/dry")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            HordeCrowd crowd = Hordes.crowd(id);
+            stage.check(crowd != null, "no road");
+            Ray ray = emptyRay(h, HordeGameTests.OUTSIDE.add(0, 8, 0), 3);
+            stage.after.add(ray::discard);
+            ray.setNoAi(true);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(Hordes.of(id).size() == 1, "no first arrival"))
+                    .thenExecute(() -> {
+                        Hordes.of(id).getFirst().setNoAi(true);
+                        Hordes.of(id).getFirst().setPersistenceRequired();
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(crowd.pickup(w -> w.walking) == null, "still moving"))
+                    .thenExecuteAfter(5, () -> {
+                        // The fence leaves the height map unchanged but sticks half a block into the ball.
+                        Vec3 feet = crowd.pickup(w -> true);
+                        BlockPos at = BlockPos.containing(feet).below();
+                        var ground = h.getLevel().getBlockState(at);
+                        stage.after.add(() -> h.getLevel().setBlockAndUpdate(at, ground));
+                        h.getLevel().setBlockAndUpdate(at, Blocks.OAK_FENCE.defaultBlockState());
+                        ray.join(id, p, Hordes.left(id), 0);
+                        ray.moveTo(feet.add(0, 3, 0));
+                        ray.setNoAi(false);
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(ray.reaching(), "never swept down"))
+                    .thenWaitUntil(() -> h.assertFalse(ray.reaching(), "kept trying the same place"))
+                    .thenExecuteAfter(80, () -> {
+                        stage.check(!ray.isVehicle() && Hordes.left(id) == 9, "charged for a failed lift");
+                        stage.check(ray.distanceTo(crowd) < 8, "gave up before five seconds");
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(ray.isVehicle(), "never flew out"))
+                    .thenExecute(() -> {
+                        double far = ray.position().subtract(p.position()).horizontalDistance();
+                        stage.check(far >= 48 && far <= 56 && ray.getFirstPassenger() instanceof Clump ball && ball.count() == 8, "wrong pickup");
+                        stage.check(Hordes.left(id) == 1 && crowd.left() == 1, "wrong count");
+                        stage.over();
+                    }).thenSucceed();
         });
     }
 
