@@ -55,6 +55,9 @@ public final class HordeGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "horde-comes", timeoutTicks = 900)
     public static void aHordeComesForThem(GameTestHelper h) {
         stage(h, (stage, p) -> {
+            // Exercise the original out-of-sight rule even on a test world with a long road.
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
             UUID id = request(h, p, 6, List.of(p.getUUID())).orElseThrow();
             Map<Mob, Vec3> from = new HashMap<>();
             h.onEachTick(() -> {
@@ -87,6 +90,9 @@ public final class HordeGameTests {
                 level.setBlock(at, at.getY() == middle.getY() - 1 ? Blocks.ICE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
             stage.after.add(() -> was.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+            // Try the old ice spawn first, then the long approach to one swimming under it.
+            boolean enabled = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(enabled));
             Optional<UUID> asked = request(h, p, 6, List.of(p.getUUID()));
             stage.check(asked.isPresent(), "none comes over the ice");
             UUID id = asked.orElseThrow();
@@ -103,6 +109,7 @@ public final class HordeGameTests {
                         stage.check(from.keySet().stream().allMatch(mob -> mob.getY() >= middle.getY()), "one went under the ice");
                         Hordes.clear();
                         from.keySet().forEach(Entity::discard);
+                        MobsConfig.setSeenComingForTests(enabled);
                         // Under the ice, his eyes too.
                         p.moveTo(p.getX(), p.getY() - 3, p.getZ());
                         stage.check(p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER), "he is not in the water");
@@ -120,7 +127,7 @@ public final class HordeGameTests {
     }
 
     /** No more than the config says are here at once; one falls and the next comes, until none is left. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "horde-share", timeoutTicks = 600)
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-share", timeoutTicks = 900)
     public static void theRestWaitTheirTurn(GameTestHelper h) {
         int was = MobsConfig.setHordeHereForTests(2);
         stage(h, (stage, p) -> {
@@ -142,7 +149,7 @@ public final class HordeGameTests {
     }
 
     /** Called back: those not fighting are gone at once and no more come; one that fights stays until it is done. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "horde-dismissed", timeoutTicks = 400)
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-dismissed", timeoutTicks = 900)
     public static void calledBackTheyGo(GameTestHelper h) {
         stage(h, (stage, p) -> {
             UUID id = request(h, p, 40, List.of(p.getUUID())).orElseThrow();
@@ -168,7 +175,7 @@ public final class HordeGameTests {
     }
 
     /** Whom it is after goes far off: it breaks up. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "horde-left", timeoutTicks = 400)
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-left", timeoutTicks = 900)
     public static void leftBehindItBreaksUp(GameTestHelper h) {
         stage(h, (stage, p) -> {
             UUID id = request(h, p, 40, List.of(p.getUUID())).orElseThrow();
@@ -177,7 +184,8 @@ public final class HordeGameTests {
                     .thenWaitUntil(() -> h.assertTrue(Hordes.of(id).size() >= 4, "only " + Hordes.of(id).size()))
                     .thenExecute(() -> {
                         all.addAll(Hordes.of(id));
-                        p.moveTo(p.getX(), p.getY(), p.getZ() + 200);
+                        // Beyond even a tail still ninety blocks out on this side.
+                        p.moveTo(p.getX(), p.getY(), p.getZ() + 240);
                     })
                     .thenExecuteAfter(10, () -> {
                         stage.check(Hordes.left(id) == null, "it is still there");
@@ -294,6 +302,10 @@ public final class HordeGameTests {
 
     /** Runs {@code test} once the land for some 48 blocks round its player is running. */
     static void stage(GameTestHelper h, BiConsumer<Stage, ServerPlayer> test) {
+        stage(h, 4, test);
+    }
+
+    static void stage(GameTestHelper h, int radius, BiConsumer<Stage, ServerPlayer> test) {
         Stage stage = new Stage(h);
         // Failed by what is asserted, or timed out, it cleans up too: what it leaves would have the next ones fail.
         h.testInfo.addListener(new GameTestListener() {
@@ -317,9 +329,9 @@ public final class HordeGameTests {
         ServerPlayer p = TestPlayers.fighter(h, OUTSIDE);
         p.setInvulnerable(true);
         ChunkPos middle = new ChunkPos(p.blockPosition());
-        List<ChunkPos> forced = ChunkPos.rangeClosed(middle, 4).filter(c -> level.setChunkForced(c.x, c.z, true)).toList();
+        List<ChunkPos> forced = ChunkPos.rangeClosed(middle, radius).filter(c -> level.setChunkForced(c.x, c.z, true)).toList();
         // The test server ticks as fast as it can and waits for no land: all of it, and what is round it, before the first of those ticks.
-        ChunkPos.rangeClosed(middle, 6).forEach(c -> level.getChunk(c.x, c.z));
+        ChunkPos.rangeClosed(middle, radius + 2).forEach(c -> level.getChunk(c.x, c.z));
         stage.land = () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
         stage.after.add(() -> TestPlayers.leave(p));
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
@@ -327,7 +339,7 @@ public final class HordeGameTests {
         spawning.set(true, level.getServer());
         stage.after.add(() -> spawning.set(was, level.getServer()));
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(ChunkPos.rangeClosed(middle, 3).allMatch(c -> level.isPositionEntityTicking(c.getMiddleBlockPosition(0))), "the land is not there yet"))
+                .thenWaitUntil(() -> h.assertTrue(ChunkPos.rangeClosed(middle, radius - 1).allMatch(c -> level.isPositionEntityTicking(c.getMiddleBlockPosition(0))), "the land is not there yet"))
                 .thenExecute(() -> test.accept(stage, p));
     }
 }

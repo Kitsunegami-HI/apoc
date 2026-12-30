@@ -15,6 +15,7 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.gametest.HordeGameTests.Stage;
+import dev.apoc.mobs.horde.HordeWay;
 import dev.apoc.mobs.horde.Hordes;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,6 +70,7 @@ public final class WaterHordeGameTests {
             sea(stage, p, 3);
             Boat boat = row(stage, p);
             UUID id = asked(stage, HordeGameTests.request(h, p, 6, List.of(p.getUUID())));
+            stage.check(Hordes.crowd(id) == null && HordeWay.find(h.getLevel(), p.blockPosition(), 0, null).isEmpty(), "walkers came over open water");
             Map<Mob, Vec3> from = new HashMap<>();
             h.onEachTick(() -> {
                 for (Mob mob : Hordes.of(id)) {
@@ -140,6 +142,21 @@ public final class WaterHordeGameTests {
             stage.check(first(h, p, 20, null).stream().allMatch(WaterInfected.class::isInstance), "at sea one came over land");
             stage.over();
             h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "water-horde-walkers", timeoutTicks = 500)
+    public static void onlyTheLandShareWalks(GameTestHelper h) {
+        stage(h, (stage, p) -> {
+            fill(stage, p, off -> off.getX() > 2 && off.getY() < 0 ? WATER : null);
+            UUID id = asked(stage, request(h, p, 60, null));
+            var crowd = Hordes.crowd(id);
+            stage.check(crowd != null && crowd.count() > 0 && crowd.count() < 60, "no split at the quay");
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(Hordes.of(id).stream().anyMatch(WaterInfected.class::isInstance), "none from the water"))
+                    .thenExecute(() -> {
+                        stage.check(crowd.first() == 0 && Hordes.left(id) + Hordes.of(id).size() == 60, "a water arrival took a walker");
+                        stage.over();
+                    }).thenSucceed();
         });
     }
 

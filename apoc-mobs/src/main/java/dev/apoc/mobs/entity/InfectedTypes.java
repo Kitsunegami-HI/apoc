@@ -2,6 +2,7 @@ package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.FallenPart;
+import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.kind.Gob;
 import dev.apoc.mobs.kind.Puddle;
 import java.util.ArrayList;
@@ -79,6 +80,10 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build(ApocMobs.MODID + ":risen"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HordeCrowd>> HORDE_CROWD = TYPES.register("horde_crowd", () ->
+            EntityType.Builder.<HordeCrowd>of(HordeCrowd::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(10).updateInterval(20).build(ApocMobs.MODID + ":horde_crowd"));
 
     /** What came off one: a head, an arm, a leg ({@link FallenPart}). Never saved: it is ash within seconds. */
     public static final DeferredHolder<EntityType<?>, EntityType<FallenPart>> FALLEN_PART = TYPES.register("fallen_part", () ->
