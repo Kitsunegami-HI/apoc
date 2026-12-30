@@ -310,7 +310,7 @@ public final class HordeCrowdGameTests {
             UUID id = bridge(stage, p);
             Arrow arrow = shoot(stage, id, 2.5, 0);
             h.startSequence().thenExecuteAfter(5, () -> {
-                stage.check(arrow.isRemoved() && Hordes.of(id).size() == 1 && Hordes.left(id) == 59, "the second was behind the first");
+                stage.check(arrow.isRemoved() && Hordes.of(id).size() == 1 && Hordes.left(id) == 59, "the second was behind the first: arrow gone " + arrow.isRemoved() + ", here " + Hordes.of(id) + ", left " + Hordes.left(id));
                 stage.over();
             }).thenSucceed();
         });

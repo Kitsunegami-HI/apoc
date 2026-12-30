@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -41,12 +42,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -320,38 +323,44 @@ public final class LurkerGameTests {
     /** The floater and the lurer in open water at sea, and no second lurer within 64 blocks; the hauler where it is 8 to 13 deep: from further down his chain does not reach the top. */
     @GameTest(template = SEA, batch = "lurker-where", timeoutTicks = 100, skyAccess = true)
     public static void theyComeWhereTheyBelong(GameTestHelper h) {
-        BlockPos middle = h.absolutePos(new BlockPos(10, 8, 10)), side = h.absolutePos(new BlockPos(3, 8, 10));
-        BlockPos from = h.absolutePos(BlockPos.ZERO), to = h.absolutePos(new BlockPos(20, 20, 20));
-        Holder<Biome> was = h.getLevel().getBiome(middle);
-        // Those of the tests before this one.
-        h.getLevel().getEntitiesOfClass(Lurer.class, new AABB(middle).inflate(256)).forEach(Entity::discard);
-        try {
-            h.assertTrue(comes(h, middle).equals(List.of("sunken")), "in a lake 14 deep come " + comes(h, middle));
-            for (int x : new int[] {3, 10}) h.setBlock(new BlockPos(x, 2, 10), Blocks.STONE);
-            h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "in a lake come " + comes(h, middle));
-            fill(h, from, to, Biomes.OCEAN);
-            h.assertTrue(comes(h, middle).equals(List.of("sunken", "floater", "lurer", "hauler")), "at sea come " + comes(h, middle));
-            h.assertTrue(comes(h, side).equals(List.of("sunken", "hauler")), "near a wall come " + comes(h, side));
-            fill(h, from, to, Biomes.RIVER);
-            h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "in a river far from the sea come " + comes(h, middle));
-            fill(h, from, to, Biomes.OCEAN);
-            Lurer one = (Lurer) h.spawn(InfectedTypes.LURER.get(), new Vec3(10.5, 14, 10.5));
-            one.setNoAi(true);
-            one.moveTo(one.getX() + 40, one.getY(), one.getZ() + 40, 0, 0);
-            h.assertTrue(comes(h, middle).equals(List.of("sunken", "floater", "hauler")), "57 blocks from a lurer come " + comes(h, middle));
-            one.moveTo(one.getX() + 10, one.getY(), one.getZ() + 10, 0, 0);
-            h.assertTrue(comes(h, middle).contains("lurer"), "71 blocks from a lurer comes none");
-            one.discard();
-            // A roof over it; and a bed that is too high for the hauler.
-            h.setBlock(new BlockPos(10, 18, 10), Blocks.STONE);
-            h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "under a roof come " + comes(h, middle));
-            h.setBlock(new BlockPos(10, 18, 10), Blocks.AIR);
-            for (int y = 3; y < 9; y++) h.setBlock(new BlockPos(10, y, 10), Blocks.STONE);
-            h.assertTrue(comes(h, middle.above(2)).equals(List.of("sunken", "floater", "lurer")), "where it is seven deep come " + comes(h, middle.above(2)));
-        } finally {
-            fill(h, from, to, was.unwrapKey().orElseThrow());
-        }
-        h.succeed();
+        // The lurer is put 57 and 71 blocks off: in a chunk that is not kept nobody would find it there.
+        ServerLevel level = h.getLevel();
+        List<ChunkPos> far = Stream.of(40, 50).map(d -> new ChunkPos(h.absolutePos(new BlockPos(10 + d, 14, 10 + d)))).distinct().toList();
+        far.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(far.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "the land there is not kept yet")).thenExecute(() -> {
+            BlockPos middle = h.absolutePos(new BlockPos(10, 8, 10)), side = h.absolutePos(new BlockPos(3, 8, 10));
+            BlockPos from = h.absolutePos(BlockPos.ZERO), to = h.absolutePos(new BlockPos(20, 20, 20));
+            Holder<Biome> was = h.getLevel().getBiome(middle);
+            // Those of the tests before this one.
+            h.getLevel().getEntitiesOfClass(Lurer.class, new AABB(middle).inflate(256)).forEach(Entity::discard);
+            try {
+                h.assertTrue(comes(h, middle).equals(List.of("sunken")), "in a lake 14 deep come " + comes(h, middle));
+                for (int x : new int[] {3, 10}) h.setBlock(new BlockPos(x, 2, 10), Blocks.STONE);
+                h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "in a lake come " + comes(h, middle));
+                fill(h, from, to, Biomes.OCEAN);
+                h.assertTrue(comes(h, middle).equals(List.of("sunken", "floater", "lurer", "hauler")), "at sea come " + comes(h, middle));
+                h.assertTrue(comes(h, side).equals(List.of("sunken", "hauler")), "near a wall come " + comes(h, side));
+                fill(h, from, to, Biomes.RIVER);
+                h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "in a river far from the sea come " + comes(h, middle));
+                fill(h, from, to, Biomes.OCEAN);
+                Lurer one = (Lurer) h.spawn(InfectedTypes.LURER.get(), new Vec3(10.5, 14, 10.5));
+                one.setNoAi(true);
+                one.moveTo(one.getX() + 40, one.getY(), one.getZ() + 40, 0, 0);
+                h.assertTrue(comes(h, middle).equals(List.of("sunken", "floater", "hauler")), "57 blocks from a lurer come " + comes(h, middle));
+                one.moveTo(one.getX() + 10, one.getY(), one.getZ() + 10, 0, 0);
+                h.assertTrue(comes(h, middle).contains("lurer"), "71 blocks from a lurer comes none");
+                one.discard();
+                // A roof over it; and a bed that is too high for the hauler.
+                h.setBlock(new BlockPos(10, 18, 10), Blocks.STONE);
+                h.assertTrue(comes(h, middle).equals(List.of("sunken", "hauler")), "under a roof come " + comes(h, middle));
+                h.setBlock(new BlockPos(10, 18, 10), Blocks.AIR);
+                for (int y = 3; y < 9; y++) h.setBlock(new BlockPos(10, y, 10), Blocks.STONE);
+                h.assertTrue(comes(h, middle.above(2)).equals(List.of("sunken", "floater", "lurer")), "where it is seven deep come " + comes(h, middle.above(2)));
+            } finally {
+                fill(h, from, to, was.unwrapKey().orElseThrow());
+            }
+            far.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        }).thenSucceed();
     }
 
     /** What the threat allows. */

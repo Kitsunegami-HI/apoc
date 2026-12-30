@@ -68,6 +68,8 @@ public final class BulwarkBlow {
                     var shape = state.getCollisionShape(mob.level(), at);
                     if (shape.isEmpty() || at.getY() + shape.max(Direction.Axis.Y) <= mob.getY()
                             || at.getY() + shape.min(Direction.Axis.Y) >= mob.getBoundingBox().maxY || !Breaking.allowed(mob, at, state)) continue;
+                    // What it can step over does not stop it; a blow takes that along with the rest.
+                    if (!hit && at.getY() + shape.max(Direction.Axis.Y) <= mob.getY() + mob.maxUpStep()) continue;
                     if (!hit) return true;
                     if (bottom < 0) bottom = y;
                     Dent old = dents.get(at);

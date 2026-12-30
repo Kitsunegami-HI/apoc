@@ -404,7 +404,7 @@ final class Horde {
                 return;
             }
         }
-        if (mob instanceof Bulwark boss) boss.follow(p);
+        if (mob instanceof Bulwark boss) boss.follow(p, crowd == null ? null : crowd.way().onward(boss.position(), 12));
         else if (mob instanceof WaterInfected of) lead(of, p);
         else if (mob instanceof Infected infected) infected.follow(p.position());
         else mob.getNavigation().moveTo(p, 1);
