@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from . import (anomaly, arkkit, arkstyle, armour, ball_turret, beacon, bench, boss, cabin_boat, containers, crossing_lamp, crow, deploy, drowned_kinds, drugs, emplacements,
-               facility, ferry, gear, goods, hud, infected, live_wire, loot, mags, medical, merchants, nest, nest_kit,
+               facility, ferry, gear, goods, hud, great_kinds, infected, live_wire, loot, mags, medical, merchants, nest, nest_kit,
                optics, ordnance, pad, pod, purifier, raid_loot_export, raider, rounds, senryou, strains, suit, supply,
                supply_pod, surgery, trade, ui, weapons)
 
@@ -23,7 +23,7 @@ SOURCES = {
     'guns': (bench, rounds, mags, armour),
     'instance': (deploy,),
     'medical': (medical, drugs, suit, hud, surgery, purifier),
-    'mobs': (infected, strains, drowned_kinds, boss, crow),
+    'mobs': (infected, strains, drowned_kinds, great_kinds, boss, crow),
     'optics': (optics,),
     'gear': (gear, ordnance, weapons),
     'raid': (loot, containers, pad, goods, raid_loot_export, nest, nest_kit, supply, supply_pod, beacon),
