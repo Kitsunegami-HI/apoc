@@ -48,6 +48,7 @@ public final class SickSight {
         Malaise m = of(state.feel().symptoms());
         float pain = state.pain();
         float sway = pain >= 5f ? 0.9f : pain >= 3f ? 0.55f : pain >= 1f ? 0.25f : 0f;
+        sway *= 1 - 0.5f * Math.min(1, state.feel().symptoms().calm());
         float vertigo = pain >= 5f ? 0.65f : 0f;
         return new Malaise(Math.max(m.sway(), sway), Math.max(m.vertigo(), vertigo), m.fever(), m.lights(), m.gray());
     }
@@ -56,8 +57,6 @@ public final class SickSight {
     public static float blurStrength(BodyState state) {
         if (state.down().unconscious() || state.down().faintSeconds() > 0) return 0.85f;
         float pain = state.pain();
-        if (pain >= 5f) return 0.38f;
-        if (pain >= 3f) return 0.18f;
-        return 0f;
+        return Math.max(state.feel().symptoms().blur(), pain >= 5f ? 0.38f : pain >= 3f ? 0.18f : 0f);
     }
 }

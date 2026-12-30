@@ -16,6 +16,10 @@
     {"item": "apoc_medical:wooden_splint", "weight": 2, "worth": 2},
     {"item": "apoc_medical:antibiotics", "weight": 2, "worth": 25},
     {"item": "apoc_medical:iodine_tablets", "weight": 1, "worth": 12},
-    {"item": "apoc_medical:warding_charm", "weight": 0.5, "worth": 60}
+    {"item": "apoc_medical:warding_charm", "weight": 0.5, "worth": 60},
+    {"item": "apoc_medical:strong_painkiller", "weight": 1, "worth": 30},
+    {"item": "apoc_medical:sedative", "weight": 3, "worth": 15},
+    {"item": "apoc_medical:antidote", "weight": 2, "worth": 30},
+    {"item": "apoc_medical:detox_course", "weight": 1, "worth": 45}
   ]
 }

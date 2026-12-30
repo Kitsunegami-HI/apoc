@@ -2,5 +2,13 @@
   "values": [
     "#apoc_medical:medical_supplies",
     {"id": "#apoc_medical:gametest/usable_while_downed", "required": false}
+  ],
+  "remove": [
+    "apoc_medical:strong_painkiller",
+    "apoc_medical:stimulant",
+    "apoc_medical:sedative",
+    "apoc_medical:antidote",
+    "apoc_medical:detox_course",
+    "apoc_medical:healing_mixture"
   ]
 }

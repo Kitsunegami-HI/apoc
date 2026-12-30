@@ -55,6 +55,15 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> MEDIC_BAG = ITEMS.registerItem("medic_bag", DrugItem::new, new Item.Properties().durability(10));
     public static final DeferredItem<DrugItem> FIRST_AID_CASE = ITEMS.registerItem("first_aid_case", DrugItem::new, new Item.Properties().durability(8));
     public static final DeferredItem<DrugItem> PAINKILLER = drug("painkiller", 16);
+    public static final DeferredItem<DrugItem> ADRENALINE = drug("adrenaline", 4);
+    public static final DeferredItem<DrugItem> STRONG_PAINKILLER = drug("strong_painkiller", 4);
+    public static final DeferredItem<DrugItem> STIMULANT = drug("stimulant", 4);
+    public static final DeferredItem<DrugItem> SEDATIVE = drug("sedative", 16);
+    public static final DeferredItem<DrugItem> ANTIDOTE = drug("antidote", 8);
+    public static final DeferredItem<DrugItem> DETOX_COURSE = drug("detox_course", 8);
+    public static final DeferredItem<DrugItem> HEALING_MIXTURE = drug("healing_mixture", 8);
+    public static final DeferredItem<DrugItem> BLEEDING_LOCK = drug("bleeding_lock", 4);
+    public static final DeferredItem<DrugItem> LIFELINE = drug("lifeline", 4);
     /** Surgery kits: makeshift (1 use, slow), standard (4 uses), trauma (10 uses, fast). */
     public static final DeferredItem<DrugItem> SUTURE_KIT = drug("suture_kit", 1);
     public static final DeferredItem<DrugItem> SURGERY_KIT = ITEMS.registerItem("surgery_kit", DrugItem::new, new Item.Properties().durability(4));
@@ -88,7 +97,8 @@ public final class MedicalItems {
 
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
             HEMOSTATIC_GEL, SPLINT, WOODEN_SPLINT, BURN_DRESSING, CIVILIAN_KIT, TACTICAL_KIT, FIELD_KIT, MEDIC_BAG, FIRST_AID_CASE,
-            PAINKILLER, SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, CAUTERY_IRON, MECHANICAL_ARM, MECHANICAL_LEG, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
+            PAINKILLER, ADRENALINE, STRONG_PAINKILLER, STIMULANT, SEDATIVE, ANTIDOTE, DETOX_COURSE, HEALING_MIXTURE, BLEEDING_LOCK, LIFELINE,
+            SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, CAUTERY_IRON, MECHANICAL_ARM, MECHANICAL_LEG, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
             RADIATION_MEDICINE, CHELATING_INJECTOR, IV_BAG, MIASMA_MEDICINE, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     /** The hazmat suit, head to foot. */

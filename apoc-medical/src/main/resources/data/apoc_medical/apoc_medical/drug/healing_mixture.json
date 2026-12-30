@@ -1,0 +1,14 @@
+{
+  "item": "apoc_medical:healing_mixture",
+  "tier": "potent",
+  "use_ticks": 40,
+  "target": "body",
+  "animation": "drink",
+  "player_only": true,
+  "classes": ["arcane"],
+  "load": 25,
+  "addiction": {"class": "arcane", "amount": 14},
+  "curve": {"hold": 300},
+  "effects": [{"type": "apoc_medical:heal", "per_second": 2}],
+  "side_effects": [{"type": "apoc_medical:dizziness", "level": 1}]
+}
