@@ -537,8 +537,8 @@ NO_ITEM = {'warehouse_cabinet', 'cabin_wall', 'chart_table'}
 
 
 def export(root) -> list:
-    from . import bath, battery, bridge, cabin_skylight, cabin_wall as interiors, suite, workshop
+    from . import bath, battery, bridge, cabin_skylight, cabin_wall as interiors, home, suite, workshop
     from .export import assets
     a = assets(root, 'ark', 'apoc_ark')
     return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name in NO_ITEM else name)] \
-        + bridge.export(root) + battery.export(root) + lift_halves(a) + suite.export(root) + bath.export(root) + workshop.export(root) + interiors.export(a) + cabin_skylight.export(a) + write_items(a, [('fuel_canister', fuel_canister), ('boat_key', boat_key)])
+        + bridge.export(root) + battery.export(root) + lift_halves(a) + suite.export(root) + bath.export(root) + home.export(root) + workshop.export(root) + interiors.export(a) + cabin_skylight.export(a) + write_items(a, [('fuel_canister', fuel_canister), ('boat_key', boat_key)])

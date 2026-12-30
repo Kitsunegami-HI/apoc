@@ -2,6 +2,7 @@ package dev.apoc.ark;
 
 import dev.apoc.ark.battery.Machinery;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.Furniture;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.boat.BoatBoarding;
 import dev.apoc.ark.boat.Boats;
@@ -40,6 +41,7 @@ public final class ApocArk {
     public ApocArk(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ArkConfig.SPEC);
         ArkBlocks.register(modBus);
+        Furniture.register(modBus);
         Machinery.register(modBus);
         ArkStyleBlocks.register(modBus);
         ArkItems.register(modBus);

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:furnace"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:white_terracotta"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:tile_stove",
+    "count": 1
+  }
+}

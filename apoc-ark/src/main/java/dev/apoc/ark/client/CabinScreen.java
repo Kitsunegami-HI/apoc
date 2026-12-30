@@ -41,7 +41,7 @@ public final class CabinScreen extends UiScreen {
     private CabinView view;
     private int tab;
     private boolean decorating, furnishing;
-    private CabinLayout picked = CabinLayout.HEARTH;
+    private CabinLayout picked = CabinLayout.NEST;
     private String typed = "";
     private final List<String> offerings = new ArrayList<>();
     private int offeringPage = -1;
@@ -258,7 +258,8 @@ public final class CabinScreen extends UiScreen {
         Rect area = body.withoutBottom(button + gap);
         int width = area.width() / 3;
         Rect list = area.left(width), info = area.withoutLeft(width + gap);
-        for (CabinLayout layout : CabinLayout.values()) {
+        for (CabinLayout layout : List.of(CabinLayout.NEST, CabinLayout.HEARTH, CabinLayout.GARDEN,
+                CabinLayout.LIBRARY, CabinLayout.PALACE)) {
             var quote = view.layouts().get(layout.ordinal());
             Component label = Component.translatable("apoc_ark.cabin." + layout.id());
             if (!quote.known()) label = Component.translatable("apoc_ark.cabin.lock", label);
@@ -280,6 +281,7 @@ public final class CabinScreen extends UiScreen {
         } else {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.free"), UiSkin.MUTED));
         }
+        lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.arrange"), UiSkin.MUTED));
         if (!q.known()) lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.cabin.source." + picked.id())));
         addRenderableWidget(new TextBlock(info)).lines(lines);
         addRenderableWidget(new UiButton(list.top(button), Component.translatable("apoc_ark.cabin.refresh"),

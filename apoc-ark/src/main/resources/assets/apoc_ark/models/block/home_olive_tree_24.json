@@ -1,0 +1,59 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_olive_tree",
+    "all": "apoc_ark:block/home_olive_tree"
+  },
+  "elements": [
+    {
+      "from": [13.8736, 11.4358, 0],
+      "to": [16, 16, 13.3117],
+      "faces": {
+        "south": {
+          "uv": [0.0312, 8.9012, 0.1642, 9.1865],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1.5572, 8.9012, 2.3892, 9.1865],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.0312, 3.7188, 0.1642, 4.5507],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [5.0023, 10.497, 0],
+      "to": [16, 16, 8.8525],
+      "faces": {
+        "south": {
+          "uv": [8.375, 8.0163, 9.0624, 8.3603],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.2388, 8.0163, 10.7921, 8.3603],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.1875, 2.4375, 10.8749, 2.9908],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [13.2482, 15.4165, 0],
+      "to": [16, 16, 6.84],
+      "faces": {
+        "south": {
+          "uv": [4.875, 9.132, 5.047, 9.1685],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [6.7457, 9.132, 7.1732, 9.1685],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

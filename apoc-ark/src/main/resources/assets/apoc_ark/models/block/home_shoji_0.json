@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_shoji",
+    "all": "apoc_ark:block/home_shoji"
+  },
+  "elements": [
+    {
+      "from": [0.1, 0, 13.5],
+      "to": [16, 16, 15.96],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 10,
+        "sky_light": 10,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [2.05, 2.0625, 4.0375, 4.0625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.1875, 2.0625, 6.175, 4.0625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8.3125, 2.0625, 8.62, 4.0625],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.4375, 4.1875, 6.425, 4.495],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [0.17, 0, 12.7],
+      "to": [1.65, 16, 13.5],
+      "faces": {
+        "north": {
+          "uv": [9.1875, 2.0625, 9.3725, 4.0625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.125, 2.0625, 10.225, 4.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.375, 2.0625, 10.475, 4.0625],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.375, 5.0625, 0.56, 5.1625],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [15.25, 0, 12.7],
+      "to": [16, 16, 13.5],
+      "faces": {
+        "north": {
+          "uv": [9.5913, 2.0625, 9.685, 4.0625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.625, 2.0625, 10.725, 4.0625],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [1, 5.0625, 1.0938, 5.1625],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [1.7, 0, 12.86],
+      "to": [15.22, 6, 13.5],
+      "faces": {
+        "north": {
+          "uv": [11.625, 0.0625, 13.315, 0.8125],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.3125, 0.0625, 15.3925, 0.8125],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.5625, 0.0625, 15.6425, 0.8125],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8.5625, 4.1875, 10.2525, 4.2675],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.4375, 4.1875, 12.1275, 4.2675],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}
