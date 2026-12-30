@@ -154,6 +154,17 @@ public final class Walkers {
 
     /** About {@code blocks} further along the way than where it passes nearest to {@code from}. */
     public Vec3 onward(Vec3 from, double blocks) {
+        int near = nearest(from), to = near;
+        while (to < points.length - 1 && distance[to] - distance[near] < blocks) to++;
+        return new Vec3(points[to].x, points[to].y, points[to].z);
+    }
+
+    /** How far along the way it passes nearest to {@code at}. */
+    double along(Vec3 at) {
+        return distance[nearest(at)];
+    }
+
+    private int nearest(Vec3 from) {
         int near = 0;
         double best = Double.POSITIVE_INFINITY;
         for (int i = 0; i < points.length; i++) {
@@ -163,9 +174,7 @@ public final class Walkers {
                 near = i;
             }
         }
-        int to = near;
-        while (to < points.length - 1 && distance[to] - distance[near] < blocks) to++;
-        return new Vec3(points[to].x, points[to].y, points[to].z);
+        return near;
     }
 
     public Point end() {
