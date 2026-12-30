@@ -259,6 +259,16 @@ public final class BulwarkGameTests {
         h.succeed();
     }
 
+    /** Cobwebs from side to side: it goes through them at its pace. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-webs", skyAccess = true, timeoutTicks = 260)
+    public static void noWebHoldsIt(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int x = 1; x < 16; x++) for (int z = 5; z < 10; z++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.COBWEB);
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(8.5, 0, 3.5));
+        mob.setTarget(golem(h, 8.5, 14.5));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).z > 9.5, "it hangs in the webs"));
+    }
+
     /** A row of planks across its way, a block high: it goes over them and leaves them be. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-over", skyAccess = true, timeoutTicks = 400)
     public static void itStepsOverWhatIsLow(GameTestHelper h) {

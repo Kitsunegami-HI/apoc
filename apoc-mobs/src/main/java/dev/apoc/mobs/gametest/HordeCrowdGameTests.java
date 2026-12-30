@@ -80,6 +80,7 @@ public final class HordeCrowdGameTests {
                 stage.check(leader.distanceTo(p) < from - 1, "the leader stood still");
             }).thenExecuteAfter(300, () -> {
                 stage.check(leader.distanceTo(p) < from - 20, "the leader stopped on the way: from " + from + " to " + leader.distanceTo(p));
+                stage.check(crowd.isRemoved() || head(stage, crowd).distanceTo(p.position()) > leader.distanceTo(p) + 1, "they have passed their leader");
                 stage.over();
             }).thenSucceed();
         });

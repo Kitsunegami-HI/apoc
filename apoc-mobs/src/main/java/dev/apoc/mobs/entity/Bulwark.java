@@ -48,6 +48,8 @@ public final class Bulwark extends Monster {
     private @Nullable Vec3 road;
     private Vec3 was = Vec3.ZERO;
     private boolean stopped;
+    /** Seconds it has not got on. */
+    private int stoppedFor;
     private long nextBlow;
     private record Round(int id, long tick, @Nullable Place box, @Nullable Place place) {}
     private @Nullable Round lastRound;
@@ -64,7 +66,8 @@ public final class Bulwark extends Monster {
                 .add(Attributes.MAX_HEALTH, 300)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.MOVEMENT_SPEED, WALK)
-                .add(Attributes.STEP_HEIGHT, 1.6)
+                // No more than a block: higher, and it walks up what is piled against a wall and stands on the wall.
+                .add(Attributes.STEP_HEIGHT, 1)
                 .add(Attributes.SAFE_FALL_DISTANCE, 6)
                 .add(Attributes.ATTACK_DAMAGE, 14)
                 .add(Attributes.FOLLOW_RANGE, 96);
@@ -209,6 +212,10 @@ public final class Bulwark extends Monster {
         return strike(null, source, amount);
     }
 
+    /** Wire and webs tear at it, and do not hold it. */
+    @Override
+    public void makeStuckInBlock(BlockState state, Vec3 slowed) {}
+
     /** A shot from the side can enter the body's box before it reaches the knee inside. */
     private @Nullable Place locate(DamageSource source) {
         Entity round = source.getDirectEntity();
@@ -326,11 +333,15 @@ public final class Bulwark extends Monster {
             // A town is full of things to strike. It walks over and round them, and strikes only what has brought it to a stand.
             if (tickCount % 20 == 0) {
                 stopped = position().distanceToSqr(was) < 0.25;
+                stoppedFor = stopped ? stoppedFor + 1 : 0;
                 was = position();
             }
             if (!stopped || tickCount % 5 != 0 || !blow.blocked(this)) {
                 if (tickCount % 10 == 0) {
-                    if (road != null && to.lengthSqr() > 16 * 16) getNavigation().moveTo(road.x, road.y, road.z, 1);
+                    Vec3 next = road != null && to.lengthSqr() > 16 * 16 ? road : target.position();
+                    // Where it finds no way and nothing to strike it shoves straight on.
+                    if (stoppedFor > 5) getMoveControl().setWantedPosition(next.x, next.y, next.z, 1);
+                    else if (next == road) getNavigation().moveTo(road.x, road.y, road.z, 1);
                     else getNavigation().moveTo(target, 1);
                 }
                 return;

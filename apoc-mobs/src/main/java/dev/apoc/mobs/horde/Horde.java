@@ -228,6 +228,14 @@ final class Horde {
         return players.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(from))).orElseThrow();
     }
 
+    /** Whether the crowd's first is about to pass its leader: they come behind it, till it is at whom they are after. */
+    private boolean overtakes() {
+        if (leader == null || !leader.isAlive() || !crowd.walker(crowd.first(), 0, front)) return false;
+        Walkers way = crowd.way();
+        double lead = way.along(leader.position());
+        return lead < way.length() - 14 && front.along > lead - 4;
+    }
+
     private boolean room(boolean hit) {
         return here.size() < MobsConfig.hordeHere() + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere();
     }
@@ -279,7 +287,7 @@ final class Horde {
         }
         crowd.redirect(ahead);
         boolean full = !room(false);
-        crowd.hold(full);
+        crowd.hold(full || overtakes());
         if (full) return;
         if (ready) bring(after, first);
         else if (fromWater > 0) bring(after, -1);
