@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.bandit.Gunhand;
@@ -384,7 +385,11 @@ public final class RayGameTests {
             stage.after.add(() -> chunk.setInhabitedTime(lived));
             level.setDayTime(100 * 24000L);
             chunk.setInhabitedTime(10 * 72000L);
+            boolean walking = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(walking));
             UUID id = HordeGameTests.request(h, p, 1, List.of(p.getUUID())).orElseThrow();
+            // One who stands idle in the light so far off would be taken away by the game before the second ray comes.
+            Hordes.of(id).getFirst().setPersistenceRequired();
             Hordes.of(id).getFirst().setNoAi(true);
             List<Ray> came = new ArrayList<>();
             stage.after.add(() -> came.forEach(Entity::discard));
