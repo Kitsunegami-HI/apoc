@@ -1,0 +1,12 @@
+{
+  "item": "apoc_medical:bleeding_lock",
+  "tier": "lifesaving",
+  "use_ticks": 20,
+  "target": "body",
+  "animation": "inject",
+  "player_only": true,
+  "load": 25,
+  "curve": {"hold": 2400},
+  "effects": [{"type": "apoc_medical:stop_bleeding", "level": 1}],
+  "aftermath": [{"type": "apoc_medical:reopen", "level": 3, "ticks": 1}]
+}

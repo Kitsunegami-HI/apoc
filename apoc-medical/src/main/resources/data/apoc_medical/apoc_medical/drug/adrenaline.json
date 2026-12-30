@@ -1,0 +1,18 @@
+{
+  "item": "apoc_medical:adrenaline",
+  "tier": "lifesaving",
+  "use_ticks": 20,
+  "target": "self",
+  "animation": "inject",
+  "player_only": true,
+  "classes": ["stimulant"],
+  "load": 45,
+  "addiction": {"class": "stimulant", "amount": 12},
+  "curve": {"hold": 1200},
+  "effects": [
+    {"type": "apoc_medical:get_up", "level": 1},
+    {"type": "apoc_medical:numb", "level": 1},
+    {"type": "apoc_medical:ignore_legs", "level": 1}
+  ],
+  "aftermath": [{"type": "apoc_medical:exhausted", "level": 1, "ticks": 2400}]
+}

@@ -8,6 +8,7 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Carry;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.net.BodySync;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -182,7 +183,7 @@ public final class Severed {
         if (body.noteRaw(raw)) Bodies.sync(entity);
         if (!(entity instanceof ServerPlayer player)) return;
         hold(player, body);
-        if (raw == 0 || player.tickCount % DRIP != 0) return;
+        if (raw == 0 || player.tickCount % DRIP != 0 || Drugs.wholeBleedFactor(body) == 0) return;
         for (Part p : Part.ALL) {
             if (!body.raw(p)) continue;
             Vec3 at = stump(player, p);

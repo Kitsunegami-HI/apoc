@@ -8,6 +8,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.illness.Illnesses;
@@ -62,6 +63,7 @@ public final class Conditions {
     public static final ResourceKey<DamageType> BLEEDING = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleeding"));
     public static final ResourceLocation ARM_DEBUFF = ApocMedical.id("injured_arms");
     public static final ResourceLocation LEG_DEBUFF = ApocMedical.id("injured_legs");
+    private static final ResourceLocation DRUGS = ApocMedical.id("drugs");
     /** How often bleeding is booked, in ticks. */
     static final int BLEED_INTERVAL = 20;
 
@@ -189,7 +191,8 @@ public final class Conditions {
 
     /** The pain the player feels: their wounds', their illnesses' and what drugs give, less what drugs take away. */
     public static float pain(Body body) {
-        return Math.max(0, Injuries.pain(body) + Suffering.pain(body) + Drugs.pain(body) - Drugs.painRelief(body));
+        float pain = Injuries.pain(body) + Suffering.pain(body) + Drugs.pain(body) - Drugs.painRelief(body);
+        return Math.max(0, pain) * Math.max(0, 1 - Drugs.level(body, Drug.EffectTypes.NUMB, null));
     }
 
     /**
@@ -199,7 +202,7 @@ public final class Conditions {
     public static boolean canSprint(LivingEntity player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
-        if (Limbs.noLegs(body) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
+        if (Limbs.noLegs(body) || Drugs.exhausted(body) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
         State state = STATES.get(player);
         return state == null || state.breathless <= 0;
     }
@@ -218,6 +221,9 @@ public final class Conditions {
         float legs = penalty(body, Part.LEFT_LEG, MedicalConfig.LEG_HEAVY) + penalty(body, Part.RIGHT_LEG, MedicalConfig.LEG_HEAVY);
         hold(player.getAttribute(Attributes.ATTACK_SPEED), ARM_DEBUFF, -Math.min(0.9f, arms));
         hold(player.getAttribute(Attributes.MOVEMENT_SPEED), LEG_DEBUFF, -Math.min(0.9f, legs));
+        boolean tired = player instanceof Player && Drugs.exhausted(body);
+        hold(player.getAttribute(Attributes.MOVEMENT_SPEED), DRUGS, Drugs.level(body, Drug.EffectTypes.SPEED, null) - (tired ? 0.25f : 0));
+        hold(player.getAttribute(Attributes.ATTACK_SPEED), DRUGS, Drugs.level(body, Drug.EffectTypes.ATTACK_SPEED, null) - (tired ? 0.3f : 0));
         Limbs.apply(player, body);
     }
 
@@ -226,6 +232,7 @@ public final class Conditions {
      * its own, times the worst such wound's multiplier (a fracture doubles it).
      */
     static float penalty(Body body, Part part, MedicalConfig.Setting<Double> heavy) {
+        if ((part == Part.LEFT_LEG || part == Part.RIGHT_LEG) && Drugs.active(body, Drug.EffectTypes.IGNORE_LEGS)) return 0;
         float m = Injuries.debuff(body, part);
         double base = body.heavy(part) || body.disabled(part) || m > 0 ? MedicalConfig.value(heavy) : 0;
         return (float) (base * Math.max(1, m));

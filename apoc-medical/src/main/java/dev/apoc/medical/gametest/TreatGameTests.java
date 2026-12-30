@@ -46,6 +46,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
@@ -294,6 +295,31 @@ public final class TreatGameTests {
                         && o.getItem().is(MedicalItems.FIELD_KIT.get());
             }
             h.assertTrue(crumbs, "the kit broke without its crumbs");
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /** Death handlers must see the remaining stack before anyone takes it for drops or a corpse. */
+    @GameTest(template = EMPTY, timeoutTicks = 80)
+    public static void fatalAntidoteAlreadySpent(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.ABDOMEN, 0);
+        Downed.enter(player, body, player.damageSources().generic());
+        Downed.revive(player, null);
+        body.setStabilized(true);
+        player.getInventory().setItem(3, new ItemStack(MedicalItems.ANTIDOTE.get(), 2));
+        starts(h, Treatments.request(player, player.getId(), 3, Part.ABDOMEN), "antidote on oneself");
+        h.assertTrue(player.getInventory().getItem(3).getCount() == 2, "spent the drug before finishing");
+        int[] atDeath = {-1};
+        Consumer<LivingDeathEvent> listener = event -> {
+            if (event.getEntity() == player) atDeath[0] = player.getInventory().getItem(3).getCount();
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingDeathEvent.class, listener);
+        h.runAtTickTime(Drugs.get(ApocMedical.id("antidote")).useTicks() + 3, () -> {
+            NeoForge.EVENT_BUS.unregister(listener);
+            h.assertTrue(player.isDeadOrDying() && atDeath[0] == 1, "antidotes at death: " + atDeath[0]);
             leave(player);
             h.succeed();
         });

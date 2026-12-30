@@ -17,6 +17,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
@@ -48,7 +49,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|faint|revive|stabilize|operate|injure|sever|fit|infect|cure|preset}, for operators: show a player's body (parts,
+ * {@code /apoc_medical body|down|faint|revive|stabilize|operate|injure|sever|fit|infect|addiction|cure|preset}, for operators: show a player's body (parts,
  * their state, wounds, pain, the lethal wound, the infection), down them, have them (or whoever else has a body: a companion)
  * out cold for so many seconds or until they are woken, get them up, leave a part at so much of its maximum, do a surgery kit's work (stop the
  * lethal wound's drain) or a surgery bed's (end it), give a part an injury ({@code lasting}: one that does not go by itself), take off an arm or a leg, fit a prosthetic in the place of one, infect them (or put the infection so many
@@ -127,6 +128,14 @@ public final class MedicalCommand {
                                 .then(Commands.argument("dose", FloatArgumentType.floatArg(0))
                                         .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"),
                                                 player -> Miasma.breathe(player, FloatArgumentType.getFloat(c, "dose")), "commands.apoc_medical.miasma")))))
+                .then(Commands.literal("addiction")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("class", StringArgumentType.string()).suggests((c, b) ->
+                                        SharedSuggestionProvider.suggest(Drugs.all().values().stream().flatMap(d -> d.classes().stream()).distinct(), b))
+                                        .then(Commands.argument("level", FloatArgumentType.floatArg(0, 100))
+                                                .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"),
+                                                        player -> Bodies.of(player).dependence().set(StringArgumentType.getString(c, "class"),
+                                                                FloatArgumentType.getFloat(c, "level")), "commands.apoc_medical.addiction"))))))
                 .then(Commands.literal("cure")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .executes(c -> cure(c.getSource(), bodies(c))))));
@@ -220,6 +229,7 @@ public final class MedicalCommand {
             }
             Bodies.sync(player);
             Infection.cure(body);
+            body.dependence().clear();
             List.copyOf(body.illnesses().keySet()).forEach(id -> body.setIllness(id, -1));
             body.setDose(Radiation.RADIATION, 0);
             body.setDose(Miasma.MIASMA, 0);
@@ -283,6 +293,8 @@ public final class MedicalCommand {
         if (body.carrier()) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.carrier"), false);
         if (Radiation.dose(body) > 0) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.radiation", number(Radiation.dose(body))), false);
         if (Miasma.dose(body) > 0) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.miasma", number(Miasma.dose(body))), false);
+        body.dependence().all().forEach((kind, habit) -> source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.addiction",
+                kind, number((float) habit.level()), habit.dependent()), false));
         body.illnesses().forEach((id, ticks) -> source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.illness",
                 Component.translatable(Illnesses.nameKey(id)), ticks / 20, Illnesses.stage(body, id)), false));
         return 1;

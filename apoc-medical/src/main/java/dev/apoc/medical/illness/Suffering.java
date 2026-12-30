@@ -10,6 +10,7 @@ import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.List;
@@ -69,6 +70,11 @@ public final class Suffering {
         float frailty = felt.containsKey(Symptom.FRAILTY) ? (float) -MedicalConfig.value(MedicalConfig.FRAILTY) : 0;
         Conditions.hold(player.getAttribute(Attributes.MAX_HEALTH), DEBUFF, frailty);
         if (!suffers) return;
+        if (player.tickCount % 20 == 0) {
+            float hunger = 0.02f * Illnesses.stage(body, Illnesses.WITHDRAWAL);
+            if (Drugs.exhausted(body)) hunger += 0.05f;
+            if (hunger > 0) player.causeFoodExhaustion(hunger);
+        }
         if (felt.getOrDefault(Symptom.NAUSEA, 0) >= Symptom.BAD && player.getRandom().nextInt(VOMIT_EVERY) == 0) vomit(player);
         if (felt.containsKey(Symptom.BLEEDING) && Subsystem.BLEEDING.on() && player.getRandom().nextInt(BLEED_EVERY) == 0) {
             body.addWound(HitLocation.weighted(player.getRandom()), Injuries.LIGHT_BLEED, 1);

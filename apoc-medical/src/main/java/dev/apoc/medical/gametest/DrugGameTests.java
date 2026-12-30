@@ -54,12 +54,14 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public final class DrugGameTests {
     private static final String EMPTY = "gametest/empty";
 
-    /** Every M1 drug loads and is its item's; every one can be used while downed. */
+    /** Every drug loads. Of the nine player-only drugs, only lifesaving ones can be used while downed. */
     @GameTest(template = EMPTY)
     public static void drugDataLoads(GameTestHelper h) {
         for (DeferredItem<?> item : MedicalItems.ALL) {
             h.assertTrue(Drugs.idOf(item.get()) != null, "no drug data for " + item.getId());
-            h.assertTrue(new ItemStack(item.get()).is(ApocTags.Items.USABLE_WHILE_DOWNED), item.getId() + " cannot be used while downed");
+            Drug drug = Drugs.get(Drugs.idOf(item.get()));
+            boolean allowed = !drug.playerOnly() || drug.tier() == Drug.Tier.LIFESAVING;
+            h.assertTrue(new ItemStack(item.get()).is(ApocTags.Items.USABLE_WHILE_DOWNED) == allowed, "downed use of " + item.getId());
         }
         h.succeed();
     }

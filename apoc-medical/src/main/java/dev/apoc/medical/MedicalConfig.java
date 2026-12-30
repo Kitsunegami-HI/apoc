@@ -245,6 +245,19 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Dependence on drugs and withdrawal.").push("addiction");
+    }
+
+    public static final Setting<Boolean> ADDICTION = flag("enabled", false, true, true, "Keep a level for each drug class.");
+    public static final Setting<Boolean> KEPT_AT_DEATH = flag("keptAtDeath", false, false, true, "Keep dependence at death.");
+    public static final ModConfigSpec.DoubleValue DEPENDENT_AT = BUILDER.defineInRange("dependentAt", 40.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue BAD_AT = BUILDER.defineInRange("badAt", 80.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue FREE_BELOW = BUILDER.defineInRange("freeBelow", 20.0, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue FALL_PER_MINUTE = BUILDER.defineInRange("fallPerMinute", 0.5, 0.0, 100.0);
+    public static final ModConfigSpec.IntValue WITHDRAWAL_AFTER = BUILDER.defineInRange("withdrawalAfterSeconds", 300, 0, 86400);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("The infection. The infected (#apoc:infected) pass it on by biting (#apoc:bite) and, on a part that bleeds, by any",
                 "other melee hit; armour lowers the chance as it lowers the hit. In the window a disinfectant or an antibiotic ends",
                 "it; then it lies quiet, then come four stages, then death.").push("infection");

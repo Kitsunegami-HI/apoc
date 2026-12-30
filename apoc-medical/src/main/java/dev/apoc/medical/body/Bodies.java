@@ -170,6 +170,9 @@ public final class Bodies {
         if (!event.isWasDeath()) return;
         Body was = peek(event.getOriginal());
         if (was == null) return;
+        if (MedicalConfig.value(MedicalConfig.ADDICTION) && MedicalConfig.value(MedicalConfig.KEPT_AT_DEATH)) {
+            of(event.getEntity()).dependence().copyFrom(was.dependence());
+        }
         for (Part p : Part.ALL) if (was.prosthetic(p)) of(event.getEntity()).fit(p);
     }
 

@@ -8,6 +8,8 @@ import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.Treatments;
 import java.util.Collections;
@@ -420,7 +422,8 @@ public final class Downed {
     }
 
     /** One tick of the lethal wound's clock; each second the chest comes down to what is left of it. */
-    private static void drain(LivingEntity player, Body body) {
+    public static void drain(LivingEntity player, Body body) {
+        if (Drugs.active(body, Drug.EffectTypes.HOLD_LETHAL)) return;
         if (body.lethalTicks() > 0) body.setLethalTicks(body.lethalTicks() - 1);
         if (body.lethalTicks() <= 0) {
             bleedOut(player);

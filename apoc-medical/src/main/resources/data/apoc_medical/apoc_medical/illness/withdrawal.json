@@ -1,0 +1,6 @@
+{
+  "stages": [
+    {"symptoms": {"aches": 1, "tremor": 1}},
+    {"symptoms": {"aches": 2, "tremor": 2, "nausea": 1}}
+  ]
+}
