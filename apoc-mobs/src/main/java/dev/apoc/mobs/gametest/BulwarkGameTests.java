@@ -260,6 +260,19 @@ public final class BulwarkGameTests {
         h.succeed();
     }
 
+    /** In the corner of two walls, with the one it is after beyond the corner: it takes both. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-corner", timeoutTicks = 500)
+    public static void noCornerHoldsIt(GameTestHelper h) {
+        TestPlayers.onlooker(h);
+        for (int i = 0; i <= 6; i++) for (int y = 0; y < 3; y++) {
+            h.setBlock(new BlockPos(i, y, 6), Blocks.STONE_BRICKS);
+            h.setBlock(new BlockPos(6, y, i), Blocks.STONE_BRICKS);
+        }
+        Bulwark mob = h.spawn(InfectedTypes.BULWARK.get(), new Vec3(4.5, 0, 4.5));
+        mob.setTarget(golem(h, 14.5, 14.5));
+        h.succeedWhen(() -> h.assertTrue(h.relativeVec(mob.position()).x > 7 && h.relativeVec(mob.position()).z > 7, "it stands in the corner"));
+    }
+
     /** The way there bends: it faces the bend, not the one it is after beyond the houses. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bulwark-bend", skyAccess = true)
     public static void itLooksWhereItGoes(GameTestHelper h) {

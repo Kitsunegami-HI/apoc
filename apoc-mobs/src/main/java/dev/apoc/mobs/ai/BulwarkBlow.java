@@ -19,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BulwarkBlow {
     public static final int WIND_UP = 24, RECOVER = 20, INTERVAL = 60;
     public static final double REACH = 4.5;
-    private static final int[] ACROSS = {0, -1, 1};
+    /** Half the breadth it strikes free, a little more than its own. */
+    private static final double HALF = 0.99;
     private record Dent(BlockState state, int ticks) {}
     private Map<BlockPos, Dent> dents = Map.of();
 
@@ -49,19 +50,15 @@ public final class BulwarkBlow {
         wall(mob, true);
     }
 
-    /** Take the nearest face first. Once the lower three rows are gone, clear headroom too. */
+    /** Take what its body meets first on its way, in a corner both sides of it. Once the lower three rows are gone, clear headroom too. */
     private boolean wall(Bulwark mob, boolean hit) {
-        Direction forward = mob.getDirection();
-        Direction side = forward.getClockWise();
         Vec3 way = Vec3.directionFromRotation(0, mob.getYRot());
-        double stride = 1 / Math.max(Math.abs(way.x), Math.abs(way.z));
         Map<BlockPos, Dent> next = hit ? new HashMap<>() : Map.of();
-        for (int depth = 1; depth <= 4; depth++) {
-            BlockPos middle = BlockPos.containing(mob.position().add(way.scale(depth * stride)));
+        for (double ahead = 0.25; ahead < REACH - 1; ahead += 0.5) {
+            Vec3 on = mob.position().add(way.scale(ahead));
             int bottom = -1;
             for (int y = 0; y < Math.max(3, Math.ceil(mob.getBbHeight())) && (bottom < 0 || y < bottom + 3); y++) {
-                for (int x : ACROSS) {
-                    BlockPos at = middle.above(y).relative(side, x);
+                for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(on.x - HALF, on.y + y, on.z - HALF), BlockPos.containing(on.x + HALF, on.y + y, on.z + HALF))) {
                     double dx = at.getX() + 0.5 - mob.getX(), dz = at.getZ() + 0.5 - mob.getZ();
                     if (dx * dx + dz * dz > REACH * REACH || !inFront(mob.getYRot(), dx, dz)) continue;
                     BlockState state = mob.level().getBlockState(at);
@@ -74,7 +71,7 @@ public final class BulwarkBlow {
                     if (bottom < 0) bottom = y;
                     Dent old = dents.get(at);
                     int ticks = old != null && old.state == state ? old.ticks + INTERVAL : WIND_UP;
-                    if (ticks * 2 < BreachGoal.ticks(mob, at, state, true) || !Breaking.tryBreak(mob, at)) next.put(at, new Dent(state, ticks));
+                    if (ticks * 2 < BreachGoal.ticks(mob, at, state, true) || !Breaking.tryBreak(mob, at)) next.put(at.immutable(), new Dent(state, ticks));
                 }
             }
             if (bottom >= 0) break;
