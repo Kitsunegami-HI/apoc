@@ -1,8 +1,11 @@
 package dev.apoc.mobs.gametest;
 
+import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.HordeService;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.gametest.HordeGameTests.Stage;
 import dev.apoc.mobs.horde.HordeCrowd;
@@ -115,6 +118,27 @@ public final class HordeCrowdGameTests {
                         stage.check(crowd.isRemoved() && Hordes.crowd(id) == null, "still walking");
                         stage.over();
                     }).thenSucceed();
+        });
+    }
+
+    /** In front of a place where none may come up, 34 blocks across, the head turns real; no shade walks on into it. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-refuge", timeoutTicks = 1400)
+    public static void noShadeWalksIntoARefuge(GameTestHelper h) {
+        HordeGameTests.stage(h, 7, (stage, p) -> {
+            Vec3 middle = p.position();
+            Breaking.setRegionsForTests((level, pos) -> new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.CALM,
+                    pos.getCenter().subtract(middle).horizontalDistance() < 34, 0));
+            stage.after.add(() -> Breaking.setRegionsForTests(null));
+            UUID id = ask(stage, p);
+            HordeCrowd crowd = Hordes.crowd(id);
+            TestPlayers.aim(p, head(stage, crowd));
+            Walkers.Walker one = new Walkers.Walker();
+            h.onEachTick(() -> {
+                if (crowd.isRemoved() || !crowd.walker(crowd.first(), 0, one)) return;
+                stage.check(new Vec3(one.x, one.y, one.z).subtract(middle).horizontalDistance() > 32.5, "a shade walked into the refuge");
+            });
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(Hordes.of(id).size() >= 3, "none turned real"))
+                    .thenExecute(stage::over).thenSucceed();
         });
     }
 

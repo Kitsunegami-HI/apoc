@@ -183,7 +183,9 @@ final class Horde {
                 ahead = HordeWay.find(level, target.blockPosition(), side, at);
             }
             double d = level.players().stream().filter(p -> p.isAlive() && !p.isSpectator()).mapToDouble(p -> p.distanceToSqr(at)).min().orElseThrow();
-            ready = d <= 30 * 30 || d <= FARTHEST * FARTHEST && !seen(at, HEAD, p -> true);
+            ready = d <= 30 * 30 || d <= FARTHEST * FARTHEST && !seen(at, HEAD, p -> true)
+                    // Nor may a shade walk on into a place where none may come up: at its edge it is the last chance.
+                    || !mayBe(BlockPos.containing(at.add(Vec3.directionFromRotation(0, front.yaw).scale(3))));
         } else if (front.along > crowd.way().length()) {
             disband();
             return;
