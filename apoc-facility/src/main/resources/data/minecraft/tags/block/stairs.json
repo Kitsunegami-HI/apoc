@@ -16,6 +16,9 @@
     "apoc_facility:dry_stone_wall_stairs",
     "apoc_facility:shrine_stone_stairs",
     "apoc_facility:roof_snow_stairs",
-    "apoc_facility:bark_roof_stairs"
+    "apoc_facility:bark_roof_stairs",
+    "apoc_facility:manor_stone_stairs",
+    "apoc_facility:manor_trim_stairs",
+    "apoc_facility:manor_slate_stairs"
   ]
 }

@@ -471,6 +471,23 @@
     "apoc_facility:radiator",
     "apoc_facility:watertight_hatch",
     "apoc_facility:ship_name_large",
-    "apoc_facility:fuel_lattice"
+    "apoc_facility:fuel_lattice",
+    "apoc_facility:manor_wallpaper",
+    "apoc_facility:manor_wallpaper_worn",
+    "apoc_facility:manor_curtain_rod",
+    "apoc_facility:manor_stone",
+    "apoc_facility:manor_stone_stairs",
+    "apoc_facility:manor_stone_slab",
+    "apoc_facility:manor_trim",
+    "apoc_facility:manor_trim_stairs",
+    "apoc_facility:manor_trim_slab",
+    "apoc_facility:manor_tile",
+    "apoc_facility:manor_slate",
+    "apoc_facility:manor_slate_stairs",
+    "apoc_facility:manor_slate_slab",
+    "apoc_facility:manor_arch",
+    "apoc_facility:manor_balustrade",
+    "apoc_facility:manor_chimney_pots",
+    "apoc_facility:manor_finial"
   ]
 }

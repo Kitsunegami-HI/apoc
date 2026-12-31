@@ -512,6 +512,24 @@
     "apoc_facility:watertight_hatch",
     "apoc_facility:radiation_source",
     "apoc_facility:ship_name_large",
-    "apoc_facility:rice_sack"
+    "apoc_facility:rice_sack",
+    "apoc_facility:manor_ceiling_broken",
+    "apoc_facility:manor_wainscot",
+    "apoc_facility:manor_cornice",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_curtain",
+    "apoc_facility:manor_curtain_rod",
+    "apoc_facility:manor_doorway",
+    "apoc_facility:manor_portrait",
+    "apoc_facility:manor_scraps",
+    "apoc_facility:manor_puddle",
+    "apoc_facility:manor_arch",
+    "apoc_facility:manor_balustrade",
+    "apoc_facility:manor_chimney_pots",
+    "apoc_facility:manor_finial",
+    "apoc_facility:manor_shutter",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door",
+    "apoc_facility:manor_rose"
   ]
 }
