@@ -125,7 +125,7 @@ final class TestPlaces {
 
     private static Place place(ServerLevel level, Place.Size size, int weight, Place.Site site, Place.Trees trees, List<Place.Lead> leads, List<Place.Track> tracks, List<Place.View> views, List<Place.Herald> heralds, boolean quiet, ResourceLocation kin, Place.Part... parts) {
         return new Place(size, Map.of(level.registryAccess().registryOrThrow(Registries.BIOME).getTag(TagKey.create(Registries.BIOME, ApocLand.id("land"))).orElseThrow(), weight), site, List.of(parts), trees, leads, heralds, tracks, views, quiet,
-                Optional.ofNullable(kin), List.of(), Optional.empty(), List.of());
+                Optional.ofNullable(kin), List.of(), Optional.empty(), List.of(), List.of());
     }
 
     /** What a template is of, block by block; what nobody puts leaves the land as it is. */

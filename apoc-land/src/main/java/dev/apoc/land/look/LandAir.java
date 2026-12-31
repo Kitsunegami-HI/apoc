@@ -4,6 +4,9 @@ import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.LandConfig;
+import dev.apoc.land.place.Place;
+import dev.apoc.land.place.PlaceStructure;
+import dev.apoc.land.place.Plan;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -19,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -27,7 +31,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * The air over the land: the mist, haze or ash of each look ({@link Look#air()}, an atmosphere of apoc-fx), as strong as
- * there is of that look round a player. It lies under a town's air, and that under a disaster's.
+ * there is of that look round a player. It lies under a town's air, and that under a disaster's. And the light of a place's
+ * rooms ({@link Place.Room}), for who stands in one.
  */
 @EventBusSubscriber(modid = ApocLand.MODID)
 public final class LandAir {
@@ -54,6 +59,8 @@ public final class LandAir {
     private record Told(ResourceKey<Level> dimension, BlockPos at, Map<ResourceLocation, Float> airs) {}
 
     private static final Map<UUID, Told> TOLD = new HashMap<>();
+    /** The atmosphere of the room a player was last seen in. */
+    private static final Map<UUID, ResourceLocation> ROOMS = new HashMap<>();
     private static Screen screen = FX;
 
     private LandAir() {}
@@ -62,6 +69,7 @@ public final class LandAir {
     public static void setTestScreen(@Nullable Screen listener) {
         screen = listener == null ? FX : listener;
         TOLD.clear();
+        ROOMS.clear();
     }
 
     @SubscribeEvent
@@ -77,6 +85,9 @@ public final class LandAir {
     public static void look(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         BlockPos at = player.blockPosition();
+        ResourceLocation room = LandConfig.LAND.get() ? room(level, at) : null, left = room == null ? ROOMS.remove(player.getUUID()) : ROOMS.put(player.getUUID(), room);
+        if (left != null && !left.equals(room)) screen.show(player, left, 0, EASE);
+        if (room != null && !room.equals(left)) screen.show(player, room, 1, EASE);
         Told was = TOLD.get(player.getUUID());
         if (was != null && was.dimension != level.dimension()) was = null;
         if (was != null && was.at.closerThan(at, STEP)) return;
@@ -88,6 +99,16 @@ public final class LandAir {
         before.keySet().forEach(air -> {
             if (!airs.containsKey(air)) screen.show(player, air, 0, EASE);
         });
+    }
+
+    /** The atmosphere of the room of a place that is there, or null. */
+    @Nullable
+    public static ResourceLocation room(ServerLevel level, BlockPos at) {
+        if (level.structureManager().getAllStructuresAt(at).keySet().stream().noneMatch(PlaceStructure.class::isInstance)) return null;
+        for (Plan.Placed placed : Plan.of(level).near(new BoundingBox(at), 0)) {
+            for (Place.Room room : placed.place().rooms()) if (room.box(placed.site().frame(), placed.site().y()).isInside(at)) return room.atmosphere();
+        }
+        return null;
     }
 
     /** What air there is at a place, and how much of each, 0 to 1. */
@@ -121,15 +142,18 @@ public final class LandAir {
     @SubscribeEvent
     static void onLogIn(PlayerEvent.PlayerLoggedInEvent event) {
         TOLD.remove(event.getEntity().getUUID());
+        ROOMS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     static void onLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
         TOLD.remove(event.getEntity().getUUID());
+        ROOMS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         TOLD.clear();
+        ROOMS.clear();
     }
 }

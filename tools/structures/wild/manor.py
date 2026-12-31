@@ -24,7 +24,7 @@ from .wild_kit import BIG_MAIN, BIG_SPECS, F, OPP
 
 PLACE = {
     "size": "large",
-    "weights": {"#apoc_land:cedar_hills": 3, "#apoc_land:mist_wood": 2, "#apoc_land:dead_wood": 1},
+    "weights": {"#apoc_land:cedar_hills": 3, "#apoc_land:mist_wood": 2},
     "site": {"type": "level", "slope": 8},
     "parts": [{}],
     "lead": [{"way": "apoc_land:flagstone", "from": [27, 61], "side": "south", "straight": 6, "turn": "east", "long": [32, 64], "beside": "apoc_land:choishi"}],
