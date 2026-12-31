@@ -246,6 +246,7 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (her.together().music().active() && her.together().music().approach(now)) return;
         if (her.together().sofa().approach(now)) return;
         if (!her.together().engaged() && her.together().room().approach(now)) return;
         if (her.together().approach(now)) {

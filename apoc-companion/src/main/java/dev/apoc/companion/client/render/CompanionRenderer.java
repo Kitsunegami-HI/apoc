@@ -166,7 +166,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         WetWorld wet = loaded.wet() != null && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z
                 ? WetWorld.of(companion) : null;
         secondaryMotion(companion, seen.motion, loaded, frame, partialTick, worn.headGear(), wet);
-        if (companion.togetherPose() == Pose.SOFA) SofaMotion.apply(companion, rig, partialTick);
+        var performance=dev.apoc.companion.compat.starbloom_orchestra.Performance.of(companion);
+        if (performance!=null) PlayerAtInstrument.apply(companion,rig,performance,companion.tickCount+partialTick);
+        else if (companion.togetherPose() == Pose.SOFA) SofaMotion.apply(companion, rig, partialTick);
         else if (companion.togetherPose().atHome()) RoomMotion.apply(companion,rig,partialTick);
         else TouchMotion.apply(companion, rig, partialTick, worn.headGear());
         WetLayer sheen = wet == null ? null : new WetLayer(wetBatch, wet, loaded.wet(), pose.last().pose(), companion.tickCount, now,
@@ -179,7 +181,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 ? new Matrix4f(pose.last().pose()).invert() : null;
         pose.translate(frame.x() - Mth.lerp(partialTick, companion.xo, companion.getX()), frame.y() - Mth.lerp(partialTick, companion.yo, companion.getY()),
                 frame.z() - Mth.lerp(partialTick, companion.zo, companion.getZ()));
-        float bodyYaw = frame.yaw();
+        float bodyYaw = performance==null ? frame.yaw() : companion.getVehicle().getYRot();
         if (frame.lying()) {
             // In a bed: her head along it to the pillow, then laid on her back (as vanilla lays one sleeping).
             pose.mulPose(Axis.YP.rotationDegrees(bodyYaw));
@@ -188,7 +190,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
         }
         CompanyMotion.place(companion, rig, pose, partialTick);
-        if (seated(companion)) pose.translate(0, SEATED_UP, 0);
+        if (seated(companion) && performance==null) pose.translate(0, SEATED_UP, 0);
         if (companion.deathTime > 0 && !Ragdolls.limp(companion)) {
             float fall = Mth.sqrt((companion.deathTime + partialTick - 1) / 20F * 1.6F);
             pose.mulPose(Axis.ZP.rotationDegrees(Math.min(fall, 1) * 90));
@@ -207,7 +209,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                 piece.mesh().render(poses, buffers.getBuffer(layer.type()), ArmourFits.light(layer, light), OverlayTexture.NO_OVERLAY, layer.colour());
             }
         }
-        held(companion, rig, index, poses, pose, buffers, light);
+        if (performance!=null) performance.draw(pose,buffers,light);
+        else held(companion, rig, index, poses, pose, buffers, light);
         onHead(companion, rig, index, poses, pose, buffers, light);
         pose.popPose();
         if (reach != null) reach.finish(pose, buffers, light);
