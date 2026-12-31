@@ -291,20 +291,23 @@ def manor_wainscot(k):
 @makes('manor_cornice')
 def manor_cornice(k):
     """The plaster moulding where wall meets ceiling; its back to the wall."""
-    line = [(16, 7.4), (16, 16), (7.6, 16), (7.6, 14.9), (8.8, 14.3), (10.6, 13.4), (11.8, 11.8), (12.3, 10.4), (13.6, 9.8), (14.4, 8.6), (14.8, 7.4)]
+    line = [(7.6, 16), (7.6, 14.9), (8.8, 14.3), (10.6, 13.4), (11.8, 11.8), (12.3, 10.4), (13.6, 9.8), (14.4, 8.6), (14.8, 7.4)]
 
     def on(p):
         p.fill(WHITED, np.clip(.62 + (p.cloud(12, 'w', octaves=3) - .5) * .3, 0, 1))
         p.lay('#7c725a', p.patches(.10, 14, 'stain', edge=.06) * .3)
         p.lift(-p.crack(p.w * .4, 0, p.h * 1.6, 80, 'gap', width=.5) * .14)
+    def moulded(s, axis, x1, turn=lambda c: c, **row):
+        # A strip for each edge: as one body the hollow ones would be taken for its inside
+        for i, ((x, y), (u, v)) in enumerate(zip(line, line[1:])):
+            prism(s, axis, [turn(c) for c in ((16, y), (x, y), (u, v), (16, v))], 0, x1, 'plaster', on=on, skip=(0, 2, 3), **row)
     def straight():
         s = Solid('manor_cornice', along='x', ground=False, dirt=.4)
-        prism(s, 'x', line, 0, 16, 'plaster', on=on, skip=(0, 1), row=True)
+        moulded(s, 'x', 16, row=True)
         return s
     s = straight()
     c = Solid('manor_cornice_corner', ground=False, dirt=.4)              # the wall goes on forward on its left hand, x = 16
-    prism(c, 'x', line, 0, 16, 'plaster', on=on, skip=(0, 1))
-    prism(c, 'z', [(a, y) for a, y in line], 0, 8, 'plaster', on=on, skip=(0, 1))
+    moulded(c, 'x', 16), moulded(c, 'z', 8)
     k.states('manor_cornice', {'variant=0': s, 'variant=1': c}, shape=[])
     k.show('manor_cornice row', *[('manor_cornice[facing=north,variant=0]', x, 0, 0) for x in range(3)], *[('manor_wallpaper', x, 0, 1) for x in range(3)])
 
@@ -434,10 +437,10 @@ def manor_doorway(k):
     g = lambda key, much=.08: shed(key, much, 11)
     s.box((0, 0, 0), (1.6, H, 16), TRIM, on=g('jamb')), s.box((W - 1.6, 0, 0), (W, H, 16), TRIM, on=g('jamb2')), s.box((1.6, H - 1.6, 0), (W - 1.6, H, 16), TRIM, on=g('head'))
     s.box((0, H, .5), (W, 64, 16), DADO, on=g('over'))
-    for x0, x1, a, b in ((-3.4, 2.0, -2.4, 1.0), (W - 2.0, W + 3.4, W - 1.0, W + 2.4)):
-        cased(s, x0 - 1, x1 + 1, 4.4, H - 3.0, 1.3, TRIM, g(f'case{x0}')), cased(s, a - 1, b + 1, 4.4, H - 3.0, 2.1, DADO, g(f'flat{x0}'))
-        cased(s, x0 - 2, x1 + 2, 0, 4.6, 2.6, TRIM, g(f'plinth{x0}', .2))
-    mitred(s, [(.2, H - 3.2), (.2, H + 1.6), (-2.6, H + 1.6), (-2.6, H - 3.2)], -7.0, W + 7.0, TRIM, g('lintel'), (0,))
+    for x0, x1, a, b, c, d in ((-4.4, 1.6, -3.4, 1.0, -5.4, 1.6), (W - 1.6, W + 4.4, W - 1.0, W + 3.4, W - 1.6, W + 5.4)):     # none reaches into the opening: from behind they are hollow
+        cased(s, x0, x1, 4.4, H - 1.4, 1.3, TRIM, g(f'case{x0}')), cased(s, a, b, 4.4, H - 1.4, 2.1, DADO, g(f'flat{x0}'))
+        cased(s, c, d, 0, 4.6, 2.6, TRIM, g(f'plinth{x0}', .2))
+    mitred(s, [(.2, H - 1.6), (.2, H + 1.6), (-2.6, H + 1.6), (-2.6, H - 1.6)], -7.0, W + 7.0, TRIM, g('lintel'), (0,))
     mitred(s, [(.35, H + 1.4), (.35, 64.4), (-5.0, 64.4), (-5.0, 63.6), (-4.0, 62.9), (-3.1, 62.2), (-2.9, H + 1.4)], -10.0, W + 10.0, TRIM, g('crown'), (0,))
     k.big('manor_doorway', (2, 4, 1), s, shape=[(0, 0, 0, 2, 64, 16), (30, 0, 0, 32, 64, 16), (2, 58, 0, 30, 64, 16)], hollow=True)
 

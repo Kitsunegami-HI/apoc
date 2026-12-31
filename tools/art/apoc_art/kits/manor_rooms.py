@@ -176,7 +176,7 @@ def manor_chandelier(k):
                 at_ = lambda r, y: (24 + c * r, y, 24 + q * r)
                 s.tube([at_(1.6, 8.6 + i * .11), at_(8, 5.2 + i * .11), at_(14, 6.0 + i * .11), at_(17, 10)], .55, BRASS)
                 s.cyl('y', (24 + c * 17, 24 + q * 17), 2.0, 10, 11, BRASS, sides=8), s.cyl('y', (24 + c * 17, 24 + q * 17), .7, 11, 14.6, 'plastic:#b9b3a0', sides=6)
-                if i % 3: s.cyl('y', (24 + c * 17, 24 + q * 17), 1.3, 14.4, 18.6, 'plastic:#b8c0b8', sides=6, r2=2.3, hollow=True, caps=(False, False))
+                if i % 3: s.cyl('y', (24 + c * 17, 24 + q * 17), 1.3, 14.4, 18.6, 'plastic:#b8c0b8', sides=6, r2=2.3)
                 s.tube([at_(17, 9.8), at_(12, 7.4 + i * .13), at_(4, 16.4 + i * .13)], .22, 'plastic:#aab4ae')
         if down:
             with s.turned(('z', 24, (24, 0, 24)), ('x', 9, (24, 0, 24)), move=(1, -1.5, 0)): lamp()
@@ -284,7 +284,7 @@ def manor_clock(k):
     """A long-case clock three high; it stopped at eight minutes past four."""
     s = Solid('manor_clock', dirt=.4)
     s.box((1, 0, 3), (15, 11, 16), OAK, on={'side': panelled('foot')}), s.box((2.6, 11, 4.6), (13.4, 33, 16), OAK, on={'side': aged('trunk')}), s.box((1, 33, 3), (15, 45, 16), OAK, on={'side': aged('hood')})
-    prism(s, 'z', [(0, 45), (0, 46.2), (5, 47.6), (8, 50.4), (11, 47.6), (16, 46.2), (16, 45)], 2.2, 16, OAK2, on=aged('crown'))
+    prism(s, 'z', [(.4, 45), (.4, 46.2), (5, 47.6), (8, 47.95), (11, 47.6), (15.6, 46.2), (15.6, 45)], 2.2, 15.9, OAK2, on=aged('crown'))
     s.box((4.6, 13.4, 4.0), (11.4, 30.6, 4.7), 'timber:#241e19'), s.cyl('z', (8, 17), 1.9, 3.3, 4.1, BRASS, sides=10), s.box((7.7, 18.6, 3.5), (8.3, 30, 4.0), BRASS)
     def face(p):
         c = p.w / 2

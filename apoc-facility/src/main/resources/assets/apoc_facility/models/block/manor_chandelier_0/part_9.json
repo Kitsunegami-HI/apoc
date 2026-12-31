@@ -1,1 +1,9 @@
-{"textures": {"particle": "apoc_facility:block/manor_chandelier_0"}, "elements": []}
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_chandelier_0", "all": "apoc_facility:block/manor_chandelier_0"},
+  "quads": [
+    {"texture": "#all", "points": [[9.3782, 1.2696, 9.9919, 4.3063, 1.198], [10.5238, 1.3698, 8, 4.45, 0.7], [9.3782, 1.2696, 6.0081, 4.3063, 0.202], [7.087, 1.0691, 6.0081, 4.0187, 0.202]]},
+    {"texture": "#all", "points": [[9.3782, 1.2696, 9.9919, 4.3063, 1.198], [7.087, 1.0691, 6.0081, 4.0187, 0.202], [5.9413, 0.9689, 8, 3.875, 0.7], [7.087, 1.0691, 9.9919, 4.0187, 1.198]]}
+  ]
+}

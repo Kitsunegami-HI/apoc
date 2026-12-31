@@ -191,7 +191,7 @@ def manor_balustrade(k):
         s = Solid('manor_balustrade' + ('_broken' if broken else ''), along='x', dirt=.6)
         s.box((0, 0, 4.4), (16, 2.6, 11.6), 'concrete', on=smooth('base'), skip=('west', 'east'))
         if not broken: s.box((0, 12.6, 4.0), (16, 15.6, 12.0), 'concrete', on=smooth('rail'), skip=('west', 'east'))
-        else: s.box((0, 12.6, 4.0), (4.6, 15.6, 12.0), 'concrete', on=smooth('rail'), skip=('west',))
+        else: s.box((0, 12.6, 4.0), (4.6, 15.6, 12.0), 'concrete', on=smooth('rail'), skip=('west',)), s.box((13.4, 12.6, 4.0), (16, 15.6, 12.0), 'concrete', on=smooth('rail end'), skip=('east',))
         for i, x in enumerate((2.7, 8.0, 13.3)):
             if broken and i: continue
             for y0, y1, r0, r1 in ((2.5, 3.6, 1.9, 1.9), (3.6, 6.4, 1.5, 2.1), (6.4, 9.6, 2.1, 1.0), (9.6, 11.4, 1.0, 1.5), (11.4, 12.7, 1.9, 1.9)):
@@ -210,7 +210,7 @@ def manor_chimney_pots(k):
     green = lambda p: (p.fill('#6f8a7a', of='paint'), p.lift((p.cloud(5, 'v', octaves=3) - .5) * .14), p.lay('#4c5a50', p.patches(.2, 5, 'd', edge=.1) * .7))
     s.box((1, 0, 1), (15, 1.6, 15), 'concrete', on=smooth('bed'))
     for x, z, h in ((4.6, 4.8, 15), (11.4, 11.0, 13.6), (11.2, 4.6, 14.4), (4.8, 11.4, 15.4)):
-        s.cyl('y', (x, z), 2.5, 1.5, h - 2.4, 'flat:#5f7a6b', sides=8, r2=1.9, on=green), s.cyl('y', (x, z), 2.6, h - 2.4, h - 1.2, 'flat:#5f7a6b', sides=8, on=green), s.cyl('y', (x, z), 2.1, h - 1.2, h, 'flat:#5f7a6b', sides=8, on=green)
+        s.cyl('y', (x, z), 2.5, 1.5, h - 2.4, 'flat:#5f7a6b', sides=8, r2=1.9, on=green), s.cyl('y', (x, z), 2.7, h - 2.4, h, 'flat:#5f7a6b', sides=8, r2=2.1, on=green)
     k.prop('manor_chimney_pots', s, shape=[(1, 0, 1, 15, 15, 15)])
 
 
