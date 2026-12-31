@@ -14,6 +14,7 @@ import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
@@ -96,7 +97,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
-/** The town's blocks, those of its rooms, of the country round it and of the sea ({@link TownBlocks}, {@link InteriorBlocks}, {@link LandBlocks}, {@link SeaBlocks}): what holds for all of a kind. */
+/** What the blocks of the town, its rooms, the manor, the countryside and the sea have in common. */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
 public final class KitBlockGameTests {
@@ -111,7 +112,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, ManorBlocks.MANOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -144,14 +145,16 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 84, big.size() + " big things");
+        h.assertTrue(big.size() == 93, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
+            // The space between the feet of an arch is not part of it.
+            List<Integer> parts = List.copyOf(block.part().getPossibleValues());
             for (Direction facing : Direction.Plane.HORIZONTAL) {
                 BlockState front = putDown(h, player, block, origin, facing);
                 h.assertTrue(front.is(block) && front.getValue(BigBlock.FACING) == facing && front.getValue(block.part()) == 0, block + " toward " + facing + " went down as " + front);
                 h.assertTrue(block.isWhole(level, h.absolutePos(origin), front), block + " toward " + facing + " is not all there");
-                level.destroyBlock(h.absolutePos(block.cell(origin, facing, turn++ * 7 % block.cells())), true);
+                level.destroyBlock(h.absolutePos(block.cell(origin, facing, parts.get(turn++ * 7 % parts.size()))), true);
                 for (int part = 0; part < block.cells(); part++) {
                     h.assertTrue(h.getBlockState(block.cell(origin, facing, part)).isAir(), "cell " + part + " of " + block + " toward " + facing + " is left");
                 }
@@ -178,7 +181,7 @@ public final class KitBlockGameTests {
                     StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(mirror).setRotation(rotation);
                     template.placeInWorld(level, at, at, settings, RandomSource.create(0), Block.UPDATE_CLIENTS);
                     List<StructureTemplate.StructureBlockInfo> cells = template.filterBlocks(at, settings, block);
-                    h.assertTrue(cells.size() == block.cells(), block + ": " + cells.size() + " cells");
+                    h.assertTrue(cells.size() == block.part().getPossibleValues().size(), block + ": " + cells.size() + " cells");
                     for (StructureTemplate.StructureBlockInfo cell : cells) {
                         BlockState state = level.getBlockState(cell.pos());
                         h.assertTrue(state.is(block) && block.isWhole(level, cell.pos(), state), block + ", " + mirror + ", " + rotation + ": " + state + " finds no whole one");
@@ -400,7 +403,7 @@ public final class KitBlockGameTests {
     public static void plantsGoWithWhatTheyAreOn(GameTestHelper h) {
         BlockPos floor = new BlockPos(1, 1, 1), roof = new BlockPos(1, 5, 1);
         for (Block plant : List.of(TownBlocks.WEEDS.get(), TownBlocks.LEAF_LITTER.get(), TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.SHRUB.get(),
-                LandBlocks.DRY_GRASS.get(), LandBlocks.DRY_BUSH.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get())) {
+                LandBlocks.DRY_GRASS.get(), LandBlocks.DRY_BUSH.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), ManorBlocks.MANOR_ROSE.get())) {
             h.setBlock(floor, Blocks.STONE_SLAB);
             h.setBlock(floor.above(), plant);
             h.setBlock(floor, Blocks.STONE);
@@ -566,7 +569,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 299, all.size() + " blocks");
+        h.assertTrue(all.size() == 331, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");
@@ -580,7 +583,7 @@ public final class KitBlockGameTests {
      */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void lostCitiesTurnsWhatTurns(GameTestHelper h) {
-        TagKey<Block> rotatable = lostCities("rotatable"), notBreakable = lostCities("notbreakable");
+        TagKey<Block> rotatable = tag("lostcities", "rotatable"), notBreakable = tag("lostcities", "notbreakable");
         Set<String> left = new TreeSet<>(), fragile = new TreeSet<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(ApocFacility.MODID)) continue;
@@ -594,8 +597,27 @@ public final class KitBlockGameTests {
         h.succeed();
     }
 
-    private static TagKey<Block> lostCities(String name) {
-        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("lostcities", name));
+    /** What holds the manor together, what cuts it and what a shot or a blast can break. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void manorBlocksHaveTheirTags(GameTestHelper h) {
+        TagKey<Block> fixed = tag("create", "non_movable"), stays = tag("c", "relocation_not_supported");
+        Set<Block> panes = Set.of(ManorBlocks.MANOR_WINDOW.get(), ManorBlocks.MANOR_SASH.get(), ManorBlocks.MANOR_GLASS_DOOR.get());
+        for (Block block : ManorBlocks.MANOR.all()) {
+            BlockState state = block.defaultBlockState();
+            if (block instanceof BigBlock) h.assertTrue(state.is(fixed) && state.is(stays), id(block) + " can be moved in parts");
+            h.assertValueEqual(state.is(BlockTags.STAIRS), id(block).endsWith("_stairs"), id(block) + " in #minecraft:stairs");
+            h.assertValueEqual(state.is(BlockTags.SLABS), id(block).endsWith("_slab"), id(block) + " in #minecraft:slabs");
+            if (state.getDestroySpeed(h.getLevel(), BlockPos.ZERO) > 0.5f)
+                h.assertTrue(state.is(BlockTags.MINEABLE_WITH_AXE) || state.is(BlockTags.MINEABLE_WITH_PICKAXE), id(block) + " has no tool");
+            if (panes.contains(block)) h.assertTrue(state.is(Tags.Blocks.GLASS_PANES), id(block) + " is no pane");
+            if (panes.contains(block) || state.is(ManorBlocks.MANOR_SHUTTER) || state.is(ManorBlocks.MANOR_CURTAIN) || state.is(ManorBlocks.MANOR_BALUSTRADE))
+                h.assertTrue(state.is(ApocTags.Blocks.BREAKABLE), id(block) + " is not breakable");
+        }
+        h.succeed();
+    }
+
+    private static TagKey<Block> tag(String namespace, String name) {
+        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(namespace, name));
     }
 
     // --- Their pictures ---
@@ -666,7 +688,7 @@ public final class KitBlockGameTests {
             if (!has("models/item/" + id + ".json")) items.add(id);
             if (has("shapes/" + id + ".json")) {
                 for (String when : file("shapes/" + id + ".json").keySet()) {
-                    if (!when.isEmpty()) values("[" + when + "]").forEach((name, value) -> check(block, name, value, wrong));
+                    if (when.contains("=")) values("[" + when + "]").forEach((name, value) -> check(block, name, value, wrong));
                 }
             }
             if (!has("blockstates/" + id + ".json")) {

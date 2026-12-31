@@ -120,6 +120,15 @@
     "apoc_facility:lifeboat",
     "apoc_facility:ship_name",
     "apoc_facility:hand_air_pump",
-    "apoc_facility:ship_name_large"
+    "apoc_facility:ship_name_large",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_curtain",
+    "apoc_facility:manor_doorway",
+    "apoc_facility:manor_portrait",
+    "apoc_facility:manor_arch",
+    "apoc_facility:manor_finial",
+    "apoc_facility:manor_shutter",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door"
   ]
 }

@@ -78,6 +78,18 @@
     "apoc_facility:barn_door",
     "apoc_facility:cow_name",
     "apoc_facility:pasture_fence",
-    "apoc_facility:route_flag"
+    "apoc_facility:route_flag",
+    "apoc_facility:manor_floor",
+    "apoc_facility:manor_ceiling",
+    "apoc_facility:manor_ceiling_broken",
+    "apoc_facility:manor_wainscot",
+    "apoc_facility:manor_cornice",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_doorway",
+    "apoc_facility:manor_portrait",
+    "apoc_facility:manor_scraps",
+    "apoc_facility:manor_shutter",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door"
   ]
 }

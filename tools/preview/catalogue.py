@@ -172,6 +172,14 @@ PAGES = [
         ("冰面上", "", "route_flag hand_air_pump float_lantern"),
         ("船上", "", "ship_name ship_name_large radiator watertight_hatch fuel_lattice*2x2x2"),
     ]),
+    ("manor", "荒废的洋馆", [
+        ("内墙", "", "manor_wallpaper*4x3x1 manor_wallpaper_worn*4x3x1 manor_wainscot*4x1x1 manor_cornice manor_portrait"),
+        ("地板和天花板", "", "manor_floor*4x1x4 manor_ceiling*4x1x4 manor_ceiling_broken*4x1x3 manor_scraps manor_puddle*3x1x2"),
+        ("门窗和帘子", "", "manor_doorway manor_glass_door manor_window manor_sash manor_shutter manor_curtain manor_curtain_rod"),
+        ("外墙和露台", "", """manor_stone*4x3x1 manor_stone_stairs manor_stone_slab*4x1x3 manor_trim*4x2x1 manor_trim_stairs manor_trim_slab*4x1x3
+            manor_tile*4x1x4 manor_arch manor_balustrade*4x1x1 manor_rose"""),
+        ("屋顶", "", "manor_slate*3x1x3 manor_slate_stairs manor_slate_slab*3x1x1 manor_chimney_pots manor_finial"),
+    ]),
     ("lamps", "灯", [
         ("挂在顶上", "", "industrial_lamp high_bay_lamp mall_ceiling_light cleanroom_light_panel surgical_lamp"),
         ("立着的、贴墙的", "", "floodlight searchlight mast_pole mast_head lighthouse_beacon_lamp emergency_beacon port_warning_strobe light_point"),
@@ -224,11 +232,11 @@ LAID = {
 # What it is put on, where that is not said in the Java or in openings.json, or where a picture is better so ("free": nothing).
 STANDS = {
     **{b: "ceiling" for b in ("lantern_red", "ivy_hanging", "industrial_lamp", "high_bay_lamp", "surgical_lamp", "chain_hoist", "bunker_cable_tray", "rail_motor[wall=false]")}, "rail_motor": "wall",
-    **{b: "free" for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit", "ark_aa_turret_underslung", "stencil_decal", "wall_advert_*", "ivy")},
+    **{b: "free" for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit", "manor_ceiling*", "ark_aa_turret_underslung", "stencil_decal", "wall_advert_*", "ivy")},
 }
 # From where: yaw and pitch; else by what it stands on.
 VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (55, 22), "ark_aa_turret_underslung": (30, -15), "stencil_decal": (15, 10), "wall_advert_*": (20, 10), "ivy": (30, 15), "white_strip": (8, 12),
-        **{b: (30, -35) for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit")}}
+        **{b: (30, -35) for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit", "manor_ceiling*")}}
 SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30, 40), "decal": (15, 50)}
 # Drawn by a renderer of their own in the game: the models that takes, at rest.
 DRAWN = {**{b: [f"{b}_gun"] for b in ("heavy_machine_gun", "grenade_launcher", "recoilless_rifle")}, "mortar": ["mortar_tube"],

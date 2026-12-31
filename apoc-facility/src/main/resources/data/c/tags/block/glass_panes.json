@@ -5,6 +5,9 @@
     "apoc_facility:window_frosted",
     "apoc_facility:shopfront_glass",
     "apoc_facility:shop_door_glass",
-    "apoc_facility:sawtooth_skylight"
+    "apoc_facility:sawtooth_skylight",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door"
   ]
 }

@@ -30,6 +30,11 @@
     "apoc_facility:window_box_ac",
     "apoc_facility:high_bay_lamp",
     "apoc_facility:barber_pole",
-    "apoc_facility:factory_safety_sign"
+    "apoc_facility:factory_safety_sign",
+    "apoc_facility:manor_cornice",
+    "apoc_facility:manor_curtain_rod",
+    "apoc_facility:manor_portrait",
+    "apoc_facility:manor_balustrade",
+    "apoc_facility:manor_shutter"
   ]
 }
