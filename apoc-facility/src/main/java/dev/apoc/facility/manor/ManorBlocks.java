@@ -1,6 +1,7 @@
 package dev.apoc.facility.manor;
 
 import dev.apoc.facility.kit.BigBlock;
+import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.BlockSet;
 import dev.apoc.facility.kit.Look;
 import dev.apoc.facility.kit.PlantBlock;
@@ -51,6 +52,28 @@ public final class ManorBlocks {
     public static final DeferredBlock<BigBlock> MANOR_SASH = MANOR.big("manor_sash", 2, 2, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.PANE);
     public static final DeferredBlock<BigBlock> MANOR_GLASS_DOOR = MANOR.big("manor_glass_door", 2, 4, 1, Stuff.TIMBER, MapColor.QUARTZ, Look.PANE);
     public static final DeferredBlock<PlantBlock> MANOR_ROSE = MANOR.plant("manor_rose", false, Look.VARIANT);
+
+    // --- What stands in its rooms (20) ---
+    public static final DeferredBlock<StairBlock> MANOR_STAIRS = MANOR.stairs("manor_stairs", MANOR_FLOOR, Stuff.TIMBER, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<PropBlock> MANOR_BANISTER = MANOR.prop("manor_banister", Stuff.WOOD, MapColor.COLOR_BROWN, Look.VARIANT3);
+    public static final DeferredBlock<PropBlock> MANOR_CARPET = MANOR.loose("manor_carpet", false, Stuff.CLOTH, MapColor.COLOR_RED);
+    public static final DeferredBlock<BigBlock> MANOR_FIREPLACE = MANOR.big("manor_fireplace", 3, 3, 1, Stuff.CONCRETE, MapColor.QUARTZ);
+    public static final DeferredBlock<BigBlock> MANOR_MIRROR = MANOR.big("manor_mirror", 2, 3, 1, Stuff.GLASS, MapColor.GOLD);
+    public static final DeferredBlock<BigBlock> MANOR_CHANDELIER = MANOR.big("manor_chandelier", 3, 2, 3, Stuff.LIGHT, MapColor.GOLD, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> MANOR_DINING_TABLE = MANOR.big("manor_dining_table", 4, 1, 2, Stuff.WOOD, MapColor.COLOR_BROWN, Look.VARIANT2);
+    public static final DeferredBlock<PropBlock> MANOR_CHAIR = MANOR.prop("manor_chair", Stuff.WOOD, MapColor.COLOR_BROWN, Look.VARIANT);
+    public static final DeferredBlock<BigContainerBlock> MANOR_SIDEBOARD = MANOR.bigContainer("manor_sideboard", 3, 2, 1, 1, Stuff.WOOD, MapColor.COLOR_BROWN, Look.SHELF);
+    public static final DeferredBlock<BigContainerBlock> MANOR_BOOKCASE = MANOR.bigContainer("manor_bookcase", 2, 4, 1, 0, Stuff.WOOD, MapColor.COLOR_BROWN, Look.SHELF);
+    public static final DeferredBlock<BigContainerBlock> MANOR_DESK = MANOR.bigContainer("manor_desk", 2, 1, 1, 0, Stuff.WOOD, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<PropBlock> MANOR_ARMCHAIR = MANOR.prop("manor_armchair", Stuff.CLOTH, MapColor.COLOR_BROWN, Look.VARIANT2);
+    public static final DeferredBlock<BigBlock> MANOR_SOFA = MANOR.big("manor_sofa", 2, 1, 1, Stuff.CLOTH, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<BigBlock> MANOR_CLOCK = MANOR.big("manor_clock", 1, 3, 1, Stuff.WOOD, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<BigBlock> MANOR_BILLIARD_TABLE = MANOR.big("manor_billiard_table", 4, 1, 2, Stuff.WOOD, MapColor.COLOR_GREEN);
+    public static final DeferredBlock<BigBlock> MANOR_CUE_RACK = MANOR.big("manor_cue_rack", 2, 3, 1, Stuff.WOOD, MapColor.COLOR_BROWN);
+    public static final DeferredBlock<BigBlock> MANOR_FUSUMA = MANOR.big("manor_fusuma", 2, 3, 1, Stuff.PAPER, MapColor.GOLD, Look.VARIANT3);
+    public static final DeferredBlock<BigBlock> MANOR_SCROLL = MANOR.big("manor_scroll", 1, 3, 1, Stuff.PAPER, MapColor.SAND);
+    public static final DeferredBlock<BigBlock> MANOR_ALTAR = MANOR.big("manor_altar", 2, 3, 1, Stuff.WOOD, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<BigBlock> MANOR_PIANO_MARKS = MANOR.big("manor_piano_marks", 2, 1, 2, Stuff.CLOTH, MapColor.COLOR_BROWN);
 
     private ManorBlocks() {}
 }
