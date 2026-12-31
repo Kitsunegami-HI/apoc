@@ -416,6 +416,14 @@ class Wild(StructureBuilder):
                 part = BIG_MAIN[name]
                 cx, cy, cz = big_cell(name, 0, 0, 0, facing, part)
                 big(self, name, x - cx, y - cy, z - cz, facing, marks, **props)
+                if self.about is not None:                               # mirrored, another of its cells is the one that is searched
+                    cells = [(self.x(at[0]), at[1] - self.low, at[2]) for at in (big_cell(name, x - cx, y - cy, z - cz, facing, k) for k in big_cells(name))]
+                    for at in cells:
+                        there, state, _ = self.cells[at]
+                        main = int(state["part"]) == part
+                        self.cells[at] = (there, state, marks if main else None)
+                        if main:
+                            x, y, z = self.x(at[0]), at[1] + self.low, at[2]
             else:
                 there, state, _ = self.get(x, y, z)
                 assert there == name and is_searchable_container(there, state), f"{name} is not searched at {(x, y, z)}: {there} {state}"

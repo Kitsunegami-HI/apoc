@@ -1,0 +1,10 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/manor_ceiling_broken", "down": "apoc_facility:block/manor_ceiling_broken"},
+  "sheets": {"down": "joined"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 0.3, 16], "faces": {"down": {"texture": "#down"}, "up": {"texture": "#down"}}}
+  ]
+}

@@ -4,6 +4,7 @@ import dev.apoc.facility.coastal.CoastalBlocks;
 import dev.apoc.facility.commercial.CommercialBlocks;
 import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.sea.SeaBlocks;
@@ -100,8 +101,11 @@ public final class FacilityCreativeTabs {
     public static final Supplier<CreativeModeTab> LAND = tab("land", () -> LandBlocks.TALL_DRY_GRASS.get(), LandBlocks.LAND::acceptAll);
     /** What people built and left out there: a shrine, a row of pylons; and old trees, rocks, slopes. */
     public static final Supplier<CreativeModeTab> WILD = tab("wild", () -> WildBlocks.STONE_LANTERN.get(), WildBlocks.WILD::acceptAll);
-    /** What is in the rooms: offices, warehouses, homes, shops, ships. */
-    public static final Supplier<CreativeModeTab> INTERIOR = tab("interior", () -> InteriorBlocks.TANSU.get(), InteriorBlocks.INTERIOR::acceptAll);
+    /** Furnishings for offices, warehouses, homes, shops and ships, and the abandoned manor. */
+    public static final Supplier<CreativeModeTab> INTERIOR = tab("interior", () -> InteriorBlocks.TANSU.get(), output -> {
+        InteriorBlocks.INTERIOR.acceptAll(output);
+        ManorBlocks.MANOR.acceptAll(output);
+    });
 
     private static Supplier<CreativeModeTab> tab(String name, Supplier<ItemLike> icon, Consumer<CreativeModeTab.Output> items) {
         return TABS.register(name, () -> CreativeModeTab.builder()

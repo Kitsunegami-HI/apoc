@@ -395,10 +395,22 @@ FLOOR = set("""office_desk swivel_chair cubicle_partition photocopier paper_box_
  guardrail guard_pipe moss_carpet_patch leaf_litter weeds silver_grass shrub concrete_rubble rebar_burst broken_slab roof_debris wood_debris
  cash_register_counter vending_machine display_cooler pachinko_machine garden_hedge chest_freezer reception_counter supermarket_shelf hardware_shelf clothing_rack oil_drum
  jersey_barrier sandbag rice_sack traffic_barrier tall_locker_bottom steel_footlocker steel_wardrobe crew_locker medical_file_cabinet commercial_safe
- nobori highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker""".split())
+ nobori highway_parapet stencil_decal rust_stain_decal scattered_papers broken_glass_debris spawn_marker
+ manor_doorway manor_scraps manor_puddle manor_arch manor_balustrade manor_chimney_pots manor_finial manor_glass_door manor_rose
+ manor_banister manor_carpet manor_fireplace manor_dining_table manor_chair manor_sideboard manor_bookcase manor_desk manor_armchair
+ manor_sofa manor_clock manor_billiard_table manor_fusuma manor_altar manor_piano_marks""".split())
 CEILING = set("lantern_red ivy_hanging high_bay_lamp industrial_lamp mall_ceiling_light cleanroom_light_panel".split())
 WALL = set("""awning_red awning_green awning_blue downpipe wall_vent gas_meter electric_meter mailbox_bank window_box_ac caged_ladder noren
  shop_sign_cleaning shop_sign_izakaya shop_sign_books shop_sign_pharmacy shop_sign_ramen shop_sign_liquor shop_sign_electric shop_sign_cafe
  shop_sign_conbini shop_sign_gas shop_sign_barber shop_sign_bath shop_sign_butcher shop_sign_clothes shop_sign_greengrocer shop_sign_ironmonger
- barber_pole wall_number wall_advert_soy wall_advert_ramune wall_advert_ironworks substation_plate koban_sign name_board cornice concrete_pilaster exit_sign security_camera electric_breaker""".split())
+ barber_pole wall_number wall_advert_soy wall_advert_ramune wall_advert_ironworks substation_plate koban_sign name_board cornice concrete_pilaster exit_sign security_camera electric_breaker
+ manor_cornice manor_curtain manor_curtain_rod manor_portrait manor_shutter manor_mirror manor_cue_rack manor_scroll""".split())
 
+
+def needs_floor(name, props):
+    return name in FLOOR or name == "manor_chandelier" and props.get("variant") == "1"
+
+
+def needs_ceiling(name, props):
+    # Only the stem in the middle of the top layer hangs from the ceiling.
+    return name in CEILING or name == "manor_chandelier" and props.get("variant", "0") == "0" and props.get("part") == "10"

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/manor_banister_0",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.0, -1.31, 0], "scale": [0.56, 0.56, 0.56]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.5, 0.0], "scale": [0.19, 0.19, 0.19]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.01, 0.0], "scale": [0.37, 0.37, 0.37]}
+  }
+}

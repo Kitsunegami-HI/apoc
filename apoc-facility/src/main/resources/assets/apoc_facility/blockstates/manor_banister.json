@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,variant=0": {"model": "apoc_facility:block/manor_banister_0"},
+    "facing=east,variant=0": {"model": "apoc_facility:block/manor_banister_0", "y": 90},
+    "facing=south,variant=0": {"model": "apoc_facility:block/manor_banister_0", "y": 180},
+    "facing=west,variant=0": {"model": "apoc_facility:block/manor_banister_0", "y": 270},
+    "facing=north,variant=1": {"model": "apoc_facility:block/manor_banister_1"},
+    "facing=east,variant=1": {"model": "apoc_facility:block/manor_banister_1", "y": 90},
+    "facing=south,variant=1": {"model": "apoc_facility:block/manor_banister_1", "y": 180},
+    "facing=west,variant=1": {"model": "apoc_facility:block/manor_banister_1", "y": 270},
+    "facing=north,variant=2": {"model": "apoc_facility:block/manor_banister_2"},
+    "facing=east,variant=2": {"model": "apoc_facility:block/manor_banister_2", "y": 90},
+    "facing=south,variant=2": {"model": "apoc_facility:block/manor_banister_2", "y": 180},
+    "facing=west,variant=2": {"model": "apoc_facility:block/manor_banister_2", "y": 270}
+  }
+}

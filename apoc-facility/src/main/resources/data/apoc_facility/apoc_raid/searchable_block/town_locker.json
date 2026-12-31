@@ -1,6 +1,13 @@
 {
   "blocks": [
-    "apoc_facility:tansu"
+    "apoc_facility:tansu",
+    "apoc_facility:manor_sideboard[part=1,condition=stocked]"
   ],
-  "type": "apoc_raid:locker"
+  "type": "apoc_raid:locker",
+  "parts": [
+    { "block": "apoc_facility:manor_sideboard[part=0,condition=stocked]", "main": "apoc_facility:manor_sideboard[part=1,condition=stocked]", "side": "left" },
+    { "block": "apoc_facility:manor_sideboard[part=2,condition=stocked]", "main": "apoc_facility:manor_sideboard[part=1,condition=stocked]", "side": "right" },
+    { "block": "apoc_facility:manor_sideboard[part=4,condition=stocked]", "main": "apoc_facility:manor_sideboard[part=1,condition=stocked]", "side": "down" },
+    { "block": "apoc_facility:manor_sideboard[condition=stocked]", "main": "apoc_facility:manor_sideboard[part=1,condition=stocked]", "side": "down" }
+  ]
 }

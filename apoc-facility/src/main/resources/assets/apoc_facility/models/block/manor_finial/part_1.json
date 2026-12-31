@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_finial", "all": "apoc_facility:block/manor_finial"},
+  "quads": [
+    {"texture": "#all", "points": [[8.1, 13, 8.1732, 14.4, 14.4366], [8.2, 13, 8, 14.45, 14.35], [8.1, 13, 7.8268, 14.4, 14.2634], [7.9, 13, 7.8268, 14.3, 14.2634]]},
+    {"texture": "#all", "points": [[8.1, 13, 8.1732, 14.4, 14.4366], [7.9, 13, 7.8268, 14.3, 14.2634], [7.8, 13, 8, 14.25, 14.35], [7.9, 13, 8.1732, 14.3, 14.4366]]}
+  ]
+}

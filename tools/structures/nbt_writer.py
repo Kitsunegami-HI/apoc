@@ -32,11 +32,11 @@ def structure_file(place: str, variant: str | int, module: str = "facility", nam
 
 
 def _wild() -> dict[str, dict[str, tuple[int, ...]]]:
-    """The blocks of the open country and the sea as they are registered (dev.apoc.facility.wild.WildBlocks, land.LandBlocks, sea.SeaBlocks), so that nobody types them
+    """The blocks of the open country and the sea as they are registered (dev.apoc.facility.wild.WildBlocks, land.LandBlocks, sea.SeaBlocks, manor.ManorBlocks), so that nobody types them
     twice: by what they are made with (``cube``, ``loose``, ``big`` …) their ids, and of the big ones the numbers after it:
     how wide, high and deep, and of a ``bigContainer`` the cell that is searched."""
     out: dict[str, dict[str, tuple[int, ...]]] = {}
-    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks"), ("SEA", "sea/SeaBlocks")):
+    for of, file in (("WILD", "wild/WildBlocks"), ("LAND", "land/LandBlocks"), ("SEA", "sea/SeaBlocks"), ("MANOR", "manor/ManorBlocks")):
         path = ROOT / f"apoc-facility/src/main/java/dev/apoc/facility/{file}.java"
         if not path.exists():
             continue
@@ -598,6 +598,8 @@ def is_searchable_container(name: str, props: dict[str, str]) -> bool:
         return False
     if name in TALL_MACHINES:
         return props.get("half", "lower") == "lower"
+    if name in ("apoc_facility:manor_sideboard", "apoc_facility:manor_bookcase") and props.get("condition") == "empty":
+        return False
     if name in BIG_MAIN:
         return int(props.get("part", "0")) == BIG_MAIN[name]
     if name in (
