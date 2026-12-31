@@ -89,6 +89,7 @@ for x in range(15,31):
         if z<=25: put(x,F2,z,'manor_trim'); put(x,F2-1,z,'manor_ceiling' if z<25 else 'manor_stone')
 for a in (15,21,27):
     big('manor_arch',a+3,F1+4,25,'south',4,2)
+    for x in (a+1,a+2): put(x,F1+4,25,None)
 for x in (19,20,25,26):
     for y in range(F1+1,F2-1): put(x,y,25,'manor_stone')
 for x in range(15,31): put(x,F2+1,25,st('manor_balustrade',facing='south',variant=int(x==24)))
@@ -288,7 +289,7 @@ for x in (13,14):                                                         # the 
     pass
 for y in range(G,G+3): put(1,y,7,None); put(0,y,7,None); put(1,y,6,None); put(0,y,6,None)
 for x,s in ((3,'kitchen_stove'),(5,'kitchen_counter'),(6,'kitchen_sink'),(7,'kitchen_counter'),(8,'kitchen_counter')): put(x,G,4,st(s,facing='south')) if s!='kitchen_stove' else put(x,G,4,st(s,facing='south'))
-for x,z,s,f in ((12,4,'crate_stack','west'),(11,4,'cardboard_boxes','south'),(12,9,'crate_stack','west'),(9,9,'low_table','north')): put(x,G,z,st(s,facing=f))
+for x,z,s,f in ((12,4,'cardboard_boxes','west'),(11,4,'cardboard_boxes','south'),(12,9,'clothes_basket','west'),(9,9,'low_table','north')): put(x,G,z,st(s,facing=f))
 big('manor_fireplace',9,G,12,'south',3,3); big('manor_mirror',8,G+3,12,'south',2,3) if False else None
 big('manor_mirror',4,G+1,12,'south',2,3)
 big('manor_dining_table',6,G,14,'west',4,2,1,variant=1) if False else None
@@ -418,7 +419,7 @@ if __name__=='__main__':
     shots=[]
     for k,(e,l,fov) in cams.items():
         o={'out':out+k+'.png','eye':e,'look':l,'fov':fov,'width':1280,'height':720}
-        o.update(dict(ambient=.45,sun=[-.6,.6,.5]) if mode=='preview' else dict(time=tm,settle=70)); shots.append(o)
+        o.update(dict(ambient=.45,sun=[-.6,.6,.5]) if mode=='preview' else dict(time=tm,settle=60)); shots.append(o)
     j={'scene':scene(),'shots':shots}
     if which in('in','rooms') and mode!='preview': j['commands']=['apoc_fx atmosphere set @a apoc_facility:manor apoc_facility:manor 1 0 100']
     json.dump(j,open(S+sys.argv[2]+'.json','w')); print(len(g),'blocks',len(shots),'shots')
