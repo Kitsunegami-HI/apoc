@@ -488,6 +488,9 @@
     "apoc_facility:manor_arch",
     "apoc_facility:manor_balustrade",
     "apoc_facility:manor_chimney_pots",
-    "apoc_facility:manor_finial"
+    "apoc_facility:manor_finial",
+    "apoc_facility:manor_fireplace",
+    "apoc_facility:manor_mirror",
+    "apoc_facility:manor_chandelier"
   ]
 }

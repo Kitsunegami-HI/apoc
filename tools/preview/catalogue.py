@@ -176,6 +176,11 @@ PAGES = [
         ("内墙", "", "manor_wallpaper*4x3x1 manor_wallpaper_worn*4x3x1 manor_wainscot*4x1x1 manor_cornice manor_portrait"),
         ("地板和天花板", "", "manor_floor*4x1x4 manor_ceiling*4x1x4 manor_ceiling_broken*4x1x3 manor_scraps manor_puddle*3x1x2"),
         ("门窗和帘子", "", "manor_doorway manor_glass_door manor_window manor_sash manor_shutter manor_curtain manor_curtain_rod"),
+        ("楼梯和大厅", "", "manor_stairs manor_banister manor_carpet*4x1x3 manor_fireplace manor_mirror manor_chandelier manor_clock"),
+        ("餐厅", "", "manor_dining_table manor_chair manor_sideboard"),
+        ("书房和客厅", "", "manor_bookcase manor_desk manor_armchair manor_sofa manor_piano_marks"),
+        ("台球室", "", "manor_billiard_table manor_cue_rack"),
+        ("和室", "", "manor_fusuma manor_scroll manor_altar"),
         ("外墙和露台", "", """manor_stone*4x3x1 manor_stone_stairs manor_stone_slab*4x1x3 manor_trim*4x2x1 manor_trim_stairs manor_trim_slab*4x1x3
             manor_tile*4x1x4 manor_arch manor_balustrade*4x1x1 manor_rose"""),
         ("屋顶", "", "manor_slate*3x1x3 manor_slate_stairs manor_slate_slab*3x1x1 manor_chimney_pots manor_finial"),
@@ -220,6 +225,7 @@ LAID = {
     "service_drop": ["town_plaster_grey 0-2 0-1 3", "$ 1 1 0-2"], "street_lamp_head": ["utility_pole 0 0-1 0", "$ 0 2 0"], "village_speaker": ["utility_pole 0 0 0", "$ 0 1 0"],
     "signal_arm": ["utility_pole 0 0-2 0", "$ 1-2 2 0", "traffic_light[kind=car] 3 2 0"], "traffic_light[kind=car]": ["utility_pole 0 0-2 0", "signal_arm 1-2 2 0", "$ 3 2 0"],
     "traffic_light": ["utility_pole 1 0-1 0", "$ 0 1 0"],
+    "manor_banister[variant=1]": ["$ 0 0 0", "$ 1 1 0", "$ 2 2 0"],
     "chain_post[piece=post]": ["$ 0-1 0 0"], "chain_post": ["$ 0-4 0 0", "$[piece=post] 0 0 0", "$[piece=post] 2 0 0", "$[piece=post] 4 0 0"],
     "gas_lamp": ["gas_lamp_post 0 0-1 0", "$ 0 2 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
@@ -236,6 +242,7 @@ STANDS = {
 }
 # From where: yaw and pitch; else by what it stands on.
 VIEW = {"blade_sign_*": (52, 12), "overhead_wires": (62, 22), "service_drop": (55, 22), "ark_aa_turret_underslung": (30, -15), "stencil_decal": (15, 10), "wall_advert_*": (20, 10), "ivy": (30, 15), "white_strip": (8, 12),
+        "manor_piano_marks": (15, 60),
         **{b: (30, -35) for b in ("acoustic_ceiling_tile", "reinforced_architectural_ceiling", "reinforced_ceiling_beam", "highway_soffit", "manor_ceiling*")}}
 SEEN = {"floor": (30, 25), "wall": (30, 15), "ceiling": (30, -22), "ground": (30, 40), "decal": (15, 50)}
 # Drawn by a renderer of their own in the game: the models that takes, at rest.

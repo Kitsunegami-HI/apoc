@@ -19,6 +19,7 @@
     "apoc_facility:bark_roof_stairs",
     "apoc_facility:manor_stone_stairs",
     "apoc_facility:manor_trim_stairs",
-    "apoc_facility:manor_slate_stairs"
+    "apoc_facility:manor_slate_stairs",
+    "apoc_facility:manor_stairs"
   ]
 }

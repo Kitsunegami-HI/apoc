@@ -90,6 +90,19 @@
     "apoc_facility:manor_scraps",
     "apoc_facility:manor_shutter",
     "apoc_facility:manor_sash",
-    "apoc_facility:manor_glass_door"
+    "apoc_facility:manor_glass_door",
+    "apoc_facility:manor_stairs",
+    "apoc_facility:manor_banister",
+    "apoc_facility:manor_dining_table",
+    "apoc_facility:manor_chair",
+    "apoc_facility:manor_sideboard",
+    "apoc_facility:manor_bookcase",
+    "apoc_facility:manor_desk",
+    "apoc_facility:manor_clock",
+    "apoc_facility:manor_billiard_table",
+    "apoc_facility:manor_cue_rack",
+    "apoc_facility:manor_fusuma",
+    "apoc_facility:manor_scroll",
+    "apoc_facility:manor_altar"
   ]
 }

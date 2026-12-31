@@ -76,6 +76,7 @@
     "apoc_facility:manor_tile",
     "apoc_facility:manor_slate",
     "apoc_facility:manor_sash",
-    "apoc_facility:manor_glass_door"
+    "apoc_facility:manor_glass_door",
+    "apoc_facility:manor_fusuma"
   ]
 }
