@@ -11,7 +11,6 @@ import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.kit.BigBlock;
 import dev.apoc.facility.kit.BigContainerBlock;
 import dev.apoc.facility.kit.Look;
-import dev.apoc.facility.kit.PropBlock;
 import dev.apoc.facility.kit.Shapes;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.manor.ManorBlocks;
@@ -145,7 +144,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 93, big.size() + " big things");
+        h.assertTrue(big.size() == 108, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             // The space between the feet of an arch is not part of it.
@@ -247,20 +246,29 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<JsonObject> files = searchables(level);
-        h.assertTrue(bigContainers().size() == 12, bigContainers().size() + " big containers");
+        h.assertTrue(bigContainers().size() == 15, bigContainers().size() + " big containers");
         for (BigContainerBlock block : bigContainers()) {
-            String name = "apoc_facility:" + id(block), main = name + "[part=" + block.main() + "]";
+            String name = "apoc_facility:" + id(block);
+            boolean shelf = block.defaultBlockState().hasProperty(Look.SHELF.property());
+            Map<String, String> expected = new HashMap<>();
+            expected.put("part", Integer.toString(block.main()));
+            if (shelf) expected.put("condition", "stocked");
             List<JsonObject> of = files.stream().filter(file -> file.getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().split("\\[")[0].equals(name))).toList();
             h.assertTrue(of.size() == 1, block + " is in " + of.size() + " files");
-            h.assertTrue(of.getFirst().getAsJsonArray("blocks").asList().stream().anyMatch(b -> b.getAsString().equals(main)), "no file has " + main);
+            List<String> mains = of.getFirst().getAsJsonArray("blocks").asList().stream().map(JsonElement::getAsString)
+                    .filter(b -> b.startsWith(name + "[") || b.equals(name)).toList();
+            h.assertTrue(mains.size() == 1 && values(mains.getFirst()).equals(expected), name + " has main cells " + mains + ", expected " + expected);
+            String main = mains.getFirst();
             Map<Integer, String> sides = new HashMap<>();
             boolean rest = false;
             for (JsonElement e : of.getFirst().getAsJsonArray("parts")) {
                 String part = e.getAsJsonObject().get("block").getAsString();
                 if (!part.split("\\[")[0].equals(name)) continue;
                 h.assertTrue(e.getAsJsonObject().get("main").getAsString().equals(main), part + " is a part of " + e);
-                if (part.equals(name)) rest = true;
-                else sides.put(Integer.parseInt(values(part).get("part")), e.getAsJsonObject().get("side").getAsString());
+                Map<String, String> properties = values(part);
+                if (shelf) h.assertTrue("stocked".equals(properties.get("condition")), part + " includes an empty shelf");
+                if (!properties.containsKey("part")) rest = true;
+                else sides.put(Integer.parseInt(properties.get("part")), e.getAsJsonObject().get("side").getAsString());
             }
             for (Direction facing : Direction.Plane.HORIZONTAL) {
                 putDown(h, player, block, origin, facing);
@@ -292,9 +300,10 @@ public final class KitBlockGameTests {
             boolean container = block.defaultBlockState().hasBlockEntity() && !(block instanceof CrossingSignalBlock);
             h.assertTrue(container == named.containsKey(id(block)), block + (container ? " is in no data" : " is no container, but in the data"));
             if (!container) continue;
-            for (String property : values(named.get(id(block))).keySet()) h.assertTrue(block.getStateDefinition().getProperty(property) != null, named.get(id(block)));
-            boolean stocked = block instanceof PropBlock prop && prop.look() == Look.SHELF;
-            h.assertTrue(stocked == named.get(id(block)).endsWith("[condition=stocked]"), named.get(id(block)));
+            Map<String, String> properties = values(named.get(id(block)));
+            for (String property : properties.keySet()) h.assertTrue(block.getStateDefinition().getProperty(property) != null, named.get(id(block)));
+            boolean shelf = block.defaultBlockState().hasProperty(Look.SHELF.property());
+            h.assertTrue(shelf == "stocked".equals(properties.get("condition")), named.get(id(block)));
         }
         h.succeed();
     }
@@ -569,7 +578,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 331, all.size() + " blocks");
+        h.assertTrue(all.size() == 351, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

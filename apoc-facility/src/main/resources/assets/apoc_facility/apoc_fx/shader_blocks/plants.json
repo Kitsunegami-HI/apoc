@@ -18,5 +18,6 @@
   "apoc_facility:shrub": "minecraft:oak_leaves",
   "apoc_facility:spider_lily": "minecraft:oak_leaves",
   "apoc_facility:manor_rose": "minecraft:short_grass",
-  "apoc_facility:manor_curtain": "minecraft:oak_leaves"
+  "apoc_facility:manor_curtain": "minecraft:oak_leaves",
+  "apoc_facility:manor_scroll": "minecraft:oak_leaves"
 }

@@ -16,6 +16,8 @@
     "apoc_facility:awning_blue",
     "apoc_facility:noren",
     "apoc_facility:cargo_net",
-    "apoc_facility:manor_curtain"
+    "apoc_facility:manor_curtain",
+    "apoc_facility:manor_carpet",
+    "apoc_facility:manor_scroll"
   ]
 }
