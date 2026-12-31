@@ -165,9 +165,27 @@ def boards() -> Paint:
 @makes('manor_floor')
 def manor_floor(k):
     p = boards()
-    model(k, 'manor_floor', {'up': tex(k, 'manor_floor', p), 'side': at(k, 'town_wall_under')}, {'up': (8, 8), 'side': (4, 4)}, [cube({'up': '#up', **{f: '#side' for f in (*SIDES, 'down')}})])
+    # plaster beneath: it is the ceiling of the room below
+    model(k, 'manor_floor', {'up': tex(k, 'manor_floor', p), 'side': at(k, 'town_wood_slab'), 'down': at(k, 'manor_ceiling')}, {'up': (8, 8), 'side': (8, 8), 'down': (8, 8)}, [cube({'up': '#up', 'down': '#down', **{f: '#side' for f in SIDES}})])
     k.state('manor_floor', {'': 'manor_floor'}, False)
     k.show('manor_floor', *[('manor_floor', x, 0, z) for x in range(8) for z in range(8)])
+
+
+def walnut(p: Paint) -> Paint:
+    """The little town's stair boards in this house's wood."""
+    light = p.lab[..., 0].copy()
+    return p.fill(WALNUT, np.clip(.52 + (light - light.mean()) * 1.9, 0, 1))
+
+
+@makes('manor_stairs')
+def manor_stairs(k):
+    from .town import in_the_shade, riser, tread, wooden_stairs
+    ways = ('south', 'west', 'north', 'east')
+    textures = {'floor': at(k, 'manor_floor'), 'riser': tex(k, 'manor_stairs_riser', walnut(riser(True))), 'side': tex(k, 'manor_stairs_side', walnut(riser(False))), 'under': at(k, 'town_roof_boards'),
+                'shade': tex(k, 'manor_stairs_shade', walnut(in_the_shade())), **{f'tread_{w}': tex(k, f'manor_stairs_{w}', walnut(tread(w))) for w in ways}}
+    sheets = {'floor': (8, 8), 'riser': (4, 2), 'side': (4, 2), 'under': (4, 4), 'shade': (2, 2), **{f'tread_{w}': (4, 4) for w in ways}}
+    wooden_stairs(k, 'manor_stairs', textures, sheets)
+    k.show('manor_stairs', *[(f'manor_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]', x, n, n) for x in range(3) for n in range(3)])
 
 
 def ceiled() -> Paint:

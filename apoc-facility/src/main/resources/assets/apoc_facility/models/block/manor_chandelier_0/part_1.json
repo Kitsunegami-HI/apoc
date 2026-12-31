@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_chandelier_0", "all": "apoc_facility:block/manor_chandelier_0"},
+  "quads": [
+    {"texture": "#all", "points": [[4.8618, 5.7298, 17.9973, 7.0625, 10], [5.0022, 4.9798, 18.1481, 7.0625, 10.1945], [0.5153, 5.4268, 13.7259, 7.8523, 10.1966], [0.7264, 6.1493, 13.9214, 7.7902, 10]], "ambientocclusion": false}
+  ]
+}

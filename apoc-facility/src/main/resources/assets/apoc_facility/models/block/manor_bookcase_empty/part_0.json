@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/manor_bookcase_empty", "all": "apoc_facility:block/manor_bookcase_empty"},
+  "elements": [
+    {"from": [0, 0, 14], "to": [16, 16, 16], "faces": {"north": {"uv": [1.0312, 5.8125, 2.0312, 7.8125], "texture": "#all"}, "south": {"uv": [2.0938, 5.8125, 3.0938, 7.8125], "texture": "#all", "cullface": "south"}, "west": {"uv": [6.9062, 5.8125, 7.0312, 7.8125], "texture": "#all", "cullface": "west"}, "down": {"uv": [0.0312, 12.5, 1.0312, 12.75], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 0, 4], "to": [1.6, 16, 14], "faces": {"north": {"uv": [7.2812, 5.8125, 7.3812, 7.8125], "texture": "#all"}, "west": {"uv": [4.1562, 5.8125, 4.7812, 7.8125], "texture": "#all", "cullface": "west"}, "east": {"uv": [4.8438, 5.8125, 5.4688, 7.8125], "texture": "#all"}, "down": {"uv": [12.0312, 7.9375, 12.1312, 9.1875], "texture": "#all", "cullface": "down"}}},
+    {"from": [1.6, 0, 3.4], "to": [16, 16, 14], "faces": {"north": {"uv": [14.3688, 0.0625, 15.2688, 2.0625], "texture": "#all"}, "west": {"uv": [0.0312, 7.9375, 0.6937, 9.9375], "texture": "#all"}, "down": {"uv": [10.1562, 7.9375, 11.0563, 9.2625], "texture": "#all", "cullface": "down"}}}
+  ]
+}
