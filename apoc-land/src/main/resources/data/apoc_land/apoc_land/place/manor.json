@@ -69,7 +69,7 @@
   "rooms": [
     {
       "atmosphere": "apoc_facility:manor",
-      "from": [5, 4, 7],
+      "from": [5, 3, 7],
       "to": [50, 17, 36]
     }
   ],

@@ -29,7 +29,7 @@ PLACE = {
     "parts": [{}],
     "lead": [{"way": "apoc_land:flagstone", "from": [27, 61], "side": "south", "straight": 6, "turn": "east", "long": [32, 64], "beside": "apoc_land:choishi"}],
     "quiet": True,
-    "rooms": [{"atmosphere": "apoc_facility:manor", "from": [5, 4, 7], "to": [50, 17, 36]}],
+    "rooms": [{"atmosphere": "apoc_facility:manor", "from": [5, 3, 7], "to": [50, 17, 36]}],
 }
 WEST, NORTH = 4, 5                                                       # what is added to the plan's x and z
 W, D, LOW, TOP_ = 52, 62, -4, 31
