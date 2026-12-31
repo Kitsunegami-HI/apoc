@@ -19,10 +19,10 @@ from .medical import Solid
 from .retail import clear, looks
 from .town import DAMP, at
 
-OAK, OAK2, HIDE, BRASS = 'timber:#5b4836', 'timber:#6d5741', 'vinyl:#5c3b30', 'brass'
+OAK, OAK2, HIDE, BRASS = 'timber:#7b654e', 'timber:#8c755c', 'vinyl:#7d5646', 'brass'
 MARBLE = Tone('#8d8b82', '#a5a39a', '#bcbab0', '#cfcdc3', of='tile')
-BAIZE = Tone('#36453a', '#465848', '#586b58', '#6d7f6a', of='cloth')
-CRIMSON = Tone('#46282a', '#5e3837', '#764a46', '#8d625b', of='cloth')
+BAIZE = Tone('#43554a', '#556a57', '#687d67', '#7e917a', of='cloth')
+CRIMSON = Tone('#5c3636', '#774a46', '#8d5f58', '#a2776d', of='cloth')
 GOLDLEAF = Tone('#6e6040', '#8b7a52', '#a59366', '#bcab80', of='paper')
 LINEN = Tone('#8d897b', '#a5a192', '#bbb7a8', of='cloth')
 
