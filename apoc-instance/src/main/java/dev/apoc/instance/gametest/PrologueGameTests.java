@@ -346,7 +346,7 @@ public final class PrologueGameTests {
         }).thenWaitUntil(eachTick(() -> {
             List<LivingEntity> it = tagged(h, his, "lunger");
             h.assertTrue(Telling.at(level(h, his[0]), his[0]) == GUARD + 7, "it has not gone off: " + it + (it.isEmpty() ? "" : " after " + ((Mob) it.getFirst()).getTarget()));
-        })).thenIdle(5).thenExecute(() -> {
+        })).thenIdle(15).thenExecute(() -> { // she is out half a second after she is put there, and he for longer
             LivingEntity her = her(player);
             MedicalApi.Treatment his1 = wrong(player), hers = wrong(her);
             h.assertTrue(player.isAlive() && !MedicalApi.get().isDowned(player) && !his1.lethal() && holds(player, "{\"type\": \"apoc_medical:disabled\", \"part\": \"right_leg\"}"), "he is hurt by " + his1.lines());
