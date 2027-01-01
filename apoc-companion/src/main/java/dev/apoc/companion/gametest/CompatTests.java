@@ -31,6 +31,7 @@ final class CompatTests {
         if (ModList.get().isLoaded("starbloom_orchestra")) event.register(MusicGameTests.class);
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) {
+            event.register(RecoveryStoreTests.class);
             event.register(FerryGameTests.class);
             event.register(BoatGameTests.class);
         }

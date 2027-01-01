@@ -1,0 +1,26 @@
+{
+  "name": "apoc_companion.reserve_scout",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "scout",
+  "bravery": 0.64,
+  "chattiness": 0.06,
+  "reaction": [
+    0.09,
+    0.26
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ],
+  "skills": {
+    "apoc:smg": [
+      2,
+      10
+    ],
+    "apoc:dressing": [
+      2,
+      9
+    ]
+  }
+}

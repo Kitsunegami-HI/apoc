@@ -115,16 +115,37 @@ class WetnessTest {
             boolean yui = name.startsWith("haibara_yui_");
             Set<Integer> tones = surf || yui ? Set.of(0xffe0cf, 0xffd5c8, 0xfff0df) : honeySoda ? Set.of(0xffe1d3, 0xffd5c8, 0xffefdd, 0xffe2d2, 0xffe3d9) : Set.of(0xffe1d3, 0xffe2d2, 0xffe3d9);
             Set<Integer> cloth = yui ? Set.of(0x396a53, 0x4d997f, 0x22645d, 0x86cdbc, 0x393440) : surf ? Set.of(0xee373c, 0xcb2537, 0x252942, 0x373855, 0xfff9ec, 0x20243d) : honeySoda ? Set.of(0x8dd5c9, 0x7bc8bd, 0xffd782) : Set.of(0x6aa9ea, 0x322b4c, 0x07808a, 0xcf2937);
-            for (String bone : List.of("UpperBody", "DownBody", "FieldTop", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg", "SprintBack", "Midriff", "BeltLine")) {
+            boolean reserve = name.startsWith("reserve_");
+            if (reserve) {
+                assertTrue(mixed > 0, name + " has no skin/cloth boundaries");
+                assertNotNull(rig.bone("ClothMask"), name);
+                assertNull(rig.bone("Respirator"), name);
+                for (var cube : rig.bone("ClothMask").getCubes()) assertFalse(p.surfaces.containsKey(cube), name);
+                var palette = new java.util.HashSet<Integer>();
+                file.getAsJsonObject("mixed").getAsJsonArray("skinRGB")
+                        .forEach(colour -> palette.add(Integer.parseInt(colour.getAsString(), 16)));
+                tones = palette;
+                if (outfit.equals("field")) {
+                    assertNotNull(rig.bone("RightShortHem"), name);
+                    assertNotNull(rig.bone("LeftShortHem"), name);
+                }
+            }
+            // The reserve sheets declare their complete skin palette. Check all remaining body pixels as cloth.
+            java.util.function.IntPredicate skin = tones::contains;
+            java.util.function.IntPredicate fabric = reserve ? skin.negate() : cloth::contains;
+            var checked = new java.util.ArrayList<>(List.of("UpperBody", "DownBody", "FieldTop", "ChestFront", "TrainingShell", "RightLeg", "LeftLeg", "SprintBack", "Midriff", "BeltLine"));
+            if (reserve) checked.addAll(List.of("ChestFitEdge", "RightArm", "LeftArm", "RightForeArm", "LeftForeArm", "RightHand", "LeftHand",
+                    "RightLowerLeg", "LeftLowerLeg", "RightShortHem", "LeftShortHem"));
+            for (String bone : checked) {
                 if (rig.bone(bone) == null) continue;
                 for (var cube : rig.bone(bone).getCubes()) {
                     for (var quad : cube.quads()) {
                         if (quad == null) continue;
                         var tiles = p.tiles.get(quad);
                         if (tiles == null) {
-                            verify(name, image, quad.vertices(), p.surfaces.get(cube), tones, cloth);
+                            verify(name + " " + bone, image, quad.vertices(), p.surfaces.get(cube), tones, fabric);
                         } else {
-                            for (var tile : tiles) verify(name, image, tile.vertices(), tile.surface(), tones, cloth);
+                            for (var tile : tiles) verify(name + " " + bone, image, tile.vertices(), tile.surface(), tones, fabric);
                         }
                     }
                 }
@@ -146,7 +167,7 @@ class WetnessTest {
             }
             for (var cube : rig.bone("Head").getCubes()) assertFalse(p.surfaces.containsKey(cube));
             for (Material material : Material.values())
-                assertTrue(p.surfaces.values().stream().anyMatch(s -> s.material() == material), name);
+                assertTrue(p.surfaces.values().stream().anyMatch(s -> s.material() == material), name + " " + material);
             WetPose.apply(rig, p, soaked(), 0, false, true, 1);
             assertEquals(1, rig.bone("Tail").getScaleX());
             assertEquals(0, rig.bone("Head").getRotY(), .001);
@@ -157,7 +178,7 @@ class WetnessTest {
 
     private static void verify(String name, java.awt.image.BufferedImage image,
                                dev.apoc.companion.geo.cache.object.GeoVertex[] vertices,
-                               WetProfile.Surface surface, Set<Integer> tones, Set<Integer> cloth) {
+                               WetProfile.Surface surface, Set<Integer> tones, java.util.function.IntPredicate fabric) {
         float u0 = vertices[0].texU() * image.getWidth(), u1 = vertices[2].texU() * image.getWidth();
         float v0 = vertices[0].texV() * image.getHeight(), v1 = vertices[2].texV() * image.getHeight();
         int width = Math.max(1, Math.round(Math.abs(u1 - u0))), height = Math.max(1, Math.round(Math.abs(v1 - v0)));
@@ -167,7 +188,7 @@ class WetnessTest {
                 int y = (int) (v0 + (v1 - v0) * (j + .5F) / height);
                 int rgb = image.getRGB(x, y) & 0xffffff;
                 if (tones.contains(rgb)) assertEquals(Material.SKIN, surface.material(), name);
-                if (cloth.contains(rgb))
+                if (fabric.test(rgb))
                     assertEquals(Material.FABRIC, surface.material(), name);
             }
         }

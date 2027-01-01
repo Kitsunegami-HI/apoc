@@ -324,6 +324,7 @@ public final class Hires extends SavedData {
     }
 
     public Reply gift(ServerPlayer p, CompanionEntity her) {
+        if (her.reserve()) return Reply.NONE;
         var id = her.getUUID();
         var hire = hires.get(id);
         if (hire == null || !hire.owner().equals(p.getUUID()) || !p.getUUID().equals(her.getOwnerUUID())
@@ -338,7 +339,7 @@ public final class Hires extends SavedData {
     /** Commit only at the handoff. A full inventory (including creative) must never destroy a gift. */
     public boolean deliver(ServerPlayer p, CompanionEntity her,
                            Reply kind) {
-        if (!Memento.handing(her) || kind != gift(p, her)
+        if (her.reserve() || !Memento.handing(her) || kind != gift(p, her)
                 || Together.reply(her.reaction()) != kind) return false;
         var id = her.getUUID();
         var profile = Memento.of(her);
@@ -360,6 +361,7 @@ public final class Hires extends SavedData {
     }
 
     public boolean remember(CompanionEntity her, UUID owner, Bond.Event event, Disposition.Response response) {
+        if (her.reserve()) return false;
         UUID id = her.getUUID();
         Hire hire = hires.get(id);
         if (hire == null || !hire.owner().equals(owner) || !owner.equals(her.getOwnerUUID())

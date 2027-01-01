@@ -71,6 +71,7 @@ public final class Together {
 
     /** Both automatic offers and retries use the same approach, permissions and delivery frame. */
     public void askGift(ServerPlayer p) {
+        if (her.reserve()) return;
         if (!p.getUUID().equals(her.getOwnerUUID())) return;
         long now = p.level().getGameTime();
         if (!safe(p, now, true) || !her.relaxed() || now < retryGift || !beginGift(p, now))
@@ -136,6 +137,7 @@ public final class Together {
     private dev.apoc.companion.Outfit showing;
 
     public void changedLook() {
+        if (her.reserve()) return;
         if (engaged()) end();
         dresser = her.getOwnerUUID();
         showing = her.outfit();
@@ -149,6 +151,7 @@ public final class Together {
     }
 
     public void compliment(ServerPlayer p) {
+        if (her.reserve()) return;
         long now = p.level().getGameTime();
         if (wanted != Pose.PARADE || her.togetherPose() != wanted || now >= deadline
                 || !safe(p, now) || !stillWilling(p, now) || !PlayerActionEvent.allowed(p, SOCIAL)) return;
@@ -188,6 +191,7 @@ public final class Together {
     public static boolean opposite(long stamp) { return (stamp & 256) != 0; }
 
     public void answer(ServerPlayer player) {
+        if (her.reserve()) return;
         if (!player.getUUID().equals(her.getOwnerUUID())) return;
         if (her.togetherPose() == Pose.OFFER && proposal != Pose.NONE
                 && player.level().getGameTime() < deadline) invite(player, proposal, false, offeredTowel);
@@ -334,6 +338,7 @@ public final class Together {
     }
 
     private void invite(ServerPlayer p, Pose pose, boolean otherEar, boolean dry) {
+        if (her.reserve()) return;
         if (!p.getUUID().equals(her.getOwnerUUID())) return;
         long now = p.level().getGameTime();
         if (pose == Pose.NONE || wanted == pose && (pose != Pose.BRUSH || opposite == otherEar && towel == dry)) {

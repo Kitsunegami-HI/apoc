@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.reserve_support",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "support",
+  "bravery": 0.74,
+  "chattiness": 0.06,
+  "reaction": [
+    0.21,
+    0.43
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}

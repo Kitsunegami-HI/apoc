@@ -35,6 +35,14 @@ public final class SquadConfig {
             .comment("What Senryou asks to join a player, in the wallet's unit (a shop price of the same number costs as much).")
             .defineInRange("price", 30000L, 0L, Long.MAX_VALUE);
 
+    private static final ModConfigSpec.LongValue RESERVE_PRICE = BUILDER
+            .comment("One reserve contract at Ark arrivals, paid once per life in wallet units.")
+            .defineInRange("reservePrice", 6000L, 1L, Long.MAX_VALUE);
+
+    public static long reservePrice() {
+        return SPEC.isLoaded() ? RESERVE_PRICE.get() : RESERVE_PRICE.getDefault();
+    }
+
     static {
         BUILDER.pop();
         BUILDER.comment("A hired companion who would die waits to be rescued instead (design doc: companions, 倒下、待救和复活).").push("rescue");

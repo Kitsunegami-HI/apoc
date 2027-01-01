@@ -129,7 +129,7 @@ public final class Rescues {
      */
     public static boolean spare(CompanionEntity her, DamageSource cause) {
         MinecraftServer server = her.getServer();
-        if (server == null || her.getOwnerUUID() == null || SquadConfig.permadeath() || cause.is(DamageTypes.GENERIC_KILL)) return false;
+        if (server == null || her.getOwnerUUID() == null || her.reserve() || SquadConfig.permadeath() || cause.is(DamageTypes.GENERIC_KILL)) return false;
         Hires hires = Hires.of(server);
         Hires.Hire hire = hires.of(her.getUUID()).orElse(null);
         if (hire == null) return false;
@@ -195,6 +195,8 @@ public final class Rescues {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void noKitForTheDead(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getTarget() instanceof CompanionEntity her) || event.getLevel().isClientSide()) return;
+        if (event.getEntity().isShiftKeyDown() && !event.getEntity().getMainHandItem().isEmpty()
+                && event.getEntity().getUUID().equals(her.getOwnerUUID())) return;
         MinecraftServer server = her.getServer();
         if (server == null || Hires.of(server).plight(her.getUUID()) != Plight.INFIRMARY) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -478,6 +480,6 @@ public final class Rescues {
 
     private static Component name(MinecraftServer server, Hires.Hire hire) {
         CompanionEntity her = Whereabouts.find(server, hire.companion());
-        return her != null ? her.getName() : Who.name(hire.who());
+        return her != null ? her.getName() : Who.name(hire);
     }
 }

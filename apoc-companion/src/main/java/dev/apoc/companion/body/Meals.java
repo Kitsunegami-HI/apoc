@@ -76,6 +76,7 @@ public final class Meals {
 
     /** Explicit hand-off only, to the companion the player is actually pointing at. */
     public static void offer(ServerPlayer player, CompanionEntity her) {
+        if (her.reserve()) return;
         if (!player.getUUID().equals(her.getOwnerUUID()) || !Duty.free(her) || player.distanceToSqr(her) > 16
                 || !player.hasLineOfSight(her)) {
             player.displayClientMessage(Component.translatable("apoc_companion.downtime.near"), true);

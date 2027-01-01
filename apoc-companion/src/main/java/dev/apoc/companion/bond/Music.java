@@ -78,7 +78,7 @@ public final class Music {
     private boolean ready(ServerPlayer p,long now) {
         var orders=Squads.orders(p);
         var id=c.getUUID();
-        if (c.level()!=p.level() || !p.getUUID().equals(c.getOwnerUUID()) || !p.isAlive() || p.isSpectator() || p.isSleeping()
+        if (c.reserve() || c.level()!=p.level() || !p.getUUID().equals(c.getOwnerUUID()) || !p.isAlive() || p.isSpectator() || p.isSleeping()
                 || p.hurtTime>0 || Aiming.aiming(p) || !orders.downtime().relaxed() || orders.engagement().quiet()
                 || !Duty.on(c) || !Duty.free(c) || !c.isAlive() || c.limp() || c.downed() || !c.calm() || c.hurtTime>0
                 || c.isVehicle() || c.isPassenger()!=mounted || !c.meal().isEmpty() || c.isInWater() || c.body().tending()

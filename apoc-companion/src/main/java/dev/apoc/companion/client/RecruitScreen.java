@@ -1,6 +1,9 @@
 package dev.apoc.companion.client;
 
+import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Outfit;
+import dev.apoc.companion.character.Reserves;
 import dev.apoc.companion.recruit.RecruitMenu;
 import dev.apoc.companion.recruit.Recruiting;
 import dev.apoc.ui.client.Panel;
@@ -31,6 +34,9 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
     static final int WIDTH = 252, HEIGHT = 150, FIGURE = 66;
 
     private @Nullable Rect figure, text;
+    private @Nullable CompanionEntity preview;
+    private int selection;
+    private boolean light;
 
     public RecruitScreen(RecruitMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -39,6 +45,10 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
     @Override
     protected void init() {
         UiSkin skin = UiSkin.get();
+        if (menu.desk()) {
+            desk(skin);
+            return;
+        }
         Panel panel = addPanel(new Panel(Rect.centred(width, height, WIDTH, HEIGHT), title));
         addRenderableWidget(UiButton.close(panel, this::onClose));
         Rect content = panel.content();
@@ -61,6 +71,82 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
                 b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RecruitMenu.HIRE)));
         if (menu.balance() < menu.price()) hire.disable(Component.translatable("apoc_companion.recruit.poor", menu.price() - menu.balance()));
         addDrawn((g, mouseX, mouseY, partialTick) -> draw(g, mouseX, mouseY));
+    }
+
+    private static Component label(String key) {
+        return Component.translatable("apoc_companion.reserve." + key);
+    }
+
+    private void select(int index) {
+        selection = index;
+        if (minecraft.level == null) return;
+        // This figure belongs to this one screen. Never mutate the shared desk entity or add a preview to the world.
+        preview = ApocCompanion.COMPANION.get().create(minecraft.level);
+        if (preview != null) {
+            preview.setCharacter(Reserves.id(Reserves.ROLES.get(selection)));
+            preview.setOutfit(light ? Outfit.FIELD : Outfit.SHOP);
+        }
+    }
+
+    private void desk(UiSkin skin) {
+        Panel panel = addPanel(new Panel(Rect.centred(width, height, Math.min(width, 316), Math.min(height, 206)), label("desk")));
+        addRenderableWidget(UiButton.close(panel, this::onClose));
+        Rect area = panel.content();
+        int bh = skin.buttonHeight(), gap = skin.gap(), step = area.height() / Reserves.ROLES.size();
+        Rect roles = area.left(72);
+        Rect card = area.withoutLeft(roles.width() + gap);
+        Rect body = card.withoutBottom(bh + gap);
+        Rect fig = body.left(80);
+        text = body.withoutLeft(fig.width() + gap);
+        for (int i = 0; i < Reserves.ROLES.size(); i++) {
+            int index = i;
+            String key = Reserves.id(Reserves.ROLES.get(i)).getPath();
+            addRenderableWidget(new UiButton(roles.withoutTop(i * step).top(step - 2), label("role." + key),
+                    b -> select(index)));
+        }
+        select(selection);
+        Rect buttons = card.bottom(bh);
+        addRenderableWidget(new UiButton(buttons.left(fig.width()), label("swap"), b -> {
+            light = !light;
+            if (preview != null) preview.setOutfit(light ? Outfit.FIELD : Outfit.SHOP);
+        }));
+        UiButton hire = addRenderableWidget(new UiButton(buttons.withoutLeft(fig.width() + gap), label("sign"),
+                b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RecruitMenu.CONTRACT + selection)));
+        if (menu.balance() < menu.price()) hire.disable(Component.translatable("apoc_companion.recruit.poor", menu.price() - menu.balance()));
+        addDrawn((g, mx, my, pt) -> {
+            UiDraw.inset(g, fig);
+            int top = roles.y() + selection * step;
+            g.fill(roles.x(), top + 1, roles.x() + 2, top + step - 3, skin.colour(UiSkin.PRICE));
+            if (preview == null) return;
+            String actor = preview.character().getPath();
+            int line = UiDraw.font().lineHeight + 1;
+            Rect model = fig.inset(2).withoutBottom(line + 2);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, model.x(), model.y(), model.right(), model.bottom(),
+                    Math.min(63, (model.height() - 6) / 2), .0625F,
+                    Math.clamp(mx, model.centreX() - 28, model.centreX() + 28),
+                    Math.clamp(my, model.centreY() - 16, model.centreY() + 16), preview);
+            UiDraw.textIn(g, preview.outfit().label(actor), fig.inset(3).bottom(line), skin.colour(UiSkin.BODY));
+            int y = row(g, Component.translatable("apoc_companion." + actor), text.y(), skin.colour(UiSkin.TITLE));
+            boolean guns = net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(
+                    net.minecraft.resources.ResourceLocation.parse("tacz:modern_kinetic_gun"));
+            y = row(g, label(guns ? "kit." + actor : "fallback"), y + 2, skin.colour(UiSkin.BODY));
+            for (var seq : UiDraw.wrap(label("note." + actor), text.width())) {
+                UiDraw.text(g, seq, text.x(), y + 3, skin.colour(UiSkin.BODY));
+                y += line;
+            }
+            y = row(g, Component.translatable("apoc_companion.reserve.fee", menu.price()), y + 8, skin.colour(UiSkin.PRICE));
+            y = row(g, Component.translatable("apoc_companion.recruit.balance", menu.balance()), y,
+                    skin.colour(menu.balance() < menu.price() ? UiSkin.NEGATIVE : UiSkin.POSITIVE));
+            for (var seq : UiDraw.wrap(label("rule"), text.width())) {
+                UiDraw.text(g, seq, text.x(), y + 4, skin.colour(UiSkin.WARNING));
+                y += line;
+            }
+            var result = menu.outcome();
+            if (result != null && !result.ok()) {
+                UiDraw.textIn(g, result == Recruiting.Outcome.HAS_ONE ? label("duplicate")
+                        : result == Recruiting.Outcome.POOR ? label("funds") : Component.translatable(result.key()), text.bottom(line), skin.colour(UiSkin.NEGATIVE));
+            }
+        });
     }
 
     private void draw(GuiGraphics g, int mouseX, int mouseY) {

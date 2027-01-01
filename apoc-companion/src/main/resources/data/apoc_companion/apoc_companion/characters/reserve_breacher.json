@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.reserve_breacher",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "breacher",
+  "bravery": 0.73,
+  "chattiness": 0.06,
+  "reaction": [
+    0.14,
+    0.32
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}

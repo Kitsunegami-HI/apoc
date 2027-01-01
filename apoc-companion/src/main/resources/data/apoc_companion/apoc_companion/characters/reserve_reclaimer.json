@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.reserve_reclaimer",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "reclaimer",
+  "bravery": 0.42,
+  "chattiness": 0.06,
+  "reaction": [
+    0.18,
+    0.44
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}

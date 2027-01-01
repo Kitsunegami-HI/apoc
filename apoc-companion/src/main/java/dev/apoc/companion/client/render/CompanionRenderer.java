@@ -147,6 +147,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     @Override
     public void render(CompanionEntity companion, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         CompanionModels.Loaded loaded = CompanionModels.of(companion);
+        if (companion.reserve() && companion.isDeadOrDying()) return; // The independent remains own the visible rig.
         // Carried by whom the camera is, in first person: not drawn at all.
         if (Carrying.hidden(companion)) return;
         // Invisible, she is not drawn, nor what she wears or holds (her name is, as vanilla's are).

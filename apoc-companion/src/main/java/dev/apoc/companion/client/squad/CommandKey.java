@@ -81,7 +81,8 @@ public final class CommandKey {
         double dy = event.getScrollDeltaY();
         if (dy == 0) return;
         if (wheelOn != null && mc.options.keySprint.isDown() && !mc.options.keyShift.isDown()
-                && SquadClient.downtime() && wheelOn.kind() == dev.apoc.companion.squad.PingKind.MINE) {
+                && SquadClient.downtime() && !(wheelOn.entity() instanceof dev.apoc.companion.CompanionEntity c && c.reserve())
+                && wheelOn.kind() == dev.apoc.companion.squad.PingKind.MINE) {
             companyPage = dy < 0;
             return;
         }
@@ -263,6 +264,11 @@ public final class CommandKey {
             wall = !mc.level.getBlockState(on.aim().block()).getCollisionShape(mc.level, on.aim().block()).isEmpty();
         }
         if (!staged && mc.options.keyShift.isDown()) return Wheel.field(on.kind());
+        if (on.entity() instanceof dev.apoc.companion.CompanionEntity reserve && reserve.reserve()) {
+            var choices = Wheel.slots(on.kind(), wall, SquadClient.ordered(on));
+            for (int i = 0; i < choices.length; i++) if (choices[i] == WheelEntry.OFFER_FOOD) choices[i] = null;
+            return choices;
+        }
         if (!staged && mc.options.keySprint.isDown() && SquadClient.downtime()
                 && on.kind() == dev.apoc.companion.squad.PingKind.MINE) {
             var choices = companyPage ? Wheel.company() : Wheel.social();

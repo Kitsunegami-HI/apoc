@@ -88,10 +88,34 @@ class CharactersTest {
         assertEquals("breacher", all.get(Persona.AKARI).specialty().getSerializedName());
         assertEquals("reclaimer", all.get(Persona.YUI).specialty().getSerializedName());
         assertEquals("scout", all.get(Persona.HARU).specialty().getSerializedName());
-        all.forEach((id, persona) -> assertEquals(List.of(Outfit.values()), persona.outfits(), id.toString()));
+        all.forEach((id, persona) -> assertEquals(persona.recruit() == Recruitment.RESERVE
+                ? List.of(Outfit.FIELD, Outfit.SHOP) : List.of(Outfit.values()), persona.outfits(), id.toString()));
         assertEquals("medic", all.get(ApocCompanion.id("kotoba")).specialty().getSerializedName());
         assertEquals("marksman", all.get(ApocCompanion.id("nekoyashiki")).specialty().getSerializedName());
         assertEquals("assault", all.get(ApocCompanion.id("kosaka_akane")).specialty().getSerializedName());
+    }
+
+    @Test
+    void oneContractPerSpecialtyAndStableNames() throws Exception {
+        var all = characters();
+        var roles = dev.apoc.companion.character.Reserves.ROLES;
+        assertEquals(List.of(dev.apoc.companion.character.Specialty.values()), roles);
+        assertEquals(roles.size(), all.values().stream().filter(p -> p.recruit() == Recruitment.RESERVE).count());
+        for (var role : roles) {
+            var id = dev.apoc.companion.character.Reserves.id(role);
+            var p = all.get(id);
+            assertEquals(Recruitment.RESERVE, p.recruit());
+            assertEquals(role, p.specialty());
+            assertFalse(Files.exists(CHARACTERS.resolveSibling("bonds").resolve(id.getPath() + ".json")));
+        }
+        for (String locale : List.of("en_us", "zh_cn", "ja_jp")) {
+            var lang = lang(locale);
+            var names = new java.util.HashSet<String>();
+            for (int i = 0; i < dev.apoc.companion.character.Reserves.NAMES; i++) {
+                var name = lang.get("apoc_companion.reserve.given." + i);
+                assertTrue(name != null && !name.isBlank() && !name.contains(" ") && names.add(name), locale + i);
+            }
+        }
     }
 
     @Test

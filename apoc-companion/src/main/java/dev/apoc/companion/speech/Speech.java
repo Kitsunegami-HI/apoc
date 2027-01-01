@@ -186,6 +186,7 @@ public final class Speech {
 
     /** Personal remarks respect squad turn-taking but only reach the owner. No queue, no competing with orders. */
     public static boolean aside(CompanionEntity her, String key) {
+        if (her.reserve()) return false;
         if (!(her.level() instanceof ServerLevel level) || !(her.getOwner() instanceof ServerPlayer owner)
                 || owner.distanceToSqr(her) > 144 || Squads.orders(owner).engagement().quiet()
                 || owner.connection == null || !owner.connection.hasChannel(dev.apoc.companion.hub.BondReport.TYPE)
@@ -201,6 +202,8 @@ public final class Speech {
      */
     public static boolean say(CompanionEntity her, String event, Map<String, Component> fills) {
         if (!(her.level() instanceof ServerLevel level) || Lines.count(event, false) <= 0) return false;
+        if (her.reserve() && (event.equals(Lines.REST_CHAT) || event.equals(Lines.AT_EASE) || event.equals(Lines.AFTER_MEAL)
+                || event.equals(Lines.HOMECOMING) || event.equals(Lines.OUTFIT_FIELD) || event.equals(Lines.OUTFIT_SHOP))) return false;
         Rule rule = RULES.getOrDefault(event, DEFAULT);
         long now = level.getGameTime();
         Voice voice = her.voice();
@@ -217,7 +220,9 @@ public final class Speech {
         boolean inVoice = !recorded.isEmpty() && (lastVoiced == null || now - lastVoiced >= voiceAgain(her, rule));
         List<Integer> prefer = inVoice ? recorded : unrecorded(event, hasQuiet, recorded);
         int n = Lines.pick(event, hasQuiet, voice.line.getOrDefault(event + (hasQuiet ? ".quiet" : ""), 0), prefer, her.getRandom());
-        String key = Lines.key(her.persona().lines(), event, hasQuiet, n);
+        String key = her.reserve() && event.equals(Lines.RECRUITED)
+                ? "apoc_companion.reserve.ready." + her.character().getPath()
+                : Lines.key(her.persona().lines(), event, hasQuiet, n);
         int voiceTicks = inVoice ? table.lineTicks(event, hasQuiet, n) : 0;
         Line line = voiceTicks > 0 ? new Line(key, VoiceTable.lineSound(her.character(), event, hasQuiet, n), voiceTicks) : Line.shown(key);
         return take(her, event, line, fills, quiet, rule, now, () -> voice.line.put(event + (hasQuiet ? ".quiet" : ""), n));

@@ -447,7 +447,7 @@ public final class RosterGameTests {
         Hires hires = Hires.of(a.server);
         try {
             BlockPos pos = h.absolutePos(new BlockPos(8, 1, 8));
-            List<CompanionEntity> posts = Candidates.stand(h.getLevel(), pos);
+            List<CompanionEntity> posts = Candidates.stand(h.getLevel(), pos).stream().filter(c -> !c.reserve()).toList();
             h.assertTrue(posts.size() == 6, "missing posts");
             for (CompanionEntity post : posts) {
                 for (ServerPlayer player : List.of(a, b)) {

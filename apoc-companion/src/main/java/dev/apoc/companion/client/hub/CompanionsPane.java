@@ -42,7 +42,7 @@ final class CompanionsPane {
     private @Nullable UiButton outfit, duty, equipment, giveUp, revive;
     private @Nullable Rect figure, info, empty;
     private final RecallQuestion recall = new RecallQuestion();
-    private boolean journal;
+    private boolean journal, reserve;
     private @Nullable BondPage page;
     /** Her skills in the place of her figure and the rest, as the journal is (one of them at a time). */
     private boolean skills;
@@ -70,7 +70,10 @@ final class CompanionsPane {
         empty = null;
         int listWidth = Math.max(70, Math.min(110, area.width() / 3));
         Rect left = area.left(listWidth), right = area.withoutLeft(listWidth + gap);
-        if (HubClient.book() != null) {
+        reserve = dev.apoc.companion.character.Reserves.is(v.mates().stream().filter(m -> m.id().equals(selected))
+                .findFirst().orElse(v.mates().getFirst()).who());
+        if (reserve) journal = false;
+        if (!reserve && HubClient.book() != null) {
             screen.add(new UiButton(left.bottom(bh), Component.translatable(journal ? "apoc_companion.bond.back" : "apoc_companion.bond.open"), b -> {
                 journal = !journal;
                 skills = false;
@@ -201,6 +204,10 @@ final class CompanionsPane {
         HubView.Mate m = mate();
         HubView v = HubClient.view();
         if (m == null || v == null || outfit == null || duty == null || equipment == null || giveUp == null || revive == null) return;
+        if (reserve != dev.apoc.companion.character.Reserves.is(m.who())) {
+            screen.relayout();
+            return;
+        }
         if (page != null) page.update(m);
         if (skillPage != null) skillPage.update(m);
         Component cannot = m.state() == HubView.State.RESTING ? Component.translatable("apoc_companion.duty.resting", m.name(), HubText.clock(m.restLeft()))
@@ -216,7 +223,7 @@ final class CompanionsPane {
             revive.tooltip(care("confirm", m.fee(), HubText.clock(m.restLeft())));
             revive.enabledUnless(m.fee() <= 0 ? care("unavailable") : !m.canPay() ? care("short") : null);
             outfit.enabledUnless(cannot);
-            equipment.enabledUnless(cannot);
+            equipment.enabledUnless(m.inReach() ? null : Component.translatable("apoc_companion.hub.equipment.far", m.name()));
             screen.outfits().shut();
             recall.label(duty, m);
             duty.enabledUnless(null);
@@ -239,7 +246,9 @@ final class CompanionsPane {
 
     private static Component listName(HubView.Mate m) {
         if (m.visit().available()) return care(m.visit().present() ? "in_bed" : "off", m.name());
-        return m.onDuty() ? m.name() : Component.translatable("apoc_companion.hub.mate.off", m.name());
+        Component name = dev.apoc.companion.character.Reserves.is(m.who())
+                ? dev.apoc.companion.character.Reserves.givenName(m.id()) : m.name();
+        return m.onDuty() ? name : Component.translatable("apoc_companion.hub.mate.off", name);
     }
 
     private void drawEmpty(GuiGraphics g) {
@@ -299,7 +308,7 @@ final class CompanionsPane {
         UiSkin skin = UiSkin.get();
         int body = skin.colour(UiSkin.BODY);
         List<Line> out = new ArrayList<>();
-        Component name = m.specialty().isEmpty() ? m.name()
+        Component name = m.specialty().isEmpty() || dev.apoc.companion.character.Reserves.is(m.who()) ? m.name()
                 : Component.translatable("apoc_companion.hub.mate.title", m.name(), Component.translatable("apoc_companion.hub.specialty." + m.specialty()));
         out.add(new Line(name, skin.colour(UiSkin.TITLE)));
         Component state = m.health() < 0 ? HubText.state(m.state(), false)

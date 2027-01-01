@@ -65,7 +65,7 @@ public final class Band {
         var badge=p.server.getAdvancements().get(ApocCompanion.id("girls_band"));
         var members=new HashSet<UUID>();
         for (var entity:Squads.recipients(p)) {
-            if (!(entity instanceof CompanionEntity c) || !p.getUUID().equals(c.getOwnerUUID())
+            if (!(entity instanceof CompanionEntity c) || c.reserve() || !p.getUUID().equals(c.getOwnerUUID())
                     || c.distanceToSqr(p)>32*32 || !c.isAlive() || c.downed() || c.limp() || !c.isPassenger()) continue;
             boolean shared=concert!=null && concert.equals(Orchestra.ensemble(c));
             var music=c.together().music();

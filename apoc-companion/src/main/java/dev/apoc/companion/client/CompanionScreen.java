@@ -55,6 +55,7 @@ public final class CompanionScreen extends AbstractContainerScreen<CompanionMenu
         panel.bounds(new Rect(leftPos - content.x(), topPos - content.y(), content.x() + imageWidth + right, content.y() + imageHeight + bottom));
         addRenderableWidget(UiButton.close(panel, this::onClose));
         outfits.shut();
+        if (menu.companion() != null && (menu.companion().limp() || menu.companion().downed())) return;
         Rect outfit = new Rect(leftPos + CompanionMenu.BODY_X, topPos + CompanionMenu.BUTTON_Y, CompanionMenu.BODY_W, SLOT);
         addRenderableWidget(new UiButton(outfit, Component.translatable("apoc_companion.outfit"), b -> {
             CompanionEntity her = menu.companion();

@@ -201,7 +201,7 @@ public final class Mood {
         boolean fighting = !her.calm();
         LivingEntity owner = her.getOwner();
         boolean near = owner != null && owner.isAlive() && owner.level() == her.level() && owner.distanceToSqr(her) < NEAR * NEAR;
-        if (near && !fighting && !resting) {
+        if (!her.reserve() && near && !fighting && !resting) {
             if (now >= nextMoment) {
                 moment = her.rapport().moment(now, her.getRandom().nextInt(10) < 7 ? Face.CONTENT : Face.HAPPY);
                 momentUntil = now + MOMENT + her.getRandom().nextInt(MOMENT_MORE);

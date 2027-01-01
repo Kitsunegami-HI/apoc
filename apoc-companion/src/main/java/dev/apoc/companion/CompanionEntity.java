@@ -805,6 +805,11 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
         return character;
     }
 
+    /** Fixed by ID on both sides, including when character data is being reloaded. */
+    public boolean reserve() {
+        return dev.apoc.companion.character.Reserves.is(character);
+    }
+
     public void setCharacter(net.minecraft.resources.ResourceLocation character) {
         this.character = character;
         entityData.set(CHARACTER, character.toString());
@@ -1011,6 +1016,10 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
 
     @Override
     public void tick() {
+        if (this instanceof dev.apoc.companion.rescue.Fallen) {
+            super.tick();
+            return;
+        }
         if (dev.apoc.companion.recruit.Roster.leftover(this)) {
             discard();
             return;
@@ -1028,9 +1037,9 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 if (isRemoved()) return;
             }
             cargo.reconcile(this);
-            together.tick(level().getGameTime());
+            if (!reserve()) together.tick(level().getGameTime());
             meals.tick();
-            rapport.tick();
+            if (!reserve()) rapport.tick();
             entityData.set(OUT_COLD, ApocServices.get(MedicalApi.KEY).isOut(this));
             if (talking() && level().getGameTime() >= talkingUntil) entityData.set(TALKING, false);
             dev.apoc.companion.speech.Reactions.watch(this);
@@ -1116,7 +1125,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
                 Recruiting.open(server, this);
                 getLookControl().setLookAt(player, 30, 30);
                 if (Persona.AKARI.equals(character) || Persona.HARU.equals(character) || Persona.YUI.equals(character)) act("act_welcome", 48);
-                else act("act_greet", 30);
+                else if (!reserve()) act("act_greet", 30);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -1124,15 +1133,17 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             if (player instanceof ServerPlayer server) {
                 server.displayClientMessage(Component.translatable("apoc_companion.greet.taken", getDisplayName()), true);
                 getLookControl().setLookAt(player, 30, 30);
-                act("act_greet", 30);
+                if (!reserve()) act("act_greet", 30);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (player instanceof ServerPlayer server) {
             server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CompanionMenu(id, inventory, this), getDisplayName()),
                     buf -> buf.writeVarInt(getId()));
-            level().broadcastEntityEvent(this, GREET);
-            mood.cue(dev.apoc.companion.face.Face.HAPPY, 60, level().getGameTime());
+            if (!reserve()) {
+                level().broadcastEntityEvent(this, GREET);
+                mood.cue(dev.apoc.companion.face.Face.HAPPY, 60, level().getGameTime());
+            }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -1156,6 +1167,7 @@ public class CompanionEntity extends PathfinderMob implements OwnableEntity {
             for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
             return;
         }
+        if (reserve() && getOwnerUUID() != null && dev.apoc.companion.rescue.Fallen.leave(this, getOwnerUUID())) return;
         super.dropEquipment();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = getItemBySlot(slot);

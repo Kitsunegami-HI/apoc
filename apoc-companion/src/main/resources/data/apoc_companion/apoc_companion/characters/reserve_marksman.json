@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.reserve_marksman",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "marksman",
+  "bravery": 0.46,
+  "chattiness": 0.06,
+  "reaction": [
+    0.2,
+    0.37
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}

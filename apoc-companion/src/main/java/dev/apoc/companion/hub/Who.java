@@ -17,6 +17,11 @@ import net.minecraft.resources.ResourceLocation;
 public final class Who {
     private Who() {}
 
+    public static Component name(Hires.Hire hire) {
+        return dev.apoc.companion.character.Reserves.is(hire.who())
+                ? dev.apoc.companion.character.Reserves.name(hire.who(), hire.companion()) : name(hire.who());
+    }
+
     public static Component name(String who) {
         Persona p = persona(who);
         return p != null ? Component.translatable(p.name()) : Component.literal(who);
