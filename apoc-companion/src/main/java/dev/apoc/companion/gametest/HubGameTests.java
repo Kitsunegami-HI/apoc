@@ -340,7 +340,12 @@ public final class HubGameTests {
             h.assertTrue(HubViews.inReach(owner, her) && HubViews.build(owner).mates().getFirst().inReach(), "near her, her owner may not open her equipment");
             h.assertFalse(HubViews.inReach(stranger, her), "a stranger near her may open her equipment");
             TestMedical.DOWN.add(her);
-            h.assertFalse(HubViews.inReach(owner, her) || HubActions.act(owner, HubActions.Kind.EQUIPMENT, she).done(), "her owner may open her equipment while she is down");
+            net.neoforged.neoforge.network.registration.ChannelAttributes.getOrCreateAdHocChannels(owner.connection.getConnection())
+                    .add(net.minecraft.resources.ResourceLocation.parse("neoforge:advanced_open_screen"));
+            h.assertTrue(HubViews.inReach(owner, her) && HubActions.act(owner, HubActions.Kind.EQUIPMENT, she).done()
+                    && owner.containerMenu instanceof CompanionMenu menu && menu.stillValid(owner), "owner cannot inspect the casualty");
+            h.assertFalse(HubViews.inReach(stranger, her) || HubActions.act(stranger, HubActions.Kind.EQUIPMENT, she).done(), "other player opened casualty");
+            owner.closeContainer();
             TestMedical.DOWN.clear();
             Vec3 far = h.absoluteVec(new Vec3(0.5, 1, 0.5));
             owner.teleportTo(far.x, far.y, far.z);

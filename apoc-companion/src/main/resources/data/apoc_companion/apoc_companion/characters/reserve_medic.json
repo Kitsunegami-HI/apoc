@@ -1,0 +1,16 @@
+{
+  "name": "apoc_companion.reserve_medic",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "medic",
+  "bravery": 0.53,
+  "chattiness": 0.06,
+  "reaction": [
+    0.13,
+    0.31
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ]
+}

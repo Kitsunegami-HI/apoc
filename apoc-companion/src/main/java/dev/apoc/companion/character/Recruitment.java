@@ -16,7 +16,9 @@ public enum Recruitment implements StringRepresentable {
      * Asked: she stands aboard the ark waiting for a captain, he talks to her, and she joins when he asks (the lead,
      * 2026-12-20: for now, as a test, until how each joins is decided).
      */
-    ASK;
+    ASK,
+    /** Contract issued by the single shared reserve desk at Ark arrivals. */
+    RESERVE;
 
     public static final Codec<Recruitment> CODEC = StringRepresentable.fromEnum(Recruitment::values);
 

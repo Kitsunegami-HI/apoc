@@ -115,11 +115,18 @@ public final class ArmourFits {
         List<Object> key = new ArrayList<>();
         boolean headGear = false;
         for (EquipmentSlot slot : ARMOUR) headGear |= armour(companion, rig, body, slot, pieces, key) && slot == EquipmentSlot.HEAD;
-        gear(companion, rig, body, pieces, key);
+        boolean faceGear = gear(companion, rig, body, pieces, key);
+        key.add(faceGear);
         key.add(headGear);
         boolean ears = headGear;
         Set<GeoCube> hidden = HIDDEN.computeIfAbsent(rig, r -> kept()).computeIfAbsent(List.copyOf(key),
-                k -> body.covers().hidden(coverings(pieces), ears));
+                k -> {
+                    var covered = body.covers().hidden(coverings(pieces), ears);
+                    // A fitted respirator replaces the uniform mask. A helmet or goggles alone leave it in place.
+                    var cloth = rig.bone("ClothMask");
+                    if (faceGear && cloth != null) covered.addAll(cloth.getCubes());
+                    return covered;
+                });
         return new Worn(pieces, hidden, headGear);
     }
 
@@ -173,7 +180,8 @@ public final class ArmourFits {
         };
     }
 
-    private static void gear(CompanionEntity companion, Rig rig, Body body, List<Piece> pieces, List<Object> key) {
+    private static boolean gear(CompanionEntity companion, Rig rig, Body body, List<Piece> pieces, List<Object> key) {
+        boolean faceGear = false;
         Gear gear = Gear.of(companion);
         ItemStack chest = companion.getItemBySlot(EquipmentSlot.CHEST);
         String bodyFit = ApocGear.rigFit(chest);
@@ -190,6 +198,15 @@ public final class ArmourFits {
             FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent(worn, k -> {
                 ModelPart root = Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name));
                 if (onBody) GearLayer.fitCarrier(root.getChild("body").getChild("shell"), pack, framed);
+                // The reserve mask sits below the eyes. Keep the half respirator in that same lower face band.
+                if (slot == GearSlot.FACE && name.equals("half_respirator") && rig.bone("ClothMask") != null) {
+                    var shell = root.getChild("head").getChild("shell");
+                    if (shell.hasChild("chin")) {
+                        var chin = shell.getChild("chin");
+                        chin.yScale = .76F;
+                        chin.y += .65F;
+                    }
+                }
                 return gearMesh(root, onBody, slot == GearSlot.BACKPACK ? body.fit().forBackpack(rig) : body.fit(), body.boneIndex());
             });
             key.add(mesh);
@@ -204,7 +221,9 @@ public final class ArmourFits {
             if (GearModels.GLOWS.contains(sheet)) layers.add(new Layer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")), -1, true));
             TextureMask mask = TextureMask.of(texture);
             pieces.add(new Piece(mesh, layers, mask == null ? List.of() : List.of(mask), covers(slot)));
+            if (slot == GearSlot.FACE) faceGear = true;
         }
+        return faceGear;
     }
 
     /**

@@ -26,10 +26,14 @@ public final class ShopGear {
     private ShopGear() {}
 
     public static ItemStack gun() {
+        return gun(GUN);
+    }
+
+    public static ItemStack gun(String type) {
         Item tacz = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("tacz:modern_kinetic_gun")).orElse(null);
         if (tacz == null) return new ItemStack(Items.CROSSBOW);
         ItemStack gun = new ItemStack(tacz);
-        CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putString("GunId", GUN));
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putString("GunId", type));
         return gun;
     }
 

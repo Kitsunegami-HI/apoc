@@ -94,6 +94,7 @@ public final class BondAI {
 
     /** True only for an accepted occasion, not for a failed hand-off or a repeat during its cooldown. */
     public boolean record(ServerPlayer owner, Event event) {
+        if (her.reserve()) return false;
         if (owner.level() != her.level() || her.keepsShop() || her.candidate() || owner.isSpectator()
                 || !owner.getUUID().equals(her.getOwnerUUID())) return false;
         var profile = Disposition.LOADER.get(her.character()).orElse(null);
@@ -248,6 +249,7 @@ public final class BondAI {
 
     /** Takes the existing relaxed chatter turn, not a new timer. Recalling danger needs trust; ease needs affection. */
     public boolean chat(long now) {
+        if (her.reserve()) return false;
         if (now < nextStory || !(her.getOwner() instanceof ServerPlayer owner) || !owner.hasLineOfSight(her)) return false;
         Bond b = bond();
         var profile = Disposition.LOADER.get(her.character()).orElse(null);

@@ -24,7 +24,7 @@ import net.minecraft.util.RandomSource;
  *   "bravery": 0.6,                          // 0-1: how long she keeps to cover once hit, how much she likes the flanks
  *   "chattiness": 0.6,                       // 0-1: how often she talks when nothing is going on
  *   "reaction": [0.2, 0.6],                  // seconds from an order to moving, at random between the two
- *   "recruit": "hire",                       // how she is taken on (Recruitment): hire (paid, at her stall) or ask
+ *   "recruit": "hire",                       // how she is taken on (Recruitment): hire (stall), ask or reserve
  *   "skills": {"apoc:rifle": [2, 12]},       // what she herself is born to, for her specialty's ([start, highest], Aptitudes)
  *   "outfits": ["field", "shop"]             // what she has to wear; left out: all there are
  * }

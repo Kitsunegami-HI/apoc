@@ -74,6 +74,7 @@ public final class TestRescue {
         LEFT.clear();
         INFIRMARY = null;
         ARRIVALS = null;
+        recoveryDeck = null;
         FEE = 0;
     }
 
@@ -104,7 +105,11 @@ public final class TestRescue {
         }
     }
 
+    static volatile ServerLevel recoveryDeck;
+
     private static final class Ark implements ArkQuery {
+        @Override public boolean aboard(Level level) { return level == recoveryDeck; }
+
         @Override
         public Optional<RegionPos> arkRegion(MinecraftServer server) {
             return Optional.empty();

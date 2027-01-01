@@ -40,6 +40,10 @@ public final class ApocCompanion {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
     /** The companion: a little smaller than a player, about as tall as her ears. */
+    // A separate inert type: no recruitment, body, surgery or squad tags.
+    public static final DeferredHolder<EntityType<?>, EntityType<CompanionEntity>> FALLEN = ENTITIES.register("fallen_reserve",
+            () -> EntityType.Builder.<CompanionEntity>of(dev.apoc.companion.rescue.Fallen::new, MobCategory.MISC)
+                    .sized(.85F, .48F).eyeHeight(.25F).clientTrackingRange(10).noSummon().build("fallen_reserve"));
     public static final DeferredHolder<EntityType<?>, EntityType<CompanionEntity>> COMPANION = ENTITIES.register("companion",
             () -> EntityType.Builder.<CompanionEntity>of(CompanionEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.6F).eyeHeight(1.3F).clientTrackingRange(10).build("companion"));
@@ -89,6 +93,7 @@ public final class ApocCompanion {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(COMPANION.get(), CompanionEntity.attributes().build());
+        event.put(FALLEN.get(), CompanionEntity.attributes().build());
     }
 
     private static void reloads(net.neoforged.neoforge.event.AddReloadListenerEvent event) {

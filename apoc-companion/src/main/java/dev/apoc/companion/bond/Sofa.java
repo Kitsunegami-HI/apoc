@@ -137,7 +137,7 @@ public final class Sofa {
     }
 
     boolean ready(ServerPlayer p, long now) {
-        if (p.level() != her.level() || !p.getUUID().equals(her.getOwnerUUID()) || !her.relaxed() || !her.calm()
+        if (her.reserve() || p.level() != her.level() || !p.getUUID().equals(her.getOwnerUUID()) || !her.relaxed() || !her.calm()
                 || !p.isAlive() || p.isSpectator() || p.isSleeping() || p.isVehicle() || p.hurtTime > 0 || p.isUsingItem()
                 || p.isPassenger() && rider(p) == null || Aiming.aiming(p) || !Duty.on(her) || !Duty.free(her)
                 || !her.isAlive() || her.limp() || her.downed() || her.hurtTime > 0 || her.isPassenger() || her.isVehicle()

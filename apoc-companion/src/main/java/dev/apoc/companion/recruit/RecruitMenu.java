@@ -2,6 +2,7 @@ package dev.apoc.companion.recruit;
 
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.character.Reserves;
 import dev.apoc.companion.shop.Shopfront;
 import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,6 +28,11 @@ public final class RecruitMenu extends AbstractContainerMenu {
     public static final int TRADE = 1;
     /** Menu button: ask her along. */
     public static final int JOIN = 2;
+    public static final int CONTRACT = 10;
+
+    public boolean desk() {
+        return her != null && her.character().equals(Reserves.DESK) && !ask;
+    }
 
     private final @Nullable CompanionEntity her;
     private final long price, balance;
@@ -99,6 +105,11 @@ public final class RecruitMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (her == null || !(player instanceof ServerPlayer server)) return false;
+        if (desk()) {
+            if (id < CONTRACT || id >= CONTRACT + Reserves.ROLES.size()) return false;
+            var role = Reserves.ROLES.get(id - CONTRACT);
+            return report(server, Recruiting.contract(server, her, role, price));
+        }
         if (id == TRADE) {
             Shopfront shop = Shopfront.get();
             if (!shop.present() || !Shopfront.dealing(server, her)) return false;
@@ -107,9 +118,13 @@ public final class RecruitMenu extends AbstractContainerMenu {
         }
         if (id != HIRE && id != JOIN) return false;
         Recruiting.Outcome result = id == JOIN ? Recruiting.enlist(server, her) : Recruiting.hire(server, her);
+        return report(server, result);
+    }
+
+    private boolean report(ServerPlayer server, Recruiting.Outcome result) {
         outcome.set(result.ordinal() + 1);
         if (result.ok()) server.closeContainer();
-        else server.displayClientMessage(Recruiting.told(result, server), false);
+        else server.displayClientMessage(Recruiting.told(result, server, price), false);
         return true;
     }
 

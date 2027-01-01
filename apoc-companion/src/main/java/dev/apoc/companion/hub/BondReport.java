@@ -28,6 +28,7 @@ public record BondReport(Map<UUID, Bond> entries) implements CustomPacketPayload
         Map<UUID, Bond> entries = new HashMap<>();
         for (UUID id : hires.companionsOf(owner.getUUID())) {
             if (entries.size() >= HubView.MOST) break;
+            if (hires.of(id).filter(h -> dev.apoc.companion.character.Reserves.is(h.who())).isPresent()) continue;
             entries.put(id, hires.bond(owner.getUUID(), id));
         }
         return new BondReport(entries);

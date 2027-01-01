@@ -293,7 +293,7 @@ public final class Ward {
         if (System.currentTimeMillis() >= hire.restUntil()) return no("ended");
         if (!Wallet.get().withdraw(owner.getUUID(), fee, Rescues.REVIVAL))
             return SquadControl.Outcome.no(Component.translatable("apoc_companion.rescue.short",
-                    dev.apoc.companion.hub.Who.name(hire.who()), Math.max(1, fee - Wallet.get().balance(owner.getUUID()))));
+                    dev.apoc.companion.hub.Who.name(hire), Math.max(1, fee - Wallet.get().balance(owner.getUUID()))));
         finish(owner.server, hire, her);
         Hires.write(owner.server);
         return SquadControl.Outcome.done(text("paid", fee));

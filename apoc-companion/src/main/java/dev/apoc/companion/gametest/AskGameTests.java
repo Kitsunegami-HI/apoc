@@ -234,7 +234,7 @@ public final class AskGameTests {
         ServerPlayer player = RecruitGameTests.player(h, 8.5, 12.5);
         try {
             List<ResourceLocation> who = Candidates.characters();
-            h.assertTrue(who.size() == 6 && who.contains(ApocCompanion.id("haibara_yui")) && who.contains(ApocCompanion.id("makino_haru")) && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
+            h.assertTrue(who.size() == 7 && who.contains(ApocCompanion.id("reserve_assault")) && who.contains(ApocCompanion.id("haibara_yui")) && who.contains(ApocCompanion.id("makino_haru")) && who.contains(ApocCompanion.id("uzuki_akari")), "wrong public candidates: " + who);
             List<CompanionEntity> stood = Candidates.stand(h.getLevel(), at);
             h.assertTrue(stood.size() == who.size(), "not each stood: " + stood.size());
             Set<ResourceLocation> seen = new HashSet<>();

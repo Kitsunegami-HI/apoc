@@ -1,0 +1,22 @@
+{
+  "name": "apoc_companion.reserve_assault",
+  "lines": "apoc_companion.line.reserve",
+  "specialty": "assault",
+  "bravery": 0.78,
+  "chattiness": 0.06,
+  "reaction": [
+    0.1,
+    0.27
+  ],
+  "recruit": "reserve",
+  "outfits": [
+    "field",
+    "shop"
+  ],
+  "skills": {
+    "apoc:rifle": [
+      3,
+      11
+    ]
+  }
+}

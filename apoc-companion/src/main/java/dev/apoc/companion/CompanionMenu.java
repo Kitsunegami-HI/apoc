@@ -109,12 +109,19 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return companion;
     }
 
-    /** Open while she is near, up, and keeps no shop; someone's companion, only for him. */
+    /** Equipment may be recovered from an incapacitated companion. No change to treatment or duty. */
+    public static boolean accessible(Player player, CompanionEntity her) {
+        if (her == null || her.isRemoved() || !her.isAlive() || her.keepsShop() || her.candidate()
+                || !player.isAlive() || player.isSpectator() || player.level() != her.level()
+                || player.distanceToSqr(her) >= 64) return false;
+        if (her instanceof dev.apoc.companion.rescue.Fallen fallen) return fallen.accessibleBy(player);
+        java.util.UUID owner = her.getOwnerUUID();
+        return owner == null ? !her.downed() && !her.limp() : owner.equals(player.getUUID());
+    }
+
     @Override
     public boolean stillValid(Player player) {
-        if (companion == null || !companion.isAlive() || companion.downed() || companion.keepsShop()) return false;
-        java.util.UUID owner = companion.getOwnerUUID();
-        return (owner == null || owner.equals(player.getUUID())) && player.distanceToSqr(companion) < 8 * 8;
+        return accessible(player, companion);
     }
 
     /** The menu button that puts {@code outfit} on her. */
@@ -127,6 +134,8 @@ public final class CompanionMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         int outfit = id - CHANGE_OUTFIT;
         if (outfit < 0 || outfit >= Outfit.values().length || companion == null || !stillValid(player)) return false;
+        if (companion instanceof dev.apoc.companion.rescue.Fallen || companion.limp() || companion.downed()
+                || !dev.apoc.companion.hub.Duty.canAct(companion)) return false;
         Outfit chosen = Outfit.values()[outfit];
         if (!player.level().isClientSide() && !companion.persona().outfits().contains(chosen)) return false;
         chosen.putOn(companion);

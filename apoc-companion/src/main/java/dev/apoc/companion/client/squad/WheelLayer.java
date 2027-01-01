@@ -113,7 +113,8 @@ final class WheelLayer {
             target = Component.translatable("apoc_companion.field.status", SquadClient.searching,
                     dev.apoc.companion.squad.FieldTrips.threshold(m, 3), dev.apoc.companion.squad.FieldTrips.threshold(m, 2),
                     dev.apoc.companion.squad.FieldTrips.threshold(m, 1));
-        } else if (hover == null && SquadClient.downtime() && on.kind() == PingKind.MINE) {
+        } else if (hover == null && SquadClient.downtime() && on.kind() == PingKind.MINE
+                && !(on.entity() instanceof dev.apoc.companion.CompanionEntity c && c.reserve())) {
             target = Component.translatable("apoc_companion.together.hint", mc.options.keySprint.getTranslatedKeyMessage());
         } else if (hover == null) target = Component.translatable("apoc_companion.field.hint", mc.options.keyShift.getTranslatedKeyMessage());
         boxed(g, font, target, cx, below, kindColour);

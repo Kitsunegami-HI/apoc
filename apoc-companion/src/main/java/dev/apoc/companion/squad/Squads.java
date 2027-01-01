@@ -130,6 +130,7 @@ public final class Squads {
         if (!entry.enabled() || !able(player, ORDER)) return;
         Spot spot = resolve(player, aim, SquadConfig.range());
         if (spot == null || !Wheel.offers(spot.kind(), entry)) return;
+        if (spot.entity() instanceof CompanionEntity c && c.reserve() && (entry.social() || entry == WheelEntry.OFFER_FOOD)) return;
         Orders orders = orders(player);
         long now = player.level().getGameTime();
         UUID to = orders.selected();

@@ -68,7 +68,7 @@ public final class Downtime {
         if (observed && (!relaxed || now - lastShared < 400 || !places.isEmpty())) return 0;
         var orders = Squads.orders(player);
         var guests = Squads.recipients(player).stream().filter(CompanionEntity.class::isInstance).map(CompanionEntity.class::cast)
-                .filter(c -> to == null || c.getUUID().equals(to))
+                .filter(c -> !c.reserve() && (to == null || c.getUUID().equals(to)))
                 .filter(c -> {
                     var brain = SquadBrains.of(c);
                     return brain != null && brain.quietFor(c, now);

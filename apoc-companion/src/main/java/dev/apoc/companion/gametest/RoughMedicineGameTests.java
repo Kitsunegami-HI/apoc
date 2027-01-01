@@ -49,6 +49,42 @@ public final class RoughMedicineGameTests {
         for (String wound : List.of("light_bleed", "burn")) MedicalApi.get().injure(who, ResourceLocation.parse("apoc_medical:" + wound), 1, null);
     }
 
+    /** Use the actual terminal damage of the medical clock. Identical source, two different contracts. */
+    @GameTest(templateNamespace = CompatTests.NAMESPACE, template = Squaddies.FIELD, batch = "reserve_expiry")
+    public static void onlyTheRegularIsHeldOnBleedOut(GameTestHelper h) {
+        var owner = Squaddies.player(h, 20.5, 20.5, 0);
+        var hires = dev.apoc.companion.recruit.Hires.of(owner.server);
+        var reserve = Squaddies.companion(h, 18.5, 18.5, owner, "reserve_assault", WeaponClass.NONE);
+        var regular = Squaddies.companion(h, 21.5, 18.5, owner, "kotoba", WeaponClass.NONE);
+        dev.apoc.companion.squad.SquadConfig.permadeathForTests(false);
+        try {
+            var type = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
+                    ResourceLocation.parse("apoc_medical:bleed_out"));
+            var source = new net.minecraft.world.damagesource.DamageSource(
+                    owner.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+            for (var c : List.of(reserve, regular)) {
+                dev.apoc.companion.recruit.Recruiting.join(c, owner.getUUID());
+                c.hurt(source, Float.MAX_VALUE);
+            }
+            h.assertTrue(reserve.isDeadOrDying() && !MedicalApi.get().isHeld(reserve)
+                    && hires.of(reserve.getUUID()).isEmpty(), "reserve survived the terminal damage");
+            var remains = h.getLevel().getEntitiesOfClass(dev.apoc.companion.rescue.Fallen.class, reserve.getBoundingBox().inflate(2));
+            h.assertTrue(remains.size() == 1 && remains.getFirst().limp() && MedicalApi.get().treatment(remains.getFirst()).isEmpty()
+                    && !MedicalApi.get().isHeld(remains.getFirst()) && !MedicalApi.get().help(owner, remains.getFirst()), "treatable remains");
+            remains.getFirst().discard();
+            h.assertTrue(regular.isAlive() && MedicalApi.get().isHeld(regular) && regular.awaitingRescue()
+                    && hires.of(regular.getUUID()).isPresent(), "lost a regular companion");
+        } finally {
+            dev.apoc.companion.squad.SquadConfig.permadeathForTests(null);
+            for (var c : List.of(reserve, regular)) {
+                hires.forget(c.getUUID());
+                c.discard();
+            }
+            Squaddies.leave(owner);
+        }
+        h.succeed();
+    }
+
     @GameTest(templateNamespace = CompatTests.NAMESPACE, template = Squaddies.FIELD, batch = "rough_medicine", timeoutTicks = 800)
     public static void sheKeepsHerPowder(GameTestHelper h) {
         ServerPlayer owner = Squaddies.player(h, 20.5, 20.5, 0);

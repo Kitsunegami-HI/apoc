@@ -18,6 +18,7 @@ public final class CompanionClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ApocCompanion.COMPANION.get(), CompanionRenderer::new);
+        event.registerEntityRenderer(ApocCompanion.FALLEN.get(), CompanionRenderer::new);
     }
 
     @SubscribeEvent

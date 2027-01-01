@@ -67,11 +67,12 @@ public final class OutfitScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean WET = "wet".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean SURF = "haru_surf".equals(System.getProperty("apoc.companion.scenes"));
+    private static final boolean RESERVES = "reserves".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean YUI = "yui".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HARU = "haru".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean HELMETS = "helmets".equals(System.getProperty("apoc.companion.scenes"));
     private static final boolean ALL = "outfits".equals(System.getProperty("apoc.companion.scenes"));
-    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU || SURF || YUI;
+    private static final boolean LIST = "outfit_list".equals(System.getProperty("apoc.companion.scenes")), ENABLED = LIST || ALL || WET || HELMETS || HARU || SURF || YUI || RESERVES;
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60, SPACING = 1.17, OFF = 5.75;
     /** Between two rows, and from a row to the wall behind it, which hides the next; and between the outfits' columns. */
@@ -235,6 +236,70 @@ public final class OutfitScenes {
         ServerLevel level = player.serverLevel();
         level.setDayTime(6000);
         SHOTS.add(new Shot("ready", 0, GROUND + 1, -OFF, 0, 0, p -> {}, () -> {}, 1, 60, false));
+        if (RESERVES) {
+            int row = 0;
+            for (var role : dev.apoc.companion.character.Reserves.ROLES) {
+                String who = dev.apoc.companion.character.Reserves.id(role).getPath();
+                int z = 7 * row++;
+                for (var wall : BlockPos.betweenClosed(new BlockPos(-6, -60, z + 3), new BlockPos(6, -54, z + 3)))
+                    level.setBlockAndUpdate(wall, Blocks.GRAY_CONCRETE.defaultBlockState());
+                var clerk = spawn(level, who, 1.14, GROUND, z, Outfit.SHOP);
+                var runner = spawn(level, who, 0, GROUND, z, Outfit.FIELD);
+                var iron = spawn(level, who, -1.14, GROUND, z, Outfit.FIELD);
+                iron.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+                iron.setItemSlot(EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+                SHOTS.add(new Shot(who, 0, GROUND + .88, z - 2.68, 0, 0, p -> {}, () -> {}, 1, 32, false));
+                if (row == 4) {
+                    // Same view after a soak, before any other scene changes equipment.
+                    for (var pos : BlockPos.betweenClosed(new BlockPos(-3, -63, 55), new BlockPos(3, -61, 57)))
+                        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+                    SHOTS.add(new Shot("reserve_pool", 0, GROUND + .48, 54, 0, 20, p -> {
+                        runner.setNoGravity(true);
+                        runner.teleportTo(0, GROUND - 2.1, 56);
+                    }, () -> {}, 1, 50, false));
+                    SHOTS.add(new Shot("reserve_wet", 0, GROUND + .89, z - 2.68, 0, 0, p ->
+                            runner.teleportTo(0, GROUND, z), () -> {}, 1, 23, false));
+                }
+                if (row == 1) {
+                    SHOTS.add(new Shot("reserve_gear", 0, GROUND + .97, z - 2.68, 0, 0, p -> {
+                        var items = BuiltInRegistries.ITEM;
+                        items.getOptional(ResourceLocation.parse("apoc_gear:half_respirator"))
+                                .ifPresent(item -> Gear.of(runner).set(GearSlot.FACE, new ItemStack(item)));
+                        items.getOptional(ResourceLocation.parse("apoc_gear:d3crm_rig"))
+                                .ifPresent(item -> Gear.of(runner).set(GearSlot.RIG, new ItemStack(item)));
+                        items.getOptional(ResourceLocation.parse("apoc_guns:6b47_helmet"))
+                                .ifPresent(item -> iron.setItemSlot(EquipmentSlot.HEAD, new ItemStack(item)));
+                        items.getOptional(ResourceLocation.parse("apoc_guns:plate_carrier"))
+                                .ifPresent(item -> iron.setItemSlot(EquipmentSlot.CHEST, new ItemStack(item)));
+                        items.getOptional(ResourceLocation.parse("apoc_gear:hiking_pack"))
+                                .ifPresent(item -> Gear.of(iron).set(GearSlot.BACKPACK, new ItemStack(item)));
+                    }, () -> {}, 1, 24, false));
+                    SHOTS.add(new Shot("reserve_mask_back", 0, GROUND + 1.17, z - 1.48, 0, 0, p ->
+                            Gear.of(runner).set(GearSlot.FACE, ItemStack.EMPTY), () -> {}, 1, 20, false));
+                    clerk.setCandidate(true);
+                    SHOTS.add(new Shot("reserve_desk", 0, GROUND + 1.62, z - 2.68, 0, 0,
+                            p -> dev.apoc.companion.recruit.Recruiting.open(p, clerk), () -> {}, 1, 32, true));
+                    SHOTS.add(new Shot("reserve_desk_after", 0, GROUND + 1.62, z - 2.68, 0, 0, p -> {}, () -> {
+                        for (String key : List.of("role.reserve_medic", "swap")) {
+                            var label = Component.translatable("apoc_companion.reserve." + key);
+                            UiButton choice = MC.screen.children().stream().filter(UiButton.class::isInstance)
+                                    .map(UiButton.class::cast).filter(b -> b.getMessage().equals(label)).findFirst().orElseThrow();
+                            choice.onPress();
+                        }
+                    }, 6, 23, true));
+                }
+            }
+            for (var wall : BlockPos.betweenClosed(new BlockPos(-6, -60, -11), new BlockPos(6, -54, -11)))
+                level.setBlockAndUpdate(wall, Blocks.GRAY_CONCRETE.defaultBlockState());
+            var casualty = spawn(level, "reserve_scout", 0, GROUND, -14, Outfit.FIELD);
+            casualty.setCustomName(dev.apoc.companion.character.Reserves.name("reserve_scout", casualty.getUUID()));
+            casualty.setItemSlot(EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            SHOTS.add(new Shot("reserve_fallen", -2.71, GROUND + 1.86, -14.69, -76, 29, p -> {
+                if (!dev.apoc.companion.rescue.Fallen.leave(casualty, p.getUUID())) throw new AssertionError("no remains");
+                casualty.discard();
+            }, () -> {}, 1, 62, false));
+            return;
+        }
         if (YUI) {
             String who = "haibara_yui";
             var shop = spawn(level, who, .96, GROUND, -13.5, Outfit.SHOP);

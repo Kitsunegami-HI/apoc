@@ -231,7 +231,9 @@ class HelmetFitTest {
 
     /** A lock buried inside the face passes the helmet clearance test but leaves a bare forehead. */
     @ParameterizedTest
-    @ValueSource(strings = {"uzuki_akari_field", "uzuki_akari_beach", "uzuki_akari_swim", "makino_haru_field", "makino_haru_beach", "makino_haru_swim", "haibara_yui_field", "haibara_yui_beach", "haibara_yui_swim"})
+    @ValueSource(strings = {"uzuki_akari_field", "uzuki_akari_beach", "uzuki_akari_swim", "makino_haru_field", "makino_haru_beach", "makino_haru_swim", "haibara_yui_field", "haibara_yui_beach", "haibara_yui_swim",
+            "reserve_assault_field", "reserve_marksman_field", "reserve_support_field", "reserve_medic_field",
+            "reserve_breacher_field", "reserve_scout_field", "reserve_reclaimer_field"})
     void newcomersStillHaveBangsBelowTheRim(String model) throws Exception {
         Model m = model(model);
         float forehead = own(m, "Head")[1];

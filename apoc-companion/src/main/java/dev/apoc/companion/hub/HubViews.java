@@ -131,8 +131,7 @@ public final class HubViews {
 
     /** Whether {@code player} may have {@code her} equipment screen now: hers, near, up, keeping no shop. */
     public static boolean inReach(ServerPlayer player, CompanionEntity her) {
-        return player.getUUID().equals(her.getOwnerUUID()) && her.level() == player.level() && her.distanceToSqr(player) < REACH * REACH
-                && Duty.canAct(her) && !her.keepsShop();
+        return player.getUUID().equals(her.getOwnerUUID()) && dev.apoc.companion.CompanionMenu.accessible(player, her);
     }
 
     /** How a companion is: past her body first (waiting to be rescued, in the infirmary, resting, loaded or not), then as her body is. */
@@ -178,7 +177,7 @@ public final class HubViews {
     /** Her name: as she is called, if she is loaded (plain: the screen needs no hover text); else who the hires say she is. */
     private static Component name(@Nullable CompanionEntity her, @Nullable Hires.Hire hire) {
         if (her != null) return her.getName();
-        return hire != null ? Who.name(hire.who()) : Component.translatable("apoc_companion.squad.companion");
+        return hire != null ? Who.name(hire) : Component.translatable("apoc_companion.squad.companion");
     }
 
     /** The name {@code player} goes by: online, or as the server last knew them; their UUID for one it never knew. */

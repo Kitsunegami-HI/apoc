@@ -6,6 +6,8 @@ import dev.apoc.companion.Outfit;
 import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.character.Personas;
 import dev.apoc.companion.character.Recruitment;
+import dev.apoc.companion.character.Reserves;
+import dev.apoc.companion.character.Specialty;
 import dev.apoc.companion.shop.ShopGear;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.mobs.bandit.gun.Firearm;
@@ -61,14 +63,22 @@ public final class Candidates {
         if (level != null) stand(level, at.get().pos());
     }
 
-    /** The characters who join when asked, in the order they take their places (by id). */
+    /** Volunteers by id, followed by the reserve desk so it never takes a volunteer spot. */
     public static List<ResourceLocation> characters() {
         List<ResourceLocation> out = new ArrayList<>();
         for (Map.Entry<ResourceLocation, Persona> e : Personas.LOADER.entries().entrySet()) {
             if (e.getValue().recruit() == Recruitment.ASK) out.add(e.getKey());
         }
         out.sort(Comparator.comparing(ResourceLocation::toString));
+        if (Reserves.available(Specialty.ASSAULT) && !out.contains(Reserves.DESK)) out.add(Reserves.DESK);
         return out;
+    }
+
+    static boolean atDesk(CompanionEntity post) {
+        if (!post.candidate() || post.keepsShop() || !post.character().equals(Reserves.DESK)
+                || !(post.level() instanceof ServerLevel level)) return false;
+        return ArkQuery.get().returnPoint(level.getServer(), ArkQuery.Return.EXTRACTED)
+                .filter(at -> at.dimension().equals(level.dimension()) && post.blockPosition().closerThan(at.pos(), LOOK)).isPresent();
     }
 
     /**
@@ -126,7 +136,7 @@ public final class Candidates {
         her.setCharacter(who);
         her.setCandidate(true);
         her.setOutfit(Outfit.SHOP);
-        her.setCustomName(Component.translatable(Personas.of(who).name()));
+        her.setCustomName(Component.translatable(Reserves.DESK.equals(who) ? "apoc_companion.reserve.desk" : Personas.of(who).name()));
         her.restrictTo(her.blockPosition(), REACH);
         if (her.getMainHandItem().isEmpty()) {
             her.setItemSlot(EquipmentSlot.MAINHAND, ShopGear.gun());
