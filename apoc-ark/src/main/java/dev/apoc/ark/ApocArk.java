@@ -9,7 +9,7 @@ import dev.apoc.ark.boat.Boats;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.cabin.WorkshopMenu;
 import dev.apoc.ark.ferry.Ferries;
-import dev.apoc.ark.ferry.FerryCabin;
+import dev.apoc.ark.ferry.CraftCabins;
 import dev.apoc.ark.ferry.Homecoming;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.moving.MovingJobs;
@@ -19,11 +19,14 @@ import dev.apoc.ark.ship.ArkRespawns;
 import dev.apoc.ark.voyage.Fuel;
 import dev.apoc.ark.warehouse.StorageMenu;
 import dev.apoc.ark.warehouse.Warehouse;
+import dev.apoc.ark.tram.Tram;
+import dev.apoc.ark.tram.TramLine;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.MovingStructures;
 import dev.apoc.lib.service.CraftCabin;
 import dev.apoc.lib.service.PickupCraft;
+import dev.apoc.lib.service.Trams;
 import dev.apoc.lib.service.WalkableBoats;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -49,6 +52,7 @@ public final class ApocArk {
         Ferries.register(modBus);
         Homecoming.register(modBus);
         Boats.register(modBus);
+        TramLine.register(modBus);
         ArkRaids.register(modBus);
         ArkRespawns.register(modBus);
         Warehouse.register(modBus);
@@ -59,8 +63,9 @@ public final class ApocArk {
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
         ApocServices.provide(MovingStructures.KEY, MovingJobs::standing, MODID);
         ApocServices.provide(PickupCraft.KEY, Ferries::aboard, MODID);
-        ApocServices.provide(CraftCabin.KEY, new FerryCabin(), MODID);
+        ApocServices.provide(CraftCabin.KEY, new CraftCabins(), MODID);
         ApocServices.provide(WalkableBoats.KEY, new BoatBoarding(), MODID);
+        ApocServices.provide(Trams.KEY, (level, track, trip) -> Tram.send(level, track, trip, false).map(tram -> tram), MODID);
     }
 
     public static ResourceLocation id(String path) {

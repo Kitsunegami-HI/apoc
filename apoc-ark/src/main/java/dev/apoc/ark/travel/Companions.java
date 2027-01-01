@@ -5,6 +5,9 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.ferry.FerryCabin;
+import dev.apoc.ark.tram.Tram;
+import dev.apoc.ark.tram.TramCabin;
+import dev.apoc.ark.tram.TramLine;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.attach.TravelPermit;
@@ -164,6 +167,9 @@ public final class Companions {
      */
     public static List<Entity> hires(ServerPlayer player) {
         CompanionQuery query = CompanionQuery.get();
+        // By a tram that takes everybody: all there are, whatever they were told and whatever ails them.
+        if (TramLine.everybody(player)) return query.companionsOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
+                .filter(e -> e != null && e.isAlive() && !query.countedDead(e.getUUID()) && !(e.getVehicle() instanceof net.minecraft.world.entity.player.Player)).toList();
         boolean ark = ArkConfig.rules().isArk(player.level().dimension());
         return query.onDutyOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
                 .filter(e -> e != null && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(e.getUUID()) && (ark ? able(e) : isFollowing(e, player, SQUAD_RANGE)))
@@ -254,7 +260,8 @@ public final class Companions {
             Entity arrived = entity.level() == to ? entity : entity.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, entity.getYRot(), entity.getXRot(),
                     DimensionTransition.DO_NOTHING));
             if (arrived != null && arrived.level() == to && arrived.position().distanceToSqr(at) > 1e-4) arrived.teleportTo(at.x, at.y, at.z);
-            if (arrived instanceof LivingEntity living && !casualty && able(living) && CompanionQuery.get().ownerOf(arrived) != null) FerryCabin.arrive(player, arrived);
+            if (TramLine.bringing(player) instanceof Tram tram && arrived != null && arrived.level() == there) TramCabin.arrive(tram, arrived, able(arrived));
+            else if (arrived instanceof LivingEntity living && !casualty && able(living) && CompanionQuery.get().ownerOf(arrived) != null) FerryCabin.arrive(player, arrived);
             if (arrived != null && ArkConfig.rules().isArk(there.dimension())) Milestones.grant(player, ArkMilestones.COMPANION);
             // Extracted with him: no lethal wound, no bleeding; one down brought round (apoc-medical).
             if (extraction && arrived instanceof LivingEntity companion) MedicalApi.get().extracted(companion);

@@ -152,8 +152,19 @@ public final class Carrying {
         fix(player, b);
     }
 
+    /** {@code player} gets up somewhere on {@code deck}: they are put there by who calls. */
+    public static void standing(ServerPlayer player, Deck deck, Vec3 local, float yaw) {
+        aboard(player, deck, local, yaw);
+    }
+
+    /** Where on {@code deck}, which it is aboard, {@code e} is, as far as this side has it. */
+    public static Vec3 place(Entity e, Deck deck) {
+        Aboard b = Aboard.of(e);
+        return e instanceof ServerPlayer && b != null && b.boat == deck ? b.local : deck.now.in(e.position());
+    }
+
     /** Puts anybody somewhere on a boat, facing {@code yaw} from its bow. */
-    static void set(LivingEntity e, Deck boat, Vec3 local, float yaw) {
+    public static void set(LivingEntity e, Deck boat, Vec3 local, float yaw) {
         if (e instanceof ServerPlayer player) {
             put(player, boat, local, yaw);
             return;

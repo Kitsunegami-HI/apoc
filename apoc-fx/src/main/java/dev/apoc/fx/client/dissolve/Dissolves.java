@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -83,6 +84,15 @@ public final class Dissolves {
         start(entity, shape, ticks, color, 0, false);
     }
 
+    /**
+     * On this client only, and backwards: out of nothing and sparks {@code entity} comes together, {@code elapsed} ticks into
+     * it already, and is drawn as ever from the end on.
+     */
+    public static void form(Entity entity, DissolveShape shape, int ticks, int color, int elapsed) {
+        start(entity, shape, ticks, color, elapsed, false);
+        ENTITIES.get(entity.getId()).forms = true;
+    }
+
     /** An entity and everything it draws; its feet are the pattern's origin. A point in the world is made relative. */
     private static void start(Entity entity, DissolveShape shape, int ticks, int color, int elapsed, boolean takenAway) {
         Vec3 at = entity.position();
@@ -94,6 +104,12 @@ public final class Dissolves {
         float w = entity.getBbWidth() / 2, h = entity.getBbHeight();
         d.include(-w, 0, -w);
         d.include(w, h, w);
+        // One that is longer than it is wide says so by what it is drawn in.
+        AABB drawn = entity.getBoundingBoxForCulling().move(at.reverse());
+        if (drawn.getSize() < 64) {
+            d.include((float) drawn.minX, 0, (float) drawn.minZ);
+            d.include((float) drawn.maxX, (float) drawn.maxY, (float) drawn.maxZ);
+        }
         d.scale = Mth.clamp(Mth.sqrt(8 * w * w + h * h) / 1.5f, 0.3f, 1);
         d.awaitRemoval = takenAway && !(entity instanceof Player);
         ENTITIES.put(entity.getId(), d);
@@ -279,7 +295,7 @@ public final class Dissolves {
         }
         if (mc.level == null || mc.isPaused()) return;
         long now = FxClock.tick();
-        ENTITIES.values().removeIf(d -> now > d.start + d.ticks + (d.awaitRemoval ? AWAIT_REMOVAL : LINGER));
+        ENTITIES.values().removeIf(d -> d.whole(now) || now > d.start + d.ticks + (d.awaitRemoval ? AWAIT_REMOVAL : LINGER));
         GHOSTS.int2ObjectEntrySet().removeIf(e -> {
             Dissolve d = ENTITIES.get(e.getIntKey());
             return d == null || d.gone(now);

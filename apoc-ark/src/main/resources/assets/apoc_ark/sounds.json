@@ -38,5 +38,17 @@
   "boat.stop": {
     "subtitle": "subtitles.apoc_ark.boat.stop",
     "sounds": [{"name": "apoc_ark:boat/stop", "attenuation_distance": 16}]
+  },
+  "tram.bell": {
+    "subtitle": "subtitles.apoc_ark.tram.bell",
+    "sounds": [{"name": "apoc_ark:tram/bell", "attenuation_distance": 56}]
+  },
+  "tram.doors": {
+    "subtitle": "subtitles.apoc_ark.tram.doors",
+    "sounds": [{"name": "apoc_ark:tram/doors", "attenuation_distance": 24}]
+  },
+  "tram.run": {
+    "subtitle": "subtitles.apoc_ark.tram.run",
+    "sounds": [{"name": "apoc_ark:tram/run", "attenuation_distance": 56}]
   }
 }

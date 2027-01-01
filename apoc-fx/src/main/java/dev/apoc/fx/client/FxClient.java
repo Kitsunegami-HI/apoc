@@ -83,6 +83,14 @@ public final class FxClient {
     }
 
     /**
+     * The other way round: out of nothing {@code entity} comes together, {@code elapsed} ticks into it already, and is there as
+     * ever once it is over. On this client only.
+     */
+    public static void formEntity(Entity entity, DissolveShape shape, int ticks, int color, int elapsed) {
+        Dissolves.form(entity, shape, ticks, color, elapsed);
+    }
+
+    /**
      * Ghosts of blocks the server has just taken out (or replaced, {@code covering}) start dissolving: one group, or a
      * part of one whose whole extent is {@code min}–{@code max}. {@code states} are the blocks' state ids before.
      */

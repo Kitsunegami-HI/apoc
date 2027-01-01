@@ -636,5 +636,12 @@
   "block.apoc_ark.ark_light_panel": "Recessed Light Panel",
   "block.apoc_ark.ark_lamp": "Ark Standing Lamp",
   "block.apoc_ark.ark_hazard_floor": "Hazard Floor",
-  "itemGroup.apoc_ark.ark_building": "Ark Building Materials"
+  "itemGroup.apoc_ark.ark_building": "Ark Building Materials",
+  "entity.apoc_ark.tram": "Last Tram",
+  "entity.apoc_ark.tram_seat": "Seat",
+  "subtitles.apoc_ark.tram.bell": "Tram bell rings twice",
+  "subtitles.apoc_ark.tram.doors": "Tram doors slide",
+  "subtitles.apoc_ark.tram.run": "Tram runs",
+  "death.attack.apoc_ark.tram": "%1$s was struck by the last tram",
+  "death.attack.apoc_ark.tram.player": "%1$s was struck by the last tram while fighting %2$s"
 }
