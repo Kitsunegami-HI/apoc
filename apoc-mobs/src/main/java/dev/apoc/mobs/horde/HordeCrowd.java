@@ -48,6 +48,7 @@ public final class HordeCrowd extends Entity {
     private boolean stopped, sentDirectly;
     private final Set<ServerPlayer> watching = new HashSet<>();
     private AABB bounds;
+    private long ends = Long.MAX_VALUE;
 
     public HordeCrowd(EntityType<? extends HordeCrowd> type, Level level) {
         super(type, level);
@@ -205,8 +206,6 @@ public final class HordeCrowd extends Entity {
     void noMore(int ticks) {
         ends = level().getGameTime() + ticks;
     }
-
-    private long ends = Long.MAX_VALUE;
 
     /** Only if the road is empty do we draw on those still waiting to enter it. */
     void takeNearest(Vec3 at, int number) {

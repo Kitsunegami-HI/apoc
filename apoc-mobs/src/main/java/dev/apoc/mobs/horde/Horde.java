@@ -100,6 +100,10 @@ final class Horde {
     private static final double REAL = 48;
     /** With no player this near its middle nobody sees a sea go. */
     private static final double WATCHED = 224;
+    /** How long a real one is still there once one of the sea goes in its place, in ticks: on a client that one has to be there first. */
+    private static final int PARTS = 4;
+    /** So far off one of a special kind may go as one of the sea too; and so far, seen or not, it is gone. In blocks. */
+    private static final double TOLD_APART = 26, LOST_SIGHT = 60;
 
     final UUID id = UUID.randomUUID();
     final ServerLevel level;
@@ -204,8 +208,6 @@ final class Horde {
         // Whoever called it back, somebody wants it here again.
         if (goal > 0) calledBack = false;
         rate = Math.max(1, Math.abs(goal - now)) / Math.max(1, seconds * 20 / EVERY);
-        // What falls is made up for no faster than in half a minute, all of it.
-        if (goal >= now) rate = Math.max(rate, goal / (30 * 20F / EVERY));
         owed = 0;
     }
 
@@ -219,6 +221,8 @@ final class Horde {
         sea.stay();
         int now = total();
         peak = Math.max(peak, now);
+        // From here on what falls is made up for, all of it in no less than half a minute.
+        if (now == goal) rate = goal / (30 * 20F / EVERY);
         owed = Math.min(owed + rate, rate * 8 + 1);
         int some = (int) owed;
         if (now > goal) {
@@ -279,8 +283,8 @@ final class Horde {
             return;
         }
         to.send(mob);
-        mob.setTarget(null);
-        mob.setNoAi(true);
+        // Until it is gone it does nobody any harm; should the server stop just now, it is one like any other.
+        if (mob instanceof Infected infected) infected.leave(to.position());
         parting.put(mob, ticks + PARTS);
     }
 
@@ -289,10 +293,6 @@ final class Horde {
         if (off == null || off.isRemoved()) off = HordeSea.place(level, at, 0, Hordes.seed(level), side);
         return off;
     }
-
-    private static final int PARTS = 4;
-    /** From here on one of a special kind may go as one of the sea too; and from here on, seen or not, one of none. In blocks. */
-    private static final double TOLD_APART = 26, LOST_SIGHT = 60;
 
     /** Whether one of them is still to be seen going. */
     private boolean going() {

@@ -5,6 +5,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.horde.HordeSea;
 import dev.apoc.mobs.horde.Hordes;
+import dev.apoc.mobs.horde.Leaver;
 import dev.apoc.mobs.horde.Tide;
 import dev.apoc.mobs.threat.Peril;
 import java.util.List;
@@ -125,7 +126,13 @@ public final class HordeSeaGameTests {
                         last[1] = 0;
                         down[0] = true;
                     })
-                    .thenExecuteAfter(300, () -> stage.check(last[0] > 1500 && last[0] < 1800, "after half the time there are " + last[0]))
+                    .thenExecuteAfter(300, () -> {
+                        stage.check(last[0] > 1500 && last[0] < 1800, "after half the time there are " + last[0]);
+                        // One on its way is not out of reach.
+                        Leaver near = sea.leavers().stream().filter(l -> Math.hypot(l.x - p.getX(), l.z - p.getZ()) > 16 && Math.hypot(l.x - p.getX(), l.z - p.getZ()) < 40).findFirst().orElseThrow();
+                        Mob struck = struck(stage, id, new Vec3(near.x, p.getY(), near.z));
+                        stage.check(struck != null && struck.getHealth() < struck.getMaxHealth() && sea.leaver(near.id) == null, "the arrow hurt nobody: " + struck);
+                    })
                     .thenExecuteAfter(320, () -> {
                         stage.check(last[0] <= 300 && last[0] > 280, "there are " + last[0] + ", not 300");
                         stage.check(last[1] <= 60, last[1] + " went at once");
@@ -173,7 +180,10 @@ public final class HordeSeaGameTests {
         Tide.One one = new Tide.One();
         int there = among(stage, sea, from, to);
         sea.where(there, 0, sea.lost(), one);
-        Vec3 at = new Vec3(sea.getX() + one.x, p.getY(), sea.getZ() + one.z);
+        return struck(stage, id, new Vec3(sea.getX() + one.x, p.getY(), sea.getZ() + one.z));
+    }
+
+    private static @Nullable Mob struck(HordeGameTests.Stage stage, UUID id, Vec3 at) {
         List<Mob> before = Hordes.of(id);
         Arrow shot = new Arrow(EntityType.ARROW, stage.h.getLevel());
         shot.setPos(at.add(0, 5, 0));
