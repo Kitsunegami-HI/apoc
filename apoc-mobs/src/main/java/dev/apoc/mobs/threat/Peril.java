@@ -1,5 +1,6 @@
 package dev.apoc.mobs.threat;
 
+import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.mobs.ApocMobs;
 import net.minecraft.core.BlockPos;
@@ -13,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * How far out a place is, 0 to 1: 0 near the origin, where the infected are as the rest of the design has them, 1 at the far
  * end, where they are the worst there is ({@code [farEnd]} in the config). It is the region's tier ({@link RegionQuery.Info#tier},
- * by distance; 1 to 5) and nothing else: neither how long players have been about nor how well they are armed, which the
+ * by distance; 1 to 5), or what the building there says of itself (an instance), and nothing else: neither how long players have been about nor how well they are armed, which the
  * threat level goes by ({@link Threat}), make it less. All that grows with it grows in a straight line between the two ends.
  * An infected takes that of where it spawns and keeps it.
  */
@@ -31,7 +32,9 @@ public final class Peril {
 
     /** The tier the infected go by at {@code pos}. */
     public static int tier(ServerLevel level, BlockPos pos) {
-        return everywhere != 0 ? everywhere : Mth.clamp(RegionQuery.get().at(level, pos).tier(), 1, TIERS);
+        if (everywhere != 0) return everywhere;
+        // An instance is in no region, but says how hard it is.
+        return Mth.clamp(BuildingQuery.get().tierAt(level, pos).orElseGet(() -> RegionQuery.get().at(level, pos).tier()), 1, TIERS);
     }
 
     public static float of(int tier) {

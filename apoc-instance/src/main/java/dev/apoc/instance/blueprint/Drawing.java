@@ -47,7 +47,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public record Drawing(Canvas canvas, int wide, int high, int deep, int foot, List<Marker> markers) {
     /** Over the height (63) below which vanilla draws the sky under the horizon black. */
-    static final int FOOT = 64;
+    public static final int FOOT = 64;
     /** How many joints from the start a piece may be, and how far from it, in blocks: more than any building needs. */
     private static final int DEPTH = 256, REACH = 2048;
 

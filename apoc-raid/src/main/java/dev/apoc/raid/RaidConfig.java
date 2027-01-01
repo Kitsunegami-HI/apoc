@@ -572,7 +572,7 @@ public final class RaidConfig {
     /** Public for the GameTests. */
     public static final ModConfigSpec.ConfigValue<List<? extends String>> RISK_DIMENSIONS = BUILDER
             .comment("The dimensions with risk zones: the world's surface, and apoc-instance's two.")
-            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld", "apoc_instance:open_air", "apoc_instance:indoors"), () -> "minecraft:overworld",
+            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld", "apoc_instance:open_air", "apoc_instance:indoors", "apoc_instance:dream"), () -> "minecraft:overworld",
                     o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
 
     /** Public for the GameTests. */

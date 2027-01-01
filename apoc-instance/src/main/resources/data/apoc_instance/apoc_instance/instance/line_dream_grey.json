@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "apoc_instance.instance.line_dream"
+  },
+  "building": "apoc_instance:line/dream_grey",
+  "setting": "dream",
+  "tier": 1,
+  "most_players": 64,
+  "gate": "gate",
+  "empty_minutes": 5
+}

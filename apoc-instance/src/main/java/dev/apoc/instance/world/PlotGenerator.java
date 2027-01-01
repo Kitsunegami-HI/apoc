@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.blueprint.Blueprint;
+import dev.apoc.instance.blueprint.Drawing;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -37,13 +38,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Generates nothing, but for the buildings that stand on the plots ({@link #stand}): what of one is in a chunk is written
+ * Generates nothing but the ground, if there is to be one, and the buildings that stand on the plots ({@link #stand}): what of one is in a chunk is written
  * as the chunk is made, off the server's thread, and lit with it. (The trial of 2026-12-26: 100 chunks in 0.2 to 0.6 s
  * without holding the server up; set down block by block afterwards, everyone stands still for 0.3 to 0.5 s.)
  */
 public final class PlotGenerator extends ChunkGenerator {
     public static final MapCodec<PlotGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome)).apply(i, i.stable(PlotGenerator::new)));
+            Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome),
+            BlockState.CODEC.listOf().optionalFieldOf("ground", List.of()).forGetter(g -> g.ground)).apply(i, i.stable(PlotGenerator::new)));
     private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, ApocInstance.MODID);
 
     static {
@@ -58,12 +60,15 @@ public final class PlotGenerator extends ChunkGenerator {
     public record Standing(ServerLevel level, Plot plot, ChunkPos corner, CompletableFuture<Blueprint> blueprint) {}
 
     private final Holder<Biome> biome;
+    /** What lies everywhere, whether a building stands there or not, from below; its last layer where a building has its lowest. Empty for nothing. */
+    private final List<BlockState> ground;
     /** By the squares of the grid ({@link Plot#square}); read by the threads that make chunks. */
     private final Map<Long, Standing> standing = new ConcurrentHashMap<>();
 
-    public PlotGenerator(Holder<Biome> biome) {
+    public PlotGenerator(Holder<Biome> biome, List<BlockState> ground) {
         super(new FixedBiomeSource(biome));
         this.biome = biome;
+        this.ground = ground;
     }
 
     public static void register(IEventBus modBus) {
@@ -82,6 +87,10 @@ public final class PlotGenerator extends ChunkGenerator {
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < ground.size(); i++) for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            chunk.setBlockState(at.set(chunk.getPos().getMinBlockX() + x, Drawing.FOOT + 1 - ground.size() + i, chunk.getPos().getMinBlockZ() + z), ground.get(i), false);
+        }
         Standing here = standing.get(Plot.square(chunk.getPos()));
         if (here == null) return CompletableFuture.completedFuture(chunk);
         return here.blueprint().handleAsync((blueprint, failed) -> {

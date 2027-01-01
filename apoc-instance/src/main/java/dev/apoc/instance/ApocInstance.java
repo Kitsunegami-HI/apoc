@@ -1,6 +1,7 @@
 package dev.apoc.instance;
 
 import dev.apoc.instance.blueprint.Drawing;
+import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.story.Acts;
 import dev.apoc.instance.story.Looks;
 import dev.apoc.instance.world.PlotGenerator;
@@ -28,6 +29,7 @@ public final class ApocInstance {
         PlotGenerator.register(modBus);
         Visits.register(modBus);
         DeployPoints.register(modBus);
+        TramStops.register(modBus);
         Acts.register(modBus);
         Looks.register(modBus);
         FerryDestinations.add(new FerryDesk());

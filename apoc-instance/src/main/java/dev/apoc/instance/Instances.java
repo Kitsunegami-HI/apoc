@@ -366,6 +366,7 @@ public final class Instances {
             state.setDirty();
             if (!peopled) peopled = instance.blueprint().isPresent() && instance.chunks().allMatch(pos -> level.areEntitiesLoaded(pos.toLong()));
             if (peopled) Telling.tick(level, instance);
+            if (instance.stage() != null && instance.stage().tick(level, instance)) return true;
             return false;
         }
     }

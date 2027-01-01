@@ -1,0 +1,15 @@
+{
+  "type": "apoc_instance:dream",
+  "generator": {
+    "type": "apoc_instance:plots",
+    "biome": "apoc_instance:dream",
+    "ground": [
+      {
+        "Name": "minecraft:deepslate_tiles"
+      },
+      {
+        "Name": "minecraft:black_concrete"
+      }
+    ]
+  }
+}

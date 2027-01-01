@@ -1,0 +1,16 @@
+{
+  "instance": "apoc_instance:line_dream_grey",
+  "on": {
+    "at": "on",
+    "platform": "right",
+    "before": 70,
+    "after": 70
+  },
+  "back": {
+    "at": "back",
+    "platform": "right",
+    "before": 70,
+    "after": 70
+  },
+  "seconds": 60
+}
