@@ -89,12 +89,14 @@ public final class Merits {
         LivingEntity victim = event.getEntity();
         MinecraftServer server = victim.getServer();
         if (server == null) return;
-        LivingEntity killer = event.getSource().getEntity() instanceof LivingEntity by ? by : victim.getKillCredit();
+        Entity by = event.getSource().getEntity();
         if (victim instanceof CompanionEntity her) {
             Contract contract = Hires.of(server).contract(her.getUUID());
-            if (contract != null && killer != null && killer != her && SquadView.get().sameSquad(killer, her)) contract.betray();
+            if (contract != null && by != null && by != her && SquadView.get().sameSquad(by, her)) contract.betray();
             return;
         }
+        // What the fire they set or the fall they caused finishes is theirs too.
+        LivingEntity killer = by instanceof LivingEntity one ? one : victim.getKillCredit();
         double worth = worth(victim);
         if (killer == null || worth == 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

@@ -107,7 +107,7 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
         text = side;
         for (int i = 0; i < Reserves.ROLES.size(); i++) {
             int index = i;
-            pick(roles.withoutTop(i * step).top(step - 2), label("role." + Reserves.id(Reserves.ROLES.get(i)).getPath()), role == i, 0, () -> role = index);
+            pick(roles.withoutTop(i * step).top(step - 2), label("role." + Reserves.id(Reserves.ROLES.get(i)).getPath()), role == i, 0, null, () -> role = index);
         }
         dress();
         Rect buttons = card.bottom(bh);
@@ -129,12 +129,14 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
         for (int i = 0; i < offers.kits().size(); i++) {
             int index = i;
             Desk.Kits k = offers.kits().get(i);
-            pick(slice(side, kitsAt + line, bh, i, offers.kits().size()), Kit.name(k.id()), kit == i, k.trust() > offers.trust() ? k.trust() : 0, () -> kit = index);
+            pick(slice(side, kitsAt + line, bh, i, offers.kits().size()), Kit.name(k.id()), kit == i, k.trust() > offers.trust() ? k.trust() : 0,
+                    label("kit.price", k.offers().get(role).price()), () -> kit = index);
         }
         for (int i = 0; i < offers.ranks().size(); i++) {
             int index = i;
             Desk.Ranks r = offers.ranks().get(i);
-            pick(slice(side, ranksAt + line, bh, i, offers.ranks().size()), Rank.name(r.id()), rank == i, r.trust() > offers.trust() ? r.trust() : 0, () -> rank = index);
+            pick(slice(side, ranksAt + line, bh, i, offers.ranks().size()), Rank.name(r.id()), rank == i, r.trust() > offers.trust() ? r.trust() : 0,
+                    label("rank.skill", r.start(), r.most(), r.fee()), () -> rank = index);
         }
         int choice = offers.choice(role, kit, rank);
         long total = offers.total(role, kit, rank), full = offers.full(role, kit, rank);
@@ -172,6 +174,7 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
             }
             row(g, label("ranks"), side.y() + ranksAt, skin.colour(UiSkin.MUTED));
             Component fee = total < full ? label("fee.off", total, full) : label("fee", total);
+            offers.line().ifPresent(trust -> row(g, trust, side.bottom() - 3 * line - 2, skin.colour(UiSkin.MUTED)));
             row(g, fee, side.bottom() - 2 * line, skin.colour(UiSkin.PRICE));
             var result = menu.outcome();
             if (result != null && !result.ok()) {
@@ -179,7 +182,7 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
                         : result == Recruiting.Outcome.NOT_TRUSTED ? label("untrusted", offers.wanting(choice)) : Component.translatable(result.key()),
                         side.bottom(line), skin.colour(UiSkin.NEGATIVE));
             } else {
-                row(g, offers.line().orElse(Component.translatable("apoc_companion.recruit.balance", menu.balance())), side.bottom() - line, skin.colour(UiSkin.BODY));
+                row(g, Component.translatable("apoc_companion.recruit.balance", menu.balance()), side.bottom() - line, skin.colour(menu.balance() < total ? UiSkin.NEGATIVE : UiSkin.POSITIVE));
             }
             if (!over.isEmpty()) g.renderTooltip(UiDraw.font(), over, mx, my);
         });
@@ -192,12 +195,13 @@ public final class RecruitScreen extends UiMenuScreen<RecruitMenu> {
     }
 
     /** A button that is one of several to choose from: a line under the one chosen, and why one may not be had ({@code wanting} trust). */
-    private void pick(Rect r, Component name, boolean chosen, int wanting, Runnable choose) {
+    private void pick(Rect r, Component name, boolean chosen, int wanting, @Nullable Component what, Runnable choose) {
         UiButton b = addRenderableWidget(new UiButton(r, name, x -> {
             choose.run();
             rebuildWidgets();
         }));
-        if (wanting > 0) b.tooltip(label("untrusted", wanting));
+        if (wanting > 0) b.tooltip(what, label("untrusted", wanting));
+        else if (what != null) b.tooltip(what);
         addDrawn((g, mx, my, pt) -> {
             if (wanting > 0) g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, 0x90101010);
             if (chosen) g.fill(r.x() + 2, r.bottom() - 2, r.right() - 2, r.bottom() - 1, UiSkin.get().colour(UiSkin.PRICE));

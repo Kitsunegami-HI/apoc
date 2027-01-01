@@ -39,7 +39,8 @@ public record Desk(int trust, Optional<Component> line, double off, List<Kits> k
      */
     public record Offer(long worth, long price, List<ItemStack> things) {}
 
-    public record Ranks(ResourceLocation id, int trust, long fee) {}
+    /** @param start the level she comes with in her trade; {@code most} the highest she comes to */
+    public record Ranks(ResourceLocation id, int trust, long fee, int start, int most) {}
 
     public static final Desk CLOSED = new Desk(1, Optional.empty(), 0, List.of(), List.of());
     private static final int MOST = 64;
@@ -57,7 +58,7 @@ public record Desk(int trust, Optional<Component> line, double off, List<Kits> k
         }
         List<Ranks> ranks = Rank.all().stream().map(id -> {
             Rank r = Rank.LOADER.get(id).orElseThrow();
-            return new Ranks(id, r.trust(), r.fee());
+            return new Ranks(id, r.trust(), r.fee(), r.skill().start(), r.skill().cap());
         }).toList();
         return new Desk(trust, Shopfront.get().trustLine(player), SquadConfig.reserveOff(trust), kits, ranks);
     }
@@ -155,6 +156,8 @@ public record Desk(int trust, Optional<Component> line, double off, List<Kits> k
             buf.writeResourceLocation(r.id);
             buf.writeVarInt(r.trust);
             buf.writeVarLong(r.fee);
+            buf.writeVarInt(r.start);
+            buf.writeVarInt(r.most);
         }
     }
 
@@ -179,7 +182,7 @@ public record Desk(int trust, Optional<Component> line, double off, List<Kits> k
             kits.add(new Kits(id, needs, offers));
         }
         List<Ranks> ranks = new ArrayList<>();
-        for (int n = Math.min(MOST, buf.readVarInt()); n > 0; n--) ranks.add(new Ranks(buf.readResourceLocation(), buf.readVarInt(), buf.readVarLong()));
+        for (int n = Math.min(MOST, buf.readVarInt()); n > 0; n--) ranks.add(new Ranks(buf.readResourceLocation(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt()));
         return new Desk(trust, line, off, kits, ranks);
     }
 }

@@ -53,7 +53,12 @@ public final class TradeShop implements Shopfront {
 
     @Override
     public Optional<Component> trustLine(ServerPlayer player) {
-        return Trust.line(player, RESERVE);
+        long has = Trust.get(player.server).traded(player.getUUID(), RESERVE);
+        int level = Trust.level(player, RESERVE);
+        java.util.List<Long> steps = dev.apoc.trade.trust.Faction.LOADER.get(RESERVE).map(dev.apoc.trade.trust.Faction::trust).orElse(java.util.List.of());
+        // Hers is earned in the field more than over the counter: not told as money.
+        if (Trust.due(player, RESERVE) > 0 || level > steps.size()) return Trust.line(player, RESERVE);
+        return Optional.of(Component.translatable("apoc_companion.reserve.trust", level, steps.get(level - 1) - has));
     }
 
     @Override
