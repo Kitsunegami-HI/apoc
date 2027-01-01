@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:coastal",
+  "beyond": 1024,
   "land_depth": 34,
   "max_land_slope": 10,
   "biomes": "#apoc_facility:has_structure/coastal",

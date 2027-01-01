@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:level_ground",
+  "beyond": 2560,
   "max_slope": 9,
   "biomes": "#apoc_facility:has_structure/bio_lab_desert",
   "step": "surface_structures",

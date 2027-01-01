@@ -63,7 +63,8 @@ public final class CoastalStructure extends Structure {
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("max_land_slope", 10).forGetter(s -> s.maxLandSlope),
             Codec.floatRange(0f, 1f).optionalFieldOf("min_land_share", 0.6f).forGetter(s -> s.minLandShare),
             Codec.floatRange(0f, 1f).optionalFieldOf("min_sea_share", 0.55f).forGetter(s -> s.minSeaShare),
-            LevelGroundStructure.Room.CODEC.optionalFieldOf("room").forGetter(s -> s.room)
+            LevelGroundStructure.Room.CODEC.optionalFieldOf("room").forGetter(s -> s.room),
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("beyond", 0).forGetter(s -> s.beyond)
     ).apply(i, CoastalStructure::new));
 
     private final JigsawStructure building;
@@ -72,6 +73,7 @@ public final class CoastalStructure extends Structure {
     private final float minLandShare;
     private final float minSeaShare;
     private final Optional<LevelGroundStructure.Room> room;
+    private final int beyond;
 
     public CoastalStructure(
             JigsawStructure building,
@@ -79,7 +81,8 @@ public final class CoastalStructure extends Structure {
             int maxLandSlope,
             float minLandShare,
             float minSeaShare,
-            Optional<LevelGroundStructure.Room> room) {
+            Optional<LevelGroundStructure.Room> room,
+            int beyond) {
         super(new StructureSettings(building.biomes(), building.spawnOverrides(), building.step(), building.terrainAdaptation()));
         this.building = building;
         this.landDepth = landDepth;
@@ -87,6 +90,12 @@ public final class CoastalStructure extends Structure {
         this.minLandShare = minLandShare;
         this.minSeaShare = minSeaShare;
         this.room = room;
+        this.beyond = beyond;
+    }
+
+    /** How far from 0,0 the world begins to have it ({@link LevelGroundStructure#tooNear}). */
+    public int beyond() {
+        return beyond;
     }
 
     public int landDepth() {
@@ -128,6 +137,7 @@ public final class CoastalStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         boolean manual = isManualPlace(context);
+        if (LevelGroundStructure.tooNear(this, context, beyond)) return Optional.empty();
         if (!manual && room.isPresent() && !room.get().mayStandIn(context)) return Optional.empty();
         if (!manual && SeaStructure.openSea(context, 96)) return Optional.empty();
         Map<Long, int[]> looked = new HashMap<>();

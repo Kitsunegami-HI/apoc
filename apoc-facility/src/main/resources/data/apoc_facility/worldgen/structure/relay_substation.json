@@ -1,6 +1,7 @@
 {
   "type": "apoc_facility:level_ground",
-  "max_slope": 8,
+  "max_slope": 10,
+  "earthwork": {"water": 0.125},
   "biomes": "#apoc_facility:has_structure/factory",
   "step": "surface_structures",
   "spawn_overrides": {},

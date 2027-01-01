@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:sea",
+  "beyond": 2560,
   "seat": "surface",
   "water": {
     "least": 12,
