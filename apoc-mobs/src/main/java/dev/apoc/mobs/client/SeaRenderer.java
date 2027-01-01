@@ -191,6 +191,8 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         final Leaver leaver;
         final Look look;
         float y, yOld;
+        /** Of how many its picture is ({@link #KNOTS}): as many as where it turned, or one that goes far would be more and more; then fewer. -1 until it is drawn. */
+        int few = -1;
 
         Walking(Leaver leaver, Look look, float y) {
             this.leaver = leaver;
@@ -272,15 +274,21 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         for (Walking w : s.walking.values()) {
             if (Float.isNaN(w.y)) continue;
             Leaver l = w.leaver;
-            float under = l.sunk();
-            put(w.look, (float) (Mth.lerp(partial, l.xOld, l.x) - sx), (float) (Mth.lerp(partial, w.yOld, w.y) - sy) - under * under * 2.2F, (float) (Mth.lerp(partial, l.zOld, l.z) - sz),
-                    Mth.rotLerp(partial, l.yawOld, l.yaw), l.step, l.speed > 0.35F ? Tide.Gait.WALK : Tide.Gait.STAND, MOST_LEAVERS_WHOLE);
+            float under = l.sunk(), px = (float) (Mth.lerp(partial, l.xOld, l.x) - sx), pz = (float) (Mth.lerp(partial, l.zOld, l.z) - sz);
+            // Near the horizon a few become fewer, where one more or less is not to be seen.
+            if (w.few > 0) {
+                float far = Mth.sqrt((px - ex) * (px - ex) + (pz - ez) * (pz - ez)) + (l.id * 7 & 15);
+                w.few = Math.min(w.few, far > 170 ? 0 : far > 150 ? 1 : far > 130 ? 2 : 3);
+            }
+            int few = put(w.look, px, (float) (Mth.lerp(partial, w.yOld, w.y) - sy) - under * under * 2.2F, pz,
+                    Mth.rotLerp(partial, l.yawOld, l.yaw), l.step, l.speed > 0.35F ? Tide.Gait.WALK : Tide.Gait.STAND, MOST_LEAVERS_WHOLE, w.few);
+            if (w.few < 0) w.few = few;
         }
         whole = 0;
         int all = sea.count();
         for (int i = sea.first(); i < all; i = sea.next(i)) {
             float h = stand(sea, s, i, partial, sx, sz);
-            if (!Float.isNaN(h)) put(look(sea, i), one.x, (float) (h - sy), one.z, one.yaw, one.step, one.gait, MOST_WHOLE);
+            if (!Float.isNaN(h)) put(look(sea, i), one.x, (float) (h - sy), one.z, one.yaw, one.step, one.gait, MOST_WHOLE, -1);
         }
         PoseStack.Pose at = pose.last();
         matrix.set(at.pose());
@@ -295,11 +303,12 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
     private Seen seen;
     private int drawn, whole;
 
-    /** One more to draw, if it is to be seen: whole, or as which picture. */
-    private void put(Look look, float px, float py, float pz, float yaw, float phase, Tide.Gait how, int mostWhole) {
+    /** One more to draw, if it is to be seen: whole, or as which picture, and of how many: {@code few}, or below 0 by how far it is. Returns which. */
+    private int put(Look look, float px, float py, float pz, float yaw, float phase, Tide.Gait how, int mostWhole, int few) {
         float dx = px - seen.ex, dy = py + 1 - seen.ey, dz = pz - seen.ez, flat = Mth.sqrt(dx * dx + dz * dz), far = Mth.sqrt(flat * flat + dy * dy);
-        if (shadows && far > SHADOWS) return;
-        if (!shadows && dx * seen.ahead.x + dy * seen.ahead.y + dz * seen.ahead.z < far * seen.narrow - 2) return;
+        if (few < 0) few = far < KNOTS[0] ? 0 : far < KNOTS[1] ? 1 : far < KNOTS[2] ? 2 : 3;
+        if (shadows && far > SHADOWS) return few;
+        if (!shadows && dx * seen.ahead.x + dy * seen.ahead.y + dz * seen.ahead.z < far * seen.narrow - 2) return few;
         if (drawn == x.length) grow();
         int n = drawn++;
         x[n] = px;
@@ -315,11 +324,12 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
             level[n] = -1;
         } else {
             float tall = seen.pixels / far, down = flat < 0.1F ? 1.5F : (float) Math.atan(-dy / flat);
-            int few = far < KNOTS[0] ? 0 : far < KNOTS[1] ? 1 : far < KNOTS[2] ? 2 : 3, above = few > 0 || down < LOOKS_DOWN[0] ? 0 : down < LOOKS_DOWN[1] ? 1 : 2;
+            int above = few > 0 || down < LOOKS_DOWN[0] ? 0 : down < LOOKS_DOWN[1] ? 1 : 2;
             level[n] = few == 0 ? tall > 44 ? 0 : tall > 20 ? 1 : 2 : tall > 22 ? 0 : tall > 10 ? 1 : 2;
             set[n] = gait[n] << 8 | few << 4 | above;
         }
         look.add(n);
+        return few;
     }
 
     private void grow() {

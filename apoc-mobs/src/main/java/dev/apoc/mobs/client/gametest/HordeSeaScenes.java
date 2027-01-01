@@ -22,6 +22,8 @@ final class HordeSeaScenes {
         for (String when : new String[] {"day", "dusk", "night"}) for (int n : new int[] {0, 2400, 6000}) {
             scene(scenes, "horde_sea_" + when + "_roof_" + n, new Vec3(0.5, y + 16, 0.5), 20, 14, when, n, 1300);
         }
+        // Half of them on their way.
+        scene(scenes, "horde_sea_ebbing_day", new Vec3(0.5, y + 16, 0.5), 20, 14, "day", 6000, 1300);
         scene(scenes, "horde_sea_coming_day", new Vec3(0.5, y + 16, 0.5), 20, 10, "day", 6000, 420);
         scene(scenes, "horde_sea_coming_night", new Vec3(0.5, y + 16, 0.5), 20, 10, "night", 6000, 420);
         scene(scenes, "horde_sea_street_dusk", new Vec3(-7.5, y, 2.5), 0, 0, "dusk", 6000, 1300);
@@ -44,6 +46,7 @@ final class HordeSeaScenes {
             HordeSea sea = HordeSea.place(level, new Vec3(0.5, MobsScenes.GROUND, 0.5), count, 712, 0, since);
             if (sea == null) throw new IllegalStateException("Could not place the sea");
             SEAS.add(sea);
+            if (name.contains("ebbing")) for (int i = 0; i < count; i += 2) sea.send(i);
         }));
     }
 

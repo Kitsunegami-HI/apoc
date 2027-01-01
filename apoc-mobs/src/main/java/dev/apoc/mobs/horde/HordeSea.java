@@ -356,7 +356,7 @@ public final class HordeSea extends Entity {
     }
 
     /** The {@code i}th turns and goes. */
-    void send(int i) {
+    public void send(int i) {
         if (gone.get(i)) return;
         Tide.One one = new Tide.One();
         boolean there = stands(i, one);

@@ -54,9 +54,9 @@ final class SiegeScene {
     }
 
     /** How long the film of their going is, and when the number falls to 0, in ticks; over how many seconds they turn. */
-    static final int EBB = 2000, EBBS = 500;
-    private static final float TURN = 40;
-    private static int began = -1;
+    static final int EBB = 2400, EBBS = 400;
+    private static final float TURN = 30;
+    private static int began = -1, ebbs = Integer.MAX_VALUE;
 
     /** Whether it is made a film of: a picture every other tick, of the one in which they go every fourth; 0 for one that is not. */
     static int film(String name) {
@@ -79,7 +79,7 @@ final class SiegeScene {
             }
             eye(level, eye, yaw, pitch);
             began = film(name) > 0 ? level.getServer().getTickCount() : -1;
-            if (film(name) == 4) level.getServer().tell(new TickTask(began + EBBS, () -> Hordes.number(level, level.players().getFirst(), 0, TURN)));
+            ebbs = film(name) == 4 ? began + EBBS : Integer.MAX_VALUE;
         }));
     }
 
@@ -113,6 +113,10 @@ final class SiegeScene {
     /** No flames before the camera, which is the player's whatever it looks out of. */
     private static void unburnt(MinecraftServer server, ServerPlayer p) {
         p.clearFire();
+        if (server.getTickCount() >= ebbs) {
+            ebbs = Integer.MAX_VALUE;
+            Hordes.number(p.serverLevel(), p, 0, TURN);
+        }
         if (began >= 0) for (net.minecraft.world.entity.Entity e : p.serverLevel().getAllEntities()) {
             if (!(e instanceof ArmorStand)) continue;
             Vec3 at = path(server.getTickCount() - began), to = p.getEyePosition().subtract(at);

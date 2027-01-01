@@ -64,7 +64,7 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
  * nobody: they go by what the horde tells them, as if they had heard it.
  *
  * <p>It is over when all have come and fallen, when none of the players is near any of them any more, or after
- * {@link #LONGEST}; whoever is not fighting then is gone. It is not saved: after a restart those who were here are infected like any.
+ * {@link #LONGEST}; whoever is not fighting then turns and walks off ({@link #callBack}). It is not saved: after a restart those who were here are infected like any.
  */
 final class Horde {
     static final ResourceLocation CAUSE = ApocMobs.id("horde");
