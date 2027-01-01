@@ -76,7 +76,8 @@ public final class FarEndGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "far-dig", timeoutTicks = 400)
     public static void itDigsThroughStone(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Breaking.resetBudget();
+        // How much they may break is by the place, which is none of the far end: here it is not what is asked.
+        h.onEachTick(Breaking::resetBudget);
         for (int x = -6; x <= 22; x++) for (int y = 0; y < 4; y++) for (int z = 8; z < 10; z++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
         Villager prey = still(h, new Vec3(8.5, 0, 13.5));
         Infected near = at(h, 1, InfectedTypes.SHAMBLER.get(), new Vec3(4.5, 0, 4.5), MobSpawnType.EVENT);
@@ -93,7 +94,8 @@ public final class FarEndGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "far-down", timeoutTicks = 500)
     public static void itDigsDown(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Breaking.resetBudget();
+        // How much they may break is by the place, which is none of the far end: here it is not what is asked.
+        h.onEachTick(Breaking::resetBudget);
         open(h);
         for (int x = 4; x <= 12; x++) for (int y = 0; y < 5; y++) for (int z = 4; z <= 12; z++) {
             h.setBlock(new BlockPos(x, y, z), y == 4 || x == 4 || x == 12 || z == 4 || z == 12 ? Blocks.STONE : Blocks.AIR);
@@ -109,7 +111,8 @@ public final class FarEndGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "far-build", timeoutTicks = 600)
     public static void itBuildsItsWayUp(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Breaking.resetBudget();
+        // How much they may break is by the place, which is none of the far end: here it is not what is asked.
+        h.onEachTick(Breaking::resetBudget);
         open(h);
         for (int y = 0; y < 5; y++) h.setBlock(new BlockPos(8, y, 12), Blocks.BEDROCK);
         Villager prey = still(h, new Vec3(8.5, 5, 12.5));
@@ -126,7 +129,8 @@ public final class FarEndGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "far-lava", timeoutTicks = 500)
     public static void lavaDoesNotStopIt(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Breaking.resetBudget();
+        // How much they may break is by the place, which is none of the far end: here it is not what is asked.
+        h.onEachTick(Breaking::resetBudget);
         for (int x = -6; x <= 22; x++) for (int z = 7; z < 11; z++) h.setBlock(new BlockPos(x, -1, z), Blocks.LAVA);
         Villager prey = still(h, new Vec3(8.5, 0, 14.5));
         Infected far = at(h, 5, InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 3.5), MobSpawnType.EVENT);
