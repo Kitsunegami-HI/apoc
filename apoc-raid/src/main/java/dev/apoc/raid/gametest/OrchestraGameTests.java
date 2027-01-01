@@ -4,6 +4,9 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.noise.Music;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -15,6 +18,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,6 +92,70 @@ public final class OrchestraGameTests {
         });
     }
 
+    /** One of theirs at the piano as the house in the hills has it, its bench before either of its front halves: what they play is heard from them as a player's is. */
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty", timeoutTicks = 400)
+    public static void aCompanionAtThePianoIsHeard(GameTestHelper h) throws ReflectiveOperationException {
+        piano(h);
+        Class<?> access = Class.forName(MUSIC + "PerformerAccess");
+        Method find = access.getMethod("find", Level.class, BlockPos.class);
+        Husk pianist = GunModTests.gunner(h);
+        for (int x : new int[]{3, 2}) {
+            BlockPos bench = h.absolutePos(new BlockPos(x, 1, 3));
+            h.getLevel().setBlock(bench, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("starbloom_orchestra:nocturne_bench")).defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), Block.UPDATE_ALL);
+            Object station = find.invoke(null, h.getLevel(), bench);
+            h.assertTrue(station != null && "grand_piano".equals(station.getClass().getMethod("kind").invoke(station)), "the bench at " + x + " belongs to no piano: " + station);
+            if (x == 3) {
+                h.getLevel().removeBlock(bench, false);
+                continue;
+            }
+            pianist.setPos(Vec3.atBottomCenterOf(bench.south()));
+            h.assertTrue((boolean) station.getClass().getMethod("take", Mob.class).invoke(station, pianist), "nobody can sit down at the piano");
+        }
+        Method strike = access.getMethod("strike", Mob.class, ServerPlayer.class, int.class, int.class, int.class);
+        for (int i = 0; i < 2; i++) h.assertTrue((boolean) strike.invoke(null, pianist, null, 60, 80, 200), "the note is not played");
+        h.assertTrue(heard(pianist).equals(List.of((float) RaidConfig.noise().music())), "two notes of a companion's are heard as " + heard(pianist));
+        h.succeed();
+    }
+
+    /** Some who play together from a roll are heard from their middle, once in two seconds; without a roll, or once they stop, not. */
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
+    public static void aJamSessionIsHeard(GameTestHelper h) throws ReflectiveOperationException {
+        Class<?> type = Class.forName(MUSIC + "orchestra.JamSession"), roll = Class.forName(MUSIC + "RollInfo");
+        BlockPos middle = h.absolutePos(new BlockPos(2, 1, 2));
+        Constructor<?> made = type.getDeclaredConstructors()[0];
+        made.setAccessible(true);
+        Object session = made.newInstance(h.getLevel(), middle, UUID.randomUUID(), null);
+        Method broadcast = type.getDeclaredMethod("broadcast");
+        broadcast.setAccessible(true);
+        Runnable tell = () -> {
+            try {
+                broadcast.invoke(session);
+            } catch (InvocationTargetException e) {
+                // What it then sends needs the roll's notes, of which there are none here.
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        set(session, "playing", true);
+        tell.run();
+        h.assertTrue(heard(middle) == 0, "who plays without a roll is heard twice: as a session, and as a player");
+        set(session, "info", roll.getConstructors()[0].newInstance(UUID.randomUUID(), "", "", 1000, 1, List.of(), 1L));
+        tell.run();
+        tell.run();
+        h.assertTrue(heard(middle) == 1, "a session that plays is heard " + heard(middle) + " times at once");
+        set(session, "playing", false);
+        tell.run();
+        h.assertTrue(heard(middle) == 1, "a session that stopped is still heard");
+        h.succeed();
+    }
+
+    private static void set(Object of, String name, Object value) throws ReflectiveOperationException {
+        Field field = of.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(of, value);
+    }
+
     /** A grand piano, two by two, its front to the south; the block entity of its main part. */
     private static BlockEntity piano(GameTestHelper h) {
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("starbloom_orchestra:nocturne_grand_piano"));
@@ -99,11 +170,15 @@ public final class OrchestraGameTests {
         return piano;
     }
 
-    private static List<Float> heard(ServerPlayer by) {
+    private static List<Float> heard(Entity by) {
         return NoiseTestHooks.heard().stream().filter(n -> n.kind().equals(Music.MUSIC) && n.source() == by).map(NoiseEvent::loudness).toList();
     }
 
     private static int heard(BlockEntity piano) {
-        return (int) NoiseTestHooks.heard().stream().filter(n -> n.kind().equals(Music.MUSIC) && n.source() == null && n.pos().equals(piano.getBlockPos().getCenter())).count();
+        return heard(piano.getBlockPos());
+    }
+
+    private static int heard(BlockPos at) {
+        return (int) NoiseTestHooks.heard().stream().filter(n -> n.kind().equals(Music.MUSIC) && n.source() == null && n.pos().equals(at.getCenter())).count();
     }
 }
