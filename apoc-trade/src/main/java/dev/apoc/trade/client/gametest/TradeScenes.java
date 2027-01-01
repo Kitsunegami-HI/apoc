@@ -103,7 +103,7 @@ import org.slf4j.Logger;
  * would (picks a row, a tab, a quantity, items for the bin, a drag), rests the cursor somewhere, and saves
  * {@code screenshots/apoc-trade-<scene>-<language>-<width>x<height>-s<scale>.png} in the run directory: in English and
  * Chinese, at the smallest GUI sizes (427 × 240 and 320 × 240) and at 640 × 360. Then it quits. {@code -PtradeScenes=<name>}
- * takes only the scenes whose names start with it ({@code merchant_treatment}). The data is the
+ * takes only the scenes whose names start with it ({@code merchant_treatment}), or with one of several, by commas. The data is the
  * GameTests' ({@code gametest/scrap}, {@code gametest/rations}) and a market shelf made up here. The scenes ending in
  * {@code _carried} put a rig of 8 and a backpack of 27 on the player (apoc-gear stood in for, {@link TestGear}).
  */
@@ -193,6 +193,9 @@ public final class TradeScenes {
                         buy(s);
                     });
                 }, s -> new double[] {0, 0}),
+                // The storekeeper's parts, and what the reserve (kept by apoc-companion's) asks for.
+                new Scene("merchant_sundries", TradePoints.Kind.SHELF, ApocTrade.id("sundries"), p -> money(p, 900), s -> {}, s -> new double[] {0, 0}),
+                new Scene("merchant_reserve", TradePoints.Kind.SHELF, ApocTrade.id("reserve"), p -> money(p, 900), s -> clickTab(s, 1), s -> new double[] {0, 0}),
                 new Scene("merchant_research", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> {
                     money(p, 900);
                     Unlocks.take(p, ApocTrade.id("bottled_experience"));
@@ -317,7 +320,7 @@ public final class TradeScenes {
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
                 for (Scene scene : scenes) {
-                    if (only.equals("all") || scene.name().startsWith(only)) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
+                    if (only.equals("all") || java.util.Arrays.stream(only.split(",")).anyMatch(scene.name()::startsWith)) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
                 }
             }
         }
@@ -602,8 +605,8 @@ public final class TradeScenes {
             level.getEntities(Merchant.TYPE.get(), m -> true).forEach(Merchant::discard);
             if (scene.name().startsWith("merchant")) {
                 level.setBlockAndUpdate(BLOCK, Blocks.AIR.defaultBlockState());
-                int x = -3;
-                for (String id : new String[] {"mechanic", "military", "mages", "clinic", "scavengers", "farm", "smith"}) {
+                int x = -4;
+                for (String id : new String[] {"mechanic", "military", "outfitter", "sundries", "mages", "clinic", "scavengers", "farm", "smith"}) {
                     Merchant merchant = new Merchant(Merchant.TYPE.get(), level);
                     merchant.setMerchant(ApocTrade.id(id));
                     merchant.moveTo(BLOCK.getX() + 0.5 + x++, BLOCK.getY(), BLOCK.getZ() + 1.5, 180, 0);
@@ -612,6 +615,7 @@ public final class TradeScenes {
                     level.addFreshEntity(merchant);
                     if (!scene.name().equals("merchants") && scene.id().getPath().equals(id)) player.interactOn(merchant, InteractionHand.MAIN_HAND);
                 }
+                if (scene.name().equals("merchant_reserve")) dev.apoc.trade.merchant.Stand.open(player, scene.id(), Component.translatable("apoc_trade.merchant.reserve.name"), dev.apoc.trade.shelf.Restock.CLOCK, p -> true);
                 return;
             }
             if (scene.name().equals("locked_recipe")) {

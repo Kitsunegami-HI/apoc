@@ -287,11 +287,6 @@ public final class OutfitScenes {
                             choice.onPress();
                         }
                     }, 6, 23, true));
-                    // With apoc-trade there: the reserve's commissions and goods.
-                    if (dev.apoc.companion.shop.Shopfront.get().present()) SHOTS.add(new Shot("reserve_errands", 0, GROUND + 1.62, z - 2.68, 0, 0, p -> {}, () -> {
-                        var errands = Component.translatable("apoc_companion.reserve.errands");
-                        MC.screen.children().stream().filter(UiButton.class::isInstance).map(UiButton.class::cast).filter(b -> b.getMessage().equals(errands)).findFirst().orElseThrow().onPress();
-                    }, 1, 30, true));
                 }
             }
             for (var wall : BlockPos.betweenClosed(new BlockPos(-6, -60, -11), new BlockPos(6, -54, -11)))
