@@ -30,7 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only ({@code -PinstanceScenes=street}, with the seven mods the prologue is made of): the sample of the prologue's
+ * Development only ({@code -PinstanceScenes=street}, with the eight mods the prologue is made of): the prologue's
  * street, photographed from the places its own script draws it from. Those are read from {@code street_shots.json} in the game's
  * directory, which {@code apoc-instance/tools/street/build.py --shots} writes: name, eye, look (in the template's blocks), fov, and,
  * if wanted, a command to run before it, to try another air.

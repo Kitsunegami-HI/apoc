@@ -23,7 +23,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Development only ({@code -PinstanceScenes=titles}, with the seven mods the prologue is made of): the prologue's opening
+ * Development only ({@code -PinstanceScenes=titles}, with the eight mods the prologue is made of): the prologue's opening
  * credits over its street, the HUD and all, each card as it comes, as it stands and as it goes. {@code titles_film}: a slow way up
  * the street under three of them, a picture a tick ({@code film_<tick>.png}).
  */

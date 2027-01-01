@@ -1,6 +1,6 @@
-"""Builds the first stretch of the prologue's street, from the overturned lorry to the fallen footbridge. From the repository's root:
+"""Builds the prologue's street, from the overturned lorry to the safehouse. From the repository's root:
 
-    uv run --no-project --python 3.14 python -B -X utf8 apoc-instance/tools/street/build.py                      writes structure/prologue/street_sample.nbt
+    uv run --no-project --python 3.14 python -B -X utf8 apoc-instance/tools/street/build.py                      writes structure/prologue/street.nbt
     uv run --no-project --python 3.14 python -B -X utf8 apoc-instance/tools/street/build.py --look [plan,6_street]   draws it (all of look.SHOTS if none is named), writes nothing
 """
 import argparse
@@ -14,7 +14,7 @@ import layout  # noqa: E402
 import look  # noqa: E402
 import walk  # noqa: E402
 
-OUT = Path(__file__).resolve().parents[2] / "src/main/resources/data/apoc_instance/structure/prologue/street_sample.nbt"
+OUT = Path(__file__).resolve().parents[2] / "src/main/resources/data/apoc_instance/structure/prologue/street.nbt"
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
