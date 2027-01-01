@@ -14,6 +14,7 @@ STOPS = (("kit", 13, 4, 64), ("her", 18, 4, 65), ("out", 25, 4, 63), ("bend", 42
          ("porch", 151, 2, 37), ("burn_dressings", 154, 2, 31), ("her_burnt", 151, 2, 36), ("surgery_kit", 161, 2, 31), ("bed", 159, 2, 31), ("steps", 182, 1, 44), ("dike", 195, 8, 44), ("gateway", 228, 1, 44),
          ("shelter", 249, 1, 44), ("generator", 257, 1, 45), ("pad", 260, 7, 45))
 DOOR = 151                              # the clinic's door, whose leaf takes a quarter of the way where it stands open: he keeps to the other side
+INNER, BETWEEN = 155, 32.0                # the double door to the bed, along x: he goes through between its two leaves
 # What he uses, by what it is called in the template
 THINGS = {"apoc_facility:safehouse_generator": "generator", "apoc_raid:pickup_beacon": "beacon", "apoc_medical:surgery_bed": "bed"}
 
@@ -48,8 +49,13 @@ def ways(b):
             path.append(a)
             a = came[a]
         path = path[::-1]
-        kept = [q for i, q in enumerate(path) if i in (0, len(path) - 1) or (path[i + 1][0] - q[0], path[i + 1][1] - q[1]) != (q[0] - path[i - 1][0], q[1] - path[i - 1][1])]
-        out[name] = [[q[0] + (.38 if q[0] == DOOR else .5), q[1] + .5] for q in kept[1:] or kept]
+        kept = [i for i, q in enumerate(path) if i in (0, len(path) - 1) or (path[i + 1][0] - q[0], path[i + 1][1] - q[1]) != (q[0] - path[i - 1][0], q[1] - path[i - 1][1])]
+        go = {i: [path[i][0] + (.38 if path[i][0] == DOOR else .5), path[i][1] + .5] for i in kept[1:] or kept}
+        for i, q in enumerate(path):
+            if q[0] == INNER and abs(q[1] + .5 - BETWEEN) < 1:
+                go.pop(i, None)
+                go.update({j: [path[j][0] + .5, BETWEEN] for j in (i - 1, i + 1)})
+        out[name] = [go[i] for i in sorted(go)]
         here = end
     return out
 
