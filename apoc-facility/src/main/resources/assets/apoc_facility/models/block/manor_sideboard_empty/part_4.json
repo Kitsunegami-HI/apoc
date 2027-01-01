@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/manor_sideboard_empty", "all": "apoc_facility:block/manor_sideboard_empty"},
+  "elements": [
+    {"from": [0, 0, 2], "to": [16, 0.6, 16], "faces": {"north": {"uv": [8.6875, 10.8125, 10.6875, 10.8875], "texture": "#all"}, "south": {"uv": [2.1875, 11.1875, 4.1875, 11.2625], "texture": "#all", "cullface": "south"}, "up": {"uv": [2.1875, 0.0625, 4.1875, 1.8125], "texture": "#all"}}},
+    {"from": [0, 0.6, 14.6], "to": [16, 14, 16], "faces": {"north": {"uv": [2.0625, 3.8125, 4.0625, 5.4875], "texture": "#all"}, "south": {"uv": [8.1875, 3.8125, 10.1875, 5.4875], "texture": "#all", "cullface": "south"}}},
+    {"from": [0, 8, 8], "to": [16, 9.4, 15.9], "faces": {"north": {"uv": [2.1375, 11.5625, 4.1375, 11.7375], "texture": "#all"}, "up": {"uv": [2.1375, 7.375, 4.1375, 8.3625], "texture": "#all"}, "down": {"uv": [8.45, 7.375, 10.45, 8.3625], "texture": "#all"}}},
+    {"from": [0, 14, 12], "to": [16, 15.6, 16], "faces": {"north": {"uv": [8.9875, 10.1875, 10.9875, 10.3875], "texture": "#all"}, "south": {"uv": [2.2375, 10.8125, 4.2375, 11.0125], "texture": "#all", "cullface": "south"}, "up": {"uv": [2.2375, 9.5625, 4.2375, 10.0625], "texture": "#all"}, "down": {"uv": [8.7375, 9.5625, 10.7375, 10.0625], "texture": "#all"}}}
+  ]
+}

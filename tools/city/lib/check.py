@@ -7,7 +7,7 @@ from .walk import DROP, ENEMY, JUMP, PLAYER, SUB, UP, Ground, Walk, groups
 MOST_A_LOT, FEWEST_A_LOT = 12, 2
 OUT_OF_PLACE = re.compile(r"^(white|light_gray|gray|black)_concrete$|quartz|^iron_bars$|^glass(_pane)?$|_stained_glass|diamond|gold_block|purpur|prismarine"
                           r"|^(dark_)?oak_|^spruce_|^birch_|^stripped_|^grass_block$|^(coarse_)?dirt$|^mud$|^soul_soil$|^coal_block$|terracotta|blackstone|basalt|^cobblestone|stone_brick")
-FLOOR, CEILING, WALL = B.FLOOR, B.CEILING, B.WALL
+FLOOR, WALL = B.FLOOR, B.WALL
 PINNED = {"briefing_board", "military_bulletin_board", "quarantine_notice_board", "bunker_wall_clock", "fire_extinguisher"}        # they hang on a wall, and `WALL` has none of them
 POSTS = {"timber_post", "steel_post"}
 MAY_BE_THERE = re.compile("railing$|^balcony_panel$|^concrete_rubble$")         # right before a door: the edge of a narrow balcony, what fell down
@@ -64,12 +64,12 @@ def holds(c, r):
         if name == "rebar_burst" and p["facing"] in B.STEP:         # iron that sticks out of the edge of a slab
             dx, dz = B.STEP[B.opposite(p["facing"])]
             if full(x + dx, y, z + dz): continue
-        if name in FLOOR and p.get("half") != "upper":
+        if B.needs_floor(name, p) and p.get("half") != "upper":
             part = int(p.get("part", 0)); w, h, d = B.BIG.get(name, (1, 1, 1))
             if part // w % h == 0:
                 under = c.get(x, y - 1, z)
                 if under is None or not any(b[4] >= 8 for b in B.boxes(under)) and B.short(under) not in FLOOR: r.error(f"{name} at {x},{y},{z} stands on {under and B.short(under)}")
-        elif name in CEILING:
+        elif B.needs_ceiling(name, p):
             if not full(x, y + 1, z): r.error(f"{name} at {x},{y},{z} hangs from nothing")
         elif name in WALL and (name not in B.BIG or p.get("part") == "1"):
             dx, dz = B.STEP[B.opposite(p["facing"])]

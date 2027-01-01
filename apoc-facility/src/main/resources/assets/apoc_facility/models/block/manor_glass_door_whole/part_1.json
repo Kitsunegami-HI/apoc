@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/manor_glass_door_whole",
+    "all": "apoc_facility:block/manor_glass_door_whole"
+  },
+  "elements": [
+    {"from": [14, 0, 4], "to": [16, 16, 12], "faces": {"north": {"uv": [2.6562, 6.0625, 2.7812, 8.0625], "texture": "#all"}, "south": {"uv": [2.8438, 6.0625, 2.9688, 8.0625], "texture": "#all"}, "west": {"uv": [1.1562, 6.0625, 1.6562, 8.0625], "texture": "#all"}, "east": {"uv": [1.7188, 6.0625, 2.2188, 8.0625], "texture": "#all", "cullface": "east"}, "down": {"uv": [9.2188, 10.5625, 9.3438, 11.5625], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 0.4, 7], "to": [2, 16, 9], "faces": {"north": {"uv": [4.1562, 3.8125, 4.2812, 5.7625], "texture": "#all"}, "south": {"uv": [4.3438, 3.8125, 4.4688, 5.7625], "texture": "#all"}, "east": {"uv": [4.5312, 3.8125, 4.6562, 5.7625], "texture": "#all"}, "down": {"uv": [5.9062, 12.4375, 6.0312, 12.6875], "texture": "#all"}}},
+    {"from": [12, 0.4, 7], "to": [14, 16, 9], "faces": {"north": {"uv": [4.7188, 3.8125, 4.8438, 5.7625], "texture": "#all"}, "south": {"uv": [4.9062, 3.8125, 5.0312, 5.7625], "texture": "#all"}, "west": {"uv": [5.0938, 3.8125, 5.2188, 5.7625], "texture": "#all"}, "down": {"uv": [6.0938, 12.4375, 6.2188, 12.6875], "texture": "#all"}}},
+    {"from": [2, 14, 7], "to": [12, 16, 9], "faces": {"north": {"uv": [11.9062, 12.0625, 12.5312, 12.3125], "texture": "#all"}, "south": {"uv": [12.5938, 12.0625, 13.2188, 12.3125], "texture": "#all"}, "up": {"uv": [13.2812, 12.0625, 13.9062, 12.3125], "texture": "#all", "cullface": "up"}, "down": {"uv": [13.9688, 12.0625, 14.5938, 12.3125], "texture": "#all"}}},
+    {"from": [2, 0.4, 7], "to": [12, 3, 9], "faces": {"north": {"uv": [10.7812, 10.5625, 11.4062, 10.8875], "texture": "#all"}, "south": {"uv": [11.4688, 10.5625, 12.0938, 10.8875], "texture": "#all"}, "up": {"uv": [14.6562, 12.0625, 15.2812, 12.3125], "texture": "#all"}, "down": {"uv": [15.3438, 12.0625, 15.9688, 12.3125], "texture": "#all"}}},
+    {"from": [2, 3, 7.5], "to": [12, 14, 8.5], "faces": {"north": {"uv": [0.0312, 10.5625, 0.6562, 11.9375], "texture": "#all"}, "south": {"uv": [0.7188, 10.5625, 1.3438, 11.9375], "texture": "#all"}}}
+  ]
+}

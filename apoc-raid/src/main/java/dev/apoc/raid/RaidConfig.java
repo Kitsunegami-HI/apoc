@@ -220,6 +220,10 @@ public final class RaidConfig {
             .comment("...and with a silencer on.")
             .defineInRange("silencedGunshot", NoiseRules.DEFAULT.silencedGunshot(), 0.0, 1024.0);
 
+    static final ModConfigSpec.DoubleValue NOISE_MUSIC = BUILDER
+            .comment("An instrument of Starbloom Orchestra: played by a player it is heard every two seconds, from a roll every five.")
+            .defineInRange("music", NoiseRules.DEFAULT.music(), 0.0, 1024.0);
+
     static {
         BUILDER.pop();
     }
@@ -868,7 +872,8 @@ public final class RaidConfig {
     public static NoiseRules noise() {
         if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
         return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
-                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble(), NOISE_GUNSHOT.getAsDouble(), NOISE_SILENCED_GUNSHOT.getAsDouble());
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble(), NOISE_GUNSHOT.getAsDouble(), NOISE_SILENCED_GUNSHOT.getAsDouble(),
+                NOISE_MUSIC.getAsDouble());
     }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */

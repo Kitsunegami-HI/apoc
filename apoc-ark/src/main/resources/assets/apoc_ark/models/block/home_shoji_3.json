@@ -1,0 +1,80 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_shoji",
+    "all": "apoc_ark:block/home_shoji"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13.5],
+      "to": [15.9, 16, 15.96],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 10,
+        "sky_light": 10,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.0625, 0.0625, 2.05, 2.0625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.175, 0.0625, 8.1625, 2.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.75, 0.0625, 9.0575, 2.0625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [2.3, 4.1875, 4.2875, 4.495],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 12.7],
+      "to": [0.73, 16, 13.5],
+      "faces": {
+        "north": {
+          "uv": [9.5, 0.0625, 9.5913, 2.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.875, 0.0625, 10.975, 2.0625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.7812, 5.0625, 0.8725, 5.1625],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [14.2, 0, 12.7],
+      "to": [15.68, 16, 13.5],
+      "faces": {
+        "north": {
+          "uv": [9.8125, 0.0625, 9.9975, 2.0625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11.125, 0.0625, 11.225, 2.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11.375, 0.0625, 11.475, 2.0625],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1.3125, 5.0625, 1.4975, 5.1625],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}

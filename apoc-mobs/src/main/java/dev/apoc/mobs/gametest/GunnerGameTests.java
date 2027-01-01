@@ -175,7 +175,7 @@ public final class GunnerGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "gunner-close")
     public static void clubsWithRoundsLeft(GameTestHelper h) {
         Infected t = armed(h);
-        IronGolem prey = golem(h, FROM.add(0, 0, -2.4));
+        IronGolem prey = golem(h, FROM.add(0, 0, -2));
         t.setTarget(prey);
         h.onEachTick(() -> h.assertTrue(t.act() == 0, "it raised the gun up close"));
         h.succeedWhen(() -> {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:hay_block"
+    },
+    {
+      "item": "minecraft:oak_slab"
+    },
+    {
+      "item": "minecraft:green_carpet"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:tatami",
+    "count": 1
+  }
+}

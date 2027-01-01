@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_doorway", "all": "apoc_facility:block/manor_doorway"},
+  "elements": [
+    {"from": [14.4, 0, 0], "to": [16, 16, 16], "faces": {"north": {"uv": [9.3125, 5.5625, 9.5125, 7.5625], "texture": "#all", "cullface": "north"}, "south": {"uv": [9.6875, 5.5625, 9.8875, 7.5625], "texture": "#all", "cullface": "south"}, "west": {"uv": [4.3125, 5.5625, 6.3125, 7.5625], "texture": "#all"}, "east": {"uv": [6.4375, 5.5625, 8.4375, 7.5625], "texture": "#all", "cullface": "east"}, "down": {"uv": [8.6875, 7.6875, 8.8875, 9.6875], "texture": "#all", "cullface": "down"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[17.39, 4.6, -2.6, 8.0625, 9.8125], [17.39, 0, -2.6, 8.0625, 10.3875], [14.4, 0, 0.15, 8.5703, 10.3875], [14.4, 4.6, 0.15, 8.5703, 9.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[18.41, 4.6, -2.6, 9.75, 9.8125], [18.41, 0, -2.6, 9.75, 10.3875], [17.39, 0, -2.6, 9.8775, 10.3875], [17.39, 4.6, -2.6, 9.8775, 9.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[21.4, 4.6, 0.15, 8.75, 9.8125], [21.4, 0, 0.15, 8.75, 10.3875], [18.41, 0, -2.6, 9.2578, 10.3875], [18.41, 4.6, -2.6, 9.2578, 9.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[14.4, 0, 0.15, 7.9375, 11.8125], [17.39, 0, -2.6, 8.3113, 12.1562], [18.41, 0, -2.6, 8.4387, 12.1562], [21.4, 0, 0.15, 8.8125, 11.8125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[14.4, 4.6, 0.15, 8.9375, 12.1562], [21.4, 4.6, 0.15, 9.8125, 12.1562], [18.41, 4.6, -2.6, 9.4387, 11.8125], [17.39, 4.6, -2.6, 9.3113, 11.8125]], "ambientocclusion": false}
+  ]
+}

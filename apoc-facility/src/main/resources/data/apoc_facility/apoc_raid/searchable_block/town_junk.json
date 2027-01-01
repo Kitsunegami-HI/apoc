@@ -1,7 +1,13 @@
 {
   "blocks": [
     "apoc_facility:steel_bookshelf[condition=stocked]",
-    "apoc_facility:cardboard_boxes"
+    "apoc_facility:cardboard_boxes",
+    "apoc_facility:manor_bookcase[part=0,condition=stocked]"
   ],
-  "type": "apoc_raid:junk"
+  "type": "apoc_raid:junk",
+  "parts": [
+    { "block": "apoc_facility:manor_bookcase[part=1,condition=stocked]", "main": "apoc_facility:manor_bookcase[part=0,condition=stocked]", "side": "right" },
+    { "block": "apoc_facility:manor_bookcase[part=2,condition=stocked]", "main": "apoc_facility:manor_bookcase[part=0,condition=stocked]", "side": "down" },
+    { "block": "apoc_facility:manor_bookcase[condition=stocked]", "main": "apoc_facility:manor_bookcase[part=0,condition=stocked]", "side": "down" }
+  ]
 }

@@ -4,6 +4,13 @@
     "#minecraft:trapdoors",
     "#minecraft:fence_gates",
     "apoc_ark:bath_fitting",
+    "apoc_ark:window_seat",
+    "apoc_ark:settee",
+    "apoc_ark:wing_chair",
+    "apoc_ark:ottoman",
+    "apoc_ark:floor_chair",
+    "apoc_ark:desk_stool",
+    "apoc_ark:furniture_part",
     "apoc_ark:cabin_lift"
   ]
 }

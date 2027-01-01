@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_berth",
+    "all": "apoc_ark:block/home_berth"
+  },
+  "elements": [
+    {
+      "from": [0, 9, 0.35],
+      "to": [16, 15.4, 16],
+      "faces": {
+        "north": {
+          "uv": [1.0312, 6.1875, 2.0312, 6.5875],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1.0312, 2.125, 2.0312, 3.1031],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.0938, 3.1244, 5.0938, 4.1025],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [2, 9.4, 0.12],
+      "to": [14, 15, 0.35],
+      "faces": {
+        "north": {
+          "uv": [13.0938, 6.1875, 13.8438, 6.5375],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.2812, 6.6562, 0.2956, 7.0062],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.375, 6.6562, 0.3894, 7.0062],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [2.8438, 7.5938, 3.5938, 7.6081],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [3.6562, 7.5938, 4.4062, 7.6081],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

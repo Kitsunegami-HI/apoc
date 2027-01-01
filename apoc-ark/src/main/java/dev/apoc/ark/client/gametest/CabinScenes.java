@@ -77,7 +77,8 @@ public final class CabinScenes {
     private static final boolean FILM = "factory_clip".equals(System.getProperty("apoc.ark.scenes"));
     static final boolean FACTORY = FILM || "factory".equals(System.getProperty("apoc.ark.scenes"));
     static final boolean BATHS = "baths".equals(System.getProperty("apoc.ark.scenes"));
-    private static final boolean TOUR = BATHS || FACTORY || SUITE.equals(System.getProperty("apoc.ark.scenes"));
+    static final boolean HOMES = "homes".equals(System.getProperty("apoc.ark.scenes"));
+    private static final boolean TOUR = HOMES || BATHS || FACTORY || SUITE.equals(System.getProperty("apoc.ark.scenes"));
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = TOUR || MODE.equals(System.getProperty("apoc.ark.scenes"));
     /** Ticks to let the world, then each scene, settle before its picture. */
@@ -86,7 +87,50 @@ public final class CabinScenes {
     /** A picture: what the server does for it, and whether the interface shows. */
     private record Scene(String name, Consumer<ServerPlayer> set, boolean gui) {}
 
-    private static final List<Scene> SCENES = BATHS ? List.of(
+    private static final List<Scene> SCENES = HOMES ? List.of(
+            new Scene("home_start", p -> {
+                t1(p);
+                angle(p, .1, .22, 2.82, -.1, 1.36, -2.6);
+            }, false),
+            new Scene("home_corner", p -> angle(p, 2.3, .04, .9, -2.43, 1.24, -2.38), false),
+            new Scene("home_close", p -> {
+                var head = plot(p).centre().offset(-3, 1, -2);
+                p.level().getBlockState(head).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(
+                        head.getCenter(), Direction.SOUTH, head, false));
+                angle(p, .1, .22, 2.82, -.1, 1.36, -2.6);
+            }, false),
+            new Scene("home_fox", p -> angle(p, -.72, .06, 2.55, -3, 1.36, .4), false),
+            new Scene("home_menu", p -> {
+                var lift = plot(p).lift(CabinTier.T1);
+                standAt(p, lift);
+                CabinLifts.open(p, lift);
+            }, true),
+            new Scene("home_plans", p -> CabinLifts.act(p, CabinPayloads.CabinAction.of(
+                    plot(p).lift(CabinTier.T1), CabinPayloads.Act.PREVIEW)), true),
+            new Scene("home_hearth", p -> {
+                arrange(p, CabinTier.T2, CabinLayout.HEARTH, CabinDesign.SEALED, CabinDesign.MAPLE);
+                angle(p, -.17, .23, 3.95, -.51, 1.21, -1.86);
+            }, false),
+            new Scene("home_winter", p -> angle(p, 2.34, .11, 3.5, -2.7, 1.2, -1.93), false),
+            new Scene("home_garden", p -> {
+                arrange(p, CabinTier.T3, CabinLayout.GARDEN, CabinDesign.SKY, CabinDesign.SAGE);
+                angle(p, .36, 1.14, 5.52, 0, 1.51, -2.42);
+            }, false),
+            new Scene("home_citrus", p -> angle(p, -.92, 1.03, 2.16, 5.7, 1.63, -2.4), false),
+            new Scene("home_library", p -> {
+                arrange(p, CabinTier.T4, CabinLayout.LIBRARY, CabinDesign.SEALED, CabinDesign.STARS, CabinDesign.TWILIGHT);
+                angle(p, -.48, .75, 6.67, .3, 2.28, -2.55);
+            }, false),
+            new Scene("home_night", p -> angle(p, 4.37, 4.35, -4.86, -.8, 5.28, -7.5), false),
+            new Scene("home_books", p -> angle(p, -2.02, .14, -4.73, -4.88, 1.44, -7.92), false),
+            new Scene("home_palace", p -> {
+                arrange(p, CabinTier.T5, CabinLayout.PALACE, CabinDesign.SKY, CabinDesign.LINEN, CabinDesign.IVORY);
+                angle(p, 2.78, 1.48, 9.34, -.2, 3.13, -4.18);
+            }, false),
+            new Scene("home_tree", p -> angle(p, -6.3, .22, 3.31, 1.65, 1.6, -1.1), false),
+            new Scene("home_gallery", p -> angle(p, -5.28, 5.24, -6.97, 1.17, 1.6, 1.2), false),
+            new Scene("home_kitchen", p -> angle(p, -6.09, .22, -7.34, -10.12, 1.32, -11), false)
+    ) : BATHS ? List.of(
             new Scene("bath_home", CabinScenes::t1, false),
             new Scene("bath_controls", p -> {
                 var lift = plot(p).lift(CabinTier.T1);
@@ -251,6 +295,10 @@ public final class CabinScenes {
                     mc.options.hideGui = !scene.gui();
                     if (!scene.gui() && mc.screen != null) mc.setScreen(null);
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
+                } else if (HOMES && ticks == 20 && SCENES.get(index).name().equals("home_plans")
+                        && mc.screen instanceof CabinScreen screen) {
+                    screen.showDecor(true);
+                    screen.showFurniture();
                 } else if (FACTORY && ticks == 20 && mc.screen instanceof dev.apoc.ark.client.WorkshopScreen screen) {
                     String key = SCENES.get(index).name();
                     int x = (screen.width - 312) / 2, y = (screen.height - 226) / 2;
@@ -288,6 +336,26 @@ public final class CabinScenes {
     private static void angle(ServerPlayer player, double x, double y, double z, double ax, double ay, double az) {
         Vec3 room = Vec3.atBottomCenterOf(plot(player).centre());
         look(player, room.add(x, y, z), room.add(ax, ay, az), true);
+    }
+
+    /** Clear the disposable tour room only, then use a real preview and permit, with no scripted extra props. */
+    private static void arrange(ServerPlayer p, CabinTier level, CabinLayout set, CabinDesign... decor) {
+        p.closeContainer();
+        var room = CabinState.get(p.server).of(p.getUUID()).orElseThrow();
+        var box = room.plot().inside(room.tier());
+        var at = room.plot().lift(room.tier());
+        standAt(p, at);
+        for (var pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+            if (!p.level().isEmptyBlock(pos)) p.level().removeBlock(pos, false);
+        Cabins.grow(p, level);
+        showroom(p, decor);
+        standAt(p, at);
+        p.getInventory().add(ArkItems.CABIN_PERMIT.get().getDefaultInstance());
+        var q = set.preview(p, room);
+        LOG.info("Room {} {}: {} / {} groups", level, set, q.available(), q.total());
+        CabinLifts.act(p, CabinPayloads.CabinAction.order(at, CabinPayloads.Act.PERMIT, set, q))
+                .ifPresent(reason -> { throw new IllegalStateException(reason.getString()); });
+        p.server.overworld().setDayTime(set == CabinLayout.HEARTH || set == CabinLayout.LIBRARY ? 17000 : 2000);
     }
 
     private static void bathRide(ServerPlayer p, boolean up) {

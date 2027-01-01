@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_planks": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#minecraft:planks"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "apoc_ark:furniture/berth",
+      "apoc_ark:furniture/window_seat",
+      "apoc_ark:furniture/writing_desk",
+      "apoc_ark:furniture/coat_locker",
+      "apoc_ark:furniture/tile_stove",
+      "apoc_ark:furniture/settee",
+      "apoc_ark:furniture/wing_chair",
+      "apoc_ark:furniture/ottoman",
+      "apoc_ark:furniture/tea_table",
+      "apoc_ark:furniture/floor_chair",
+      "apoc_ark:furniture/valve_radio",
+      "apoc_ark:furniture/orrery",
+      "apoc_ark:furniture/plush_fox",
+      "apoc_ark:furniture/book_wall",
+      "apoc_ark:furniture/sideboard",
+      "apoc_ark:furniture/citrus",
+      "apoc_ark:furniture/cloud_window",
+      "apoc_ark:furniture/shoji",
+      "apoc_ark:furniture/reading_lamp",
+      "apoc_ark:furniture/desk_stool",
+      "apoc_ark:furniture/ivy",
+      "apoc_ark:furniture/tea_set",
+      "apoc_ark:furniture/pantry",
+      "apoc_ark:furniture/olive_tree",
+      "apoc_ark:furniture/star_chart",
+      "apoc_ark:furniture/woven_rug",
+      "apoc_ark:furniture/floor_light",
+      "apoc_ark:furniture/telescope",
+      "apoc_ark:furniture/breakfast",
+      "apoc_ark:furniture/flower_vase",
+      "apoc_ark:furniture/pendant",
+      "apoc_ark:furniture/wall_sconce",
+      "apoc_ark:furniture/crest_panel",
+      "apoc_ark:furniture/tatami"
+    ]
+  }
+}

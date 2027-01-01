@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/manor_curtain_rod",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [3.36, -5.25, 0], "scale": [0.79, 0.79, 0.79]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 1.92, -1.25], "scale": [0.21, 0.21, 0.21]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -2.17, -2.5], "scale": [0.42, 0.42, 0.42]}
+  }
+}

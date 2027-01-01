@@ -64,6 +64,19 @@
     "apoc_facility:shopfront_glass",
     "apoc_facility:roller_shutter",
     "apoc_facility:shoji_screen",
-    "apoc_facility:cubicle_partition"
+    "apoc_facility:cubicle_partition",
+    "apoc_facility:manor_wallpaper",
+    "apoc_facility:manor_wallpaper_worn",
+    "apoc_facility:manor_floor",
+    "apoc_facility:manor_ceiling",
+    "apoc_facility:manor_wainscot",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_stone",
+    "apoc_facility:manor_trim",
+    "apoc_facility:manor_tile",
+    "apoc_facility:manor_slate",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door",
+    "apoc_facility:manor_fusuma"
   ]
 }

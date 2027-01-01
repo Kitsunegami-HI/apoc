@@ -1,6 +1,7 @@
 {
   "entity.apoc_mobs.bulwark": "Bulwark",
   "item.apoc_mobs.bulwark_spawn_egg": "Bulwark Spawn Egg",
+  "entity.apoc_mobs.clump": "Infected Clump",
   "entity.apoc_mobs.ray": "Ray",
   "item.apoc_mobs.ray_spawn_egg": "Ray Spawn Egg",
   "subtitles.apoc_mobs.entity.ray.flap": "Ray flaps",

@@ -218,4 +218,13 @@ class WalkersTest {
             assertEquals(a.z, b.z);
         }
     }
+
+    @Test
+    void theWayOnward() {
+        List<Walkers.Point> path = new java.util.ArrayList<>();
+        for (int x = 80; x >= 0; x -= 2) path.add(new Walkers.Point(x, 0, 0, 3));
+        Walkers way = new Walkers(path, 6);
+        assertEquals(48, way.onward(new net.minecraft.world.phys.Vec3(60.4, 1, 5), 12).x, 0.01);
+        assertEquals(0, way.onward(new net.minecraft.world.phys.Vec3(3, 0, -2), 12).x, 0.01);
+    }
 }

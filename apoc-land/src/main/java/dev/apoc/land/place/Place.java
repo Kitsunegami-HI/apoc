@@ -23,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.phys.Vec3;
@@ -39,9 +40,10 @@ import net.minecraft.world.phys.Vec3;
  * @param views   what one is to see of it from where: no stem and no crown stands in between
  * @param quiet   no fixed building near it
  * @param kin     a larger place in whose neighbourhood it is not
+ * @param rooms   where indoors the light is another: only for who stands there
  */
 public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site, List<Part> parts, Trees trees, List<Lead> lead, List<Herald> heralds, List<Track> tracks,
-                    List<View> views, boolean quiet, Optional<ResourceLocation> kin, List<Rope> ropes, Optional<Air> air, List<Heard> heard) {
+                    List<View> views, boolean quiet, Optional<ResourceLocation> kin, List<Rope> ropes, Optional<Air> air, List<Heard> heard, List<Room> rooms) {
     public static final ResourceKey<Registry<Place>> KEY = ResourceKey.createRegistryKey(ApocLand.id("place"));
     /** How long it may be along x or z, its leads too: with the land made to meet it that is all the chunks round its first see of it. */
     public static final int LONGEST = 216;
@@ -326,6 +328,21 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
         ).apply(i, Heard::new));
     }
 
+    /** A box of its own frame, both ends in it, and the atmosphere for whoever stands within ({@link dev.apoc.land.look.LandAir}). */
+    public record Room(ResourceLocation atmosphere, BlockPos from, BlockPos to) {
+        static final Codec<Room> CODEC = RecordCodecBuilder.<Room>create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("atmosphere").forGetter(Room::atmosphere),
+                BlockPos.CODEC.fieldOf("from").forGetter(Room::from),
+                BlockPos.CODEC.fieldOf("to").forGetter(Room::to)
+        ).apply(i, Room::new)).validate(r -> r.from.getX() <= r.to.getX() && r.from.getY() <= r.to.getY() && r.from.getZ() <= r.to.getZ() ? DataResult.success(r)
+                : DataResult.error(() -> "a room from " + r.from.toShortString() + " to " + r.to.toShortString() + " has nothing in it"));
+
+        /** Where it is in the world, the ground of its place being at {@code y}. */
+        public BoundingBox box(Frame frame, int y) {
+            return frame.box(from.getX(), from.getZ(), to.getX() - from.getX() + 1, to.getZ() - from.getZ() + 1, y + from.getY(), y + to.getY());
+        }
+    }
+
     public static final Codec<Place> CODEC = RecordCodecBuilder.<Place>create(i -> i.group(
             Size.CODEC.fieldOf("size").forGetter(Place::size),
             Codec.unboundedMap(RegistryCodecs.homogeneousList(Registries.BIOME), Codec.intRange(1, 10)).fieldOf("weights").forGetter(Place::weights),
@@ -340,7 +357,8 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
             ResourceLocation.CODEC.optionalFieldOf("kin").forGetter(Place::kin),
             Rope.CODEC.listOf().optionalFieldOf("ropes", List.of()).forGetter(Place::ropes),
             Air.CODEC.optionalFieldOf("air").forGetter(Place::air),
-            Heard.CODEC.listOf().optionalFieldOf("heard", List.of()).forGetter(Place::heard)
+            Heard.CODEC.listOf().optionalFieldOf("heard", List.of()).forGetter(Place::heard),
+            Room.CODEC.listOf().optionalFieldOf("rooms", List.of()).forGetter(Place::rooms)
     ).apply(i, Place::new)).validate(p -> {
         if (p.wide() > LONGEST || p.deep() > LONGEST || Math.max(p.wide(), p.deep()) > p.size.cell - 2 * p.size.margin) return DataResult.error(() -> "too large for " + p.size.getSerializedName() + ": " + p.wide() + " by " + p.deep());
         return p.parts.stream().anyMatch(part -> part.at.getX() < 0 || part.at.getZ() < 0) ? DataResult.error(() -> "a part lies west or north of the frame") : DataResult.success(p);

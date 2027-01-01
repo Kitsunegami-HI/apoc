@@ -16,7 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /**
- * The GameTests with gun mods installed, a class for each. They are a group of their own ({@link #NAMESPACE}), which the
+ * The GameTests with other mods installed (guns, instruments), a class for each. They are a group of their own ({@link #NAMESPACE}), which the
  * standalone check leaves out: {@code ./gradlew :apoc-raid:runGameTestServer -PcompatTests} runs them alone, with the
  * jars put in {@code run/compat/mods}.
  */
@@ -32,6 +32,7 @@ final class GunModTests {
         if (ModList.get().isLoaded("tacz")) event.register(TaczGameTests.class);
         if (ModList.get().isLoaded("apoc_guns")) event.register(MagazineGameTests.class);
         if (ModList.get().isLoaded("apoc_guns")) event.register(SupplyGunGameTests.class);
+        if (ModList.get().isLoaded("starbloom_orchestra")) event.register(OrchestraGameTests.class);
         if (ModList.get().isLoaded("superbwarfare")) event.register(SuperbWarfareGameTests.class);
         if (ModList.get().isLoaded("tacz") && ModList.get().isLoaded("touhou_little_maid")) event.register(MaidGameTests.class);
     }

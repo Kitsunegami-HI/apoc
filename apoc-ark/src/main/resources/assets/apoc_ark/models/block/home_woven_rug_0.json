@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_woven_rug",
+    "all": "apoc_ark:block/home_woven_rug"
+  },
+  "elements": [
+    {
+      "from": [0.36, 0, 0.36],
+      "to": [16, 0.78, 16],
+      "faces": {
+        "north": {
+          "uv": [8.035, 12.25, 11.945, 12.445],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.125, 13.25, 4.035, 13.445],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.125, 0.125, 4.035, 4.035],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}
