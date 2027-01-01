@@ -23,14 +23,15 @@ final class SeaGround {
     /** How far about its middle it reads, in blocks. */
     private static final int OUT = 192, ACROSS = 2 * OUT + 1;
     private static final int A_TICK = 5000;
-    /** How steep they heap against a wall, and how steep the land may be, in blocks a block; and how high a wall they get over. */
-    private static final float HEAP = 2.5F, SLOPE = 1.2F, HIGHEST = 16, STEP = 1.3F;
+    /** How steep they heap against a wall, and how steep the land may be, in blocks a block; and how high a wall they get over. So many of them there are where the heaps are
+     * no steeper: with fewer there is less to climb on. */
+    private static final float HEAP = 2.5F, MANY = 1500, SLOPE = 1.2F, HIGHEST = 16, STEP = 1.3F;
 
     private static final class Field {
         final int x, z;
         final float[] top = new float[ACROSS * ACROSS];
-        /** The land itself, before they heap up on it. */
-        float[] land;
+        /** The land itself, before they heap up on it; and the same but for what is too high for them. */
+        float[] land, bare;
         final int[] light = new int[ACROSS * ACROSS];
         Footing footing;
 
@@ -45,8 +46,8 @@ final class SeaGround {
     private int next;
     private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 
-    /** Once a tick. */
-    void tick(ClientLevel level, double x, double z) {
+    /** Once a tick; {@code many} is how many there are of them. */
+    void tick(ClientLevel level, double x, double z, int many) {
         if (heaping != null) {
             if (!heaping.isDone()) return;
             ready = heaping.join();
@@ -70,7 +71,7 @@ final class SeaGround {
         if (next < ACROSS * ACROSS) return;
         Field read = reading;
         reading = null;
-        heaping = CompletableFuture.supplyAsync(() -> heap(read), Util.backgroundExecutor());
+        heaping = CompletableFuture.supplyAsync(() -> heap(read, HEAP / Mth.clamp(many / MANY, 0.05F, 1)), Util.backgroundExecutor());
         if (ready == null) {
             ready = heaping.join();
             heaping = null;
@@ -90,7 +91,7 @@ final class SeaGround {
     }
 
     /** Spreads each height out as a cone, twice over: first to tell walls from hills, then to heap them at the walls. */
-    private static Field heap(Field f) {
+    private static Field heap(Field f, float steep) {
         f.land = f.top.clone();
         f.footing = new Footing(f.x + OUT, f.z + OUT, (x, z) -> f.top[(z - f.z) * ACROSS + x - f.x]);
         float[] low = f.top.clone();
@@ -101,7 +102,8 @@ final class SeaGround {
             if (Float.isNaN(top[i])) top[i] = Float.NEGATIVE_INFINITY;
             else if (top[i] - low[i] > HIGHEST) top[i] = low[i];
         }
-        spread(top, HEAP, true);
+        f.bare = top.clone();
+        spread(top, steep, true);
         return f;
     }
 
@@ -157,6 +159,12 @@ final class SeaGround {
         if (Math.abs(beside - here) <= STEP) h += (beside - here) * Math.abs(fx);
         if (Math.abs(before - here) <= STEP) h += (before - here) * Math.abs(fz);
         return h;
+    }
+
+    /** How high one stands who is not one of many: near by as {@link #walked}, further off on the land or a roof; NaN where that is not known. */
+    float bare(double x, double z) {
+        if (ready.footing.looked(x, z)) return walked(x, z);
+        return known(x, z) ? ready.bare[(Mth.floor(z) - ready.z) * ACROSS + Mth.floor(x) - ready.x] : Float.NaN;
     }
 
     /** Whether this client has the land there. */

@@ -3,6 +3,7 @@ package dev.apoc.mobs.gametest;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.horde.HordeSea;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.horde.Leaver;
@@ -91,7 +92,11 @@ public final class HordeSeaGameTests {
                 stage.check(Hordes.left(id) == null && Hordes.of(id).isEmpty(), Hordes.left(id) + " and " + Hordes.of(id).size() + " are still there");
                 stage.check(!sea.leavers().isEmpty(), "the last of them are not on their way");
             }).thenWaitUntil(() -> h.assertTrue(sea.isRemoved(), "they are still there: " + sea.leavers().size() + " on their way"))
-                    .thenExecute(stage::over).thenSucceed();
+                    .thenExecute(() -> {
+                        List<Infected> still = h.getLevel().getEntitiesOfClass(Infected.class, p.getBoundingBox().inflate(80));
+                        stage.check(still.isEmpty(), "some stayed behind: " + still);
+                        stage.over();
+                    }).thenSucceed();
         });
     }
 
@@ -169,7 +174,8 @@ public final class HordeSeaGameTests {
             if (!sea.has(i)) continue;
             sea.where(i, 0, sea.lost(), one);
             double far = Math.hypot(one.x, one.z);
-            if (far > from && far < to) return i;
+            // One that is shoved about may be half a block off by the time a shot is there.
+            if (far > from && far < to && one.gait == Tide.Gait.STAND) return i;
         }
         stage.check(false, "none of them stands from " + from + " to " + to + " off");
         return -1;

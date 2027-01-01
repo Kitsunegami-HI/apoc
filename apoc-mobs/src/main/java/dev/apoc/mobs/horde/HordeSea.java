@@ -363,7 +363,7 @@ public final class HordeSea extends Entity {
         off(i);
         // In a wall or a yard it was not to be seen.
         if (!there) return;
-        leavers.put(i, new Leaver(i, kind(i), runner(i) ? null : look(i), getX() + one.x, getZ() + one.z, one.yaw, one.step, getX(), getZ()));
+        leavers.put(i, new Leaver(i, kind(i), runner(i) ? null : look(i), getX() + one.x, (float) on(one).y, getZ() + one.z, one.yaw, one.step, getX(), getZ()));
         turns.add(i);
     }
 
@@ -376,7 +376,7 @@ public final class HordeSea extends Entity {
     /** So does one of a {@link HordeCrowd}, which has no number here. */
     void send(ResourceLocation kind, @Nullable ResourceLocation strain, Vec3 at, float yaw, int was) {
         int id = -1 - strangers++;
-        leavers.put(id, new Leaver(id, kind, strain, at.x, at.z, yaw, 0, getX(), getZ()));
+        leavers.put(id, new Leaver(id, kind, strain, at.x, (float) at.y, at.z, yaw, 0, getX(), getZ()));
         CompoundTag one = new CompoundTag();
         one.putInt("id", id);
         one.putString("kind", kind.toString());
@@ -430,6 +430,10 @@ public final class HordeSea extends Entity {
         return new Vec3(x, height(Mth.floor(x), Mth.floor(z)), z);
     }
 
+    private float ground(int x, int z) {
+        return level().hasChunk(x >> 4, z >> 4) ? height(x, z) : Float.NaN;
+    }
+
     private int height(int x, int z) {
         return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
     }
@@ -475,11 +479,11 @@ public final class HordeSea extends Entity {
             busy = now;
             if (now - looked >= 40 || now < looked) {
                 looked = now;
-                footing = new Footing(Mth.floor(getX()), Mth.floor(getZ()), (x, z) -> level().hasChunk(x >> 4, z >> 4) ? height(x, z) : Float.NaN);
+                footing = new Footing(Mth.floor(getX()), Mth.floor(getZ()), this::ground);
             }
         }
         if (now % 4 == 0) leavers.values().removeIf(l -> {
-            l.go(footing, 0.2F);
+            l.go(footing, (x, z) -> ground(Mth.floor(x), Mth.floor(z)), 0.2F);
             return l.gone();
         });
         if (changed && now - told >= TELLS) tell();

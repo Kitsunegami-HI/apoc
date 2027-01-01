@@ -294,15 +294,19 @@ final class Horde {
         return off;
     }
 
-    /** Whether one of them is still to be seen going. */
+    /** Whether one of them is still to be seen going, or has still to be taken out of the world. */
     private boolean going() {
+        HordeSea in = struck();
+        return !parting.isEmpty() || !walking.isEmpty() || in != null && !in.leavers().isEmpty();
+    }
+
+    private void walkOn() {
         parting.entrySet().removeIf(e -> {
             if (ticks < e.getValue() && !e.getKey().isRemoved()) return false;
             e.getKey().discard();
             return true;
         });
         if (ticks % EVERY == 0) walking.removeIf(mob -> mob.isRemoved() || !mob.isAlive() || turnsBack(mob) || walkOff(mob));
-        return !parting.isEmpty() || !walking.isEmpty() || off != null && !off.isRemoved() && !off.leavers().isEmpty();
     }
 
     /** Hurt on its way it has not done yet; whether it was. */
@@ -712,7 +716,7 @@ final class Horde {
             List<ServerPlayer> players = after();
             if (!players.isEmpty()) approach(players);
         }
-        boolean going = going();
+        walkOn();
         if (ticks % EVERY != 0) return true;
         here.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
         loads.entrySet().removeIf(entry -> {
@@ -731,7 +735,7 @@ final class Horde {
                 drift();
                 if (!after.isEmpty()) flood(after);
             } else withdraw();
-            return !done() || going;
+            return !done() || going();
         }
         if (sea != null) drift();
         if (crowd != null) trail = crowd.way();
@@ -756,7 +760,7 @@ final class Horde {
         if (goal != 0 && !here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
             nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? Math.round(600 / (1 + 4 * peril)) : 20);
         }
-        return goal > 0 || left > 0 || !here.isEmpty() || !loads.isEmpty() || going;
+        return goal > 0 || left > 0 || !here.isEmpty() || !loads.isEmpty() || going();
     }
 
     boolean active() {

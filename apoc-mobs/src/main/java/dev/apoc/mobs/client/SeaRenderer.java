@@ -138,7 +138,7 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
             if (!ground.ready() || falling.size() > 400) return;
             long now = sea.level().getGameTime();
             if (w != null) {
-                falling.add(new Falling((float) w.leaver.x, w.y, (float) w.leaver.z, w.look, Tide.Gait.WALK.ordinal(), w.leaver.step, now));
+                falling.add(new Falling((float) w.leaver.x, w.leaver.y, (float) w.leaver.z, w.look, Tide.Gait.WALK.ordinal(), w.leaver.step, now));
                 return;
             }
             float h = id < 0 ? Float.NaN : stand(sea, this, id, 0, sea.getX(), sea.getZ());
@@ -151,8 +151,8 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
             if (!ground.ready()) return;
             float h = stand(sea, this, id, 0, sea.getX(), sea.getZ());
             if (Float.isNaN(h)) return;
-            walking.put(id, new Walking(new Leaver(id, sea.kind(id), sea.runner(id) ? null : sea.look(id), sea.getX() + one.x, sea.getZ() + one.z, one.yaw, one.step, sea.getX(), sea.getZ()),
-                    look(sea, id), h));
+            walking.put(id, new Walking(new Leaver(id, sea.kind(id), sea.runner(id) ? null : sea.look(id), sea.getX() + one.x, h, sea.getZ() + one.z, one.yaw, one.step, sea.getX(), sea.getZ()),
+                    look(sea, id)));
         }
 
         @Override
@@ -161,7 +161,7 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
                 at = entity.position();
                 yaw = living.yBodyRot;
             }
-            walking.put(id, new Walking(new Leaver(id, kind, strain, at.x, at.z, yaw, 0, sea.getX(), sea.getZ()), look(new Kind(kind, strain)), (float) at.y));
+            walking.put(id, new Walking(new Leaver(id, kind, strain, at.x, (float) at.y, at.z, yaw, 0, sea.getX(), sea.getZ()), look(new Kind(kind, strain))));
         }
 
         @Override
@@ -173,31 +173,24 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         void walk() {
             List<AbstractClientPlayer> players = ((ClientLevel) sea.level()).players();
             walking.values().removeIf(w -> {
-                w.yOld = w.y;
-                w.leaver.go(ground.footing(), 0.05F);
-                for (AbstractClientPlayer p : players) if (!p.isSpectator() && Math.abs(p.getY() - w.y) < 2) w.leaver.makeWay(p.getX(), p.getZ());
-                float h = ground.walked(w.leaver.x, w.leaver.z);
-                // Where it is not known what it walks on it walks on as it did; but off the land that is known it is gone.
-                if (Float.isNaN(h) && !ground.known(w.leaver.x, w.leaver.z)) return true;
-                if (Float.isNaN(w.y)) w.yOld = w.y = h;
-                else if (!Float.isNaN(h)) w.y += Mth.clamp(h - w.y, -0.5F, 0.35F);
-                return w.leaver.gone();
+                w.leaver.go(ground.footing(), ground::bare, 0.05F);
+                for (AbstractClientPlayer p : players) if (!p.isSpectator() && Math.abs(p.getY() - w.leaver.y) < 2) w.leaver.makeWay(p.getX(), p.getZ());
+                // Off the land that is known it is not to be seen.
+                return w.leaver.gone() || !ground.known(w.leaver.x, w.leaver.z);
             });
         }
     }
 
-    /** One on its way, as it is drawn: how high it is besides. */
+    /** One on its way, as it is drawn. */
     private static final class Walking {
         final Leaver leaver;
         final Look look;
-        float y, yOld;
         /** Of how many its picture is ({@link #KNOTS}): as many as where it turned, or one that goes far would be more and more; then fewer. -1 until it is drawn. */
         int few = -1;
 
-        Walking(Leaver leaver, Look look, float y) {
+        Walking(Leaver leaver, Look look) {
             this.leaver = leaver;
             this.look = look;
-            this.y = yOld = y;
         }
     }
 
@@ -233,7 +226,7 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         // With the window out of sight, or a slow picture, some are made up for.
         int ticks = s.ticked < 0 ? 0 : (int) Math.min(20, now - s.ticked);
         s.ticked = now;
-        s.ground.tick((ClientLevel) sea.level(), sea.getX(), sea.getZ());
+        s.ground.tick((ClientLevel) sea.level(), sea.getX(), sea.getZ(), sea.left());
         // They walk up into the gaps; they are not put there.
         s.moved = s.moved < 0 ? sea.lost() : s.moved + Mth.clamp(sea.lost() - s.moved, -2, 2 + (sea.lost() - s.moved) * 0.03F);
         s.falling.removeIf(f -> now - f.since > GONE);
@@ -272,15 +265,15 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         drawn = whole = 0;
         // Those on their way first: some are nearer than any other.
         for (Walking w : s.walking.values()) {
-            if (Float.isNaN(w.y)) continue;
             Leaver l = w.leaver;
+            if (Float.isNaN(l.y)) continue;
             float under = l.sunk(), px = (float) (Mth.lerp(partial, l.xOld, l.x) - sx), pz = (float) (Mth.lerp(partial, l.zOld, l.z) - sz);
             // Near the horizon a few become fewer, where one more or less is not to be seen.
             if (w.few > 0) {
                 float far = Mth.sqrt((px - ex) * (px - ex) + (pz - ez) * (pz - ez)) + (l.id * 7 & 15);
                 w.few = Math.min(w.few, far > 170 ? 0 : far > 150 ? 1 : far > 130 ? 2 : 3);
             }
-            int few = put(w.look, px, (float) (Mth.lerp(partial, w.yOld, w.y) - sy) - under * under * 2.2F, pz,
+            int few = put(w.look, px, (float) (Mth.lerp(partial, l.yOld, l.y) - sy) - under * under * 2.2F, pz,
                     Mth.rotLerp(partial, l.yawOld, l.yaw), l.step, l.speed > 0.35F ? Tide.Gait.WALK : Tide.Gait.STAND, MOST_LEAVERS_WHOLE, w.few);
             if (w.few < 0) w.few = few;
         }
