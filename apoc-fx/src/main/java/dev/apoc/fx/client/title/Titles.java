@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -84,6 +85,9 @@ public final class Titles {
     /** Where the player looked, catching up with where they look. */
     private static float yaw, pitch;
     private static long lastFrame;
+    /** When a card was last drawn, in milliseconds, and how long after that its letters are kept. */
+    private static long drawn;
+    private static final long KEEPS = 5000;
 
     private Titles() {}
 
@@ -124,7 +128,7 @@ public final class Titles {
         }
         if (hud == null && !stands && !WAITING.isEmpty()) hud = new Playing(WAITING.poll());
         OVER.removeIf(Playing::over);
-        if (hud == null && OVER.isEmpty() && WAITING.isEmpty()) TitleFont.free();
+        if (Util.getMillis() - drawn > KEEPS) TitleFont.free();
     }
 
     @SubscribeEvent
@@ -342,6 +346,7 @@ public final class Titles {
     // ---- drawing ----
 
     private static void draw(GuiGraphics g, TitleCard card, float age, float[] behind) {
+        drawn = Util.getMillis();
         Window window = Minecraft.getInstance().getWindow();
         int w = window.getWidth(), h = window.getHeight();
         float total = total(card), coming = coming(card), going = total - OUT - OUT_SPREAD;

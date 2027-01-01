@@ -13,7 +13,6 @@ import com.mojang.math.Axis;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.FerryFlight;
-import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.client.Curtain;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.title.Titles;
@@ -74,6 +73,9 @@ public final class HomecomingScreen extends Screen {
     /** Told that it comes, and waiting for the next dimension: the one it was told in, and for how long already. */
     private static @Nullable ClientLevel leaving;
     private static int waited;
+    /** Ticks one is in the hall before anything may open there, and that the black takes to go at first. */
+    private static final int LOOKS_ROUND = 50, LIGHTENS = 26;
+    private static int looking;
 
     private @Nullable TextureTarget painted;
     private final float presents = Titles.total(PRESENTS) / 20, title = Titles.total(TITLE) / 20;
@@ -89,6 +91,7 @@ public final class HomecomingScreen extends Screen {
 
     public static void play(boolean now) {
         Curtain.lower(ID);
+        looking = 0;
         Minecraft mc = Minecraft.getInstance();
         if (now) {
             mc.setScreen(new HomecomingScreen());
@@ -100,6 +103,7 @@ public final class HomecomingScreen extends Screen {
 
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
+        if (looking > 0 && --looking == 0) Curtain.raise(ID);
         if (leaving == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level != leaving && !(mc.screen instanceof ReceivingLevelScreen)) {
@@ -111,15 +115,21 @@ public final class HomecomingScreen extends Screen {
         }
     }
 
-    /** Black from the moment it is known to come, over the loading too. */
+    /** Black from the moment it is known to come, over the loading too; and out of black into the hall. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void wait(RenderGuiEvent.Post event) {
-        if (leaving != null) black(event.getGuiGraphics(), 1);
+        veil(event.getGuiGraphics());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void wait(ScreenEvent.Render.Post event) {
-        if (leaving != null) black(event.getGuiGraphics(), 1);
+        if (!(event.getScreen() instanceof HomecomingScreen)) veil(event.getGuiGraphics());
+    }
+
+    private static void veil(GuiGraphics g) {
+        float left = looking - Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false) - (LOOKS_ROUND - LIGHTENS);
+        if (leaving != null) black(g, 1);
+        else if (looking > 0 && left > 0) black(g, smooth(left / LIGHTENS));
     }
 
     @SubscribeEvent
@@ -129,6 +139,7 @@ public final class HomecomingScreen extends Screen {
 
     private static void forget() {
         leaving = null;
+        looking = 0;
         Curtain.raise(ID);
     }
 
@@ -155,9 +166,7 @@ public final class HomecomingScreen extends Screen {
         GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
         if (painted != null) painted.destroyBuffers();
         painted = null;
-        // Out of black into the hall.
-        FxClient.cover(new ScreenCover(0, new dev.apoc.fx.Envelope(0, 4, 26)));
-        Curtain.raise(ID);
+        looking = LOOKS_ROUND;
     }
 
     @Override
