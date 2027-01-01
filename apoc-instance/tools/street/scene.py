@@ -21,20 +21,31 @@ from nbt_writer import nbt_string  # noqa: E402
 from streets.kit import stone, weed  # noqa: E402,F401
 from tools.structures.wild.wild_kit import AIR, VOID, Feet, Wild, waves  # noqa: E402,F401
 
-WIDE, DEEP, LOW, TOP = 116, 96, -10, 46
+WIDE, DEEP, LOW, TOP = 280, 96, -10, 46
+FIRST = 116                              # the first stretch, from the lorry to the footbridge, ends before this x; the second (bank.py, road.py) begins here
 RAID = "apoc_raid:"
 GLIMMER = {"display_cooler", "industrial_lamp", "mall_ceiling_light", "high_bay_lamp", "exit_sign", "surgical_lamp", "vending_machine", "barber_pole", "atm_kiosk"}
 SOFT = {"weeds", "leaf_litter", "moss_carpet_patch", "fern", "scattered_papers", "broken_glass_debris", "silver_grass", "twigs"}
 
 
 class Scene(Wild):
-    LARGEST = 160
+    LARGEST = 288
 
     def __init__(self):
         super().__init__(WIDE, DEEP, TOP, LOW, dice=7)
         self.rng = random.Random("the prologue's street")
         self.marks: dict[str, tuple[int, int, int]] = {}
         self.road: set[tuple[int, int]] = set()
+        self.east = FIRST                                               # how far it goes for now: the first stretch is laid as if there were nothing after it
+
+    def fill(self, x0, y0, z0, x1, y1, z1, name, props=None, nbt=None):
+        if hasattr(self, "w"):
+            return super().fill(x0, y0, z0, x1, y1, z1, name, props, nbt)
+        nothing = (name, {}, None)                                      # before there is anything: a million and a half cells of one and the same
+        self.cells.update(((x, y, z), nothing) for y in range(y0, y1 + 1) for z in range(z0, z1 + 1) for x in range(x0, x1 + 1))
+
+    def inside(self, x, z):
+        return 0 <= x < self.east and 0 <= z < self.d
 
     # ---- the words of tools/city
     def put(self, x, y, z, what, over=True):
@@ -52,6 +63,11 @@ class Scene(Wild):
         """What is there, by its short name; None for nothing."""
         got = self.get(x, y, z)[0]
         return None if got in (VOID, AIR) else got.split(":")[1]
+
+    def at(self, x, y, z) -> str | None:
+        """What is there, with its states."""
+        got, props, _ = self.get(x, y, z)
+        return None if got in (VOID, AIR) else B.join(got, props)
 
     def big(self, x, y, z, name, facing=S, over=True):
         """A thing of several cells by the north-west corner of its place, whichever way it looks."""
@@ -90,6 +106,15 @@ class Scene(Wild):
             at = x + nx, cy, z + nz
             if self.inside(at[0], at[2]) and self.name(*at) is None:
                 self.put(*at, B.turned(state, turn))
+
+    def put_down(self, built, x, y, z, turn=0, only=lambda x, y, z, name: True):
+        """A building of tools/structures, block for block, turned clockwise by `turn` quarters; its cell (0, 0, 0) unturned comes to (x, y, z). `only`: which of its cells, as it counts them."""
+        for (cx, cy, cz), (name, props, nbt) in sorted(built.cells.items()):
+            if name in (VOID, AIR) or not only(cx, cy, cz, name):
+                continue
+            nx, nz = turned_xz(cx, cz, built.sx, built.sz, turn)
+            block, props = B.split(B.turned(B.join(name, props), turn))
+            self.set(x + nx, y + cy, z + nz, block, props, nbt)
 
     # ---- things of the story
     def mark(self, x, y, z, name, facing=""):

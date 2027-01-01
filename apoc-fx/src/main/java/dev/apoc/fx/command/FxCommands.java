@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
+import dev.apoc.fx.ScreenFx;
 import java.util.Collection;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
@@ -23,7 +24,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_fx atmosphere}, for trying atmosphere profiles (permission level 2):
+ * {@code /apoc_fx title <players> <card>} shows a title card ({@link ScreenFx#title}), and {@code /apoc_fx atmosphere} is for
+ * trying atmosphere profiles (both permission level 2):
  * <ul>
  * <li>{@code set <players> <source> <profile> <strength> <ticks> [<priority>]}: as {@link Atmosphere#set};</li>
  * <li>{@code strength <players> <source> <strength> <ticks>}: as {@link Atmosphere#strength};</li>
@@ -43,6 +45,11 @@ public final class FxCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal(ApocFx.MODID).then(Commands.literal("title").requires(s -> s.hasPermission(2))
+                .then(players(Commands.argument("card", ResourceLocationArgument.id()).executes(c -> {
+                    ResourceLocation card = ResourceLocationArgument.getId(c, "card");
+                    return report(c, "title", p -> ScreenFx.title(p, card), card);
+                })))));
         dispatcher.register(Commands.literal(ApocFx.MODID).then(Commands.literal("atmosphere").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("set").then(players(Commands.argument("source", ResourceLocationArgument.id())
                         .then(Commands.argument("profile", ResourceLocationArgument.id())
@@ -70,19 +77,19 @@ public final class FxCommands {
         ResourceLocation source = ResourceLocationArgument.getId(c, "source"), profile = ResourceLocationArgument.getId(c, "profile");
         float strength = FloatArgumentType.getFloat(c, "strength");
         int ticks = IntegerArgumentType.getInteger(c, "ticks");
-        return report(c, "set", p -> Atmosphere.set(p, source, profile, strength, ticks, priority, AtmosphereOptions.NONE), profile);
+        return report(c, "atmosphere.set", p -> Atmosphere.set(p, source, profile, strength, ticks, priority, AtmosphereOptions.NONE), profile);
     }
 
     private static int strength(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ResourceLocation source = ResourceLocationArgument.getId(c, "source");
         float strength = FloatArgumentType.getFloat(c, "strength");
         int ticks = IntegerArgumentType.getInteger(c, "ticks");
-        return report(c, "strength", p -> Atmosphere.strength(p, source, strength, ticks), source);
+        return report(c, "atmosphere.strength", p -> Atmosphere.strength(p, source, strength, ticks), source);
     }
 
     private static int clear(CommandContext<CommandSourceStack> c, ResourceLocation source, int ticks) throws CommandSyntaxException {
-        if (source == null) return report(c, "clear_all", p -> Atmosphere.clearAll(p, ticks), "");
-        return report(c, "clear", p -> Atmosphere.clear(p, source, ticks), source);
+        if (source == null) return report(c, "atmosphere.clear_all", p -> Atmosphere.clearAll(p, ticks), "");
+        return report(c, "atmosphere.clear", p -> Atmosphere.clear(p, source, ticks), source);
     }
 
     private static int report(CommandContext<CommandSourceStack> c, String what, Predicate<ServerPlayer> send, Object subject)
@@ -91,7 +98,7 @@ public final class FxCommands {
         int reached = 0;
         for (ServerPlayer p : players) if (send.test(p)) reached++;
         int n = reached;
-        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_fx.atmosphere." + what, String.valueOf(subject), n, players.size()), true);
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_fx." + what, String.valueOf(subject), n, players.size()), true);
         return reached;
     }
 }

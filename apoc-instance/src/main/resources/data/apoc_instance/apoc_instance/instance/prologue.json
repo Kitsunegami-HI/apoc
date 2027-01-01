@@ -1,12 +1,15 @@
 {
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
   "name": {"translate": "apoc_instance.instance.prologue"},
   "building": "apoc_instance:prologue/street",
   "setting": "open_air",
   "tier": 1,
   "most_players": 1,
   "gate": "gate",
-  "deploy_points": [{"at": "clinic", "name": {"translate": "apoc_instance.instance.prologue.clinic"}}],
+  "deploy_points": [
+    {"at": "clinic", "name": {"translate": "apoc_instance.instance.prologue.clinic"}},
+    {"at": "camp", "name": {"translate": "apoc_instance.instance.prologue.camp"}}
+  ],
   "solo": true,
   "respawn_inside": true,
   "requires": [

@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.SortieSummary;
+import dev.apoc.raid.sortie.RiskZones;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.lib.service.SquadControl;
 import dev.apoc.raid.squad.RaidSquadControl;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code kick <player>} (the leader), {@code list}; all but the list as the lib's {@code SquadControl} does them
  * ({@link RaidSquadControl}), which the integrated screen uses. No one joins a squad that is out on a sortie (decided
  * item 27). {@code /apoc_raid sortie} for admins (permission level 2):
- * {@code status [player]}, {@code extract <player>} (extracts at once, as {@code apoc_raid:command}),
+ * {@code status [player]}, {@code start <player>} (where they are, if that is a risk zone and they are on none), {@code extract <player>} (extracts at once, as {@code apoc_raid:command}),
  * {@code abandon <player>}.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -52,6 +53,7 @@ public final class SortieCommands {
                 .then(Commands.literal("sortie").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("status").executes(c -> status(c, c.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player()).executes(c -> status(c, EntityArgument.getPlayer(c, "player")))))
+                        .then(Commands.literal("start").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::start)))
                         .then(Commands.literal("extract").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::extract)))
                         .then(Commands.literal("abandon").then(Commands.argument("player", EntityArgument.player()).executes(SortieCommands::abandon)))));
     }
@@ -110,6 +112,14 @@ public final class SortieCommands {
         long seconds = (c.getSource().getServer().overworld().getGameTime() - sortie.startedAt()) / 20;
         c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.sortie.status", player.getDisplayName(),
                 sortie.id().toString(), seconds, sortie.kills(), sortie.landing().pos().toShortString()), false);
+        return 1;
+    }
+
+    /** For a story that has nobody come down ({@code apoc_instance:command}): nobody is told. */
+    private static int start(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(c, "player");
+        if (Sorties.current(player).active() || !RiskZones.contains(player.serverLevel(), player.blockPosition())) return 0;
+        Sorties.start(player, player.blockPosition());
         return 1;
     }
 

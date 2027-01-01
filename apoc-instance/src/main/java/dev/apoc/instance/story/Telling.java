@@ -84,6 +84,11 @@ public final class Telling extends SavedData {
 
     // ---- Going on.
 
+    /** {@code player} has come into {@code instance}, or back. */
+    public static void cameIn(ServerPlayer player, Instance instance) {
+        if (instance.phase() == Instance.Phase.OPEN) instance.story().ifPresent(story -> story.comingIn().forEach(what -> what.grant(player)));
+    }
+
     /** A tick of {@code instance}'s story, which is open. */
     public static void tick(ServerLevel level, Instance instance) {
         Story story = instance.story().orElse(null);

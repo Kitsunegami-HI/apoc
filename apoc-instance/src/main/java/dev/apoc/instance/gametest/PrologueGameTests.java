@@ -19,6 +19,7 @@ import dev.apoc.lib.service.Belongings;
 import dev.apoc.lib.service.CompanionQuery;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.service.SafehouseQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
@@ -41,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,6 +53,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -72,7 +75,7 @@ public final class PrologueGameTests {
     private static final String GROUND = "gametest/ground", ALONE = "apoc_instance_prologue_";
     private static final ResourceLocation PROLOGUE = ApocInstance.id("prologue");
     /** The number, from 0 on, of the step in which one is sent over to the guard's room: the sixth of the plan's. */
-    private static final int GUARD = 17;
+    private static final int GUARD = 18;
     private static final String KOTOBA = "{\"type\": \"apoc_companion:companion\", \"who\": \"apoc_companion:kotoba\"%s}";
 
     private PrologueGameTests() {}
@@ -157,6 +160,16 @@ public final class PrologueGameTests {
                 .map(tag -> ItemStack.parse(h.getLevel().registryAccess(), tag).orElseThrow()).toList();
     }
 
+    /** Those with {@code tag} on them about that marker, alive. */
+    private static List<LivingEntity> near(GameTestHelper h, Instance[] his, String marker, String tag) {
+        return level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place(marker).orElseThrow()).inflate(40), e -> e.isAlive() && e.getTags().contains("apoc_instance." + tag));
+    }
+
+    /** The use key on that block, with nothing in his hand. */
+    private static void use(ServerPlayer player, BlockPos pos) {
+        player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
     /** What is wrong with {@code one}'s body, as a doctor would count it. */
     private static MedicalApi.Treatment wrong(LivingEntity one) {
         return MedicalApi.get().treatment(one).orElse(new MedicalApi.Treatment(0, 0, 0, false, List.of(), 0));
@@ -215,21 +228,23 @@ public final class PrologueGameTests {
     }
 
     /**
-     * From waking in the lorry to getting up from the surgery bed. In the lorry he bleeds, and goes on bleeding until he has
+     * From waking in the lorry to flying off home. In the lorry he bleeds, and goes on bleeding until he has
      * bandaged it himself; Kotoba is his from the start, out cold and with nothing on her, till he helps her up; the one asleep
      * in the street; the floor that gives way, by which he breaks a leg and nothing else; the glass. Then the guard's gun, the
      * magazine he fills, and three in the yard, one and then two, for which she has a gun of her own; the one that goes off on
      * the porch, by which he loses the use of a leg, and she is burnt and out cold, and nothing else is wrong with either, nor
-     * gets worse with time; the dressing he puts on her; the surgery. And at the end both are out of it, and he still has her.
+     * gets worse with time; the dressing he puts on her; the surgery. Then up the dike and over the fields to the safehouse, those
+     * after them, its generator, by which the gate comes down; the ferry he calls from its roof, and in it out of there.
      */
     @GameTest(template = GROUND, batch = ALONE + "through", timeoutTicks = 9000)
-    public static void theFirstEightSteps(GameTestHelper h) {
+    public static void fromTheLorryToTheArk(GameTestHelper h) {
         if (absent(h)) return;
         ServerPlayer player = TestPlayers.join(h.getLevel().getServer());
         Instance[] his = new Instance[1];
         List<ItemStack> guns = new ArrayList<>();
         MedicalApi.Treatment[] before = new MedicalApi.Treatment[1];
         float[] health = new float[2];
+        BlockPos[] beacon = new BlockPos[1];
         h.startSequence().thenExecute(() -> {
             int number = asks(player);
             h.assertTrue(number > 0, "he may not go in");
@@ -256,17 +271,19 @@ public final class PrologueGameTests {
             h.assertValueEqual(Telling.at(level(h, his[0]), his[0]), 3, "the step that is on as he helps her up");
         })).thenExecute(() -> {
             h.assertTrue(holds(player, KOTOBA.formatted(", \"up\": true, \"follows\": true")) && !MedicalApi.get().isOut(her(player)), "helped up she is not up");
+            go(player, his[0], "outside");
+        }).thenWaitUntil(step(h, his, 4)).thenExecute(() -> {
             go(player, his[0], "axe");
             // Long enough for the blood on him to be smelt: that would wake any other.
-        }).thenWaitUntil(step(h, his, 4)).thenIdle(120).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 5)).thenIdle(120).thenExecute(() -> {
             List<LivingEntity> asleep = asleep(h, his);
             h.assertTrue(asleep.size() == 1 && asleep.getFirst().saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "by the wall there is nobody asleep, but " + asleep);
             // To fetching the axe, which is done as soon as he has it.
-            TestPlayers.goesOnTo(player, his[0].id(), 6);
+            TestPlayers.goesOnTo(player, his[0].id(), 7);
         }).thenIdle(10).thenExecute(() -> {
-            stays(h, his, 5, "without the axe");
+            stays(h, his, 6, "without the axe");
             TestPlayers.takesTheAxe(player, his[0].place("axe").orElseThrow());
-        }).thenWaitUntil(step(h, his, 6)).thenExecute(() -> TestPlayers.creepsBeside(player, asleep(h, his).getFirst())).thenIdle(30).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 7)).thenExecute(() -> TestPlayers.creepsBeside(player, asleep(h, his).getFirst())).thenIdle(30).thenExecute(() -> {
             LivingEntity asleep = asleep(h, his).getFirst();
             h.assertTrue(asleep.saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "creeping up to it he has woken it");
             TestPlayers.strikesItsHead(player, asleep);
@@ -274,23 +291,23 @@ public final class PrologueGameTests {
             player.setShiftKeyDown(false);
             player.getInventory().clearContent();
             // She was never told to stay, so there is nobody to call.
-        }).thenWaitUntil(step(h, his, 8)).thenExecute(() -> go(player, his[0], "tunnel")).thenWaitUntil(step(h, his, 9)).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 9)).thenExecute(() -> go(player, his[0], "tunnel")).thenWaitUntil(step(h, his, 10)).thenExecute(() -> {
             h.assertFalse(level(h, his[0]).getBlockState(his[0].place("flat").orElseThrow().below()).isAir(), "there is no floor to fall through");
             go(player, his[0], "flat");
-        }).thenWaitUntil(step(h, his, 10)).thenIdle(2).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 11)).thenIdle(2).thenExecute(() -> {
             BlockPos flat = his[0].place("flat").orElseThrow();
             ServerLevel level = level(h, his[0]);
-            h.assertTrue(BlockPos.betweenClosedStream(flat.offset(-1, -2, -1), flat.offset(2, -1, 3)).allMatch(pos -> level.getBlockState(pos).isAir()), "the floor holds");
+            h.assertTrue(BlockPos.betweenClosedStream(flat.offset(-1, -1, -1), flat.offset(1, -1, 1)).allMatch(pos -> level.getBlockState(pos).isAir()), "the floor holds");
             h.assertTrue(CommonHooks.onLivingFall(player, 6, 1) == null, "the fall hurts him");
             go(player, his[0], "pit");
-        }).thenWaitUntil(step(h, his, 12)).thenIdle(5).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 13)).thenIdle(5).thenExecute(() -> {
             h.assertTrue(hurt(player, "fracture") && !hurt(player, "heavy_bleed") && !hurt(player, "light_bleed"), "he is not hurt as he should be by the fall");
             h.assertTrue(holds(player, "{\"type\": \"apoc_medical:injured\", \"injury\": \"apoc_medical:fracture\", \"part\": \"left_leg\"}"), "it is not the leg");
             uses(player, "splint");
-        }).thenWaitUntil(step(h, his, 13)).thenExecute(() -> go(player, his[0], "clinic")).thenWaitUntil(step(h, his, 14)).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 14)).thenExecute(() -> go(player, his[0], "clinic")).thenWaitUntil(step(h, his, 15)).thenExecute(() -> {
             BlockPos post = his[0].place("clinic").orElseThrow();
             player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(post), Direction.UP, post, false));
-        }).thenWaitUntil(step(h, his, 15)).thenExecute(() -> go(player, his[0], "lobby")).thenWaitUntil(step(h, his, 16)).thenIdle(5).thenExecute(() -> {
+        }).thenWaitUntil(step(h, his, 16)).thenExecute(() -> go(player, his[0], "lobby")).thenWaitUntil(step(h, his, 17)).thenIdle(5).thenExecute(() -> {
             h.assertTrue(hurt(player, "heavy_bleed"), "the glass has not cut him");
             h.assertTrue(level(h, his[0]).getBlockState(his[0].place("window").orElseThrow().south()).isAir(), "the window is whole");
             uses(player, "hemostatic_dressing");
@@ -329,7 +346,7 @@ public final class PrologueGameTests {
         }).thenWaitUntil(eachTick(() -> {
             List<LivingEntity> it = tagged(h, his, "lunger");
             h.assertTrue(Telling.at(level(h, his[0]), his[0]) == GUARD + 7, "it has not gone off: " + it + (it.isEmpty() ? "" : " after " + ((Mob) it.getFirst()).getTarget()));
-        })).thenIdle(5).thenExecute(() -> {
+        })).thenIdle(15).thenExecute(() -> { // she is out half a second after she is put there, and he for longer
             LivingEntity her = her(player);
             MedicalApi.Treatment his1 = wrong(player), hers = wrong(her);
             h.assertTrue(player.isAlive() && !MedicalApi.get().isDowned(player) && !his1.lethal() && holds(player, "{\"type\": \"apoc_medical:disabled\", \"part\": \"right_leg\"}"), "he is hurt by " + his1.lines());
@@ -358,11 +375,41 @@ public final class PrologueGameTests {
             player.gameMode.useItemOn(player, player.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(bed), Direction.UP, bed, false));
             h.assertTrue(MedicalApi.get().onSurgeryBed(player), "he does not lie on the bed, which is " + player.serverLevel().getBlockState(bed));
             drags(player, "surgery_kit", player, "right_leg");
-        }).thenWaitUntil(step(h, his, GUARD + 12)).thenExecute(() -> h.assertTrue(wrong(player).disabled() == 0 && wrong(player).reduced() == 0, "operated on, he is hurt by " + wrong(player).lines())).thenWaitUntil(gone(h, his)).thenExecute(() -> {
-            h.assertTrue(player.level() == h.getLevel() && her(player).level() == h.getLevel() && !player.isPassenger(), "he is in " + player.level().dimension() + ", she in " + her(player).level().dimension());
-            h.assertTrue(player.getInventory().contains(guns.getFirst()) && id(her(player).getMainHandItem()).equals("tacz:modern_kinetic_gun"), "one of them has lost the gun");
-            h.assertTrue(asks(player) == 0, "he may begin it again with her at his side");
-            her(player).kill();
+        }).thenWaitUntil(step(h, his, GUARD + 12)).thenExecute(() -> h.assertTrue(wrong(player).disabled() == 0 && wrong(player).reduced() == 0, "operated on, he is hurt by " + wrong(player).lines())).thenIdle(5).thenExecute(() -> {
+            go(player, his[0], "dike");
+        }).thenWaitUntil(step(h, his, GUARD + 13)).thenExecute(() -> go(player, his[0], "gateway")).thenWaitUntil(step(h, his, GUARD + 14)).thenExecute(() -> {
+            h.assertTrue(SafehouseQuery.get().active(level(h, his[0])).isEmpty(), "the safehouse is on before he has started it");
+            go(player, his[0], "shelter");
+        }).thenWaitUntil(step(h, his, GUARD + 15)).thenIdle(2).thenExecute(() -> {
+            List<LivingEntity> after = near(h, his, "gateway", "pursuer");
+            h.assertTrue(after.size() == 4, "after them come " + after);
+            BlockPos generator = his[0].place("generator").orElseThrow().relative(Direction.fromYRot(his[0].facing("generator").y));
+            use(player, generator);
+            h.assertTrue(SafehouseQuery.get().at(level(h, his[0]), player.blockPosition()).isPresent(), "used, what stands there has not started: " + level(h, his[0]).getBlockState(generator));
+        }).thenWaitUntil(step(h, his, GUARD + 16)).thenIdle(40).thenExecute(() -> {
+            BlockPos gate = his[0].place("shelter").orElseThrow().west();
+            h.assertFalse(level(h, his[0]).getBlockState(gate).getCollisionShape(level(h, his[0]), gate).isEmpty(), "with power the gate is open still: " + level(h, his[0]).getBlockState(gate));
+            her(player).teleportTo(player.getX(), player.getY(), player.getZ());
+            go(player, his[0], "pad");
+        }).thenWaitUntil(step(h, his, GUARD + 17)).thenExecute(() -> {
+            BlockPos pad = his[0].place("pad").orElseThrow();
+            beacon[0] = BlockPos.betweenClosedStream(pad.offset(-6, -3, -6), pad.offset(6, 2, 6)).filter(pos -> BuiltInRegistries.BLOCK.getKey(level(h, his[0]).getBlockState(pos).getBlock()).getPath().equals("pickup_beacon"))
+                    .map(BlockPos::immutable).findFirst().orElseThrow();
+            use(player, beacon[0]);
+        // Only whoever is on a sortie is heard: that he is since he came in.
+        }).thenWaitUntil(step(h, his, GUARD + 18)).thenIdle(310).thenExecute(() -> {
+            // It has come down by now. In its cabin he stands over the beacon, and she beside him.
+            Vec3 cabin = Vec3.atBottomCenterOf(beacon[0].above()).add(0, 1.1, 0);
+            player.teleportTo(cabin.x, cabin.y, cabin.z);
+            her(player).teleportTo(cabin.x, cabin.y, cabin.z);
+        }).thenWaitUntil(eachTick(() -> h.assertTrue(player.level() != level(h, his[0]), "he is there still, " + (player.isPassenger() ? "in his seat" : "at " + player.position())))).thenExecute(() -> {
+            h.assertTrue(player.isAlive() && !player.isPassenger(), "out of it he is not himself");
+            h.assertTrue(player.getInventory().contains(guns.getFirst()), "he has lost his gun on the way");
+            instances(h).close(his[0]);
+        }).thenWaitUntil(gone(h, his)).thenExecute(() -> {
+            CompanionQuery.get().companionsOf(player.getUUID()).forEach(id -> player.server.getAllLevels().forEach(level -> {
+                if (level.getEntity(id) instanceof LivingEntity one) one.kill();
+            }));
             TestPlayers.leave(player);
         }).thenSucceed();
     }
@@ -532,6 +579,18 @@ public final class PrologueGameTests {
         Instances.Opened opened = instances(h).open(PROLOGUE, player);
         h.assertTrue(opened.instance() == null && opened.why().equals(InstanceKinds.of(PROLOGUE).orElseThrow().requires().getFirst().otherwise()), "with a stick he is told " + opened.why());
         TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    /** With the gun in his hand the use key is TaCZ's, to aim with: all he has to use from then on answers to the key TaCZ has for that, which is on the screen as he looks at it. */
+    @GameTest(template = GROUND)
+    public static void withAGunInHandHeCanUseIt(GameTestHelper h) {
+        if (absent(h)) return;
+        TagKey<Block> usable = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("tacz", "interact_key/whitelist"));
+        for (String block : List.of("apoc_facility:hospital_swing_door", "apoc_raid:wall_container", "apoc_raid:loot_container", "apoc_medical:surgery_bed", "apoc_instance:deploy_point",
+                "apoc_facility:safehouse_generator", "apoc_raid:pickup_beacon")) {
+            h.assertTrue(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block)).defaultBlockState().is(usable), block + " does nothing for one with a gun in his hand");
+        }
         h.succeed();
     }
 

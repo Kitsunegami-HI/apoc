@@ -11,11 +11,10 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // GameTests; apoc_instance:gametest/port with apoc-facility there. -PinstanceTimes=<n>: so many times over, three if not said.
 // -PinstanceScenes=trip -PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion: down
 // to the port by the ark's ferry, a deploy point, a death, back by it, and out (TripScenes).
-// -PinstanceScenes=prologue with those and apoc-guns: the prologue's first steps, walked through (PrologueScenes);
-// -PinstanceFrom=<step>: from there, by /apoc_instance step; -PinstanceDetour: he finds the surgery kit too soon, and leaves
-// the game and comes back while she lies there burnt.
-// -PinstanceScenes=street with the same mods: the sample of the prologue's street, from the places its script draws it from (StreetScenes);
-// -PinstanceScenes=street_walk: gone through on foot (StreetWalk).
+// -PinstanceScenes=prologue with those and apoc-guns: the whole prologue, walked through (PrologueScenes), by the ways that
+// apoc-instance/tools/street/build.py --shots finds; -PinstanceFrom=<step>: from there, by /apoc_instance step.
+// -PinstanceScenes=street with the same mods: the prologue's street, from the places its script draws it from (StreetScenes);
+// -PinstanceScenes=titles, or titles_film: the opening credits over it (TitleScenes).
 neoForge {
     runs {
         client {
@@ -23,7 +22,6 @@ neoForge {
             if (project.hasProperty('instanceKind')) systemProperty 'apoc.instance.kind', project.property('instanceKind').toString()
             if (project.hasProperty('instanceTimes')) systemProperty 'apoc.instance.times', project.property('instanceTimes').toString()
             if (project.hasProperty('instanceFrom')) systemProperty 'apoc.instance.from', project.property('instanceFrom').toString()
-            if (project.hasProperty('instanceDetour')) systemProperty 'apoc.instance.detour', 'true'
         }
     }
 }

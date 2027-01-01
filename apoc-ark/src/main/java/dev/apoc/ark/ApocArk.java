@@ -10,6 +10,7 @@ import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.cabin.WorkshopMenu;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.FerryCabin;
+import dev.apoc.ark.ferry.Homecoming;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.moving.MovingJobs;
 import dev.apoc.ark.raid.ArkRaids;
@@ -46,6 +47,7 @@ public final class ApocArk {
         ArkStyleBlocks.register(modBus);
         ArkItems.register(modBus);
         Ferries.register(modBus);
+        Homecoming.register(modBus);
         Boats.register(modBus);
         ArkRaids.register(modBus);
         ArkRespawns.register(modBus);

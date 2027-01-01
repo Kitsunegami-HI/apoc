@@ -30,7 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only ({@code -PinstanceScenes=street}, with the seven mods the prologue is made of): the sample of the prologue's
+ * Development only ({@code -PinstanceScenes=street}, with the eight mods the prologue is made of): the prologue's
  * street, photographed from the places its own script draws it from. Those are read from {@code street_shots.json} in the game's
  * directory, which {@code apoc-instance/tools/street/build.py --shots} writes: name, eye, look (in the template's blocks), fov, and,
  * if wanted, a command to run before it, to try another air.
@@ -39,7 +39,7 @@ import org.slf4j.Logger;
 public final class StreetScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ON = System.getProperty("apoc.instance.scenes", "").equals("street");
-    private static final ResourceLocation STREET = ApocInstance.id("prologue_street");
+    private static final ResourceLocation STREET = ApocInstance.id("prologue");
     private static final Minecraft MC = Minecraft.getInstance();
 
     /** Where the template's lowest corner is; its shots count from there. */
@@ -62,7 +62,7 @@ public final class StreetScenes {
         steps.add(new Script.Step("begin", player -> {
             player.setGameMode(GameType.SURVIVAL);
             player.getInventory().clearContent();
-            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue street");
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue");
         }, () -> {}, () -> MC.level != null && MC.level.dimension() == Setting.OPEN_AIR.dimension() && corner != null, 80));
         for (Shot shot : shots) {
             steps.add(new Script.Step(shot.name, player -> {

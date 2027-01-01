@@ -44,12 +44,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   begins. What would have happened on the way there does not.</li>
  *   <li>{@code close <number>}: ends one: everybody out, everything gone.</li>
  *   <li>{@code prologue}: puts the prologue up for whoever says it and takes them in, or back into theirs. To try it out: no
- *   new player goes there by themselves yet. {@code prologue street}: the sample of the street it is to have, with its first three steps.</li>
+ *   new player goes there by themselves yet.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class InstanceCommands {
-    private static final ResourceLocation PROLOGUE = ApocInstance.id("prologue"), STREET = ApocInstance.id("prologue_street");
+    private static final ResourceLocation PROLOGUE = ApocInstance.id("prologue");
     private static final SuggestionProvider<CommandSourceStack> KINDS = (context, builder) -> SharedSuggestionProvider.suggestResource(InstanceKinds.ids(), builder);
     private static final SuggestionProvider<CommandSourceStack> NUMBERS = (context, builder) ->
             SharedSuggestionProvider.suggest(Instances.of(context.getSource().getServer()).all().stream().map(i -> Integer.toString(i.id())), builder);
@@ -64,8 +64,7 @@ public final class InstanceCommands {
         event.getDispatcher().register(Commands.literal(ApocInstance.MODID).requires(source -> source.hasPermission(2))
                 .then(Commands.literal("check").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::check)))
                 .then(Commands.literal("open").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::open)))
-                .then(Commands.literal("prologue").executes(context -> prologue(context, PROLOGUE))
-                        .then(Commands.literal("street").executes(context -> prologue(context, STREET))))
+                .then(Commands.literal("prologue").executes(InstanceCommands::prologue))
                 .then(Commands.literal("list").executes(InstanceCommands::list))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
@@ -108,14 +107,14 @@ public final class InstanceCommands {
         return instance.id();
     }
 
-    private static int prologue(CommandContext<CommandSourceStack> context, ResourceLocation which) throws CommandSyntaxException {
+    private static int prologue(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
         Instances instances = Instances.of(source.getServer());
-        Instance instance = instances.of(player, which).orElse(null);
+        Instance instance = instances.of(player, PROLOGUE).orElse(null);
         if (instance != null && Instances.around(player).filter(instance::equals).isPresent()) return fail(source, "prologue.in_it");
         if (instance == null) {
-            Instances.Opened opened = instances.open(which, player);
+            Instances.Opened opened = instances.open(PROLOGUE, player);
             instance = opened.instance();
             if (instance == null) {
                 source.sendFailure(opened.why());

@@ -1,5 +1,6 @@
 package dev.apoc.raid.client;
 
+import dev.apoc.fx.client.Curtain;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.SummarySeen;
@@ -19,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Opens the sortie summaries the server sends once the player can see them (#129): never over the death screen or while
- * a level loads, nor over another summary. An extraction's or a sortie given up opens as soon as it may; a death's waits
+ * a level loads, nor over another summary, nor while something plays over the whole screen ({@link Curtain}). An extraction's or a sortie given up opens as soon as it may; a death's waits
  * until the player has respawned, nothing else is open, and they have landed (or have been up with nothing open for
  * {@link #LANDING_TICKS}). As a death's opens the server is told ({@link SummarySeen}); one still waiting here when the
  * player leaves the world goes again from the server the next time they log in there.
@@ -75,6 +76,7 @@ public final class SummaryPopups {
     private static boolean ready(Minecraft mc, SortieSummary summary) {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || !player.isAlive()) return false;
+        if (Curtain.down()) return false;
         if (mc.screen instanceof DeathScreen || mc.screen instanceof ReceivingLevelScreen || mc.screen instanceof SummaryScreen) return false;
         if (summary.outcome() != SortieSummary.Outcome.DIED) return true;
         return mc.screen == null && (landed(player) || waited >= LANDING_TICKS);
