@@ -29,7 +29,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * Development only ({@code -PinstanceScenes=line}, with apoc-ark, apoc-raid, apoc-facility, apoc-gear, apoc-mobs, apoc-medical
  * and apoc-companion): a whole trip by the last tram: a plain stop, its lamps, the tram out of nothing, in with a companion,
  * through the dark, out into the dream, the fight, two trams, on with the one, and home with the other. {@code line_film}: a
- * picture every other tick besides.
+ * picture every other tick besides. {@code line_fight}: only as far as the first station, and there at the real pace.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class LineScenes {
@@ -41,7 +41,7 @@ public final class LineScenes {
     private static volatile boolean standing;
     private static volatile int number;
     private static int ticks;
-    private static boolean shoot;
+    private static boolean shoot, begun;
 
     private static final List<Step> STEPS = List.of(
             new Step("away", LineScenes::away, NOTHING, () -> true, 60),
@@ -70,7 +70,15 @@ public final class LineScenes {
             new Step("home", p -> {}, NOTHING, () -> MC.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 60),
             new Step("home_stands", p -> {}, NOTHING, () -> standing, 30),
             new Step("home_platform", LineScenes::out, NOTHING, () -> true, 200));
-    private static final Script SCRIPT = new Script("line", STEPS, server -> {
+    /** As far as the first station, and there at the real pace: what comes, and when. */
+    private static List<Step> fight() {
+        List<Step> steps = new java.util.ArrayList<>(STEPS.subList(0, STEPS.stream().map(Step::name).toList().indexOf("holds")));
+        steps.add(new Step("real_time", p -> Stage.hurry = 1, NOTHING, () -> true, 200));
+        for (int i = 1; i <= 7; i++) steps.add(new Step("fight_" + i * 15, LineScenes::enemies, NOTHING, () -> true, 300));
+        return steps;
+    }
+
+    private static final Script SCRIPT = new Script("line", SCENE.equals("line_fight") ? fight() : STEPS, server -> {
         ServerPlayer p = Script.player(server);
         standing = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(60), e -> is(e, "tram")).stream().anyMatch(e -> e instanceof dev.apoc.lib.service.Trams.Tram tram && tram.open());
         number = Instances.around(p).map(i -> i.stage() == null ? 0 : i.stage().number()).orElse(0);
@@ -81,7 +89,8 @@ public final class LineScenes {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         if (!ON) return;
-        Stage.hurry = 5;
+        if (!begun) Stage.hurry = 5;
+        begun = true;
         MC.options.hideGui = FILM;
         SCRIPT.tick();
         shoot = FILM && MC.level != null && ++ticks % 2 == 0;

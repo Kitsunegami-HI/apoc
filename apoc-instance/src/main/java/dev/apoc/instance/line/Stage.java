@@ -262,6 +262,8 @@ public final class Stage {
         @Override
         public void brought(ServerPlayer player, Tram tram) {
             player.setData(Visits.IN, instance.id());
+            Direction out = kept.left() ? kept.way().getCounterClockWise() : kept.way().getClockWise();
+            player.setData(Visits.GOT_ON, GlobalPos.of(kept.from().dimension(), kept.from().pos().above().relative(out, 3)));
         }
 
         @Override
@@ -371,6 +373,7 @@ public final class Stage {
         @Override
         public void brought(ServerPlayer player, Tram tram) {
             player.removeData(Visits.IN);
+            player.removeData(Visits.GOT_ON);
         }
     }
 }

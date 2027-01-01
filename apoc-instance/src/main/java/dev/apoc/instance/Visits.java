@@ -54,6 +54,10 @@ public final class Visits {
     public static final Supplier<AttachmentType<Integer>> IN = ATTACHMENTS.register("in",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
 
+    /** On players the last tram has brought here: the platform in the world where they got on. Not kept through death. */
+    public static final Supplier<AttachmentType<GlobalPos>> GOT_ON = ATTACHMENTS.register("got_on",
+            () -> AttachmentType.builder(() -> GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO)).serialize(GlobalPos.CODEC).build());
+
     private Visits() {}
 
     static void register(IEventBus modBus) {
@@ -123,12 +127,13 @@ public final class Visits {
         if (event.isWasDeath() && Setting.of(event.getEntity().level()).isPresent()) event.getEntity().setData(IN, event.getOriginal().getData(IN));
     }
 
-    /** Takes {@code player} out: aboard the ark, as from any sortie; without it to their bed, else the world spawn. */
+    /** Takes {@code player} out: to where they got on, if the last tram brought them; else aboard the ark, as from any sortie; without it to their bed, else the world spawn. */
     public static void sendOut(ServerPlayer player) {
         ServerLevel level = null;
         Vec3 to = null;
         float yaw = player.getYRot();
-        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        Optional<GlobalPos> ark = player.hasData(GOT_ON) ? Optional.of(player.getData(GOT_ON)) : ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        player.removeData(GOT_ON);
         if (ark.isPresent()) {
             level = player.server.getLevel(ark.get().dimension());
             to = Vec3.atBottomCenterOf(ark.get().pos());

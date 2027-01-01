@@ -57,6 +57,25 @@ public final class LineGameTests {
         return check.getResult() != MobSpawnEvent.PositionCheck.Result.FAIL;
     }
 
+    /** Whoever comes back to find the station gone is where they got on, not aboard the ark. */
+    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line_gone", timeoutTicks = 4000)
+    public static void fromAStationThatIsGone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos platform = h.absolutePos(new BlockPos(4, 2, 4));
+        Instance[] station = {InstanceGameTests.open(h, ApocInstance.id("line_dream_grey"))};
+        ServerPlayer player = TestPlayers.join(level.getServer());
+        h.startSequence().thenWaitUntil(InstanceGameTests.open(h, station))
+                .thenExecute(() -> {
+                    h.assertTrue(Visits.enter(player, station[0], "gate"), "they do not get in");
+                    player.setData(Visits.GOT_ON, net.minecraft.core.GlobalPos.of(level.dimension(), platform));
+                    InstanceGameTests.instances(h).close(station[0]);
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(player.level() == level, "they are still there")))
+                .thenExecute(() -> h.assertTrue(player.blockPosition().equals(platform) && !player.hasData(Visits.GOT_ON), "they are at " + player.blockPosition()))
+                .thenWaitUntil(InstanceGameTests.gone(h, station))
+                .thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
+    }
+
     /** From the stop into the dream, through two stages and home again to where they got on. */
     @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line", timeoutTicks = 16000)
     public static void thereAndBackAgain(GameTestHelper h) {
