@@ -639,7 +639,8 @@ public final class PlaceGameTests {
             // Where it is too steep to be met it has come nearer at least.
             if (top < range[0] || top > range[1]) {
                 cliff++;
-                if (top == land) untouched++;
+                // Beside a way of its own the land is as high as the way.
+                if (top == land && !placed.contour().near(x, z, Track.SHOULDER)) untouched++;
             }
             if (top != land) shaped++;
         }
