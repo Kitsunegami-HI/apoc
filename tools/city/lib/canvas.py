@@ -362,8 +362,8 @@ class Canvas:
                 w, h, d = B.BIG.get(name, (1, 1, 1))
                 part = int(p.get("part", 0))
                 if y == 0: continue
-                if name in B.FLOOR and part // w % h == 0 and (x, y - 1, z) not in self.cells: gone.add((x, y, z))
-                if name in B.CEILING and (x, y + 1, z) not in self.cells: gone.add((x, y, z))
+                if B.needs_floor(name, p) and part // w % h == 0 and (x, y - 1, z) not in self.cells: gone.add((x, y, z))
+                if B.needs_ceiling(name, p) and (x, y + 1, z) not in self.cells: gone.add((x, y, z))
                 if (name in B.WALL or name in ("balcony_railing", "balcony_panel", "concrete_canopy")) and not (name in B.BIG and part != 1):
                     dx, dz = B.STEP[B.opposite(p["facing"])] if name in B.WALL else (0, 0)
                     if name in B.WALL and 0 <= x + dx < self.w and 0 <= z + dz < self.d and (x + dx, y, z + dz) not in self.cells: gone.add((x, y, z))

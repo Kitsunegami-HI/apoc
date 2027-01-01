@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "apoc_facility:block/manor_glass_door_broken",
+    "all": "apoc_facility:block/manor_glass_door_broken"
+  },
+  "elements": [
+    {"from": [0, 0, 4], "to": [2, 16, 12], "faces": {"north": {"uv": [2.2812, 0.0625, 2.4062, 2.0625], "texture": "#all"}, "south": {"uv": [2.4688, 0.0625, 2.5938, 2.0625], "texture": "#all"}, "west": {"uv": [0.0312, 0.0625, 0.5312, 2.0625], "texture": "#all", "cullface": "west"}, "east": {"uv": [0.5938, 0.0625, 1.0938, 2.0625], "texture": "#all"}, "up": {"uv": [14.25, 8.1875, 14.375, 9.1875], "texture": "#all", "cullface": "up"}}},
+    {"from": [2, 14, 4], "to": [16, 16, 12], "faces": {"north": {"uv": [10.5625, 10.75, 11.4375, 11], "texture": "#all"}, "south": {"uv": [11.5, 10.75, 12.375, 11], "texture": "#all"}, "up": {"uv": [6.6562, 8.1875, 7.5312, 9.1875], "texture": "#all", "cullface": "up"}, "down": {"uv": [8.4688, 8.1875, 9.3438, 9.1875], "texture": "#all"}}},
+    {"from": [2, 0, 4], "to": [16, 0.4, 12], "faces": {"north": {"uv": [4.7812, 10.75, 5.6562, 10.8], "texture": "#all"}, "south": {"uv": [5.7188, 10.75, 6.5938, 10.8], "texture": "#all"}, "up": {"uv": [10.2812, 8.1875, 11.1562, 9.1875], "texture": "#all"}}},
+    {"from": [8.5, 0.4, 7.2], "to": [9.5, 14, 8.8], "faces": {"north": {"uv": [14.8438, 0.0625, 14.9062, 1.7625], "texture": "#all"}, "south": {"uv": [14.9688, 0.0625, 15.0312, 1.7625], "texture": "#all"}, "west": {"uv": [13.7188, 0.0625, 13.8187, 1.7625], "texture": "#all"}, "east": {"uv": [13.9062, 0.0625, 14.0062, 1.7625], "texture": "#all"}}},
+    {"from": [15.5, 0.4, 7.2], "to": [16, 14, 8.8], "faces": {"north": {"uv": [15.125, 0.0625, 15.1562, 1.7625], "texture": "#all"}, "south": {"uv": [15.2188, 0.0625, 15.25, 1.7625], "texture": "#all"}, "west": {"uv": [14.0938, 0.0625, 14.1937, 1.7625], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[15.5, 14, 8, 7.0938, 0.0625], [15.5, 0.4, 8, 7.0938, 3.4625], [9.5, 0.4, 8, 7.8438, 3.4625], [9.5, 14, 8, 7.8438, 0.0625]]},
+    {"texture": "#all", "points": [[9.5, 14, 8, 7.9062, 0.0625], [9.5, 0.4, 8, 7.9062, 3.4625], [15.5, 0.4, 8, 8.6562, 3.4625], [15.5, 14, 8, 8.6562, 0.0625]]}
+  ]
+}

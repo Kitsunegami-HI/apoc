@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:lantern"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:oak_slab"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:reading_lamp",
+    "count": 1
+  }
+}

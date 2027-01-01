@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/manor_fusuma_2", "all": "apoc_facility:block/manor_fusuma_2"},
+  "elements": [
+    {"from": [0, 0, 8.3], "to": [0.6, 16, 9.7], "faces": {"north": {"uv": [5.0625, 1.7625, 5.1375, 3.7625], "texture": "#all"}, "south": {"uv": [8.725, 1.7625, 8.8, 3.7625], "texture": "#all"}}},
+    {"from": [0.6, 0, 8], "to": [1.4, 16, 10], "faces": {"north": {"uv": [3.5625, 1.8625, 3.6625, 3.8625], "texture": "#all"}, "south": {"uv": [3.8125, 1.8625, 3.9125, 3.8625], "texture": "#all"}, "west": {"uv": [0.8125, 1.8625, 1.0625, 3.8625], "texture": "#all"}, "east": {"uv": [1.1875, 1.8625, 1.4375, 3.8625], "texture": "#all"}}}
+  ]
+}

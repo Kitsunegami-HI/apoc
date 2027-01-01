@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_scroll", "all": "apoc_facility:block/manor_scroll"},
+  "quads": [
+    {"texture": "#all", "points": [[13.6, 29, 15.4, 0.125, 0.125], [13.6, -10, 15, 0.125, 14.7508], [2.4, -10, 15, 4.325, 14.7508], [2.4, 29, 15.4, 4.325, 0.125]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[2.4, 29, 15.4, 4.625, 0.125], [2.4, -10, 15, 4.625, 14.7508], [13.6, -10, 15, 8.825, 14.7508], [13.6, 29, 15.4, 8.825, 0.125]], "ambientocclusion": false}
+  ]
+}

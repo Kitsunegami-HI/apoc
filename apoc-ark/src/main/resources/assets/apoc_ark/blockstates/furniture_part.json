@@ -1,0 +1,3364 @@
+{
+  "variants": {
+    "cell=0,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_0"
+    },
+    "cell=0,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_0",
+      "y": 90
+    },
+    "cell=0,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_0",
+      "y": 180
+    },
+    "cell=0,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_0",
+      "y": 270
+    },
+    "cell=1,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_1"
+    },
+    "cell=1,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_1",
+      "y": 90
+    },
+    "cell=1,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_1",
+      "y": 180
+    },
+    "cell=1,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_1",
+      "y": 270
+    },
+    "cell=2,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_2"
+    },
+    "cell=2,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_2",
+      "y": 90
+    },
+    "cell=2,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_2",
+      "y": 180
+    },
+    "cell=2,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_2",
+      "y": 270
+    },
+    "cell=3,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_3"
+    },
+    "cell=3,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_3",
+      "y": 90
+    },
+    "cell=3,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_3",
+      "y": 180
+    },
+    "cell=3,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_3",
+      "y": 270
+    },
+    "cell=4,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_4"
+    },
+    "cell=4,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_4",
+      "y": 90
+    },
+    "cell=4,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_4",
+      "y": 180
+    },
+    "cell=4,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_4",
+      "y": 270
+    },
+    "cell=5,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_5"
+    },
+    "cell=5,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_5",
+      "y": 90
+    },
+    "cell=5,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_5",
+      "y": 180
+    },
+    "cell=5,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_5",
+      "y": 270
+    },
+    "cell=6,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_6"
+    },
+    "cell=6,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_6",
+      "y": 90
+    },
+    "cell=6,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_6",
+      "y": 180
+    },
+    "cell=6,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_6",
+      "y": 270
+    },
+    "cell=7,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_7"
+    },
+    "cell=7,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_7",
+      "y": 90
+    },
+    "cell=7,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_7",
+      "y": 180
+    },
+    "cell=7,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_7",
+      "y": 270
+    },
+    "cell=8,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_8"
+    },
+    "cell=8,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_8",
+      "y": 90
+    },
+    "cell=8,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_8",
+      "y": 180
+    },
+    "cell=8,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_8",
+      "y": 270
+    },
+    "cell=9,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_9"
+    },
+    "cell=9,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_9",
+      "y": 90
+    },
+    "cell=9,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_9",
+      "y": 180
+    },
+    "cell=9,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_9",
+      "y": 270
+    },
+    "cell=10,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_10"
+    },
+    "cell=10,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_10",
+      "y": 90
+    },
+    "cell=10,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_10",
+      "y": 180
+    },
+    "cell=10,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_10",
+      "y": 270
+    },
+    "cell=11,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_11"
+    },
+    "cell=11,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_11",
+      "y": 90
+    },
+    "cell=11,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_11",
+      "y": 180
+    },
+    "cell=11,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_11",
+      "y": 270
+    },
+    "cell=12,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_12"
+    },
+    "cell=12,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_12",
+      "y": 90
+    },
+    "cell=12,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_12",
+      "y": 180
+    },
+    "cell=12,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_12",
+      "y": 270
+    },
+    "cell=13,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_13"
+    },
+    "cell=13,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_13",
+      "y": 90
+    },
+    "cell=13,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_13",
+      "y": 180
+    },
+    "cell=13,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_13",
+      "y": 270
+    },
+    "cell=14,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_14"
+    },
+    "cell=14,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_14",
+      "y": 90
+    },
+    "cell=14,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_14",
+      "y": 180
+    },
+    "cell=14,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_14",
+      "y": 270
+    },
+    "cell=15,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_15"
+    },
+    "cell=15,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_15",
+      "y": 90
+    },
+    "cell=15,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_15",
+      "y": 180
+    },
+    "cell=15,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_15",
+      "y": 270
+    },
+    "cell=16,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_16"
+    },
+    "cell=16,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_16",
+      "y": 90
+    },
+    "cell=16,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_16",
+      "y": 180
+    },
+    "cell=16,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_16",
+      "y": 270
+    },
+    "cell=17,active=false,facing=north": {
+      "model": "apoc_ark:block/home_berth_17"
+    },
+    "cell=17,active=false,facing=east": {
+      "model": "apoc_ark:block/home_berth_17",
+      "y": 90
+    },
+    "cell=17,active=false,facing=south": {
+      "model": "apoc_ark:block/home_berth_17",
+      "y": 180
+    },
+    "cell=17,active=false,facing=west": {
+      "model": "apoc_ark:block/home_berth_17",
+      "y": 270
+    },
+    "cell=0,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_0"
+    },
+    "cell=0,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_0",
+      "y": 90
+    },
+    "cell=0,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_0",
+      "y": 180
+    },
+    "cell=0,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_0",
+      "y": 270
+    },
+    "cell=1,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_1"
+    },
+    "cell=1,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_1",
+      "y": 90
+    },
+    "cell=1,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_1",
+      "y": 180
+    },
+    "cell=1,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_1",
+      "y": 270
+    },
+    "cell=2,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_2"
+    },
+    "cell=2,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_2",
+      "y": 90
+    },
+    "cell=2,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_2",
+      "y": 180
+    },
+    "cell=2,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_2",
+      "y": 270
+    },
+    "cell=3,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_3"
+    },
+    "cell=3,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_3",
+      "y": 90
+    },
+    "cell=3,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_3",
+      "y": 180
+    },
+    "cell=3,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_3",
+      "y": 270
+    },
+    "cell=4,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_4"
+    },
+    "cell=4,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_4",
+      "y": 90
+    },
+    "cell=4,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_4",
+      "y": 180
+    },
+    "cell=4,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_4",
+      "y": 270
+    },
+    "cell=5,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_5"
+    },
+    "cell=5,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_5",
+      "y": 90
+    },
+    "cell=5,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_5",
+      "y": 180
+    },
+    "cell=5,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_5",
+      "y": 270
+    },
+    "cell=6,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_6"
+    },
+    "cell=6,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_6",
+      "y": 90
+    },
+    "cell=6,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_6",
+      "y": 180
+    },
+    "cell=6,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_6",
+      "y": 270
+    },
+    "cell=7,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_7"
+    },
+    "cell=7,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_7",
+      "y": 90
+    },
+    "cell=7,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_7",
+      "y": 180
+    },
+    "cell=7,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_7",
+      "y": 270
+    },
+    "cell=8,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_8"
+    },
+    "cell=8,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_8",
+      "y": 90
+    },
+    "cell=8,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_8",
+      "y": 180
+    },
+    "cell=8,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_8",
+      "y": 270
+    },
+    "cell=9,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_9"
+    },
+    "cell=9,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_9",
+      "y": 90
+    },
+    "cell=9,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_9",
+      "y": 180
+    },
+    "cell=9,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_9",
+      "y": 270
+    },
+    "cell=10,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_10"
+    },
+    "cell=10,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_10",
+      "y": 90
+    },
+    "cell=10,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_10",
+      "y": 180
+    },
+    "cell=10,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_10",
+      "y": 270
+    },
+    "cell=11,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_11"
+    },
+    "cell=11,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_11",
+      "y": 90
+    },
+    "cell=11,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_11",
+      "y": 180
+    },
+    "cell=11,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_11",
+      "y": 270
+    },
+    "cell=12,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_12"
+    },
+    "cell=12,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_12",
+      "y": 90
+    },
+    "cell=12,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_12",
+      "y": 180
+    },
+    "cell=12,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_12",
+      "y": 270
+    },
+    "cell=13,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_13"
+    },
+    "cell=13,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_13",
+      "y": 90
+    },
+    "cell=13,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_13",
+      "y": 180
+    },
+    "cell=13,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_13",
+      "y": 270
+    },
+    "cell=14,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_14"
+    },
+    "cell=14,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_14",
+      "y": 90
+    },
+    "cell=14,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_14",
+      "y": 180
+    },
+    "cell=14,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_14",
+      "y": 270
+    },
+    "cell=15,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_15"
+    },
+    "cell=15,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_15",
+      "y": 90
+    },
+    "cell=15,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_15",
+      "y": 180
+    },
+    "cell=15,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_15",
+      "y": 270
+    },
+    "cell=16,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_16"
+    },
+    "cell=16,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_16",
+      "y": 90
+    },
+    "cell=16,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_16",
+      "y": 180
+    },
+    "cell=16,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_16",
+      "y": 270
+    },
+    "cell=17,active=true,facing=north": {
+      "model": "apoc_ark:block/home_berth_on_17"
+    },
+    "cell=17,active=true,facing=east": {
+      "model": "apoc_ark:block/home_berth_on_17",
+      "y": 90
+    },
+    "cell=17,active=true,facing=south": {
+      "model": "apoc_ark:block/home_berth_on_17",
+      "y": 180
+    },
+    "cell=17,active=true,facing=west": {
+      "model": "apoc_ark:block/home_berth_on_17",
+      "y": 270
+    },
+    "cell=18,facing=north": {
+      "model": "apoc_ark:block/home_window_seat_0"
+    },
+    "cell=18,facing=east": {
+      "model": "apoc_ark:block/home_window_seat_0",
+      "y": 90
+    },
+    "cell=18,facing=south": {
+      "model": "apoc_ark:block/home_window_seat_0",
+      "y": 180
+    },
+    "cell=18,facing=west": {
+      "model": "apoc_ark:block/home_window_seat_0",
+      "y": 270
+    },
+    "cell=19,facing=north": {
+      "model": "apoc_ark:block/home_window_seat_1"
+    },
+    "cell=19,facing=east": {
+      "model": "apoc_ark:block/home_window_seat_1",
+      "y": 90
+    },
+    "cell=19,facing=south": {
+      "model": "apoc_ark:block/home_window_seat_1",
+      "y": 180
+    },
+    "cell=19,facing=west": {
+      "model": "apoc_ark:block/home_window_seat_1",
+      "y": 270
+    },
+    "cell=20,facing=north": {
+      "model": "apoc_ark:block/home_window_seat_2"
+    },
+    "cell=20,facing=east": {
+      "model": "apoc_ark:block/home_window_seat_2",
+      "y": 90
+    },
+    "cell=20,facing=south": {
+      "model": "apoc_ark:block/home_window_seat_2",
+      "y": 180
+    },
+    "cell=20,facing=west": {
+      "model": "apoc_ark:block/home_window_seat_2",
+      "y": 270
+    },
+    "cell=21,active=false,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_0"
+    },
+    "cell=21,active=false,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_0",
+      "y": 90
+    },
+    "cell=21,active=false,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_0",
+      "y": 180
+    },
+    "cell=21,active=false,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_0",
+      "y": 270
+    },
+    "cell=22,active=false,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_1"
+    },
+    "cell=22,active=false,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_1",
+      "y": 90
+    },
+    "cell=22,active=false,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_1",
+      "y": 180
+    },
+    "cell=22,active=false,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_1",
+      "y": 270
+    },
+    "cell=23,active=false,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_2"
+    },
+    "cell=23,active=false,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_2",
+      "y": 90
+    },
+    "cell=23,active=false,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_2",
+      "y": 180
+    },
+    "cell=23,active=false,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_2",
+      "y": 270
+    },
+    "cell=24,active=false,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_3"
+    },
+    "cell=24,active=false,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_3",
+      "y": 90
+    },
+    "cell=24,active=false,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_3",
+      "y": 180
+    },
+    "cell=24,active=false,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_3",
+      "y": 270
+    },
+    "cell=21,active=true,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_on_0"
+    },
+    "cell=21,active=true,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_on_0",
+      "y": 90
+    },
+    "cell=21,active=true,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_on_0",
+      "y": 180
+    },
+    "cell=21,active=true,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_on_0",
+      "y": 270
+    },
+    "cell=22,active=true,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_on_1"
+    },
+    "cell=22,active=true,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_on_1",
+      "y": 90
+    },
+    "cell=22,active=true,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_on_1",
+      "y": 180
+    },
+    "cell=22,active=true,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_on_1",
+      "y": 270
+    },
+    "cell=23,active=true,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_on_2"
+    },
+    "cell=23,active=true,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_on_2",
+      "y": 90
+    },
+    "cell=23,active=true,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_on_2",
+      "y": 180
+    },
+    "cell=23,active=true,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_on_2",
+      "y": 270
+    },
+    "cell=24,active=true,facing=north": {
+      "model": "apoc_ark:block/home_writing_desk_on_3"
+    },
+    "cell=24,active=true,facing=east": {
+      "model": "apoc_ark:block/home_writing_desk_on_3",
+      "y": 90
+    },
+    "cell=24,active=true,facing=south": {
+      "model": "apoc_ark:block/home_writing_desk_on_3",
+      "y": 180
+    },
+    "cell=24,active=true,facing=west": {
+      "model": "apoc_ark:block/home_writing_desk_on_3",
+      "y": 270
+    },
+    "cell=25,facing=north": {
+      "model": "apoc_ark:block/home_coat_locker_0"
+    },
+    "cell=25,facing=east": {
+      "model": "apoc_ark:block/home_coat_locker_0",
+      "y": 90
+    },
+    "cell=25,facing=south": {
+      "model": "apoc_ark:block/home_coat_locker_0",
+      "y": 180
+    },
+    "cell=25,facing=west": {
+      "model": "apoc_ark:block/home_coat_locker_0",
+      "y": 270
+    },
+    "cell=26,facing=north": {
+      "model": "apoc_ark:block/home_coat_locker_1"
+    },
+    "cell=26,facing=east": {
+      "model": "apoc_ark:block/home_coat_locker_1",
+      "y": 90
+    },
+    "cell=26,facing=south": {
+      "model": "apoc_ark:block/home_coat_locker_1",
+      "y": 180
+    },
+    "cell=26,facing=west": {
+      "model": "apoc_ark:block/home_coat_locker_1",
+      "y": 270
+    },
+    "cell=27,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_0"
+    },
+    "cell=27,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_0",
+      "y": 90
+    },
+    "cell=27,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_0",
+      "y": 180
+    },
+    "cell=27,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_0",
+      "y": 270
+    },
+    "cell=28,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_1"
+    },
+    "cell=28,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 90
+    },
+    "cell=28,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 180
+    },
+    "cell=28,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 270
+    },
+    "cell=29,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_2"
+    },
+    "cell=29,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_2",
+      "y": 90
+    },
+    "cell=29,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_2",
+      "y": 180
+    },
+    "cell=29,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_2",
+      "y": 270
+    },
+    "cell=30,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_3"
+    },
+    "cell=30,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_3",
+      "y": 90
+    },
+    "cell=30,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_3",
+      "y": 180
+    },
+    "cell=30,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_3",
+      "y": 270
+    },
+    "cell=31,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_4"
+    },
+    "cell=31,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_4",
+      "y": 90
+    },
+    "cell=31,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_4",
+      "y": 180
+    },
+    "cell=31,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_4",
+      "y": 270
+    },
+    "cell=32,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_5"
+    },
+    "cell=32,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_5",
+      "y": 90
+    },
+    "cell=32,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_5",
+      "y": 180
+    },
+    "cell=32,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_5",
+      "y": 270
+    },
+    "cell=27,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_0"
+    },
+    "cell=27,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_0",
+      "y": 90
+    },
+    "cell=27,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_0",
+      "y": 180
+    },
+    "cell=27,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_0",
+      "y": 270
+    },
+    "cell=28,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_1"
+    },
+    "cell=28,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 90
+    },
+    "cell=28,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 180
+    },
+    "cell=28,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 270
+    },
+    "cell=29,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_2"
+    },
+    "cell=29,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_2",
+      "y": 90
+    },
+    "cell=29,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_2",
+      "y": 180
+    },
+    "cell=29,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_2",
+      "y": 270
+    },
+    "cell=30,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_3"
+    },
+    "cell=30,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_3",
+      "y": 90
+    },
+    "cell=30,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_3",
+      "y": 180
+    },
+    "cell=30,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_3",
+      "y": 270
+    },
+    "cell=31,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_4"
+    },
+    "cell=31,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_4",
+      "y": 90
+    },
+    "cell=31,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_4",
+      "y": 180
+    },
+    "cell=31,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_4",
+      "y": 270
+    },
+    "cell=32,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_5"
+    },
+    "cell=32,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_5",
+      "y": 90
+    },
+    "cell=32,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_5",
+      "y": 180
+    },
+    "cell=32,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_5",
+      "y": 270
+    },
+    "cell=33,active=false,facing=north": {
+      "model": "apoc_ark:block/home_settee_0"
+    },
+    "cell=33,active=false,facing=east": {
+      "model": "apoc_ark:block/home_settee_0",
+      "y": 90
+    },
+    "cell=33,active=false,facing=south": {
+      "model": "apoc_ark:block/home_settee_0",
+      "y": 180
+    },
+    "cell=33,active=false,facing=west": {
+      "model": "apoc_ark:block/home_settee_0",
+      "y": 270
+    },
+    "cell=34,active=false,facing=north": {
+      "model": "apoc_ark:block/home_settee_1"
+    },
+    "cell=34,active=false,facing=east": {
+      "model": "apoc_ark:block/home_settee_1",
+      "y": 90
+    },
+    "cell=34,active=false,facing=south": {
+      "model": "apoc_ark:block/home_settee_1",
+      "y": 180
+    },
+    "cell=34,active=false,facing=west": {
+      "model": "apoc_ark:block/home_settee_1",
+      "y": 270
+    },
+    "cell=33,active=true,facing=north": {
+      "model": "apoc_ark:block/home_settee_on_0"
+    },
+    "cell=33,active=true,facing=east": {
+      "model": "apoc_ark:block/home_settee_on_0",
+      "y": 90
+    },
+    "cell=33,active=true,facing=south": {
+      "model": "apoc_ark:block/home_settee_on_0",
+      "y": 180
+    },
+    "cell=33,active=true,facing=west": {
+      "model": "apoc_ark:block/home_settee_on_0",
+      "y": 270
+    },
+    "cell=34,active=true,facing=north": {
+      "model": "apoc_ark:block/home_settee_on_1"
+    },
+    "cell=34,active=true,facing=east": {
+      "model": "apoc_ark:block/home_settee_on_1",
+      "y": 90
+    },
+    "cell=34,active=true,facing=south": {
+      "model": "apoc_ark:block/home_settee_on_1",
+      "y": 180
+    },
+    "cell=34,active=true,facing=west": {
+      "model": "apoc_ark:block/home_settee_on_1",
+      "y": 270
+    },
+    "cell=35,facing=north": {
+      "model": "apoc_ark:block/home_wing_chair_0"
+    },
+    "cell=35,facing=east": {
+      "model": "apoc_ark:block/home_wing_chair_0",
+      "y": 90
+    },
+    "cell=35,facing=south": {
+      "model": "apoc_ark:block/home_wing_chair_0",
+      "y": 180
+    },
+    "cell=35,facing=west": {
+      "model": "apoc_ark:block/home_wing_chair_0",
+      "y": 270
+    },
+    "cell=36,facing=north": {
+      "model": "apoc_ark:block/home_wing_chair_1"
+    },
+    "cell=36,facing=east": {
+      "model": "apoc_ark:block/home_wing_chair_1",
+      "y": 90
+    },
+    "cell=36,facing=south": {
+      "model": "apoc_ark:block/home_wing_chair_1",
+      "y": 180
+    },
+    "cell=36,facing=west": {
+      "model": "apoc_ark:block/home_wing_chair_1",
+      "y": 270
+    },
+    "cell=37,facing=north": {
+      "model": "apoc_ark:block/home_ottoman_0"
+    },
+    "cell=37,facing=east": {
+      "model": "apoc_ark:block/home_ottoman_0",
+      "y": 90
+    },
+    "cell=37,facing=south": {
+      "model": "apoc_ark:block/home_ottoman_0",
+      "y": 180
+    },
+    "cell=37,facing=west": {
+      "model": "apoc_ark:block/home_ottoman_0",
+      "y": 270
+    },
+    "cell=38,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_0"
+    },
+    "cell=38,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_0",
+      "y": 90
+    },
+    "cell=38,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_0",
+      "y": 180
+    },
+    "cell=38,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_0",
+      "y": 270
+    },
+    "cell=39,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_1"
+    },
+    "cell=39,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_1",
+      "y": 90
+    },
+    "cell=39,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_1",
+      "y": 180
+    },
+    "cell=39,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_1",
+      "y": 270
+    },
+    "cell=40,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_2"
+    },
+    "cell=40,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_2",
+      "y": 90
+    },
+    "cell=40,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_2",
+      "y": 180
+    },
+    "cell=40,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_2",
+      "y": 270
+    },
+    "cell=41,active=false,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_3"
+    },
+    "cell=41,active=false,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_3",
+      "y": 90
+    },
+    "cell=41,active=false,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_3",
+      "y": 180
+    },
+    "cell=41,active=false,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_3",
+      "y": 270
+    },
+    "cell=38,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_on_0"
+    },
+    "cell=38,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_on_0",
+      "y": 90
+    },
+    "cell=38,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_on_0",
+      "y": 180
+    },
+    "cell=38,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_on_0",
+      "y": 270
+    },
+    "cell=39,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_on_1"
+    },
+    "cell=39,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_on_1",
+      "y": 90
+    },
+    "cell=39,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_on_1",
+      "y": 180
+    },
+    "cell=39,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_on_1",
+      "y": 270
+    },
+    "cell=40,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_on_2"
+    },
+    "cell=40,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_on_2",
+      "y": 90
+    },
+    "cell=40,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_on_2",
+      "y": 180
+    },
+    "cell=40,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_on_2",
+      "y": 270
+    },
+    "cell=41,active=true,facing=north": {
+      "model": "apoc_ark:block/home_tea_table_on_3"
+    },
+    "cell=41,active=true,facing=east": {
+      "model": "apoc_ark:block/home_tea_table_on_3",
+      "y": 90
+    },
+    "cell=41,active=true,facing=south": {
+      "model": "apoc_ark:block/home_tea_table_on_3",
+      "y": 180
+    },
+    "cell=41,active=true,facing=west": {
+      "model": "apoc_ark:block/home_tea_table_on_3",
+      "y": 270
+    },
+    "cell=42,facing=north": {
+      "model": "apoc_ark:block/home_floor_chair_0"
+    },
+    "cell=42,facing=east": {
+      "model": "apoc_ark:block/home_floor_chair_0",
+      "y": 90
+    },
+    "cell=42,facing=south": {
+      "model": "apoc_ark:block/home_floor_chair_0",
+      "y": 180
+    },
+    "cell=42,facing=west": {
+      "model": "apoc_ark:block/home_floor_chair_0",
+      "y": 270
+    },
+    "cell=43,active=false,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_0"
+    },
+    "cell=43,active=false,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_0",
+      "y": 90
+    },
+    "cell=43,active=false,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_0",
+      "y": 180
+    },
+    "cell=43,active=false,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_0",
+      "y": 270
+    },
+    "cell=44,active=false,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_1"
+    },
+    "cell=44,active=false,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_1",
+      "y": 90
+    },
+    "cell=44,active=false,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_1",
+      "y": 180
+    },
+    "cell=44,active=false,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_1",
+      "y": 270
+    },
+    "cell=45,active=false,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_2"
+    },
+    "cell=45,active=false,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_2",
+      "y": 90
+    },
+    "cell=45,active=false,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_2",
+      "y": 180
+    },
+    "cell=45,active=false,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_2",
+      "y": 270
+    },
+    "cell=46,active=false,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_3"
+    },
+    "cell=46,active=false,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_3",
+      "y": 90
+    },
+    "cell=46,active=false,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_3",
+      "y": 180
+    },
+    "cell=46,active=false,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_3",
+      "y": 270
+    },
+    "cell=43,active=true,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_on_0"
+    },
+    "cell=43,active=true,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_on_0",
+      "y": 90
+    },
+    "cell=43,active=true,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_on_0",
+      "y": 180
+    },
+    "cell=43,active=true,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_on_0",
+      "y": 270
+    },
+    "cell=44,active=true,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_on_1"
+    },
+    "cell=44,active=true,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_on_1",
+      "y": 90
+    },
+    "cell=44,active=true,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_on_1",
+      "y": 180
+    },
+    "cell=44,active=true,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_on_1",
+      "y": 270
+    },
+    "cell=45,active=true,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_on_2"
+    },
+    "cell=45,active=true,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_on_2",
+      "y": 90
+    },
+    "cell=45,active=true,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_on_2",
+      "y": 180
+    },
+    "cell=45,active=true,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_on_2",
+      "y": 270
+    },
+    "cell=46,active=true,facing=north": {
+      "model": "apoc_ark:block/home_valve_radio_on_3"
+    },
+    "cell=46,active=true,facing=east": {
+      "model": "apoc_ark:block/home_valve_radio_on_3",
+      "y": 90
+    },
+    "cell=46,active=true,facing=south": {
+      "model": "apoc_ark:block/home_valve_radio_on_3",
+      "y": 180
+    },
+    "cell=46,active=true,facing=west": {
+      "model": "apoc_ark:block/home_valve_radio_on_3",
+      "y": 270
+    },
+    "cell=47,active=false,facing=north": {
+      "model": "apoc_ark:block/home_orrery_0"
+    },
+    "cell=47,active=false,facing=east": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 90
+    },
+    "cell=47,active=false,facing=south": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 180
+    },
+    "cell=47,active=false,facing=west": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 270
+    },
+    "cell=48,active=false,facing=north": {
+      "model": "apoc_ark:block/home_orrery_1"
+    },
+    "cell=48,active=false,facing=east": {
+      "model": "apoc_ark:block/home_orrery_1",
+      "y": 90
+    },
+    "cell=48,active=false,facing=south": {
+      "model": "apoc_ark:block/home_orrery_1",
+      "y": 180
+    },
+    "cell=48,active=false,facing=west": {
+      "model": "apoc_ark:block/home_orrery_1",
+      "y": 270
+    },
+    "cell=47,active=true,facing=north": {
+      "model": "apoc_ark:block/home_orrery_on_0"
+    },
+    "cell=47,active=true,facing=east": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 90
+    },
+    "cell=47,active=true,facing=south": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 180
+    },
+    "cell=47,active=true,facing=west": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 270
+    },
+    "cell=48,active=true,facing=north": {
+      "model": "apoc_ark:block/home_orrery_on_1"
+    },
+    "cell=48,active=true,facing=east": {
+      "model": "apoc_ark:block/home_orrery_on_1",
+      "y": 90
+    },
+    "cell=48,active=true,facing=south": {
+      "model": "apoc_ark:block/home_orrery_on_1",
+      "y": 180
+    },
+    "cell=48,active=true,facing=west": {
+      "model": "apoc_ark:block/home_orrery_on_1",
+      "y": 270
+    },
+    "cell=49,facing=north": {
+      "model": "apoc_ark:block/home_plush_fox_0"
+    },
+    "cell=49,facing=east": {
+      "model": "apoc_ark:block/home_plush_fox_0",
+      "y": 90
+    },
+    "cell=49,facing=south": {
+      "model": "apoc_ark:block/home_plush_fox_0",
+      "y": 180
+    },
+    "cell=49,facing=west": {
+      "model": "apoc_ark:block/home_plush_fox_0",
+      "y": 270
+    },
+    "cell=50,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_0"
+    },
+    "cell=50,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_0",
+      "y": 90
+    },
+    "cell=50,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_0",
+      "y": 180
+    },
+    "cell=50,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_0",
+      "y": 270
+    },
+    "cell=51,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_1"
+    },
+    "cell=51,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_1",
+      "y": 90
+    },
+    "cell=51,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_1",
+      "y": 180
+    },
+    "cell=51,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_1",
+      "y": 270
+    },
+    "cell=52,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_2"
+    },
+    "cell=52,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_2",
+      "y": 90
+    },
+    "cell=52,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_2",
+      "y": 180
+    },
+    "cell=52,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_2",
+      "y": 270
+    },
+    "cell=53,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_3"
+    },
+    "cell=53,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_3",
+      "y": 90
+    },
+    "cell=53,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_3",
+      "y": 180
+    },
+    "cell=53,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_3",
+      "y": 270
+    },
+    "cell=54,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_4"
+    },
+    "cell=54,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_4",
+      "y": 90
+    },
+    "cell=54,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_4",
+      "y": 180
+    },
+    "cell=54,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_4",
+      "y": 270
+    },
+    "cell=55,facing=north": {
+      "model": "apoc_ark:block/home_book_wall_5"
+    },
+    "cell=55,facing=east": {
+      "model": "apoc_ark:block/home_book_wall_5",
+      "y": 90
+    },
+    "cell=55,facing=south": {
+      "model": "apoc_ark:block/home_book_wall_5",
+      "y": 180
+    },
+    "cell=55,facing=west": {
+      "model": "apoc_ark:block/home_book_wall_5",
+      "y": 270
+    },
+    "cell=56,facing=north": {
+      "model": "apoc_ark:block/home_sideboard_0"
+    },
+    "cell=56,facing=east": {
+      "model": "apoc_ark:block/home_sideboard_0",
+      "y": 90
+    },
+    "cell=56,facing=south": {
+      "model": "apoc_ark:block/home_sideboard_0",
+      "y": 180
+    },
+    "cell=56,facing=west": {
+      "model": "apoc_ark:block/home_sideboard_0",
+      "y": 270
+    },
+    "cell=57,facing=north": {
+      "model": "apoc_ark:block/home_sideboard_1"
+    },
+    "cell=57,facing=east": {
+      "model": "apoc_ark:block/home_sideboard_1",
+      "y": 90
+    },
+    "cell=57,facing=south": {
+      "model": "apoc_ark:block/home_sideboard_1",
+      "y": 180
+    },
+    "cell=57,facing=west": {
+      "model": "apoc_ark:block/home_sideboard_1",
+      "y": 270
+    },
+    "cell=58,facing=north": {
+      "model": "apoc_ark:block/home_citrus_0"
+    },
+    "cell=58,facing=east": {
+      "model": "apoc_ark:block/home_citrus_0",
+      "y": 90
+    },
+    "cell=58,facing=south": {
+      "model": "apoc_ark:block/home_citrus_0",
+      "y": 180
+    },
+    "cell=58,facing=west": {
+      "model": "apoc_ark:block/home_citrus_0",
+      "y": 270
+    },
+    "cell=59,facing=north": {
+      "model": "apoc_ark:block/home_citrus_1"
+    },
+    "cell=59,facing=east": {
+      "model": "apoc_ark:block/home_citrus_1",
+      "y": 90
+    },
+    "cell=59,facing=south": {
+      "model": "apoc_ark:block/home_citrus_1",
+      "y": 180
+    },
+    "cell=59,facing=west": {
+      "model": "apoc_ark:block/home_citrus_1",
+      "y": 270
+    },
+    "cell=60,facing=north": {
+      "model": "apoc_ark:block/home_citrus_2"
+    },
+    "cell=60,facing=east": {
+      "model": "apoc_ark:block/home_citrus_2",
+      "y": 90
+    },
+    "cell=60,facing=south": {
+      "model": "apoc_ark:block/home_citrus_2",
+      "y": 180
+    },
+    "cell=60,facing=west": {
+      "model": "apoc_ark:block/home_citrus_2",
+      "y": 270
+    },
+    "cell=61,facing=north": {
+      "model": "apoc_ark:block/home_citrus_3"
+    },
+    "cell=61,facing=east": {
+      "model": "apoc_ark:block/home_citrus_3",
+      "y": 90
+    },
+    "cell=61,facing=south": {
+      "model": "apoc_ark:block/home_citrus_3",
+      "y": 180
+    },
+    "cell=61,facing=west": {
+      "model": "apoc_ark:block/home_citrus_3",
+      "y": 270
+    },
+    "cell=62,facing=north": {
+      "model": "apoc_ark:block/home_citrus_4"
+    },
+    "cell=62,facing=east": {
+      "model": "apoc_ark:block/home_citrus_4",
+      "y": 90
+    },
+    "cell=62,facing=south": {
+      "model": "apoc_ark:block/home_citrus_4",
+      "y": 180
+    },
+    "cell=62,facing=west": {
+      "model": "apoc_ark:block/home_citrus_4",
+      "y": 270
+    },
+    "cell=63,facing=north": {
+      "model": "apoc_ark:block/home_citrus_5"
+    },
+    "cell=63,facing=east": {
+      "model": "apoc_ark:block/home_citrus_5",
+      "y": 90
+    },
+    "cell=63,facing=south": {
+      "model": "apoc_ark:block/home_citrus_5",
+      "y": 180
+    },
+    "cell=63,facing=west": {
+      "model": "apoc_ark:block/home_citrus_5",
+      "y": 270
+    },
+    "cell=64,facing=north": {
+      "model": "apoc_ark:block/home_citrus_6"
+    },
+    "cell=64,facing=east": {
+      "model": "apoc_ark:block/home_citrus_6",
+      "y": 90
+    },
+    "cell=64,facing=south": {
+      "model": "apoc_ark:block/home_citrus_6",
+      "y": 180
+    },
+    "cell=64,facing=west": {
+      "model": "apoc_ark:block/home_citrus_6",
+      "y": 270
+    },
+    "cell=65,facing=north": {
+      "model": "apoc_ark:block/home_citrus_7"
+    },
+    "cell=65,facing=east": {
+      "model": "apoc_ark:block/home_citrus_7",
+      "y": 90
+    },
+    "cell=65,facing=south": {
+      "model": "apoc_ark:block/home_citrus_7",
+      "y": 180
+    },
+    "cell=65,facing=west": {
+      "model": "apoc_ark:block/home_citrus_7",
+      "y": 270
+    },
+    "cell=66,facing=north": {
+      "model": "apoc_ark:block/home_citrus_8"
+    },
+    "cell=66,facing=east": {
+      "model": "apoc_ark:block/home_citrus_8",
+      "y": 90
+    },
+    "cell=66,facing=south": {
+      "model": "apoc_ark:block/home_citrus_8",
+      "y": 180
+    },
+    "cell=66,facing=west": {
+      "model": "apoc_ark:block/home_citrus_8",
+      "y": 270
+    },
+    "cell=67,facing=north": {
+      "model": "apoc_ark:block/home_citrus_9"
+    },
+    "cell=67,facing=east": {
+      "model": "apoc_ark:block/home_citrus_9",
+      "y": 90
+    },
+    "cell=67,facing=south": {
+      "model": "apoc_ark:block/home_citrus_9",
+      "y": 180
+    },
+    "cell=67,facing=west": {
+      "model": "apoc_ark:block/home_citrus_9",
+      "y": 270
+    },
+    "cell=68,facing=north": {
+      "model": "apoc_ark:block/home_citrus_10"
+    },
+    "cell=68,facing=east": {
+      "model": "apoc_ark:block/home_citrus_10",
+      "y": 90
+    },
+    "cell=68,facing=south": {
+      "model": "apoc_ark:block/home_citrus_10",
+      "y": 180
+    },
+    "cell=68,facing=west": {
+      "model": "apoc_ark:block/home_citrus_10",
+      "y": 270
+    },
+    "cell=69,facing=north": {
+      "model": "apoc_ark:block/home_citrus_11"
+    },
+    "cell=69,facing=east": {
+      "model": "apoc_ark:block/home_citrus_11",
+      "y": 90
+    },
+    "cell=69,facing=south": {
+      "model": "apoc_ark:block/home_citrus_11",
+      "y": 180
+    },
+    "cell=69,facing=west": {
+      "model": "apoc_ark:block/home_citrus_11",
+      "y": 270
+    },
+    "cell=70,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_0"
+    },
+    "cell=70,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_0",
+      "y": 90
+    },
+    "cell=70,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_0",
+      "y": 180
+    },
+    "cell=70,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_0",
+      "y": 270
+    },
+    "cell=71,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_1"
+    },
+    "cell=71,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_1",
+      "y": 90
+    },
+    "cell=71,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_1",
+      "y": 180
+    },
+    "cell=71,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_1",
+      "y": 270
+    },
+    "cell=72,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_2"
+    },
+    "cell=72,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_2",
+      "y": 90
+    },
+    "cell=72,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_2",
+      "y": 180
+    },
+    "cell=72,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_2",
+      "y": 270
+    },
+    "cell=73,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_3"
+    },
+    "cell=73,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_3",
+      "y": 90
+    },
+    "cell=73,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_3",
+      "y": 180
+    },
+    "cell=73,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_3",
+      "y": 270
+    },
+    "cell=74,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_4"
+    },
+    "cell=74,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_4",
+      "y": 90
+    },
+    "cell=74,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_4",
+      "y": 180
+    },
+    "cell=74,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_4",
+      "y": 270
+    },
+    "cell=75,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_5"
+    },
+    "cell=75,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_5",
+      "y": 90
+    },
+    "cell=75,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_5",
+      "y": 180
+    },
+    "cell=75,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_5",
+      "y": 270
+    },
+    "cell=76,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_6"
+    },
+    "cell=76,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_6",
+      "y": 90
+    },
+    "cell=76,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_6",
+      "y": 180
+    },
+    "cell=76,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_6",
+      "y": 270
+    },
+    "cell=77,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_7"
+    },
+    "cell=77,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_7",
+      "y": 90
+    },
+    "cell=77,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_7",
+      "y": 180
+    },
+    "cell=77,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_7",
+      "y": 270
+    },
+    "cell=78,active=false,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_8"
+    },
+    "cell=78,active=false,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_8",
+      "y": 90
+    },
+    "cell=78,active=false,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_8",
+      "y": 180
+    },
+    "cell=78,active=false,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_8",
+      "y": 270
+    },
+    "cell=70,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_0"
+    },
+    "cell=70,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_0",
+      "y": 90
+    },
+    "cell=70,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_0",
+      "y": 180
+    },
+    "cell=70,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_0",
+      "y": 270
+    },
+    "cell=71,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_1"
+    },
+    "cell=71,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_1",
+      "y": 90
+    },
+    "cell=71,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_1",
+      "y": 180
+    },
+    "cell=71,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_1",
+      "y": 270
+    },
+    "cell=72,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_2"
+    },
+    "cell=72,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_2",
+      "y": 90
+    },
+    "cell=72,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_2",
+      "y": 180
+    },
+    "cell=72,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_2",
+      "y": 270
+    },
+    "cell=73,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_3"
+    },
+    "cell=73,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_3",
+      "y": 90
+    },
+    "cell=73,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_3",
+      "y": 180
+    },
+    "cell=73,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_3",
+      "y": 270
+    },
+    "cell=74,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_4"
+    },
+    "cell=74,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_4",
+      "y": 90
+    },
+    "cell=74,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_4",
+      "y": 180
+    },
+    "cell=74,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_4",
+      "y": 270
+    },
+    "cell=75,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_5"
+    },
+    "cell=75,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_5",
+      "y": 90
+    },
+    "cell=75,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_5",
+      "y": 180
+    },
+    "cell=75,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_5",
+      "y": 270
+    },
+    "cell=76,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_6"
+    },
+    "cell=76,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_6",
+      "y": 90
+    },
+    "cell=76,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_6",
+      "y": 180
+    },
+    "cell=76,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_6",
+      "y": 270
+    },
+    "cell=77,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_7"
+    },
+    "cell=77,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_7",
+      "y": 90
+    },
+    "cell=77,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_7",
+      "y": 180
+    },
+    "cell=77,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_7",
+      "y": 270
+    },
+    "cell=78,active=true,facing=north": {
+      "model": "apoc_ark:block/home_cloud_window_on_8"
+    },
+    "cell=78,active=true,facing=east": {
+      "model": "apoc_ark:block/home_cloud_window_on_8",
+      "y": 90
+    },
+    "cell=78,active=true,facing=south": {
+      "model": "apoc_ark:block/home_cloud_window_on_8",
+      "y": 180
+    },
+    "cell=78,active=true,facing=west": {
+      "model": "apoc_ark:block/home_cloud_window_on_8",
+      "y": 270
+    },
+    "cell=79,facing=north": {
+      "model": "apoc_ark:block/home_shoji_0"
+    },
+    "cell=79,facing=east": {
+      "model": "apoc_ark:block/home_shoji_0",
+      "y": 90
+    },
+    "cell=79,facing=south": {
+      "model": "apoc_ark:block/home_shoji_0",
+      "y": 180
+    },
+    "cell=79,facing=west": {
+      "model": "apoc_ark:block/home_shoji_0",
+      "y": 270
+    },
+    "cell=80,facing=north": {
+      "model": "apoc_ark:block/home_shoji_1"
+    },
+    "cell=80,facing=east": {
+      "model": "apoc_ark:block/home_shoji_1",
+      "y": 90
+    },
+    "cell=80,facing=south": {
+      "model": "apoc_ark:block/home_shoji_1",
+      "y": 180
+    },
+    "cell=80,facing=west": {
+      "model": "apoc_ark:block/home_shoji_1",
+      "y": 270
+    },
+    "cell=81,facing=north": {
+      "model": "apoc_ark:block/home_shoji_2"
+    },
+    "cell=81,facing=east": {
+      "model": "apoc_ark:block/home_shoji_2",
+      "y": 90
+    },
+    "cell=81,facing=south": {
+      "model": "apoc_ark:block/home_shoji_2",
+      "y": 180
+    },
+    "cell=81,facing=west": {
+      "model": "apoc_ark:block/home_shoji_2",
+      "y": 270
+    },
+    "cell=82,facing=north": {
+      "model": "apoc_ark:block/home_shoji_3"
+    },
+    "cell=82,facing=east": {
+      "model": "apoc_ark:block/home_shoji_3",
+      "y": 90
+    },
+    "cell=82,facing=south": {
+      "model": "apoc_ark:block/home_shoji_3",
+      "y": 180
+    },
+    "cell=82,facing=west": {
+      "model": "apoc_ark:block/home_shoji_3",
+      "y": 270
+    },
+    "cell=83,active=false,facing=north": {
+      "model": "apoc_ark:block/home_reading_lamp_0"
+    },
+    "cell=83,active=false,facing=east": {
+      "model": "apoc_ark:block/home_reading_lamp_0",
+      "y": 90
+    },
+    "cell=83,active=false,facing=south": {
+      "model": "apoc_ark:block/home_reading_lamp_0",
+      "y": 180
+    },
+    "cell=83,active=false,facing=west": {
+      "model": "apoc_ark:block/home_reading_lamp_0",
+      "y": 270
+    },
+    "cell=83,active=true,facing=north": {
+      "model": "apoc_ark:block/home_reading_lamp_on_0"
+    },
+    "cell=83,active=true,facing=east": {
+      "model": "apoc_ark:block/home_reading_lamp_on_0",
+      "y": 90
+    },
+    "cell=83,active=true,facing=south": {
+      "model": "apoc_ark:block/home_reading_lamp_on_0",
+      "y": 180
+    },
+    "cell=83,active=true,facing=west": {
+      "model": "apoc_ark:block/home_reading_lamp_on_0",
+      "y": 270
+    },
+    "cell=84,facing=north": {
+      "model": "apoc_ark:block/home_desk_stool_0"
+    },
+    "cell=84,facing=east": {
+      "model": "apoc_ark:block/home_desk_stool_0",
+      "y": 90
+    },
+    "cell=84,facing=south": {
+      "model": "apoc_ark:block/home_desk_stool_0",
+      "y": 180
+    },
+    "cell=84,facing=west": {
+      "model": "apoc_ark:block/home_desk_stool_0",
+      "y": 270
+    },
+    "cell=85,facing=north": {
+      "model": "apoc_ark:block/home_ivy_0"
+    },
+    "cell=85,facing=east": {
+      "model": "apoc_ark:block/home_ivy_0",
+      "y": 90
+    },
+    "cell=85,facing=south": {
+      "model": "apoc_ark:block/home_ivy_0",
+      "y": 180
+    },
+    "cell=85,facing=west": {
+      "model": "apoc_ark:block/home_ivy_0",
+      "y": 270
+    },
+    "cell=86,facing=north": {
+      "model": "apoc_ark:block/home_ivy_1"
+    },
+    "cell=86,facing=east": {
+      "model": "apoc_ark:block/home_ivy_1",
+      "y": 90
+    },
+    "cell=86,facing=south": {
+      "model": "apoc_ark:block/home_ivy_1",
+      "y": 180
+    },
+    "cell=86,facing=west": {
+      "model": "apoc_ark:block/home_ivy_1",
+      "y": 270
+    },
+    "cell=87,facing=north": {
+      "model": "apoc_ark:block/home_tea_set_0"
+    },
+    "cell=87,facing=east": {
+      "model": "apoc_ark:block/home_tea_set_0",
+      "y": 90
+    },
+    "cell=87,facing=south": {
+      "model": "apoc_ark:block/home_tea_set_0",
+      "y": 180
+    },
+    "cell=87,facing=west": {
+      "model": "apoc_ark:block/home_tea_set_0",
+      "y": 270
+    },
+    "cell=88,facing=north": {
+      "model": "apoc_ark:block/home_pantry_0"
+    },
+    "cell=88,facing=east": {
+      "model": "apoc_ark:block/home_pantry_0",
+      "y": 90
+    },
+    "cell=88,facing=south": {
+      "model": "apoc_ark:block/home_pantry_0",
+      "y": 180
+    },
+    "cell=88,facing=west": {
+      "model": "apoc_ark:block/home_pantry_0",
+      "y": 270
+    },
+    "cell=89,facing=north": {
+      "model": "apoc_ark:block/home_pantry_1"
+    },
+    "cell=89,facing=east": {
+      "model": "apoc_ark:block/home_pantry_1",
+      "y": 90
+    },
+    "cell=89,facing=south": {
+      "model": "apoc_ark:block/home_pantry_1",
+      "y": 180
+    },
+    "cell=89,facing=west": {
+      "model": "apoc_ark:block/home_pantry_1",
+      "y": 270
+    },
+    "cell=90,facing=north": {
+      "model": "apoc_ark:block/home_pantry_2"
+    },
+    "cell=90,facing=east": {
+      "model": "apoc_ark:block/home_pantry_2",
+      "y": 90
+    },
+    "cell=90,facing=south": {
+      "model": "apoc_ark:block/home_pantry_2",
+      "y": 180
+    },
+    "cell=90,facing=west": {
+      "model": "apoc_ark:block/home_pantry_2",
+      "y": 270
+    },
+    "cell=91,facing=north": {
+      "model": "apoc_ark:block/home_pantry_3"
+    },
+    "cell=91,facing=east": {
+      "model": "apoc_ark:block/home_pantry_3",
+      "y": 90
+    },
+    "cell=91,facing=south": {
+      "model": "apoc_ark:block/home_pantry_3",
+      "y": 180
+    },
+    "cell=91,facing=west": {
+      "model": "apoc_ark:block/home_pantry_3",
+      "y": 270
+    },
+    "cell=92,facing=north": {
+      "model": "apoc_ark:block/home_pantry_4"
+    },
+    "cell=92,facing=east": {
+      "model": "apoc_ark:block/home_pantry_4",
+      "y": 90
+    },
+    "cell=92,facing=south": {
+      "model": "apoc_ark:block/home_pantry_4",
+      "y": 180
+    },
+    "cell=92,facing=west": {
+      "model": "apoc_ark:block/home_pantry_4",
+      "y": 270
+    },
+    "cell=93,facing=north": {
+      "model": "apoc_ark:block/home_pantry_5"
+    },
+    "cell=93,facing=east": {
+      "model": "apoc_ark:block/home_pantry_5",
+      "y": 90
+    },
+    "cell=93,facing=south": {
+      "model": "apoc_ark:block/home_pantry_5",
+      "y": 180
+    },
+    "cell=93,facing=west": {
+      "model": "apoc_ark:block/home_pantry_5",
+      "y": 270
+    },
+    "cell=94,facing=north": {
+      "model": "apoc_ark:block/home_pantry_6"
+    },
+    "cell=94,facing=east": {
+      "model": "apoc_ark:block/home_pantry_6",
+      "y": 90
+    },
+    "cell=94,facing=south": {
+      "model": "apoc_ark:block/home_pantry_6",
+      "y": 180
+    },
+    "cell=94,facing=west": {
+      "model": "apoc_ark:block/home_pantry_6",
+      "y": 270
+    },
+    "cell=95,facing=north": {
+      "model": "apoc_ark:block/home_pantry_7"
+    },
+    "cell=95,facing=east": {
+      "model": "apoc_ark:block/home_pantry_7",
+      "y": 90
+    },
+    "cell=95,facing=south": {
+      "model": "apoc_ark:block/home_pantry_7",
+      "y": 180
+    },
+    "cell=95,facing=west": {
+      "model": "apoc_ark:block/home_pantry_7",
+      "y": 270
+    },
+    "cell=96,facing=north": {
+      "model": "apoc_ark:block/home_pantry_8"
+    },
+    "cell=96,facing=east": {
+      "model": "apoc_ark:block/home_pantry_8",
+      "y": 90
+    },
+    "cell=96,facing=south": {
+      "model": "apoc_ark:block/home_pantry_8",
+      "y": 180
+    },
+    "cell=96,facing=west": {
+      "model": "apoc_ark:block/home_pantry_8",
+      "y": 270
+    },
+    "cell=97,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_0"
+    },
+    "cell=97,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_0",
+      "y": 90
+    },
+    "cell=97,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_0",
+      "y": 180
+    },
+    "cell=97,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_0",
+      "y": 270
+    },
+    "cell=98,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_1"
+    },
+    "cell=98,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_1",
+      "y": 90
+    },
+    "cell=98,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_1",
+      "y": 180
+    },
+    "cell=98,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_1",
+      "y": 270
+    },
+    "cell=99,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_2"
+    },
+    "cell=99,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_2",
+      "y": 90
+    },
+    "cell=99,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_2",
+      "y": 180
+    },
+    "cell=99,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_2",
+      "y": 270
+    },
+    "cell=100,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_3"
+    },
+    "cell=100,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_3",
+      "y": 90
+    },
+    "cell=100,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_3",
+      "y": 180
+    },
+    "cell=100,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_3",
+      "y": 270
+    },
+    "cell=101,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_4"
+    },
+    "cell=101,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_4",
+      "y": 90
+    },
+    "cell=101,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_4",
+      "y": 180
+    },
+    "cell=101,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_4",
+      "y": 270
+    },
+    "cell=102,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_5"
+    },
+    "cell=102,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_5",
+      "y": 90
+    },
+    "cell=102,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_5",
+      "y": 180
+    },
+    "cell=102,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_5",
+      "y": 270
+    },
+    "cell=103,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_6"
+    },
+    "cell=103,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_6",
+      "y": 90
+    },
+    "cell=103,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_6",
+      "y": 180
+    },
+    "cell=103,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_6",
+      "y": 270
+    },
+    "cell=104,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_7"
+    },
+    "cell=104,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_7",
+      "y": 90
+    },
+    "cell=104,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_7",
+      "y": 180
+    },
+    "cell=104,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_7",
+      "y": 270
+    },
+    "cell=105,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_8"
+    },
+    "cell=105,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_8",
+      "y": 90
+    },
+    "cell=105,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_8",
+      "y": 180
+    },
+    "cell=105,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_8",
+      "y": 270
+    },
+    "cell=106,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_9"
+    },
+    "cell=106,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_9",
+      "y": 90
+    },
+    "cell=106,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_9",
+      "y": 180
+    },
+    "cell=106,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_9",
+      "y": 270
+    },
+    "cell=107,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_10"
+    },
+    "cell=107,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_10",
+      "y": 90
+    },
+    "cell=107,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_10",
+      "y": 180
+    },
+    "cell=107,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_10",
+      "y": 270
+    },
+    "cell=108,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_11"
+    },
+    "cell=108,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_11",
+      "y": 90
+    },
+    "cell=108,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_11",
+      "y": 180
+    },
+    "cell=108,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_11",
+      "y": 270
+    },
+    "cell=109,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_12"
+    },
+    "cell=109,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_12",
+      "y": 90
+    },
+    "cell=109,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_12",
+      "y": 180
+    },
+    "cell=109,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_12",
+      "y": 270
+    },
+    "cell=110,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_13"
+    },
+    "cell=110,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_13",
+      "y": 90
+    },
+    "cell=110,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_13",
+      "y": 180
+    },
+    "cell=110,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_13",
+      "y": 270
+    },
+    "cell=111,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_14"
+    },
+    "cell=111,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_14",
+      "y": 90
+    },
+    "cell=111,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_14",
+      "y": 180
+    },
+    "cell=111,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_14",
+      "y": 270
+    },
+    "cell=112,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_15"
+    },
+    "cell=112,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_15",
+      "y": 90
+    },
+    "cell=112,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_15",
+      "y": 180
+    },
+    "cell=112,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_15",
+      "y": 270
+    },
+    "cell=113,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_16"
+    },
+    "cell=113,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_16",
+      "y": 90
+    },
+    "cell=113,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_16",
+      "y": 180
+    },
+    "cell=113,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_16",
+      "y": 270
+    },
+    "cell=114,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_17"
+    },
+    "cell=114,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_17",
+      "y": 90
+    },
+    "cell=114,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_17",
+      "y": 180
+    },
+    "cell=114,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_17",
+      "y": 270
+    },
+    "cell=115,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_18"
+    },
+    "cell=115,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_18",
+      "y": 90
+    },
+    "cell=115,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_18",
+      "y": 180
+    },
+    "cell=115,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_18",
+      "y": 270
+    },
+    "cell=116,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_19"
+    },
+    "cell=116,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_19",
+      "y": 90
+    },
+    "cell=116,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_19",
+      "y": 180
+    },
+    "cell=116,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_19",
+      "y": 270
+    },
+    "cell=117,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_20"
+    },
+    "cell=117,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_20",
+      "y": 90
+    },
+    "cell=117,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_20",
+      "y": 180
+    },
+    "cell=117,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_20",
+      "y": 270
+    },
+    "cell=118,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_21"
+    },
+    "cell=118,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_21",
+      "y": 90
+    },
+    "cell=118,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_21",
+      "y": 180
+    },
+    "cell=118,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_21",
+      "y": 270
+    },
+    "cell=119,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_22"
+    },
+    "cell=119,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_22",
+      "y": 90
+    },
+    "cell=119,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_22",
+      "y": 180
+    },
+    "cell=119,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_22",
+      "y": 270
+    },
+    "cell=120,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_23"
+    },
+    "cell=120,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_23",
+      "y": 90
+    },
+    "cell=120,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_23",
+      "y": 180
+    },
+    "cell=120,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_23",
+      "y": 270
+    },
+    "cell=121,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_24"
+    },
+    "cell=121,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_24",
+      "y": 90
+    },
+    "cell=121,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_24",
+      "y": 180
+    },
+    "cell=121,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_24",
+      "y": 270
+    },
+    "cell=122,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_25"
+    },
+    "cell=122,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_25",
+      "y": 90
+    },
+    "cell=122,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_25",
+      "y": 180
+    },
+    "cell=122,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_25",
+      "y": 270
+    },
+    "cell=123,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_26"
+    },
+    "cell=123,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_26",
+      "y": 90
+    },
+    "cell=123,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_26",
+      "y": 180
+    },
+    "cell=123,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_26",
+      "y": 270
+    },
+    "cell=124,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_27"
+    },
+    "cell=124,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_27",
+      "y": 90
+    },
+    "cell=124,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_27",
+      "y": 180
+    },
+    "cell=124,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_27",
+      "y": 270
+    },
+    "cell=125,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_28"
+    },
+    "cell=125,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_28",
+      "y": 90
+    },
+    "cell=125,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_28",
+      "y": 180
+    },
+    "cell=125,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_28",
+      "y": 270
+    },
+    "cell=126,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_29"
+    },
+    "cell=126,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_29",
+      "y": 90
+    },
+    "cell=126,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_29",
+      "y": 180
+    },
+    "cell=126,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_29",
+      "y": 270
+    },
+    "cell=127,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_30"
+    },
+    "cell=127,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_30",
+      "y": 90
+    },
+    "cell=127,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_30",
+      "y": 180
+    },
+    "cell=127,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_30",
+      "y": 270
+    },
+    "cell=128,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_31"
+    },
+    "cell=128,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_31",
+      "y": 90
+    },
+    "cell=128,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_31",
+      "y": 180
+    },
+    "cell=128,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_31",
+      "y": 270
+    },
+    "cell=129,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_32"
+    },
+    "cell=129,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_32",
+      "y": 90
+    },
+    "cell=129,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_32",
+      "y": 180
+    },
+    "cell=129,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_32",
+      "y": 270
+    },
+    "cell=130,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_33"
+    },
+    "cell=130,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_33",
+      "y": 90
+    },
+    "cell=130,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_33",
+      "y": 180
+    },
+    "cell=130,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_33",
+      "y": 270
+    },
+    "cell=131,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_34"
+    },
+    "cell=131,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_34",
+      "y": 90
+    },
+    "cell=131,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_34",
+      "y": 180
+    },
+    "cell=131,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_34",
+      "y": 270
+    },
+    "cell=132,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_35"
+    },
+    "cell=132,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_35",
+      "y": 90
+    },
+    "cell=132,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_35",
+      "y": 180
+    },
+    "cell=132,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_35",
+      "y": 270
+    },
+    "cell=133,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_36"
+    },
+    "cell=133,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_36",
+      "y": 90
+    },
+    "cell=133,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_36",
+      "y": 180
+    },
+    "cell=133,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_36",
+      "y": 270
+    },
+    "cell=134,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_37"
+    },
+    "cell=134,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_37",
+      "y": 90
+    },
+    "cell=134,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_37",
+      "y": 180
+    },
+    "cell=134,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_37",
+      "y": 270
+    },
+    "cell=135,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_38"
+    },
+    "cell=135,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_38",
+      "y": 90
+    },
+    "cell=135,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_38",
+      "y": 180
+    },
+    "cell=135,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_38",
+      "y": 270
+    },
+    "cell=136,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_39"
+    },
+    "cell=136,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_39",
+      "y": 90
+    },
+    "cell=136,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_39",
+      "y": 180
+    },
+    "cell=136,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_39",
+      "y": 270
+    },
+    "cell=137,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_40"
+    },
+    "cell=137,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_40",
+      "y": 90
+    },
+    "cell=137,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_40",
+      "y": 180
+    },
+    "cell=137,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_40",
+      "y": 270
+    },
+    "cell=138,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_41"
+    },
+    "cell=138,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_41",
+      "y": 90
+    },
+    "cell=138,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_41",
+      "y": 180
+    },
+    "cell=138,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_41",
+      "y": 270
+    },
+    "cell=139,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_42"
+    },
+    "cell=139,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_42",
+      "y": 90
+    },
+    "cell=139,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_42",
+      "y": 180
+    },
+    "cell=139,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_42",
+      "y": 270
+    },
+    "cell=140,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_43"
+    },
+    "cell=140,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_43",
+      "y": 90
+    },
+    "cell=140,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_43",
+      "y": 180
+    },
+    "cell=140,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_43",
+      "y": 270
+    },
+    "cell=141,facing=north": {
+      "model": "apoc_ark:block/home_olive_tree_44"
+    },
+    "cell=141,facing=east": {
+      "model": "apoc_ark:block/home_olive_tree_44",
+      "y": 90
+    },
+    "cell=141,facing=south": {
+      "model": "apoc_ark:block/home_olive_tree_44",
+      "y": 180
+    },
+    "cell=141,facing=west": {
+      "model": "apoc_ark:block/home_olive_tree_44",
+      "y": 270
+    },
+    "cell=142,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_0"
+    },
+    "cell=142,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_0",
+      "y": 90
+    },
+    "cell=142,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_0",
+      "y": 180
+    },
+    "cell=142,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_0",
+      "y": 270
+    },
+    "cell=143,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_1"
+    },
+    "cell=143,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_1",
+      "y": 90
+    },
+    "cell=143,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_1",
+      "y": 180
+    },
+    "cell=143,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_1",
+      "y": 270
+    },
+    "cell=144,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_2"
+    },
+    "cell=144,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_2",
+      "y": 90
+    },
+    "cell=144,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_2",
+      "y": 180
+    },
+    "cell=144,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_2",
+      "y": 270
+    },
+    "cell=145,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_3"
+    },
+    "cell=145,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_3",
+      "y": 90
+    },
+    "cell=145,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_3",
+      "y": 180
+    },
+    "cell=145,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_3",
+      "y": 270
+    },
+    "cell=146,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_4"
+    },
+    "cell=146,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_4",
+      "y": 90
+    },
+    "cell=146,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_4",
+      "y": 180
+    },
+    "cell=146,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_4",
+      "y": 270
+    },
+    "cell=147,facing=north": {
+      "model": "apoc_ark:block/home_star_chart_5"
+    },
+    "cell=147,facing=east": {
+      "model": "apoc_ark:block/home_star_chart_5",
+      "y": 90
+    },
+    "cell=147,facing=south": {
+      "model": "apoc_ark:block/home_star_chart_5",
+      "y": 180
+    },
+    "cell=147,facing=west": {
+      "model": "apoc_ark:block/home_star_chart_5",
+      "y": 270
+    },
+    "cell=148,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_0"
+    },
+    "cell=148,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_0",
+      "y": 90
+    },
+    "cell=148,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_0",
+      "y": 180
+    },
+    "cell=148,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_0",
+      "y": 270
+    },
+    "cell=149,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_1"
+    },
+    "cell=149,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_1",
+      "y": 90
+    },
+    "cell=149,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_1",
+      "y": 180
+    },
+    "cell=149,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_1",
+      "y": 270
+    },
+    "cell=150,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_2"
+    },
+    "cell=150,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_2",
+      "y": 90
+    },
+    "cell=150,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_2",
+      "y": 180
+    },
+    "cell=150,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_2",
+      "y": 270
+    },
+    "cell=151,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_3"
+    },
+    "cell=151,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_3",
+      "y": 90
+    },
+    "cell=151,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_3",
+      "y": 180
+    },
+    "cell=151,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_3",
+      "y": 270
+    },
+    "cell=152,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_4"
+    },
+    "cell=152,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_4",
+      "y": 90
+    },
+    "cell=152,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_4",
+      "y": 180
+    },
+    "cell=152,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_4",
+      "y": 270
+    },
+    "cell=153,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_5"
+    },
+    "cell=153,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_5",
+      "y": 90
+    },
+    "cell=153,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_5",
+      "y": 180
+    },
+    "cell=153,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_5",
+      "y": 270
+    },
+    "cell=154,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_6"
+    },
+    "cell=154,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_6",
+      "y": 90
+    },
+    "cell=154,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_6",
+      "y": 180
+    },
+    "cell=154,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_6",
+      "y": 270
+    },
+    "cell=155,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_7"
+    },
+    "cell=155,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_7",
+      "y": 90
+    },
+    "cell=155,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_7",
+      "y": 180
+    },
+    "cell=155,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_7",
+      "y": 270
+    },
+    "cell=156,facing=north": {
+      "model": "apoc_ark:block/home_woven_rug_8"
+    },
+    "cell=156,facing=east": {
+      "model": "apoc_ark:block/home_woven_rug_8",
+      "y": 90
+    },
+    "cell=156,facing=south": {
+      "model": "apoc_ark:block/home_woven_rug_8",
+      "y": 180
+    },
+    "cell=156,facing=west": {
+      "model": "apoc_ark:block/home_woven_rug_8",
+      "y": 270
+    },
+    "cell=157,active=false,facing=north": {
+      "model": "apoc_ark:block/home_floor_light_0"
+    },
+    "cell=157,active=false,facing=east": {
+      "model": "apoc_ark:block/home_floor_light_0",
+      "y": 90
+    },
+    "cell=157,active=false,facing=south": {
+      "model": "apoc_ark:block/home_floor_light_0",
+      "y": 180
+    },
+    "cell=157,active=false,facing=west": {
+      "model": "apoc_ark:block/home_floor_light_0",
+      "y": 270
+    },
+    "cell=158,active=false,facing=north": {
+      "model": "apoc_ark:block/home_floor_light_1"
+    },
+    "cell=158,active=false,facing=east": {
+      "model": "apoc_ark:block/home_floor_light_1",
+      "y": 90
+    },
+    "cell=158,active=false,facing=south": {
+      "model": "apoc_ark:block/home_floor_light_1",
+      "y": 180
+    },
+    "cell=158,active=false,facing=west": {
+      "model": "apoc_ark:block/home_floor_light_1",
+      "y": 270
+    },
+    "cell=157,active=true,facing=north": {
+      "model": "apoc_ark:block/home_floor_light_on_0"
+    },
+    "cell=157,active=true,facing=east": {
+      "model": "apoc_ark:block/home_floor_light_on_0",
+      "y": 90
+    },
+    "cell=157,active=true,facing=south": {
+      "model": "apoc_ark:block/home_floor_light_on_0",
+      "y": 180
+    },
+    "cell=157,active=true,facing=west": {
+      "model": "apoc_ark:block/home_floor_light_on_0",
+      "y": 270
+    },
+    "cell=158,active=true,facing=north": {
+      "model": "apoc_ark:block/home_floor_light_on_1"
+    },
+    "cell=158,active=true,facing=east": {
+      "model": "apoc_ark:block/home_floor_light_on_1",
+      "y": 90
+    },
+    "cell=158,active=true,facing=south": {
+      "model": "apoc_ark:block/home_floor_light_on_1",
+      "y": 180
+    },
+    "cell=158,active=true,facing=west": {
+      "model": "apoc_ark:block/home_floor_light_on_1",
+      "y": 270
+    },
+    "cell=159,facing=north": {
+      "model": "apoc_ark:block/home_telescope_0"
+    },
+    "cell=159,facing=east": {
+      "model": "apoc_ark:block/home_telescope_0",
+      "y": 90
+    },
+    "cell=159,facing=south": {
+      "model": "apoc_ark:block/home_telescope_0",
+      "y": 180
+    },
+    "cell=159,facing=west": {
+      "model": "apoc_ark:block/home_telescope_0",
+      "y": 270
+    },
+    "cell=160,facing=north": {
+      "model": "apoc_ark:block/home_telescope_1"
+    },
+    "cell=160,facing=east": {
+      "model": "apoc_ark:block/home_telescope_1",
+      "y": 90
+    },
+    "cell=160,facing=south": {
+      "model": "apoc_ark:block/home_telescope_1",
+      "y": 180
+    },
+    "cell=160,facing=west": {
+      "model": "apoc_ark:block/home_telescope_1",
+      "y": 270
+    },
+    "cell=161,facing=north": {
+      "model": "apoc_ark:block/home_breakfast_0"
+    },
+    "cell=161,facing=east": {
+      "model": "apoc_ark:block/home_breakfast_0",
+      "y": 90
+    },
+    "cell=161,facing=south": {
+      "model": "apoc_ark:block/home_breakfast_0",
+      "y": 180
+    },
+    "cell=161,facing=west": {
+      "model": "apoc_ark:block/home_breakfast_0",
+      "y": 270
+    },
+    "cell=162,facing=north": {
+      "model": "apoc_ark:block/home_breakfast_1"
+    },
+    "cell=162,facing=east": {
+      "model": "apoc_ark:block/home_breakfast_1",
+      "y": 90
+    },
+    "cell=162,facing=south": {
+      "model": "apoc_ark:block/home_breakfast_1",
+      "y": 180
+    },
+    "cell=162,facing=west": {
+      "model": "apoc_ark:block/home_breakfast_1",
+      "y": 270
+    },
+    "cell=163,facing=north": {
+      "model": "apoc_ark:block/home_flower_vase_0"
+    },
+    "cell=163,facing=east": {
+      "model": "apoc_ark:block/home_flower_vase_0",
+      "y": 90
+    },
+    "cell=163,facing=south": {
+      "model": "apoc_ark:block/home_flower_vase_0",
+      "y": 180
+    },
+    "cell=163,facing=west": {
+      "model": "apoc_ark:block/home_flower_vase_0",
+      "y": 270
+    },
+    "cell=164,active=false,facing=north": {
+      "model": "apoc_ark:block/home_pendant_0"
+    },
+    "cell=164,active=false,facing=east": {
+      "model": "apoc_ark:block/home_pendant_0",
+      "y": 90
+    },
+    "cell=164,active=false,facing=south": {
+      "model": "apoc_ark:block/home_pendant_0",
+      "y": 180
+    },
+    "cell=164,active=false,facing=west": {
+      "model": "apoc_ark:block/home_pendant_0",
+      "y": 270
+    },
+    "cell=164,active=true,facing=north": {
+      "model": "apoc_ark:block/home_pendant_on_0"
+    },
+    "cell=164,active=true,facing=east": {
+      "model": "apoc_ark:block/home_pendant_on_0",
+      "y": 90
+    },
+    "cell=164,active=true,facing=south": {
+      "model": "apoc_ark:block/home_pendant_on_0",
+      "y": 180
+    },
+    "cell=164,active=true,facing=west": {
+      "model": "apoc_ark:block/home_pendant_on_0",
+      "y": 270
+    },
+    "cell=165,active=false,facing=north": {
+      "model": "apoc_ark:block/home_wall_sconce_0"
+    },
+    "cell=165,active=false,facing=east": {
+      "model": "apoc_ark:block/home_wall_sconce_0",
+      "y": 90
+    },
+    "cell=165,active=false,facing=south": {
+      "model": "apoc_ark:block/home_wall_sconce_0",
+      "y": 180
+    },
+    "cell=165,active=false,facing=west": {
+      "model": "apoc_ark:block/home_wall_sconce_0",
+      "y": 270
+    },
+    "cell=166,active=false,facing=north": {
+      "model": "apoc_ark:block/home_wall_sconce_1"
+    },
+    "cell=166,active=false,facing=east": {
+      "model": "apoc_ark:block/home_wall_sconce_1",
+      "y": 90
+    },
+    "cell=166,active=false,facing=south": {
+      "model": "apoc_ark:block/home_wall_sconce_1",
+      "y": 180
+    },
+    "cell=166,active=false,facing=west": {
+      "model": "apoc_ark:block/home_wall_sconce_1",
+      "y": 270
+    },
+    "cell=165,active=true,facing=north": {
+      "model": "apoc_ark:block/home_wall_sconce_on_0"
+    },
+    "cell=165,active=true,facing=east": {
+      "model": "apoc_ark:block/home_wall_sconce_on_0",
+      "y": 90
+    },
+    "cell=165,active=true,facing=south": {
+      "model": "apoc_ark:block/home_wall_sconce_on_0",
+      "y": 180
+    },
+    "cell=165,active=true,facing=west": {
+      "model": "apoc_ark:block/home_wall_sconce_on_0",
+      "y": 270
+    },
+    "cell=166,active=true,facing=north": {
+      "model": "apoc_ark:block/home_wall_sconce_on_1"
+    },
+    "cell=166,active=true,facing=east": {
+      "model": "apoc_ark:block/home_wall_sconce_on_1",
+      "y": 90
+    },
+    "cell=166,active=true,facing=south": {
+      "model": "apoc_ark:block/home_wall_sconce_on_1",
+      "y": 180
+    },
+    "cell=166,active=true,facing=west": {
+      "model": "apoc_ark:block/home_wall_sconce_on_1",
+      "y": 270
+    },
+    "cell=167,facing=north": {
+      "model": "apoc_ark:block/home_crest_panel_0"
+    },
+    "cell=167,facing=east": {
+      "model": "apoc_ark:block/home_crest_panel_0",
+      "y": 90
+    },
+    "cell=167,facing=south": {
+      "model": "apoc_ark:block/home_crest_panel_0",
+      "y": 180
+    },
+    "cell=167,facing=west": {
+      "model": "apoc_ark:block/home_crest_panel_0",
+      "y": 270
+    },
+    "cell=168,facing=north": {
+      "model": "apoc_ark:block/home_tatami_0"
+    },
+    "cell=168,facing=east": {
+      "model": "apoc_ark:block/home_tatami_0",
+      "y": 90
+    },
+    "cell=168,facing=south": {
+      "model": "apoc_ark:block/home_tatami_0",
+      "y": 180
+    },
+    "cell=168,facing=west": {
+      "model": "apoc_ark:block/home_tatami_0",
+      "y": 270
+    }
+  }
+}

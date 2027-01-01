@@ -84,6 +84,9 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Ray>> RAY = TYPES.register("ray", () ->
             EntityType.Builder.<Ray>of(Ray::new, MobCategory.MONSTER).sized(0.8F, 1.8F).eyeHeight(1.5F)
                     .clientTrackingRange(10).updateInterval(2).build(ApocMobs.MODID + ":ray"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Clump>> CLUMP = TYPES.register("clump", () ->
+            EntityType.Builder.<Clump>of(Clump::new, MobCategory.MONSTER).sized(1.5F, 1.5F).eyeHeight(0.75F)
+                    .clientTrackingRange(10).updateInterval(2).build(ApocMobs.MODID + ":clump"));
     private static final DeferredItem<Item> RAY_EGG = ITEMS.register("ray_spawn_egg", () ->
             new DeferredSpawnEggItem(RAY, 0x484353, 0x9F8CFF, new Item.Properties()));
 
@@ -187,6 +190,7 @@ public final class InfectedTypes {
         event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
         event.put(BULWARK.get(), Bulwark.attributes().build());
         event.put(RAY.get(), Ray.attributes().build());
+        event.put(CLUMP.get(), Clump.attributes().build());
         event.put(WRECK_MIMIC.get(), WreckMimic.attributes().build());
     }
 

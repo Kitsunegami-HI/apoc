@@ -19,6 +19,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
 /** The first through a breach. It can lose both knees and still fight. */
 public final class Bulwark extends Monster {
     public static final int DOWN = 100, FALL = 28, DYING = 60;
+    /** About 1.6 blocks a second, as fast as the horde behind it; 1 on one good knee, a third of one on its arms. */
+    private static final double WALK = 0.19, LIMP = 0.15, CRAWL = 0.09;
     private static final EntityDataAccessor<Integer> BROKEN = SynchedEntityData.defineId(Bulwark.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> FELL = SynchedEntityData.defineId(Bulwark.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> BLOW = SynchedEntityData.defineId(Bulwark.class, EntityDataSerializers.LONG);
@@ -43,6 +47,12 @@ public final class Bulwark extends Monster {
     private float left = 40, right = 40;
     private boolean roared, kneelingSize;
     private float striking;
+    private @Nullable Vec3 road;
+    private int roadUntil;
+    private Vec3 was = Vec3.ZERO;
+    private boolean stopped;
+    /** Seconds it has not got on. */
+    private int stoppedFor;
     private long nextBlow;
     private record Round(int id, long tick, @Nullable Place box, @Nullable Place place) {}
     private @Nullable Round lastRound;
@@ -58,8 +68,9 @@ public final class Bulwark extends Monster {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 300)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1)
-                .add(Attributes.MOVEMENT_SPEED, 0.14)
-                .add(Attributes.STEP_HEIGHT, 1.6)
+                .add(Attributes.MOVEMENT_SPEED, WALK)
+                // No more than a block: higher, and it walks up what is piled against a wall and stands on the wall.
+                .add(Attributes.STEP_HEIGHT, 1)
                 .add(Attributes.SAFE_FALL_DISTANCE, 6)
                 .add(Attributes.ATTACK_DAMAGE, 14)
                 .add(Attributes.FOLLOW_RANGE, 96);
@@ -141,7 +152,7 @@ public final class Bulwark extends Monster {
     private void knees() {
         int mask = (left <= 0 ? 1 : 0) | (right <= 0 ? 2 : 0);
         entityData.set(BROKEN, mask);
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(mask == 0 ? 0.14 : mask == 3 ? 0.05 : 0.14 * 0.6);
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(mask == 0 ? WALK : mask == 3 ? CRAWL : LIMP);
     }
 
     @Override
@@ -203,6 +214,15 @@ public final class Bulwark extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         return strike(null, source, amount);
     }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return !effect.is(MobEffects.MOVEMENT_SLOWDOWN) && super.canBeAffected(effect);
+    }
+
+    /** Wire and webs tear at it, and do not hold it. */
+    @Override
+    public void makeStuckInBlock(BlockState state, Vec3 slowed) {}
 
     /** A shot from the side can enter the body's box before it reaches the knee inside. */
     private @Nullable Place locate(DamageSource source) {
@@ -267,9 +287,11 @@ public final class Bulwark extends Monster {
         return true;
     }
 
-    /** The horde knows where to go even while there is a wall between them. */
-    public void follow(LivingEntity prey) {
-        if (Targets.fair(this, prey)) setTarget(prey);
+    /** The horde knows where to go even while there is a wall between them; {@code road} is the next stretch of the way it found, or null, and good for a second. */
+    public void follow(LivingEntity prey, @Nullable Vec3 road) {
+        this.road = road;
+        roadUntil = tickCount + 20;
+        if (getTarget() == null && Targets.fair(this, prey)) setTarget(prey);
     }
 
     @Override
@@ -312,16 +334,35 @@ public final class Bulwark extends Monster {
             roared = true;
         }
         Vec3 to = target.position().subtract(position());
-        float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+        if (tickCount > roadUntil) road = null;
+        Vec3 next = road != null && to.lengthSqr() > 16 * 16 ? road : target.position();
+        // On the way it looks where it goes: what stands there is what it has to strike.
+        Vec3 way = next.subtract(position());
+        float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
         setYRot(Mth.approachDegrees(getYRot(), yaw, 15));
         setYHeadRot(getYRot());
         boolean close = to.lengthSqr() <= BulwarkBlow.REACH * BulwarkBlow.REACH;
-        if (!close && (tickCount % 5 != 0 || !blow.blocked(this))) {
-            if (tickCount % 10 == 0) getNavigation().moveTo(target, 1);
-            return;
+        if (!close) {
+            // A town is full of things to strike. It walks over and round them, and strikes only what has brought it to a stand.
+            if (tickCount % 20 == 0) {
+                // A third of what it walks in a second, whatever its knees leave it.
+                double pace = 13 * getAttributeValue(Attributes.MOVEMENT_SPEED) * getAttributeValue(Attributes.MOVEMENT_SPEED);
+                stopped = position().distanceToSqr(was) < pace * pace;
+                stoppedFor = stopped ? stoppedFor + 1 : 0;
+                was = position();
+            }
+            if (!stopped || tickCount % 5 != 0 || !blow.blocked(this)) {
+                // Where it finds no way and nothing to strike it shoves straight on.
+                if (stoppedFor > 5) getMoveControl().setWantedPosition(next.x, next.y, next.z, 1);
+                else if (tickCount % 10 == 0) {
+                    if (next == road) getNavigation().moveTo(road.x, road.y, road.z, 1);
+                    else getNavigation().moveTo(target, 1);
+                }
+                return;
+            }
         }
         getNavigation().stop();
-        if (level().getGameTime() >= nextBlow && BulwarkBlow.inFront(getYRot(), to.x, to.z)) {
+        if (level().getGameTime() >= nextBlow && BulwarkBlow.inFront(getYRot(), way.x, way.z)) {
             striking = getYRot();
             entityData.set(BLOW, level().getGameTime());
             nextBlow = level().getGameTime() + BulwarkBlow.INTERVAL;

@@ -132,6 +132,7 @@ public final class JobScenes {
                     try {
                         go(server, shots.getFirst());
                         build(server.overworld());
+                        if (job.has("commands")) for (JsonElement c : job.getAsJsonArray("commands")) server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), c.getAsString());
                     } catch (Exception e) {
                         LOG.error("apoc-facility job: the scene cannot be built", e);
                     }

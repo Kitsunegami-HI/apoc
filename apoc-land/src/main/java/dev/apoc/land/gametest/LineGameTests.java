@@ -183,7 +183,7 @@ public final class LineGameTests {
 
             // Places one sees over far and wide: then some of those masts would stand in the picture.
             Map<ResourceLocation, Place> seen = TestPlaces.all(level);
-            seen.replaceAll((id, p) -> new Place(p.size(), p.weights(), p.site(), p.parts(), p.trees(), p.lead(), p.heralds(), p.tracks(), List.of(new Place.View(new Vec3(p.wide() / 2.0, 1.6, p.deep()), new Vec3(p.wide() / 2.0, 1.6, 0), 40)), false, p.kin(), p.ropes(), p.air(), p.heard()));
+            seen.replaceAll((id, p) -> new Place(p.size(), p.weights(), p.site(), p.parts(), p.trees(), p.lead(), p.heralds(), p.tracks(), List.of(new Place.View(new Vec3(p.wide() / 2.0, 1.6, p.deep()), new Vec3(p.wide() / 2.0, 1.6, 0), 40)), false, p.kin(), p.ropes(), p.air(), p.heard(), p.rooms()));
             Plan views = Plan.test(level, seen);
             Predicate<PowerLines.Mast> in = m -> views.near(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60).stream().anyMatch(p -> p.views().stream().anyMatch(v -> v.meets(new BoundingBox(m.foot()).inflatedBy(3, 0, 3), 60)));
             h.assertTrue(masts.stream().anyMatch(in), "no mast would stand in a picture");

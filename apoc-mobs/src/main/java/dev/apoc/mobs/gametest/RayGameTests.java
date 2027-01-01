@@ -1,24 +1,30 @@
 package dev.apoc.mobs.gametest;
 
-import dev.apoc.mobs.MobsConfig;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.bandit.Gunhand;
+import dev.apoc.mobs.entity.Clump;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.RayPart;
+import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.npc.Marksmanship;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -26,8 +32,11 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -39,9 +48,24 @@ public final class RayGameTests {
 
     private RayGameTests() {}
 
-    private static Ray ray(GameTestHelper h) {
-        Ray ray = h.spawn(InfectedTypes.RAY.get(), OUTSIDE.add(0, 8, 0));
-        ray.setYRot(180);
+    static Ray emptyRay(GameTestHelper h) {
+        return emptyRay(h, OUTSIDE.add(0, 8, 0));
+    }
+
+    /** Like /summon with data: no first load for tests that supply their own. */
+    private static Ray emptyRay(GameTestHelper h, Vec3 at) {
+        return emptyRay(h, at, 0);
+    }
+
+    private static Ray emptyRay(GameTestHelper h, Vec3 at, int trips) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "apoc_mobs:ray");
+        tag.putBoolean("NoGravity", true);
+        tag.putInt("Trips", trips);
+        Ray ray = (Ray) EntityType.loadEntityRecursive(tag, h.getLevel(), e -> e);
+        ray.moveTo(h.absoluteVec(at), 180, 0);
+        ray.setPersistenceRequired();
+        h.getLevel().addFreshEntity(ray);
         return ray;
     }
 
@@ -62,20 +86,29 @@ public final class RayGameTests {
         deliver(h, true);
     }
 
-    private static void deliver(GameTestHelper h, boolean roof) {
+    private static void walls(GameTestHelper h, boolean roof) {
         for (BlockPos pos : BlockPos.betweenClosed(5, 0, 1, 11, 3, 7)) {
             if (pos.getX() == 5 || pos.getX() == 11 || pos.getZ() == 1 || pos.getZ() == 7 || roof && pos.getY() == 3) {
                 h.setBlock(pos.immutable(), Blocks.STONE);
             }
         }
-        ServerPlayer p = TestPlayers.fighter(h, INSIDE);
+    }
+
+    private static Infected stuckOutside(GameTestHelper h, ServerPlayer p) {
         Infected mob = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         mob.follow(p.position());
         var path = mob.getNavigation().createPath(p, 0);
         h.assertTrue(path != null && !path.canReach(), "there is a way in");
         mob.getNavigation().moveTo(path, 1);
+        return mob;
+    }
+
+    private static void deliver(GameTestHelper h, boolean roof) {
+        walls(h, roof);
+        ServerPlayer p = TestPlayers.fighter(h, INSIDE);
+        Infected mob = stuckOutside(h, p);
         Infected other = waiting(h, InfectedTypes.RUNNER.get(), OUTSIDE.add(3, 0, 0));
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         ray.setPos(other.position().add(0, 8, 0));
         h.onEachTick(() -> h.assertFalse(other.isPassenger(), "took the nearer one with no blocked path"));
         h.startSequence()
@@ -118,7 +151,7 @@ public final class RayGameTests {
             for (BlockPos pos : BlockPos.betweenClosed(x, 0, 1, x, 9, 8)) wall.add(pos.immutable());
         }
         wall.forEach(pos -> h.setBlock(pos, Blocks.STONE));
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         Infected mob = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         mob.startRiding(ray);
         h.startSequence()
@@ -141,7 +174,7 @@ public final class RayGameTests {
     public static void dropsAboveTheActualSlabSurface(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, INSIDE);
         h.setBlock(new BlockPos(8, 3, 4), Blocks.STONE_SLAB);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         Infected mob = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         mob.startRiding(ray);
         h.startSequence()
@@ -159,7 +192,17 @@ public final class RayGameTests {
                 }).thenSucceed();
     }
 
-    private static <T extends Entity> T reload(GameTestHelper h, EntityType<T> type, T original) {
+    static Ray reloadWithLoad(GameTestHelper h, Ray ray) {
+        CompoundTag saved = new CompoundTag();
+        h.assertTrue(ray.save(saved), "not saved");
+        ray.getFirstPassenger().discard();
+        ray.discard();
+        Ray loaded = (Ray) EntityType.loadEntityRecursive(saved, h.getLevel(), e -> e);
+        h.getLevel().addFreshEntityWithPassengers(loaded);
+        return loaded;
+    }
+
+    static <T extends Entity> T reload(GameTestHelper h, EntityType<T> type, T original) {
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         original.discard();
         T copy = type.create(h.getLevel());
@@ -171,7 +214,7 @@ public final class RayGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-landing", skyAccess = true, timeoutTicks = 300)
     public static void reloadDuringTheFallAndTheCrouch(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, INSIDE);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         var type = InfectedTypes.SHAMBLER.get();
         Infected[] mob = {h.spawn(type, OUTSIDE)};
         mob[0].startRiding(ray);
@@ -186,6 +229,8 @@ public final class RayGameTests {
                     h.assertTrue(mob[0].getHealth() == mob[0].getMaxHealth(), "hurt by the fall");
                     mob[0] = reload(h, type, mob[0]);
                     h.assertTrue(mob[0].justLanded(), "lost the pose");
+                    mob[0].followLeader(p.position().add(30, 0, 0));
+                    h.assertTrue(!mob[0].behindLeader() && p.position().equals(mob[0].lead()), "forgot the player");
                 })
                 .thenExecuteAfter(6, () -> h.assertTrue(mob[0].justLanded(), "got up early"))
                 .thenExecuteAfter(1, () -> {
@@ -207,7 +252,7 @@ public final class RayGameTests {
         // With nobody to fetch it circles 18 blocks off: beyond the arena, where nothing moves unless the land there is kept.
         var level = h.getLevel();
         List<ChunkPos> forced = ChunkPos.rangeClosed(new ChunkPos(p.blockPosition()), 3).filter(c -> level.setChunkForced(c.x, c.z, true)).toList();
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         h.startSequence()
                 .thenExecuteAfter(95, () -> h.assertTrue(ray.reaching() && !ray.isVehicle(), "gave up early"))
                 .thenWaitUntil(() -> h.assertTrue(next.getVehicle() == ray, "never tried the runner"))
@@ -226,12 +271,233 @@ public final class RayGameTests {
                 }).thenSucceed();
     }
 
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-short", skyAccess = true, timeoutTicks = 450)
+    public static void afterSixSecondsOneWillDo(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.fighter(h, INSIDE);
+        walls(h, false);
+        Ray ray = emptyRay(h, OUTSIDE.add(0, 8, 0), 1);
+        Infected mob = stuckOutside(h, p);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(mob.getVehicle() == ray, "no pickup"))
+                .thenExecuteAfter(119, () -> {
+                    h.assertTrue(mob.isPassenger() && ray.position().subtract(p.position()).horizontalDistance() > 9, "left before six seconds");
+                    mob.setNoAi(false);
+                })
+                .thenExecuteAfter(8, () -> h.assertTrue(ray.position().subtract(p.position()).horizontalDistance() < 9, "still waiting"))
+                .thenWaitUntil(() -> h.assertTrue(mob.justLanded(), "never brought the single"))
+                .thenExecute(() -> {
+                    h.assertTrue(mob.distanceTo(p) < 2 && ray.tickCount < 330, "wrong place or too late");
+                    ray.discard();
+                    mob.discard();
+                    TestPlayers.leave(p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-gather", skyAccess = true, timeoutTicks = 650)
+    public static void threeGoInAndTheSameThreeComeOut(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.fighter(h, INSIDE);
+        Ray ray = emptyRay(h, OUTSIDE.add(0, 8, 0), 1);
+        List<Infected> three = List.of(waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE),
+                waiting(h, InfectedTypes.RUNNER.get(), OUTSIDE.add(2, 0, 0)),
+                waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE.add(4, 0, 0)));
+        for (int i = 0; i < three.size(); i++) {
+            Infected mob = three.get(i);
+            mob.draw(20, true);
+            mob.takeAfter(ApocMobs.id(List.of("charred", "dried", "frozen").get(i)));
+            mob.setHealth(8 + i);
+        }
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(ray.getFirstPassenger() == three.getFirst(), "not a single first"))
+                .thenWaitUntil(() -> h.assertTrue(ray.getFirstPassenger() instanceof Clump c && c.count() == 2, "not a pair"))
+                .thenWaitUntil(() -> h.assertTrue(ray.getFirstPassenger() instanceof Clump c && c.count() == 3, "not three"))
+                .thenExecute(() -> {
+                    h.assertTrue(three.stream().allMatch(Entity::isRemoved), "left a copy behind");
+                    reloadWithLoad(h, ray);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(three.getFirst().getUUID()) != null, "no return"))
+                .thenExecute(() -> {
+                    for (Infected old : three) {
+                        Infected back = (Infected) h.getLevel().getEntity(old.getUUID());
+                        h.assertTrue(back != null && back.getType() == old.getType() && back.justLanded(), "wrong infected");
+                        h.assertTrue(old.strainId().equals(back.strainId()) && old.getHealth() == back.getHealth(), "changed in the ball");
+                        back.discard();
+                    }
+                    h.getLevel().getEntity(ray.getUUID()).discard();
+                    TestPlayers.leave(p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-mixed", timeoutTicks = 400)
+    public static void recallLeavesTheStrangerHanging(GameTestHelper h) {
+        recall(h, false);
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-scattered", timeoutTicks = 400)
+    public static void recallFindsTheOneStillFalling(GameTestHelper h) {
+        recall(h, true);
+    }
+
+    private static void recall(GameTestHelper h, boolean shoot) {
+        HordeGameTests.stage(h, (stage, p) -> {
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 1, 1, Optional.of(ApocMobs.id("gametest/dry")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            var member = Hordes.of(id).getFirst();
+            Vec3 at = HordeGameTests.OUTSIDE.add(0, 0, 12);
+            member.moveTo(h.absoluteVec(at));
+            member.setNoAi(true);
+            member.setOnGround(true);
+            Infected wild = waiting(h, InfectedTypes.RUNNER.get(), at.add(2, 0, 0));
+            Ray ray = emptyRay(h, at.add(0, 8, 0), 1);
+            stage.after.add(ray::discard);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(ray.getFirstPassenger() instanceof Clump, "no mixed pair"))
+                    .thenExecute(() -> {
+                        Clump ball = (Clump) ray.getFirstPassenger();
+                        stage.check(ball.count() == 2 && Hordes.of(id).isEmpty(), "did not take both");
+                        if (shoot) {
+                            ball.hurt(ball.damageSources().generic(), 40);
+                            Entity back = h.getLevel().getEntity(member.getUUID());
+                            stage.check(back != null && !back.onGround(), "not falling");
+                        }
+                        Hordes.SERVICE.dismiss(h.getLevel(), id);
+                        stage.check(h.getLevel().getEntity(member.getUUID()) == null, "member left behind");
+                        Entity survivor = h.getLevel().getEntity(wild.getUUID());
+                        stage.check(survivor instanceof Infected && survivor.isAlive(), "lost the stranger");
+                        stage.check(shoot || ray.getFirstPassenger() == survivor, "not a single again");
+                        survivor.discard();
+                        stage.over();
+                    }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-after-recall", timeoutTicks = 200)
+    public static void aStrayCannotKeepARecalledFighter(GameTestHelper h) {
+        HordeGameTests.stage(h, (stage, p) -> {
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 1, 1, Optional.of(ApocMobs.id("gametest/dry")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            var fighter = Hordes.of(id).getFirst();
+            stage.after.add(fighter::discard);
+            Vec3 at = HordeGameTests.OUTSIDE.add(0, 0, 12);
+            fighter.moveTo(h.absoluteVec(at));
+            fighter.setOnGround(true);
+            fighter.setNoAi(true);
+            fighter.setTarget(p);
+            stage.check(Hordes.SERVICE.dismiss(h.getLevel(), id), "did not leave the fighter");
+            Ray ray = emptyRay(h, at.add(0, 4, 0), 1);
+            stage.after.add(ray::discard);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(ray.reaching(), "never reached for the fighter"))
+                    .thenWaitUntil(() -> h.assertTrue(Hordes.left(id) == null, "horde still here"))
+                    .thenExecute(() -> {
+                        stage.check(fighter.isRemoved() && !ray.isVehicle(), "forgot the fighter in the air");
+                        stage.over();
+                    }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-leader", timeoutTicks = 200)
+    public static void aRayAtTheHeadAlsoPaysForItsLoad(GameTestHelper h) {
+        HordeGameTests.stage(h, (stage, p) -> {
+            boolean was = MobsConfig.setSeenComingForTests(false);
+            stage.after.add(() -> MobsConfig.setSeenComingForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 1, 1, Optional.of(ApocMobs.id("gametest/ray_leader")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            stage.check(Hordes.leader(id) instanceof Ray ray && ray.getFirstPassenger() instanceof Infected, "no loaded leader");
+            stage.check(Hordes.left(id) == 0 && Hordes.of(id).isEmpty(), "free passenger");
+            h.startSequence().thenExecuteAfter(10, () -> {
+                stage.check(Hordes.active(id) && Hordes.of(id).isEmpty(), "lost or duplicated the passenger");
+                stage.over();
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-refused", timeoutTicks = 300)
+    public static void aRefusedRayLeavesNoPassenger(GameTestHelper h) {
+        refuseJoin(h, false);
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-load-refused", timeoutTicks = 300)
+    public static void aRefusedPassengerLeavesNoRay(GameTestHelper h) {
+        refuseJoin(h, true);
+    }
+
+    private static void refuseJoin(GameTestHelper h, boolean passenger) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            Hordes.setSeedForTests(12345);
+            stage.after.add(() -> Hordes.setSeedForTests(null));
+            List<Entity> refused = new ArrayList<>();
+            Consumer<EntityJoinLevelEvent> veto = event -> {
+                Entity joining = event.getEntity();
+                if (refused.isEmpty() && (passenger ? joining.getVehicle() : joining) instanceof Ray ray) {
+                    refused.add(ray);
+                    refused.add(ray.getFirstPassenger());
+                    event.setCanceled(true);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, veto);
+            stage.after.add(() -> NeoForge.EVENT_BUS.unregister(veto));
+            var request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("gametest/ray_leader")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            stage.check(refused.size() == 2 && refused.stream().allMatch(Entity::isRemoved), "left half a pair");
+            stage.check(Hordes.leader(id) instanceof Ray ray && ray.getFirstPassenger() instanceof Clump ball && ball.count() == 2, "no retry");
+            HordeCrowd crowd = Hordes.crowd(id);
+            stage.check(Hordes.left(id) == 8 && crowd != null && crowd.left() == 8, "charged for the refused load");
+            stage.over();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = MobsGameTests.ARENA, batch = "ray-lift", timeoutTicks = 1500)
+    public static void whenEightWillNotFitItFliesOut(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            int was = MobsConfig.setHordeHereForTests(1);
+            stage.after.add(() -> MobsConfig.setHordeHereForTests(was));
+            var request = new HordeService.Request(p.blockPosition(), 10, 1, Optional.of(ApocMobs.id("gametest/dry")), ApocMobs.id("gametest"));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
+            HordeCrowd crowd = Hordes.crowd(id);
+            stage.check(crowd != null, "no road");
+            Ray ray = emptyRay(h, HordeGameTests.OUTSIDE.add(0, 8, 0), 3);
+            stage.after.add(ray::discard);
+            ray.setNoAi(true);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(Hordes.of(id).size() == 1, "no first arrival"))
+                    .thenExecute(() -> {
+                        Hordes.of(id).getFirst().setNoAi(true);
+                        Hordes.of(id).getFirst().setPersistenceRequired();
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(crowd.pickup(w -> w.walking) == null, "still moving"))
+                    .thenExecuteAfter(5, () -> {
+                        // The fence leaves the height map unchanged but sticks half a block into the ball. One under each of them.
+                        Vec3 feet = crowd.pickup(w -> true);
+                        crowd.pickup(w -> {
+                            BlockPos at = BlockPos.containing(w.x, w.y, w.z).below();
+                            var ground = h.getLevel().getBlockState(at);
+                            if (ground.is(Blocks.OAK_FENCE)) return false;
+                            stage.after.add(() -> h.getLevel().setBlockAndUpdate(at, ground));
+                            h.getLevel().setBlockAndUpdate(at, Blocks.OAK_FENCE.defaultBlockState());
+                            return false;
+                        });
+                        ray.join(id, p, Hordes.left(id), 0);
+                        ray.moveTo(feet.x, h.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(feet.x), Mth.floor(feet.z)) + 8, feet.z);
+                        ray.setNoAi(false);
+                    })
+                    .thenExecuteAfter(15, () -> stage.check(!ray.isVehicle() && Hordes.left(id) == 9, "charged for a failed lift"))
+                    .thenWaitUntil(() -> h.assertTrue(ray.isVehicle(), "never flew out"))
+                    .thenExecute(() -> {
+                        double far = ray.position().subtract(p.position()).horizontalDistance();
+                        stage.check(far >= 48 && far <= 56 && ray.getFirstPassenger() instanceof Clump ball && ball.count() == 8, "wrong pickup");
+                        stage.check(Hordes.left(id) == 1 && crowd.left() == 1, "wrong count");
+                        stage.over();
+                    }).thenSucceed();
+        });
+    }
+
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-fuse", skyAccess = true, timeoutTicks = 400)
     public static void leavesTheExplosiveOneBehind(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, INSIDE);
         Infected bomb = waiting(h, InfectedTypes.LUNGER.get(), OUTSIDE);
         Infected runner = waiting(h, InfectedTypes.RUNNER.get(), OUTSIDE.add(3, 0, 0));
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         h.onEachTick(() -> h.assertFalse(bomb.isPassenger(), "picked up a lunger"));
         h.succeedWhen(() -> {
             h.assertTrue(runner.getVehicle() == ray, "no runner");
@@ -245,7 +511,7 @@ public final class RayGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-again", skyAccess = true, timeoutTicks = 500)
     public static void goesBackWhenThePassengerDies(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, INSIDE);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         Infected first = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         Infected next = waiting(h, InfectedTypes.RUNNER.get(), OUTSIDE.add(-3, 0, 0));
         h.startSequence()
@@ -276,7 +542,7 @@ public final class RayGameTests {
 
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-aim", skyAccess = true)
     public static void banditsAimInsideTheTrunk(GameTestHelper h) {
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         for (Marksmanship.Part part : Marksmanship.Part.values()) {
             h.assertTrue(ray.getBoundingBox().contains(Gunhand.point(ray, part)), "aim outside the trunk for " + part);
         }
@@ -287,7 +553,7 @@ public final class RayGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-core", skyAccess = true)
     public static void theBellyBreaksAtFourteen(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         hit(h, ray, 0, 6);
         h.assertTrue(ray.getHealth() == 24, "core did not take double");
         ray.invulnerableTime = 0;
@@ -299,7 +565,7 @@ public final class RayGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-wing", skyAccess = true, timeoutTicks = 90)
     public static void aWingCostsItThePassengerThenItsLife(GameTestHelper h) {
         TestPlayers.onlooker(h);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         Infected mob = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         mob.startRiding(ray);
         ray.positionRider(mob);
@@ -321,7 +587,7 @@ public final class RayGameTests {
     public static void bothWingsCanGoButTheFirstShooterGetsTheKill(GameTestHelper h) {
         ServerPlayer first = TestPlayers.fighter(h, INSIDE);
         ServerPlayer second = TestPlayers.fighter(h, INSIDE.add(2, 0, 0));
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         ray.getParts()[5].hurt(ray.damageSources().arrow(new Arrow(EntityType.ARROW, h.getLevel()), first), 9);
         ray.invulnerableTime = 0;
         ray.getParts()[2].hurt(ray.damageSources().arrow(new Arrow(EntityType.ARROW, h.getLevel()), second), 9);
@@ -347,7 +613,7 @@ public final class RayGameTests {
     public static void climbsBeforeTheTower(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, INSIDE);
         for (int y = 0; y < 16; y++) h.setBlock(new BlockPos(8, y, 10), Blocks.STONE);
-        Ray ray = ray(h);
+        Ray ray = emptyRay(h);
         Infected mob = waiting(h, InfectedTypes.SHAMBLER.get(), OUTSIDE);
         mob.startRiding(ray);
         h.succeedWhen(() -> {
@@ -363,7 +629,7 @@ public final class RayGameTests {
     @GameTest(template = MobsGameTests.ARENA, batch = "ray-alone", timeoutTicks = 1650)
     public static void leavesAfterAMinuteEmpty(GameTestHelper h) {
         HordeGameTests.stage(h, (stage, p) -> {
-            Ray ray = h.spawn(InfectedTypes.RAY.get(), HordeGameTests.OUTSIDE.add(0, 12, 0));
+            Ray ray = emptyRay(h, HordeGameTests.OUTSIDE.add(0, 12, 0));
             stage.after.add(ray::discard);
             h.startSequence()
                     .thenExecuteAfter(1199, () -> stage.check(ray.isAlive() && ray.distanceTo(p) < 40, "left early"))
@@ -397,6 +663,7 @@ public final class RayGameTests {
                 for (Ray ray : level.getEntitiesOfClass(Ray.class, p.getBoundingBox().inflate(80))) {
                     if (came.contains(ray)) continue;
                     came.add(ray);
+                    stage.check(!ray.isVehicle(), "brought more than the horde had left");
                     double far = ray.position().subtract(p.position()).horizontalDistance();
                     stage.check(far >= 48 && far <= 64, "came from " + far);
                     ray.discard();

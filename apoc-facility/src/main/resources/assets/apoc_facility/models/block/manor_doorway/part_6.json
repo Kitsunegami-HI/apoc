@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_doorway", "all": "apoc_facility:block/manor_doorway"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [1.6, 12, 16], "faces": {"north": {"uv": [8.5625, 0.0625, 8.7625, 1.5625], "texture": "#all", "cullface": "north"}, "south": {"uv": [8.9375, 0.0625, 9.1375, 1.5625], "texture": "#all", "cullface": "south"}, "west": {"uv": [0.0625, 0.0625, 2.0625, 1.5625], "texture": "#all", "cullface": "west"}, "east": {"uv": [2.1875, 0.0625, 4.1875, 1.5625], "texture": "#all"}, "up": {"uv": [7.5625, 7.6875, 7.7625, 9.6875], "texture": "#all"}}},
+    {"from": [1.6, 10.4, 0], "to": [16, 12, 16], "faces": {"south": {"uv": [9.9375, 11.8125, 11.7375, 12.0125], "texture": "#all", "cullface": "south"}, "up": {"uv": [0.0625, 7.6875, 1.8625, 9.6875], "texture": "#all"}, "down": {"uv": [3.8125, 7.6875, 5.6125, 9.6875], "texture": "#all"}}},
+    {"from": [0, 12, 0.5], "to": [16, 16, 16], "faces": {"north": {"uv": [12.0625, 9.8125, 14.0625, 10.3125], "texture": "#all"}, "south": {"uv": [0.0625, 10.625, 2.0625, 11.125], "texture": "#all", "cullface": "south"}, "west": {"uv": [4.1875, 10.625, 6.125, 11.125], "texture": "#all", "cullface": "west"}, "up": {"uv": [9.0625, 7.6875, 11.0625, 9.625], "texture": "#all", "cullface": "up"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[-4.192, 13.6, -2.6, 7.5, 11.25], [-4.192, 10.4, -2.6, 7.5, 11.65], [-7, 10.4, 0.2, 7.9957, 11.65], [-7, 13.6, 0.2, 7.9957, 11.25]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-10, 13.4, 0.35, 6.2002, 11.6251], [-10, 16.4, 0.35, 6.2002, 11.2502], [-4.6, 16.4, -5, 5.25, 11.25], [-4.6, 15.6, -5, 5.25, 11.35]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-10, 13.4, 0.35, 6.2002, 11.6251], [-4.6, 15.6, -5, 5.25, 11.35], [-5.68, 14.9, -4, 5.4338, 11.4376], [-6.652, 14.2, -3.1, 5.5993, 11.5253]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[-10, 13.4, 0.35, 6.2002, 11.6251], [-6.652, 14.2, -3.1, 5.5993, 11.5253], [-6.868, 13.4, -2.9, 5.636, 11.6253], [-6.868, 13.4, -2.9, 5.636, 11.6253]], "ambientocclusion": false}
+  ]
+}

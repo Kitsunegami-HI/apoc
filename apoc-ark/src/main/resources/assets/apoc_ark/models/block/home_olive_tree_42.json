@@ -1,0 +1,55 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_olive_tree",
+    "all": "apoc_ark:block/home_olive_tree"
+  },
+  "elements": [
+    {
+      "from": [5.1887, 0, 0],
+      "to": [16, 4.2598, 10.5723],
+      "faces": {
+        "south": {
+          "uv": [5.5, 5.875, 6.1757, 6.1412],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.4377, 5.875, 8.0985, 6.1412],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7.25, 0.6252, 7.9257, 1.286],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [13.3439, 0, 0],
+      "to": [16, 7.4192, 12.3172],
+      "faces": {
+        "south": {
+          "uv": [11.8125, 8.4688, 11.9785, 8.9324],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.2058, 8.4688, 13.9756, 8.9324],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [4.7188, 3.9871, 4.8848, 4.7569],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [9.0036, 0, 0],
+      "to": [16, 3.6523, 4.9443],
+      "faces": {
+        "west": {
+          "uv": [0.9321, 7.625, 1.2411, 7.8533],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

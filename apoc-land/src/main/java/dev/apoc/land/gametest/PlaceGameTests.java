@@ -2,6 +2,7 @@ package dev.apoc.land.gametest;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
@@ -9,6 +10,7 @@ import com.mojang.serialization.JsonOps;
 import dev.apoc.land.ApocLand;
 import dev.apoc.land.look.CoverFeature;
 import dev.apoc.land.look.GroundFeature;
+import dev.apoc.land.look.LandAir;
 import dev.apoc.land.look.Trees;
 import dev.apoc.land.place.Fan;
 import dev.apoc.land.place.Frame;
@@ -41,6 +43,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,6 +66,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -86,6 +90,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -448,6 +453,34 @@ public final class PlaceGameTests {
             for (BlockPos at : spots(level, placed)) if (climbed.stream().noneMatch(w -> w.distManhattan(at) <= 3 && Math.abs(w.getY() - at.getY()) <= 2)) wrong.add("nobody gets to " + level.getBlockState(at) + " at " + at.toShortString() + " in " + id);
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + String.join("; ", wrong.stream().limit(12).toList()));
+        h.succeed();
+    }
+
+    /** In the rooms of the house in the hills there is their own light, for who stands there and as long as they do: not in its garden, nor under its floor. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void aRoomHasItsOwnLight(GameTestHelper h) {
+        ServerLevel level = TestLand.level(h.getLevel().getServer(), TestLand.ONE);
+        Plan.Placed manor = nearest(level, ApocLand.id("manor"));
+        Place.Room room = manor.place().rooms().getFirst();
+        // In the frame of the place: before the piano, in the garden, under the dining room
+        BlockPos in = at(manor, 0, 11, 29).atY(manor.site().y() + 11), garden = at(manor, 0, 27, 58).atY(manor.site().y() + 1), under = in.atY(manor.site().y());
+        for (BlockPos at : List.of(in, garden)) level.getChunk(at);
+        h.assertTrue(room.atmosphere().equals(LandAir.room(level, in)), "before the piano the light is " + LandAir.room(level, in));
+        h.assertTrue(LandAir.room(level, garden) == null && LandAir.room(level, under) == null, "in the garden the light is " + LandAir.room(level, garden) + ", under the floor " + LandAir.room(level, under));
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "[Guest]"));
+        List<Float> told = new ArrayList<>();
+        try {
+            LandAir.setTestScreen((to, air, strength, ticks) -> {
+                if (to == player && air.equals(room.atmosphere())) told.add(strength);
+            });
+            for (BlockPos at : List.of(garden, in, in, garden, garden)) {
+                player.setPos(at.getCenter());
+                LandAir.look(player);
+            }
+            h.assertTrue(told.equals(List.of(1f, 0f)), "going in and out again one is told " + told);
+        } finally {
+            LandAir.setTestScreen(null);
+        }
         h.succeed();
     }
 
