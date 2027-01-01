@@ -17,14 +17,14 @@ public final class Aboard {
 
     /** What it goes with. */
     @Nullable
-    CabinBoat boat;
+    Deck boat;
     static final int NEVER = -9;
     /** By that boat's clock, when it was last said to hold her ({@link Carrying#hold}). */
     int saidAt = NEVER;
 
     // ---- Within Entity#move: the boat under its feet, the one whose walls are in its way, along which of its axes, and the speed it had.
     @Nullable
-    CabinBoat support, wall;
+    Deck support, wall;
     boolean blockedX, blockedZ, hullOnly;
     Vec3 speed = Vec3.ZERO, held = Vec3.ZERO;
 
@@ -79,10 +79,15 @@ public final class Aboard {
         return aboard;
     }
 
-    /** The boat {@code e} goes with: it stands on her, sits in her or holds her; null if it does none of these. */
-    public static @Nullable CabinBoat boat(Entity e) {
-        if (e.getVehicle() instanceof BoatSeat seat) return seat.boat();
+    /** What {@code e} goes with: it stands on it, sits in it or holds it; null if it does none of these. */
+    public static @Nullable Deck deck(Entity e) {
+        if (e.getVehicle() instanceof Deck.Seat seat) return seat.deck();
         Aboard aboard = of(e);
         return aboard == null ? null : aboard.boat;
+    }
+
+    /** That, if it is a boat. */
+    public static @Nullable CabinBoat boat(Entity e) {
+        return deck(e) instanceof CabinBoat boat ? boat : null;
     }
 }

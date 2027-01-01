@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * A place to sit on a boat, the helm's among them: nothing to see, there as long as the boat is, and where the boat has it.
  * Each is a vehicle of its own, or those on one boat could not hit each other, and one who logs out would take the boat along.
  */
-public final class BoatSeat extends Entity {
+public final class BoatSeat extends Entity implements Deck.Seat {
     private static final EntityDataAccessor<Integer> BOAT = SynchedEntityData.defineId(BoatSeat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PLACE = SynchedEntityData.defineId(BoatSeat.class, EntityDataSerializers.INT);
 
@@ -41,6 +41,11 @@ public final class BoatSeat extends Entity {
 
     @Nullable CabinBoat boat() {
         return level().getEntity(entityData.get(BOAT)) instanceof CabinBoat boat ? boat : null;
+    }
+
+    @Override
+    public @Nullable Deck deck() {
+        return boat();
     }
 
     public BoatShape.Place place() {

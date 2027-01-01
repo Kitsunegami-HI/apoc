@@ -88,7 +88,7 @@ public final class BoatPayloads {
         r.playToServer(Walk.TYPE, Walk.CODEC, (p, ctx) -> WalkCheck.walked((ServerPlayer) ctx.player(), p));
     }
 
-    static void toWatchers(CabinBoat boat, CustomPacketPayload payload) {
+    static void toWatchers(Deck boat, CustomPacketPayload payload) {
         PacketDistributor.sendToPlayersTrackingEntity(boat, payload);
     }
 
