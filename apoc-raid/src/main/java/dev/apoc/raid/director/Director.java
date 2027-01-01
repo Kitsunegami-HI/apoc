@@ -339,14 +339,22 @@ public final class Director {
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
         centre = centre.scale(1.0 / cluster.size());
+        RegionQuery.Info region = RegionQuery.get().at(level, BlockPos.containing(centre));
+        // The further out, the more of them, and the worse.
+        FarOut far = RaidConfig.farOut();
+        return look(level, cluster, centre, region, far.widen(settings, region.tier()), pools, random, far.spawns(maxSpawns, region.tier()), extra,
+                far.widen(roles, region.tier()), spawnType);
+    }
+
+    private static Look look(ServerLevel level, List<? extends Player> cluster, Vec3 centre, RegionQuery.Info region, DirectorSettings settings,
+                             List<SpawnPool> pools, RandomSource random, int maxSpawns, int extra, DirectorRoles roles, MobSpawnType spawnType) {
         BlockPos middle = BlockPos.containing(centre);
-        RegionQuery.Info region = RegionQuery.get().at(level, middle);
         // In a safe zone nothing comes to them but in a spawn zone.
         boolean safe = settings.respectSafeZones() && region.safeZone();
         if (safe && cluster.stream().allMatch(p -> spawnZonesNear(level, p, settings).isEmpty())) return Look.NONE;
         // Who the players are and how long they have stayed out: how many come, and how strong (#87).
         Pressure pressure = Pressure.of(level, cluster, middle, region, settings);
-        float miasma = Math.min(region.miasma(), pressure.miasmaCap());
+        float miasma = RaidConfig.farOut().miasma(Math.min(region.miasma(), pressure.miasmaCap()), region.tier());
         // A disaster on here (an ash storm, M2): spots nearer and more from behind, leaning on noise, a bigger budget.
         Weather weather = Weather.at(level, centre, settings);
         DirectorSettings placing = weather.placing(settings);

@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
 import java.util.List;
 import java.util.Optional;
@@ -18,11 +19,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code /apoc_mobs threat}: the threat level where the caller stands and where it comes from, the cap the players'
  * difficulty puts on it, and so the level an infected spawning here takes. {@code /apoc_mobs horde <size> [profile]}: a horde
- * after the caller, as a surge would bring one. {@code /apoc_mobs crows}: {@link CrowCommands}. Operators only.
+ * after the caller, as a surge would bring one. {@code /apoc_mobs tier [<1 to 5>|auto]}: how far out it is where the caller
+ * stands ({@link Peril}), or has all that spawns from now on go by that tier wherever it is, until the server stops.
+ * {@code /apoc_mobs crows}: {@link CrowCommands}. Operators only.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class MobsCommand {
@@ -33,7 +37,11 @@ public final class MobsCommand {
         event.getDispatcher().register(Commands.literal(ApocMobs.MODID)
                 .requires(s -> s.hasPermission(2))
                 .then(CrowCommands.tree())
-                .then(Commands.literal("horde").then(Commands.argument("size", IntegerArgumentType.integer(1, 500))
+                .then(Commands.literal("tier").executes(MobsCommand::tier)
+                        .then(Commands.literal("auto").executes(ctx -> tier(ctx, null)))
+                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, Peril.TIERS))
+                                .executes(ctx -> tier(ctx, IntegerArgumentType.getInteger(ctx, "tier")))))
+                .then(Commands.literal("horde").then(Commands.argument("size", IntegerArgumentType.integer(1, 10000))
                         .executes(ctx -> horde(ctx, Optional.empty()))
                         .then(Commands.argument("profile", ResourceLocationArgument.id())
                                 .executes(ctx -> horde(ctx, Optional.of(ResourceLocationArgument.getId(ctx, "profile")))))))
@@ -41,7 +49,7 @@ public final class MobsCommand {
                     BlockPos pos = BlockPos.containing(ctx.getSource().getPosition());
                     float t = Threat.at(ctx.getSource().getLevel(), pos);
                     float cap = Threat.cap(ctx.getSource().getLevel(), pos);
-                    float spawns = Math.min(t, cap);
+                    float spawns = Threat.forSpawn(ctx.getSource().getLevel(), pos);
                     String source = Threat.source().name().toLowerCase(java.util.Locale.ROOT);
                     ctx.getSource().sendSuccess(() -> Component.translatable("commands.apoc_mobs.threat",
                             String.format(java.util.Locale.ROOT, "%.1f", t),
@@ -50,6 +58,19 @@ public final class MobsCommand {
                             String.format(java.util.Locale.ROOT, "%.1f", spawns)), false);
                     return Math.round(spawns);
                 })));
+    }
+
+    private static int tier(CommandContext<CommandSourceStack> ctx) {
+        int tier = Peril.tier(ctx.getSource().getLevel(), BlockPos.containing(ctx.getSource().getPosition()));
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.apoc_mobs.tier", tier), false);
+        return tier;
+    }
+
+    private static int tier(CommandContext<CommandSourceStack> ctx, @Nullable Integer tier) {
+        Peril.everywhere(tier);
+        ctx.getSource().sendSuccess(() -> tier == null ? Component.translatable("commands.apoc_mobs.tier.auto")
+                : Component.translatable("commands.apoc_mobs.tier.everywhere", tier), true);
+        return 1;
     }
 
     private static int horde(CommandContext<CommandSourceStack> ctx, Optional<ResourceLocation> profile) throws CommandSyntaxException {

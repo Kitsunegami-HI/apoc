@@ -1,6 +1,8 @@
 package dev.apoc.mobs;
 
+import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -291,6 +293,70 @@ public final class MobsConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("The far end: what the infected are where regions are of tier 5 (apoc-raid's, by distance from 0,0). At tier 1 they",
+                "are as the rest of this file has them; in between they are on a straight line from the one to the other. What they can",
+                "do far out (dig, build, run, never sleep) is data: apoc_mobs/ability, by tier.").push("farEnd");
+    }
+
+    static final ModConfigSpec.DoubleValue FAR_HEALTH = BUILDER
+            .comment("Times as much health.")
+            .defineInRange("health", 3.0, 0.1, 100.0);
+
+    static final ModConfigSpec.DoubleValue FAR_DAMAGE = BUILDER
+            .comment("Times as much damage a blow.")
+            .defineInRange("damage", 3.0, 0.1, 100.0);
+
+    static final ModConfigSpec.DoubleValue FAR_PACE = BUILDER
+            .comment("Times as fast over the ground.")
+            .defineInRange("pace", 1.55, 0.1, 10.0);
+
+    static final ModConfigSpec.DoubleValue FAR_SIGHT = BUILDER
+            .comment("Times as far that they see, hunt and find their way.")
+            .defineInRange("sight", 1.5, 0.1, 4.0);
+
+    static final ModConfigSpec.DoubleValue FAR_ARMOR = BUILDER
+            .comment("Armour (a full set of iron is 15). What goes through armour goes through this.")
+            .defineInRange("armor", 12.0, 0.0, 30.0);
+
+    static final ModConfigSpec.DoubleValue FAR_CORE = BUILDER
+            .comment("Times as much that the core takes before it shatters.")
+            .defineInRange("core", 3.0, 0.1, 100.0);
+
+    static final ModConfigSpec.DoubleValue FAR_KNOCKBACK = BUILDER
+            .comment("Knockback resistance (0 none, 1 immovable).")
+            .defineInRange("knockbackResistance", 0.8, 0.0, 1.0);
+
+    static final ModConfigSpec.IntValue FAR_BLOW_TICKS = BUILDER
+            .comment("Ticks between one's blows (20 near the origin).")
+            .defineInRange("blowTicks", 8, 1, 20);
+
+    static final ModConfigSpec.IntValue FAR_BREATHER = BUILDER
+            .comment("Ticks for which whoever they struck cannot be hurt again (10 near the origin, as in vanilla): the fewer, the worse",
+                    "it is to have many of them about one.")
+            .defineInRange("breatherTicks", 4, 0, 10);
+
+    static final ModConfigSpec.DoubleValue FAR_DIGGING = BUILDER
+            .comment("Times as fast that they break what is in their way.")
+            .defineInRange("digging", 4.0, 0.1, 100.0);
+
+    static final ModConfigSpec.DoubleValue FAR_BREAKING = BUILDER
+            .comment("Times as many blocks that they may break a second and in one chunk ([breaking]), and steps of ash they may grow.")
+            .defineInRange("breaking", 16.0, 0.1, 100.0);
+
+    static final ModConfigSpec.DoubleValue FAR_AT_ONCE = BUILDER
+            .comment("Times as many of a horde, and of all hordes, that are in the world at once ([hordes]).")
+            .defineInRange("hordeAtOnce", 5.0, 0.1, 32.0);
+
+    static final ModConfigSpec.DoubleValue FAR_HORDE = BUILDER
+            .comment("Times as many that come in a horde. This alone is on no straight line but by the cube of how far out it is: ten times",
+                    "at tier 2 with 600, 76 at tier 3, 250 at tier 4.")
+            .defineInRange("hordeSize", 600.0, 1.0, 10000.0);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MobsConfig() {}
@@ -313,6 +379,70 @@ public final class MobsConfig {
 
     public static double speedPerLevel() {
         return value(SPEED_PER_LEVEL);
+    }
+
+    public static double farHealth() {
+        return value(FAR_HEALTH);
+    }
+
+    public static double farDamage() {
+        return value(FAR_DAMAGE);
+    }
+
+    public static double farPace() {
+        return value(FAR_PACE);
+    }
+
+    public static double farSight() {
+        return value(FAR_SIGHT);
+    }
+
+    public static double farArmor() {
+        return value(FAR_ARMOR);
+    }
+
+    public static double farCore() {
+        return value(FAR_CORE);
+    }
+
+    public static double farKnockbackResistance() {
+        return value(FAR_KNOCKBACK);
+    }
+
+    /** Ticks between blows, so far out. */
+    public static int blowTicks(float peril) {
+        return Math.round(Mth.lerp(peril, 20, SPEC.isLoaded() ? FAR_BLOW_TICKS.getAsInt() : FAR_BLOW_TICKS.getDefault()));
+    }
+
+    /** Ticks for which one struck is safe from the next, so far out. */
+    public static int breather(float peril) {
+        return Math.round(Mth.lerp(peril, 10, SPEC.isLoaded() ? FAR_BREATHER.getAsInt() : FAR_BREATHER.getDefault()));
+    }
+
+    /** Times as fast at breaking, so far out. */
+    public static double digging(float peril) {
+        return Peril.times(peril, value(FAR_DIGGING));
+    }
+
+    public static int perSecond(float peril) {
+        return (int) Math.round(perSecond() * Peril.times(peril, value(FAR_BREAKING)));
+    }
+
+    public static int perChunk(float peril) {
+        return (int) Math.round(perChunk() * Peril.times(peril, value(FAR_BREAKING)));
+    }
+
+    public static int hordeHere(float peril) {
+        return (int) Math.round(hordeHere() * Peril.times(peril, value(FAR_AT_ONCE)));
+    }
+
+    public static int hordesHere(float peril) {
+        return (int) Math.round(hordesHere() * Peril.times(peril, value(FAR_AT_ONCE)));
+    }
+
+    /** How many come where {@code size} were asked for, so far out. */
+    public static int hordeSize(int size, float peril) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(size * (1 + (value(FAR_HORDE) - 1) * peril * peril * peril)));
     }
 
     public static double wakeRange() {

@@ -4,8 +4,11 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.block.AshClot;
 import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.threat.Ability;
+import dev.apoc.mobs.threat.Peril;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -55,19 +58,23 @@ public final class Breaking {
     /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, a player near, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
         if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)
-                && !((mob instanceof Bulwark || mob instanceof Infected infected && infected.hasSmashingArm()) && wall(level, pos, state))) return false;
+                && !((mob instanceof Bulwark || mob instanceof Infected infected && (infected.hasSmashingArm() || infected.has(Ability.DIG))) && wall(level, pos, state))) return false;
+        return mayChange(mob, level, pos) && EventHooks.onEntityDestroyBlock(mob, pos, state);
+    }
+
+    /** Whether {@code mob} may change anything at {@code pos}, whatever is there: a player near, safe zones and griefing. */
+    static boolean mayChange(Mob mob, ServerLevel level, BlockPos pos) {
         if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, PLAYER_RANGE, e -> !e.isSpectator()) == null) return false;
         if (regions.get().at(level, pos).safeZone()) return false;
-        if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
-        return EventHooks.onEntityDestroyBlock(mob, pos, state);
+        return !MobsConfig.obeyMobGriefing() || EventHooks.canEntityGrief(level, mob);
     }
 
     /**
      * What a breaker takes down with its arm: any block that stands in the way and can be broken at all, but those that hold
-     * something (a chest, a machine) and those in {@link #SPARED}.
+     * something (a chest, a machine), those in {@link #SPARED}, and the steps others of them have grown.
      */
     static boolean wall(ServerLevel level, BlockPos pos, BlockState state) {
-        return state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity() && !state.is(SPARED) && !state.getCollisionShape(level, pos).isEmpty();
+        return state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity() && !state.is(SPARED) && !state.is(AshClot.BLOCK.get()) && !state.getCollisionShape(level, pos).isEmpty();
     }
 
     /** Whether the budget has room for one more block at {@code pos} now. */
@@ -77,12 +84,18 @@ public final class Breaking {
             second = now / 20;
             brokenThisSecond = 0;
         }
-        if (brokenThisSecond >= MobsConfig.perSecond()) return false;
+        float peril = Peril.at(level, pos);
+        if (brokenThisSecond >= MobsConfig.perSecond(peril)) return false;
         ArrayDeque<Long> times = chunk(level, pos);
         // A time after now is from another world (single player, an older save): forget it.
         if (!times.isEmpty() && times.peekLast() > now) times.clear();
         while (!times.isEmpty() && now - times.peekFirst() >= CHUNK_WINDOW) times.pollFirst();
-        return times.size() < MobsConfig.perChunk();
+        return times.size() < MobsConfig.perChunk(peril);
+    }
+
+    static void charge(ServerLevel level, BlockPos pos) {
+        brokenThisSecond++;
+        chunk(level, pos).addLast(level.getGameTime());
     }
 
     /**
@@ -95,8 +108,7 @@ public final class Breaking {
         if (!allowed(mob, pos, state)) return false;
         if (!(mob instanceof Bulwark)) {
             if (!budgetAllows(level, pos)) return false;
-            brokenThisSecond++;
-            chunk(level, pos).addLast(level.getGameTime());
+            charge(level, pos);
         }
         return level.destroyBlock(pos, false, mob);
     }

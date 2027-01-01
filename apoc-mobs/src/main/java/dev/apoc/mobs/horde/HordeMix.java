@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, List<Entry> air, float others,
         Optional<ResourceLocation> leader) {
     public static final ResourceLocation USUAL = ApocMobs.id("usual");
+    private static final int LOT = 40;
 
     public HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
         this(entries, water, elites, List.of(), others, Optional.empty());
@@ -45,7 +46,7 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
      * @param entity the entity type; one that is not installed is left out
      * @param weight how often, against the others
      * @param from   the least threat level it comes at
-     * @param most   at most this many in one horde; 0 for any number
+     * @param most   at most this many in one horde, and as many again for each {@link #LOT} of it beyond the first; 0 for any number
      * @param waters in what water it comes, if it comes out of that
      */
     public record Entry(ResourceLocation entity, int weight, float from, int most, Waters waters) {
@@ -94,8 +95,9 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
         return draw(may(elite ? elites : entries, threat, size, came, installed), random);
     }
 
-    @Nullable ResourceLocation drawAir(float threat, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
-        return draw(air.stream().filter(e -> threat >= e.from() && (e.most() == 0 || came.applyAsInt(e.entity()) < e.most())
+    @Nullable ResourceLocation drawAir(float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
+        int lots = Math.max(1, size / LOT);
+        return draw(air.stream().filter(e -> threat >= e.from() && (e.most() == 0 || came.applyAsInt(e.entity()) < e.most() * lots)
                 && installed.test(e.entity())).toList(), random);
     }
 
@@ -112,7 +114,8 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
     private List<Entry> may(List<Entry> all, float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed) {
         // Of the whole horde, whichever way they came.
         int strangers = Stream.of(entries, water, elites).flatMap(List::stream).filter(e -> !e.ours()).map(Entry::entity).distinct().mapToInt(came).sum();
-        return all.stream().filter(e -> threat >= e.from() && (e.most() == 0 || came.applyAsInt(e.entity()) < e.most())
+        int lots = Math.max(1, size / LOT);
+        return all.stream().filter(e -> threat >= e.from() && (e.most() == 0 || came.applyAsInt(e.entity()) < e.most() * lots)
                 && (e.ours() || strangers < (int) (size * others)) && installed.test(e.entity())).toList();
     }
 

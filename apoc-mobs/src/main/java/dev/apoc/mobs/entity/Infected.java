@@ -6,6 +6,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.BreachGoal;
+import dev.apoc.mobs.ai.BuildGoal;
 import dev.apoc.mobs.ai.BreathGoal;
 import dev.apoc.mobs.ai.ClimbGoal;
 import dev.apoc.mobs.ai.DormantGoal;
@@ -41,6 +42,8 @@ import dev.apoc.mobs.kind.Spit;
 import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
+import dev.apoc.mobs.threat.FarEnd;
+import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
 import java.util.EnumSet;
 import java.util.Set;
@@ -186,6 +189,8 @@ public class Infected extends Monster {
     /** The threat level it spawned at, and whether its abilities have been drawn. Saved. */
     private float threat;
     private boolean drawn;
+    /** How far out it spawned ({@link Peril}). Saved. */
+    private float peril;
     // Made lazily, like archetype: goals ask for it during construction.
     private Set<Ability> abilities;
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
@@ -270,6 +275,7 @@ public class Infected extends Monster {
         goalSelector.addGoal(0, new SwellGoal(this));
         goalSelector.addGoal(1, new ClimbGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
+        goalSelector.addGoal(1, new BuildGoal(this));
         goalSelector.addGoal(1, new StepOverGoal(this));
         goalSelector.addGoal(1, new StepOffGoal(this));
         goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
@@ -295,6 +301,12 @@ public class Infected extends Monster {
             @Override
             public boolean canContinueToUse() {
                 return !KeepAwayGoal.holdsOff(Infected.this) && super.canContinueToUse();
+            }
+
+            /** Vanilla's second between blows, less of it the further out. */
+            @Override
+            protected boolean isTimeToAttack() {
+                return getTicksUntilNextAttack() <= adjustedTickDelay(20) - adjustedTickDelay(MobsConfig.blowTicks(peril));
             }
         });
         goalSelector.addGoal(6, new InvestigateGoal(this, 0.9));
@@ -474,7 +486,8 @@ public class Infected extends Monster {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
-        return !fallingFromRay && super.causeFallDamage(distance, multiplier, source);
+        // At the far end they come off the roofs as they please.
+        return !fallingFromRay && super.causeFallDamage(distance, multiplier * (1 - peril), source);
     }
 
     public boolean justLanded() {
@@ -502,7 +515,7 @@ public class Infected extends Monster {
             return;
         }
         // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
-        if (archetype().sprints()) {
+        if (archetype().sprints() || has(Ability.RUN)) {
             boolean sprint = shouldSprint();
             if (sprint != isSprinting()) setSprinting(sprint);
         }
@@ -516,7 +529,7 @@ public class Infected extends Monster {
         if (everyHalfSecond) generatorGoal.look();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
-        if (everyHalfSecond && target != null && Targets.downed(target)) {
+        if (everyHalfSecond && target != null && !has(Ability.MERCILESS) && Targets.downed(target)) {
             LivingEntity other = prey();
             if (other != null && other != target && !Targets.downed(other)) setTarget(other);
         }
@@ -900,11 +913,13 @@ public class Infected extends Monster {
     public void draw(float threat, boolean heal) {
         this.threat = threat;
         this.drawn = true;
+        peril = level() instanceof ServerLevel server ? Peril.at(server, blockPosition()) : 0;
         abilities().clear();
-        abilities().addAll(AbilityLadder.draw(getType(), abilityThreat(), random));
+        abilities().addAll(AbilityLadder.draw(getType(), abilityThreat(), peril, random));
         scale(Attributes.MAX_HEALTH, THREAT_HEALTH, MobsConfig.healthPerLevel());
         scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
         scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
+        FarEnd.strengthen(this, peril);
         if (isElite()) Elite.strengthen(this);
         // One told what it is before it spawns (a command's or a spawn pool's data) stays that, wherever it is.
         takeAfter(strainId() != null ? strainId() : Strain.draw(getType(), level().getBiome(blockPosition()), random));
@@ -941,7 +956,7 @@ public class Infected extends Monster {
     @Override
     public boolean fireImmune() {
         Strain strain = entityData == null ? null : strain();
-        return super.fireImmune() || strain != null && strain.fireProof();
+        return super.fireImmune() || strain != null && strain.fireProof() || has(Ability.FIREPROOF);
     }
 
     private void scale(Holder<Attribute> attribute, ResourceLocation id, double perLevel) {
@@ -951,6 +966,11 @@ public class Infected extends Monster {
         if (threat > 0 && perLevel > 0) {
             a.addPermanentModifier(new AttributeModifier(id, threat * perLevel, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         }
+    }
+
+    /** How far out it spawned, 0 to 1 ({@link Peril}). */
+    public float peril() {
+        return peril;
     }
 
     /** The threat level it spawned at. */
@@ -986,7 +1006,7 @@ public class Infected extends Monster {
     /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */
     public boolean canBreak() {
         // On a boat nothing that is in its way is a block.
-        return !isArmless() && aboard == null && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
+        return !isArmless() && aboard == null && (has(Ability.BREAK_DOORS) || has(Ability.BREACH) || has(Ability.DIG));
     }
 
     /** Where it means to go and look, if anywhere (a stale lead is none, even before its AI next runs). */
@@ -1093,7 +1113,7 @@ public class Infected extends Monster {
         // Hordes (M4a) will spawn as events, and reinforcements a leader called for as such (the lib's ReinforcementEvent),
         // both awake; every other infected is born dormant. Its walls are read from the level it is being added to (while
         // the world generates, the region being made), never the server level.
-        if (spawnType != MobSpawnType.EVENT && spawnType != MobSpawnType.REINFORCEMENT) fallDormant(level);
+        if (spawnType != MobSpawnType.EVENT && spawnType != MobSpawnType.REINFORCEMENT && !has(Ability.SLEEPLESS)) fallDormant(level);
         return groupData;
     }
 
@@ -1115,6 +1135,7 @@ public class Infected extends Monster {
         }
         if (!drawn) return;
         tag.putFloat("Threat", threat);
+        if (peril > 0) tag.putFloat("Peril", peril);
         ListTag list = new ListTag();
         for (Ability a : abilities()) list.add(StringTag.valueOf(a.getSerializedName()));
         tag.put("Abilities", list);
@@ -1143,6 +1164,7 @@ public class Infected extends Monster {
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
         drawn = true;
         threat = tag.getFloat("Threat");
+        peril = tag.getFloat("Peril");
         abilities().clear();
         for (Tag t : tag.getList("Abilities", Tag.TAG_STRING)) {
             for (Ability a : Ability.values()) if (a.getSerializedName().equals(t.getAsString())) abilities().add(a);
@@ -1153,8 +1175,9 @@ public class Infected extends Monster {
     /** A sprinter runs at a target it can see within {@link #SPRINT_RANGE}, and walks otherwise. A crawler never runs. */
     private boolean shouldSprint() {
         LivingEntity target = getTarget();
-        return target != null && target.isAlive() && !isLying() && distanceToSqr(target) < SPRINT_RANGE * SPRINT_RANGE
-                && dev.apoc.mobs.npc.Smoke.sees(this, target) && !getNavigation().isDone();
+        double range = SPRINT_RANGE * (1 + peril);
+        return target != null && target.isAlive() && !isLying() && distanceToSqr(target) < range * range
+                && (has(Ability.RELENTLESS) || dev.apoc.mobs.npc.Smoke.sees(this, target)) && !getNavigation().isDone();
     }
 
     /**
@@ -1287,6 +1310,8 @@ public class Infected extends Monster {
         if (hit) {
             if (level() instanceof ServerLevel server) EnchantmentHelper.doPostAttackEffects(server, target, source);
             setLastHurtMob(target);
+            // Vanilla lets nothing hurt whoever was just hurt for half a second, so ten of them would do no more than one.
+            if (peril > 0 && target instanceof LivingEntity living) living.invulnerableTime = Math.min(living.invulnerableTime, 10 + MobsConfig.breather(peril));
             if (!bite && strain != null && target instanceof LivingEntity living) strain.claw().after(living, this);
             playSound(MobsSounds.INFECTED_ATTACK.get(), 1.0F, getVoicePitch());
         }

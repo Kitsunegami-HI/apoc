@@ -1,8 +1,10 @@
 package dev.apoc.mobs.ai;
 
 import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.threat.Ability;
+import dev.apoc.mobs.threat.Peril;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -74,7 +76,13 @@ public class BreachGoal extends Goal {
     }
 
     /** A smashing arm is twice as fast at what the others can break too. */
+    /** Far out all of them are faster at it ({@link MobsConfig#digging}). */
     static int ticks(Mob mob, BlockPos block, BlockState state, boolean smashing) {
+        float peril = mob instanceof Infected infected ? infected.peril() : mob.level() instanceof ServerLevel level ? Peril.at(level, block) : 0;
+        return (int) Math.max(5, hits(mob, block, state, smashing) / MobsConfig.digging(peril));
+    }
+
+    private static int hits(Mob mob, BlockPos block, BlockState state, boolean smashing) {
         int most = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
         return smashing && state.is(ApocTags.Blocks.BREAKABLE) ? most / 2 : most;
     }
@@ -150,6 +158,9 @@ public class BreachGoal extends Goal {
         BlockPos ahead = here.relative(toward);
         // Its own block too: pressed against a door, it stands in the door's block.
         List<BlockPos> candidates = new ArrayList<>(List.of(here, here.above(), ahead, ahead.above()));
+        boolean digs = mob.has(Ability.DIG);
+        // To one below it, straight down once it is over them, and down a step at a time before that.
+        if (digs && to.y < mob.getY() - 1) candidates.add(Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) < 2 ? here.below() : ahead.below());
         if (next != null) {
             candidates.add(next);
             candidates.add(next.above());
@@ -159,7 +170,7 @@ public class BreachGoal extends Goal {
             if (s.isAir() || !(mob.level() instanceof ServerLevel)) continue;
             boolean door = s.is(BlockTags.WOODEN_DOORS) || s.is(ApocTags.Blocks.DOORLIKE);
             if (door && (!mob.has(Ability.BREAK_DOORS) || s.getOptionalValue(DoorBlock.OPEN).orElse(false))) continue;
-            if (!door && !mob.has(Ability.BREACH) && !mob.hasSmashingArm()) continue;
+            if (!door && !digs && !mob.has(Ability.BREACH) && !mob.hasSmashingArm()) continue;
             if (Breaking.allowed(mob, pos, s)) return pos;
         }
         return null;

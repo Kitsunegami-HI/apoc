@@ -6,6 +6,7 @@ import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.StayRules;
 import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.FarOut;
 import dev.apoc.raid.director.SpawnZone;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.nest.NestSettings;
@@ -23,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.jetbrains.annotations.Nullable;
 
 /** apoc-raid's server config ({@code serverconfig/apoc_raid-server.toml}). */
 public final class RaidConfig {
@@ -855,6 +857,28 @@ public final class RaidConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The far end: what the director does in regions of tier 5 (regions.tierDistances), times what it does in those of tier 1.",
+                "In between it is on a straight line from the one to the other. How strong each monster is there is apoc-mobs' config.").push("farEnd");
+    }
+
+    static final ModConfigSpec.BooleanValue FAR_ENABLED = BUILDER
+            .comment("Off, the director does everywhere as it does in regions of tier 1.")
+            .define("enabled", FarOut.DEFAULT.enabled());
+    static final ModConfigSpec.DoubleValue FAR_COUNT = BUILDER
+            .comment("Times as many monsters wanted around each player (perPlayerDay, perPlayerNight).")
+            .defineInRange("count", FarOut.DEFAULT.count(), 0.0, 100.0);
+    static final ModConfigSpec.DoubleValue FAR_CAPS = BUILDER
+            .comment("Times capPerPlayer, capPerRegion and maxSpawnsPerEvaluation.")
+            .defineInRange("caps", FarOut.DEFAULT.caps(), 0.0, 100.0);
+    static final ModConfigSpec.DoubleValue FAR_ELITES = BUILDER
+            .comment("Times the elites' share and how many of them a region holds. There they come whoever the players are.")
+            .defineInRange("elites", FarOut.DEFAULT.elites(), 0.0, 100.0);
+    static final ModConfigSpec.DoubleValue FAR_MIASMA = BUILDER
+            .comment("The spawn pools are read as if the miasma were at least this, whoever the players are (0 to 100).")
+            .defineInRange("miasma", FarOut.DEFAULT.miasma(), 0.0, 100.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -1131,6 +1155,21 @@ public final class RaidConfig {
     }
 
     /** The director's numbers from the config, made consistent; the defaults until it has loaded. */
+    private static @Nullable FarOut farForTests;
+
+    /** For tests: what {@link #farOut} is instead; null for the config's again. Returns what it was. */
+    public static @Nullable FarOut setFarOutForTests(@Nullable FarOut far) {
+        FarOut was = farForTests;
+        farForTests = far;
+        return was;
+    }
+
+    /** What changes with the distance from 0,0. */
+    public static FarOut farOut() {
+        if (farForTests != null) return farForTests;
+        return SPEC.isLoaded() ? new FarOut(FAR_ENABLED.getAsBoolean(), FAR_COUNT.getAsDouble(), FAR_CAPS.getAsDouble(), FAR_ELITES.getAsDouble(), FAR_MIASMA.getAsDouble()) : FarOut.DEFAULT;
+    }
+
     public static DirectorSettings director() {
         if (!SPEC.isLoaded()) return DirectorSettings.DEFAULT;
         int minInterval = MIN_INTERVAL.getAsInt();

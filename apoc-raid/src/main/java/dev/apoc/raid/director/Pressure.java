@@ -67,7 +67,7 @@ public record Pressure(List<Double> weights, double count, double capacity, doub
         double groupD = rules.group(ds);
         double special = RegionalDifficulty.special(level, centre, rules, region.miasma());
         return new Pressure(weights, count, capacity, groupD, special, rules.miasmaCap(groupD, special),
-                rules.eliteFactor(groupD) * rules.regionalElite(special));
+                RaidConfig.farOut().elites(rules.eliteFactor(groupD) * rules.regionalElite(special), region.tier()));
     }
 
     /**
@@ -83,7 +83,8 @@ public record Pressure(List<Double> weights, double count, double capacity, doub
      * How strong things may be at one spot (decided item 39: the local regional difficulty where they spawn).
      *
      * @param region     the spot's region
-     * @param miasma     the region's miasma as the pools are read there, capped for the group
+     * @param miasma     the region's miasma as the pools are read there, capped for the group, but no less than how far
+     *                   out it is makes it ({@link FarOut})
      * @param eliteScale the elites' share is multiplied by this there
      */
     public record Strength(RegionQuery.Info region, float miasma, double eliteScale) {}
@@ -92,8 +93,9 @@ public record Pressure(List<Double> weights, double count, double capacity, doub
     public static Strength strengthAt(ServerLevel level, BlockPos spot, double groupD, DifficultyRules rules) {
         RegionQuery.Info info = RegionQuery.get().at(level, spot);
         double special = RegionalDifficulty.special(level, spot, rules, info.miasma());
-        return new Strength(info, Math.min(info.miasma(), rules.miasmaCap(groupD, special)),
-                rules.eliteFactor(groupD) * rules.regionalElite(special));
+        FarOut far = RaidConfig.farOut();
+        return new Strength(info, far.miasma(Math.min(info.miasma(), rules.miasmaCap(groupD, special)), info.tier()),
+                far.elites(rules.eliteFactor(groupD) * rules.regionalElite(special), info.tier()));
     }
 
     /** {@link #factor} by the running config. */

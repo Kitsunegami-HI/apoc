@@ -2,6 +2,7 @@ package dev.apoc.mobs.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.mobs.horde.HordeCrowd;
+import dev.apoc.mobs.horde.HordeSea;
 import dev.apoc.mobs.horde.Walkers;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,6 +71,11 @@ final class HordeAfarScenes {
         CROWDS.add(crowd);
     }
 
+    /** How many are to be there before it is timed. */
+    static void expect(int count) {
+        expected = count;
+    }
+
     static void begin(Options options) {
         if (!measuring) {
             limit = options.framerateLimit().get();
@@ -104,6 +110,7 @@ final class HordeAfarScenes {
             int present = 0;
             for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
                 if (entity instanceof HordeCrowd crowd) present += crowd.count();
+                if (entity instanceof HordeSea sea) present += sea.count();
             }
             if (present != expected) return false;
             start = now + 2_000_000_000L;

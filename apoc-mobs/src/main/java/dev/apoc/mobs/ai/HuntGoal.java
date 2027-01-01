@@ -1,6 +1,7 @@
 package dev.apoc.mobs.ai;
 
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.threat.Ability;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,7 +57,7 @@ public class HuntGoal extends TargetGoal {
     public boolean canContinueToUse() {
         if (!super.canContinueToUse()) return false;
         if (infected.getTarget() instanceof Player player) {
-            if (dev.apoc.mobs.npc.Smoke.sees(infected, player)) unseen = 0;
+            if (infected.has(Ability.RELENTLESS) || dev.apoc.mobs.npc.Smoke.sees(infected, player)) unseen = 0;
             else if (++unseen > reducedTickDelay(UNSEEN_TICKS)) return false;
         }
         return true;

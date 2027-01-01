@@ -92,6 +92,13 @@ public record DirectorSettings(int minInterval, int maxInterval, double clusterR
                 enabled, dimensions, noSpawnZones, respectSafeZones, enclosedCheck, enclosedMaxCells, enclosedCellsPerLook, enclosedPlayerShare, spawnZones);
     }
 
+    /** The same with other numbers of monsters ({@link FarOut}). */
+    DirectorSettings withNumbers(double day, double night, int perLook, int perPlayer, int perRegion) {
+        return new DirectorSettings(minInterval, maxInterval, clusterRadius, minDistance, maxDistance, day, night,
+                perLook, perPlayer, perRegion, capServer, reclaimDistance, idleMillis, spawnAttempts, lightRules,
+                enabled, dimensions, noSpawnZones, respectSafeZones, enclosedCheck, enclosedMaxCells, enclosedCellsPerLook, enclosedPlayerShare, spawnZones);
+    }
+
     public DirectorSettings withPlayerShare(double share) {
         return new DirectorSettings(minInterval, maxInterval, clusterRadius, minDistance, maxDistance, perPlayerDay, perPlayerNight,
                 maxSpawnsPerEvaluation, capPerPlayer, capPerRegion, capServer, reclaimDistance, idleMillis, spawnAttempts, lightRules,

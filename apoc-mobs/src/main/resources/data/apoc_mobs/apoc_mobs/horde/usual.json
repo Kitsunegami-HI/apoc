@@ -10,7 +10,8 @@
     {"entity": "apoc_mobs:festerer", "weight": 4, "from": 45, "most": 2},
     {"entity": "apoc_mobs:scorcher", "weight": 3, "from": 45, "most": 1},
     {"entity": "apoc_mobs:resonator", "weight": 1, "from": 45, "most": 1},
-    {"entity": "apoc_mobs:gunner", "weight": 2, "from": 60, "most": 1}
+    {"entity": "apoc_mobs:gunner", "weight": 2, "from": 60, "most": 1},
+    {"entity": "apoc_mobs:bulwark", "weight": 1, "from": 95, "most": 1}
   ],
   "air": [
     {"entity": "apoc_mobs:ray", "weight": 1, "from": 70, "most": 2}
