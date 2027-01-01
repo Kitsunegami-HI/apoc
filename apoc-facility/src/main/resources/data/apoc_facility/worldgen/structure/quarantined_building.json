@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:level_ground",
+  "beyond": 1024,
   "max_slope": 9,
   "biomes": "#apoc_facility:has_structure/quarantined_building_woodland",
   "step": "surface_structures",

@@ -94,7 +94,7 @@ public final class PrepperBunkerGameTests {
         for (String id : List.of("prepper_bunker", "prepper_bunker_desert")) {
             Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id(id));
             StructureStart start = StructureStart.INVALID_START;
-            for (int x = -30; x <= 30 && !start.isValid(); x += 20) {
+            for (int x = 80; x <= 200 && !start.isValid(); x += 20) {
                 for (int z = -30; z <= 30 && !start.isValid(); z += 20) {
                     start = structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, new ChunkPos(x, z), 0, heights, biome -> true);
                 }

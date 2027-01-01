@@ -3,10 +3,14 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.town.TownBlocks;
+import dev.apoc.facility.worldgen.CoastalStructure;
 import dev.apoc.facility.worldgen.Earthwork;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
+import dev.apoc.facility.worldgen.SeaStructure;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -43,17 +47,18 @@ public final class LevelGroundGameTests {
 
     private LevelGroundGameTests() {}
 
-    /** A strongpoint, the widest, is put on dry ground that hardly slopes, or nowhere: both happen. */
+    /** A building that has no land made to meet it is put on dry ground that hardly slopes, or nowhere: both happen. */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void buildingsStandOnLevelGround(GameTestHelper h) {
         RegistryAccess registries = h.getLevel().registryAccess();
         ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
-        Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("strongpoint"));
-        h.assertTrue(structure instanceof LevelGroundStructure, "a strongpoint does not look for level ground");
+        Structure structure = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("quarantined_building"));
+        h.assertTrue(structure instanceof LevelGroundStructure l && l.earthwork().isEmpty(), "a quarantined building does not look for level ground");
         LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
         RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
         int stand = 0, none = 0;
-        for (int x = -30; x <= 30; x += 20) {
+        // Where the world has any of it: from 1024 blocks out.
+        for (int x = 80; x <= 140; x += 20) {
             for (int z = -30; z <= 30; z += 20) {
                 StructureStart start = structure.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, new ChunkPos(x, z), 0,
                         heights, biome -> true);
@@ -80,17 +85,88 @@ public final class LevelGroundGameTests {
         h.succeed();
     }
 
+    /**
+     * The greatest buildings, those of tiers 3 and 4, begin 1024 and 2560 blocks from 0,0, where regions are of tier 2 and 3;
+     * all others are everywhere. Nearer than that there is none of them, whatever the ground; further out there is.
+     */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void theGreatOnesStandFurtherOut(GameTestHelper h) {
+        Map<Integer, Set<String>> from = Map.of(1024, Set.of("quarantined_building", "prepper_bunker", "military_base", "cargo_wharf"),
+                2560, Set.of("bunker", "general_hospital", "bio_lab", "mega_mall", "container_port", "chemical_plant", "icebreaker"));
+        RegistryAccess registries = h.getLevel().registryAccess();
+        registries.registryOrThrow(Registries.STRUCTURE).entrySet().stream().filter(e -> e.getKey().location().getNamespace().equals(ApocFacility.MODID)).forEach(e -> {
+            String name = e.getKey().location().getPath().replace("_desert", "");
+            int beyond = switch (e.getValue()) {
+                case LevelGroundStructure s -> s.beyond();
+                case CoastalStructure s -> s.beyond();
+                case SeaStructure s -> s.beyond();
+                default -> 0;
+            };
+            int due = from.entrySet().stream().filter(f -> f.getValue().contains(name)).mapToInt(Map.Entry::getKey).findFirst().orElse(0);
+            h.assertTrue(name.startsWith("gametest") || beyond == due, name + " begins at " + beyond + ", not at " + due);
+        });
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
+        Structure building = registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("quarantined_building"));
+        int near = 0, far = 0;
+        for (int x = -90; x <= 90; x += 15) {
+            for (int z = -90; z <= 90; z += 15) {
+                ChunkPos at = new ChunkPos(x, z);
+                boolean stands = building.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, at, 0,
+                        LevelHeightAccessor.create(-64, 384), biome -> true).isValid();
+                if (Math.hypot(at.getMiddleBlockX(), at.getMiddleBlockZ()) < 1024) near += stands ? 1 : 0;
+                else far += stands ? 1 : 0;
+            }
+        }
+        h.assertTrue(near == 0 && far > 0, near + " stand near 0,0 and " + far + " further out");
+        h.succeed();
+    }
+
     /** Where a strongpoint would stand, one chunk of it is town land: it stands beside the town, or nowhere. With no land but the town's there is none at all. */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void buildingsKeepOutOfTowns(GameTestHelper h) {
         keepsOff(h, "strongpoint", 7, strongpoints(), "a town", StandInTowns::with, StructureStart::getBoundingBox);
     }
 
-    /** The same where that chunk has a highway, but that vanilla may fit the land there to the building. */
+    /** The same where that chunk has a highway, but that vanilla may fit the land there to a building that makes none meet it. */
     @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
     public static void buildingsKeepOffHighways(GameTestHelper h) {
-        keepsOff(h, "strongpoint", 7, strongpoints(), "a highway", StandInTowns::withRoad,
+        keepsOff(h, "quarantined_building", 7, strongpoints().stream().map(c -> new ChunkPos(c.x + 110, c.z)).toList(), "a highway", StandInTowns::withRoad,
                 start -> BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow());
+    }
+
+    /**
+     * The small ones have the land made to meet them too: a strongpoint stands on ground up to 10 blocks uneven, a little of
+     * it under water, its floor midway between the lowest and the highest and its lowest layer in the ground, as on level ground.
+     */
+    @GameTest(template = "gametest/empty", batch = "sites", timeoutTicks = 400)
+    public static void aSmallOneStandsMidwayToo(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
+        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
+        RandomState random = RandomState.create(((NoiseBasedChunkGenerator) land).generatorSettings().value(), registries.lookupOrThrow(Registries.NOISE), 7);
+        LevelGroundStructure strongpoint = (LevelGroundStructure) registries.registryOrThrow(Registries.STRUCTURE).get(ApocFacility.id("strongpoint"));
+        int steep = 0, stand = 0;
+        for (ChunkPos at : strongpoints()) {
+            StructureStart start = strongpoint.generate(registries, land, land.getBiomeSource(), random, h.getLevel().getStructureManager(), 7, at, 0, heights, biome -> true);
+            if (!start.isValid()) continue;
+            stand++;
+            BoundingBox box = start.getPieces().getFirst().getBoundingBox();
+            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            List<int[]> columns = new ArrayList<>();
+            for (int x : new int[] {box.minX(), box.maxX()}) for (int z : new int[] {box.minZ(), box.maxZ()}) columns.add(new int[] {x, z});
+            for (int x = box.minX() + 8; x < box.maxX(); x += 8) for (int z = box.minZ() + 8; z < box.maxZ(); z += 8) columns.add(new int[] {x, z});
+            for (int[] c : columns) {
+                int top = land.getBaseHeight(c[0], c[1], Heightmap.Types.WORLD_SURFACE_WG, heights, random);
+                low = Math.min(low, top);
+                high = Math.max(high, top);
+            }
+            if (high - low > 6) steep++;
+            int floor = LevelGroundStructure.groundFloor(start.getPieces());
+            h.assertTrue(high - low <= 10 && floor + 1 == Math.floorDiv(low + high, 2) - 1, "its lowest layer is at " + floor + ", the ground goes from " + (low - 1) + " to " + (high - 1));
+        }
+        h.assertTrue(stand > 0 && steep > 0, stand + " stand, " + steep + " of them on steep ground");
+        h.succeed();
     }
 
     /** A mall keeps off them with its bank too: under a highway's deck the land is not shaped, and the bank would end there in a drop or a wall of earth. */

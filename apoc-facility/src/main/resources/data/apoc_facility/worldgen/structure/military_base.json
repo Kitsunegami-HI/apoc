@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:level_ground",
+  "beyond": 1024,
   "max_slope": 12,
   "biomes": "#apoc_facility:has_structure/military_base_woodland",
   "step": "surface_structures",
