@@ -286,10 +286,10 @@
           "apoc_medical set @e[tag=apoc_instance.prologue_her,distance=..200] all 1",
           "apoc_medical set @e[tag=apoc_instance.prologue_her,distance=..200] chest 0.25",
           "apoc_medical injure @e[tag=apoc_instance.prologue_her,distance=..200] chest apoc_medical:burn 1 lasting",
-          "tp @e[tag=apoc_instance.prologue_her,distance=..200] ~ ~ ~ 90 0",
-          "apoc_medical faint @e[tag=apoc_instance.prologue_her,distance=..200] 1000000"
+          "tp @e[tag=apoc_instance.prologue_her,distance=..200] ~ ~ ~ 90 0"
         ]},
-        {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
+        {"after": 0.5, "type": "apoc_instance:command", "at": "porch", "run": "apoc_medical faint @e[tag=apoc_instance.prologue_her,distance=..200] 1000000"},
+        {"after": 1, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
         {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
         {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"}
       ]
