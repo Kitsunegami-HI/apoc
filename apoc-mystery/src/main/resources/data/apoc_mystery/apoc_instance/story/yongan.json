@@ -4,8 +4,8 @@
     {"do": [
       {"type": "apoc_instance:command", "at": "gate", "run": "summon apoc_mystery:actor ~ ~ ~-5 {Role:1}"},
       {"type": "apoc_instance:command", "at": "temple", "run": "summon apoc_mystery:actor ~ ~ ~-4 {Role:2}"},
-      {"type": "apoc_instance:command", "at": "home", "run": "summon apoc_mystery:actor ~ ~ ~ {Role:0}"},
-      {"type": "apoc_instance:command", "at": "stage", "run": "summon apoc_mystery:actor ~ ~ ~ {Role:2}"},
+      {"type": "apoc_instance:command", "at": "home", "run": "summon apoc_mystery:actor ~ ~ ~-3 {Role:0}"},
+      {"type": "apoc_instance:command", "at": "stage", "run": "summon apoc_mystery:actor ~ ~ ~3 {Role:2}"},
       {"type": "apoc_instance:command", "at": "seats", "run": "summon minecraft:marker ~ ~ ~ {Tags:[\"apoc_mystery.clock\"]}"},
       {"type": "apoc_instance:say", "who": {"translate":"apoc_mystery.radio"}, "line": {"translate":"apoc_mystery.order"}, "seconds": 7}
     ], "until":[{"type":"apoc_mystery:curtain"}]},

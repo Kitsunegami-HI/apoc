@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "ink": "apoc_mystery:block/board_boat",
+    "particle": "apoc_mystery:block/board_boat",
+    "edge": "minecraft:block/dark_oak_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ink"
+        },
+        "east": {
+          "texture": "#edge"
+        },
+        "south": {
+          "texture": "#ink"
+        },
+        "west": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#edge"
+        },
+        "down": {
+          "texture": "#edge"
+        }
+      }
+    }
+  ]
+}

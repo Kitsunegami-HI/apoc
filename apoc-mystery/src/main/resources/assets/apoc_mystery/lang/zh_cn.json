@@ -1,4 +1,12 @@
 {
+  "block.apoc_mystery.board_tea": "茶栈挑牌",
+  "block.apoc_mystery.board_cloth": "布行挑牌",
+  "block.apoc_mystery.board_wine": "酒坊挑牌",
+  "block.apoc_mystery.board_books": "书铺挑牌",
+  "block.apoc_mystery.board_clay": "陶坊挑牌",
+  "block.apoc_mystery.board_dye": "染坊挑牌",
+  "block.apoc_mystery.board_boat": "渡口挑牌",
+  "block.apoc_mystery.board_shoes": "鞋铺挑牌",
   "apoc_mystery.yongan": "谢神 · 永安村",
   "apoc_mystery.radio": "方舟值夜台",
   "apoc_mystery.order": "还有四十五分钟。前队最后一条消息是从戏楼底下发出来的。",

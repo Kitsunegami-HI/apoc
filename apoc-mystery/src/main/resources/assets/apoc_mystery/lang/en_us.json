@@ -1,4 +1,12 @@
 {
+  "block.apoc_mystery.board_tea": "Tea House Sign",
+  "block.apoc_mystery.board_cloth": "Cloth Shop Sign",
+  "block.apoc_mystery.board_wine": "Wine Shop Sign",
+  "block.apoc_mystery.board_books": "Bookshop Sign",
+  "block.apoc_mystery.board_clay": "Pottery Sign",
+  "block.apoc_mystery.board_dye": "Dye House Sign",
+  "block.apoc_mystery.board_boat": "Ferry Sign",
+  "block.apoc_mystery.board_shoes": "Shoe Shop Sign",
   "apoc_mystery.yongan": "Yongan · The Last Bow",
   "apoc_mystery.radio": "Ark night watch",
   "apoc_mystery.order": "Forty-five minutes left. The last crew transmitted from under the opera house.",

@@ -4,6 +4,10 @@ import com.mojang.serialization.MapCodec;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Condition;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -11,6 +15,8 @@ import net.minecraft.world.entity.MobCategory;
 import java.util.function.Supplier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod(Mystery.ID)
@@ -28,9 +34,16 @@ public final class Mystery {
 
     public Mystery(IEventBus bus) {
         ENTITIES.register(bus);
+        ShopBoard.register(bus);
+        if (ModList.get().isLoaded("apoc_facility")) bus.addListener(Mystery::town);
         DeferredRegister<MapCodec<? extends Condition>> types = DeferredRegister.create(ApocRegistries.CONDITION_TYPE, ID);
         types.register("curtain", () -> Curtain.CODEC);
         types.register(bus);
+    }
+
+    private static void town(AddPackFindersEvent event) {
+        event.addPackFinders(id("packs/riverfront"), PackType.SERVER_DATA,
+                Component.translatable("apoc_mystery.yongan"), PackSource.BUILT_IN, true, Pack.Position.TOP);
     }
 
     public record Curtain() implements Condition {

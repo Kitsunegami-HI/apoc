@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "apoc_mystery:block/board_books"
+    },
+    "axis=z": {
+      "model": "apoc_mystery:block/board_books",
+      "y": 90
+    }
+  }
+}
