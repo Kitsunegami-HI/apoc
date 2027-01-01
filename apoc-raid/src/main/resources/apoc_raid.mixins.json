@@ -6,7 +6,9 @@
   "mixins": [
     "InstrumentPlaysMixin",
     "InstrumentsMixin",
+    "JamSessionMixin",
     "LevelChunkMixin",
+    "PerformerAccessMixin",
     "PlayerMixin",
     "ServerPlayerMixin"
   ],
