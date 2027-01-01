@@ -12,6 +12,7 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.gametest.HordeGameTests.Stage;
 import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.HordeWay;
+import dev.apoc.mobs.horde.HordeSea;
 import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.horde.LoadedBlocks;
 import dev.apoc.mobs.horde.Walkers;
@@ -280,7 +281,12 @@ public final class HordeCrowdGameTests {
                     .thenExecute(() -> {
                         stage.check(Hordes.of(id).size() + Hordes.left(id) + 1 == 60, "one lost or counted twice");
                         Hordes.SERVICE.dismiss(h.getLevel(), id);
-                        stage.check(crowd.isRemoved() && Hordes.crowd(id) == null, "still walking");
+                        stage.check(Hordes.crowd(id) == null, "still coming");
+                        int off = h.getLevel().getEntitiesOfClass(HordeSea.class, p.getBoundingBox().inflate(128)).stream().mapToInt(sea -> sea.leavers().size()).sum();
+                        stage.check(off >= 50, "of 57 walkers " + off + " turned to go");
+                    })
+                    .thenExecuteAfter(6, () -> {
+                        stage.check(crowd.isRemoved(), "still walking");
                         stage.over();
                     }).thenSucceed();
         });

@@ -10,6 +10,7 @@ import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.horde.HordeSea;
 import dev.apoc.mobs.horde.Hordes;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -161,6 +162,8 @@ public final class HordeGameTests {
                         fights.setTarget(p);
                         stage.check(HordeService.get().dismiss(h.getLevel(), id), "with one fighting the horde was gone");
                         stage.check(Hordes.of(id).equals(List.of(fights)), "there stayed " + Hordes.of(id));
+                        List<HordeSea> off = h.getLevel().getEntitiesOfClass(HordeSea.class, p.getBoundingBox().inflate(128));
+                        stage.check(off.stream().anyMatch(sea -> !sea.leavers().isEmpty()), "nobody is seen going");
                     })
                     .thenExecuteAfter(20, () -> {
                         stage.check(Hordes.of(id).size() == 1 && Hordes.left(id) == 0, "more came");

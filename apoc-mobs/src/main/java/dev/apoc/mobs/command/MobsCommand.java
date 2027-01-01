@@ -1,10 +1,14 @@
 package dev.apoc.mobs.command;
 
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.horde.HordeSea;
+import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
 import java.util.List;
@@ -26,7 +30,8 @@ import org.jetbrains.annotations.Nullable;
  * difficulty puts on it, and so the level an infected spawning here takes. {@code /apoc_mobs horde <size> [profile]}: a horde
  * after the caller, as a surge would bring one. {@code /apoc_mobs tier [<1 to 5>|auto]}: how far out it is where the caller
  * stands ({@link Peril}), or has all that spawns from now on go by that tier wherever it is, until the server stops.
- * {@code /apoc_mobs crows}: {@link CrowCommands}. Operators only.
+ * {@code /apoc_mobs sea [<number> [<seconds>]]}: how many there are of the sea of them round the caller, or are to be from now
+ * on ({@link Hordes#number}), 0 for all to go. {@code /apoc_mobs crows}: {@link CrowCommands}. Operators only.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class MobsCommand {
@@ -37,6 +42,13 @@ public final class MobsCommand {
         event.getDispatcher().register(Commands.literal(ApocMobs.MODID)
                 .requires(s -> s.hasPermission(2))
                 .then(CrowCommands.tree())
+                .then(Commands.literal("sea").executes(ctx -> {
+                            int there = Hordes.number(ctx.getSource().getLevel(), ctx.getSource().getPlayerOrException());
+                            ctx.getSource().sendSuccess(() -> Component.translatable("commands.apoc_mobs.sea", there), false);
+                            return there;
+                        })
+                        .then(Commands.argument("number", IntegerArgumentType.integer(0, HordeSea.MOST)).executes(ctx -> sea(ctx, MobsConfig.ebbSeconds()))
+                                .then(Commands.argument("seconds", FloatArgumentType.floatArg(1, 3600)).executes(ctx -> sea(ctx, FloatArgumentType.getFloat(ctx, "seconds"))))))
                 .then(Commands.literal("tier").executes(MobsCommand::tier)
                         .then(Commands.literal("auto").executes(ctx -> tier(ctx, null)))
                         .then(Commands.argument("tier", IntegerArgumentType.integer(1, Peril.TIERS))
@@ -58,6 +70,17 @@ public final class MobsCommand {
                             String.format(java.util.Locale.ROOT, "%.1f", spawns)), false);
                     return Math.round(spawns);
                 })));
+    }
+
+    private static int sea(CommandContext<CommandSourceStack> ctx, float seconds) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        int number = IntegerArgumentType.getInteger(ctx, "number"), there = Hordes.number(player.serverLevel(), player);
+        if (Hordes.number(player.serverLevel(), player, number, seconds).isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.apoc_mobs.horde.none"));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.apoc_mobs.sea.number", there, number, Math.round(seconds)), true);
+        return 1;
     }
 
     private static int tier(CommandContext<CommandSourceStack> ctx) {

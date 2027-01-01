@@ -5,6 +5,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.block.AshClot;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.horde.Hordes;
 import dev.apoc.mobs.threat.Peril;
 import java.util.List;
 import java.util.Optional;
@@ -47,10 +48,20 @@ final class SiegeScene {
         plain(scenes, "siege_plain_eye", new Vec3(0.5, y + 3.7, 1.2), 0, 4, 3000);
         // For a film: a picture every other tick, from a camera that goes round and up (make them one with any tool).
         plain(scenes, "siege_film", path(0), 0, 12, 6000);
+        // And of how they go: after a while the number is 0 at once (EBBS).
+        plain(scenes, "siege_ebb_film", path(0), 0, 12, 6000);
         plain(scenes, "siege_plain_dusk", new Vec3(4.5, y + 7, -12.5), 20, 12, 12600);
     }
 
-    private static int began = -1;
+    /** How long the film of their going is, and when the number falls to 0, in ticks; over how many seconds they turn. */
+    static final int EBB = 2400, EBBS = 400;
+    private static final float TURN = 30;
+    private static int began = -1, ebbs = Integer.MAX_VALUE;
+
+    /** Whether it is made a film of: a picture every other tick, of the one in which they go every fourth; 0 for one that is not. */
+    static int film(String name) {
+        return name.equals("siege_film") ? 2 : name.equals("siege_ebb_film") ? 4 : 0;
+    }
 
     /** Where the film's camera is, so many ticks in. */
     private static Vec3 path(int tick) {
@@ -60,14 +71,15 @@ final class SiegeScene {
 
     private static void plain(List<MobsScenes.Scene> scenes, String name, Vec3 eye, float yaw, float pitch, int time) {
         int y = (int) MobsScenes.GROUND;
-        scenes.add(new MobsScenes.Scene(name, 4 * EVERY + 5, new Vec3(0.5, y + 2, 0.5), 0, 10, level -> {
+        scenes.add(new MobsScenes.Scene(name, name.equals("siege_ebb_film") ? EBB : 4 * EVERY + 5, new Vec3(0.5, y + 2, 0.5), 0, 10, level -> {
             level.setDayTime(time);
             for (BlockPos at : BlockPos.betweenClosed(-WALL, y, -WALL, WALL, y + 24, WALL)) {
                 int out = Math.max(Math.abs(at.getX()), Math.abs(at.getZ()));
                 set(level, at.getX(), at.getY(), at.getZ(), at.getY() - y < 2 - out ? Blocks.BEDROCK : Blocks.AIR);
             }
             eye(level, eye, yaw, pitch);
-            began = name.equals("siege_film") ? level.getServer().getTickCount() : -1;
+            began = film(name) > 0 ? level.getServer().getTickCount() : -1;
+            ebbs = film(name) == 4 ? began + EBBS : Integer.MAX_VALUE;
         }));
     }
 
@@ -101,6 +113,12 @@ final class SiegeScene {
     /** No flames before the camera, which is the player's whatever it looks out of. */
     private static void unburnt(MinecraftServer server, ServerPlayer p) {
         p.clearFire();
+        if (server.getTickCount() >= ebbs) {
+            ebbs = Integer.MAX_VALUE;
+            // None but them, so that whoever is there at the end is one who stayed.
+            server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+            Hordes.number(p.serverLevel(), p, 0, TURN);
+        }
         if (began >= 0) for (net.minecraft.world.entity.Entity e : p.serverLevel().getAllEntities()) {
             if (!(e instanceof ArmorStand)) continue;
             Vec3 at = path(server.getTickCount() - began), to = p.getEyePosition().subtract(at);
@@ -126,7 +144,7 @@ final class SiegeScene {
                 else if (level.getBlockState(at).is(Blocks.STONE_BRICKS)) tower++;
             }
             long near = all.stream().filter(i -> i.distanceTo(p) < 6).count();
-            ApocMobs.LOG.info("apoc-mobs siege: {} real, {} within six blocks; wall {} of {}, tower {} of {}, {} clots; player at {}; {} ms a tick", all.size(), near,
+            ApocMobs.LOG.info("apoc-mobs siege: {} of the sea; {} real, {} within six blocks; wall {} of {}, tower {} of {}, {} clots; player at {}; {} ms a tick", Hordes.number(level, p), all.size(), near,
                     wall, 8 * WALL * 4, tower, 25 * TOWER, clots, p.position(), String.format("%.2f", server.getAverageTickTimeNanos() / 1e6));
         });
     }

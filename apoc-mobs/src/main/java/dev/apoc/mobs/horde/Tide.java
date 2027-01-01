@@ -74,16 +74,15 @@ public final class Tide {
      *
      * @param age  seconds since it set out
      * @param time seconds by the world's clock: their front is no circle, and pours forward here as it falls back there
-     * @param gone how many are gone: so far has each moved up
-     * @param away seconds since they were called back; 0 while they are not
+     * @param rank how many stand before it: that is how far back its place is
      */
-    public void place(int i, float age, float time, float gone, float away, One out) {
+    public void place(int i, float age, float time, float rank, One out) {
         int h = hash(seed, i), g = hash(h, 77);
         float a = unit(h), b = unit(h >>> 11 ^ g << 7), c = unit(g), d = unit(g >>> 9 ^ h << 5);
         float angle = side + (a - 0.5F) * arc, one = angle * 3 + time * 0.13F + (seed & 63), other = angle * 8 - time * 0.21F + (seed >> 6 & 63);
         float front = FRONT + 1.5F * Mth.sin(one) + Mth.sin(other);
         // By chance each is further back than its turn, or nearer, by up to two thirds: so there is no last row.
-        float place = front + Math.max(0, i - gone) / (arc * ROW) * (0.3F + 1.4F * b) + c * STRAY;
+        float place = front + Math.max(0, rank) / (arc * ROW) * (0.3F + 1.4F * b) + c * STRAY;
         // One that has still a way to go comes on a little as others fall, and is never where it was going.
         float straggles = (g >>> 20 & 255) / 255F;
         if (straggles < BEHIND) place += FAR_BEHIND * d * c;
@@ -91,17 +90,16 @@ public final class Tide {
         // In the press each shoves forward, quickly, and is shoved back again, slowly.
         float shove = Mth.frac(time * (0.13F + 0.09F * c) + a * 11);
         boolean shoving = shove < SHOVING;
-        float r = place + Math.max(0, togo) + away * speed;
-        if (togo <= 0 && away == 0) r -= SHOVE * smooth(shoving ? shove / SHOVING : (1 - shove) / (1 - SHOVING));
+        float r = place + Math.max(0, togo);
+        if (togo <= 0) r -= SHOVE * Math.min(1, -togo / 3) * smooth(shoving ? shove / SHOVING : (1 - shove) / (1 - SHOVING));
         r = Math.max(r, CLOSEST);
-        out.gait = togo > 0 || away > 0 ? pace > 3 ? Gait.RUN : Gait.WALK : shoving ? Gait.WALK : Gait.STAND;
+        out.gait = togo > 0 ? pace > 3 ? Gait.RUN : Gait.WALK : shoving ? Gait.WALK : Gait.STAND;
         // Nobody keeps to a straight line, and nobody stands quite still.
         float sway = Mth.sin(age * (0.5F + 0.4F * c) + a * 40) * (togo > 0 ? 0.6F : 0.3F);
         float cos = Mth.cos(angle), sin = Mth.sin(angle);
         out.x = cos * r - sin * sway;
         out.z = sin * r + cos * sway;
-        float facing = (float) (Mth.atan2(-out.z, -out.x) * Mth.RAD_TO_DEG) - 90 + sway * 20;
-        out.yaw = away > 0 ? facing + 180 : facing;
+        out.yaw = (float) (Mth.atan2(-out.z, -out.x) * Mth.RAD_TO_DEG) - 90 + sway * 20;
         out.step = Mth.frac(switch (out.gait) {
             case RUN -> age * speed * 0.36F;
             case WALK -> age * (togo > 0 ? speed * 0.42F : 0.7F);

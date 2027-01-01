@@ -4,10 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.horde.HordeSea;
+import dev.apoc.mobs.horde.Leaver;
 import dev.apoc.mobs.horde.Tide;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -24,7 +26,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -34,11 +39,14 @@ import org.joml.Vector3f;
  * through the game's own entity drawing, so a shader pack lights them as it does every mob.
  */
 public final class SeaRenderer extends EntityRenderer<HordeSea> {
-    private static final ResourceLocation SHAMBLER = ApocMobs.id("shambler"), RUNNER = ApocMobs.id("runner");
+    private static final ResourceLocation SHAMBLER = ApocMobs.id("shambler");
     private static final int STEPS = 16;
     /** Nearer than this they are drawn whole, but no more than so many. */
     private static final double WHOLE = 26;
     private static final int MOST_WHOLE = 24;
+    /** Of those on their way more: some of them were real, and right before one. Nearer than {@link #FACE_TO_FACE} each is whole. */
+    private static final int MOST_LEAVERS_WHOLE = 60;
+    private static final double FACE_TO_FACE = 9;
     /** From here on each picture is of two, of three, of five: there are fewer of them on a block the further back they are, and it is not to be seen. */
     private static final float[] KNOTS = {52, 80, 112};
     /** From how far above the pictures are made, in radians, and from where on the next will do better. */
@@ -50,8 +58,7 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
 
     /** By gait: one round of it, and of what is worn over it. */
     private final CrowdMesh[][] body, outer;
-    private final Map<ResourceLocation, Look> looks = new HashMap<>();
-    private final Look runner;
+    private final Map<Kind, Look> looks = new HashMap<>();
     /** What this client knows of each sea beside what is sent: its ground, those falling, how far they have moved up. */
     private final Map<HordeSea, State> states = new WeakHashMap<>();
     private final Tide.One one = new Tide.One();
@@ -68,7 +75,6 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         SeaSprites.clear();
         body = gaits(new InfectedModel(context.bakeLayer(InfectedModel.LAYER)));
         outer = gaits(new InfectedModel(context.bakeLayer(InfectedModel.OUTER)));
-        runner = new Look(InfectedRenderer.Textures.of(RUNNER));
     }
 
     private static CrowdMesh[][] gaits(InfectedModel model) {
@@ -78,6 +84,8 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         all[Tide.Gait.RUN.ordinal()] = CrowdMesh.bake(model, InfectedAnimations.RUN, null, STEPS);
         return all;
     }
+
+    private record Kind(ResourceLocation type, @Nullable ResourceLocation strain) {}
 
     /** One look of them: its textures, and its pictures once they are wanted. */
     private final class Look {
@@ -112,11 +120,78 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
 
     private record Falling(float x, float y, float z, Look look, int gait, float step, long since) {}
 
-    private static final class State {
+    private final class State implements HordeSea.Watcher {
+        final HordeSea sea;
         final SeaGround ground = new SeaGround();
         final List<Falling> falling = new ArrayList<>();
+        final Map<Integer, Walking> walking = new LinkedHashMap<>();
         float moved = -1;
         long ticked = -1;
+
+        State(HordeSea sea) {
+            this.sea = sea;
+        }
+
+        @Override
+        public void falls(int id) {
+            Walking w = walking.remove(id);
+            if (!ground.ready() || falling.size() > 400) return;
+            long now = sea.level().getGameTime();
+            if (w != null) {
+                falling.add(new Falling((float) w.leaver.x, w.leaver.y, (float) w.leaver.z, w.look, Tide.Gait.WALK.ordinal(), w.leaver.step, now));
+                return;
+            }
+            float h = id < 0 ? Float.NaN : stand(sea, this, id, 0, sea.getX(), sea.getZ());
+            if (!Float.isNaN(h)) falling.add(new Falling((float) (sea.getX() + one.x), h, (float) (sea.getZ() + one.z), look(sea, id), one.gait.ordinal(), one.step, now));
+        }
+
+        /** It goes from where it is seen to stand, and as it stands. */
+        @Override
+        public void turns(int id) {
+            if (!ground.ready()) return;
+            float h = stand(sea, this, id, 0, sea.getX(), sea.getZ());
+            if (Float.isNaN(h)) return;
+            walking.put(id, new Walking(new Leaver(id, sea.kind(id), sea.runner(id) ? null : sea.look(id), sea.getX() + one.x, h, sea.getZ() + one.z, one.yaw, one.step, sea.getX(), sea.getZ()),
+                    look(sea, id)));
+        }
+
+        @Override
+        public void walks(int id, ResourceLocation kind, @Nullable ResourceLocation strain, Vec3 at, float yaw, @Nullable Entity entity) {
+            if (entity instanceof LivingEntity living) {
+                at = entity.position();
+                yaw = living.yBodyRot;
+            }
+            walking.put(id, new Walking(new Leaver(id, kind, strain, at.x, (float) at.y, at.z, yaw, 0, sea.getX(), sea.getZ()), look(new Kind(kind, strain))));
+        }
+
+        @Override
+        public void stays(int id) {
+            walking.remove(id);
+        }
+
+        /** One tick of all those on their way. */
+        void walk() {
+            List<AbstractClientPlayer> players = ((ClientLevel) sea.level()).players();
+            walking.values().removeIf(w -> {
+                w.leaver.go(ground.footing(), ground::bare, 0.05F);
+                for (AbstractClientPlayer p : players) if (!p.isSpectator() && Math.abs(p.getY() - w.leaver.y) < 2) w.leaver.makeWay(p.getX(), p.getZ());
+                // Off the land that is known it is not to be seen.
+                return w.leaver.gone() || !ground.known(w.leaver.x, w.leaver.z);
+            });
+        }
+    }
+
+    /** One on its way, as it is drawn. */
+    private static final class Walking {
+        final Leaver leaver;
+        final Look look;
+        /** Of how many its picture is ({@link #KNOTS}): as many as where it turned, or one that goes far would be more and more; then fewer. -1 until it is drawn. */
+        int few = -1;
+
+        Walking(Leaver leaver, Look look) {
+            this.leaver = leaver;
+            this.look = look;
+        }
     }
 
     // Those to draw this pass, by number: where from the sea's own place, their light, pose and turn, and as which pictures.
@@ -136,20 +211,27 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
     }
 
     private Look look(HordeSea sea, int i) {
-        return sea.runner(i) ? runner : looks.computeIfAbsent(sea.look(i), k -> new Look(k == null ? InfectedRenderer.Textures.of(SHAMBLER) : InfectedRenderer.Textures.of(SHAMBLER, k)));
+        return look(new Kind(sea.kind(i), sea.runner(i) ? null : sea.look(i)));
+    }
+
+    private Look look(Kind kind) {
+        return looks.computeIfAbsent(kind, k -> new Look(k.strain == null ? InfectedRenderer.Textures.of(k.type) : InfectedRenderer.Textures.of(k.type, k.strain)));
     }
 
     /** Once a tick, at the first drawing in it. */
     private State state(HordeSea sea) {
-        State s = states.computeIfAbsent(sea, k -> new State());
+        State s = states.computeIfAbsent(sea, State::new);
         long now = sea.level().getGameTime();
         if (s.ticked == now) return s;
+        // With the window out of sight, or a slow picture, some are made up for.
+        int ticks = s.ticked < 0 ? 0 : (int) Math.min(20, now - s.ticked);
         s.ticked = now;
-        s.ground.tick((ClientLevel) sea.level(), sea.getX(), sea.getZ());
+        s.ground.tick((ClientLevel) sea.level(), sea.getX(), sea.getZ(), sea.left());
         // They walk up into the gaps; they are not put there.
         s.moved = s.moved < 0 ? sea.lost() : s.moved + Mth.clamp(sea.lost() - s.moved, -2, 2 + (sea.lost() - s.moved) * 0.03F);
         s.falling.removeIf(f -> now - f.since > GONE);
-        if (sea.onFall == null) sea.onFall = i -> fall(sea, s, i);
+        if (s.ground.ready()) for (int i = 0; i < ticks; i++) s.walk();
+        sea.watch(s);
         return s;
     }
 
@@ -162,12 +244,6 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
             if (!p.isSpectator()) one.makeWay(Mth.lerp(partial, p.xOld, p.getX()) - sx, Mth.lerp(partial, p.zOld, p.getZ()) - sz);
         }
         return s.ground.walked(sx + one.x, sz + one.z);
-    }
-
-    private void fall(HordeSea sea, State s, int i) {
-        if (!s.ground.ready() || s.falling.size() > 400) return;
-        float h = stand(sea, s, i, 0, sea.getX(), sea.getZ());
-        if (!Float.isNaN(h)) s.falling.add(new Falling((float) (sea.getX() + one.x), h, (float) (sea.getZ() + one.z), look(sea, i), one.gait.ordinal(), one.step, sea.level().getGameTime()));
     }
 
     @Override
@@ -185,41 +261,68 @@ public final class SeaRenderer extends EntityRenderer<HordeSea> {
         float narrow = Mth.cos((float) Math.atan(half * Mth.sqrt(1 + aspect * aspect)));
         Vector3f ahead = entityRenderDispatcher.camera.getLookVector();
         looks.values().forEach(l -> l.count = 0);
-        runner.count = 0;
-        int n = 0, whole = 0, all = sea.count();
-        for (int i = 0; i < all; i++) {
-            if (!sea.has(i)) continue;
-            float h = stand(sea, s, i, partial, sx, sz);
-            if (Float.isNaN(h)) continue;
-            float up = (float) (h - sy), dx = one.x - ex, dy = up + 1 - ey, dz = one.z - ez, flat = Mth.sqrt(dx * dx + dz * dz), far = Mth.sqrt(flat * flat + dy * dy);
-            if (shadows && far > SHADOWS) continue;
-            if (!shadows && dx * ahead.x + dy * ahead.y + dz * ahead.z < far * narrow - 2) continue;
-            if (n == x.length) grow();
-            x[n] = one.x;
-            y[n] = up;
-            z[n] = one.z;
-            turn[n] = (180 - one.yaw) * Mth.DEG_TO_RAD;
-            step[n] = one.step;
-            away[n] = far;
-            gait[n] = one.gait.ordinal();
-            light[n] = s.ground.light(sx + one.x, sz + one.z);
-            if (!shadows && far < WHOLE && whole < MOST_WHOLE) {
-                whole++;
-                level[n] = -1;
-            } else {
-                float tall = pixels / far, down = flat < 0.1F ? 1.5F : (float) Math.atan(-dy / flat);
-                int few = far < KNOTS[0] ? 0 : far < KNOTS[1] ? 1 : far < KNOTS[2] ? 2 : 3, above = few > 0 || down < LOOKS_DOWN[0] ? 0 : down < LOOKS_DOWN[1] ? 1 : 2;
-                level[n] = few == 0 ? tall > 44 ? 0 : tall > 20 ? 1 : 2 : tall > 22 ? 0 : tall > 10 ? 1 : 2;
-                set[n] = gait[n] << 8 | few << 4 | above;
+        seen = new Seen(s, ex, ey, ez, sx, sz, ahead, narrow, pixels);
+        drawn = whole = 0;
+        // Those on their way first: some are nearer than any other.
+        for (Walking w : s.walking.values()) {
+            Leaver l = w.leaver;
+            if (Float.isNaN(l.y)) continue;
+            float under = l.sunk(), px = (float) (Mth.lerp(partial, l.xOld, l.x) - sx), pz = (float) (Mth.lerp(partial, l.zOld, l.z) - sz);
+            // Near the horizon a few become fewer, where one more or less is not to be seen.
+            if (w.few > 0) {
+                float far = Mth.sqrt((px - ex) * (px - ex) + (pz - ez) * (pz - ez)) + (l.id * 7 & 15);
+                w.few = Math.min(w.few, far > 170 ? 0 : far > 150 ? 1 : far > 130 ? 2 : 3);
             }
-            look(sea, i).add(n++);
+            int few = put(w.look, px, (float) (Mth.lerp(partial, l.yOld, l.y) - sy) - under * under * 2.2F, pz,
+                    Mth.rotLerp(partial, l.yawOld, l.yaw), l.step, l.speed > 0.35F ? Tide.Gait.WALK : Tide.Gait.STAND, MOST_LEAVERS_WHOLE, w.few);
+            if (w.few < 0) w.few = few;
+        }
+        whole = 0;
+        int all = sea.count();
+        for (int i = sea.first(); i < all; i = sea.next(i)) {
+            float h = stand(sea, s, i, partial, sx, sz);
+            if (!Float.isNaN(h)) put(look(sea, i), one.x, (float) (h - sy), one.z, one.yaw, one.step, one.gait, MOST_WHOLE, -1);
         }
         PoseStack.Pose at = pose.last();
         matrix.set(at.pose());
         lit = sea.level().getGameTime() - shaded < 20;
-        draw(runner, at, buffers, ex, ez);
         for (Look l : looks.values()) draw(l, at, buffers, ex, ez);
         for (Falling f : s.falling) fallen(f, sea.level().getGameTime() - f.since + partial, sx, sy, sz, ex, ez, buffers);
+    }
+
+    /** From where they are seen this pass, and how far to each side. */
+    private record Seen(State state, float ex, float ey, float ez, double sx, double sz, Vector3f ahead, float narrow, float pixels) {}
+
+    private Seen seen;
+    private int drawn, whole;
+
+    /** One more to draw, if it is to be seen: whole, or as which picture, and of how many: {@code few}, or below 0 by how far it is. Returns which. */
+    private int put(Look look, float px, float py, float pz, float yaw, float phase, Tide.Gait how, int mostWhole, int few) {
+        float dx = px - seen.ex, dy = py + 1 - seen.ey, dz = pz - seen.ez, flat = Mth.sqrt(dx * dx + dz * dz), far = Mth.sqrt(flat * flat + dy * dy);
+        if (few < 0) few = far < KNOTS[0] ? 0 : far < KNOTS[1] ? 1 : far < KNOTS[2] ? 2 : 3;
+        if (shadows && far > SHADOWS) return few;
+        if (!shadows && dx * seen.ahead.x + dy * seen.ahead.y + dz * seen.ahead.z < far * seen.narrow - 2) return few;
+        if (drawn == x.length) grow();
+        int n = drawn++;
+        x[n] = px;
+        y[n] = py;
+        z[n] = pz;
+        turn[n] = (180 - yaw) * Mth.DEG_TO_RAD;
+        step[n] = phase;
+        away[n] = far;
+        gait[n] = how.ordinal();
+        light[n] = seen.state.ground.light(seen.sx + px, seen.sz + pz);
+        if (!shadows && (far < FACE_TO_FACE || far < WHOLE && whole < mostWhole)) {
+            whole++;
+            level[n] = -1;
+        } else {
+            float tall = seen.pixels / far, down = flat < 0.1F ? 1.5F : (float) Math.atan(-dy / flat);
+            int above = few > 0 || down < LOOKS_DOWN[0] ? 0 : down < LOOKS_DOWN[1] ? 1 : 2;
+            level[n] = few == 0 ? tall > 44 ? 0 : tall > 20 ? 1 : 2 : tall > 22 ? 0 : tall > 10 ? 1 : 2;
+            set[n] = gait[n] << 8 | few << 4 | above;
+        }
+        look.add(n);
+        return few;
     }
 
     private void grow() {

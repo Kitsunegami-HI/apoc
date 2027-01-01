@@ -55,6 +55,8 @@ public final class Bulwark extends Monster {
     private float striking;
     private @Nullable Vec3 road;
     private int roadUntil;
+    private @Nullable Vec3 leaving;
+    private int leavingUntil;
     private Vec3 was = Vec3.ZERO;
     private boolean stopped;
     /** Seconds it has not got on. */
@@ -303,6 +305,19 @@ public final class Bulwark extends Monster {
         return true;
     }
 
+    /** It has done, and goes off to {@code away}: good for a second. It strikes nobody on its way. */
+    public void leave(Vec3 away) {
+        leaving = away;
+        leavingUntil = tickCount + 20;
+        super.setTarget(null);
+        setAggressive(false);
+    }
+
+    /** It does not go after all. */
+    public void stay() {
+        leaving = null;
+    }
+
     /** The horde knows where to go even while there is a wall between them; {@code road} is the next stretch of the way it found, or null, and good for a second. */
     public void follow(LivingEntity prey, @Nullable Vec3 road) {
         this.road = road;
@@ -319,6 +334,13 @@ public final class Bulwark extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (leaving != null && tickCount <= leavingUntil && !kneeling()) {
+            super.setTarget(null);
+            if (tickCount % 10 == 0 || getNavigation().isDone()) getNavigation().moveTo(leaving.x, leaving.y, leaving.z, 1);
+            setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(leaving.z - getZ(), leaving.x - getX()) * Mth.RAD_TO_DEG) - 90, 15));
+            setYHeadRot(getYRot());
+            return;
+        }
         LivingEntity target = getTarget();
         if (target != null && (target.level() != level() || !Targets.fair(this, target) || distanceToSqr(target) > 128 * 128)) {
             setTarget(null);

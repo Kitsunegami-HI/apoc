@@ -16,6 +16,8 @@ public final class Footing {
 
     private final int x, z;
     private final BitSet reached = new BitSet(ACROSS * ACROSS);
+    /** From which square beside it each was come to: so, one after the other, the way out again. -1 at the edge. */
+    private final int[] came = new int[ACROSS * ACROSS];
 
     public interface Heights {
         /** The height one stands at there; NaN where that is not known. */
@@ -33,6 +35,7 @@ public final class Footing {
         for (int k = 0; k < ACROSS; k++) for (int i : new int[] {k, (ACROSS - 1) * ACROSS + k, k * ACROSS, k * ACROSS + ACROSS - 1}) {
             if (reached.get(i) || Float.isNaN(h[i]) || atop(h, i)) continue;
             reached.set(i);
+            came[i] = -1;
             open[n++] = i;
         }
         for (int k = 0; k < n; k++) {
@@ -43,6 +46,7 @@ public final class Footing {
                 float rise = h[to] - h[i];
                 if (!(rise <= UP && rise >= -DOWN)) continue;
                 reached.set(to);
+                came[to] = i;
                 open[n++] = to;
             }
         }
@@ -55,6 +59,34 @@ public final class Footing {
             if (h[i] - h[tz * ACROSS + tx] > (far == 3 ? ATOP : WELL_ATOP)) return true;
         }
         return false;
+    }
+
+    /** Whether nothing stands in the way for a few blocks, going that way (an entity's yaw). */
+    public boolean clear(double x, double z, float yaw) {
+        float r = yaw * Mth.DEG_TO_RAD;
+        return clear(x, z, x - Mth.sin(r) * 5, z + Mth.cos(r) * 5);
+    }
+
+    private boolean clear(double x, double z, double toX, double toZ) {
+        int steps = Mth.ceil(Math.max(Math.abs(toX - x), Math.abs(toZ - z)) * 1.5);
+        for (int k = 1; k <= steps; k++) if (!has(x + (toX - x) * k / steps, z + (toZ - z) * k / steps)) return false;
+        return true;
+    }
+
+    /** Which way to go from there to get out of all this round whatever stands about, as an entity's yaw; NaN for any way. */
+    public float out(double x, double z) {
+        if (!looked(x, z) || !has(x, z)) return Float.NaN;
+        int at = (Mth.floor(z) - this.z) * ACROSS + Mth.floor(x) - this.x, to = at;
+        double tx = 0, tz = 0;
+        // As far along the way as it is straight.
+        for (int k = 0; k < 10 && came[to] >= 0; k++) {
+            double nx = this.x + came[to] % ACROSS + 0.5, nz = this.z + came[to] / ACROSS + 0.5;
+            if (k > 0 && !clear(x, z, nx, nz)) break;
+            to = came[to];
+            tx = nx;
+            tz = nz;
+        }
+        return to == at ? Float.NaN : (float) (Mth.atan2(tz - z, tx - x) * Mth.RAD_TO_DEG) - 90;
     }
 
     /** Whether it is near enough to have been looked at. */
