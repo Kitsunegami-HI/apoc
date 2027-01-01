@@ -3,7 +3,7 @@ package dev.apoc.companion.client.squad;
 import dev.apoc.companion.squad.Engagement;
 import dev.apoc.companion.squad.PingKind;
 
-/** The squad marks' colours (ARGB): enemy red, ground cyan, door amber, item gold, the downed a red cross on white, a bed mint. */
+/** The squad marks' colours (ARGB): enemy red, ground cyan, door amber, item gold, the downed a red heartbeat on white, a bed mint. */
 final class Palette {
     static final int ENEMY = 0xFFFF4B4B, DOWNED = 0xFFFF3030, MINE = 0xFF8FD8FF, FRIEND = 0xFF5CE08A, ITEM = 0xFFFFD040, DOOR = 0xFFFFA62B,
             GROUND = 0xFF2EE6FF, NOTHING = 0xFFE0E0E0, BED = 0xFF7FF0C8;
