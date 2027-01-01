@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_pouches.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_pouches.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "apoc_medical:tourniquet"}, "count": 3, "extracted": true},
+    {"type": "deliver", "ingredient": {"item": "apoc_medical:hemostatic_dressing"}, "count": 3, "extracted": true}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 90, "reason": "apoc_trade:commission"},
+  "trust": 120
+}

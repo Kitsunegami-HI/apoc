@@ -1,0 +1,23 @@
+{
+  "name": {
+    "translate": "apoc_trade.merchant.sundries.name"
+  },
+  "skin": "apoc_trade:textures/entity/merchant/sundries.png",
+  "shelf": "apoc_trade:sundries",
+  "faction": "apoc_trade:military",
+  "buyback": "apoc_trade:sundries",
+  "greetings": [
+    {
+      "translate": "apoc_trade.merchant.sundries.greeting.1"
+    },
+    {
+      "translate": "apoc_trade.merchant.sundries.greeting.2"
+    },
+    {
+      "translate": "apoc_trade.merchant.sundries.greeting.3"
+    },
+    {
+      "translate": "apoc_trade.merchant.sundries.greeting.4"
+    }
+  ]
+}

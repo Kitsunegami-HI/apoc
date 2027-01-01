@@ -1,0 +1,13 @@
+{
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_long_shot.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_long_shot.text"},
+  "requires": [{"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}],
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 5, "distance": {"min": 40}},
+    {"type": "bring_home", "count": 1}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"},
+  "trust": 150
+}

@@ -3,6 +3,7 @@ package dev.apoc.companion.recruit;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.character.Reserves;
+import dev.apoc.companion.reserve.Desk;
 import dev.apoc.companion.shop.Shopfront;
 import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -28,6 +29,7 @@ public final class RecruitMenu extends AbstractContainerMenu {
     public static final int TRADE = 1;
     /** Menu button: ask her along. */
     public static final int JOIN = 2;
+    /** Menu buttons from here on: what one chose at the reserve's desk ({@link Desk#choice}). */
     public static final int CONTRACT = 10;
 
     public boolean desk() {
@@ -41,6 +43,8 @@ public final class RecruitMenu extends AbstractContainerMenu {
     /** Whether she waits to be asked along (else she keeps shop), and the key of what she says first. */
     private final boolean ask;
     private final String greeting;
+    /** What the reserve's desk has; nothing for anyone else. */
+    private final Desk offers;
     /** The last try's {@link Recruiting.Outcome}, its ordinal plus one; 0 before any. */
     private final DataSlot outcome = DataSlot.standalone();
 
@@ -51,6 +55,11 @@ public final class RecruitMenu extends AbstractContainerMenu {
 
     public RecruitMenu(int id, Inventory inventory, @Nullable CompanionEntity her, long price, long balance, boolean trades, boolean ask,
                        String greeting) {
+        this(id, inventory, her, price, balance, trades, ask, greeting, Desk.CLOSED);
+    }
+
+    public RecruitMenu(int id, Inventory inventory, @Nullable CompanionEntity her, long price, long balance, boolean trades, boolean ask,
+                       String greeting, Desk offers) {
         super(ApocCompanion.RECRUIT_MENU.get(), id);
         this.her = her;
         this.price = price;
@@ -58,6 +67,7 @@ public final class RecruitMenu extends AbstractContainerMenu {
         this.trades = trades;
         this.ask = ask;
         this.greeting = greeting;
+        this.offers = offers;
         addDataSlot(outcome);
     }
 
@@ -66,7 +76,11 @@ public final class RecruitMenu extends AbstractContainerMenu {
         long price = buf.readVarLong(), balance = buf.readVarLong();
         boolean trades = buf.readBoolean(), ask = buf.readBoolean();
         String greeting = buf.readUtf();
-        return new RecruitMenu(id, inventory, her, price, balance, trades, ask, greeting);
+        return new RecruitMenu(id, inventory, her, price, balance, trades, ask, greeting, Desk.read(buf));
+    }
+
+    public Desk offers() {
+        return offers;
     }
 
     /** Whether she has a shop to open here. */
@@ -106,9 +120,14 @@ public final class RecruitMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         if (her == null || !(player instanceof ServerPlayer server)) return false;
         if (desk()) {
-            if (id < CONTRACT || id >= CONTRACT + Reserves.ROLES.size()) return false;
-            var role = Reserves.ROLES.get(id - CONTRACT);
-            return report(server, Recruiting.contract(server, her, role, price));
+            if (id == TRADE) {
+                if (!trades || !Recruiting.atDesk(server, her)) return false;
+                Shopfront.get().openReserve(server, her);
+                return true;
+            }
+            int choice = id - CONTRACT;
+            if (choice < 0 || choice >= offers.choices()) return false;
+            return report(server, Recruiting.contract(server, her, offers, choice), offers.total(offers.role(choice), offers.kit(choice), offers.rank(choice)));
         }
         if (id == TRADE) {
             Shopfront shop = Shopfront.get();
@@ -118,10 +137,10 @@ public final class RecruitMenu extends AbstractContainerMenu {
         }
         if (id != HIRE && id != JOIN) return false;
         Recruiting.Outcome result = id == JOIN ? Recruiting.enlist(server, her) : Recruiting.hire(server, her);
-        return report(server, result);
+        return report(server, result, price);
     }
 
-    private boolean report(ServerPlayer server, Recruiting.Outcome result) {
+    private boolean report(ServerPlayer server, Recruiting.Outcome result, long price) {
         outcome.set(result.ordinal() + 1);
         if (result.ok()) server.closeContainer();
         else server.displayClientMessage(Recruiting.told(result, server, price), false);

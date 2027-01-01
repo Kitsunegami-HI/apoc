@@ -21,13 +21,14 @@ import org.junit.jupiter.api.Test;
  */
 class MerchantSkinsTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
-    private static final String SENRYOU = "senryou.json";
+    /** Shops kept by apoc-companion's own. */
+    private static final java.util.Set<String> KEPT = java.util.Set.of("senryou.json", "reserve.json");
 
     @Test
     void everyMerchantHasItsSkin() throws IOException {
         List<Path> merchants;
         try (Stream<Path> files = Files.list(RESOURCES.resolve("data/apoc_trade/apoc_trade/merchant"))) {
-            merchants = files.filter(f -> f.toString().endsWith(".json") && !f.getFileName().toString().equals(SENRYOU)).toList();
+            merchants = files.filter(f -> f.toString().endsWith(".json") && !KEPT.contains(f.getFileName().toString())).toList();
         }
         assertFalse(merchants.isEmpty(), "no merchants");
         for (Path merchant : merchants) {

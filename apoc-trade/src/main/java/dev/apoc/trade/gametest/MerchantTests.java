@@ -161,10 +161,10 @@ public final class MerchantTests {
         });
     }
 
-    /** The five merchants in the jar each have a faction, something to say, and offers and promotions for its trust. */
+    /** The merchants in the jar each have a faction, something to say, and offers and promotions for its trust. */
     @GameTest(template = EMPTY)
     public static void shippedMerchantsAreComplete(GameTestHelper h) {
-        for (String id : List.of("military", "mages", "clinic", "scavengers", "farm", "mechanic", "smith")) {
+        for (String id : List.of("military", "mages", "clinic", "scavengers", "farm", "mechanic", "smith", "outfitter", "sundries")) {
             MerchantProfile p = MerchantProfile.LOADER.get(ApocTrade.id(id)).orElse(null);
             h.assertTrue(p != null, "no merchant " + id);
             h.assertTrue(p.faction().flatMap(Faction.LOADER::get).isPresent() && !p.greetings().isEmpty(), id + " lacks a faction or greetings");

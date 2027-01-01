@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_rations.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_rations.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "apoc_raid:ration_can"}, "count": 6, "extracted": true}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 80, "reason": "apoc_trade:commission"},
+  "trust": 100
+}

@@ -1,0 +1,22 @@
+{
+  "name": {
+    "translate": "apoc_trade.merchant.outfitter.name"
+  },
+  "skin": "apoc_trade:textures/entity/merchant/outfitter.png",
+  "shelf": "apoc_trade:outfitter",
+  "faction": "apoc_trade:military",
+  "greetings": [
+    {
+      "translate": "apoc_trade.merchant.outfitter.greeting.1"
+    },
+    {
+      "translate": "apoc_trade.merchant.outfitter.greeting.2"
+    },
+    {
+      "translate": "apoc_trade.merchant.outfitter.greeting.3"
+    },
+    {
+      "translate": "apoc_trade.merchant.outfitter.greeting.4"
+    }
+  ]
+}

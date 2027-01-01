@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_batteries.title"},
+  "text": {"translate": "apoc_trade.commission.military_batteries.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "apoc_raid:dry_batteries"}, "count": 4, "extracted": true}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 90, "reason": "apoc_trade:commission"},
+  "trust": 100
+}

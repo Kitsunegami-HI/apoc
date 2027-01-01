@@ -1,0 +1,13 @@
+{
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_night_drill.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_night_drill.text"},
+  "requires": [{"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}],
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 15, "when": [{"type": "apoc_trade:time", "is": "night"}]},
+    {"type": "bring_home", "count": 1}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 160, "reason": "apoc_trade:commission"},
+  "trust": 160
+}

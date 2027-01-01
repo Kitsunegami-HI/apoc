@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_base_sweep.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_base_sweep.text"},
+  "requires": [{"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}],
+  "offer": {"pool": "apoc_trade:field"},
+  "place": "apoc_trade:military_base",
+  "goals": [
+    {"type": "kill", "entity": "#apoc_trade:the_dead", "count": 12, "at": "inside"},
+    {"type": "bring_home", "count": 2}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 260, "reason": "apoc_trade:commission"},
+  "trust": 240
+}

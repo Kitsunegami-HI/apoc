@@ -98,6 +98,8 @@ public final class RecruitGameTests {
         ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        // TaCZ sends its gun packs to whoever joins, and takes it ill if they cannot be taken (the compat tests).
+        if (net.neoforged.fml.ModList.get().isLoaded("tacz")) net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         Vec3 at = h.absoluteVec(new Vec3(x, 1, z));
         player.moveTo(at.x, at.y, at.z, 0, 0);

@@ -25,6 +25,11 @@ public final class ShopGear {
 
     private ShopGear() {}
 
+    /** Whether there are guns at all: TaCZ is there. */
+    public static boolean armed() {
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse("tacz:modern_kinetic_gun"));
+    }
+
     public static ItemStack gun() {
         return gun(GUN);
     }

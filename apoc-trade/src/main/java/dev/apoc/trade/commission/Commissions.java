@@ -496,6 +496,13 @@ public final class Commissions extends SavedData {
         });
     }
 
+    /** {@code player} is back from a sortie with one of those taken on for it, or with her body, and she had done her share of it. */
+    public static void broughtHome(ServerPlayer player, boolean alive) {
+        for (Open o : open(player)) {
+            if (o.goal instanceof Goal.BringHome home && home.who().is(alive) && home.common().holds(player, player)) credit(player, o.id, o.commission, o.index, 1);
+        }
+    }
+
     // --- kept
 
     @Override

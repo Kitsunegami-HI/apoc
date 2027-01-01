@@ -35,19 +35,6 @@ public final class Reserves {
         return Personas.LOADER.get(id(role)).filter(p -> p.recruit() == Recruitment.RESERVE && p.specialty() == role).isPresent();
     }
 
-    /** Same optional gun pack as the Ark's stock. The starter still works without it. */
-    public static String weapon(Specialty role) {
-        return switch (role) {
-            case ASSAULT -> "tacz:ak47";
-            case MARKSMAN -> "tacz:m700";
-            case SUPPORT -> "tacz:rpk";
-            case MEDIC -> "tacz:hk_mp5a5";
-            case BREACHER -> "tacz:m870";
-            case SCOUT -> "tacz:hk_mp7a1";
-            case RECLAIMER -> "tacz:hk_mp5a5";
-        };
-    }
-
     public static Component givenName(UUID uuid) {
         return Component.translatable(PREFIX + "given." + Math.floorMod(uuid.hashCode(), NAMES));
     }

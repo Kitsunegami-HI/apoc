@@ -121,7 +121,7 @@ public final class HubViews {
         var visit = resting ? new HubView.Visit(plan.episode, plan.stage(), plan.left(), !parked, plan.attending(),
                 here && dev.apoc.companion.rescue.Ward.near(player, her), her != null && dev.apoc.companion.rescue.Ward.unstable(her))
                 : HubView.Visit.NONE;
-        return new HubView.Mate(companion, name(her, hire), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her, hire, Hires.of(player.server)), health(her),
+        return new HubView.Mate(companion, dev.apoc.companion.reserve.Service.ranked(name(her, hire), Hires.of(player.server).contract(companion)), hire != null ? hire.who() : "", specialty, hire == null || hire.onDuty(), state(her, hire, Hires.of(player.server)), health(her),
                 here ? her.getId() : -1, held, Arms.gunClass(held), her != null ? Arms.loaded(her) : -1, her != null ? Arms.carried(her) : -1,
                 her != null ? Arms.medicine(her) : -1, parked ? Optional.empty() : spot(her, hire), her != null ? her.outfit() : Outfit.FIELD, her != null && Duty.canAct(her),
                 her != null && inReach(player, her), orders.standing(companion).kind(), fee,

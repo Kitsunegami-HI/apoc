@@ -1,0 +1,11 @@
+{
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_no_one_left.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_no_one_left.text"},
+  "offer": {"pool": "apoc_trade:field", "weight": 1},
+  "goals": [
+    {"type": "bring_home", "who": "fallen", "count": 1}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 100, "reason": "apoc_trade:commission"},
+  "trust": 120
+}
