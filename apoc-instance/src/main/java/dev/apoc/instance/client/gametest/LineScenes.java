@@ -58,7 +58,8 @@ public final class LineScenes {
             new Step("dream_rides", p -> {}, NOTHING, () -> true, 30),
             new Step("dream_stands", p -> {}, NOTHING, () -> standing, 30),
             new Step("platform", LineScenes::out, NOTHING, () -> !MC.player.isPassenger(), 60),
-            new Step("holds", p -> {}, NOTHING, () -> true, 160),
+            new Step("holds", p -> {}, NOTHING, () -> true, 110),
+            new Step("held", LineScenes::enemies, NOTHING, () -> true, 50),
             new Step("two_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 90),
             new Step("on", p -> inside(p, 0, 0), NOTHING, () -> true, 30),
             new Step("second", p -> {}, NOTHING, () -> number == 2, 60),
@@ -81,6 +82,7 @@ public final class LineScenes {
     static void tick(ClientTickEvent.Post event) {
         if (!ON) return;
         Stage.hurry = 5;
+        MC.options.hideGui = FILM;
         SCRIPT.tick();
         shoot = FILM && MC.level != null && ++ticks % 2 == 0;
     }
@@ -121,6 +123,13 @@ public final class LineScenes {
             post.discard();
         }
         p.teleportTo(p.serverLevel(), stop.getX() + 7.5, stop.getY() + 2, stop.getZ() + 4.5, Set.of(), 110, 0);
+    }
+
+    /** Says how many have come, and looks at the nearest. */
+    private static void enemies(ServerPlayer p) {
+        List<Entity> all = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(80), e -> e instanceof net.minecraft.world.entity.monster.Enemy);
+        com.mojang.logging.LogUtils.getLogger().info("LINE held: {} of them about, the nearest {} blocks off", all.size(), all.stream().mapToDouble(e -> e.distanceTo(p)).min().orElse(-1));
+        all.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p))).ifPresent(e -> look(p, e.getEyePosition()));
     }
 
     private static Entity tram(ServerPlayer p) {
