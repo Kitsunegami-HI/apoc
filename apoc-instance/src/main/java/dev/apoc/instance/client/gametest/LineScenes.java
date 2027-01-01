@@ -77,8 +77,13 @@ public final class LineScenes {
     /** As far as the first station, and there at the real pace: what comes, and when. */
     private static List<Step> fight() {
         List<Step> steps = new java.util.ArrayList<>(STEPS.subList(0, STEPS.stream().map(Step::name).toList().indexOf("holds")));
-        steps.add(new Step("real_time", p -> Stage.hurry = 1, NOTHING, () -> true, 200));
-        for (int i = 1; i <= 7; i++) steps.add(new Step("fight_" + i * 15, LineScenes::enemies, NOTHING, () -> true, 300));
+        steps.add(new Step("real_time", p -> {
+            Stage.hurry = 1;
+            // Who does not fight back is pushed out of the station.
+            run(p, "attribute @s minecraft:generic.knockback_resistance base set 1");
+        }, NOTHING, () -> true, 200));
+        for (int i = 1; i <= 3; i++) steps.add(new Step("fight_" + i * 15, LineScenes::enemies, NOTHING, () -> true, 300));
+        steps.add(new Step("fight_over", p -> Stage.hurry = 5, NOTHING, () -> true, 60));
         steps.add(new Step("fight_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 60));
         steps.add(new Step("fight_ebb", LineScenes::enemies, NOTHING, () -> true, 200));
         return steps;
