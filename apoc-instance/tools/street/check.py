@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import math
-import re
 from collections import Counter, deque
 
 import bank
-import road
 from scene import AIR, B, Feet, VOID
 from nbt_writer import audit_blockstates, boxes_of
 from tools.structures.wild.wild_kit import bumps
@@ -19,7 +17,7 @@ BEHIND = {"the lane behind the flats": (108, 1, 24), "behind the pachinko hall's
           "over the police box": (148, 7, 54), "the seat on the dike": (196, 8, 40), "the field to the north": (232, 0, 30), "the field to the south": (232, 0, 62), "the stair to the pad": (263, 1, 34)}
 MARKS = ("tunnel", "flat", "clinic", "lobby", "guard", "yard", "porch", "far_road", "dike", "gateway", "shelter", "camp", "generator", "pad")
 NOT = {"the edge": lambda x, z: x < 3 or z < 3 or z > 92 or x > 270, "the river": lambda x, z: bank.RIVER[0] <= x <= bank.RIVER[1] and z not in range(42, 48),
-       "behind the houses": lambda x, z: x > 43 and z < 26 and x < 92 or 53 < x < 152 and z > 61 or 119 < x < 135 and z < 26 or 166 < x < 185 and z < 26}
+       "behind the houses": lambda x, z: x > 43 and z < 26 and x < 92 or 53 < x < 152 and z > 61 or 119 < x < 135 and z < 26 or 168 < x < 185 and z < 26}
 SHUT = {"a shut house": lambda x, z: 26 < z < 35 and (44 < x < 60 or 68 < x < 75 or 76 < x < 91 or 126 < x < 134) or 51 < z < 60 and (70 < x < 85 or 95 < x < 101 or 104 < x < 119 or 120 < x < 135) or 53 < z < 60 and 59 < x < 67}
 
 

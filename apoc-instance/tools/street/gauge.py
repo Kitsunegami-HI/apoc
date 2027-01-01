@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layout  # noqa: E402
 from look import SHOTS, cells  # noqa: E402
-from scene import B  # noqa: E402
+from scene import B, WIDE  # noqa: E402
 
 import numpy as np  # noqa: E402
 from lib import measure as M, picture  # noqa: E402
@@ -19,13 +19,14 @@ AWAY = 37 - 32                          # the pavement of the north side comes t
 class Stretch(M.District):
     def __init__(self, b):
         self.cells = {(x, y, z - AWAY): s for (x, y, z), s in cells(b).items() if 0 <= y < 48 and z >= AWAY}
-        self.plan, self.roads = ["........"] * 6, {(x, 2): "minor" for x in range(8)}
+        long = WIDE // 16 + 1
+        self.plan, self.roads = ["." * long] * 6, {(x, 2): "minor" for x in range(long)}
         self.states = [B.AIR, *sorted(set(self.cells.values()))]
         number = {s: i for i, s in enumerate(self.states)}
-        self.grid = np.zeros((130, 48, 100), int)
+        self.grid = np.zeros((WIDE + 14, 48, 100), int)
         for c, s in self.cells.items():
             self.grid[c] = number[s]
-        self.homes = np.zeros((10, 10), bool)
+        self.homes = np.zeros((long + 2, 10), bool)
         self.shapes = np.array([M.shape(s) if i else np.zeros((16, 16, 16), bool) for i, s in enumerate(self.states)])
         of = lambda what: np.array([what(B.short(s), s) for s in self.states], bool)
         self.green = of(lambda n, s: n in M.PLANTS or n in ("fern", "town_trunk", "town_branch"))
@@ -51,14 +52,15 @@ if __name__ == "__main__":
     b = layout.build()
     b.auto_connect_blocks()
     d = Stretch(b)
-    got = {}
-    for x in (3, 4, 5):
-        for k, v in d.stretch(x, 2, "x").items():
-            got.setdefault(k, []).extend(v)
-    M.table("the street, x 48 to 95", got, {k: M.STREET[k]["minor"] for k in got})
+    for what, lots in (("the street, x 48 to 95", (3, 4, 5)), ("the street past the footbridge, x 112 to 175", (7, 8, 9, 10))):
+        got = {}
+        for x in lots:
+            for k, v in d.stretch(x, 2, "x").items():
+                got.setdefault(k, []).extend(v)
+        M.table(what, got, {k: M.STREET[k]["minor"] for k in got})
     print("  what one sees, %:" + " " * 18 + "sky  ground  walls  green  signs")
-    for name in ("4_bend", "5_mouth", "6_street", "7_grocer", "9_middle", "b_bridge", "d_looking_back"):
-        eye, look, _ = SHOTS[name]
+    for name in ("4_bend", "5_mouth", "6_street", "7_grocer", "9_middle", "b_bridge", "d_looking_back", "p_out", "p_east", "p_bridge", "q_clinic", "s_rest", "s_steps", "t_dike"):
+        eye, look, *_ = SHOTS[name]
         v = d.seen(eye, look)
         print(f"  {name:32}{v['sky']:6.0f}{v['ground']:8.0f}{v['walls']:7.0f}{v['green']:7.0f}{v['signs']:7}")
     # the two shops, storey by storey
