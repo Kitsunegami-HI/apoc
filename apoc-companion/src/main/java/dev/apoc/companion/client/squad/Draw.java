@@ -38,6 +38,14 @@ final class Draw {
         quad(g, x0, y0, x1, y0, x1, y1, x0, y1, argb);
     }
 
+    /** A line {@code 2 * half} thick, as far past its ends, so that one bent out of several has no notches. */
+    static void line(GuiGraphics g, float x0, float y0, float x1, float y1, float half, int argb) {
+        float dx = x1 - x0, dy = y1 - y0, l = (float) Math.sqrt(dx * dx + dy * dy);
+        if (l == 0) return;
+        float ux = dx / l * half, uy = dy / l * half;
+        quad(g, x0 - ux - uy, y0 - uy + ux, x0 - ux + uy, y0 - uy - ux, x1 + ux + uy, y1 + uy - ux, x1 + ux - uy, y1 + uy + ux, argb);
+    }
+
     /** A disc of radius {@code r} around ({@code x}, {@code y}). */
     static void disc(GuiGraphics g, float x, float y, float r, int argb) {
         ring(g, x, y, 0, r, 0, (float) (2 * Math.PI), argb);

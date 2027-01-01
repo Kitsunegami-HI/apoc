@@ -7,6 +7,9 @@ import net.minecraft.client.gui.GuiGraphics;
 final class Icons {
     private Icons() {}
 
+    /** The heartbeat of {@link PingKind#DOWNED}: x, y of each bend, of the mark's half size. */
+    private static final float[] BEAT = {-0.7f, 0.04f, -0.36f, 0.04f, -0.14f, -0.56f, 0.16f, 0.56f, 0.36f, 0.04f, 0.7f, 0.04f};
+
     static void draw(GuiGraphics g, PingKind kind, float x, float y, float s, float alpha) {
         int c = Draw.fade(Palette.of(kind), alpha), dark = Draw.fade(Palette.SHADE, alpha);
         float o = 1.2f;
@@ -17,13 +20,13 @@ final class Icons {
                 Draw.triangle(g, x - s, y - s * 0.85f, x + s, y - s * 0.85f, x, y + s, c);
                 Draw.triangle(g, x - s * 0.35f, y - s * 0.55f, x + s * 0.35f, y - s * 0.55f, x, y + s * 0.1f, Draw.fade(0xFF5A0000, alpha));
             }
-            // A red cross on white.
+            // A heartbeat, red on white: the red cross is not ours to use.
             case DOWNED -> {
                 Draw.disc(g, x, y, s + o, dark);
                 Draw.disc(g, x, y, s, Draw.fade(0xFFFFFFFF, alpha));
-                float a = s * 0.66f, b = s * 0.22f;
-                Draw.rect(g, x - a, y - b, x + a, y + b, c);
-                Draw.rect(g, x - b, y - a, x + b, y + a, c);
+                for (int i = 2; i < BEAT.length; i += 2) {
+                    Draw.line(g, x + BEAT[i - 2] * s, y + BEAT[i - 1] * s, x + BEAT[i] * s, y + BEAT[i + 1] * s, s * 0.1f, c);
+                }
             }
             // A ring with a dot: one of ours.
             case MINE, FRIEND -> {
