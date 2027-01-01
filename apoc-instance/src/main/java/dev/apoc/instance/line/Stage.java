@@ -7,6 +7,7 @@ import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
+import dev.apoc.lib.event.RepelEvent;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.Trams;
 import dev.apoc.lib.service.Trams.Onward;
@@ -48,6 +49,8 @@ public final class Stage {
     public static int hurry = 1;
     /** With nobody in it for so long it is over; where a tram has left somebody behind, the next comes so long after, or sooner; in ticks. */
     private static final int DESERTED = 200, AGAIN = 200;
+    /** How far about the platform the infected turn away as the trams come, and as long as it stands, in blocks. */
+    private static final int CLEARS = 64;
     /** How much harder each is than the one before, in tiers. */
     private static final double HARDER = 0.5;
 
@@ -226,6 +229,7 @@ public final class Stage {
                 horde = null;
             }
             case DONE -> {
+                if (ticks % 20 == 1) RepelEvent.post(level, middle.getCenter(), CLEARS, 40);
                 // Whoever is left there has both ways at any time.
                 if (on != null && back != null || ticks % AGAIN != 1) break;
                 TramStops.says(level, middle, TramStops.COMING.get());

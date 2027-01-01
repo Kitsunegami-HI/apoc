@@ -80,6 +80,7 @@ public final class LineScenes {
         steps.add(new Step("real_time", p -> Stage.hurry = 1, NOTHING, () -> true, 200));
         for (int i = 1; i <= 7; i++) steps.add(new Step("fight_" + i * 15, LineScenes::enemies, NOTHING, () -> true, 300));
         steps.add(new Step("fight_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 60));
+        steps.add(new Step("fight_ebb", LineScenes::enemies, NOTHING, () -> true, 200));
         return steps;
     }
 
