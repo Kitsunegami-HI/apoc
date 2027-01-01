@@ -180,7 +180,7 @@ public final class TramTests {
         player.teleportTo(from.stop().getX() + 3.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
         Wolf near = hired(level, player, from.stop().offset(4, 1, 3)), far = hired(level, player, from.stop().offset(-2, 0, -28)), down = hired(level, player, from.stop().offset(-2, 0, -25));
         far.setOrderedToSit(true);
-        ServerPlayer stays = TestPlayers.join(level, p -> {});
+        ServerPlayer stays = BoatTests.hears(TestPlayers.join(level, p -> {}));
         stays.teleportTo(from.stop().getX() + 5.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
         Wolf theirs = hired(level, stays, from.stop().offset(5, 1, 2)), left = hired(level, player, from.stop().offset(-2, 0, -22));
         // Whose player is nowhere.
