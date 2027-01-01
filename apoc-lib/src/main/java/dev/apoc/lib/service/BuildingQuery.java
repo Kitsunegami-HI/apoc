@@ -51,8 +51,8 @@ public interface BuildingQuery {
 
     /**
      * The tier (1 to 5) what is to be found at {@code pos} goes by, if the building there has one of its own; else that of
-     * the region it is in ({@link RegionQuery.Info#tier}). For loot alone: apoc-raid's containers, what is searched and
-     * the corpses of monsters. The first source that says so counts. Lib 1.56.0.
+     * the region it is in ({@link RegionQuery.Info#tier}). For loot (apoc-raid's containers, what is searched and the corpses
+     * of monsters) and, from 1.62.0 on, for how bad the infected are there. The first source that says so counts. Lib 1.56.0.
      */
     default OptionalInt tierAt(ServerLevel level, BlockPos pos) {
         return OptionalInt.empty();

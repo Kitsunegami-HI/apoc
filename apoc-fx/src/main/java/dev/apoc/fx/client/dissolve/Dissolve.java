@@ -25,6 +25,8 @@ public final class Dissolve {
     float scale = 1;
     /** The server takes the target away at the end: keep it hidden until then, not just a little while. */
     boolean awaitRemoval;
+    /** It runs backwards: out of nothing the target comes together, and is whole at the end. */
+    boolean forms;
     private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
     private float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
     private float originX, originY, originZ, reach = 1, from, span = 1;
@@ -49,12 +51,18 @@ public final class Dissolve {
 
     /** Nothing is left. */
     public boolean gone(double now) {
-        return progress(now) >= 1;
+        return !forms && progress(now) >= 1;
+    }
+
+    /** It has run backwards to the end: there is nothing to dissolve any more. */
+    boolean whole(double now) {
+        return forms && progress(now) >= 1;
     }
 
     /** The threshold: from just under every value (no glowing band yet) to over all of them. */
     public float threshold(double now) {
-        return Mth.lerp(Mth.clamp(progress(now), 0, 1), -WIDTH, 1);
+        float done = Mth.clamp(progress(now), 0, 1);
+        return Mth.lerp(forms ? 1 - done : done, -WIDTH, 1);
     }
 
     /** Makes the pattern's extent take in this point. */

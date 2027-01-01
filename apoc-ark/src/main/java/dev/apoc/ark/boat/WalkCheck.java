@@ -39,11 +39,11 @@ public final class WalkCheck {
 
     public static void walked(ServerPlayer player, BoatPayloads.Walk walk) {
         if (!Double.isFinite(walk.local().lengthSqr()) || !Double.isFinite(walk.seen()) || !Float.isFinite(walk.yaw()) || !Float.isFinite(walk.pitch())) return;
-        if (!(player.level().getEntity(walk.boat()) instanceof CabinBoat boat)) return;
+        if (!(player.level().getEntity(walk.boat()) instanceof Deck boat)) return;
         Aboard b = Aboard.make(player);
         double seen = Math.clamp(walk.seen(), boat.clock - BoatTrack.KEPT, boat.clock);
         if (player.isPassenger()) {
-            if (Aboard.boat(player) == boat) b.lag = boat.clock - seen;
+            if (Aboard.deck(player) == boat) b.lag = boat.clock - seen;
             return;
         }
         Connection connection = (Connection) player.connection;
@@ -65,7 +65,7 @@ public final class WalkCheck {
         }
         // Where the server has just put them is not theirs to be blamed for.
         String wrong = fast ? "too quickly" : comes ? wrong(player, boat, from, to, was, there) : answers && to.equals(from) ? null
-                : Carrying.within(to) ? wrong(player, boat, from, to, was, there) : "away from the boat while";
+                : boat.within(to) ? wrong(player, boat, from, to, was, there) : "away from the boat while";
         if (wrong != null) {
             // Its picture of the boat has glided on past where that is here: no telling. The next will do.
             if (walk.seen() > boat.clock) return;
@@ -97,22 +97,22 @@ public final class WalkCheck {
     }
 
     /** Whether at {@code to} they are on the boat, or on its ladder. */
-    private static boolean onto(ServerPlayer player, CabinBoat boat, Vec3 to) {
-        return BoatShape.LADDER.contains(to) || Boxes.in(boat.solid(), Carrying.box(player, to).expandTowards(0, -0.1, 0));
+    private static boolean onto(ServerPlayer player, Deck boat, Vec3 to) {
+        return boat.ladder(to) || Boxes.in(boat.solid(), Carrying.box(player, to).expandTowards(0, -0.1, 0));
     }
 
     /** What is wrong with a walk on the boat from {@code from} to {@code to}, in the world from {@code was} to {@code there}; null if nothing is. */
-    private static String wrong(ServerPlayer player, CabinBoat boat, Vec3 from, Vec3 to, Vec3 was, Vec3 there) {
+    private static String wrong(ServerPlayer player, Deck boat, Vec3 from, Vec3 to, Vec3 was, Vec3 there) {
         if (player.noPhysics || player.isSleeping()) return null;
         if (!player.gameMode.isCreative()) {
             Vec3 step = to.subtract(from);
             AABB stood = Carrying.box(player, from);
-            Vec3 got = BoatShape.within(stood, step) ? BoatShape.slide(boat.solid(true), stood, BoatShape.along(stood, step), player.maxUpStep(), player.onGround())
-                    : Boxes.slide(boat.solid(), stood, step, player.maxUpStep(), player.onGround());
+            Vec3 got = boat.slide(stood, step, boat.along(stood, step, step), player.maxUpStep(), player.onGround());
             if (step.subtract(got).horizontalDistanceSqr() > OFF) return "through the boat";
             Vec3 way = there.subtract(was);
-            if (way.subtract(Entity.collideBoundingBox(player, way, at(player, was), player.level(), List.of())).horizontalDistanceSqr() > OFF) return "through blocks";
+            if (!boat.ghostly() && way.subtract(Entity.collideBoundingBox(player, way, at(player, was), player.level(), List.of())).horizontalDistanceSqr() > OFF) return "through blocks";
         }
+        if (boat.ghostly()) return null;
         AABB old = at(player, was), box = at(player, there).deflate(1.0E-5);
         VoxelShape before = Shapes.create(old.deflate(1.0E-5));
         for (VoxelShape block : player.level().getBlockCollisions(player, box)) if (!Shapes.joinIsNotEmpty(block, before, BooleanOp.AND)) return "into blocks";

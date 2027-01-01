@@ -5,6 +5,10 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.ferry.FerryCabin;
+import dev.apoc.ark.tram.Tram;
+import dev.apoc.ark.tram.TramCabin;
+import dev.apoc.ark.tram.TramLine;
+import dev.apoc.ark.tram.TramSeat;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.attach.TravelPermit;
@@ -24,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -43,6 +48,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -105,7 +111,9 @@ public final class Companions {
         List<Entity> going = new ArrayList<>();
         // By lift the hires go as a party of their own ({@link #rideLift}).
         boolean lift = Cabins.inCabins(player.level()) || ArkDimension.isCabins(to);
-        if (!Jumps.jumping(player)) {
+        List<Entity> byTram = TramLine.along(player);
+        if (byTram != null) going.addAll(byTram);
+        else if (!Jumps.jumping(player)) {
             if (!lift) going.addAll(hires(player));
             follower(player).ifPresent(going::add);
         }
@@ -171,9 +179,32 @@ public final class Companions {
     }
 
     /** Whether {@code entity} is up and about: alive, not down, not in a bed, on nothing but a ferry's seat, carrying nobody. */
-    private static boolean able(Entity entity) {
+    public static boolean able(Entity entity) {
         return entity instanceof LivingEntity living && living.isAlive() && !living.isSleeping() && !MedicalApi.get().isDowned(living)
                 && !entity.isVehicle() && (!entity.isPassenger() || CraftCabin.get().placed(entity));
+    }
+
+    /**
+     * Those who go with {@code player} in a tram that leaves {@code stop}: as through the gate, hires and a pet, from where
+     * they got on; and of those in the place it {@code leaves}, all they have taken on, whatever those were told and whatever
+     * ails them, and those whose own player is not there any more.
+     */
+    public static List<Entity> byTram(ServerPlayer player, Vec3 stop, Predicate<Entity> leaves) {
+        CompanionQuery query = CompanionQuery.get();
+        ServerLevel level = player.serverLevel();
+        List<Entity> all = new ArrayList<>();
+        for (UUID id : query.onDutyOf(player.getUUID())) {
+            Entity e = level.getEntity(id);
+            if (e != null && e.isAlive() && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(id) && isFollowing(e, player, stop, SQUAD_RANGE)) all.add(e);
+        }
+        for (Entity e : level.getAllEntities()) {
+            UUID owner = query.ownerOf(e);
+            if (owner == null || !e.isAlive() || query.countedDead(e.getUUID()) || e.getVehicle() instanceof Player || !leaves.test(e) || all.contains(e)) continue;
+            if (owner.equals(player.getUUID()) || !(level.getPlayerByUUID(owner) instanceof Player there && there.isAlive() && leaves.test(there))) all.add(e);
+        }
+        player.serverLevel().getEntities(player, new AABB(stop, stop).inflate(FOLLOW_RANGE), e -> isFollowing(e, player, stop, FOLLOW_RANGE) && query.ownerOf(e) == null).stream()
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(stop))).ifPresent(all::add);
+        return all;
     }
 
     /** {@code players}, and after them their companions who go with them ({@link #hires}) and can sit up: who sits in a ferry that takes them. */
@@ -199,13 +230,17 @@ public final class Companions {
      * area. Off the lead, it must not be told to sit nor kept to a home area (a maid in home mode).
      */
     static boolean isFollowing(Entity entity, ServerPlayer player, double range) {
+        return isFollowing(entity, player, player.position(), range);
+    }
+
+    private static boolean isFollowing(Entity entity, ServerPlayer player, Vec3 from, double range) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
         // Carried on a shoulder (one down), his or anyone's: she comes as carried, if at all, not as his follower.
         if (entity.getVehicle() instanceof net.minecraft.world.entity.player.Player) return false;
         // Off duty (lib 1.25.0; her owner's choice on the integrated screen) she stays where she is, lead or no lead.
         if (!CompanionQuery.get().onDuty(entity.getUUID())) return false;
-        if (entity.distanceToSqr(player) > range * range) return false;
+        if (entity.distanceToSqr(from) > range * range && !(entity.getVehicle() instanceof TramSeat)) return false;
         if (entity instanceof Leashable leashable && leashable.getLeashHolder() == player) return true;
         if (entity instanceof TamableAnimal tamed && tamed.isOrderedToSit()) return false;
         return !(entity instanceof Mob mob && mob.hasRestriction());
@@ -254,7 +289,8 @@ public final class Companions {
             Entity arrived = entity.level() == to ? entity : entity.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, entity.getYRot(), entity.getXRot(),
                     DimensionTransition.DO_NOTHING));
             if (arrived != null && arrived.level() == to && arrived.position().distanceToSqr(at) > 1e-4) arrived.teleportTo(at.x, at.y, at.z);
-            if (arrived instanceof LivingEntity living && !casualty && able(living) && CompanionQuery.get().ownerOf(arrived) != null) FerryCabin.arrive(player, arrived);
+            if (TramLine.bringing(player) instanceof Tram tram && arrived != null && arrived.level() == there) TramCabin.arrive(tram, arrived, able(arrived));
+            else if (arrived instanceof LivingEntity living && !casualty && able(living) && CompanionQuery.get().ownerOf(arrived) != null) FerryCabin.arrive(player, arrived);
             if (arrived != null && ArkConfig.rules().isArk(there.dimension())) Milestones.grant(player, ArkMilestones.COMPANION);
             // Extracted with him: no lethal wound, no bleeding; one down brought round (apoc-medical).
             if (extraction && arrived instanceof LivingEntity companion) MedicalApi.get().extracted(companion);

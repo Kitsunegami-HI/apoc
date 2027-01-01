@@ -73,8 +73,9 @@ public final class Check {
                 if (feet.stream().allMatch(pos -> walk.footing(pos).isEmpty())) lines.add(new Line(true, "no_footing", name, at(marker.pos())));
                 else if (feet.stream().noneMatch(walk::reaches)) lines.add(new Line(true, "out_of_reach", name, at(marker.pos())));
             });
-            walk.out().ifPresent(pos -> lines.add(new Line(true, "walks_out", at(pos))));
-            new Dig(inside, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->
+            // The dream has no outside: its ground goes on for ever, on bedrock.
+            if (kind.setting() != Setting.DREAM) walk.out().ifPresent(pos -> lines.add(new Line(true, "walks_out", at(pos))));
+            if (kind.setting() != Setting.DREAM) new Dig(inside, from, kind.setting() == Setting.OPEN_AIR).holes.forEach((side, pos) ->
                     lines.add(new Line(true, "digs_out", Component.translatable("apoc_instance.side." + side.getSerializedName()), at(pos))));
         }
         if (lines.stream().noneMatch(Line::wrong)) lines.add(new Line(false, "good"));

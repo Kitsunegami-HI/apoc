@@ -6,6 +6,7 @@ import dev.apoc.ark.boat.BoatSeat;
 import dev.apoc.ark.boat.BoatShape;
 import dev.apoc.ark.boat.CabinBoat;
 import dev.apoc.ark.ferry.FerryHull;
+import dev.apoc.ark.tram.TramSeat;
 import dev.apoc.ui.client.UiDraw;
 import dev.apoc.ui.client.UiSkin;
 import net.minecraft.client.DeltaTracker;
@@ -40,6 +41,7 @@ public final class FerryHint {
         Component use = switch (on.getEntity()) {
             case FerryHull piece -> piece.use();
             case BoatSeat seat -> seat.use(mc.player);
+            case TramSeat seat -> seat.use();
             case CabinBoat boat when BoatAim.of(on) instanceof BoatShape.Aim aim -> boat.use(aim.fixture());
             default -> null;
         };

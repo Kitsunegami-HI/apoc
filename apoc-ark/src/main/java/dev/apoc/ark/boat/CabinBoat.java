@@ -5,12 +5,9 @@ import dev.apoc.ark.boat.BoatShape.Fixture;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
-import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -49,8 +46,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>What one does on it by hand, its doors, switches and lockers, is {@link Fittings}' and has its places in {@link BoatShape}.
  */
-public final class CabinBoat extends Entity {
-    private static final List<CabinBoat> SERVER = new CopyOnWriteArrayList<>(), CLIENT = new CopyOnWriteArrayList<>();
+public final class CabinBoat extends Deck {
     /** How much of the engine's way is lost to each piece of thin ice. */
     private static final double BREAKING = 0.97;
     /** Ticks for the swell to have her as people come aboard, and to let her be once they left. */
@@ -58,14 +54,8 @@ public final class CabinBoat extends Entity {
     /** Ticks after she is lost until the lockers come up and until she breaks up. */
     private static final int LOCKERS = 60, BREAKS_UP = 300;
 
-    /** Where it was a tick ago and where it is. */
-    BoatPose prev = new BoatPose(0, 0, 0, 0), now = prev;
-    final BoatTrack track = new BoatTrack();
-
     public CabinBoat(EntityType<?> type, Level level) {
         super(type, level);
-        noPhysics = true;
-        setInvulnerable(true);
     }
 
     // ---- What is on or off aboard, for all to see.
@@ -102,9 +92,54 @@ public final class CabinBoat extends Entity {
         return !isRemoved() && sunk < LOCKERS;
     }
 
-    /** All that is solid to who is aboard, in its own space. */
-    List<AABB> solid() {
+    @Override
+    protected List<AABB> solid() {
         return solid(false);
+    }
+
+    @Override
+    protected boolean far(Vec3 local, double reach) {
+        return BoatShape.far(local, reach);
+    }
+
+    @Override
+    protected boolean within(Vec3 local) {
+        return BoatShape.COLUMN.contains(local) || BoatShape.LADDER.contains(local);
+    }
+
+    @Override
+    protected List<AABB> shell() {
+        return BoatShape.HULL;
+    }
+
+    @Override
+    protected double floor() {
+        return BoatShape.DECK;
+    }
+
+    @Override
+    protected boolean ladder(Vec3 local) {
+        return BoatShape.LADDER.contains(local);
+    }
+
+    @Override
+    protected AABB roofed() {
+        return BoatShape.ROOFED;
+    }
+
+    @Override
+    protected Vec3 along(AABB box, Vec3 whole, Vec3 v) {
+        return BoatShape.within(box, whole) ? BoatShape.along(box, v) : v;
+    }
+
+    @Override
+    protected Vec3 slide(AABB box, Vec3 whole, Vec3 v, double step, boolean onGround) {
+        return BoatShape.within(box, whole) ? BoatShape.slide(solid(true), box, v, step, onGround) : super.slide(box, whole, v, step, onGround);
+    }
+
+    @Override
+    protected boolean free(BoatPose pose) {
+        return new BoatDrift(prev, Waters.about(level(), this, prev).solid()).free(pose);
     }
 
     /** That to who is {@code within} its bulwark ({@link BoatShape#within}). */
@@ -126,11 +161,6 @@ public final class CabinBoat extends Entity {
         return InteractionResult.sidedSuccess(level().isClientSide());
     }
 
-    @Override
-    public boolean skipAttackInteraction(Entity attacker) {
-        return true;
-    }
-
     /** What the use key does to {@code fixture}, for whoever aims at it. */
     public Component use(Fixture fixture) {
         if (fixture == Fixture.HATCH) return derelict() ? Component.translatable("apoc_ark.boat.use.hatch.derelict", hullPercent())
@@ -150,6 +180,7 @@ public final class CabinBoat extends Entity {
         return entityData.get(DERELICT);
     }
 
+    @Override
     public boolean sinking() {
         return hullPercent() == 0;
     }
@@ -165,19 +196,8 @@ public final class CabinBoat extends Entity {
 
     /** The boats of {@code level}, on its own side. */
     public static List<CabinBoat> in(Level level) {
-        List<CabinBoat> all = level.isClientSide() ? CLIENT : SERVER;
-        if (all.isEmpty()) return List.of();
-        for (CabinBoat boat : all) if (boat.level() != level) return all.stream().filter(b -> b.level() == level).toList();
-        return all;
-    }
-
-    /** Lets go of the server's that were removed while nobody could see them: then none is told that it leaves the level. */
-    static void sweep() {
-        SERVER.removeIf(Entity::isRemoved);
-    }
-
-    static void gone(Level level) {
-        (level.isClientSide() ? CLIENT : SERVER).removeIf(boat -> boat.level() == level);
+        List<Deck> all = decks(level);
+        return all.isEmpty() ? List.of() : all.stream().filter(CabinBoat.class::isInstance).map(CabinBoat.class::cast).toList();
     }
 
     /** A structure turns her with its pier, and says so as of any entity: her own heading is finer, but knows nothing of that. */
@@ -191,41 +211,24 @@ public final class CabinBoat extends Entity {
         return chance >= 1 && super.broadcastToPlayer(player);
     }
 
-    public BoatPose pose() {
-        return now;
-    }
-
     @Override
     public void onAddedToLevel() {
-        super.onAddedToLevel();
         if (track.empty()) {
             double was = speed;
             put(new BoatPose(getX(), getY(), getZ(), heading(now.yaw())));
             speed = was;
         }
-        (level().isClientSide() ? CLIENT : SERVER).add(this);
+        super.onAddedToLevel();
     }
 
     @Override
-    public void onRemovedFromLevel() {
-        super.onRemovedFromLevel();
-        (level().isClientSide() ? CLIENT : SERVER).remove(this);
-        // Whoever is on it falls, going as fast as it went.
-        for (Entity e : List.copyOf(aboard)) Carrying.leave(e, Aboard.make(e));
-    }
-
-    /** It is there, at rest. */
     public void put(BoatPose pose) {
-        prev = now = pose;
+        super.put(pose);
         speed = turn = 0;
-        setPos(pose.x(), pose.y(), pose.z());
-        setYRot((float) Mth.wrapDegrees(pose.yaw()));
     }
 
     // ---- The server's.
 
-    /** Who stands on it or holds it: whoever goes with it as it goes. Those in its seats go with those. */
-    final Set<Entity> aboard = new LinkedHashSet<>();
     /** Who has said since its last step that they hold it, and what they leave it of its pace; and the chains it was said to be on. */
     private final Map<Entity, Float> holders = new HashMap<>();
     private final List<Chain> moored = new ArrayList<>();
@@ -233,14 +236,11 @@ public final class CabinBoat extends Entity {
     private double left = 1;
     private List<Chain> chains = List.of();
     private final Map<BoatShape.Place, BoatSeat> seats = new EnumMap<>(BoatShape.Place.class);
-    /** Its count of ticks: what clients say they saw is by this. */
-    int clock;
     private double speed, turn;
     /** How far the swell has it, from 0 to 1. */
     private double swell;
     /** Whether it still rises or sinks to where the water has it. */
     private boolean settles;
-    private boolean told;
     /** Ticks until the engine is next heard. */
     private int quiet;
     private float hull = Hull.WHOLE;
@@ -249,10 +249,6 @@ public final class CabinBoat extends Entity {
     /** How likely one that came with a structure is there at all: settled once she first ticks, and only where there is water. */
     private float chance = 1;
     final List<Fittings.Locker> lockers = List.of(new Fittings.Locker(this, Fixture.LOCKER_LIFESAVING), new Fittings.Locker(this, Fixture.LOCKER_TOOLS));
-
-    public int clock() {
-        return clock;
-    }
 
     /** What the server keeps, before rounding for whoever looks at her. */
     public float hull() {
@@ -316,11 +312,6 @@ public final class CabinBoat extends Entity {
         return speed;
     }
 
-    /** How far the last tick took a place on it, in the world. */
-    Vec3 pace(Vec3 local) {
-        return now.out(local).subtract(prev.out(local));
-    }
-
     /** Whether it lies still and nobody is on it: nothing is done or said then. */
     public boolean asleep() {
         return !sinking() && speed == 0 && turn == 0 && swell == 0 && !settles && aboard.isEmpty() && helmsman() == null;
@@ -343,8 +334,8 @@ public final class CabinBoat extends Entity {
         if (!sinking()) moored.add(new Chain(to, length));
     }
 
-    /** One tick on, before anybody in the level moves. */
-    void advance(ServerLevel level) {
+    @Override
+    protected void advance(ServerLevel level) {
         Vec3 went = now.minus(prev);
         prev = now;
         clock++;
@@ -394,19 +385,7 @@ public final class CabinBoat extends Entity {
             Fittings.heard(this, level);
         }
         for (BoatSeat seat : seats.values()) seat.follow();
-        if (now.equals(prev)) {
-            told = false;
-            return;
-        }
-        // It has lain still until now, for all that clients know.
-        if (!told) tell(clock - 1, prev);
-        tell(clock, now);
-        told = true;
-    }
-
-    private void tell(int tick, BoatPose pose) {
-        track.mark(tick, pose);
-        BoatPayloads.toWatchers(this, new BoatPayloads.At(getId(), tick, pose));
+        tell();
     }
 
     boolean working() {
@@ -493,12 +472,6 @@ public final class CabinBoat extends Entity {
     }
 
     @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        BoatPayloads.to(player, new BoatPayloads.At(getId(), clock, now));
-    }
-
-    @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
         if (!reason.shouldDestroy()) return;
@@ -507,52 +480,20 @@ public final class CabinBoat extends Entity {
         if (!level().isClientSide() && sunk < BREAKS_UP) for (Fittings.Locker locker : lockers) Containers.dropContents(level(), BlockPos.containing(locker.at()), locker);
     }
 
-    /** Where it was at {@code time} by its count, for all that anyone could have seen. */
-    BoatPose at(double time) {
-        return track.empty() || time >= track.newest() ? now : track.at(time);
-    }
-
     // ---- The client's.
 
     /** What of it moves as it is drawn. */
     public final BoatRig rig = new BoatRig();
 
-    /** Before anything moves in this tick, it is where it will be drawn at its end. */
-    void follow() {
-        prev = now;
-        if (track.empty()) return;
-        now = track.next(pose -> new BoatDrift(prev, Waters.about(level(), this, prev).solid()).free(pose));
-        setPos(now.x(), now.y(), now.z());
-    }
-
-    /** How many ticks behind the last word of it that came it is drawn; less than none if it glides on past that. */
-    public double behind() {
-        return track.empty() ? 0 : track.behind();
-    }
-
-    /** Where it is drawn between two ticks. */
-    public BoatPose drawn(float partialTick) {
-        return prev.lerp(now, partialTick);
-    }
-
     @Override
     public void tick() {
         if (!level().isClientSide()) {
-            // Its chunk was let go of and taken up again before it was unloaded: it left the level, but did not join it anew.
-            if (!SERVER.contains(this)) SERVER.add(this);
+            listed();
             return;
         }
-        xo = xOld = prev.x();
-        yo = yOld = prev.y();
-        zo = zOld = prev.z();
-        yRotO = (float) prev.yaw();
-        setYRot((float) now.yaw());
+        shown();
         rig.tick(this);
     }
-
-    /** Its own word of where it is does ({@link BoatPayloads.At}). */
-    @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
 
     @Override
     public AABB getBoundingBoxForCulling() {

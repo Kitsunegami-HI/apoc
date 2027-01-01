@@ -13,14 +13,16 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.Level;
 
 /**
- * The two dimensions instances stand in ({@code data/apoc_instance/dimension}). Vanilla's time and weather are one for the
+ * The dimensions instances stand in ({@code data/apoc_instance/dimension}). Vanilla's time and weather are one for the
  * whole server, so each has an hour of its own that never moves, and no weather.
  */
 public enum Setting implements StringRepresentable {
     /** Under the sky, at dusk. */
     OPEN_AIR("open_air"),
     /** No sky at all: black where no lamp is, and quicker to light. */
-    INDOORS("indoors");
+    INDOORS("indoors"),
+    /** Under the stars, in the middle of the night, on a level that goes on for ever: where the last tram goes. */
+    DREAM("dream");
 
     public static final Codec<Setting> CODEC = StringRepresentable.fromEnum(Setting::values);
 
@@ -30,6 +32,12 @@ public enum Setting implements StringRepresentable {
     Setting(String name) {
         this.name = name;
         this.dimension = ResourceKey.create(Registries.DIMENSION, ApocInstance.id(name));
+    }
+
+    /** As it is saved; the first for one there is none of. */
+    public static Setting named(String name) {
+        for (Setting setting : values()) if (setting.name.equals(name)) return setting;
+        return OPEN_AIR;
     }
 
     public ResourceKey<Level> dimension() {

@@ -36,12 +36,12 @@ public final class Shown {
     }
 
     static void at(Level level, BoatPayloads.At at) {
-        if (level.getEntity(at.boat()) instanceof CabinBoat boat) boat.track.mark(at.tick(), at.pose());
+        if (level.getEntity(at.boat()) instanceof Deck boat) boat.track.mark(at.tick(), at.pose());
     }
 
     /** Before anything moves in a client's tick: the boats are where they will be drawn at its end. */
     public static void tick(Player player) {
-        for (CabinBoat boat : CabinBoat.in(player.level())) boat.follow();
+        for (Deck boat : Deck.decks(player.level())) boat.follow();
         if (waiting != null) fixed(player, waiting);
     }
 
@@ -68,7 +68,7 @@ public final class Shown {
         BoatPose was = b.boat.prev, now = b.boat.now;
         b.was = was;
         b.from = was.in(e.position());
-        Carrying.go(e, now.out(b.from));
+        Carrying.go(e, now.out(b.from), b.boat);
         old(e, e.position());
         b.turned = (float) (now.yaw() - was.yaw());
         turn(e, b.turned);
@@ -154,7 +154,7 @@ public final class Shown {
 
     /** Another's place goes to what the server told, in vanilla's three steps, but on the boat. */
     private static void follow(Entity e, Aboard b) {
-        CabinBoat boat = e.level().getEntity(b.told) instanceof CabinBoat it ? it : null;
+        Deck boat = e.level().getEntity(b.told) instanceof Deck it ? it : null;
         b.boat = boat;
         if (boat == null) return;
         b.was = boat.prev;
@@ -208,7 +208,7 @@ public final class Shown {
         b.yaw = b.targetYaw;
         b.head = b.targetHead;
         b.slips = 0;
-        if (!(player.level().getEntity(b.told) instanceof CabinBoat boat)) return;
+        if (!(player.level().getEntity(b.told) instanceof Deck boat)) return;
         // From where they are seen now.
         slips(e, b, boat.now.in(e.position()).subtract(b.target));
         if (b.slips == 0) return;
@@ -220,7 +220,7 @@ public final class Shown {
     static void fixed(Player player, BoatPayloads.Fix told) {
         waiting = null;
         // Not here yet, or not drawn yet: then there is nothing to put them on.
-        if (!(player.level().getEntity(told.boat()) instanceof CabinBoat boat) || boat.track.empty() || Double.isNaN(boat.track.time())) {
+        if (!(player.level().getEntity(told.boat()) instanceof Deck boat) || boat.track.empty() || Double.isNaN(boat.track.time())) {
             waiting = told;
             return;
         }
@@ -244,7 +244,7 @@ public final class Shown {
 
     /** Where on the boat {@code player} is, for the server; null if they are on none, and vanilla is to tell. */
     public static @Nullable BoatPayloads.Walk walk(Player player) {
-        CabinBoat boat = Aboard.boat(player);
+        Deck boat = Aboard.deck(player);
         if (boat == null || boat.track.empty()) return null;
         BoatPose now = boat.now;
         return new BoatPayloads.Walk(boat.getId(), fix, now.in(player.position()), Mth.wrapDegrees((float) (player.getYRot() - now.yaw())), player.getXRot(), player.onGround(), boat.track.time());

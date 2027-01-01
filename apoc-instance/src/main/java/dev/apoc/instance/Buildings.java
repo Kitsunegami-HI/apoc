@@ -21,7 +21,7 @@ final class Buildings implements BuildingQuery {
 
     @Override
     public OptionalInt tierAt(ServerLevel level, BlockPos pos) {
-        return instance(level, pos).flatMap(Instance::kind).map(kind -> OptionalInt.of(kind.tier())).orElseGet(OptionalInt::empty);
+        return instance(level, pos).map(instance -> OptionalInt.of(instance.tier())).orElseGet(OptionalInt::empty);
     }
 
     private static Optional<Instance> instance(ServerLevel level, BlockPos pos) {

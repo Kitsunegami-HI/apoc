@@ -158,5 +158,19 @@
   "apoc_raid.container_type.apoc_instance.prologue_splints": "急救物资",
   "apoc_raid.container_type.apoc_instance.prologue_burn_dressings": "急救箱",
   "apoc_raid.container_type.apoc_instance.prologue_surgery_kit": "手术器械",
-  "apoc_raid.container_type.apoc_instance.prologue_dressings": "急救物资"
+  "apoc_raid.container_type.apoc_instance.prologue_dressings": "急救物资",
+  "block.apoc_instance.tram_stop": "末班车的站",
+  "apoc_instance.setting.dream": "梦里",
+  "dimension.apoc_instance.dream": "梦",
+  "apoc_instance.instance.line_dream": "梦里的车站",
+  "apoc_instance.line.board.last": "最終",
+  "apoc_instance.line.board.on": "■■■",
+  "apoc_instance.line.board.back": "回送",
+  "apoc_instance.line.board.home": "回送",
+  "subtitles.apoc_instance.line.coming": "车站的喇叭念着什么：……まもな……番線……",
+  "subtitles.apoc_instance.line.leaving": "车站的喇叭念着什么：……扉が……閉ま……",
+  "apoc_instance.stop.built": "灰模站搭好了。等到 23:15，或用 /apoc_instance stop now 马上开始",
+  "apoc_instance.stop.begun": "这一夜提前开始了：灯先亮，约 20 秒后车来",
+  "apoc_instance.stop.none": "附近 128 格内没有末班车的站",
+  "apoc_instance.stop.already": "已经开始了"
 }

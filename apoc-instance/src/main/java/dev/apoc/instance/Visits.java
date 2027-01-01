@@ -1,5 +1,6 @@
 package dev.apoc.instance;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Marker;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
 
 /**
  * Players going into instances and coming out. Each keeps which one they went into ({@link #IN}): ground is used again, so
@@ -43,6 +45,7 @@ public final class Visits {
     /** Who issues the permits for the trips, so that the ark's gate lets them through. */
     public static final ResourceLocation ISSUER = ApocInstance.id("instance");
     private static final int PERMIT_TICKS = 100;
+    private static final Logger LOG = LogUtils.getLogger();
     /** How often those in the instances' dimensions are looked at, in ticks. */
     private static final int LOOK_EVERY = 20;
 
@@ -50,6 +53,10 @@ public final class Visits {
     /** On players: the number of the instance they went into last; 0 for none. Not kept through death. */
     public static final Supplier<AttachmentType<Integer>> IN = ATTACHMENTS.register("in",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+
+    /** On players the last tram has brought here: the platform in the world where they got on. Not kept through death. */
+    public static final Supplier<AttachmentType<GlobalPos>> GOT_ON = ATTACHMENTS.register("got_on",
+            () -> AttachmentType.builder(() -> GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO)).serialize(GlobalPos.CODEC).build());
 
     private Visits() {}
 
@@ -66,6 +73,7 @@ public final class Visits {
         Vec3 to = Vec3.atBottomCenterOf(Places.by(level, building.place(marker, instance.corner()), Places.stood(level.players(), player)));
         if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
         player.setData(IN, instance.id());
+        player.removeData(GOT_ON);
         player.teleportTo(level, to.x, to.y, to.z, marker.facing() == null ? player.getYRot() : marker.yaw(), 0);
         if (player.level() != level) return false;
         Telling.cameIn(player, instance);
@@ -120,12 +128,13 @@ public final class Visits {
         if (event.isWasDeath() && Setting.of(event.getEntity().level()).isPresent()) event.getEntity().setData(IN, event.getOriginal().getData(IN));
     }
 
-    /** Takes {@code player} out: aboard the ark, as from any sortie; without it to their bed, else the world spawn. */
+    /** Takes {@code player} out: to where they got on, if the last tram brought them; else aboard the ark, as from any sortie; without it to their bed, else the world spawn. */
     public static void sendOut(ServerPlayer player) {
         ServerLevel level = null;
         Vec3 to = null;
         float yaw = player.getYRot();
-        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        Optional<GlobalPos> ark = player.hasData(GOT_ON) ? Optional.of(player.getData(GOT_ON)) : ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        player.removeData(GOT_ON);
         if (ark.isPresent()) {
             level = player.server.getLevel(ark.get().dimension());
             to = Vec3.atBottomCenterOf(ark.get().pos());
@@ -157,8 +166,11 @@ public final class Visits {
         ServerLevel level = player.serverLevel();
         if (Setting.of(level).isEmpty() || !player.isAlive() || player.isSpectator() || player.isCreative()) return;
         BlockPos pos = player.blockPosition();
-        boolean in = Instances.of(player.server).at(level, pos).filter(i -> i.id() == player.getData(IN) && i.phase().compareTo(Phase.CLOSING) < 0).isPresent();
-        if (!in) sendOut(player);
+        Instances instances = Instances.of(player.server);
+        boolean in = instances.at(level, pos).filter(i -> i.id() == player.getData(IN) && i.phase().compareTo(Phase.CLOSING) < 0).isPresent();
+        if (in) return;
+        LOG.info("{} is at {} of {}, in {}, but went into number {}: out with them", player.getScoreboardName(), pos.toShortString(), level.dimension().location(), instances.at(level, pos).orElse(null), player.getData(IN));
+        sendOut(player);
     }
 
     @SubscribeEvent

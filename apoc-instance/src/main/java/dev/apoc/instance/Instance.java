@@ -2,6 +2,7 @@ package dev.apoc.instance;
 
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Marker;
+import dev.apoc.instance.line.Stage;
 import dev.apoc.instance.story.Stories;
 import dev.apoc.instance.story.Story;
 import dev.apoc.instance.world.Plot;
@@ -76,6 +77,8 @@ public final class Instance {
     private final Set<UUID> squad = new HashSet<>();
     /** The markers of its deploy points that are switched on. */
     private final Set<String> active = new HashSet<>();
+    /** What it is to those the last tram has brought here; null if it is none of its stations. */
+    private @Nullable Stage stage;
 
     // Not saved: how far it has got in its phase.
     CompletableFuture<Blueprint> blueprint;
@@ -137,6 +140,24 @@ public final class Instance {
     /** Whether it is over: closing, or being struck out. */
     public boolean over() {
         return phase.compareTo(Phase.CLOSING) >= 0;
+    }
+
+    public @Nullable Stage stage() {
+        return stage;
+    }
+
+    public void stage(Stage stage) {
+        this.stage = stage;
+    }
+
+    /** How good what is found in it is, 1 to 5. */
+    public int tier() {
+        return stage != null ? stage.tier() : kind().map(InstanceKind::tier).orElse(1);
+    }
+
+    /** The level it is in; empty before the server has made that. */
+    public Optional<ServerLevel> level() {
+        return Optional.ofNullable(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer()).map(setting::level);
     }
 
     /** What happens in it, if anything does. */
@@ -243,16 +264,18 @@ public final class Instance {
         active.forEach(at -> on.add(StringTag.valueOf(at)));
         tag.put("squad", with);
         tag.put("active", on);
+        if (stage != null) tag.put("stage", stage.save());
         return tag;
     }
 
     static Instance load(CompoundTag tag) {
         int[] plot = tag.getIntArray("plot"), chunks = tag.getIntArray("chunks");
-        Setting setting = tag.getString("setting").equals(Setting.INDOORS.getSerializedName()) ? Setting.INDOORS : Setting.OPEN_AIR;
+        Setting setting = Setting.named(tag.getString("setting"));
         Instance instance = new Instance(tag.getInt("id"), ResourceLocation.parse(tag.getString("kind")), setting, new Plot(plot[0], plot[1], plot[2], plot[3]), chunks[0], chunks[1],
                 Phase.CODEC.byName(tag.getString("phase"), Phase.STRIKING), tag.getInt("empty"), tag.hasUUID("opener") ? tag.getUUID("opener") : null);
         tag.getList("squad", Tag.TAG_INT_ARRAY).forEach(id -> instance.squad.add(NbtUtils.loadUUID(id)));
         tag.getList("active", Tag.TAG_STRING).forEach(at -> instance.active.add(at.getAsString()));
+        if (tag.contains("stage")) instance.stage = Stage.load(tag.getCompound("stage"));
         return instance;
     }
 

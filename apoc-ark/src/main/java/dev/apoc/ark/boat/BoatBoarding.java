@@ -106,7 +106,7 @@ public final class BoatBoarding implements WalkableBoats {
         CabinBoat boat = aboard(who);
         DeckPlan plan = boat == null ? null : plan(boat, who);
         Vec3 there = boat == null ? null : boat.now.in(to);
-        if (plan == null || !Carrying.within(there)) return Optional.empty();
+        if (plan == null || !boat.within(there)) return Optional.empty();
         DeckPlan.Leg leg = plan.leg(boat.now.in(who.position()), there);
         return leg == null ? Optional.empty() : Optional.of(new Way(boat.now.out(leg.next()), leg.shut() != null));
     }

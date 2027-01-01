@@ -13,6 +13,8 @@ import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
 import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.check.Check;
+import dev.apoc.instance.line.GreyStop;
+import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.story.Telling;
 import java.util.Collection;
 import java.util.List;
@@ -23,6 +25,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -43,6 +46,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code step <number> [step]}: which step of its story one has got to, counted from 1; or goes to that one, which
  *   begins. What would have happened on the way there does not.</li>
  *   <li>{@code close <number>}: ends one: everybody out, everything gone.</li>
+ *   <li>{@code stop build}: puts a plain stop of the last tram before whoever says it; {@code stop now}: has the one nearby
+ *   begin its night at once.</li>
  *   <li>{@code prologue}: puts the prologue up for whoever says it and takes them in, or back into theirs. To try it out: no
  *   new player goes there by themselves yet.</li>
  * </ul>
@@ -66,6 +71,9 @@ public final class InstanceCommands {
                 .then(Commands.literal("open").then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(KINDS).executes(InstanceCommands::open)))
                 .then(Commands.literal("prologue").executes(InstanceCommands::prologue))
                 .then(Commands.literal("list").executes(InstanceCommands::list))
+                .then(Commands.literal("stop")
+                        .then(Commands.literal("build").executes(InstanceCommands::build))
+                        .then(Commands.literal("now").executes(InstanceCommands::now)))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
                         .then(Commands.argument("marker", StringArgumentType.word()).suggests(MARKERS).executes(context -> enter(context, StringArgumentType.getString(context, "marker"))))))
@@ -127,6 +135,26 @@ public final class InstanceCommands {
             if (!player.hasDisconnected() && player.isAlive()) Visits.enter(player, his, his.kind().map(InstanceKind::gate).orElse(""));
         });
         return his.id();
+    }
+
+    /** The ground before whoever says it is made level, and a stop of the last tram put there, along the way they look. */
+    private static int build(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        GreyStop.build(player.serverLevel(), player.getBlockPosBelowThatAffectsMyMovement(), player.getDirection());
+        // On the platform, not in it.
+        player.teleportTo(player.getX(), player.getY() + 1, player.getZ());
+        context.getSource().sendSuccess(() -> Component.translatable("apoc_instance.stop.built"), true);
+        return 1;
+    }
+
+    /** The stop that is near begins at once, as it would at a quarter past eleven. */
+    private static int now(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        TramStops.Clock clock = TramStops.nearest(source.getLevel(), BlockPos.containing(source.getPosition()), 128).orElse(null);
+        if (clock == null) return fail(source, "stop.none");
+        if (!clock.begin()) return fail(source, "stop.already");
+        source.sendSuccess(() -> Component.translatable("apoc_instance.stop.begun"), true);
+        return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> context) {

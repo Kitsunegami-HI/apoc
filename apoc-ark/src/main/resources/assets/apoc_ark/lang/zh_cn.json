@@ -636,5 +636,12 @@
   "block.apoc_ark.ark_light_panel": "嵌入灯板",
   "block.apoc_ark.ark_lamp": "方舟立灯",
   "block.apoc_ark.ark_hazard_floor": "警示地板",
-  "itemGroup.apoc_ark.ark_building": "方舟建材"
+  "itemGroup.apoc_ark.ark_building": "方舟建材",
+  "entity.apoc_ark.tram": "末班电车",
+  "entity.apoc_ark.tram_seat": "座位",
+  "subtitles.apoc_ark.tram.bell": "电车铃响了两声",
+  "subtitles.apoc_ark.tram.doors": "电车门响",
+  "subtitles.apoc_ark.tram.run": "电车行驶",
+  "death.attack.apoc_ark.tram": "%1$s 被末班电车撞飞了",
+  "death.attack.apoc_ark.tram.player": "%1$s 在与 %2$s 战斗时被末班电车撞飞了"
 }

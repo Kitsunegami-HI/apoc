@@ -26,6 +26,7 @@ neoForge {
     }
 }
 
+// -PinstanceScenes=line with the mods of the trip: a whole trip by the last tram (LineScenes); line_film: a picture every other tick.
 // -PinstanceWith=apoc-facility,apoc-raid: those mods in the client and the GameTest server too, for the instances made of
 // their blocks (apoc-guns brings Timeless and Classics Zero). Their jars, as players have them, for what the mods' own
 // GameTests stand in for each other with would clash; so in a run directory of its own, run/with.

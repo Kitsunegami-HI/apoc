@@ -126,6 +126,8 @@ public final class InstanceGameTests {
         BlockPos corner = instance.corner().getWorldPosition();
         int different = 0;
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, instance.blueprint().orElseThrow().chunksWide() * 16 - 1, 255, instance.blueprint().orElseThrow().chunksDeep() * 16 - 1)) {
+            // Under the stations of the dream, and about them, lies its ground.
+            if (instance.setting() == Setting.DREAM && pos.getY() <= Drawing.FOOT && canvas.getBlockState(pos).isAir()) continue;
             if (level.getBlockState(corner.offset(pos)) != canvas.getBlockState(pos)) different++;
         }
         return different;
@@ -188,7 +190,7 @@ public final class InstanceGameTests {
             ServerLevel level = setting.level(server);
             h.assertTrue(level != null && level.getChunkSource().getGenerator() instanceof PlotGenerator, setting + " has not its generator");
             h.assertTrue(level.dimensionType().hasFixedTime(), setting + ": the hour moves");
-            h.assertValueEqual(level.dimensionType().hasSkyLight(), setting == Setting.OPEN_AIR, setting + " has a sky");
+            h.assertValueEqual(level.dimensionType().hasSkyLight(), setting != Setting.INDOORS, setting + " has a sky");
             h.assertTrue(level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().stream().allMatch(b -> !b.value().hasPrecipitation()
                     && b.value().getMobSettings().getMobs(MobCategory.MONSTER).isEmpty()), setting + ": something spawns, or it rains");
         }

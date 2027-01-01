@@ -43,7 +43,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import boat, crossing, crow, deep, firebell, flare, geiger, homecoming, infected, land, loudspeaker, reactor, safehouse, sea, spring, supply, weapons
+from . import boat, crossing, crow, deep, firebell, flare, geiger, homecoming, infected, land, loudspeaker, reactor, safehouse, sea, spring, supply, tram, weapons
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -96,10 +96,15 @@ def main() -> None:
     sub.add_parser("boat", help="make the sounds of the cabin boat's engine in apoc-ark")
     sub.add_parser("reactor", help="make the horn, the blast and what comes after it of a reactor that blows up in apoc-facility")
     sub.add_parser("homecoming", help="make the drums, the flyby and the chord of the homecoming in apoc-ark")
+    sub.add_parser("tram", help="make the last tram's bell, doors and motor in apoc-ark, and what its stop's loudspeakers say in apoc-instance")
     sub.add_parser("weapons", help="make the fluorescent tube and thermal katana sounds in apoc-gear")
     args = parser.parse_args()
     if args.command == "boat":
         for path in boat.write(ROOT / "apoc-ark/src/main/resources", lambda *sound: write(*sound, boat.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "tram":
+        for path in tram.write(ROOT, lambda *sound: write(*sound, tram.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "homecoming":

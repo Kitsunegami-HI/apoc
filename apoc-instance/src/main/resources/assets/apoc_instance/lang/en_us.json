@@ -158,5 +158,19 @@
   "apoc_raid.container_type.apoc_instance.prologue_splints": "Medical supplies",
   "apoc_raid.container_type.apoc_instance.prologue_burn_dressings": "First-aid box",
   "apoc_raid.container_type.apoc_instance.prologue_surgery_kit": "Surgical supplies",
-  "apoc_raid.container_type.apoc_instance.prologue_dressings": "Medical supplies"
+  "apoc_raid.container_type.apoc_instance.prologue_dressings": "Medical supplies",
+  "block.apoc_instance.tram_stop": "Last tram stop",
+  "apoc_instance.setting.dream": "dream",
+  "dimension.apoc_instance.dream": "Dream",
+  "apoc_instance.instance.line_dream": "Station of the dream",
+  "apoc_instance.line.board.last": "LAST",
+  "apoc_instance.line.board.on": "■■■",
+  "apoc_instance.line.board.back": "RETURN",
+  "apoc_instance.line.board.home": "RETURN",
+  "subtitles.apoc_instance.line.coming": "The stop's loudspeaker says something: ...shortly... platform...",
+  "subtitles.apoc_instance.line.leaving": "The stop's loudspeaker says something: ...doors... closing...",
+  "apoc_instance.stop.built": "The grey stop stands. Wait for 23:15, or /apoc_instance stop now",
+  "apoc_instance.stop.begun": "The night begins early: first the lamps, in some 20 seconds the tram",
+  "apoc_instance.stop.none": "There is no stop of the last tram within 128 blocks",
+  "apoc_instance.stop.already": "It has begun already"
 }

@@ -49,9 +49,9 @@ public final class Carrying {
     @SubscribeEvent
     static void levelTick(LevelTickEvent.Pre event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !level.tickRateManager().runsNormally()) return;
-        CabinBoat.sweep();
-        List<CabinBoat> boats = CabinBoat.in(level);
-        for (CabinBoat boat : boats) {
+        Deck.sweep();
+        List<Deck> boats = Deck.decks(level);
+        for (Deck boat : boats) {
             boat.advance(level);
             for (Entity e : List.copyOf(boat.aboard)) carry(e, boat);
         }
@@ -68,10 +68,10 @@ public final class Carrying {
     /** A level that is closed does not take its entities out one by one. */
     @SubscribeEvent
     static void closed(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof Level level) CabinBoat.gone(level);
+        if (event.getLevel() instanceof Level level) Deck.gone(level);
     }
 
-    private static void carry(Entity e, CabinBoat boat) {
+    private static void carry(Entity e, Deck boat) {
         Aboard b = Aboard.make(e);
         if (b.boat != boat || e.isRemoved() || e.level() != boat.level() || e.isPassenger() || e.noPhysics) {
             boat.aboard.remove(e);
@@ -88,20 +88,20 @@ public final class Carrying {
         if (letsGo) b.saidAt = Aboard.NEVER;
         if (boat.now == boat.prev) return;
         Vec3 local = boat.prev.in(e.position());
-        if (b.holds() ? BoatShape.far(local, HANGS) : !within(local)) {
+        if (b.holds() ? boat.far(local, HANGS) : !boat.within(local)) {
             // Whoever let go of her side goes on for a bit. Else something has put it elsewhere since.
             if (letsGo) leave(e, b);
             else forget(b);
             return;
         }
-        go(e, boat.now.out(local));
+        go(e, boat.now.out(local), boat);
         turn(e, (float) (boat.now.yaw() - boat.prev.yaw()));
         e.setDeltaMovement(boat.now.turnOut(boat.prev.turnIn(e.getDeltaMovement())));
     }
 
-    /** {@code e} goes along to {@code to}, but not into blocks: those hold it back, along the deck. */
-    static void go(Entity e, Vec3 to) {
-        Vec3 step = to.subtract(e.position()), got = Entity.collideBoundingBox(e, step, e.getBoundingBox(), e.level(), List.of());
+    /** {@code e} goes along to {@code to}, but not into blocks, unless the deck does: those hold it back, along the deck. */
+    static void go(Entity e, Vec3 to, Deck deck) {
+        Vec3 step = to.subtract(e.position()), got = deck.ghostly() ? step : Entity.collideBoundingBox(e, step, e.getBoundingBox(), e.level(), List.of());
         e.setPos(e.getX() + got.x, e.getY() + got.y, e.getZ() + got.z);
     }
 
@@ -117,7 +117,7 @@ public final class Carrying {
     static void place(ServerPlayer player, Aboard b) {
         Vec3 to = b.boat.now.out(b.local);
         long section = SectionPos.asLong(player.blockPosition());
-        go(player, to);
+        go(player, to, b.boat);
         if (player.position().distanceToSqr(to) > HELD * HELD && player.level().noBlockCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(to))) player.setPos(to.x, to.y, to.z);
         // The chunks round it go with it, whether or not its client has spoken in this tick.
         if (section != SectionPos.asLong(player.blockPosition())) player.serverLevel().getChunkSource().move(player);
@@ -126,7 +126,7 @@ public final class Carrying {
     }
 
     /** {@code player} is aboard, as far as the server is concerned; they are put there by who calls. */
-    static Aboard aboard(ServerPlayer player, CabinBoat boat, Vec3 local, float yaw) {
+    static Aboard aboard(ServerPlayer player, Deck boat, Vec3 local, float yaw) {
         Aboard b = Aboard.make(player);
         if (b.boat != boat) {
             forget(b);
@@ -140,7 +140,7 @@ public final class Carrying {
     }
 
     /** Puts a player somewhere on a boat, and tells their client so. */
-    public static void put(ServerPlayer player, CabinBoat boat, Vec3 local, float yaw) {
+    public static void put(ServerPlayer player, Deck boat, Vec3 local, float yaw) {
         player.stopRiding();
         Aboard b = aboard(player, boat, local, yaw);
         Vec3 at = boat.now.out(local);
@@ -152,8 +152,19 @@ public final class Carrying {
         fix(player, b);
     }
 
+    /** {@code player} gets up somewhere on {@code deck}: they are put there by who calls. */
+    public static void standing(ServerPlayer player, Deck deck, Vec3 local, float yaw) {
+        aboard(player, deck, local, yaw);
+    }
+
+    /** Where on {@code deck}, which it is aboard, {@code e} is, as far as this side has it. */
+    public static Vec3 place(Entity e, Deck deck) {
+        Aboard b = Aboard.of(e);
+        return e instanceof ServerPlayer && b != null && b.boat == deck ? b.local : deck.now.in(e.position());
+    }
+
     /** Puts anybody somewhere on a boat, facing {@code yaw} from its bow. */
-    static void set(LivingEntity e, CabinBoat boat, Vec3 local, float yaw) {
+    public static void set(LivingEntity e, Deck boat, Vec3 local, float yaw) {
         if (e instanceof ServerPlayer player) {
             put(player, boat, local, yaw);
             return;
@@ -190,7 +201,7 @@ public final class Carrying {
             if (b != null) forget(b);
             return false;
         }
-        for (CabinBoat boat : player.isSpectator() ? List.<CabinBoat>of() : CabinBoat.in(player.level())) {
+        for (Deck boat : player.isSpectator() ? List.<Deck>of() : Deck.decks(player.level())) {
             Vec3 local = boat.now.in(to);
             boolean stays = b != null && b.boat == boat && b.local.distanceToSqr(local) < 1.0E-4;
             if (player.isPassenger() || !stays && (boat.sinking() || !over(player, boat, local))) continue;
@@ -204,15 +215,15 @@ public final class Carrying {
     }
 
     /** Whether one at {@code local} stands on the boat, or would once they have dropped a block. */
-    private static boolean over(Entity e, CabinBoat boat, Vec3 local) {
-        return within(local) && Boxes.in(boat.solid(), box(e, local).expandTowards(0, -1, 0));
+    private static boolean over(Entity e, Deck boat, Vec3 local) {
+        return boat.within(local) && Boxes.in(boat.solid(), box(e, local).expandTowards(0, -1, 0));
     }
 
     /**
      * {@code e} holds the boat, in this tick: it goes with her and is seen on her as if it stood there, but her walls let it
      * through, for it climbs over them, and where it is on her is for whoever says so ({@link BoatBoarding}).
      */
-    static void hold(Entity e, CabinBoat boat) {
+    static void hold(Entity e, Deck boat) {
         // A player is where their client has them, and who sits on something where that is.
         if (e instanceof ServerPlayer || e.isPassenger() || e.noPhysics) return;
         Aboard b = Aboard.make(e);
@@ -236,7 +247,7 @@ public final class Carrying {
 
     /** Off the boat, keeping the speed it gave. */
     static void leave(Entity e, Aboard b) {
-        CabinBoat boat = b.boat;
+        Deck boat = b.boat;
         if (boat == null) return;
         // A player's own client does that; the server hears of it as they go on.
         if (!(e instanceof ServerPlayer)) {
@@ -252,7 +263,7 @@ public final class Carrying {
     static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         // Their seat would be gone with them.
-        if (player.getVehicle() instanceof BoatSeat) player.stopRiding();
+        if (player.getVehicle() instanceof Deck.Seat) player.stopRiding();
         Aboard b = Aboard.of(player);
         if (b == null || b.boat == null) return;
         CompoundTag tag = new CompoundTag();
@@ -277,7 +288,7 @@ public final class Carrying {
     private static void back(ServerPlayer player, Aboard b) {
         CompoundTag tag = player.getPersistentData().getCompound(LEFT);
         UUID id = tag.hasUUID("boat") ? tag.getUUID("boat") : null;
-        CabinBoat boat = id == null || player.isPassenger() ? null : CabinBoat.in(player.level()).stream().filter(it -> it.getUUID().equals(id)).findFirst().orElse(null);
+        Deck boat = id == null || player.isPassenger() ? null : Deck.decks(player.level()).stream().filter(it -> it.getUUID().equals(id)).findFirst().orElse(null);
         if (boat != null) put(player, boat, new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")), tag.getFloat("yaw"));
         if (boat == null && b.waits > 0) return;
         b.waits = 0;
@@ -295,18 +306,13 @@ public final class Carrying {
         return AABB.ofSize(local.add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
     }
 
-    /** Whether one at {@code local} is still at the boat: on it, over it or on its ladder. */
-    static boolean within(Vec3 local) {
-        return BoatShape.COLUMN.contains(local) || BoatShape.LADDER.contains(local);
-    }
-
     /**
      * The boats solid to {@code e} on this side. To a player on the server only the one they are on, where they stand on that:
      * any other they have elsewhere than the server does, and so has what they drive.
      */
-    private static List<CabinBoat> solidTo(Entity e) {
-        List<CabinBoat> boats = CabinBoat.in(e.level());
-        if (boats.isEmpty() || e instanceof CabinBoat || e instanceof BoatSeat || e.getControllingPassenger() instanceof ServerPlayer) return List.of();
+    private static List<Deck> solidTo(Entity e) {
+        List<Deck> boats = Deck.decks(e.level());
+        if (boats.isEmpty() || e instanceof Deck || e instanceof Deck.Seat || e.getControllingPassenger() instanceof ServerPlayer) return List.of();
         if (!(e instanceof Player) || ours(e)) return boats;
         Aboard b = Aboard.of(e);
         return e instanceof ServerPlayer && b != null && b.boat != null ? List.of(b.boat) : List.of();
@@ -319,18 +325,18 @@ public final class Carrying {
             b.support = b.wall = null;
             b.blockedX = b.blockedZ = false;
         }
-        List<CabinBoat> boats = solidTo(e);
+        List<Deck> boats = solidTo(e);
         if (boats.isEmpty()) return motion;
-        for (CabinBoat boat : boats) {
+        for (Deck boat : boats) {
             if (boat.sinking() && (b == null || b.boat != boat)) continue;
             Vec3 local = boat.now.in(e.position());
-            if (BoatShape.far(local, motion.length() + e.getBbWidth() + e.getBbHeight())) continue;
+            if (boat.far(local, motion.length() + e.getBbWidth() + e.getBbHeight())) continue;
             b = Aboard.make(e);
             b.speed = e.getDeltaMovement();
             if (b.boat == boat && b.holds()) {
                 // Whoever climbs over her side is not stopped by it, but once on deck they stand there.
-                double down = Boxes.slide(BoatShape.HULL, box(e, local), new Vec3(0, motion.y, 0), 0, false).y;
-                if (local.y < BoatShape.DECK - 1.0E-7 || down == motion.y) continue;
+                double down = Boxes.slide(boat.shell(), box(e, local), new Vec3(0, motion.y, 0), 0, false).y;
+                if (local.y < boat.floor() - 1.0E-7 || down == motion.y) continue;
                 b.support = boat;
                 motion = new Vec3(motion.x, down, motion.z);
                 continue;
@@ -338,19 +344,17 @@ public final class Carrying {
             // Whoever the boat has run into is out of its way first, if there is room.
             Vec3 out = Boxes.out(boat.solid(), box(e, local));
             if (out.lengthSqr() > 0 && !(e instanceof ServerPlayer)) {
-                go(e, boat.now.out(local.add(out)));
+                go(e, boat.now.out(local.add(out)), boat);
                 local = boat.now.in(e.position());
             }
             AABB box = box(e, local);
-            Vec3 whole = boat.now.turnIn(motion);
-            boolean within = BoatShape.within(box, whole);
-            Vec3 v = within ? BoatShape.along(box, whole) : whole, got = within ? BoatShape.slide(boat.solid(true), box, v, e.maxUpStep(), e.onGround()) : Boxes.slide(boat.solid(), box, v, e.maxUpStep(), e.onGround());
+            Vec3 whole = boat.now.turnIn(motion), v = boat.along(box, whole, whole), got = boat.slide(box, whole, v, e.maxUpStep(), e.onGround());
             if (got == whole) continue;
             if (v.y < 0 && got.y != v.y) b.support = boat;
             b.blockedX = Math.abs(got.x - v.x) > 1.0E-9;
             b.blockedZ = Math.abs(got.z - v.z) > 1.0E-9;
             // Along the bulwark they keep the speed that goes along it.
-            if (v != whole) b.speed = boat.now.turnOut(BoatShape.along(box, boat.now.turnIn(b.speed)));
+            if (v != whole) b.speed = boat.now.turnOut(boat.along(box, whole, boat.now.turnIn(b.speed)));
             if (b.blockedX || b.blockedZ || v != whole) {
                 b.wall = boat;
                 Vec3 turned = boat.now.turnOut(got);
@@ -385,7 +389,7 @@ public final class Carrying {
         }
         b.hullOnly = false;
         if (b.holds()) return;
-        CabinBoat on = b.support != null ? b.support : climbed(e);
+        Deck on = b.support != null ? b.support : climbed(e);
         if (on != null) {
             if (b.boat == on) return;
             forget(b);
@@ -394,7 +398,7 @@ public final class Carrying {
             on.aboard.add(e);
             // Clients hear of it at once, not when it would next be told of.
             e.hasImpulse = true;
-        } else if (b.boat != null && (!within(b.boat.now.in(e.position())) || e.onGround() || e.isInWater())) leave(e, b);
+        } else if (b.boat != null && (!b.boat.within(b.boat.now.in(e.position())) || e.onGround() || e.isInWater())) leave(e, b);
     }
 
     /** What it treads on, for its steps' sound: the boat is no block. */
@@ -403,8 +407,8 @@ public final class Carrying {
         return b != null && b.support != null;
     }
 
-    private static @Nullable CabinBoat climbed(Entity e) {
-        for (CabinBoat boat : CabinBoat.in(e.level())) if (!boat.sinking() && BoatShape.LADDER.contains(boat.now.in(e.position()))) return boat;
+    private static @Nullable Deck climbed(Entity e) {
+        for (Deck boat : Deck.decks(e.level())) if (!boat.sinking() && boat.ladder(boat.now.in(e.position()))) return boat;
         return null;
     }
 
@@ -415,9 +419,9 @@ public final class Carrying {
 
     /** Whether some boat's boxes are within {@code down} under {@code e}, were it this far off. */
     public static boolean under(Entity e, double dx, double dz, double down) {
-        for (CabinBoat boat : CabinBoat.in(e.level())) {
+        for (Deck boat : Deck.decks(e.level())) {
             Vec3 local = boat.now.in(e.position().add(dx, 0, dz));
-            if (BoatShape.far(local, e.getBbWidth() + down)) continue;
+            if (boat.far(local, e.getBbWidth() + down)) continue;
             AABB box = box(e, local);
             if (Boxes.in(boat.solid(), new AABB(box.minX, box.minY - down - 1.0E-5, box.minZ, box.maxX, box.minY, box.maxZ))) return true;
         }
@@ -428,9 +432,10 @@ public final class Carrying {
 
     /** The first whole block over a boat's roof in the column at {@code x}, {@code z}; the lowest there is if none is over it. */
     public static int roof(Level level, int x, int z) {
-        for (CabinBoat boat : CabinBoat.in(level)) {
-            if (Math.abs(boat.now.x() - x) > 6 || Math.abs(boat.now.z() - z) > 6) continue;
-            if (BoatShape.ROOFED.contains(boat.now.in(new Vec3(x + 0.5, boat.now.y() + 1, z + 0.5)))) return Mth.ceil(boat.now.y() + BoatShape.ROOFED.maxY);
+        for (Deck boat : Deck.decks(level)) {
+            AABB roofed = boat.roofed();
+            if (roofed == null || Math.abs(boat.now.x() - x) > roofed.maxZ + 2 || Math.abs(boat.now.z() - z) > roofed.maxZ + 2) continue;
+            if (roofed.contains(boat.now.in(new Vec3(x + 0.5, boat.now.y() + roofed.minY + 0.5, z + 0.5)))) return Mth.ceil(boat.now.y() + roofed.maxY);
         }
         return Integer.MIN_VALUE;
     }
