@@ -44,6 +44,7 @@ public final class LineScenes {
     private static boolean shoot;
 
     private static final List<Step> STEPS = List.of(
+            new Step("away", LineScenes::away, NOTHING, () -> true, 60),
             new Step("stop", LineScenes::stop, NOTHING, () -> true, 40),
             new Step("lamps", p -> run(p, "apoc_instance stop now"), NOTHING, () -> lit(MC.player.blockPosition()), 30),
             new Step("forms", p -> look(p, tram(p)), NOTHING, () -> tram() != null, 34),
@@ -101,12 +102,15 @@ public final class LineScenes {
         return EntityType.getKey(e.getType()).toString().equals("apoc_ark:" + name);
     }
 
-    private static void stop(ServerPlayer p) {
+    /** Well away from where the ark puts its camp. */
+    private static void away(ServerPlayer p) {
         run(p, "time set 17000");
         run(p, "gamerule doDaylightCycle false");
         run(p, "weather clear 100000");
-        // Well away from where the ark puts its camp.
         p.teleportTo(p.serverLevel(), 600.5, p.getY(), 600.5, Set.of(), -90, 0);
+    }
+
+    private static void stop(ServerPlayer p) {
         run(p, "apoc_instance stop build");
         p.setGameMode(GameType.SURVIVAL);
         run(p, "effect give @s minecraft:resistance infinite 4 true");
