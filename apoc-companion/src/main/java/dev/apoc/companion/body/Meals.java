@@ -128,7 +128,7 @@ public final class Meals {
         Job job = her.body().job();
         var orders = Squads.orders(owner);
         // A reserved cushion already checks safety and owns rest. Do not erase the relaxed bit on the next tick.
-        if (her.together().sofa().active() || her.together().room().active()) {
+        if (her.together().music().active() || her.together().sofa().active() || her.together().room().active()) {
             clear(orders.downtime().relaxed());
             return;
         }

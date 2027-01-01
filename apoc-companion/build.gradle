@@ -50,6 +50,7 @@ neoForge {
     }
     runs {
         client {
+            if (project.findProperty('companionScenes') == 'music') gameDirectory = file('run/music')
             if (project.findProperty('companionScenes') == 'ward') gameDirectory = file('run/ward')
             if (project.findProperty('companionScenes') == 'bonds') gameDirectory = file('run/bonds')
             if (project.hasProperty('companionScenes')) systemProperty 'apoc.companion.scenes', (project.property('companionScenes') ?: 'all').toString()

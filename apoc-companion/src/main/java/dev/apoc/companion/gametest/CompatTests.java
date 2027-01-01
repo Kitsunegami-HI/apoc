@@ -28,6 +28,7 @@ final class CompatTests {
         if (ModList.get().isLoaded("apoc_raid") && ModList.get().isLoaded("apoc_trade")) event.register(FieldSearchGameTests.class);
         if (ModList.get().isLoaded("apoc_skills")) event.register(SkillCompatGameTests.class);
         if (ModList.get().isLoaded("apoc_skills") && ModList.get().isLoaded("apoc_medical")) event.register(MedicSkillGameTests.class);
+        if (ModList.get().isLoaded("starbloom_orchestra")) event.register(MusicGameTests.class);
         if (ModList.get().isLoaded("apoc_trade")) event.register(TruckGameTests.class);
         if (ModList.get().isLoaded("apoc_ark")) {
             event.register(FerryGameTests.class);

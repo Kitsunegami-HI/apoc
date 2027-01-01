@@ -206,11 +206,13 @@ public final class Together {
         line(owner, "apoc_companion.touch." + voice() + (part == Pose.EAR ? ".ear." : ".tail.") + reaction.key());
     }
 
+    private final Music music;
+    public Music music() { return music; }
     private final Sofa sofa;
     public Sofa sofa() { return sofa; }
     private final RoomTime roomTime;
     public RoomTime room() { return roomTime; }
-    public Together(CompanionEntity her) { this.her = her; this.sofa = new Sofa(her); this.roomTime = new RoomTime(her); }
+    public Together(CompanionEntity her) { this.her = her; this.sofa = new Sofa(her); this.music = new Music(her); this.roomTime = new RoomTime(her); }
 
     public static boolean willing(Pose pose, Bond bond, long now) {
         if (!pose.paired() || bond.mood(now) < -10) return false;
@@ -338,7 +340,7 @@ public final class Together {
             end();
             return;
         }
-        if (sofa.active() || !pose.paired() || !safe(p, now) || now < cooldown || p.containerMenu != p.inventoryMenu
+        if (music.active() || sofa.active() || !pose.paired() || !safe(p, now) || now < cooldown || p.containerMenu != p.inventoryMenu
                 || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) {
             p.displayClientMessage(Component.translatable("apoc_companion.together.wait"), true);
             return;
@@ -387,9 +389,10 @@ public final class Together {
         calmTicks = 0;
     }
 
-    public boolean engaged() { return wanted != Pose.NONE || sofa.active(); }
+    public boolean engaged() { return wanted != Pose.NONE || sofa.active() || music.active(); }
 
     public void end() {
+        music.stop(her.level().getGameTime());
         sofa.leave(her.level().getGameTime());
         roomTime.stop(her.level().getGameTime(),60);
         if (wanted == Pose.NONE) return;
@@ -511,6 +514,7 @@ public final class Together {
     }
 
     public void tick(long now) {
+        music.recover();
         if (her.reaction() != 0 && !roomTime.active()) {
             var reaction = reply(her.reaction());
             boolean social = reaction == Reply.ENVY || reaction == Reply.RELIEF;
@@ -525,6 +529,7 @@ public final class Together {
             return;
         }
         if (her.isUnderWater() || her.level().isRainingAt(her.blockPosition().above())) dampUntil = now + 2000;
+        if (music.tick(owner,now)) return;
         if (wanted == Pose.NONE && sofa.tick(owner, now)) return;
         if (wanted == Pose.NONE && roomTime.tick(owner,now)) return;
         if (wanted != Pose.NONE && roomTime.active()) roomTime.stop(now,80);
@@ -621,6 +626,7 @@ public final class Together {
     }
 
     public Face expression(long now) {
+        if (music.seated()) return music.face(now);
         if (sofa.seated()) return sofa.face(now);
         if (roomTime.arrived()) return roomTime.expression(now);
         if (her.togetherPose() == Pose.CRADLE) return Face.CONTENT;

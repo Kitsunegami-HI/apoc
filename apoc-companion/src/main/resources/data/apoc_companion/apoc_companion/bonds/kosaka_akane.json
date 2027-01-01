@@ -7,5 +7,6 @@
   "rescue": {"affection": 4, "trust": 12, "mood": 10, "face": "flustered"},
   "aid": {"affection": 3, "trust": 5, "mood": 6, "face": "smug"},
   "hit": {"affection": -3, "trust": -6, "mood": -18, "face": "angry"},
-  "recovery": {"affection": 4, "trust": 6, "mood": 9, "face": "content"}
+  "recovery": {"affection": 4, "trust": 6, "mood": 9, "face": "content"},
+  "music": {"affection": 1, "trust": 0, "mood": 4, "face": "smug"}
 }

@@ -107,7 +107,7 @@ public final class BondAI {
         if (event == Event.COMPANY || event == Event.POINT || event == Event.FOOD || event == Event.MEAL)
             her.together().attention.madeTime(owner, her.level().getGameTime());
         // No combat barks or gestures on top of a casualty, an order, a warning or treatment.
-        if (event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND || event == Event.RECOVERY) return true; // Recall this at rest, never over a live entry.
+        if (event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND || event == Event.RECOVERY || event == Event.MUSIC) return true; // Recall this at rest, never over a live entry.
         if (her.calm() && Duty.free(her) && her.distanceToSqr(owner) <= 64) {
             face = !yui && familiar && event == Event.COMPANY ? Face.PRAISE : response.face();
             faceUntil = her.level().getGameTime() + 76;
@@ -259,7 +259,7 @@ public final class BondAI {
             for (var memory : b.recent()) {
                 Event event = memory.event();
                 if (event == told || now - memory.last() < 180 || now - memory.last() > 48000) continue;
-                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND || event == Event.RECOVERY)) {
+                if (profile.to(event) != null && (event == Event.RESCUE || event == Event.AID || event == Event.COVER || event == Event.BREACH || event == Event.JOINT_RESCUE || event == Event.SHARED_FIND || event == Event.RECOVERY || event == Event.MUSIC)) {
                     line = event.key();
                     recalled = event;
                     break;

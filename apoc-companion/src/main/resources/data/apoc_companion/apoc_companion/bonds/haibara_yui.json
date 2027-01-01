@@ -60,5 +60,6 @@
     "trust": 6,
     "mood": 12,
     "face": "content"
-  }
+  },
+  "music": {"affection": 1, "trust": 0, "mood": 4, "face": "content"}
 }

@@ -30,10 +30,13 @@ public final class LivingRoom {
     public static BoundingBox of(ServerPlayer player) {
         if (API == null || !player.level().dimension().location().toString().equals("apoc_ark:cabins")) return null;
         try {
-            var cabin = ((Optional<?>)API.at.invoke(null,player.level(),player.blockPosition())).orElse(null);
+            // A seated musician's boot soles may be below the floor. The actual post remains inside the room.
+            var anchor=player.isPassenger() && dev.apoc.companion.compat.starbloom_orchestra.Orchestra.source(player)!=null
+                    ? player.getVehicle().blockPosition() : player.blockPosition();
+            var cabin = ((Optional<?>)API.at.invoke(null,player.level(),anchor)).orElse(null);
             if (cabin == null || !player.getUUID().equals(API.owner.invoke(cabin))) return null;
             var box = (BoundingBox)API.inside.invoke(API.plot.invoke(cabin),API.tier.invoke(cabin));
-            if (!box.isInside(player.blockPosition()) || box.getXSpan()>32 || box.getZSpan()>32 || box.getYSpan()>16) return null;
+            if (!box.isInside(anchor) || box.getXSpan()>32 || box.getZSpan()>32 || box.getYSpan()>16) return null;
             return box;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError absent) { return null; }
     }

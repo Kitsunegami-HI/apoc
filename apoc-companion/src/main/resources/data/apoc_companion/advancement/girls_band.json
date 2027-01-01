@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": { "id": "minecraft:note_block" },
+    "title": { "translate": "apoc_companion.music.title" },
+    "description": { "translate": "apoc_companion.music.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": { "play_together": { "trigger": "minecraft:impossible" } }
+}

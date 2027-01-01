@@ -271,6 +271,7 @@ public final class RoomTime {
         var room=LivingRoom.of(owner);
         if(room==null || !room.isInside(c.blockPosition()))return false;
         var b=Hires.of(owner.server).bond(owner.getUUID(),c.getUUID());
+        if (c.together().music().idle(owner,room,b,now)) return true;
         List<Plan> choices=new ArrayList<>();
         int feet=c.blockPosition().getY();
         var min=new BlockPos(room.minX(),Math.max(room.minY(),feet-1),room.minZ());
