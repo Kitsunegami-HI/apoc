@@ -160,6 +160,10 @@ public final class MobsConfig {
         BUILDER.comment("Hordes, as other mods (apoc-raid) ask for them.").push("hordes");
     }
 
+    static final ModConfigSpec.BooleanValue SEEN_COMING = BUILDER
+            .comment("On land, show those still to come walking in from afar.")
+            .define("seenComing", true);
+
     static final ModConfigSpec.IntValue HORDE_HERE = BUILDER
             .comment("At most this many of one horde are in the world at once; the rest come as those fall.")
             .defineInRange("ofOneAtOnce", 16, 1, 128);
@@ -418,6 +422,16 @@ public final class MobsConfig {
     public static int setPuddlesForTests(int most) {
         int was = puddles();
         PUDDLES.set(most);
+        return was;
+    }
+
+    public static boolean seenComing() {
+        return SPEC.isLoaded() ? SEEN_COMING.getAsBoolean() : SEEN_COMING.getDefault();
+    }
+
+    public static boolean setSeenComingForTests(boolean enabled) {
+        boolean was = seenComing();
+        SEEN_COMING.set(enabled);
         return was;
     }
 

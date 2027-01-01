@@ -72,6 +72,12 @@ final class Crossbow implements Firearm {
         by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
     }
 
+    @Override
+    public void load(Mob by, int rounds) {
+        if (rounds > 0) load(by);
+        else by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+    }
+
     /** An arrow out of {@code from}, if there is one, and it is loaded with it. */
     @Override
     public int load(Mob by, IItemHandler from) {

@@ -1,0 +1,17 @@
+{
+  "item": "apoc_medical:stimulant",
+  "tier": "potent",
+  "use_ticks": 30,
+  "target": "self",
+  "animation": "inject",
+  "player_only": true,
+  "classes": ["stimulant"],
+  "load": 30,
+  "addiction": {"class": "stimulant", "amount": 14},
+  "curve": {"hold": 3600},
+  "effects": [
+    {"type": "apoc_medical:speed", "level": 0.15},
+    {"type": "apoc_medical:stimulate", "level": 1}
+  ],
+  "aftermath": [{"type": "apoc_medical:exhausted", "level": 1, "ticks": 3600}]
+}

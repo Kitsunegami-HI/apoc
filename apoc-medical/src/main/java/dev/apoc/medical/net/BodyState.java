@@ -26,9 +26,10 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
     /**
      * One part: its health and maximum, its maximum with nothing taken off it ({@code full}: surgery off a surgery bed takes
      * a share), whether it is heavily hurt, whether it is a limb that has come off or a prosthetic in the place of one, and
-     * its wounds.
+     * its wounds. A disabled limb can be free of its limp or tremor while a drug works.
      */
-    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic, List<WoundState> wounds) {
+    public record PartState(float hp, float max, float full, boolean heavy, boolean severed, boolean prosthetic,
+            boolean limpOrTremor, List<WoundState> wounds) {
         private static final StreamCodec<RegistryFriendlyByteBuf, List<WoundState>> WOUNDS = WoundState.STREAM_CODEC.apply(ByteBufCodecs.list());
         static final StreamCodec<RegistryFriendlyByteBuf, PartState> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
@@ -38,13 +39,15 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
                     buf.writeBoolean(s.heavy);
                     buf.writeBoolean(s.severed);
                     buf.writeBoolean(s.prosthetic);
+                    buf.writeBoolean(s.limpOrTremor);
                     WOUNDS.encode(buf, s.wounds);
                 },
-                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
+                buf -> new PartState(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readBoolean(),
+                        buf.readBoolean(), buf.readBoolean(), WOUNDS.decode(buf)));
 
         /** A part none of whose maximum is taken off. */
         public PartState(float hp, float max, boolean heavy, List<WoundState> wounds) {
-            this(hp, max, max, heavy, false, false, wounds);
+            this(hp, max, max, heavy, false, false, false, wounds);
         }
 
         /** Whether it has the wound {@code injury}. */
@@ -119,12 +122,20 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      *
      * @param felt   which, and how bad; aches are in the pain instead
      * @param drowsy how drowsy drugs make the player (the edge of sight darkens)
+     * @param calm   how much a sedative steadies the view
+     * @param blur   how far the drug itself blurs sight
      */
-    public record Symptoms(Map<Symptom, Integer> felt, float drowsy) {
+    public record Symptoms(Map<Symptom, Integer> felt, float drowsy, float calm, float blur) {
+        public Symptoms(Map<Symptom, Integer> felt, float drowsy) {
+            this(felt, drowsy, 0, 0);
+        }
+
         public static final Symptoms NONE = new Symptoms(Map.of(), 0);
         static final StreamCodec<RegistryFriendlyByteBuf, Symptoms> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.map(n -> new EnumMap<>(Symptom.class), NeoForgeStreamCodecs.enumCodec(Symptom.class), ByteBufCodecs.VAR_INT), Symptoms::felt,
                 ByteBufCodecs.FLOAT, Symptoms::drowsy,
+                ByteBufCodecs.FLOAT, Symptoms::calm,
+                ByteBufCodecs.FLOAT, Symptoms::blur,
                 Symptoms::new);
 
         /** How bad {@code symptom} is; 0 for not at all. */

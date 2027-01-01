@@ -1,0 +1,13 @@
+{
+  "loader": "apoc_fx:kit",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/manor_ceiling",
+    "down": "apoc_facility:block/manor_ceiling",
+    "side": "apoc_facility:block/town_wood_slab"
+  },
+  "sheets": {"down": [8, 8], "side": [8, 8]},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"down": {"texture": "#down", "cullface": "down"}, "north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}, "up": {"texture": "#side", "cullface": "up"}}}
+  ]
+}

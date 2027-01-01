@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/manor_altar", "all": "apoc_facility:block/manor_altar"},
+  "elements": [
+    {"from": [2, 0, 14.6], "to": [16, 12, 16], "faces": {"north": {"uv": [1.8125, 0.0625, 3.5625, 1.5625], "texture": "#all"}, "south": {"uv": [3.6875, 0.0625, 5.4375, 1.5625], "texture": "#all", "cullface": "south"}, "west": {"uv": [13.3125, 0.0625, 13.4875, 1.5625], "texture": "#all"}}},
+    {"from": [2, 0, 4], "to": [3.4, 12, 14.6], "faces": {"north": {"uv": [13.9375, 0.0625, 14.1125, 1.5625], "texture": "#all"}, "west": {"uv": [7.3125, 0.0625, 8.6375, 1.5625], "texture": "#all"}, "east": {"uv": [8.8125, 0.0625, 10.1375, 1.5625], "texture": "#all"}}},
+    {"from": [0.6, 12, 2.4], "to": [16, 14.4, 16], "faces": {"north": {"uv": [1.9875, 13.625, 3.9125, 13.925], "texture": "#all"}, "south": {"uv": [4.0625, 13.625, 5.9875, 13.925], "texture": "#all", "cullface": "south"}, "west": {"uv": [8.0625, 13.625, 9.7625, 13.925], "texture": "#all"}, "up": {"uv": [4.1875, 7.5, 6.1125, 9.2], "texture": "#all"}, "down": {"uv": [8.1875, 7.5, 10.1125, 9.2], "texture": "#all"}}},
+    {"from": [3, 14.4, 5], "to": [16, 16, 16], "faces": {"north": {"uv": [3.5625, 14.0625, 5.1875, 14.2625], "texture": "#all"}, "south": {"uv": [5.3125, 14.0625, 6.9375, 14.2625], "texture": "#all", "cullface": "south"}, "west": {"uv": [8.6875, 14.0625, 10.0625, 14.2625], "texture": "#all"}, "up": {"uv": [11.5625, 9.5, 13.1875, 10.875], "texture": "#all", "cullface": "up"}}},
+    {"from": [3.4, 6, 4.4], "to": [16, 11.8, 5.2], "faces": {"north": {"uv": [1.6375, 12.75, 3.2125, 13.475], "texture": "#all"}, "south": {"uv": [3.375, 12.75, 4.95, 13.475], "texture": "#all"}, "up": {"uv": [4.0625, 14.8125, 5.6375, 14.9125], "texture": "#all"}, "down": {"uv": [7.375, 14.8125, 8.95, 14.9125], "texture": "#all"}}},
+    {"from": [13.4, 0, 10], "to": [16, 5, 12], "faces": {"north": {"uv": [15.2625, 9.5, 15.5875, 10.125], "texture": "#all"}, "south": {"uv": [0.0625, 11.375, 0.3875, 12], "texture": "#all"}, "west": {"uv": [0.875, 11.375, 1.125, 12], "texture": "#all"}, "up": {"uv": [11.6875, 14.0625, 12.0125, 14.3125], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[1.2238, 11.8, 4.1935, 10.6875, 14.8125], [2, 11.8, 4, 10.6875, 14.9125], [-1.3869, 11.8, -9.5841, 12.4375, 14.9125], [-2.1631, 11.8, -9.3906, 12.4375, 14.8125]], "ambientocclusion": false}
+  ]
+}

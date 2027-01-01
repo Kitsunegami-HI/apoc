@@ -48,6 +48,7 @@ PLACES = {
     "onsen_street": ("Hot Spring Street", "温泉街", 1.2),
     "snow_farm": ("Derelict Dairy Farm", "废弃的牧场", 0.9),
     "winter_road": ("Road Shut for the Winter", "冬季封闭的公路", 1),
+    "manor": ("House in the Hills", "山中洋馆", 1.2),
 }
 
 

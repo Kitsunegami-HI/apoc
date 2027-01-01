@@ -29,6 +29,10 @@
       "value": 0.7,
       "theme": "apoc_raid:civil"
     },
+    "apoc_land:manor": {
+      "value": 1.2,
+      "theme": "apoc_raid:civil"
+    },
     "apoc_land:mountain_shrine": {
       "value": 1,
       "theme": "apoc_raid:civil"

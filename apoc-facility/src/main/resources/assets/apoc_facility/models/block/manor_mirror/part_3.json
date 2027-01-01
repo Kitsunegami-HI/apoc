@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/manor_mirror", "all": "apoc_facility:block/manor_mirror"},
+  "elements": [
+    {"from": [0, 0, 14.2], "to": [12.8, 16, 15.2], "faces": {"north": {"uv": [0.0625, 2.5, 2.4625, 5.5], "texture": "#all"}, "south": {"uv": [7.4, 2.5, 9.8, 5.5], "texture": "#all"}}},
+    {"from": [12.6, 0, 12.8], "to": [16, 16, 15.8], "faces": {"north": {"uv": [11.0625, 1.6375, 11.4875, 3.6375], "texture": "#all"}, "south": {"uv": [11.625, 1.6375, 12.05, 3.6375], "texture": "#all"}, "west": {"uv": [13.1875, 1.6375, 13.5625, 3.6375], "texture": "#all"}, "east": {"uv": [13.6875, 1.6375, 14.0625, 3.6375], "texture": "#all", "cullface": "east"}}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/manor_mirror", "all": "apoc_facility:block/manor_mirror"},
+  "elements": [
+    {"from": [0, 3, 14.2], "to": [12.8, 16, 15.2], "faces": {"north": {"uv": [0.0625, 5.5, 2.4625, 7.9375], "texture": "#all"}, "south": {"uv": [7.4, 5.5, 9.8, 7.9375], "texture": "#all"}}},
+    {"from": [0, 0, 12.8], "to": [16, 3.4, 15.8], "faces": {"north": {"uv": [6.1875, 8.0625, 8.1875, 8.4875], "texture": "#all"}, "south": {"uv": [12.3125, 8.0625, 14.3125, 8.4875], "texture": "#all"}, "east": {"uv": [8.8125, 8.8125, 9.1875, 9.2375], "texture": "#all", "cullface": "east"}, "up": {"uv": [12.3125, 8.8125, 14.3125, 9.1875], "texture": "#all"}, "down": {"uv": [2.0625, 9.375, 4.0625, 9.75], "texture": "#all", "cullface": "down"}}},
+    {"from": [12.6, 3.4, 12.8], "to": [16, 16, 15.8], "faces": {"north": {"uv": [11.0625, 3.6375, 11.4875, 5.2125], "texture": "#all"}, "south": {"uv": [11.625, 3.6375, 12.05, 5.2125], "texture": "#all"}, "west": {"uv": [13.1875, 3.6375, 13.5625, 5.2125], "texture": "#all"}, "east": {"uv": [13.6875, 3.6375, 14.0625, 5.2125], "texture": "#all", "cullface": "east"}}}
+  ]
+}

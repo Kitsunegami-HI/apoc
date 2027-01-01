@@ -5,6 +5,7 @@ import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.water.UnderIceGoal;
+import dev.apoc.mobs.crow.Crows;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.WaterInfected;
 import dev.apoc.mobs.threat.Ability;
@@ -67,6 +68,13 @@ public final class Hearing {
             if (p.isSwimming()) hear(p.serverLevel(), p.position(), (float) MobsConfig.swimmingHeard(), WaterInfected.class, w -> true);
             else if (UnderIceGoal.treadsIce(p)) hear(p.serverLevel(), p.position(), (float) MobsConfig.stepsOnIceHeard(), WaterInfected.class, WaterInfected::underIce);
         }
+    }
+
+    /** A gunner wakes the others, without adding a monster's shots to the players' noise. */
+    public static void gunshot(ServerLevel level, Infected shooter) {
+        Vec3 at = shooter.getEyePosition();
+        hear(level, at, Crows.GUN, Infected.class, i -> i != shooter);
+        Crows.startle(level, at, Crows.GUN);
     }
 
     /** Sends every infected that hears {@code loudness} blocks off to {@code pos}. */

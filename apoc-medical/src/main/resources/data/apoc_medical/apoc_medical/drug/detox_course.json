@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:detox_course",
+  "tier": "mild",
+  "use_ticks": 60,
+  "target": "self",
+  "animation": "pill",
+  "player_only": true,
+  "load": 0,
+  "effects": [{"type": "apoc_medical:detox", "level": 25}]
+}

@@ -12,6 +12,7 @@
     {"entity": "apoc_mobs:screamer", "weight": 6, "min_miasma": 30},
     {"entity": "apoc_mobs:resonator", "weight": 2, "min_miasma": 45},
     {"entity": "apoc_mobs:breaker", "weight": 5, "min_miasma": 40},
+    {"entity": "apoc_mobs:gunner", "weight": 3, "min_miasma": 60},
     {"entity": "apoc_mobs:shambler_elite", "weight": 3, "role": "elite", "sound": "apoc_mobs:entity.infected_elite.arrive"},
     {"entity": "apoc_mobs:runner_elite", "weight": 1, "role": "elite", "min_miasma": 40, "sound": "apoc_mobs:entity.infected_elite.arrive"}
   ]

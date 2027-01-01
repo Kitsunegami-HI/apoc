@@ -73,7 +73,7 @@ final class Made {
     }
 
     Place place() {
-        return new Place(size, Map.of(), new Place.Site(kind, slope, spread, List.of(rise, most), side, dig, water, high, open), List.copyOf(parts), Place.Trees.OFF, List.of(), List.of(), List.of(), List.of(), false, Optional.empty(), List.of(), Optional.empty(), List.of());
+        return new Place(size, Map.of(), new Place.Site(kind, slope, spread, List.of(rise, most), side, dig, water, high, open), List.copyOf(parts), Place.Trees.OFF, List.of(), List.of(), List.of(), List.of(), false, Optional.empty(), List.of(), Optional.empty(), List.of(), List.of());
     }
 
     static Ground ground(IntBinaryOperator height) {

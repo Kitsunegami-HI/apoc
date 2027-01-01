@@ -110,11 +110,11 @@ public final class Targets {
     }
 
     /** Whether {@code e} is one of those the infected hunt, seen or not. */
-    public static boolean fair(Infected mob, LivingEntity e) {
+    public static boolean fair(Mob mob, LivingEntity e) {
         if (e == mob || !e.isAlive() || !e.canBeSeenAsEnemy() || mob.isAlliedTo(e)) return false;
         if (e instanceof Player player) return !player.isCreative() && !player.isSpectator();
         // One a story sends is sent to the player: it is not led a dance by his companions.
-        if (mob.harmless()) return false;
+        if (mob instanceof Infected infected && infected.harmless()) return false;
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof Bandit || e.getType().is(ApocTags.Entities.COMPANION);
     }
 

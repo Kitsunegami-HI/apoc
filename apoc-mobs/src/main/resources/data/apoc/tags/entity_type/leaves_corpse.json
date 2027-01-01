@@ -1,3 +1,3 @@
 {
-  "values": ["apoc_mobs:risen", "apoc_mobs:bandit", "apoc_mobs:boss"]
+  "values": ["apoc_mobs:risen", "apoc_mobs:gunner", "apoc_mobs:bandit", "apoc_mobs:boss", "apoc_mobs:bulwark"]
 }

@@ -4,6 +4,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
+import dev.apoc.mobs.entity.Bulwark;
 import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -30,7 +31,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * own). Only while a player is within {@link #PLAYER_RANGE} blocks (decision 37: a camp's chunks may be kept loaded with
  * nobody there); only blocks in {@code #apoc:breakable}, and for one that takes down walls ({@link #wall}) common blocks too; never in a safe zone; the mobGriefing rule unless the pack turned that
  * off for its own budget; protection always asked ({@code LivingDestroyBlockEvent}, which the ark's hull and claim mods
- * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk.
+ * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk; the
+ * {@link Bulwark}, which comes alone and strikes once in three seconds, neither draws on that nor waits for it.
  * The budget lives in memory: a restart starts it afresh, and so does a server stopping (single player changing worlds).
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
@@ -53,7 +55,7 @@ public final class Breaking {
     /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, a player near, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
         if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)
-                && !(mob instanceof Infected infected && infected.hasSmashingArm() && wall(level, pos, state))) return false;
+                && !((mob instanceof Bulwark || mob instanceof Infected infected && infected.hasSmashingArm()) && wall(level, pos, state))) return false;
         if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, PLAYER_RANGE, e -> !e.isSpectator()) == null) return false;
         if (regions.get().at(level, pos).safeZone()) return false;
         if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
@@ -90,9 +92,12 @@ public final class Breaking {
     public static boolean tryBreak(Mob mob, BlockPos pos) {
         if (!(mob.level() instanceof ServerLevel level)) return false;
         BlockState state = level.getBlockState(pos);
-        if (!allowed(mob, pos, state) || !budgetAllows(level, pos)) return false;
-        brokenThisSecond++;
-        chunk(level, pos).addLast(level.getGameTime());
+        if (!allowed(mob, pos, state)) return false;
+        if (!(mob instanceof Bulwark)) {
+            if (!budgetAllows(level, pos)) return false;
+            brokenThisSecond++;
+            chunk(level, pos).addLast(level.getGameTime());
+        }
         return level.destroyBlock(pos, false, mob);
     }
 

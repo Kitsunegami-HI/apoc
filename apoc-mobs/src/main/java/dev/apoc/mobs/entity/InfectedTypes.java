@@ -2,6 +2,7 @@ package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.FallenPart;
+import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.kind.Gob;
 import dev.apoc.mobs.kind.Puddle;
 import java.util.ArrayList;
@@ -57,6 +58,7 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SCREAMER = type(Archetype.SCREAMER, false, 0xBCB8A5, 0x35B1C0);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RESONATOR = type(Archetype.RESONATOR, false, 0x313237, 0xF15FB4);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> BREAKER = type(Archetype.BREAKER, false, 0x777C71, 0xD3A531);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> GUNNER = type(Archetype.GUNNER, false, 0x515741, 0x292C2E);
     // Those of the water (WaterInfected; Finned).
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SUNKEN = type(Archetype.SUNKEN, false, 0x2F4A45, 0x7A62D8);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> FINNED = type(Archetype.FINNED, false, 0x191F25, 0x3C6075);
@@ -74,10 +76,28 @@ public final class InfectedTypes {
     private static final DeferredItem<Item> WRECK_EGG = ITEMS.register("wreck_mimic_spawn_egg", () ->
             new DeferredSpawnEggItem(WRECK_MIMIC, 0xBFB9A9, 0x812F46, new Item.Properties()));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Bulwark>> BULWARK = TYPES.register("bulwark", () ->
+            EntityType.Builder.<Bulwark>of(Bulwark::new, MobCategory.MONSTER).sized(1.8F, 4.2F).eyeHeight(3.65F)
+                    .clientTrackingRange(10).updateInterval(1).build(ApocMobs.MODID + ":bulwark"));
+    private static final DeferredItem<Item> BULWARK_EGG = ITEMS.register("bulwark_spawn_egg", () ->
+            new DeferredSpawnEggItem(BULWARK, 0xC6B899, 0x815FAD, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Ray>> RAY = TYPES.register("ray", () ->
+            EntityType.Builder.<Ray>of(Ray::new, MobCategory.MONSTER).sized(0.8F, 1.8F).eyeHeight(1.5F)
+                    .clientTrackingRange(10).updateInterval(2).build(ApocMobs.MODID + ":ray"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Clump>> CLUMP = TYPES.register("clump", () ->
+            EntityType.Builder.<Clump>of(Clump::new, MobCategory.MONSTER).sized(1.5F, 1.5F).eyeHeight(0.75F)
+                    .clientTrackingRange(10).updateInterval(2).build(ApocMobs.MODID + ":clump"));
+    private static final DeferredItem<Item> RAY_EGG = ITEMS.register("ray_spawn_egg", () ->
+            new DeferredSpawnEggItem(RAY, 0x484353, 0x9F8CFF, new Item.Properties()));
+
     /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
     public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
             EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
                     .build(ApocMobs.MODID + ":risen"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HordeCrowd>> HORDE_CROWD = TYPES.register("horde_crowd", () ->
+            EntityType.Builder.<HordeCrowd>of(HordeCrowd::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(10).updateInterval(20).build(ApocMobs.MODID + ":horde_crowd"));
 
     /** What came off one: a head, an arm, a leg ({@link FallenPart}). Never saved: it is ash within seconds. */
     public static final DeferredHolder<EntityType<?>, EntityType<FallenPart>> FALLEN_PART = TYPES.register("fallen_part", () ->
@@ -116,6 +136,7 @@ public final class InfectedTypes {
     /** Those that do more than data can say have a class of their own. */
     private static EntityType.EntityFactory<Infected> maker(Archetype archetype) {
         return switch (archetype) {
+            case GUNNER -> Gunner::new;
             case FINNED -> Finned::new;
             case FLOATER -> Floater::new;
             case LURER -> Lurer::new;
@@ -167,6 +188,9 @@ public final class InfectedTypes {
     private static void attributes(EntityAttributeCreationEvent event) {
         KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
         event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
+        event.put(BULWARK.get(), Bulwark.attributes().build());
+        event.put(RAY.get(), Ray.attributes().build());
+        event.put(CLUMP.get(), Clump.attributes().build());
         event.put(WRECK_MIMIC.get(), WreckMimic.attributes().build());
     }
 
@@ -175,6 +199,8 @@ public final class InfectedTypes {
      * director checks only the placement, not the rules, so its spawns ignore light (design decision 17). Those of the water in it.
      */
     private static void placements(RegisterSpawnPlacementsEvent event) {
+        event.register(BULWARK.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(WRECK_MIMIC.get(), WreckMimic.ROAD, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         KINDS.forEach((type, kind) -> event.register(type.get(), kind.archetype().ofTheWater() ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
@@ -186,6 +212,8 @@ public final class InfectedTypes {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             EGGS.forEach(event::accept);
             event.accept(WRECK_EGG);
+            event.accept(BULWARK_EGG);
+            event.accept(RAY_EGG);
         }
     }
 }

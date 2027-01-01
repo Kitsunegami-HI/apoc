@@ -44,6 +44,7 @@ import dev.apoc.mobs.threat.AbilityLadder;
 import dev.apoc.mobs.threat.Threat;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -151,6 +152,7 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_ACT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** Whether it is on its way up something: clients draw it reaching. */
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LANDED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     /** The id of its {@link Strain}; empty for the common kind. */
     private static final EntityDataAccessor<String> DATA_STRAIN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.STRING);
     /** Those not players who wake a dormant one by coming near, as players do: Touhou Little Maid's maids. */
@@ -163,6 +165,7 @@ public class Infected extends Monster {
 
     /** How long a lead (a noise, the herd's heading) stays worth following, in ticks. */
     static final int LEAD_TICKS = 600;
+    private static final int RAY_LEAD_TICKS = 400;
     /** How far it looks for others of its herd that are going somewhere. */
     static final double HERD_RANGE = 16;
     /** Leads this close together are the same place. */
@@ -188,12 +191,18 @@ public class Infected extends Monster {
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
     private @Nullable Place lead;
     private long leadUntil;
+    private boolean behindLeader;
+    private @Nullable UUID rayPlayer;
     /** What it runs from, until then ({@link #repel}). */
     private @Nullable Vec3 repelledFrom;
     private long repelledUntil;
     /** For how many ticks it has been at what {@link #act()} says. */
     private int actTicks;
     private boolean scaling;
+    private @Nullable Vec3 waitingAt;
+    private int waitingSince;
+    private boolean fallingFromRay;
+    private int crouchTicks;
     /** Struck in the head or the core. Not saved. */
     private boolean shaken;
     /** Ticks until it goes off ({@link Blast}), while its fuse burns; 0 while it does not. Not saved. */
@@ -251,6 +260,7 @@ public class Infected extends Monster {
         builder.define(DATA_ACT, 0);
         builder.define(DATA_STRAIN, "");
         builder.define(DATA_CLIMBING, false);
+        builder.define(LANDED, false);
     }
 
     @Override
@@ -412,12 +422,69 @@ public class Infected extends Monster {
             // up to its new health (vanilla 1.21.1's leaders kept their old health: design decision 40).
             if (!drawn && level() instanceof ServerLevel server) draw(Threat.forSpawn(server, blockPosition()), getHealth() >= getMaxHealth());
             updatePose();
+            if (crouchTicks > 0 && --crouchTicks == 0) entityData.set(LANDED, false);
+            if (fallingFromRay && (onGround() || isInWater() || isPassenger())) {
+                fallingFromRay = false;
+                if (onGround()) crouchOnLanding();
+            }
             if (fuse > 0) burnFuse();
         }
         if (act() != 0) actTicks++;
         if (level().isClientSide() && act() != 0) showAct();
         super.tick();
         if (inPieces()) for (LyingPart part : parts) part.follow();
+    }
+
+    /** The passenger still ticks and takes damage, but all goals wait until it has landed and stood up. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || getVehicle() instanceof Ray || fallingFromRay || crouchTicks > 0;
+    }
+
+    void crouchOnLanding() {
+        if (rayPlayer != null) leadUntil = level().getGameTime() + RAY_LEAD_TICKS;
+        entityData.set(LANDED, true);
+        crouchTicks = 10;
+    }
+
+    /** Its first lead belongs to the ray, even while the player is hidden under a roof. */
+    void followFromRay(Player after) {
+        if (getTarget() != null && getTarget() != after) setTarget(null);
+        if (getTarget() == after) return;
+        rayPlayer = null;
+        follow(after.position(), level().getGameTime() + RAY_LEAD_TICKS);
+        rayPlayer = after.getUUID();
+    }
+
+    public @Nullable Player rayPlayer() {
+        if (rayPlayer == null) return null;
+        Player player = level().getPlayerByUUID(rayPlayer);
+        if (level().getGameTime() < leadUntil && player != null && player.isAlive() && !player.isSpectator()) return player;
+        dropLead();
+        return null;
+    }
+
+    void droppedByRay(@Nullable Player after) {
+        waitingAt = null;
+        if (after != null) followFromRay(after);
+        setOnGround(false);
+        setDeltaMovement(Vec3.ZERO);
+        fallingFromRay = true;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return !fallingFromRay && super.causeFallDamage(distance, multiplier, source);
+    }
+
+    public boolean justLanded() {
+        return entityData.get(LANDED);
+    }
+
+    /** A failed path, or five seconds trying to go somewhere without getting a block further. */
+    boolean blocked() {
+        var path = getNavigation().getPath();
+        return path != null && !path.canReach() || waitingAt != null && tickCount - waitingSince >= 100;
     }
 
     /** Lying down while it lies, standing otherwise. */
@@ -441,6 +508,11 @@ public class Infected extends Monster {
         }
         if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+        if (getTarget() == null && lead == null) waitingAt = null;
+        else if (waitingAt == null || distanceToSqr(waitingAt) >= 1) {
+            waitingAt = position();
+            waitingSince = tickCount;
+        }
         if (everyHalfSecond) generatorGoal.look();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
@@ -467,7 +539,8 @@ public class Infected extends Monster {
 
     /** Sets what it is {@link #act() at}, from now. */
     public void setAct(int act) {
-        entityData.set(DATA_ACT, act);
+        // A second shot can restart recoil before the first has finished on the client.
+        entityData.set(DATA_ACT, act, this instanceof Gunner && act < 0);
         actTicks = 0;
     }
 
@@ -926,6 +999,16 @@ public class Infected extends Monster {
         return lead() == null || lead.on() == null || lead.on().isRemoved() ? null : lead.on();
     }
 
+    public void followLeader(Vec3 where) {
+        if (rayPlayer() != null) return;
+        heard(where);
+        behindLeader = true;
+    }
+
+    public boolean behindLeader() {
+        return behindLeader;
+    }
+
     /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}: a fresh lead. */
     public void follow(Vec3 where) {
         follow(where, level().getGameTime() + LEAD_TICKS);
@@ -933,7 +1016,8 @@ public class Infected extends Monster {
 
     /** Sets out to look at {@code where} until game time {@code until}, unless it has a target. */
     public void follow(Vec3 where, long until) {
-        if (getTarget() != null || until <= level().getGameTime()) return;
+        if (getTarget() != null || until <= level().getGameTime() || rayPlayer() != null) return;
+        behindLeader = false;
         lead = Place.of(level(), where);
         leadUntil = until;
         mindWater();
@@ -941,6 +1025,7 @@ public class Infected extends Monster {
 
     /** Done with its lead (arrived, gave up, or it went stale): it will not take the same one up again from the herd. */
     public void dropLead() {
+        rayPlayer = null;
         if (lead == null) return;
         dropped = lead;
         droppedUntil = leadUntil;
@@ -1018,6 +1103,12 @@ public class Infected extends Monster {
         if (strainId() != null) tag.putString("Strain", strainId().toString());
         if (isDormant()) tag.putByte("Dormant", dormancy());
         if (harmless) tag.putBoolean("Harmless", true);
+        if (fallingFromRay) tag.putBoolean("FallingFromRay", true);
+        if (rayPlayer != null) {
+            tag.putUUID("RayPlayer", rayPlayer);
+            tag.putLong("RayUntil", leadUntil);
+        }
+        if (crouchTicks > 0) tag.putInt("CrouchTicks", crouchTicks);
         if (calls > 0) {
             tag.putInt("Calls", calls);
             tag.putLong("LastCall", lastCall);
@@ -1038,6 +1129,15 @@ public class Infected extends Monster {
         // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
         entityData.set(DATA_DORMANT, !isElite() && dormant >= LEANING && dormant <= STANDING ? dormant : AWAKE);
         harmless = tag.getBoolean("Harmless");
+        fallingFromRay = tag.getBoolean("FallingFromRay");
+        if (tag.hasUUID("RayPlayer")) {
+            rayPlayer = tag.getUUID("RayPlayer");
+            leadUntil = tag.getLong("RayUntil");
+            Player after = rayPlayer();
+            if (after != null) lead = Place.of(level(), after.position());
+        }
+        crouchTicks = tag.getInt("CrouchTicks");
+        entityData.set(LANDED, crouchTicks > 0);
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
@@ -1137,7 +1237,7 @@ public class Infected extends Monster {
 
     /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
-        return dormancy() == LYING || isCrawling();
+        return !(getVehicle() instanceof Ray) && (dormancy() == LYING || isCrawling());
     }
 
     /** How far its body leans down (up below zero) as it lies, in degrees, round the neck: of one that swims so. */
@@ -1176,7 +1276,8 @@ public class Infected extends Monster {
             light();
             return true;
         }
-        boolean bite = archetype().onlyBites() || isArmless() || random.nextFloat() < MobsConfig.biteChance();
+        boolean club = this instanceof Gunner && !getMainHandItem().isEmpty();
+        boolean bite = archetype().onlyBites() || isArmless() || !club && random.nextFloat() < MobsConfig.biteChance();
         float damage = blow(bite);
         Strain strain = strain();
         DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this, strain == null ? InfectedDamage.CLAW : strain.claw().damage());

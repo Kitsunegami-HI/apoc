@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.lib.body.Severing;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.WreckMimic;
 import dev.apoc.mobs.kind.Strain;
 import javax.annotation.Nullable;
@@ -103,6 +104,10 @@ public final class AnatomyEvents {
             event.setNewDamage(0);
             return;
         }
+        if (target instanceof Ray ray && hit.where() == Hit.Where.TRUNK) {
+            event.setNewDamage(ray.bookWing(event.getSource(), damage));
+            return;
+        }
         if (book(target, anatomy, state, hit, damage)) {
             // The blow kills, as vanilla damage from the same source.
             event.setNewDamage(Math.max(damage, target.getHealth() + target.getAbsorptionAmount()));
@@ -199,6 +204,7 @@ public final class AnatomyEvents {
         }
         if (state.limbBits() != before) Feedback.lost(target, before);
         if (target instanceof Infected infected) infected.anatomyChanged(anatomy, state, hit);
+        if (target instanceof Ray ray) ray.coreLeft(state.core(anatomy) / anatomy.core().health());
         return kills;
     }
 }

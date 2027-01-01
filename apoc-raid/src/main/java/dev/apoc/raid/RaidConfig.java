@@ -220,6 +220,10 @@ public final class RaidConfig {
             .comment("...and with a silencer on.")
             .defineInRange("silencedGunshot", NoiseRules.DEFAULT.silencedGunshot(), 0.0, 1024.0);
 
+    static final ModConfigSpec.DoubleValue NOISE_MUSIC = BUILDER
+            .comment("An instrument of Starbloom Orchestra: played by a player it is heard every two seconds, from a roll every five.")
+            .defineInRange("music", NoiseRules.DEFAULT.music(), 0.0, 1024.0);
+
     static {
         BUILDER.pop();
     }
@@ -299,7 +303,7 @@ public final class RaidConfig {
             .comment("Minutes of waves.")
             .defineInRange("waveMinutes", SurgeRules.DEFAULT.waveMinutes(), 0.05, 1000.0);
 
-    static final ModConfigSpec.DoubleValue SURGE_WAVE_INTERVAL = BUILDER
+    public static final ModConfigSpec.DoubleValue SURGE_WAVE_INTERVAL = BUILDER
             .comment("Seconds between two waves; the first comes as the waves begin.")
             .defineInRange("waveIntervalSeconds", SurgeRules.DEFAULT.waveIntervalSeconds(), 1.0, 3600.0);
 
@@ -331,6 +335,10 @@ public final class RaidConfig {
     public static final ModConfigSpec.IntValue SURGE_SEASON = BUILDER
             .comment("How many surges a season has; after the last comes the peace, a long calm. 0: no seasons, every surge is like the first.")
             .defineInRange("seasonSurges", SurgeRules.DEFAULT.season().surges(), 0, 1000);
+
+    public static final ModConfigSpec.ConfigValue<String> LAST_WAVE_PROFILE = BUILDER
+            .comment("Horde profile for the last wave of a season. Empty for the ordinary horde.")
+            .define("lastWaveProfile", "apoc_mobs:season_end", o -> o instanceof String s && (s.isEmpty() || ResourceLocation.tryParse(s) != null));
 
     static final ModConfigSpec.DoubleValue SURGE_GROWTH = BUILDER
             .comment("Each surge of a season is larger than the one before by this factor: the waves, and the director's budget during them.")
@@ -864,7 +872,8 @@ public final class RaidConfig {
     public static NoiseRules noise() {
         if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
         return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
-                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble(), NOISE_GUNSHOT.getAsDouble(), NOISE_SILENCED_GUNSHOT.getAsDouble());
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble(), NOISE_GUNSHOT.getAsDouble(), NOISE_SILENCED_GUNSHOT.getAsDouble(),
+                NOISE_MUSIC.getAsDouble());
     }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */

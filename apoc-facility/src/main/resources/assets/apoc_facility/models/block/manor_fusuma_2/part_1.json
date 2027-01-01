@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "apoc_facility:block/manor_fusuma_2", "all": "apoc_facility:block/manor_fusuma_2"},
+  "elements": [
+    {"from": [0, 0, 4], "to": [16, 0.8, 12], "faces": {"north": {"uv": [8.125, 8.1875, 10.125, 8.2875], "texture": "#all"}, "south": {"uv": [2.0625, 8.5625, 4.0625, 8.6625], "texture": "#all"}, "east": {"uv": [5.0625, 8.8125, 6.0625, 8.9125], "texture": "#all", "cullface": "east"}, "up": {"uv": [10.3125, 5.9375, 12.3125, 6.9375], "texture": "#all"}, "down": {"uv": [2.0625, 7.0625, 4.0625, 8.0625], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 1.6, 8.3], "to": [0.6, 16, 9.7], "faces": {"north": {"uv": [5.0625, 3.7625, 5.1375, 5.5625], "texture": "#all"}, "south": {"uv": [8.725, 3.7625, 8.8, 5.5625], "texture": "#all"}}},
+    {"from": [0.6, 0.8, 8], "to": [1.4, 16, 10], "faces": {"north": {"uv": [3.5625, 3.8625, 3.6625, 5.7625], "texture": "#all"}, "south": {"uv": [3.8125, 3.8625, 3.9125, 5.7625], "texture": "#all"}, "west": {"uv": [0.8125, 3.8625, 1.0625, 5.7625], "texture": "#all"}, "east": {"uv": [1.1875, 3.8625, 1.4375, 5.7625], "texture": "#all"}}},
+    {"from": [0, 0.8, 8], "to": [0.6, 1.6, 10], "faces": {"north": {"uv": [4.1875, 8.5625, 4.2625, 8.6625], "texture": "#all"}, "south": {"uv": [7.85, 8.5625, 7.925, 8.6625], "texture": "#all"}, "up": {"uv": [15.0375, 7.0625, 15.1125, 7.3125], "texture": "#all"}}}
+  ]
+}

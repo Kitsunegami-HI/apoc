@@ -57,9 +57,12 @@ public class MobCorpseRenderer extends EntityRenderer<MobCorpse> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - yRot));
         float middle = body.getBbHeight() / 2;
+        // A broad torso would otherwise lie half underground.
+        float lift = THICK;
+        if (MobCorpse.broadInfected(body.getType())) lift += body.getBbWidth() * 0.25F;
         switch (lie) {
-            case BACK -> lay(pose, 90, middle);
-            case FRONT -> lay(pose, -90, middle);
+            case BACK -> lay(pose, 90, middle, lift);
+            case FRONT -> lay(pose, -90, middle, lift);
             default -> {
                 pose.translate(0, -middle, 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(8));
@@ -84,8 +87,8 @@ public class MobCorpseRenderer extends EntityRenderer<MobCorpse> {
     }
 
     /** Lays what stands facing -z on its back, or its front if turned the other way, its middle over where it stood. */
-    private static void lay(PoseStack pose, float degrees, float middle) {
-        pose.translate(0, THICK, 0);
+    private static void lay(PoseStack pose, float degrees, float middle, float lift) {
+        pose.translate(0, lift, 0);
         pose.mulPose(Axis.XP.rotationDegrees(degrees));
         pose.translate(0, -middle, 0);
     }

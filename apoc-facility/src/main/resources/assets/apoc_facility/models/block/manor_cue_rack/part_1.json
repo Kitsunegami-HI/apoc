@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {"particle": "apoc_facility:block/manor_cue_rack", "all": "apoc_facility:block/manor_cue_rack"},
+  "elements": [
+    {"from": [0, 3, 12.6], "to": [16, 5.2, 16], "faces": {"north": {"uv": [0.0625, 7.875, 2.0625, 8.15], "texture": "#all"}, "south": {"uv": [6.1875, 7.875, 8.1875, 8.15], "texture": "#all", "cullface": "south"}, "east": {"uv": [4.75, 8.3125, 5.175, 8.5875], "texture": "#all", "cullface": "east"}, "up": {"uv": [11.3125, 4.75, 13.3125, 5.175], "texture": "#all"}, "down": {"uv": [2.0625, 7.3125, 4.0625, 7.7375], "texture": "#all"}}},
+    {"from": [0, 5.2, 15], "to": [16, 16, 16], "faces": {"north": {"uv": [6.0625, 1.4375, 8.0625, 2.7875], "texture": "#all"}, "south": {"uv": [12.1875, 1.4375, 14.1875, 2.7875], "texture": "#all", "cullface": "south"}, "east": {"uv": [14.5625, 1.4375, 14.6875, 2.7875], "texture": "#all", "cullface": "east"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[-0.2, 24, 13.9464, 14.8344, 0.0625], [-0.025, 5, 14.2495, 14.8125, 2.4378], [0.35, 5, 13.6, 14.9062, 2.4378], [0, 24, 13.6, 14.8844, 0.0625]], "ambientocclusion": false},
+    {"texture": "#all", "points": [[0, 24, 13.6, 15.0844, 0.0625], [0.35, 5, 13.6, 15.0625, 2.4378], [-0.025, 5, 12.9505, 15.1562, 2.4378], [-0.2, 24, 13.2536, 15.1344, 0.0625]], "ambientocclusion": false}
+  ]
+}

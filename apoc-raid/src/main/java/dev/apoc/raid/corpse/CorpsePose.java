@@ -17,9 +17,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public enum CorpsePose implements StringRepresentable {
     /** On its back, feet the way it faces. */
-    BACK("back", 0.93, 0.45, 0.5, Piece.lying()),
+    BACK("back", 0.93, 0.45, 0.5, Piece.lying(0.96, 0.5, 0.5)),
     /** On its front, head the way it faces. */
-    FRONT("front", 0.93, 0.45, 0.5, Piece.lying()),
+    FRONT("front", 0.93, 0.45, 0.5, Piece.lying(0.96, 0.5, 0.5)),
     /** On its side, knees drawn up the way it faces. */
     CURLED("curled", 0.43, 0.48, 0.5, List.of(new Piece(-0.45, 0.45, 0.53, 0, 0.6))),
     /** Sitting with its back against a wall. */
@@ -44,9 +44,9 @@ public enum CorpsePose implements StringRepresentable {
      */
     public record Piece(double back, double front, double side, double bottom, double top) {
         /** Four from the head to the feet, short so that one that lies askew is not much wider than the body. */
-        private static List<Piece> lying() {
+        private static List<Piece> lying(double halfLength, double side, double height) {
             List<Piece> pieces = new ArrayList<>();
-            for (double from = -0.96; from < 0.95; from += 0.48) pieces.add(new Piece(from, from + 0.48, 0.5, 0, 0.5));
+            for (int i = -2; i < 2; i++) pieces.add(new Piece(i * halfLength / 2, (i + 1) * halfLength / 2, side, 0, height));
             return List.copyOf(pieces);
         }
 
@@ -61,16 +61,19 @@ public enum CorpsePose implements StringRepresentable {
         }
     }
 
+    /** The space to leave free and the parts to aim at must fit the same body. */
+    record Shape(double halfLength, double halfWidth, double height, List<Piece> pieces) {
+        static Shape lying(double length, double width, double height) {
+            return new Shape(length / 2, width / 2, height, Piece.lying(length / 2, width / 2, height));
+        }
+    }
+
     private final String name;
-    final double halfLength, halfWidth, height;
-    private final List<Piece> pieces;
+    final Shape shape;
 
     CorpsePose(String name, double halfLength, double halfWidth, double height, List<Piece> pieces) {
         this.name = name;
-        this.halfLength = halfLength;
-        this.halfWidth = halfWidth;
-        this.height = height;
-        this.pieces = pieces;
+        shape = new Shape(halfLength, halfWidth, height, pieces);
     }
 
     @Override
@@ -79,7 +82,7 @@ public enum CorpsePose implements StringRepresentable {
     }
 
     public List<Piece> pieces() {
-        return pieces;
+        return shape.pieces();
     }
 
     /** The poses a corpse may lie in, in the order it takes the first it has room for: at random, but the same for the same corpse. */

@@ -3,6 +3,7 @@ package dev.apoc.mobs.anatomy;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.LyingPart;
+import dev.apoc.mobs.entity.Ray;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,7 @@ public final class HitLocator {
         // Blasts have no line to follow, even when a fireball or a firework is what went off.
         if (source.is(DamageTypeTags.IS_EXPLOSION)) return new Hit(source, Hit.Where.UNAIMED, null, category);
         if (source.is(STRIKES_CORE)) return new Hit(source, Hit.Where.CORE, null, category);
+        if (target instanceof Ray ray) return new Hit(source, ray.coreHit() ? Hit.Where.CORE : Hit.Where.TRUNK, null, category);
         Entity direct = source.getDirectEntity();
         if (direct != null && source.is(STRUCK)) {
             // The step it took this tick, from a little behind to well past where it struck. A dispenser's arrow has no
@@ -169,6 +171,7 @@ public final class HitLocator {
 
     /** The core's centre: the neck along the body's facing, then the offset along the head's (turned and nodded). */
     public static Vec3 coreCentre(LivingEntity target, Anatomy.Core core) {
+        if (target instanceof Ray ray) return ray.belly(core.offset());
         return onHead(target, core, core.offset());
     }
 

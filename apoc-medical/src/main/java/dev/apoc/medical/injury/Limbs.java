@@ -10,6 +10,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
 import java.util.Collections;
 import java.util.Map;
@@ -96,12 +97,12 @@ public final class Limbs {
 
     /** Both legs disabled and nothing dulling the pain enough to stand on them, or a leg off: the player crawls. */
     public static boolean cannotStand(Body body) {
-        return legOff(body) || noLegs(body) && !(Drugs.painRelief(body) > 0);
+        return legOff(body) || noLegs(body) && !(Drugs.painRelief(body) > 0) && !Drugs.active(body, Drug.EffectTypes.NUMB);
     }
 
     /** No legs to run or jump on: both disabled, or one off. */
     static boolean noLegs(Body body) {
-        return legOff(body) || body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG);
+        return legOff(body) || body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) && !Drugs.active(body, Drug.EffectTypes.IGNORE_LEGS);
     }
 
     private static boolean legOff(Body body) {
@@ -114,7 +115,7 @@ public final class Limbs {
      */
     public static int limp(Body body) {
         boolean left = body.disabled(Part.LEFT_LEG), right = body.disabled(Part.RIGHT_LEG);
-        if (!left && !right || cannotStand(body)) return 0;
+        if (!left && !right || cannotStand(body) || Drugs.active(body, Drug.EffectTypes.IGNORE_LEGS)) return 0;
         int level = MedicalConfig.value(left && right ? MedicalConfig.LIMP_BOTH_LEGS : MedicalConfig.LIMP_ONE_LEG);
         return level > 0 ? level + grade(body, Part.LEFT_LEG, Part.RIGHT_LEG) : 0;
     }
@@ -124,6 +125,7 @@ public final class Limbs {
      * {@code tremorBothArms}, a level up for a graded wound (a fracture) on a disabled arm.
      */
     public static int tremor(Body body) {
+        if (Drugs.active(body, Drug.EffectTypes.CALM)) return 0;
         boolean left = body.disabled(Part.LEFT_ARM), right = body.disabled(Part.RIGHT_ARM);
         // Only an arm that is there trembles.
         if (!(left && !body.severed(Part.LEFT_ARM)) && !(right && !body.severed(Part.RIGHT_ARM))) return 0;
@@ -203,6 +205,7 @@ public final class Limbs {
     public static void strain(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null || body.downed() || body.fainted() || player.getAbilities().invulnerable || player.isDeadOrDying()) return;
+        if (Drugs.active(body, Drug.EffectTypes.IGNORE_LEGS)) return;
         float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0f);
         float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0f);
         float leftFactor = body.severed(Part.LEFT_LEG) ? 0f : body.disabled(Part.LEFT_LEG) ? 1f : leftFrac;
@@ -237,7 +240,7 @@ public final class Limbs {
     }
 
     private static float fractureFactor(Body body, Part leg, float untreated, float treated) {
-        if (!Subsystem.FRACTURES.on()) return 0f;
+        if (!Subsystem.FRACTURES.on() || Injuries.ignoresFracture(body, leg)) return 0f;
         Wound fracture = body.wound(leg, Injuries.FRACTURE);
         return fracture == null ? 0f : fracture.treated() ? treated : untreated;
     }
@@ -266,7 +269,7 @@ public final class Limbs {
 
     /** The chance that the hand on {@code arm} lets go when used: none unless that arm is disabled, and there. */
     public static float dropChance(Body body, Part arm) {
-        if (!body.disabled(arm) || body.severed(arm)) return 0;
+        if (!body.disabled(arm) || body.severed(arm) || Drugs.active(body, Drug.EffectTypes.CALM)) return 0;
         boolean both = body.disabled(Part.LEFT_ARM) && body.disabled(Part.RIGHT_ARM);
         return (float) (double) MedicalConfig.value(both ? MedicalConfig.DROP_BOTH_ARMS : MedicalConfig.DROP_ONE_ARM);
     }

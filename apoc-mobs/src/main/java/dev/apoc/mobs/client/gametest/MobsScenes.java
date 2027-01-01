@@ -9,6 +9,7 @@ import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Hounds;
+import dev.apoc.mobs.entity.BulwarkPart;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.WreckMimic;
@@ -271,11 +272,22 @@ public final class MobsScenes {
             shoot(level, frozen, 0.29, 1.1, 16, 0.8F);
             shoot(level, rotten, 0, 1.55, 30, 1);
         }));
+        SCENES.add(new Scene("gunner_front", 20, front, 0, 12, level -> still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180)));
+        SCENES.add(new Scene("gunner_side", 20, new Vec3(4.5, GROUND, 3.5), 90, 12, level -> still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180)));
+        SCENES.add(new Scene("gunner_raising", 15, new Vec3(3.5, GROUND, 0.5), 45, 10, level ->
+                still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180).setAct(25)));
+        SCENES.add(new Scene("gunner_firing", 3, new Vec3(4.5, GROUND, 2.5), 75, 8, level ->
+                still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180).setAct(-4)));
+        SCENES.add(new Scene("gunner_clubbing", 4, new Vec3(3.5, GROUND, 3.5), 90, 12, level -> {
+            Infected gunner = still(level, InfectedTypes.GUNNER.get(), 0.5, 3.5, 180);
+            level.broadcastEntityEvent(gunner, Infected.EVENT_ATTACK);
+        }));
         for (double z : new double[] {4.5, 26}) {
             SCENES.add(new Scene("kinds_night_" + (z > 10 ? "far" : "near"), 20, new Vec3(0.5, GROUND, -4.5), 0, z > 10 ? 0 : 4, level -> {
                 level.setDayTime(18000);
                 List<EntityType<Infected>> kinds = List.of(InfectedTypes.SHAMBLER.get(), InfectedTypes.LUNGER.get(), InfectedTypes.BLOATER.get(), InfectedTypes.FESTERER.get(),
-                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(), InfectedTypes.BREAKER.get());
+                        InfectedTypes.SPITTER.get(), InfectedTypes.SCORCHER.get(), InfectedTypes.SCREAMER.get(), InfectedTypes.RESONATOR.get(),
+                        InfectedTypes.BREAKER.get(), InfectedTypes.GUNNER.get());
                 for (int i = 0; i < kinds.size(); i++) still(level, kinds.get(i), 0.5 + (kinds.size() / 2 - i) * (z > 10 ? 2.6 : 1.55), z, 180);
             }));
         }
@@ -471,7 +483,7 @@ public final class MobsScenes {
         }
         // A horde on its way, by day and by night; the player turns to it before the picture ({@link #turn}).
         for (long time : new long[] {6000, 18000}) {
-            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 270, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
+            SCENES.add(new Scene("horde_" + (time == 6000 ? "day" : "night"), 760, new Vec3(0.5, GROUND, 0.5), 0, 2, level -> {
                 build(level, 0, 1, 0, 1, 0, false);
                 level.setDayTime(200 * 24000 + time); // the 200th day: threat 50, so of every kind
                 GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
@@ -497,6 +509,65 @@ public final class MobsScenes {
                 }
                 var car = still(level, InfectedTypes.WRECK_MIMIC.get(), 0.5, 4.5, 180);
                 if (awake) car.hurt(level.damageSources().generic(), 1);
+            }));
+        }
+        for (String name : List.of("front", "side", "back", "open", "sweep", "knee", "crawl", "horde")) {
+            int ticks = switch (name) {
+                case "open" -> 14;
+                case "sweep" -> 30;
+                default -> 38;
+            };
+            float yaw = switch (name) {
+                case "side" -> 90;
+                case "back" -> 180;
+                case "front" -> 0;
+                default -> 34;
+            };
+            boolean horde = name.equals("horde");
+            Vec3 camera = new Vec3(0.5, GROUND + (horde ? 2.8 : 0.6), 5.5)
+                    .subtract(Vec3.directionFromRotation(0, yaw).scale(horde ? 10 : 6.5));
+            SCENES.add(new Scene("bulwark_" + name, ticks, camera, yaw, horde ? 12 : 3, level -> {
+                boolean blow = name.equals("open") || name.equals("sweep");
+                var boss = still(level, InfectedTypes.BULWARK.get(), 0.5, blow ? 5.5 : 7.5, 180);
+                if (name.equals("knee") || name.equals("crawl")) {
+                    for (var part : boss.getParts()) {
+                        if (part.place == BulwarkPart.Place.LEFT || name.equals("crawl") && part.place == BulwarkPart.Place.RIGHT) {
+                            boss.invulnerableTime = 0;
+                            part.hurt(level.damageSources().generic(), 40);
+                        }
+                    }
+                }
+                Villager prey = still(level, EntityType.VILLAGER, 0.5, blow ? 1.5 : -12.5, 0);
+                prey.setInvisible(true);
+                boss.setTarget(prey);
+                boss.setNoAi(false);
+                if (horde) for (int i = 0; i < 10; i++) {
+                    still(level, InfectedTypes.SHAMBLER.get(), -2.5 + i % 5 * 1.5 + i / 5 * 0.6, 9 + i / 5 * 1.7, 180);
+                }
+            }));
+        }
+        HordeAfarScenes.add(SCENES);
+        for (String name : List.of("ray_glide", "ray_carry", "ray_drop", "ray_cut", "ray_clump", "ray_clump_drop")) {
+            boolean yard = name.endsWith("_drop"), cut = name.equals("ray_cut"), clump = name.startsWith("ray_clump");
+            boolean carrying = name.equals("ray_carry") || clump || yard;
+            Vec3 camera = yard ? new Vec3(4.5, GROUND + 9, -2.5) : new Vec3(2.5, GROUND, 1.5);
+            SCENES.add(new Scene(name, cut ? 24 : 36, camera, yard ? 24 : 22, yard ? 29 : carrying ? -35 : -30, level -> {
+                build(level, -4, 3, 4, 11, yard ? 4 : 1, true);
+                if (yard) level.setBlockAndUpdate(BlockPos.containing(camera).below(), Blocks.STONE_BRICKS.defaultBlockState());
+                var ray = still(level, InfectedTypes.RAY.get(), 0.5, 7.5, 164);
+                ray.setPos(0.5, GROUND + (carrying ? 6 : cut ? 9 : 4), 7.5);
+                if (carrying) {
+                    if (clump) {
+                        var ball = still(level, InfectedTypes.CLUMP.get(), 0.5, 7.5, 164);
+                        ball.count(5);
+                        ball.startRiding(ray);
+                        ray.positionRider(ball);
+                    } else still(level, InfectedTypes.SHAMBLER.get(), 0.5, 7.5, 164).startRiding(ray);
+                    if (yard) ray.dip(22);
+                } else if (cut) {
+                    ray.getParts()[1].hurt(level.damageSources().arrow(new Arrow(EntityType.ARROW, level), null), 10);
+                    ray.setNoAi(false);
+                }
             }));
         }
         if (!ONLY.equals("all")) SCENES.removeIf(scene -> Arrays.stream(ONLY.split(",")).noneMatch(scene.name()::startsWith));
@@ -674,6 +745,7 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
+                if (SCENES.get(index).name().startsWith("horde_afar")) return;
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
                 if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
@@ -689,7 +761,10 @@ public final class MobsScenes {
 
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
-        if (!ENABLED || stage != Stage.SHOOT) return;
+        if (!ENABLED) return;
+        if (stage == Stage.RUNNING && SCENES.get(index).name().startsWith("horde_afar")
+                && HordeAfarScenes.frame(SCENES.get(index).name())) stage = Stage.SHOOT;
+        if (stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-mobs-" + SCENES.get(index).name() + ".png";
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-mobs scene {}: {}", name, m.getString()));
@@ -733,6 +808,9 @@ public final class MobsScenes {
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
+        boolean afar = index < SCENES.size() && SCENES.get(index).name().startsWith("horde_afar");
+        if (afar) HordeAfarScenes.begin(mc.options);
+        else HordeAfarScenes.restore(mc.options);
         if (index >= SCENES.size()) {
             stage = Stage.DONE;
             LOG.info("apoc-mobs scenes done: {} pictures in {}", SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
@@ -751,6 +829,7 @@ public final class MobsScenes {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.teleportTo(level, scene.camera().x, scene.camera().y, scene.camera().z, scene.yaw(), scene.pitch());
             }
+            if (afar) HordeAfarScenes.ready();
         });
         stage = Stage.RUNNING;
     }

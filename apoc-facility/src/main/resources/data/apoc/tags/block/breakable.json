@@ -102,6 +102,19 @@
     "apoc_facility:radiator",
     "apoc_facility:float_lantern",
     "apoc_facility:route_flag",
-    "apoc_facility:rice_sack"
+    "apoc_facility:rice_sack",
+    "apoc_facility:manor_window",
+    "apoc_facility:manor_curtain",
+    "apoc_facility:manor_balustrade",
+    "apoc_facility:manor_shutter",
+    "apoc_facility:manor_sash",
+    "apoc_facility:manor_glass_door",
+    "apoc_facility:manor_banister",
+    "apoc_facility:manor_mirror",
+    "apoc_facility:manor_chandelier",
+    "apoc_facility:manor_dining_table",
+    "apoc_facility:manor_chair",
+    "apoc_facility:manor_armchair",
+    "apoc_facility:manor_fusuma"
   ]
 }

@@ -2,6 +2,7 @@ package dev.apoc.mobs.compat.tacz;
 
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
@@ -17,6 +18,7 @@ import dev.apoc.lib.service.GunRounds;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.bandit.gun.SniperShots;
+import dev.apoc.mobs.entity.Gunner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -47,6 +51,10 @@ public final class TaczGun implements Firearm {
 
     public static void register() {
         Firearms.register(TaczGun::of);
+        // Before TaCZ clears invulnerability or calls hurt on a part directly.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, EntityHurtByGunEvent.Pre.class, event -> {
+            if (event.getAttacker() instanceof Gunner && Gunner.friendly(event.getHurtEntity())) event.setCanceled(true);
+        });
     }
 
     /** Those fed straight out of what their bearer carries, a bandit cannot feed. */
@@ -74,6 +82,42 @@ public final class TaczGun implements Firearm {
     @Override
     public void raise(Mob by, boolean up) {
         IGunOperator.fromLivingEntity(by).aim(up);
+    }
+
+    @Override
+    public void cycle(Mob by) {
+        if (data(by.getMainHandItem()).map(GunData::getBolt).orElse(null) == Bolt.MANUAL_ACTION) {
+            IGunOperator.fromLivingEntity(by).bolt();
+        }
+    }
+
+    @Override
+    public boolean shotgun(Mob by) {
+        ItemStack stack = by.getMainHandItem();
+        return TimelessAPI.getCommonGunIndex(IGun.getIGunOrNull(stack).getGunId(stack))
+                .map(index -> "shotgun".equals(index.getType())).orElse(false);
+    }
+
+    @Override
+    public boolean automatic(Mob by) {
+        ItemStack stack = by.getMainHandItem();
+        return IGun.getIGunOrNull(stack).getFireMode(stack) == FireMode.AUTO;
+    }
+
+    /** One of the few rounds is already in the chamber. The operator fires one at a time, even on automatic. */
+    @Override
+    public void load(Mob by, int rounds) {
+        ItemStack stack = by.getMainHandItem();
+        IGun gun = IGun.getIGunOrNull(stack);
+        data(stack).ifPresent(data -> {
+            int total = Math.clamp(rounds, 0, AttachmentDataUtils.getAmmoCountWithAttachment(stack, data));
+            boolean chambered = total > 0 && data.getBolt() != Bolt.OPEN_BOLT;
+            gun.setCurrentAmmoCount(stack, chambered ? total - 1 : total);
+            gun.setBulletInBarrel(stack, chambered);
+            List<FireMode> modes = data.getFireModeSet();
+            if (modes.contains(FireMode.AUTO)) gun.setFireMode(stack, FireMode.AUTO);
+            else if (modes.contains(FireMode.SEMI)) gun.setFireMode(stack, FireMode.SEMI);
+        });
     }
 
     @Override

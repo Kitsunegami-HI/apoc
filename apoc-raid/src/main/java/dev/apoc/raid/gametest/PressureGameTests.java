@@ -618,6 +618,54 @@ public final class PressureGameTests {
         h.succeed();
     }
 
+    @GameTest(template = ARENA, batch = "pressure_last_wave")
+    public static void onlyTheLastWaveOfASeasonAsksForItsProfile(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        List<Optional<ResourceLocation>> asked = new ArrayList<>();
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean wasSpawning = spawning.get();
+        int season = RaidConfig.SURGE_SEASON.get();
+        double interval = RaidConfig.SURGE_WAVE_INTERVAL.get();
+        String profile = RaidConfig.LAST_WAVE_PROFILE.get();
+        try {
+            Surges.setTestHordes((l, request) -> {
+                asked.add(request.profile());
+                return Optional.of(UUID.randomUUID());
+            });
+            spawning.set(true, server);
+            RaidConfig.SURGE_SEASON.set(1);
+            RaidConfig.LAST_WAVE_PROFILE.set("apoc_mobs:season_end");
+            RaidConfig.SURGE_WAVE_INTERVAL.set(45.0);
+            Surges.force(server, SurgePhase.CALM);
+            Surges.force(server, SurgePhase.WAVE);
+            // An interval longer than the phase makes its first wave its last.
+            RaidConfig.SURGE_WAVE_INTERVAL.set(3600.0);
+            RaidConfig.SURGE_SEASON.set(Surges.status(server).surge() + 1);
+            Surges.force(server, SurgePhase.WAVE);
+            RaidConfig.SURGE_SEASON.set(1);
+            Surges.force(server, SurgePhase.WAVE);
+            RaidConfig.SURGE_SEASON.set(0);
+            Surges.force(server, SurgePhase.WAVE);
+            RaidConfig.SURGE_SEASON.set(1);
+            RaidConfig.LAST_WAVE_PROFILE.set("");
+            Surges.force(server, SurgePhase.WAVE);
+            h.assertTrue(asked.equals(List.of(Optional.empty(), Optional.empty(), Optional.of(ResourceLocation.parse("apoc_mobs:season_end")),
+                    Optional.empty(), Optional.empty())), "profiles requested " + asked);
+        } finally {
+            spawning.set(wasSpawning, server);
+            RaidConfig.SURGE_SEASON.set(season);
+            RaidConfig.SURGE_WAVE_INTERVAL.set(interval);
+            RaidConfig.LAST_WAVE_PROFILE.set(profile);
+            Surges.force(server, SurgePhase.CALM);
+            Surges.withdraw(server, RaidConfig.surge());
+            Surges.setTestHordes(null);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
     /**
      * With apoc-mobs (a stand-in here), a wave's horde follows the cluster's players and is called back as the ebb ends;
      * a pursuit's horde follows its players too but is not the surge's to call back.

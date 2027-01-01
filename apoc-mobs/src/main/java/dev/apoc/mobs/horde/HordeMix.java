@@ -6,6 +6,7 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.kind.Waters;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
@@ -23,10 +24,17 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param entries what comes over land
  * @param water   what comes out of the water, for whoever is on it or beside it; without any, all come over land
  * @param elites  what an elite of it is; of those out of the water none is
+ * @param air     what flies beside it, outside the count on the ground
  * @param others  how much of a horde may be other mods' or vanilla's, 0–1 (design doc: at most 0.15)
+ * @param leader  one extra mob walking ahead of the horde
  */
-public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
+public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, List<Entry> air, float others,
+        Optional<ResourceLocation> leader) {
     public static final ResourceLocation USUAL = ApocMobs.id("usual");
+
+    public HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
+        this(entries, water, elites, List.of(), others, Optional.empty());
+    }
 
     /** One that comes over land alone. */
     public HordeMix(List<Entry> entries, List<Entry> elites, float others) {
@@ -62,7 +70,9 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
             Entry.CODEC.listOf().fieldOf("entries").forGetter(HordeMix::entries),
             Entry.CODEC.listOf().optionalFieldOf("water", List.of()).forGetter(HordeMix::water),
             Entry.CODEC.listOf().optionalFieldOf("elites", List.of()).forGetter(HordeMix::elites),
-            Codec.floatRange(0, 1).optionalFieldOf("others", 0.15F).forGetter(HordeMix::others)
+            Entry.CODEC.listOf().optionalFieldOf("air", List.of()).forGetter(HordeMix::air),
+            Codec.floatRange(0, 1).optionalFieldOf("others", 0.15F).forGetter(HordeMix::others),
+            ResourceLocation.CODEC.optionalFieldOf("leader").forGetter(HordeMix::leader)
     ).apply(i, HordeMix::new));
 
     public static final CodecJsonLoader<HordeMix> ALL = new CodecJsonLoader<>("apoc_mobs/horde", CODEC) {};
@@ -80,8 +90,13 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
      * @param came      how many of a type have come already
      * @param installed which types there are
      */
-    @Nullable ResourceLocation draw(boolean elite, float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
+    public @Nullable ResourceLocation draw(boolean elite, float threat, int size, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
         return draw(may(elite ? elites : entries, threat, size, came, installed), random);
+    }
+
+    @Nullable ResourceLocation drawAir(float threat, ToIntFunction<ResourceLocation> came, Predicate<ResourceLocation> installed, RandomSource random) {
+        return draw(air.stream().filter(e -> threat >= e.from() && (e.most() == 0 || came.applyAsInt(e.entity()) < e.most())
+                && installed.test(e.entity())).toList(), random);
     }
 
     /** The next to come out of the water, of those that {@code fits} where it would; null if none may. */

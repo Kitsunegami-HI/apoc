@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/manor_ceiling_broken"},
+      {"model": "apoc_facility:block/manor_ceiling_broken_2"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/manor_ceiling_broken", "y": 90},
+      {"model": "apoc_facility:block/manor_ceiling_broken_2", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/manor_ceiling_broken", "y": 180},
+      {"model": "apoc_facility:block/manor_ceiling_broken_2", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/manor_ceiling_broken", "y": 270},
+      {"model": "apoc_facility:block/manor_ceiling_broken_2", "y": 270}
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "apoc_facility:block/manor_chair_0",
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0.07, -1.38, 0], "scale": [0.53, 0.53, 0.53]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0.0, 2.46, -0.04], "scale": [0.18, 0.18, 0.18]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0.0, -1.08, -0.07], "scale": [0.37, 0.37, 0.37]}
+  }
+}

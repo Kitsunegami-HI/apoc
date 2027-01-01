@@ -1,4 +1,16 @@
 {
+  "entity.ray.flap": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.flap",
+    "sounds": [{"name": "minecraft:entity.phantom.flap", "type": "event", "pitch": 0.65}]
+  },
+  "entity.ray.moan": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.moan",
+    "sounds": [{"name": "minecraft:entity.phantom.ambient", "type": "event", "pitch": 0.55}]
+  },
+  "entity.ray.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.ray.death",
+    "sounds": [{"name": "minecraft:entity.phantom.death", "type": "event", "pitch": 0.65}]
+  },
   "entity.infected.ambient": {
     "subtitle": "subtitles.apoc_mobs.entity.infected.ambient",
     "sounds": [{"name": "minecraft:entity.zombie.ambient", "type": "event"}]
@@ -83,6 +95,26 @@
     "subtitle": "subtitles.apoc_mobs.entity.infected.smash",
     "sounds": ["apoc_mobs:infected/smash"]
   },
+  "entity.bulwark.step": {
+    "subtitle": "subtitles.apoc_mobs.entity.bulwark.step",
+    "sounds": [{"name": "minecraft:entity.ravager.step", "type": "event", "pitch": 0.65}]
+  },
+  "entity.bulwark.roar": {
+    "subtitle": "subtitles.apoc_mobs.entity.bulwark.roar",
+    "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.7}]
+  },
+  "entity.bulwark.plate": {
+    "subtitle": "subtitles.apoc_mobs.entity.bulwark.plate",
+    "sounds": [{"name": "minecraft:block.bone_block.hit", "type": "event", "pitch": 0.7}]
+  },
+  "entity.bulwark.blow": {
+    "subtitle": "subtitles.apoc_mobs.entity.bulwark.blow",
+    "sounds": [{"name": "minecraft:entity.warden.attack_impact", "type": "event", "pitch": 0.75}]
+  },
+  "entity.bulwark.knee": {
+    "subtitle": "subtitles.apoc_mobs.entity.bulwark.knee",
+    "sounds": [{"name": "minecraft:block.bone_block.break", "type": "event", "pitch": 0.65}]
+  },
   "entity.infected_water.ambient": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_water.ambient",
     "sounds": [{"name": "minecraft:entity.drowned.ambient_water", "type": "event", "pitch": 0.8}]
@@ -154,6 +186,14 @@
   "entity.bandit.death": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.death",
     "sounds": [{"name": "minecraft:entity.player.death", "type": "event"}]
+  },
+  "entity.gunner.raise": {
+    "subtitle": "subtitles.apoc_mobs.entity.gunner.raise",
+    "sounds": [{"name": "minecraft:item.crossbow.loading_start", "type": "event", "pitch": 0.7}]
+  },
+  "entity.gunner.dry": {
+    "subtitle": "subtitles.apoc_mobs.entity.gunner.dry",
+    "sounds": [{"name": "minecraft:block.dispenser.fail", "type": "event", "pitch": 1.6}]
   },
   "entity.bandit.reload": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.reload",

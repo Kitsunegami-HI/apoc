@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.land.LandBlocks;
+import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
@@ -55,13 +56,17 @@ public final class ShaderPlantGameTests {
         List<Block> left = new ArrayList<>(), moved = new ArrayList<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(ApocFacility.MODID)) continue;
-            boolean plant = block instanceof PlantBlock || block instanceof DoublePlantBlock || block instanceof LeavesBlock || block instanceof VineBlock || block == TownBlocks.SILVER_GRASS.get();
+            boolean sways = block instanceof PlantBlock || block instanceof DoublePlantBlock || block instanceof LeavesBlock || block instanceof VineBlock || block == TownBlocks.SILVER_GRASS.get()
+                    || block == ManorBlocks.MANOR_CURTAIN.get() || block == ManorBlocks.MANOR_SCROLL.get();
             boolean all = block.getStateDefinition().getPossibleStates().stream().allMatch(s -> blocks.as(s) != null);
-            if (plant && !all && !STILL.contains(block)) left.add(block);
-            if (all && (!plant || STILL.contains(block))) moved.add(block);
+            if (sways && !all && !STILL.contains(block)) left.add(block);
+            if (all && (!sways || STILL.contains(block))) moved.add(block);
         }
         h.assertTrue(left.isEmpty(), "stand still under a shader pack, being in no line of shader_blocks/plants.json: " + left);
-        h.assertTrue(moved.isEmpty(), "sway though they lie flat or do not grow: " + moved);
+        h.assertTrue(moved.isEmpty(), "sway though they should stand still: " + moved);
+        h.assertTrue(blocks.as(ManorBlocks.MANOR_ROSE.get().defaultBlockState()) == Blocks.SHORT_GRASS.defaultBlockState(), "the rose is not rooted");
+        for (Block hanging : List.of(ManorBlocks.MANOR_CURTAIN.get(), ManorBlocks.MANOR_SCROLL.get()))
+            h.assertTrue(blocks.as(hanging.defaultBlockState()) == Blocks.OAK_LEAVES.defaultBlockState(), hanging + " does not sway as one");
         var reeds = LandBlocks.DEAD_REEDS.get().defaultBlockState();
         for (DoubleBlockHalf half : DoubleBlockHalf.values())
             h.assertTrue(blocks.as(reeds.setValue(DoublePlantBlock.HALF, half)) == Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, half), "the " + half + " half of the reeds is told as another");

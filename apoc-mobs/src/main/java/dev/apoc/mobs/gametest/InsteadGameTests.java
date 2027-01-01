@@ -78,7 +78,9 @@ public final class InsteadGameTests {
     public static void whatComesForWhich(GameTestHelper h) {
         Map<EntityType<?>, List<Set<String>>> expected = Map.of(
                 EntityType.ZOMBIE, List.of(Set.of("shambler"), Set.of("shambler")), EntityType.HUSK, List.of(Set.of("shambler"), Set.of("shambler")),
-                EntityType.SKELETON, List.of(Set.of("shambler"), Set.of("spitter")), EntityType.STRAY, List.of(Set.of("shambler"), Set.of("spitter")),
+                EntityType.SKELETON, List.of(Set.of("shambler"), Set.of("spitter", "gunner")),
+                EntityType.STRAY, List.of(Set.of("shambler"), Set.of("spitter", "gunner")),
+                EntityType.BOGGED, List.of(Set.of("shambler"), Set.of("spitter", "gunner")),
                 EntityType.SPIDER, List.of(Set.of("shambler"), Set.of("runner")),
                 EntityType.CREEPER, List.of(Set.of("shambler"), Set.of("lunger", "bloater", "festerer")),
                 EntityType.WITCH, List.of(Set.of(), Set.of()));
@@ -93,6 +95,20 @@ public final class InsteadGameTests {
                 h.assertTrue(kinds.equals(came.get(i)), "for " + type + " at threat " + threat + " come " + kinds);
             }
         });
+        h.succeed();
+    }
+
+    /** One skeleton in six from threat 60, none before. */
+    @GameTest(template = MobsGameTests.EMPTY)
+    public static void armedSkeletonStandIns(GameTestHelper h) {
+        Instead instead = Instead.ALL.of(EntityType.SKELETON);
+        RandomSource random = RandomSource.create(5);
+        int armed = 0;
+        for (int n = 0; n < 6000; n++) {
+            h.assertTrue(ApocMobs.id("spitter").equals(instead.draw(59, id -> true, random)), "something else came at 59");
+            if (ApocMobs.id("gunner").equals(instead.draw(60, id -> true, random))) armed++;
+        }
+        h.assertTrue(Math.abs(armed - 1000) < 150, "of 6000 skeletons " + armed + " carried guns");
         h.succeed();
     }
 

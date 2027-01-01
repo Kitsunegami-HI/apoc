@@ -13,6 +13,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MobsSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocMobs.MODID);
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_FLAP = sound("entity.ray.flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_MOAN = sound("entity.ray.moan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_DEATH = sound("entity.ray.death");
+
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_AMBIENT = sound("entity.infected.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_HURT = sound("entity.infected.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_DEATH = sound("entity.infected.death");
@@ -43,6 +47,13 @@ public final class MobsSounds {
     /** A breaker raising its arm, and bringing it down. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HEAVE = sound("entity.infected.heave");
     public static final DeferredHolder<SoundEvent, SoundEvent> SMASH = sound("entity.infected.smash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GUNNER_RAISE = sound("entity.gunner.raise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GUNNER_DRY = sound("entity.gunner.dry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_STEP = sound("entity.bulwark.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_ROAR = sound("entity.bulwark.roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_PLATE = sound("entity.bulwark.plate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_BLOW = sound("entity.bulwark.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BULWARK_KNEE = sound("entity.bulwark.knee");
     // Those of the water, while they are in it: duller than on land.
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_AMBIENT = sound("entity.infected_water.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> WATER_HURT = sound("entity.infected_water.hurt");

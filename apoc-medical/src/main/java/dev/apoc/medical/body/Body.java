@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -104,6 +105,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private final List<Dose> drugs = new ArrayList<>();
     /** The hidden drug load (design: 医疗 药品与用药): added by each use, metabolised away over time. */
     private float drugLoad;
+    private final Dependence dependence = new Dependence();
+    private boolean inMiasma;
     /** Ticks since the player was infected; {@link #NOT_INFECTED} otherwise. */
     private int infection = NOT_INFECTED;
     /** Ticks the infection kills later for, by the bites of its last minute. */
@@ -642,9 +645,11 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return wounds[p.ordinal()].remove(injury) != null;
     }
 
-    /** Every wound gets a tick older. */
-    public void ageWounds() {
-        for (Map<ResourceLocation, Wound> part : wounds) for (Wound w : part.values()) w.tick();
+    /** Bleeds held by a lock must last until it wears off or they are dressed. */
+    public void ageWounds(Predicate<ResourceLocation> paused) {
+        for (Map<ResourceLocation, Wound> part : wounds) part.forEach((id, w) -> {
+            if (!paused.test(id)) w.tick();
+        });
     }
 
     /** Takes off every wound {@code test} picks. */
@@ -680,6 +685,18 @@ public final class Body implements INBTSerializable<CompoundTag> {
     /** Drugs taken and still working; the drug code changes this list directly. */
     public List<Dose> drugs() {
         return drugs;
+    }
+
+    public Dependence dependence() {
+        return dependence;
+    }
+
+    public boolean inMiasma() {
+        return inMiasma;
+    }
+
+    public void setInMiasma(boolean inMiasma) {
+        this.inMiasma = inMiasma;
     }
 
     public float drugLoad() {
@@ -815,6 +832,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         for (Dose d : drugs) drugList.add(d.save());
         tag.put("drugs", drugList);
         tag.putFloat("drug_load", drugLoad);
+        tag.put("dependence", dependence.save());
         if (infected()) tag.putInt("infection", infection);
         if (respite > 0) tag.putInt("respite", respite);
         if (carrier) tag.putBoolean("carrier", true);
@@ -881,6 +899,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (d != null) drugs.add(d);
         }
         setDrugLoad(tag.getFloat("drug_load"));
+        dependence.load(tag.getCompound("dependence"));
         setInfection(tag.contains("infection", Tag.TAG_INT) ? tag.getInt("infection") : NOT_INFECTED);
         setRespite(tag.getInt("respite"));
         carrier = tag.getBoolean("carrier");

@@ -63,6 +63,11 @@ public final class Miasma {
         return air;
     }
 
+    /** Drug interactions depend on the air here, even through a mask. */
+    public static void sample(Body body, float air) {
+        body.setInMiasma(Subsystem.MIASMA.on() && air > MedicalConfig.value(MedicalConfig.MIASMA_SAFE_BELOW));
+    }
+
     /** What a second of breathing {@code air} gives, before anything worn keeps any out: none at or below the mark. */
     public static float rate(float air) {
         double above = air - MedicalConfig.value(MedicalConfig.MIASMA_SAFE_BELOW);
@@ -126,6 +131,7 @@ public final class Miasma {
 
     /** One second of breathing {@code air}, and of the dose they carry. Public for GameTests, which run the clock by hand. */
     public static void second(ServerPlayer player, Body body, float air) {
+        sample(body, air);
         if (!Subsystem.MIASMA.on()) {
             body.setDose(MIASMA, 0);
             return;

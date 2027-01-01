@@ -16,32 +16,61 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
-/**
- * The hordes there are ({@link HordeService}, which apoc-raid's surges, pursuits, signals and crates ask): the entity layer
- * alone, no proxies further out yet, so those who find no room wait their turn. In memory only.
- */
+/** The hordes asked for through {@link HordeService}. Both the crowd and the real ones belong to one request. */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Hordes implements HordeService {
     public static final Hordes SERVICE = new Hordes();
     private static final Logger LOG = LogUtils.getLogger();
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
 
+    private static int searched = Integer.MIN_VALUE;
+    private static @Nullable Integer seed;
+
     private Hordes() {}
+
+    static int seed(ServerLevel level) {
+        return seed != null ? seed : level.random.nextInt();
+    }
+
+    /** For tests: how the next crowds are scattered and how many a ray brings; null for at random. */
+    public static void setSeedForTests(@Nullable Integer seed) {
+        Hordes.seed = seed;
+    }
+
+    static boolean maySearch(ServerLevel level) {
+        int tick = level.getServer().getTickCount();
+        if (searched == tick) return false;
+        searched = tick;
+        return true;
+    }
+
+    public static @Nullable Mob leader(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde == null ? null : horde.leader;
+    }
+
+    public static @Nullable HordeCrowd crowd(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde == null ? null : horde.crowd;
+    }
 
     /** None where nothing hostile may spawn, with nobody to be after, or with no spot for the first to come up now. */
     @Override
     public Optional<UUID> request(ServerLevel level, Request request, Collection<UUID> players) {
-        HordeMix mix = HordeMix.ALL.entries().get(request.profile().orElse(HordeMix.USUAL));
+        HordeMix mix = request.profile().map(HordeMix.ALL.entries()::get).orElseGet(() -> HordeMix.ALL.entries().get(HordeMix.USUAL));
         if (mix == null || request.size() <= 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return Optional.empty();
         Horde horde = new Horde(level, request, players, mix, HordeMix.elites(request.size(), DifficultyQuery.get().near(level, request.target()), level.random));
         List<ServerPlayer> after = horde.after();
-        if (after.isEmpty() || !horde.bring(after)) return Optional.empty();
+        if (after.isEmpty() || !horde.start(after)) return Optional.empty();
         ALL.put(horde.id, horde);
         LOG.debug("A horde of {} for {} at {}", request.size(), request.cause(), request.target().toShortString());
         return Optional.of(horde.id);
@@ -64,7 +93,32 @@ public final class Hordes implements HordeService {
 
     /** How many of all hordes are here now. */
     static int here() {
-        return ALL.values().stream().mapToInt(h -> h.here().size()).sum();
+        return ALL.values().stream().mapToInt(Horde::present).sum();
+    }
+
+    /** A dismissed horde may still have a few fighting on the ground. Its escort leaves at once. */
+    public static boolean active(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde != null && horde.active();
+    }
+
+    public static @Nullable Vec3 rendezvous(UUID id, Vec3 player) {
+        return ALL.get(id).rendezvous(player);
+    }
+
+    public static void lift(UUID id, Mob load) {
+        ALL.get(id).lift(load);
+    }
+
+    /** Even a lone ray may pick up somebody already counted in a horde. */
+    public static void pickedUp(Mob mob, Mob load) {
+        for (Horde horde : ALL.values()) if (horde.pickedUp(mob, load)) return;
+    }
+
+    /** A clump can open between the horde's ticks, even after the last one on the ground dies. */
+    public static void arrived(UUID id, Mob mob) {
+        Horde horde = ALL.get(id);
+        if (horde != null && horde.active()) horde.arrived(mob, !mob.onGround() && !mob.isInWater());
     }
 
     /** Those of horde {@code id} that are here; empty if there is no such horde. */
@@ -81,18 +135,43 @@ public final class Hordes implements HordeService {
 
     /** All of them are gone, wherever they are and whatever they do. */
     public static void clear() {
-        ALL.values().forEach(horde -> horde.here().forEach(Mob::discard));
+        ALL.values().forEach(horde -> {
+            if (horde.leader != null) horde.leader.discard();
+            horde.here().forEach(Mob::discard);
+            horde.callBack();
+        });
         ALL.clear();
+    }
+
+    /** Before the projectiles move, while vanilla can still find the new targets. */
+    @SubscribeEvent
+    static void shots(LevelTickEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || ALL.isEmpty()) return;
+        HordeShots.check(level, ALL.values());
+    }
+
+    @SubscribeEvent
+    static void blast(ExplosionEvent.Start event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        int left = 12;
+        for (Horde horde : List.copyOf(ALL.values())) {
+            if (horde.level == level && horde.crowd != null) left -= horde.blast(event.getExplosion().center(), event.getExplosion().radius() * 2, left);
+            if (left == 0) break;
+        }
     }
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         // Over a copy: what comes may have another horde asked for.
-        for (Horde horde : List.copyOf(ALL.values())) if (!horde.tick()) ALL.remove(horde.id);
+        for (Horde horde : List.copyOf(ALL.values())) {
+            if (!horde.tick()) ALL.remove(horde.id);
+            else if (horde.crowd != null) horde.crowd.sendChanges();
+        }
     }
 
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
+        searched = Integer.MIN_VALUE;
         ALL.clear();
     }
 }
