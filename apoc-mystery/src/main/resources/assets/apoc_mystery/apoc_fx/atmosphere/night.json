@@ -1,0 +1,8 @@
+{
+  "grade": {"saturation": 0.88, "contrast": 1.02, "exposure": 0.12},
+  "haze": {"color": "#49596C", "visibility": 61, "falloff": 40, "sky": 0.95},
+  "particles": [{"shape": "streak", "color": "#A8B4C4", "alpha": 0.44, "size": [0.015,0.023], "count": 4400, "radius": 19, "fall": 12, "wind": 0.28}],
+  "wind": {"direction": 200, "speed": 2},
+  "mist": {"color": "#809395", "density": 0.08, "height": 1.2, "patch": 32, "cover": 0.6, "drift": 0.4, "day": 0.9, "night": 1, "pool": "always"},
+  "flash": {"per_minute": 1.2, "brightness": 0.31, "color": "#DDE6FF"}
+}
