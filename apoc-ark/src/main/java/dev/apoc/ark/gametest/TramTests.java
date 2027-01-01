@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -47,7 +48,7 @@ public final class TramTests {
         final List<ServerPlayer> brought = new ArrayList<>();
         final Predicate<Trams.Tram> goes;
         final Supplier<Optional<Onward>> onward;
-        boolean over;
+        boolean over, everybody;
 
         Told(Predicate<Trams.Tram> goes, Supplier<Optional<Onward>> onward) {
             this.goes = goes;
@@ -72,6 +73,11 @@ public final class TramTests {
         @Override
         public void brought(ServerPlayer player, Trams.Tram tram) {
             brought.add(player);
+        }
+
+        @Override
+        public boolean everybody() {
+            return everybody;
         }
 
         @Override
@@ -151,6 +157,74 @@ public final class TramTests {
                     free(h, from);
                     free(h, to);
                 }).thenSucceed();
+    }
+
+    /** Out in the world those who go with a player anywhere do: one told to wait far off stays, and holds the place. */
+    @GameTest(template = BoatTests.ROOM, batch = "tram-companions", timeoutTicks = 1400)
+    public static void thoseFarOffStay(GameTestHelper h) {
+        companions(h, false);
+    }
+
+    /** From within the dream all do, wherever they are, whatever they were told and however they are. */
+    @GameTest(template = BoatTests.ROOM, batch = "tram-everybody", timeoutTicks = 1400)
+    public static void allOfThemCome(GameTestHelper h) {
+        companions(h, true);
+    }
+
+    private static void companions(GameTestHelper h, boolean everybody) {
+        Track from = track(h, 60), to = track(h, 90);
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = BoatTests.hears(TestPlayers.join(level, p -> {}));
+        player.teleportTo(from.stop().getX() + 3.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
+        Wolf near = hired(level, player, from.stop().offset(4, 1, 3)), far = hired(level, player, from.stop().offset(-2, 0, -28)), down = hired(level, player, from.stop().offset(-2, 0, 28));
+        far.setOrderedToSit(true);
+        StandInMedical.down(down, true);
+        Told there = new Told(tram -> false, Optional::empty), here = new Told(tram -> !tram.riders().isEmpty() && tram.stood() > 30, () -> Optional.of(new Onward(level, to, there)));
+        here.everybody = everybody;
+        Tram tram = of(Trams.get().send(level, from, here).orElseThrow());
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(tram.stood() > 0, "it does not stand yet"))
+                .thenExecute(() -> {
+                    Carrying.put(player, tram, new Vec3(0, TramShape.FLOOR, 0), 0);
+                    h.assertTrue(CraftCabin.get().placeWith(player).filter(at -> Math.abs(tram.pose().in(at).x - 2.2) < 1e-6).isPresent(), "nobody finds its door");
+                    near.moveTo(CraftCabin.get().placeWith(player).orElseThrow());
+                    h.assertTrue(CraftCabin.get().takePlace(player, near) && CraftCabin.get().placedWith(player, near), "she cannot sit down");
+                    h.assertFalse(CraftCabin.get().takePlace(player, far), "one sits down from far off");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!there.brought.isEmpty(), "they are nowhere yet"))
+                .thenExecute(() -> {
+                    Tram next = (Tram) Aboard.deck(player);
+                    h.assertTrue(near.getVehicle() instanceof TramSeat seat && seat.tram() == next, "she who sat with them sits in " + near.getVehicle());
+                    h.assertTrue((Aboard.deck(far) == next) == everybody, "one who was to wait is in " + Aboard.deck(far));
+                    h.assertTrue((Aboard.deck(down) == next) == everybody, "one who is down is in " + Aboard.deck(down));
+                    h.assertTrue(!everybody || !down.isPassenger() && Math.abs(in(down, next).y - TramShape.FLOOR) < 1e-3, "she who is down does not lie on its floor, but at " + in(down, next));
+                })
+                .thenWaitUntil(() -> h.assertTrue(Aboard.deck(player) instanceof Tram next && next.stood() > 0, "it does not stand yet"))
+                .thenExecute(() -> {
+                    Tram next = (Tram) Aboard.deck(player);
+                    near.stopRiding();
+                    Vec3 off = next.pose().in(near.position());
+                    h.assertTrue(off.x > TramShape.HALF && Math.abs(off.y - TramShape.FLOOR) < 0.1, "she gets off to " + off);
+                    for (Wolf wolf : List.of(near, far, down)) {
+                        StandInDuty.hire(wolf, null);
+                        StandInMedical.down(wolf, false);
+                        wolf.discard();
+                    }
+                    next.discard();
+                    TestPlayers.leave(player);
+                    free(h, from);
+                    free(h, to);
+                }).thenSucceed();
+    }
+
+    private static Wolf hired(ServerLevel level, ServerPlayer player, BlockPos at) {
+        Wolf wolf = new Wolf(EntityType.WOLF, level);
+        wolf.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        wolf.tame(player);
+        wolf.setNoAi(true);
+        level.addFreshEntity(wolf);
+        StandInDuty.hire(wolf, player.getUUID());
+        return wolf;
     }
 
     /** What stands on the track is struck and thrown off it; on the platform nobody is touched. */
