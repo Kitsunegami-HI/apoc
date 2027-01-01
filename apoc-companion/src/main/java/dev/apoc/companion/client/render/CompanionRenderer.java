@@ -166,7 +166,9 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         WetWorld wet = loaded.wet() != null && RenderSystem.getVertexSorting() != VertexSorting.ORTHOGRAPHIC_Z
                 ? WetWorld.of(companion) : null;
         secondaryMotion(companion, seen.motion, loaded, frame, partialTick, worn.headGear(), wet);
-        TouchMotion.apply(companion, rig, partialTick, worn.headGear());
+        if (companion.togetherPose() == Pose.SOFA) SofaMotion.apply(companion, rig, partialTick);
+        else if (companion.togetherPose().atHome()) RoomMotion.apply(companion,rig,partialTick);
+        else TouchMotion.apply(companion, rig, partialTick, worn.headGear());
         WetLayer sheen = wet == null ? null : new WetLayer(wetBatch, wet, loaded.wet(), pose.last().pose(), companion.tickCount, now,
                 Math.sqrt(entityRenderDispatcher.distanceToSqr(companion)));
         var pick = RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z ? null
@@ -262,7 +264,8 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
         seen.airborne = airborne;
         String base = now < seen.landing && "idle".equals(Moves.resolve(choice.base(), has)) ? Moves.resolve("land", has) : Moves.resolve(choice.base(), has);
         // Vehicle benches retain the authored seat height. At a picnic both heels and hips rest on the ground.
-        if (relaxing && "sit".equals(base) && !seated(companion)) {
+        if (companion.togetherPose() == Pose.SOFA && !downed && has.test("sit")) base = "sit";
+        else if (relaxing && "sit".equals(base) && !seated(companion)) {
             GeoBone hip = loaded.rig().bone("RightLeg");
             String pose = hip != null && hip.getPivotY() > 22 ? "sit_ground_tall"
                     : companion.character().getPath().equals("kotoba") ? "sit_ground_long_tail" : "sit_ground";
@@ -611,12 +614,13 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
                       MultiBufferSource buffers, int light) {
         var gift = Memento.handing(companion) && Together.age(companion.reaction(), companion.level().getGameTime()) < Memento.PASS
                 ? Memento.of(companion) : null;
-        if (index == null || gift == null && companion.togetherPose().paired() || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
+        if (index == null || companion.togetherPose() == Pose.SOFA || gift == null && companion.togetherPose().paired() || Carrying.carrier(companion) != null || Carrying.inBed(companion)) return;
         boolean dining = !companion.meal().isEmpty() && !companion.downed() && !companion.limp();
-        if (companion.relaxed() && !dining && gift == null) return;
+        var prop=RoomMotion.prop(companion.togetherPose());
+        if (companion.relaxed() && !dining && gift == null && prop.isEmpty()) return;
         for (HumanoidArm arm : HumanoidArm.values()) {
             boolean right = arm == HumanoidArm.RIGHT;
-            ItemStack stack = gift != null ? (right ? gift.display(Together.reply(companion.reaction())
+            ItemStack stack = !prop.isEmpty() ? (right ? prop : ItemStack.EMPTY) : gift != null ? (right ? gift.display(Together.reply(companion.reaction())
                     == dev.apoc.companion.bond.Closeness.Reply.TOKEN) : ItemStack.EMPTY) : dining ? (right ? companion.meal() : ItemStack.EMPTY)
                     : right == (companion.getMainArm() == HumanoidArm.RIGHT) ? companion.getMainHandItem() : companion.getOffhandItem();
             if (stack.isEmpty()) continue;
@@ -624,7 +628,7 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
             GeoBone locator = rig.bone(name);
             Integer i = index.get(name);
             if (locator == null || i == null || poses[i] == null) continue;
-            if (gift != null) {
+            if (gift != null || !prop.isEmpty()) {
                 // Keep the drawing legible while following her moving palm, independent of wrist roll.
                 var hand = new Matrix4f(pose.last().pose()).invert().mul(poses[i].pose()).transformPosition(
                         new Vector3f(locator.getPivotX(), locator.getPivotY(), locator.getPivotZ()).div(16f));

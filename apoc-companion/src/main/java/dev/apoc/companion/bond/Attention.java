@@ -26,7 +26,8 @@ public final class Attention {
     public static boolean occupied(CompanionEntity c) {
         if (!(c.getOwner() instanceof ServerPlayer p)) return false;
         return !p.serverLevel().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(5),
-                other -> p.getUUID().equals(other.getOwnerUUID()) && other.together().engaged()).isEmpty();
+                other -> p.getUUID().equals(other.getOwnerUUID()) && other.together().engaged()
+                        && !other.together().sofa().independent()).isEmpty();
     }
 
     /** Forget a transient request without a bark, new memory or gesture. */

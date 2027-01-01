@@ -127,6 +127,11 @@ public final class Meals {
         var brain = SquadBrains.of(her);
         Job job = her.body().job();
         var orders = Squads.orders(owner);
+        // A reserved cushion already checks safety and owns rest. Do not erase the relaxed bit on the next tick.
+        if (her.together().sofa().active() || her.together().room().active()) {
+            clear(orders.downtime().relaxed());
+            return;
+        }
         if (her.together().engaged() || brain == null || !brain.quietFor(her, now) || Aiming.aiming(owner) || her.isPassenger() || her.isInWater()
                 || !owner.isAlive() || owner.isSpectator() || orders.standing(her.getUUID()).kind() != OrderKind.FOLLOW
                 || orders.help(her.getUUID()) != null || orders.bed(her.getUUID()) != null || orders.supplies().going(her.getUUID())

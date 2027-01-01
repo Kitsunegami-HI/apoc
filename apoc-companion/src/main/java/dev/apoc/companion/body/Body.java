@@ -246,6 +246,8 @@ public final class Body {
             return;
         }
         care.cancel();
+        if (her.together().sofa().approach(now)) return;
+        if (!her.together().engaged() && her.together().room().approach(now)) return;
         if (her.together().approach(now)) {
             if (lying || her.stance() != Doing.Stance.STAND) getUp();
             return;

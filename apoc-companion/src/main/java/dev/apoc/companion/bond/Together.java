@@ -29,7 +29,9 @@ public final class Together {
         EAR(0, .69, 52), TAIL(-.035, .645, 56), OFFER(.43, 1.02, 180),
         CHEEK(0, .71, 78), CUP(0, .675, 90), NEST(.215, .502, 128),
         LINGER(.438, .317, 2400), LAP(.57, .48, 900), BRUSH(0, .72, 180), PARADE(0, 1.45, 240),
-        PILLOW(0, .545, 900), RUB(0, .654, 126), CURL(.04, .709, 170);
+        PILLOW(0, .545, 900), RUB(0, .654, 126), CURL(.04, .709, 170), SOFA(0, 0, 0),
+        READ(0, 0, 0), NOTES(0, 0, 0), LEAVES(0, 0, 0), TEA(0, 0, 0),
+        LISTEN(0, 0, 0), WARM(0, 0, 0), VIEW(0, 0, 0);
 
         public final double left, forward;
         public final int duration;
@@ -44,7 +46,8 @@ public final class Together {
         public boolean company() { return tender() || this == LINGER || this == LAP || this == BRUSH || this == PARADE; }
         public boolean touch() { return this == EAR || this == TAIL; }
         public boolean closeUp() { return this == CHEEK || this == CUP || this == NEST; }
-        public boolean paired() { return this != NONE && this != CRADLE; }
+        public boolean atHome() { return ordinal()>=READ.ordinal() && ordinal()<=VIEW.ordinal(); }
+        public boolean paired() { return this != NONE && this != CRADLE && this != SOFA && !atHome(); }
 
         public Vec3 spot(Vec3 feet, float yaw) {
             double a = Math.toRadians(yaw);
@@ -201,7 +204,11 @@ public final class Together {
         line(owner, "apoc_companion.touch." + voice() + (part == Pose.EAR ? ".ear." : ".tail.") + reaction.key());
     }
 
-    public Together(CompanionEntity her) { this.her = her; }
+    private final Sofa sofa;
+    public Sofa sofa() { return sofa; }
+    private final RoomTime roomTime;
+    public RoomTime room() { return roomTime; }
+    public Together(CompanionEntity her) { this.her = her; this.sofa = new Sofa(her); this.roomTime = new RoomTime(her); }
 
     public static boolean willing(Pose pose, Bond bond, long now) {
         if (!pose.paired() || bond.mood(now) < -10) return false;
@@ -312,7 +319,7 @@ public final class Together {
             end();
             return;
         }
-        if (!pose.paired() || !safe(p, now) || now < cooldown || p.containerMenu != p.inventoryMenu
+        if (sofa.active() || !pose.paired() || !safe(p, now) || now < cooldown || p.containerMenu != p.inventoryMenu
                 || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) {
             p.displayClientMessage(Component.translatable("apoc_companion.together.wait"), true);
             return;
@@ -361,10 +368,12 @@ public final class Together {
         calmTicks = 0;
     }
 
-    public boolean engaged() { return wanted != Pose.NONE; }
+    public boolean engaged() { return wanted != Pose.NONE || sofa.active(); }
 
     public void end() {
-        if (!engaged()) return;
+        sofa.leave(her.level().getGameTime());
+        roomTime.stop(her.level().getGameTime(),60);
+        if (wanted == Pose.NONE) return;
         if (moving) her.getNavigation().stop();
         moving = false;
         gift = Reply.NONE;
@@ -483,7 +492,7 @@ public final class Together {
     }
 
     public void tick(long now) {
-        if (her.reaction() != 0) {
+        if (her.reaction() != 0 && !roomTime.active()) {
             var reaction = reply(her.reaction());
             boolean social = reaction == Reply.ENVY || reaction == Reply.RELIEF;
             if (social && age(her.reaction(), now) >= 60 || !engaged() && ((!social && age(her.reaction(), now) >= 32)
@@ -497,6 +506,9 @@ public final class Together {
             return;
         }
         if (her.isUnderWater() || her.level().isRainingAt(her.blockPosition().above())) dampUntil = now + 2000;
+        if (wanted == Pose.NONE && sofa.tick(owner, now)) return;
+        if (wanted == Pose.NONE && roomTime.tick(owner,now)) return;
+        if (wanted != Pose.NONE && roomTime.active()) roomTime.stop(now,80);
         attention.tick(owner, her, now);
         if (her.getVehicle() instanceof Player carrier) {
             end();
@@ -586,6 +598,8 @@ public final class Together {
     }
 
     public Face expression(long now) {
+        if (sofa.seated()) return sofa.face(now);
+        if (roomTime.arrived()) return roomTime.expression(now);
         if (her.togetherPose() == Pose.CRADLE) return Face.CONTENT;
         long stamp = her.reaction();
         if (stamp != 0) {
