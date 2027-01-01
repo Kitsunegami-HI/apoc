@@ -247,7 +247,7 @@ public final class TramStops {
             GlobalPos here = GlobalPos.of(level.dimension(), getBlockPos());
             HUSHED.add(here);
             if (into % 20 == 0 && gone < 0) RepelEvent.post(level, getBlockPos().above().getCenter(), AWAY, 40);
-            if (into >= LIT && !lit) lamps(level, (into - LIT) / APART + 1, true);
+            if (into >= LIT && gone < 0 && !lit) lamps(level, (into - LIT) / APART + 1, true);
             if (into == SAYS) says(level, getBlockPos(), COMING.get());
             if (into == COMES) tram = Trams.get().send(level, track(), new Out(level)).orElse(null);
             if (into > COMES && tram == null && gone < 0) gone = 0;
