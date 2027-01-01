@@ -4,6 +4,8 @@ import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.kind.Strain;
 import dev.apoc.mobs.threat.Peril;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -19,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -50,6 +53,9 @@ public final class HordeSea extends Entity {
     private BitSet gone = new BitSet(), fell = new BitSet();
     private int lost;
     private boolean changed;
+    /** Server side: where they can have come to, and when that was looked at. */
+    private @Nullable Footing footing;
+    private long looked = Long.MIN_VALUE;
     /** Client side: who fell since it last heard, and where the middle is heading. */
     public @Nullable IntConsumer onFall;
     private @Nullable Vec3 heading;
@@ -217,7 +223,7 @@ public final class HordeSea extends Entity {
             int nearest = -1;
             double best = Double.POSITIVE_INFINITY;
             for (int i = gone.nextClearBit(0); i < count(); i = gone.nextClearBit(i + 1)) {
-                where(i, 0, lost, one);
+                stands(i, one);
                 double dx = getX() + one.x - at.x, dz = getZ() + one.z - at.z, d = dx * dx + dz * dz;
                 if (d >= best) continue;
                 best = d;
@@ -227,32 +233,39 @@ public final class HordeSea extends Entity {
         }
     }
 
-    /** Where the {@code i}th stands on the server's ground. */
-    Vec3 at(int i, Tide.One one) {
+    /** Where the {@code i}th is for the server, its height aside: as {@link #where}, but that they make way for players; whether it can have come there. */
+    boolean stands(int i, Tide.One one) {
         where(i, 0, lost, one);
-        double x = getX() + one.x, z = getZ() + one.z;
-        return new Vec3(x, level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z);
+        for (Player p : level().players()) if (!p.isSpectator()) one.makeWay(p.getX() - getX(), p.getZ() - getZ());
+        return footing == null || footing.has(getX() + one.x, getZ() + one.z);
     }
 
-    /** Fells all within {@code radius} of {@code centre}; how many. */
-    int blast(Vec3 centre, double radius) {
-        if (!ready() || leaving()) return 0;
+    /** The ground there, as the server has it. */
+    Vec3 on(Tide.One one) {
+        double x = getX() + one.x, z = getZ() + one.z;
+        return new Vec3(x, height(Mth.floor(x), Mth.floor(z)), z);
+    }
+
+    private int height(int x, int z) {
+        return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+
+    /** Whether it is one of two kinds: an eighth of them are runners, the rest the common ones. */
+    public boolean runner(int i) {
+        return tide != null && (tide.look(i) >> 6 & 7) == 0;
+    }
+
+    /** Those within {@code radius} of {@code centre}, by their numbers. */
+    IntList about(Vec3 centre, double radius) {
+        IntList found = new IntArrayList();
+        if (!ready() || leaving()) return found;
         Tide.One one = new Tide.One();
-        int n = 0;
-        double out = Tide.CLOSEST;
-        if (Math.hypot(centre.x - getX(), centre.z - getZ()) + radius < out) return 0;
         for (int i = gone.nextClearBit(0); i < count(); i = gone.nextClearBit(i + 1)) {
-            where(i, 0, lost, one);
+            if (!stands(i, one)) continue;
             double dx = getX() + one.x - centre.x, dz = getZ() + one.z - centre.z;
-            if (dx * dx + dz * dz > radius * radius) continue;
-            if (Math.abs(at(i, one).y - centre.y) > radius + 3) continue;
-            gone.set(i);
-            fell.set(i);
-            n++;
+            if (dx * dx + dz * dz <= radius * radius && Math.abs(on(one).y - centre.y) <= radius + 3) found.add(i);
         }
-        lost += n;
-        if (n > 0) changed = true;
-        return n;
+        return found;
     }
 
     /** The middle goes after {@code to}, no faster than they can run. */
@@ -260,6 +273,10 @@ public final class HordeSea extends Entity {
         Vec3 way = to.subtract(position());
         double far = way.horizontalDistance();
         setPos(far <= blocks ? to : position().add(way.x / far * blocks, Mth.clamp(way.y, -1, 1), way.z / far * blocks));
+        long now = level().getGameTime();
+        if (now - looked < 40 && now >= looked) return;
+        looked = now;
+        footing = new Footing(Mth.floor(getX()), Mth.floor(getZ()), (x, z) -> level().hasChunk(x >> 4, z >> 4) ? height(x, z) : Float.NaN);
     }
 
     @Override

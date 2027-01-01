@@ -39,17 +39,50 @@ final class SiegeScene {
                 int out = Math.max(Math.abs(x), Math.abs(z));
                 for (int k = 0; k < TOWER; k++) if (out <= 2 || out == WALL && k < 4) set(level, x, y + k, z, out <= 2 ? Blocks.STONE_BRICKS : Blocks.STONE);
             }
-            ArmorStand eye = new ArmorStand(level, 23.5, y + 17, -23.5);
-            eye.setYRot(45);
-            eye.setYHeadRot(45);
-            eye.setXRot(30);
-            eye.setNoGravity(true);
-            eye.setInvisible(true);
-            eye.setInvulnerable(true);
-            level.addFreshEntity(eye);
-            MinecraftServer server = level.getServer();
-            server.tell(new TickTask(server.getTickCount() + 40, () -> wave(level)));
+            eye(level, new Vec3(23.5, y + 17, -23.5), 45, 30);
         }));
+        // On a wide plain, on nothing but a mound: from behind whoever stands there, from above, and from the crowd's own height.
+        plain(scenes, "siege_plain_behind", new Vec3(0.5, y + 4.4, -9.5), 0, 9, 6000);
+        plain(scenes, "siege_plain_above", new Vec3(0.5, y + 17, -22.5), 0, 28, 6000);
+        plain(scenes, "siege_plain_eye", new Vec3(0.5, y + 3.7, 1.2), 0, 4, 3000);
+        // For a film: a picture every other tick, from a camera that goes round and up (make them one with any tool).
+        plain(scenes, "siege_film", path(0), 0, 12, 6000);
+        plain(scenes, "siege_plain_dusk", new Vec3(4.5, y + 7, -12.5), 20, 12, 12600);
+    }
+
+    private static int began = -1;
+
+    /** Where the film's camera is, so many ticks in. */
+    private static Vec3 path(int tick) {
+        double round = -Math.PI / 2 + tick * 0.0055, up = Math.clamp((tick - 420) / 260.0, 0, 1), rise = up * up * (3 - 2 * up), far = 8 + 16 * rise;
+        return new Vec3(0.5 + Math.cos(round) * far, MobsScenes.GROUND + 4.6 + 13 * rise, 0.5 + Math.sin(round) * far);
+    }
+
+    private static void plain(List<MobsScenes.Scene> scenes, String name, Vec3 eye, float yaw, float pitch, int time) {
+        int y = (int) MobsScenes.GROUND;
+        scenes.add(new MobsScenes.Scene(name, 4 * EVERY + 5, new Vec3(0.5, y + 2, 0.5), 0, 10, level -> {
+            level.setDayTime(time);
+            for (BlockPos at : BlockPos.betweenClosed(-WALL, y, -WALL, WALL, y + 24, WALL)) {
+                int out = Math.max(Math.abs(at.getX()), Math.abs(at.getZ()));
+                set(level, at.getX(), at.getY(), at.getZ(), at.getY() - y < 2 - out ? Blocks.BEDROCK : Blocks.AIR);
+            }
+            eye(level, eye, yaw, pitch);
+            began = name.equals("siege_film") ? level.getServer().getTickCount() : -1;
+        }));
+    }
+
+    private static void eye(ServerLevel level, Vec3 at, float yaw, float pitch) {
+        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) if (e instanceof ArmorStand) e.discard();
+        ArmorStand eye = new ArmorStand(level, at.x, at.y - 1.7, at.z);
+        eye.setYRot(yaw);
+        eye.setYHeadRot(yaw);
+        eye.setXRot(pitch);
+        eye.setNoGravity(true);
+        eye.setInvisible(true);
+        eye.setInvulnerable(true);
+        level.addFreshEntity(eye);
+        MinecraftServer server = level.getServer();
+        server.tell(new TickTask(server.getTickCount() + 40, () -> wave(level)));
     }
 
     private static void wave(ServerLevel level) {
@@ -57,10 +90,24 @@ final class SiegeScene {
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, level.getServer());
         p.setGameMode(GameType.SURVIVAL);
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100000, 4, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100000, 0, false, false));
         p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         Peril.everywhere(5);
+        unburnt(level.getServer(), p);
         boolean came = HordeService.get().request(level, new HordeService.Request(p.blockPosition(), 4, 5, Optional.empty(), ApocMobs.id("scene")), List.of(p.getUUID())).isPresent();
         ApocMobs.LOG.info("apoc-mobs siege: a wave of {}: {}", MobsConfig.hordeSize(4, 1), came);
+    }
+
+    /** No flames before the camera, which is the player's whatever it looks out of. */
+    private static void unburnt(MinecraftServer server, ServerPlayer p) {
+        p.clearFire();
+        if (began >= 0) for (net.minecraft.world.entity.Entity e : p.serverLevel().getAllEntities()) {
+            if (!(e instanceof ArmorStand)) continue;
+            Vec3 at = path(server.getTickCount() - began), to = p.getEyePosition().subtract(at);
+            e.moveTo(at.x, at.y - 1.7, at.z, (float) (Math.atan2(to.z, to.x) * 180 / Math.PI) - 90, (float) (-Math.atan2(to.y - 0.5, to.horizontalDistance()) * 180 / Math.PI) * 0.6F);
+            e.setYHeadRot(e.getYRot());
+        }
+        if (!p.isRemoved() && !server.isStopped()) server.tell(new TickTask(server.getTickCount() + 1, () -> unburnt(server, p)));
     }
 
     /** At the nearest of them, and how it stands is written down. */

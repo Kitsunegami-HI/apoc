@@ -1,6 +1,6 @@
 package dev.apoc.mobs.client;
 
-import java.util.Arrays;
+import dev.apoc.mobs.horde.Footing;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -24,12 +24,15 @@ final class SeaGround {
     private static final int OUT = 192, ACROSS = 2 * OUT + 1;
     private static final int A_TICK = 5000;
     /** How steep they heap against a wall, and how steep the land may be, in blocks a block; and how high a wall they get over. */
-    private static final float HEAP = 2.5F, SLOPE = 1.2F, HIGHEST = 16;
+    private static final float HEAP = 2.5F, SLOPE = 1.2F, HIGHEST = 16, STEP = 1.3F;
 
     private static final class Field {
         final int x, z;
         final float[] top = new float[ACROSS * ACROSS];
+        /** The land itself, before they heap up on it. */
+        float[] land;
         final int[] light = new int[ACROSS * ACROSS];
+        Footing footing;
 
         Field(int x, int z) {
             this.x = x;
@@ -88,6 +91,8 @@ final class SeaGround {
 
     /** Spreads each height out as a cone, twice over: first to tell walls from hills, then to heap them at the walls. */
     private static Field heap(Field f) {
+        f.land = f.top.clone();
+        f.footing = new Footing(f.x + OUT, f.z + OUT, (x, z) -> f.top[(z - f.z) * ACROSS + x - f.x]);
         float[] low = f.top.clone();
         for (int i = 0; i < low.length; i++) if (Float.isNaN(low[i])) low[i] = Float.POSITIVE_INFINITY;
         spread(low, SLOPE, false);
@@ -136,6 +141,22 @@ final class SeaGround {
         float a = (float) (fx - cx), b = (float) (fz - cz);
         float h = Mth.lerp(b, Mth.lerp(a, t[i], t[i + 1]), Mth.lerp(a, t[i + ACROSS], t[i + ACROSS + 1]));
         return Float.isInfinite(h) ? Float.NaN : h;
+    }
+
+    /** How high one stands who came there on foot, where that can be told ({@link Footing}): on the ground, and nobody hangs on a wall; NaN where none can have come. */
+    float walked(double x, double z) {
+        if (!ready.footing.has(x, z)) return Float.NaN;
+        if (!ready.footing.looked(x, z)) return height(x, z);
+        int cx = Mth.floor(x) - ready.x, cz = Mth.floor(z) - ready.z;
+        if (cx < 1 || cz < 1 || cx >= ACROSS - 1 || cz >= ACROSS - 1) return Float.NaN;
+        float here = ready.land[cz * ACROSS + cx];
+        // Up and down a slope it does not go by jerks.
+        float fx = (float) (x - Math.floor(x)) - 0.5F, fz = (float) (z - Math.floor(z)) - 0.5F;
+        float beside = ready.land[cz * ACROSS + cx + (fx > 0 ? 1 : -1)], before = ready.land[(cz + (fz > 0 ? 1 : -1)) * ACROSS + cx];
+        float h = here;
+        if (Math.abs(beside - here) <= STEP) h += (beside - here) * Math.abs(fx);
+        if (Math.abs(before - here) <= STEP) h += (before - here) * Math.abs(fz);
+        return h;
     }
 
     int light(double x, double z) {

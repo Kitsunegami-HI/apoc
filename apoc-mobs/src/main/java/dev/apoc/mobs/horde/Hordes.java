@@ -166,8 +166,12 @@ public final class Hordes implements HordeService {
     /** Before the projectiles move, while vanilla can still find the new targets. */
     @SubscribeEvent
     static void shots(LevelTickEvent.Pre event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || ALL.isEmpty()) return;
-        HordeShots.check(level, ALL.values());
+        if (event.getLevel() instanceof ServerLevel level) shoot(level);
+    }
+
+    /** Looks where all shots in {@code level} go next. */
+    public static void shoot(ServerLevel level) {
+        if (!ALL.isEmpty()) HordeShots.check(level, List.copyOf(ALL.values()));
     }
 
     @SubscribeEvent
@@ -175,7 +179,7 @@ public final class Hordes implements HordeService {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         int left = 12;
         for (Horde horde : List.copyOf(ALL.values())) {
-            if (horde.level == level && horde.sea != null) horde.felled(horde.sea.blast(event.getExplosion().center(), event.getExplosion().radius() * 1.6));
+            if (horde.level == level && horde.sea != null) horde.strike(event.getExplosion().center(), event.getExplosion().radius() * 1.6);
             if (horde.level == level && horde.crowd != null) left -= horde.blast(event.getExplosion().center(), event.getExplosion().radius() * 2, left);
             if (left == 0) break;
         }

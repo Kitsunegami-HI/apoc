@@ -73,6 +73,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
@@ -748,8 +749,13 @@ public final class MobsScenes {
             }
             case RUNNING -> {
                 if (timed(index)) return;
-                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == SiegeScene.EVERY - 10) SiegeScene.look(mc);
-                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == 0 && ticks > 0) also = true;
+                // While the camera is elsewhere the client's own player is shoved about, and tells nobody.
+                if (SCENES.get(index).name().startsWith("siege") && mc.getCameraEntity() != mc.player && mc.player != null) {
+                    mc.player.setPos(SCENES.get(index).camera());
+                    mc.player.setDeltaMovement(Vec3.ZERO);
+                }
+                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == SiegeScene.EVERY - 10 || SCENES.get(index).name().equals("siege_film") && ticks == 20) SiegeScene.look(mc);
+                if (SCENES.get(index).name().startsWith("siege") && ticks > 0 && ticks % (SCENES.get(index).name().equals("siege_film") ? 2 : SiegeScene.EVERY) == 0) also = true;
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
                 if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
@@ -761,6 +767,12 @@ public final class MobsScenes {
             }
             default -> {}
         }
+    }
+
+    /** No flames before the camera: whoever burns is not who looks. */
+    @SubscribeEvent
+    static void overlay(RenderBlockScreenEffectEvent event) {
+        if (ENABLED) event.setCanceled(true);
     }
 
     @SubscribeEvent

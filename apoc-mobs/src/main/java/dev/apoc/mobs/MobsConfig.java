@@ -346,12 +346,12 @@ public final class MobsConfig {
 
     static final ModConfigSpec.DoubleValue FAR_AT_ONCE = BUILDER
             .comment("Times as many of a horde, and of all hordes, that are in the world at once ([hordes]).")
-            .defineInRange("hordeAtOnce", 5.0, 0.1, 32.0);
+            .defineInRange("hordeAtOnce", 7.0, 0.1, 32.0);
 
     static final ModConfigSpec.DoubleValue FAR_HORDE = BUILDER
-            .comment("Times as many that come in a horde. This alone is on no straight line but by the cube of how far out it is: ten times",
-                    "at tier 2 with 600, 76 at tier 3, 250 at tier 4.")
-            .defineInRange("hordeSize", 600.0, 1.0, 10000.0);
+            .comment("Times as many that come in a horde. This alone is on no straight line but by the cube of how far out it is: 17 times",
+                    "at tier 2 with 1000, 126 at tier 3, 422 at tier 4.")
+            .defineInRange("hordeSize", 1000.0, 1.0, 10000.0);
 
     static {
         BUILDER.pop();

@@ -14,11 +14,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.jetbrains.annotations.Nullable;
 
 /** Thousands at once ({@link HordeSea}): there is one entity of them, and as many real ones as there is room for. */
 @GameTestHolder(ApocMobs.MODID)
@@ -41,7 +43,8 @@ public final class HordeSeaGameTests {
             HordeSea sea = Hordes.sea(id);
             int asked = MobsConfig.hordeSize(4, 1);
             stage.check(sea != null && asked > 2000 && sea.count() == asked && Hordes.left(id) == asked, "no sea of " + asked);
-            stage.check(ask(stage, p, 4).equals(id) && sea.count() == 2 * asked && Hordes.left(id) == 2 * asked, "the second wave is " + sea.count() + " strong");
+            int both = Math.min(2 * asked, HordeSea.MOST);
+            stage.check(ask(stage, p, 4).equals(id) && sea.count() == both && Hordes.left(id) == both, "the second wave is " + sea.count() + " strong");
             stage.check(Hordes.of(id).isEmpty(), "some are here at once");
             long[] spent = {0, 0};
             h.onEachTick(() -> {
@@ -54,16 +57,12 @@ public final class HordeSeaGameTests {
                         h.getLevel().getServer().getAverageTickTimeNanos() / 1e6);
                 stage.check(real > 30 && spent[0] <= MobsConfig.hordeHere(1) + 32, real + " are real after a minute, " + spent[0] + " at most");
                 stage.check(Hordes.left(id) == sea.left(), "the horde counts " + Hordes.left(id) + ", the sea " + sea.left());
-                // Those the rays bring come on top. One in the sea, shot at from over the heads of those before it.
+                // One some way back is hurt by what hits it, as it is real then; one too far off for that just falls.
+                Mob struck = struck(stage, p, sea, id, 16, 40);
+                stage.check(struck != null && struck.getHealth() < struck.getMaxHealth(), "near them the arrow hurt nobody: " + struck);
+                int there = among(stage, sea, 52, 75);
                 Tide.One one = new Tide.One();
-                int there = -1;
-                for (int i = 0; i < sea.count() && there < 0; i++) {
-                    if (!sea.has(i)) continue;
-                    sea.where(i, 0, sea.lost(), one);
-                    double far = Math.hypot(one.x, one.z);
-                    if (far > 46 && far < 70) there = i;
-                }
-                stage.check(there >= 0, "none of them has come");
+                sea.where(there, 0, sea.lost(), one);
                 int left = sea.left();
                 Vec3 at = new Vec3(sea.getX() + one.x, p.getY() + 1, sea.getZ() + one.z);
                 Arrow shot = new Arrow(EntityType.ARROW, h.getLevel());
@@ -84,5 +83,36 @@ public final class HordeSeaGameTests {
                 stage.over();
             }).thenSucceed();
         });
+    }
+
+    /** One of them that stands so far from the middle. */
+    private static int among(HordeGameTests.Stage stage, HordeSea sea, double from, double to) {
+        Tide.One one = new Tide.One();
+        for (int i = 0; i < sea.count(); i++) {
+            if (!sea.has(i)) continue;
+            sea.where(i, 0, sea.lost(), one);
+            double far = Math.hypot(one.x, one.z);
+            if (far > from && far < to) return i;
+        }
+        stage.check(false, "none of them stands from " + from + " to " + to + " off");
+        return -1;
+    }
+
+    /** Shoots straight down on one of them; who is there then that was not. */
+    private static @Nullable Mob struck(HordeGameTests.Stage stage, ServerPlayer p, HordeSea sea, UUID id, double from, double to) {
+        Tide.One one = new Tide.One();
+        int there = among(stage, sea, from, to);
+        sea.where(there, 0, sea.lost(), one);
+        Vec3 at = new Vec3(sea.getX() + one.x, p.getY(), sea.getZ() + one.z);
+        List<Mob> before = Hordes.of(id);
+        Arrow shot = new Arrow(EntityType.ARROW, stage.h.getLevel());
+        shot.setPos(at.add(0, 5, 0));
+        shot.setDeltaMovement(0, -4, 0);
+        // What the level does in a tick, by hand: first the horde looks where shots go, then they go there.
+        Hordes.shoot(stage.h.getLevel());
+        stage.h.getLevel().addFreshEntity(shot);
+        Hordes.shoot(stage.h.getLevel());
+        shot.tick();
+        return Hordes.of(id).stream().filter(m -> !before.contains(m)).findFirst().orElse(null);
     }
 }

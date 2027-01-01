@@ -7,72 +7,106 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Pictures of an infected from eight sides in each pose, small, smaller and smallest: what those of a
- * {@link dev.apoc.mobs.horde.HordeSea} far off are drawn as, four corners each instead of hundreds. They are made from the
- * model and its skin themselves as they are first wanted, so they never look other than the infected do. From far enough one
- * picture is of a whole knot of them ({@link #knots}): nobody can count them there, and there look to be thousands more.
+ * Pictures of an infected from sixteen sides in each pose of one gait, seen from one height, small, smaller and smallest: what
+ * most of a {@link dev.apoc.mobs.horde.HordeSea} are drawn as, four corners each instead of a thousand. They are made from
+ * the model, its clothes and its skins themselves as they are first wanted, so they never look other than the infected do:
+ * at the size they are made one cannot tell them from it. From far enough one picture is of a few of them together
+ * ({@link #KNOTS}): nobody can count them there.
  */
 final class SeaSprites {
-    static final int SIDES = 8;
-    /** How wide and how high a picture of one is, in blocks, and how far below the feet it begins. */
-    static final float WIDE = 1.65F, HIGH = 2.2F, BELOW = 0.06F;
+    static final int SIDES = 16;
+    /** How wide and how high a picture of one is, in blocks; its middle is {@link #MIDDLE} over the feet. */
+    static final float WIDE = 1.65F, HIGH = 2.2F, MIDDLE = 1.04F;
     static final int LEVELS = 3;
     /** How high those of one are drawn at first, and those of a knot, which are never near. In pixels. */
     private static final int ONE = 64, FEW = 32;
-    /** Those of a knot: how far to one side each is and how far back, in blocks, and how many steps ahead of the others. */
-    private static final float[][] KNOT = {{-1.25F, 0.3F, 3}, {-0.65F, -0.5F, 9}, {0.05F, 0.4F, 0}, {0.6F, -0.3F, 12}, {1.2F, 0.1F, 6}};
-    private static final float[][] ALONE = {{0, 0, 0}};
+    /** Those of a knot: how far to one side each is and how far back, in blocks, and how many sixteenths of a step ahead of the others. */
+    private static final float[][][] KNOTS = {
+            {{0, 0, 0}},
+            {{-0.4F, 0.3F, 0}, {0.45F, -0.3F, 6}},
+            {{-0.8F, 0.2F, 3}, {0, -0.4F, 9}, {0.75F, 0.3F, 0}},
+            {{-1.25F, 0.3F, 3}, {-0.65F, -0.5F, 9}, {0.05F, 0.4F, 0}, {0.6F, -0.3F, 12}, {1.2F, 0.1F, 6}}};
+    private static final float[] WIDER = {1, 1.5F, 2, 2.5F};
     private static final List<ResourceLocation> MADE = new ArrayList<>();
     private static int made;
 
-    final RenderType[] skin = new RenderType[LEVELS], glow = new RenderType[LEVELS];
+    /** What a look of them is made of: the skin, what is worn over it, and what glows in it. */
+    record Layers(ResourceLocation skin, ResourceLocation outer, ResourceLocation glow) {}
+
+    private record Drawn(int[] colour, int[] lit, int w, int h) {}
+
     /** How wide each picture is, in blocks. */
     final float wide;
+    /** How far from above it is seen, in radians. */
+    final float sin, cos;
+    final RenderType[] skin = new RenderType[LEVELS], glow = new RenderType[LEVELS];
     private final int frames;
+    private @Nullable CompletableFuture<List<Drawn>> drawing;
 
-    /** @param gait how many of the {@code poses} make one round of a gait */
-    static SeaSprites one(CrowdMesh[] poses, int gait, InfectedRenderer.Textures look) {
-        return new SeaSprites(poses, gait, look, ALONE, WIDE, ONE);
+    /**
+     * @param body  one round of a gait
+     * @param outer the same of what is worn over it
+     * @param few   how many of them are in a picture: 0 for one, up to 3
+     * @param down  how far from above, in radians
+     */
+    SeaSprites(CrowdMesh[] body, CrowdMesh[] outer, Layers layers, int few, float down) {
+        wide = WIDE * WIDER[few];
+        sin = Mth.sin(down);
+        cos = Mth.cos(down);
+        frames = body.length;
+        drawing = CompletableFuture.supplyAsync(() -> draw(body, outer, layers, KNOTS[few], few == 0 ? ONE : FEW), Util.backgroundExecutor());
     }
 
-    static SeaSprites knots(CrowdMesh[] poses, int gait, InfectedRenderer.Textures look) {
-        return new SeaSprites(poses, gait, look, KNOT, WIDE * 2.5F, FEW);
+    /** Whether they can be used: they are made off to the side, in a moment. */
+    boolean ready() {
+        if (drawing == null) return true;
+        if (!drawing.isDone()) return false;
+        List<Drawn> levels = drawing.join();
+        drawing = null;
+        for (int i = 0; i < LEVELS; i++) {
+            Drawn d = levels.get(i);
+            skin[i] = RenderType.entityCutoutNoCull(upload(d.colour, d.w, d.h));
+            glow[i] = RenderType.eyes(upload(d.lit, d.w, d.h));
+        }
+        return true;
     }
 
-    private SeaSprites(CrowdMesh[] poses, int gait, InfectedRenderer.Textures look, float[][] who, float wide, int H) {
-        this.wide = wide;
-        int W = Math.round(H * wide / HIGH / 4) * 4;
-        frames = poses.length;
-        int[] colour = new int[W * SIDES * H * frames], lit = new int[colour.length];
-        try (NativeImage skins = read(look.skin()); NativeImage glows = read(look.glow())) {
+    private List<Drawn> draw(CrowdMesh[] body, CrowdMesh[] outer, Layers layers, float[][] who, int H) {
+        int W = Math.round(H * wide / HIGH / 4) * 4, w = W * SIDES, h = H * frames;
+        int[] colour = new int[w * h], lit = new int[colour.length];
+        try (NativeImage skins = read(layers.skin); NativeImage clothes = read(layers.outer); NativeImage glows = read(layers.glow)) {
             float[] depth = new float[W * H];
             for (int f = 0; f < frames; f++) for (int side = 0; side < SIDES; side++) {
                 Arrays.fill(depth, Float.NEGATIVE_INFINITY);
+                float angle = side * Mth.TWO_PI / SIDES;
                 for (float[] one : who) {
-                    CrowdMesh pose = poses[f / gait * gait + (f + (int) one[2]) % gait];
-                    picture(pose, side * Mth.TWO_PI / SIDES, one[0], -one[1], wide, W, H, skins, glows, colour, lit, depth, side * W, f * H);
+                    int pose = (f + Math.round(one[2] * frames / 16)) % frames;
+                    picture(body[pose], angle, one[0], -one[1], W, H, skins, glows, colour, lit, depth, side * W, f * H);
+                    picture(outer[pose], angle, one[0], -one[1], W, H, clothes, null, colour, lit, depth, side * W, f * H);
                 }
             }
         } catch (IOException e) {
-            ApocMobs.LOG.error("No pictures of {} for those far off", look.skin(), e);
+            ApocMobs.LOG.error("No pictures of {} for those far off", layers.skin, e);
         }
-        int w = W * SIDES, h = H * frames;
+        List<Drawn> levels = new ArrayList<>();
         for (int level = 0; level < LEVELS; level++) {
-            skin[level] = RenderType.entityCutoutNoCull(upload(colour, w, h));
-            glow[level] = RenderType.eyes(upload(lit, w, h));
-            if (level == LEVELS - 1) break;
+            levels.add(new Drawn(colour, lit, w, h));
             colour = half(colour, w, h, false);
             lit = half(lit, w, h, true);
             w /= 2;
             h /= 2;
         }
+        return levels;
     }
 
     /** Lets go of all there are: the resources have been loaded anew. */
@@ -83,6 +117,11 @@ final class SeaSprites {
 
     float u(int side, boolean right) {
         return (side + (right ? 1 : 0)) / (float) SIDES;
+    }
+
+    /** {@code step} is 0 to 1. */
+    int frame(float step) {
+        return Math.min(frames - 1, (int) (step * frames));
     }
 
     float v(int frame, boolean top) {
@@ -107,17 +146,17 @@ final class SeaSprites {
         return id;
     }
 
-    /** The mesh seen level from {@code angle} about it, drawn triangle by triangle. */
-    private static void picture(CrowdMesh mesh, float angle, float aside, float nearer, float wide, int W, int H, NativeImage skin, NativeImage glow, int[] colour, int[] lit, float[] depth, int ox, int oy) {
-        float sin = Mth.sin(angle), cos = Mth.cos(angle);
+    /** The mesh seen from {@code angle} about it and from as far above as these are, drawn triangle by triangle. */
+    private void picture(CrowdMesh mesh, float angle, float aside, float nearer, int W, int H, NativeImage skin, @Nullable NativeImage glow, int[] colour, int[] lit, float[] depth, int ox, int oy) {
+        float sa = Mth.sin(angle), ca = Mth.cos(angle);
         float[] x = new float[4], y = new float[4], z = new float[4], u = new float[4], v = new float[4];
         for (int q = 0; q + 4 * CrowdMesh.STRIDE <= mesh.size; q += 4 * CrowdMesh.STRIDE) {
             for (int c = 0; c < 4; c++) {
                 int i = q + c * CrowdMesh.STRIDE;
-                float mx = mesh.data[i], mz = mesh.data[i + 2];
-                x[c] = ((mx * cos - mz * sin + aside) / wide + 0.5F) * W;
-                y[c] = (1 - (mesh.data[i + 1] + BELOW) / HIGH) * H;
-                z[c] = mx * sin + mz * cos + nearer;
+                float mx = mesh.data[i], my = mesh.data[i + 1] - MIDDLE, mz = mesh.data[i + 2], to = mx * sa + mz * ca + nearer;
+                x[c] = ((mx * ca - mz * sa + aside) / wide + 0.5F) * W;
+                y[c] = (0.5F - (my * cos - to * sin) / HIGH) * H;
+                z[c] = my * sin + to * cos;
                 u[c] = mesh.data[i + 3];
                 v[c] = mesh.data[i + 4];
             }
@@ -128,7 +167,7 @@ final class SeaSprites {
         }
     }
 
-    private static void fill(float[] x, float[] y, float[] z, float[] u, float[] v, int a, int b, int c, float light, int W, int H, NativeImage skin, NativeImage glow,
+    private static void fill(float[] x, float[] y, float[] z, float[] u, float[] v, int a, int b, int c, float light, int W, int H, NativeImage skin, @Nullable NativeImage glow,
                              int[] colour, int[] lit, float[] depth, int ox, int oy) {
         float area = (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a]);
         if (Math.abs(area) < 1e-4F) return;
@@ -146,10 +185,8 @@ final class SeaSprites {
             depth[py * W + px] = d;
             int i = (oy + py) * W * SIDES + ox + px;
             colour[i] = 0xff000000 | Math.round((texel >> 16 & 255) * light) << 16 | Math.round((texel >> 8 & 255) * light) << 8 | Math.round((texel & 255) * light);
-            int shine = at(glow, tu, tv);
-            // What is drawn faintly in the skin's own light is fainter still from afar.
-            float strong = (shine >>> 24) / 255F;
-            lit[i] = strong < 0.5F ? 0 : 0xff000000 | Math.round((shine >> 16 & 255) * strong) << 16 | Math.round((shine >> 8 & 255) * strong) << 8 | Math.round((shine & 255) * strong);
+            int shine = glow == null ? 0 : at(glow, tu, tv);
+            lit[i] = shine >>> 24 < 128 ? 0 : 0xff000000 | shine;
         }
     }
 
@@ -166,10 +203,9 @@ final class SeaSprites {
                 int p = of[(2 * y + (k >> 1)) * w + 2 * x + (k & 1)];
                 if (p >>> 24 == 0) continue;
                 n++;
-                int pr = p & 255, pg = p >> 8 & 255, pb = p >> 16 & 255;
-                r += pr;
-                g += pg;
-                b += pb;
+                r += p & 255;
+                g += p >> 8 & 255;
+                b += p >> 16 & 255;
             }
             if (n < (brighter ? 1 : 2)) continue;
             float by = brighter ? 3.6F : n;
