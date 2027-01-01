@@ -8,6 +8,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.Trams;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,10 +53,12 @@ public final class TramLine {
 
     /** Those to be taken on as this tick ends, and whether it is the last time they are asked about. */
     private static final Map<Tram, Boolean> AWAY = new LinkedHashMap<>();
-    /** The tram that a player who changes dimension at this moment comes in, and whether all their companions do. */
+    /** Those that have left what is loaded. */
+    private static final List<Tram> LOST = new ArrayList<>();
+    /** The tram that a player who is taken on at this moment comes in, and who comes with them. */
     private static final Map<UUID, Coming> COMING = new HashMap<>();
 
-    private record Coming(Tram to, boolean everybody) {}
+    private record Coming(Tram to, List<Entity> along) {}
 
     private static Supplier<SoundEvent> sound(String name) {
         return SOUNDS.register("tram." + name, () -> SoundEvent.createVariableRangeEvent(ApocArk.id("tram." + name)));
@@ -81,20 +84,26 @@ public final class TramLine {
         AWAY.put(tram, last);
     }
 
+    static void lost(Tram tram) {
+        LOST.add(tram);
+    }
+
     /** The tram {@code player}, who changes dimension at this moment, comes in. */
     public static @Nullable Tram bringing(ServerPlayer player) {
         Coming coming = COMING.get(player.getUUID());
         return coming == null ? null : coming.to;
     }
 
-    /** Whether all companions of {@code player}, who changes dimension at this moment, in their level come along. */
-    public static boolean everybody(ServerPlayer player) {
+    /** Who comes with {@code player}, who changes dimension at this moment by tram; null if it is not by tram. */
+    public static @Nullable List<Entity> along(ServerPlayer player) {
         Coming coming = COMING.get(player.getUUID());
-        return coming != null && coming.everybody;
+        return coming == null ? null : coming.along;
     }
 
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
+        for (Tram tram : LOST) if (!tram.isRemoved() && !tram.isAddedToLevel()) tram.discard();
+        LOST.clear();
         if (AWAY.isEmpty()) return;
         Map<Tram, Boolean> all = new LinkedHashMap<>(AWAY);
         AWAY.clear();
@@ -122,20 +131,21 @@ public final class TramLine {
             tram.emptied();
             return;
         }
-        for (ServerPlayer rider : riders) bring(rider, tram, next, tram.trip().everybody());
+        // Who goes with whom, before the first of them is gone.
+        Map<ServerPlayer, List<Entity>> with = new LinkedHashMap<>();
+        for (ServerPlayer rider : riders) with.put(rider, tram.with(rider));
+        with.forEach((rider, along) -> bring(rider, tram, next, along));
         tram.emptied();
     }
 
     /** {@code rider} is in the same place in {@code next} as they are in {@code tram}. */
-    private static void bring(ServerPlayer rider, Tram tram, Tram next, boolean everybody) {
+    private static void bring(ServerPlayer rider, Tram tram, Tram next, List<Entity> along) {
         int seat = rider.getVehicle() instanceof TramSeat on ? on.place() : -1;
         Vec3 local = seat < 0 ? Carrying.place(rider, tram) : TramShape.before(seat), at = next.pose().out(local);
         float yaw = (float) (rider.getYRot() - tram.pose().yaw()), pitch = rider.getXRot();
         ServerLevel to = (ServerLevel) next.level();
         boolean away = to != rider.level();
-        // Through the gate to another dimension those who go with them are gathered there ({@link Companions}); within one, here.
-        COMING.put(rider.getUUID(), new Coming(next, everybody));
-        List<Entity> along = away ? List.of() : Companions.along(rider);
+        COMING.put(rider.getUUID(), new Coming(next, along));
         if (away) TravelPermit.grant(rider, to.dimension(), PERMIT_TICKS, ISSUER);
         try {
             rider.stopRiding();
@@ -146,7 +156,8 @@ public final class TramLine {
         if (rider.level() != to) return;
         next.trip().brought(rider, next);
         LOG.debug("{} goes on by tram from {} to {}, with {}", rider, tram.track().stop(), next.track().stop(), along);
-        for (Entity one : along) {
+        // To another dimension they have gone with them through the gate ({@link Companions}).
+        if (!away) for (Entity one : along) {
             boolean sits = Companions.able(one);
             one.stopRiding();
             one.moveTo(at.x, at.y, at.z);
@@ -159,6 +170,7 @@ public final class TramLine {
     @SubscribeEvent
     static void onStopped(ServerStoppedEvent event) {
         AWAY.clear();
+        LOST.clear();
         COMING.clear();
     }
 }

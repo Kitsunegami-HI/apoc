@@ -192,7 +192,10 @@ public abstract class Deck extends Entity {
     void follow() {
         prev = now;
         if (track.empty()) return;
+        boolean first = Double.isNaN(track.time());
         now = track.next(this::free);
+        // Nobody is carried from where it was before anything was known of it.
+        if (first) prev = now;
         setPos(now.x(), now.y(), now.z());
     }
 

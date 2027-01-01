@@ -5,14 +5,18 @@ import dev.apoc.ark.boat.Aboard;
 import dev.apoc.ark.boat.BoatPose;
 import dev.apoc.ark.boat.Carrying;
 import dev.apoc.ark.boat.Deck;
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.lib.service.Trams;
 import dev.apoc.lib.service.Trams.Side;
 import dev.apoc.lib.service.Trams.Track;
 import dev.apoc.lib.service.Trams.Trip;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -77,6 +81,8 @@ public final class Tram extends Deck implements Trams.Tram {
     /** How many ticks it takes to come in. */
     private double coming;
     private boolean brings, done;
+    /** Who goes with each rider: settled as it leaves, by where they are then. */
+    private final Map<UUID, List<Entity>> with = new HashMap<>();
     private final List<TramSeat> seats = new ArrayList<>();
 
     public Tram(EntityType<?> type, Level level) {
@@ -98,6 +104,20 @@ public final class Tram extends Deck implements Trams.Tram {
         if (!level.addFreshEntity(tram)) return Optional.empty();
         for (int place = 0; place < TramShape.SEATS; place++) tram.seats.add(TramSeat.at(tram, place));
         return Optional.of(tram);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        // A client knows no more of it yet than where it was put.
+        if (track.empty() && level().isClientSide()) put(new BoatPose(getX(), getY(), getZ(), getYRot()));
+        super.onAddedToLevel();
+    }
+
+    /** Where nothing is loaded it would neither go on nor be gone: nobody is there to see it either. */
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (!level().isClientSide() && !isRemoved()) TramLine.lost(this);
     }
 
     /** So far past its stop. */
@@ -170,6 +190,7 @@ public final class Tram extends Deck implements Trams.Tram {
             go(Doing.FADES);
             return;
         }
+        for (ServerPlayer rider : riders) if (!with.containsKey(rider.getUUID())) with.put(rider.getUUID(), Companions.byTram(rider, Vec3.atBottomCenterOf(track.stop()), trip.everybody()));
         if (ticks == DARK) {
             entityData.set(LIT, false);
             riders.forEach(TramLine::dark);
@@ -218,6 +239,11 @@ public final class Tram extends Deck implements Trams.Tram {
     /** Its seats, in their order. */
     public List<TramSeat> seats() {
         return seats;
+    }
+
+    /** Who goes with {@code rider}. */
+    List<Entity> with(ServerPlayer rider) {
+        return with.getOrDefault(rider.getUUID(), List.of()).stream().filter(e -> !e.isRemoved() && e.isAlive()).toList();
     }
 
     /** The free seat nearest to {@code local}. */

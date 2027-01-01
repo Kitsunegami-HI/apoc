@@ -8,6 +8,7 @@ import dev.apoc.ark.ferry.FerryCabin;
 import dev.apoc.ark.tram.Tram;
 import dev.apoc.ark.tram.TramCabin;
 import dev.apoc.ark.tram.TramLine;
+import dev.apoc.ark.tram.TramSeat;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.attach.TravelPermit;
@@ -108,7 +109,9 @@ public final class Companions {
         List<Entity> going = new ArrayList<>();
         // By lift the hires go as a party of their own ({@link #rideLift}).
         boolean lift = Cabins.inCabins(player.level()) || ArkDimension.isCabins(to);
-        if (!Jumps.jumping(player)) {
+        List<Entity> byTram = TramLine.along(player);
+        if (byTram != null) going.addAll(byTram);
+        else if (!Jumps.jumping(player)) {
             if (!lift) going.addAll(hires(player));
             follower(player).ifPresent(going::add);
         }
@@ -167,9 +170,6 @@ public final class Companions {
      */
     public static List<Entity> hires(ServerPlayer player) {
         CompanionQuery query = CompanionQuery.get();
-        // By a tram that takes everybody: all there are, whatever they were told and whatever ails them.
-        if (TramLine.everybody(player)) return query.companionsOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
-                .filter(e -> e != null && e.isAlive() && !query.countedDead(e.getUUID()) && !(e.getVehicle() instanceof net.minecraft.world.entity.player.Player)).toList();
         boolean ark = ArkConfig.rules().isArk(player.level().dimension());
         return query.onDutyOf(player.getUUID()).stream().map(player.serverLevel()::getEntity)
                 .filter(e -> e != null && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(e.getUUID()) && (ark ? able(e) : isFollowing(e, player, SQUAD_RANGE)))
@@ -182,10 +182,21 @@ public final class Companions {
                 && !entity.isVehicle() && (!entity.isPassenger() || CraftCabin.get().placed(entity));
     }
 
-    /** Those who go with {@code player} where they are taken within one dimension: as through the gate, hires and a pet. */
-    public static List<Entity> along(ServerPlayer player) {
-        List<Entity> all = new ArrayList<>(hires(player));
-        follower(player).filter(e -> !all.contains(e)).ifPresent(all::add);
+    /**
+     * Those who go with {@code player} in a tram that leaves {@code stop}: {@code everybody}, all they have taken on that are
+     * in the level, whatever those were told and whatever ails them; else as through the gate, hires and a pet, from where
+     * they got on.
+     */
+    public static List<Entity> byTram(ServerPlayer player, Vec3 stop, boolean everybody) {
+        CompanionQuery query = CompanionQuery.get();
+        List<Entity> all = new ArrayList<>();
+        for (UUID id : everybody ? query.companionsOf(player.getUUID()) : query.onDutyOf(player.getUUID())) {
+            Entity e = player.serverLevel().getEntity(id);
+            if (e == null || !e.isAlive() || !player.getUUID().equals(query.ownerOf(e)) || query.countedDead(id)) continue;
+            if (everybody ? !(e.getVehicle() instanceof net.minecraft.world.entity.player.Player) : isFollowing(e, player, stop, SQUAD_RANGE)) all.add(e);
+        }
+        player.serverLevel().getEntities(player, new AABB(stop, stop).inflate(FOLLOW_RANGE), e -> isFollowing(e, player, stop, FOLLOW_RANGE) && query.ownerOf(e) == null).stream()
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(stop))).ifPresent(all::add);
         return all;
     }
 
@@ -212,13 +223,17 @@ public final class Companions {
      * area. Off the lead, it must not be told to sit nor kept to a home area (a maid in home mode).
      */
     static boolean isFollowing(Entity entity, ServerPlayer player, double range) {
+        return isFollowing(entity, player, player.position(), range);
+    }
+
+    private static boolean isFollowing(Entity entity, ServerPlayer player, Vec3 from, double range) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
         // Carried on a shoulder (one down), his or anyone's: she comes as carried, if at all, not as his follower.
         if (entity.getVehicle() instanceof net.minecraft.world.entity.player.Player) return false;
         // Off duty (lib 1.25.0; her owner's choice on the integrated screen) she stays where she is, lead or no lead.
         if (!CompanionQuery.get().onDuty(entity.getUUID())) return false;
-        if (entity.distanceToSqr(player) > range * range) return false;
+        if (entity.distanceToSqr(from) > range * range && !(entity.getVehicle() instanceof TramSeat)) return false;
         if (entity instanceof Leashable leashable && leashable.getLeashHolder() == player) return true;
         if (entity instanceof TamableAnimal tamed && tamed.isOrderedToSit()) return false;
         return !(entity instanceof Mob mob && mob.hasRestriction());

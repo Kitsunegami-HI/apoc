@@ -176,7 +176,7 @@ public final class TramTests {
         ServerLevel level = h.getLevel();
         ServerPlayer player = BoatTests.hears(TestPlayers.join(level, p -> {}));
         player.teleportTo(from.stop().getX() + 3.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
-        Wolf near = hired(level, player, from.stop().offset(4, 1, 3)), far = hired(level, player, from.stop().offset(-2, 0, -28)), down = hired(level, player, from.stop().offset(-2, 0, 28));
+        Wolf near = hired(level, player, from.stop().offset(4, 1, 3)), far = hired(level, player, from.stop().offset(-2, 0, -28)), down = hired(level, player, from.stop().offset(-2, 0, -25));
         far.setOrderedToSit(true);
         StandInMedical.down(down, true);
         Told there = new Told(tram -> false, Optional::empty), here = new Told(tram -> !tram.riders().isEmpty() && tram.stood() > 30, () -> Optional.of(new Onward(level, to, there)));
