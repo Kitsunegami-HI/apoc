@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "textures": {
+    "particle": "apoc_ark:block/home_cloud_window",
+    "all": "apoc_ark:block/home_cloud_window"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13],
+      "to": [16, 16, 15.92],
+      "faces": {
+        "north": {
+          "uv": [1.0312, 2.0312, 2.0312, 3.0312],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4.0938, 2.0312, 5.0938, 3.0312],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [6.3438, 3.0938, 7.3438, 3.2763],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ],
+  "quads": [
+    {
+      "texture": "#all",
+      "points": [
+        [-5, 0.33, 13, 8.4062, 3.0938],
+        [-5, 0.33, 11.7, 8.4062, 3.175],
+        [21, 0.33, 11.7, 10.0312, 3.175],
+        [21, 0.33, 13, 10.0312, 3.0938]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-4, 2, 11.7, 11.7812, 3.0938],
+        [-4, 2, 10.7, 11.7812, 3.1562],
+        [20, 2, 10.7, 13.2812, 3.1562],
+        [20, 2, 11.7, 13.2812, 3.0938]
+      ],
+      "ambientocclusion": false
+    },
+    {
+      "texture": "#all",
+      "points": [
+        [-3.5, 3.4, 10.7, 0.0312, 4.7812],
+        [-3.5, 3.4, 10.4, 0.0312, 4.8],
+        [19.5, 3.4, 10.4, 1.4688, 4.8],
+        [19.5, 3.4, 10.7, 1.4688, 4.7812]
+      ],
+      "ambientocclusion": false
+    }
+  ]
+}

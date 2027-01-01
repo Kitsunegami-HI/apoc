@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:brown_wool"
+    },
+    {
+      "item": "minecraft:oak_slab"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:ottoman",
+    "count": 1
+  }
+}

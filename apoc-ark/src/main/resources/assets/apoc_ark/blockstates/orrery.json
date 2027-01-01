@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "active=false,facing=north": {
+      "model": "apoc_ark:block/home_orrery_0"
+    },
+    "active=false,facing=east": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 90
+    },
+    "active=false,facing=south": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "apoc_ark:block/home_orrery_0",
+      "y": 270
+    },
+    "active=true,facing=north": {
+      "model": "apoc_ark:block/home_orrery_on_0"
+    },
+    "active=true,facing=east": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 90
+    },
+    "active=true,facing=south": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 180
+    },
+    "active=true,facing=west": {
+      "model": "apoc_ark:block/home_orrery_on_0",
+      "y": 270
+    }
+  }
+}

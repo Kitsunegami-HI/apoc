@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:green_wool"
+    },
+    {
+      "item": "minecraft:oak_stairs"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:desk_stool",
+    "count": 1
+  }
+}
