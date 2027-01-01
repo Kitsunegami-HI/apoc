@@ -10,7 +10,7 @@ from check import Walk
 # Each way begins where the last one ended, but after one without a name, from there: (name, x, y, z of its end)
 STOPS = (("kit", 13, 4, 64), ("her", 18, 4, 65), ("out", 25, 4, 63), ("bend", 42, 4, 57), ("grocer", 64, 1, 33), ("street", 69, 1, 43), ("axe", 67, 1, 37), ("beside", 74, 1, 38), ("strike", 79, 1, 37),
          ("open", 79, 1, 41), ("noodles", 91, 1, 54), ("bridge", 91, 1, 42), ("door", 98, 1, 30), ("flat", 112, 5, 30),
-         (None, 112, 1, 30), ("splints", 113, 1, 31), ("lane", 140, 1, 44), ("clinic", 154, 1, 40), ("hall", 151, 2, 32), ("dressings", 151, 2, 31), ("guard", 149, 1, 54), ("yard_door", 150, 1, 55),
+         (None, 112, 1, 30), ("splints", 113, 1, 31), ("lane", 140, 1, 44), ("clinic", 154, 1, 40), ("hall", 151, 2, 32), ("dressings", 151, 2, 31), ("out_again", 151, 2, 37), ("guard", 149, 1, 54), ("yard_door", 150, 1, 55),
          ("porch", 151, 2, 37), ("burn_dressings", 154, 2, 31), ("her_burnt", 151, 2, 36), ("surgery_kit", 161, 2, 31), ("bed", 159, 2, 31), ("steps", 182, 1, 44), ("dike", 195, 8, 44), ("gateway", 228, 1, 44),
          ("shelter", 249, 1, 44), ("generator", 257, 1, 45), ("pad", 260, 7, 45))
 # What he uses, by what it is called in the template

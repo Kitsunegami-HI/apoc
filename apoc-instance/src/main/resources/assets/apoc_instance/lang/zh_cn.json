@@ -67,6 +67,7 @@
   "apoc_instance.story.said": "：",
   "apoc_instance.instance.prologue": "序章",
   "apoc_instance.instance.prologue.clinic": "诊所门口",
+  "apoc_instance.instance.prologue.camp": "安全屋",
   "apoc_instance.prologue.begun": "正在搭序章，搭好就进去",
   "apoc_instance.prologue.in_it": "你已经在序章里了",
   "apoc_instance.prologue.not_empty_handed": "进序章要空着手：背包、身上穿的、胸挂和背包里都不能有东西",

@@ -17,6 +17,8 @@ import dev.apoc.fx.client.Curtain;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.title.Titles;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,6 +29,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -82,6 +85,7 @@ public final class HomecomingScreen extends Screen {
     private final float skyAt = BEFORE + presents - 0.4F, endAt = skyAt + TITLE_AT + title - 0.3F;
     private long began = -1;
     private int heard;
+    private final List<SoundInstance> sounds = new ArrayList<>();
 
     private HomecomingScreen() {
         super(Component.empty());
@@ -167,6 +171,8 @@ public final class HomecomingScreen extends Screen {
         if (painted != null) painted.destroyBuffers();
         painted = null;
         looking = LOOKS_ROUND;
+        // Left before its end, it is silent at once; else the last chord goes on into the hall.
+        if (age() < endAt) sounds.forEach(minecraft.getSoundManager()::stop);
     }
 
     @Override
@@ -193,7 +199,8 @@ public final class HomecomingScreen extends Screen {
     private void hear(int which, float age, float at, ResourceLocation sound) {
         if (heard >= which || age < at) return;
         heard = which;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound.withPath(p -> p.replace('/', '.'))), 1, 1));
+        sounds.add(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound.withPath(p -> p.replace('/', '.'))), 1, 1));
+        minecraft.getSoundManager().play(sounds.getLast());
     }
 
     // ---- what

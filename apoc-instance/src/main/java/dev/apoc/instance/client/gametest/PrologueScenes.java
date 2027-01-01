@@ -132,7 +132,7 @@ public final class PrologueScenes {
             new Step("medicine_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
             new Step("wounds_arm", NOBODY, () -> tap("key.apoc_medical.wounds"), () -> MC.screen != null, 30),
             new Step("dressed", NOBODY, () -> drag("hemostatic_dressing", "right_arm", true), () -> at == 18, 60),
-            new Step("to_guard", NOBODY, () -> walk("guard"), PrologueScenes::arrived, 5),
+            new Step("to_guard", NOBODY, () -> walk("out_again", "guard"), PrologueScenes::arrived, 5),
             new Step("guard", NOBODY, () -> search = true, () -> MC.screen != null, 250),
             new Step("guard_taken", NOBODY, PrologueScenes::takeAll, () -> at == 19, 70),
             new Step("rounds_picked_up", NOBODY, () -> tap("key.inventory"), () -> MC.screen != null, 20),

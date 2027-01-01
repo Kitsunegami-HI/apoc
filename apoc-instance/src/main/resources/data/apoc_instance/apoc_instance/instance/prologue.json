@@ -6,7 +6,10 @@
   "tier": 1,
   "most_players": 1,
   "gate": "gate",
-  "deploy_points": [{"at": "clinic", "name": {"translate": "apoc_instance.instance.prologue.clinic"}}],
+  "deploy_points": [
+    {"at": "clinic", "name": {"translate": "apoc_instance.instance.prologue.clinic"}},
+    {"at": "camp", "name": {"translate": "apoc_instance.instance.prologue.camp"}}
+  ],
   "solo": true,
   "respawn_inside": true,
   "requires": [

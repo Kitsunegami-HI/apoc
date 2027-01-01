@@ -50,19 +50,19 @@
   "cast_kotoba": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
     {"name": "琴葉　{饰}　琴葉"}
   ]},
-  "cast_nekoyashiki": {"at": [0.21, 0.29], "align": "left", "vertical": true, "lines": [
+  "cast_nekoyashiki": {"at": [0.25, 0.29], "align": "left", "vertical": true, "lines": [
     {"name": "猫屋敷　{饰}　猫屋敷"}
   ]},
   "cast_senryou": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
     {"name": "千两　{饰}　千两"}
   ]},
-  "cast_akane": {"at": [0.21, 0.29], "align": "left", "vertical": true, "lines": [
+  "cast_akane": {"at": [0.25, 0.29], "align": "left", "vertical": true, "lines": [
     {"name": "狐坂 茜　{饰}　狐坂 茜"}
   ]},
   "cast_akari": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
     {"name": "卯月 灯里　{饰}　卯月 灯里"}
   ]},
-  "cast_haru": {"at": [0.21, 0.29], "align": "left", "vertical": true, "lines": [
+  "cast_haru": {"at": [0.25, 0.29], "align": "left", "vertical": true, "lines": [
     {"name": "牧野 晴　{饰}　牧野 晴"}
   ]},
   "cast_yui": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
