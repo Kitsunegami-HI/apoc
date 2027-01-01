@@ -162,6 +162,13 @@ public final class HordeSeaGameTests {
                     .thenExecuteAfter(120, () -> {
                         stage.check(last[0] == 0 && Hordes.left(id) == null && !Hordes.active(id), "there are " + last[0]);
                         stage.check(!sea.isRemoved() && !sea.leavers().isEmpty(), "they are gone at once");
+                        // A blast among them brings some back; they go again.
+                        Leaver near = sea.leavers().stream().filter(l -> Math.hypot(l.x - p.getX(), l.z - p.getZ()) < 40).findFirst().orElseThrow();
+                        h.getLevel().explode(null, near.x, p.getY(), near.z, 1, Level.ExplosionInteraction.NONE);
+                        stage.check(!Hordes.of(id).isEmpty(), "the blast brought nobody back");
+                    })
+                    .thenExecuteAfter(40, () -> {
+                        stage.check(Hordes.of(id).isEmpty(), "they stay: " + Hordes.of(id));
                         stage.over();
                     }).thenSucceed();
         });

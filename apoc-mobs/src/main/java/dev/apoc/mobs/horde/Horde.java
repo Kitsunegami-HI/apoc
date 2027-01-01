@@ -104,6 +104,10 @@ final class Horde {
     private static final int PARTS = 4;
     /** So far off one of a special kind may go as one of the sea too; and so far, seen or not, it is gone. In blocks. */
     private static final double TOLD_APART = 26, LOST_SIGHT = 60;
+    /** How long it looks for a way off, in ticks; after a third of that it goes as one of the sea wherever it is. */
+    private static final int LOST = 1800;
+    /** For how long one that was hurt as it went is after whoever did it, in ticks. */
+    private static final int GRUDGE = 200;
 
     final UUID id = UUID.randomUUID();
     final ServerLevel level;
@@ -122,6 +126,8 @@ final class Horde {
     /** How far out it is ({@link Peril}). */
     private final float peril;
     private boolean calledBack, pending;
+    /** Whether it was a sea, and all of it have gone. */
+    private boolean ebbed;
     private int searched, fromWater;
     @Nullable HordeCrowd crowd;
     /** In place of the crowd, where they are too many for a road. */
@@ -133,8 +139,8 @@ final class Horde {
     private int goal = -1, peak = 1;
     private float rate, owed;
     private int coming;
-    /** Real ones that go on their own feet, for nobody of the sea looks like them; and those one of the sea has gone in the place of, until when. */
-    private final List<Mob> walking = new ArrayList<>();
+    /** Real ones that go on their own feet, for nobody of the sea looks like them; since when; and those one of the sea has gone in the place of, until when. */
+    private final Map<Mob, Integer> walking = new HashMap<>();
     private final Map<Mob, Integer> parting = new HashMap<>();
     @Nullable Mob leader;
     private final Walkers.Walker front = new Walkers.Walker();
@@ -185,7 +191,7 @@ final class Horde {
     void end() {
         if (leader != null) leader.discard();
         here.forEach(Mob::discard);
-        walking.forEach(Mob::discard);
+        walking.keySet().forEach(Mob::discard);
         parting.keySet().forEach(Mob::discard);
         if (crowd != null) crowd.discard();
         if (sea != null) sea.discard();
@@ -195,7 +201,9 @@ final class Horde {
 
     /** How many of it there are, real and not, but for those on their way. */
     int total() {
-        return left + here.size() + loads.size();
+        int carried = 0;
+        for (UUID load : Set.copyOf(loads.values())) carried += level.getEntity(load) instanceof Clump ball ? ball.count() : 1;
+        return left + here.size() + carried;
     }
 
     /**
@@ -205,8 +213,8 @@ final class Horde {
     void number(int number, float seconds) {
         goal = Mth.clamp(number, 0, HordeSea.MOST);
         int now = total();
-        // Whoever called it back, somebody wants it here again.
-        if (goal > 0) calledBack = false;
+        // Whoever called it back before, somebody may want it here again.
+        calledBack = goal == 0;
         rate = Math.max(1, Math.abs(goal - now)) / Math.max(1, seconds * 20 / EVERY);
         owed = 0;
     }
@@ -268,12 +276,13 @@ final class Horde {
             mob.discard();
             return;
         }
-        if (mob instanceof Infected infected && !infected.isElite() && infected.whole() && !infected.isPassenger() && (mob.getType() == InfectedTypes.SHAMBLER.get() || mob.getType() == InfectedTypes.RUNNER.get())) {
+        HordeSea in = struck();
+        if (mob instanceof Infected infected && !infected.isElite() && infected.whole() && !infected.isPassenger() && (in == null || in.reaches(mob.position())) && (mob.getType() == InfectedTypes.SHAMBLER.get() || mob.getType() == InfectedTypes.RUNNER.get())) {
             part(mob);
             return;
         }
-        walking.add(mob);
-        walkOff(mob);
+        walking.put(mob, ticks);
+        walkOff(mob, 0);
     }
 
     private void part(Mob mob) {
@@ -306,7 +315,7 @@ final class Horde {
             e.getKey().discard();
             return true;
         });
-        if (ticks % EVERY == 0) walking.removeIf(mob -> mob.isRemoved() || !mob.isAlive() || turnsBack(mob) || walkOff(mob));
+        if (ticks % EVERY == 0) walking.entrySet().removeIf(e -> e.getKey().isRemoved() || !e.getKey().isAlive() || turnsBack(e.getKey()) || walkOff(e.getKey(), ticks - e.getValue()));
     }
 
     /** Hurt on its way it has not done yet; whether it was. */
@@ -320,18 +329,19 @@ final class Horde {
         return true;
     }
 
-    /** Whether that one is off now. */
-    private boolean walkOff(Mob mob) {
+    /** Whether that one is off now, or finds no way and is left where it is. */
+    private boolean walkOff(Mob mob, int since) {
         ServerPlayer p = level.players().stream().filter(q -> !q.isSpectator()).min(Comparator.comparingDouble(q -> q.distanceToSqr(mob))).orElse(null);
         double far = p == null ? Double.POSITIVE_INFINITY : p.distanceTo(mob);
         if (far > LOST_SIGHT || far > NEAREST && !seen(mob.position(), mob.getBbHeight(), q -> true)) {
             mob.discard();
             return true;
         }
-        if (far > TOLD_APART && mob instanceof Infected infected && !(mob instanceof WaterInfected) && infected.whole() && infected.onGround()) {
+        if ((far > TOLD_APART || since > LOST / 3) && mob instanceof Infected infected && !(mob instanceof WaterInfected) && infected.whole() && infected.onGround()) {
             part(mob);
             return true;
         }
+        if (since > LOST) return true;
         if (mob instanceof Infected infected) infected.leave(p.position());
         else {
             Vec3 away = mob.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(24).add(mob.position());
@@ -728,12 +738,22 @@ final class Horde {
             return !(level.getEntity(entry.getValue()) instanceof Clump ball && ball.isAlive());
         });
         List<ServerPlayer> after = after();
-        if (!calledBack && (after.isEmpty() || ticks > LONGEST && goal <= 0)) callBack();
-        if (sea != null && goal == 0 && total() == 0) disband();
+        if (!calledBack && (after.isEmpty() || ticks > LONGEST && goal < 0)) callBack();
         if (calledBack) {
+            if (sea != null && total() == 0) {
+                disband();
+                ebbed = true;
+            }
             if (sea != null) {
                 drift();
                 if (!after.isEmpty()) flood(after);
+            } else if (ebbed) {
+                // A shot or a blast may have brought one back: it has its fight, and then goes too.
+                here.removeIf(mob -> {
+                    if (mob.getLastHurtByMob() != null && mob.tickCount - mob.getLastHurtByMobTimestamp() < GRUDGE) return false;
+                    sendOff(mob);
+                    return true;
+                });
             } else withdraw();
             return !done() || going();
         }
@@ -741,7 +761,7 @@ final class Horde {
         if (crowd != null) trail = crowd.way();
         if (headless && ticks < HEADED && ticks % 20 == 0) head(after);
         if (sea != null && (sea.isRemoved() || sea.left() == 0 && goal < 0)) {
-            // Not its doing, that it is gone.
+            // It is not its doing that it is gone.
             goal = -1;
             disband();
         }
@@ -764,12 +784,12 @@ final class Horde {
     }
 
     boolean active() {
-        return !calledBack && goal != 0;
+        return !calledBack;
     }
 
     /** Whether nobody of it is left but those on their way. */
     boolean done() {
-        return (calledBack || goal == 0) && left == 0 && here.isEmpty() && loads.isEmpty();
+        return calledBack && left == 0 && here.isEmpty() && loads.isEmpty();
     }
 
     /** Only the passengers come out of the horde, and only once the escort has spawned. */

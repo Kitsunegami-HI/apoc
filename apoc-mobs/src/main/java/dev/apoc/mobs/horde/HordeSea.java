@@ -421,6 +421,11 @@ public final class HordeSea extends Entity {
         return footing == null || footing.has(getX() + one.x, getZ() + one.z);
     }
 
+    /** Whether who stands there can have come there on foot, and so goes off as one of them. */
+    boolean reaches(Vec3 at) {
+        return footing == null || footing.has(at.x, at.z);
+    }
+
     /** The ground there, as the server has it. */
     Vec3 on(Tide.One one) {
         return on(getX() + one.x, getZ() + one.z);

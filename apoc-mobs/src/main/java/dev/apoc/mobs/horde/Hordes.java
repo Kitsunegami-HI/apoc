@@ -168,7 +168,7 @@ public final class Hordes implements HordeService {
     /** A clump can open between the horde's ticks, even after the last one on the ground dies. */
     public static void arrived(UUID id, Mob mob) {
         Horde horde = ALL.get(id);
-        if (horde != null && horde.active()) horde.arrived(mob, !mob.onGround() && !mob.isInWater());
+        if (horde != null) horde.arrived(mob, !mob.onGround() && !mob.isInWater());
     }
 
     public static @Nullable HordeSea sea(UUID id) {
