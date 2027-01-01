@@ -43,6 +43,7 @@ public final class Actor extends Entity {
     @Override public InteractionResult interact(Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) {
             if (role() == 2 && Night.report(p, this)) return InteractionResult.SUCCESS;
+            if (face() == 0) Guide.talk(p, role());
             p.sendSystemMessage(Component.translatable("apoc_mystery.talk." + (face() == 0 ? role() : 3)));
             if (role() == 2) p.sendSystemMessage(Component.translatable("apoc_mystery.prompt"));
         }

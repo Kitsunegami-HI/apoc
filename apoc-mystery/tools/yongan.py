@@ -232,6 +232,7 @@ def town():
         fill(x,17,z,x,20,z,"dark_oak_fence")
         setb(x,21,z,"lantern")
     streets()
+    guest_room()
     mark(72,17,124,"gate north")
     mark(72,17,71,"seats north")
     mark(38,17,32,"home north")
@@ -241,6 +242,33 @@ def town():
     mark(70,17,38,"backstage south")
     mark(41,17,61,"dye north")
     mark(72,17,25,"temple north")
+
+
+def guest_room():
+    # The map adds this name in act three. The wall faces south, towards the bank.
+    fill(117,16,51,125,16,61,"pier_timber_planks")
+    for y in range(17,22):
+        for z in (51,61):
+            fill(117,y,z,125,y,z,"town_plaster_grey")
+        for x in (117,125):
+            fill(x,y,51,x,y,61,"town_plaster_grey")
+            for z in (51,56,61):
+                setb(x,y,z,"heavy_timber",axis="y")
+    for distance in range(7):
+        y=22+distance//2
+        for z in {50+distance,62-distance}:
+            fill(116,y,z,126,y,z,"roof_tile_grey")
+            if y>22:
+                fill(117,22,z,125,y-1,z,"town_wood_siding")
+    for x in (119,123):
+        fill(x,17,61,x,21,61,"heavy_timber",axis="y")
+        fill(x,17,53,x,17,58,"town_wood_slab")
+        for z in (54,56,58):
+            setb(x,18,z,"skeleton_skull",rotation="0")
+        setb(x,21,55,"soul_lantern",hanging="true")
+    fill(121,17,61,121,18,61,"chiseled_stone_bricks")
+    fill(120,17,52,122,17,52,"dark_oak_planks")
+    setb(121,18,52,"red_candle",candles="3",lit="true")
 
 
 def streets():

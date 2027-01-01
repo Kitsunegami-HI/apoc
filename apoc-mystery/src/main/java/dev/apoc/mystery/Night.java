@@ -50,7 +50,7 @@ public final class Night {
         return clock(p).filter(m -> m.getTags().contains(FINISHED)).isPresent();
     }
 
-    private static Optional<Marker> clock(ServerPlayer p) {
+    static Optional<Marker> clock(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         return BuildingQuery.get().at(level, p.blockPosition()).filter(b -> b.type().equals(Mystery.VILLAGE)).flatMap(b -> {
             BlockPos seats = b.home().offset(72, 0, 71);
@@ -127,6 +127,7 @@ public final class Night {
     private static void update(ServerLevel level, BlockPos base, ServerPlayer p, CompoundTag group, CompoundTag one, long elapsed) {
         BlockPos pos = p.blockPosition().subtract(base);
         Place place = Passage.at(pos.getX(), pos.getY(), pos.getZ());
+        Guide.visit(level, base, p, group, one, pos, place, elapsed);
         boolean interrupted = elapsed - one.getLong("Last") > PERIOD;
         one.putLong("Last", elapsed);
         if (interrupted || !place.name().equals(one.getString("Where"))) {

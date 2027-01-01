@@ -35,6 +35,7 @@ public final class Mystery {
     public Mystery(IEventBus bus) {
         ENTITIES.register(bus);
         ShopBoard.register(bus);
+        Guide.register(bus);
         if (ModList.get().isLoaded("apoc_facility")) bus.addListener(Mystery::town);
         DeferredRegister<MapCodec<? extends Condition>> types = DeferredRegister.create(ApocRegistries.CONDITION_TYPE, ID);
         types.register("curtain", () -> Curtain.CODEC);

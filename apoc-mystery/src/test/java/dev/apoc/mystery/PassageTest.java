@@ -7,6 +7,26 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import org.junit.jupiter.api.Test;
 
 class PassageTest {
+    @Test void aFreshMapHasNoRouteOrLanding() {
+        int visible = Landmark.INITIAL;
+        for (Landmark l : Landmark.values()) {
+            if (l.visit(72,17,124,at(72,17,124)) > 0) visible |= l.bit();
+        }
+        assertEquals(Landmark.GATE.bit() | Landmark.STAGE.bit(),visible);
+        assertEquals(0, Landmark.STREAM.visit(72,17,40,at(72,17,40)));
+        assertEquals(0, Landmark.RAFT.visit(125,17,96,at(125,17,96)));
+        assertEquals(0, Landmark.RAFT.visit(125,8,96,at(125,8,96)));
+        assertEquals(2, Landmark.RAFT.visit(125,9,96,at(125,9,96)));
+        assertEquals(2, Landmark.STREAM.visit(72,7,62,at(72,7,62)));
+    }
+
+    @Test void visitorsNeedNeitherAnActNorAnOperaVisit() {
+        assertEquals(1, Landmark.SHEN.visit(38,17,32,at(38,17,32)));
+        assertEquals(2, Landmark.SHEN.visit(38,17,21,at(38,17,21)));
+        assertEquals(0, Landmark.BACK.visit(72,17,47,at(72,17,47)));
+        assertEquals(2, Landmark.BACK.visit(72,17,40,at(72,17,40)));
+    }
+
     @Test void theAccountRequiresAllFourFacts() {
         for (int i = 0; i < 16; i++) assertEquals(i == 10, trueAccount(i));
     }
