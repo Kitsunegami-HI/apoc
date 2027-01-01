@@ -1063,6 +1063,25 @@ public class Infected extends Monster {
         dropLead();
     }
 
+    /** It has done with whoever it was after, and goes away from {@code from}, whatever it is and whatever is done to it: good for a second. */
+    public void leave(Vec3 from) {
+        wake();
+        repelledFrom = from;
+        repelledUntil = level().getGameTime() + 20;
+        dropLead();
+        setTarget(null);
+    }
+
+    /** It does not go after all. */
+    public void stay() {
+        repelledUntil = 0;
+    }
+
+    /** Whether nothing of it is missing or broken, and it stands. */
+    public boolean whole() {
+        return !isLying() && entityData.get(DATA_LIMBS) == 0 && !isShattered();
+    }
+
     /** What it is running from, if anything. */
     public @Nullable Vec3 repelledFrom() {
         return repelledFrom != null && level().getGameTime() < repelledUntil ? repelledFrom : null;

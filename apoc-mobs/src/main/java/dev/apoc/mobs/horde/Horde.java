@@ -40,6 +40,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -97,6 +98,8 @@ final class Horde {
     private static final int AT_FRONT = 400;
     /** Nearer to a player than this what is shot at turns real, in blocks. */
     private static final double REAL = 48;
+    /** With no player this near its middle nobody sees a sea go. */
+    private static final double WATCHED = 224;
 
     final UUID id = UUID.randomUUID();
     final ServerLevel level;
@@ -120,6 +123,15 @@ final class Horde {
     /** In place of the crowd, where they are too many for a road. */
     @Nullable HordeSea sea;
     private final Tide.One one = new Tide.One();
+    /** Where those on their way are: the sea, or for a crowd one with nobody else in it. */
+    private @Nullable HordeSea off;
+    /** How many there are to be ({@link #number(int, float)}), -1 while nobody says; by how many it nears that each time, and what is owed of it. */
+    private int goal = -1, peak = 1;
+    private float rate, owed;
+    private int coming;
+    /** Real ones that go on their own feet, for nobody of the sea looks like them; and those one of the sea has gone in the place of, until when. */
+    private final List<Mob> walking = new ArrayList<>();
+    private final Map<Mob, Integer> parting = new HashMap<>();
     @Nullable Mob leader;
     private final Walkers.Walker front = new Walkers.Walker();
     private int nextAir = 300;
@@ -144,18 +156,188 @@ final class Horde {
 
     /** Whether it is a sea, and after any of {@code others}: then those who would be another of it join it. */
     boolean takes(ServerLevel where, Collection<UUID> others) {
-        return where == level && !calledBack && sea != null && !sea.isRemoved() && after().stream().anyMatch(p -> others.isEmpty() || others.contains(p.getUUID()));
+        return where == level && active() && sea != null && !sea.isRemoved() && after().stream().anyMatch(p -> others.isEmpty() || others.contains(p.getUUID()));
     }
 
     /** So many more of them come. */
     void swell(int count, int more) {
-        int was = sea.left();
-        sea.swell(count);
-        int came = sea.left() - was;
+        int came = sea.swell(count);
         left += came;
         size += came;
         elites += more;
+        if (goal > 0) goal += came;
         ticks = Math.min(ticks, LONGEST / 2);
+    }
+
+    /** Begins as a sea of nobody, for {@link #number}; whether it can: not on the water. */
+    boolean begin(ServerPlayer p) {
+        pending = false;
+        if (OpenWater.about(level, p.position()) >= 0.5F) return false;
+        sea = HordeSea.place(level, p.position(), 0, Hordes.seed(level), side);
+        return sea != null;
+    }
+
+    /** All of it is gone at once. */
+    void end() {
+        if (leader != null) leader.discard();
+        here.forEach(Mob::discard);
+        walking.forEach(Mob::discard);
+        parting.keySet().forEach(Mob::discard);
+        if (crowd != null) crowd.discard();
+        if (sea != null) sea.discard();
+        if (off != null) off.discard();
+        for (UUID load : loads.values()) if (level.getEntity(load) instanceof Mob mob) mob.discard();
+    }
+
+    /** How many of it there are, real and not, but for those on their way. */
+    int total() {
+        return left + here.size() + loads.size();
+    }
+
+    /**
+     * From now on there are to be {@code number} of it. So many as are too many turn and go, those too few come from the
+     * horizon, evenly over {@code seconds}; and whoever falls after that is made up for. 0: all go, and that is the end of it.
+     */
+    void number(int number, float seconds) {
+        goal = Mth.clamp(number, 0, HordeSea.MOST);
+        int now = total();
+        // Whoever called it back, somebody wants it here again.
+        if (goal > 0) calledBack = false;
+        rate = Math.max(1, Math.abs(goal - now)) / Math.max(1, seconds * 20 / EVERY);
+        // What falls is made up for no faster than in half a minute, all of it.
+        if (goal >= now) rate = Math.max(rate, goal / (30 * 20F / EVERY));
+        owed = 0;
+    }
+
+    int goal() {
+        return goal;
+    }
+
+    /** As many as it is time for come or go. */
+    private void drift() {
+        if (goal < 0) return;
+        sea.stay();
+        int now = total();
+        peak = Math.max(peak, now);
+        owed = Math.min(owed + rate, rate * 8 + 1);
+        int some = (int) owed;
+        if (now > goal) {
+            owed -= some;
+            coming = 0;
+            // Of the real ones and of the others alike.
+            for (int k = Math.min(some, now - goal); k > 0; k--, now--) {
+                if (!here.isEmpty() && level.random.nextInt(now) < here.size() || left == 0) dismissReal();
+                else dismissOther();
+            }
+        } else if (now + coming < goal) {
+            owed -= some;
+            coming += Math.min(some, goal - now - coming);
+        }
+        // They set out by the lot, every other second; of many lots there are fewer, for clients are told of each.
+        if (coming > 0 && ticks % (sea.lots() < 24 ? 40 : 200) == 0) {
+            int came = sea.swell(coming);
+            left += came;
+            size += came;
+            elites += (int) (came * Hordes.ELITES * peril + level.random.nextFloat());
+            coming = 0;
+        }
+    }
+
+    private void dismissOther() {
+        int first = sea.first();
+        if (first >= sea.count()) return;
+        int i = sea.next(first - 1 + level.random.nextInt(sea.count() - first));
+        if (i >= sea.count()) i = first;
+        sea.send(i);
+        left--;
+        elites = Math.min(elites, left);
+    }
+
+    private void dismissReal() {
+        if (!here.isEmpty()) sendOff(here.remove(level.random.nextInt(here.size())));
+    }
+
+    /** One of the real ones goes: as one of the sea from where it stands, if that is how it looks; else by itself, until it is far enough off. */
+    private void sendOff(Mob mob) {
+        // Nobody sees them go who go under, nor where nobody is.
+        if (mob instanceof WaterInfected || level.players().stream().noneMatch(p -> near(p, mob.position(), WATCHED))) {
+            mob.discard();
+            return;
+        }
+        if (mob instanceof Infected infected && !infected.isElite() && infected.whole() && !infected.isPassenger() && (mob.getType() == InfectedTypes.SHAMBLER.get() || mob.getType() == InfectedTypes.RUNNER.get())) {
+            part(mob);
+            return;
+        }
+        walking.add(mob);
+        walkOff(mob);
+    }
+
+    private void part(Mob mob) {
+        HordeSea to = off(mob.position());
+        if (to == null) {
+            mob.discard();
+            return;
+        }
+        to.send(mob);
+        mob.setTarget(null);
+        mob.setNoAi(true);
+        parting.put(mob, ticks + PARTS);
+    }
+
+    private @Nullable HordeSea off(Vec3 at) {
+        if (sea != null) return sea;
+        if (off == null || off.isRemoved()) off = HordeSea.place(level, at, 0, Hordes.seed(level), side);
+        return off;
+    }
+
+    private static final int PARTS = 4;
+    /** From here on one of a special kind may go as one of the sea too; and from here on, seen or not, one of none. In blocks. */
+    private static final double TOLD_APART = 26, LOST_SIGHT = 60;
+
+    /** Whether one of them is still to be seen going. */
+    private boolean going() {
+        parting.entrySet().removeIf(e -> {
+            if (ticks < e.getValue() && !e.getKey().isRemoved()) return false;
+            e.getKey().discard();
+            return true;
+        });
+        if (ticks % EVERY == 0) walking.removeIf(mob -> mob.isRemoved() || !mob.isAlive() || turnsBack(mob) || walkOff(mob));
+        return !parting.isEmpty() || !walking.isEmpty() || off != null && !off.isRemoved() && !off.leavers().isEmpty();
+    }
+
+    /** Hurt on its way it has not done yet; whether it was. */
+    private boolean turnsBack(Mob mob) {
+        LivingEntity by = mob.getLastHurtByMob();
+        if (by == null || !by.isAlive() || mob.tickCount - mob.getLastHurtByMobTimestamp() > EVERY + 1 || !mob.canAttack(by)) return false;
+        if (mob instanceof Infected infected) infected.stay();
+        else if (mob instanceof Bulwark boss) boss.stay();
+        mob.setTarget(by);
+        here.add(mob);
+        return true;
+    }
+
+    /** Whether that one is off now. */
+    private boolean walkOff(Mob mob) {
+        ServerPlayer p = level.players().stream().filter(q -> !q.isSpectator()).min(Comparator.comparingDouble(q -> q.distanceToSqr(mob))).orElse(null);
+        double far = p == null ? Double.POSITIVE_INFINITY : p.distanceTo(mob);
+        if (far > LOST_SIGHT || far > NEAREST && !seen(mob.position(), mob.getBbHeight(), q -> true)) {
+            mob.discard();
+            return true;
+        }
+        if (far > TOLD_APART && mob instanceof Infected infected && !(mob instanceof WaterInfected) && infected.whole() && infected.onGround()) {
+            part(mob);
+            return true;
+        }
+        if (mob instanceof Infected infected) infected.leave(p.position());
+        else {
+            Vec3 away = mob.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(24).add(mob.position());
+            if (mob instanceof Bulwark boss) boss.leave(away);
+            else {
+                mob.setTarget(null);
+                mob.getNavigation().moveTo(away.x, away.y, away.z, 1);
+            }
+        }
+        return false;
     }
 
     List<Mob> here() {
@@ -291,7 +473,10 @@ final class Horde {
     }
 
     private boolean room(boolean hit) {
-        return here.size() < MobsConfig.hordeHere(peril) + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere(peril);
+        int most = MobsConfig.hordeHere(peril);
+        // Of one that has dwindled there are fewer at whoever they are after, too, if not by as much.
+        if (goal >= 0 && total() < peak) most = Math.max(1, Math.round(most * Mth.sqrt((float) total() / peak)));
+        return here.size() < most + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere(peril);
     }
 
     /** Where those of {@code after} about {@code near} are, on average. */
@@ -308,15 +493,15 @@ final class Horde {
 
     /** The sea goes after them, and as many of its first as there is room for turn real. */
     private void flood(List<ServerPlayer> after) {
-        sea.after(middle(after, nearest(after, sea.position()).position()), SEA_PACE * EVERY / 20 * (1 + peril));
+        if (goal != 0) sea.after(middle(after, nearest(after, sea.position()).position()), SEA_PACE * EVERY / 20 * (1 + peril));
         int most = 1 + Math.round(7 * peril);
         if (!room(false)) return;
         // Those nearest to them, more or less: it is those in front who get at them.
         record Near(int index, double far) {}
         List<Near> near = new ArrayList<>();
-        int until = Math.min(sea.count(), sea.lost() + AT_FRONT);
-        for (int i = 0; i < until; i++) {
-            if (!sea.has(i) || !sea.stands(i, one)) continue;
+        int looks = AT_FRONT;
+        for (int i = sea.first(); i < sea.count() && looks-- > 0; i = sea.next(i)) {
+            if (!sea.stands(i, one)) continue;
             Vec3 at = new Vec3(sea.getX() + one.x, sea.getY(), sea.getZ() + one.z);
             double far = nearest(after, at).position().subtract(at).horizontalDistance();
             if (far <= OUT_OF_SEA) near.add(new Near(i, far + level.random.nextDouble() * 6));
@@ -365,8 +550,8 @@ final class Horde {
     /** One of a kind that none of the sea looks like, in the place of one that is some way back. */
     private @Nullable Mob further(EntityType<?> type, List<ServerPlayer> after) {
         for (int k = 0; k < PLACES; k++) {
-            int i = sea.lost() + AT_FRONT + level.random.nextInt(AT_FRONT);
-            if (i >= sea.count() || !sea.has(i) || !sea.stands(i, one)) continue;
+            int i = sea.next(sea.first() + AT_FRONT + level.random.nextInt(AT_FRONT));
+            if (i >= sea.count() || !sea.stands(i, one)) continue;
             Vec3 feet = sea.on(one);
             BlockPos pos = BlockPos.containing(feet);
             if (!level.isPositionEntityTicking(pos) || !fits(type, pos, feet)) continue;
@@ -385,28 +570,58 @@ final class Horde {
         lead(mob, after);
     }
 
-    /** About to be struck: near them it turns real and takes it as any does; further off, or with no room left, it falls where it stands. Whether it is real now. */
-    boolean strike(int i) {
+    /**
+     * About to be struck: near them it turns real and takes it as any does; further off, or with no room left, it falls where
+     * it stands. One on its way too: and if it lives, it is not on its way any more. Whether it is real now.
+     */
+    boolean strike(HordeSea in, int id) {
         List<ServerPlayer> after = after();
-        sea.stands(i, one);
+        Leaver leaver = in.leaver(id);
+        if (leaver != null) {
+            Vec3 at = in.on(leaver.x, leaver.z);
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(leaver.kind);
+            BlockPos pos = BlockPos.containing(at);
+            ServerPlayer by = level.players().stream().filter(p -> !p.isSpectator() && near(p, at, REAL)).findFirst().orElse(null);
+            Mob mob = by == null || here.size() >= MobsConfig.hordeHere(peril) + 16 || !level.isPositionEntityTicking(pos) || !fits(type, pos, at) ? null : spawn(type, at, by, null);
+            if (mob instanceof Infected infected) {
+                infected.takeAfter(leaver.strain);
+                infected.setHealth(infected.getMaxHealth());
+                infected.setYRot(leaver.yaw);
+                infected.setYBodyRot(leaver.yaw);
+                infected.setYHeadRot(leaver.yaw);
+            }
+            in.stop(id, mob == null);
+            if (mob == null) return false;
+            arrived(mob, false);
+            return true;
+        }
+        if (sea != in) return false;
+        sea.stands(id, one);
         Vec3 at = sea.on(one);
         boolean near = level.players().stream().anyMatch(p -> !p.isSpectator() && near(p, at, REAL));
-        if (near && turn(i, after, true)) return true;
-        if (sea.has(i)) {
-            sea.take(i, true);
+        if (near && turn(id, after, true)) return true;
+        if (sea.has(id)) {
+            sea.take(id, true);
             felled(1);
         }
         return false;
     }
 
+    /** The one whose those on their way are, and the rest of a sea; null if there is none. */
+    @Nullable HordeSea struck() {
+        return sea != null ? sea : off == null || off.isRemoved() ? null : off;
+    }
+
     /** A blast strikes all that stand in it, a dozen of the nearest to become real. */
     void strike(Vec3 centre, double radius) {
+        HordeSea in = struck();
+        if (in == null) return;
         int real = 0;
-        for (int i : sea.about(centre, radius)) {
-            if (sea == null) return;
-            if (real < 12) real += strike(i) ? 1 : 0;
-            else if (sea.has(i)) {
-                sea.take(i, true);
+        for (int id : in.about(centre, radius)) {
+            if (real < 12) real += strike(in, id) ? 1 : 0;
+            else if (in.leaver(id) != null) in.stop(id, true);
+            else if (in.has(id)) {
+                in.take(id, true);
                 felled(1);
             }
         }
@@ -419,7 +634,7 @@ final class Horde {
     }
 
     private void disband() {
-        if (sea != null) sea.leave();
+        if (sea != null) off = sea;
         sea = null;
         if (crowd != null) crowd.discard();
         crowd = null;
@@ -497,6 +712,7 @@ final class Horde {
             List<ServerPlayer> players = after();
             if (!players.isEmpty()) approach(players);
         }
+        boolean going = going();
         if (ticks % EVERY != 0) return true;
         here.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
         loads.entrySet().removeIf(entry -> {
@@ -508,14 +724,23 @@ final class Horde {
             return !(level.getEntity(entry.getValue()) instanceof Clump ball && ball.isAlive());
         });
         List<ServerPlayer> after = after();
-        if (after.isEmpty() || ticks > LONGEST) callBack();
+        if (!calledBack && (after.isEmpty() || ticks > LONGEST && goal <= 0)) callBack();
+        if (sea != null && goal == 0 && total() == 0) disband();
         if (calledBack) {
-            withdraw();
-            return !here.isEmpty();
+            if (sea != null) {
+                drift();
+                if (!after.isEmpty()) flood(after);
+            } else withdraw();
+            return !done() || going;
         }
+        if (sea != null) drift();
         if (crowd != null) trail = crowd.way();
         if (headless && ticks < HEADED && ticks % 20 == 0) head(after);
-        if (sea != null && (sea.isRemoved() || sea.left() == 0)) disband();
+        if (sea != null && (sea.isRemoved() || sea.left() == 0 && goal < 0)) {
+            // Not its doing, that it is gone.
+            goal = -1;
+            disband();
+        }
         if (sea != null) flood(after);
         else if (crowd != null) advance(after);
         else if (left > 0 && room(false)) bring(after, -1);
@@ -528,14 +753,19 @@ final class Horde {
             // Those of the water do not see him go. Tell them every time.
             for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
         }
-        if (!here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
+        if (goal != 0 && !here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
             nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? Math.round(600 / (1 + 4 * peril)) : 20);
         }
-        return left > 0 || !here.isEmpty() || !loads.isEmpty();
+        return goal > 0 || left > 0 || !here.isEmpty() || !loads.isEmpty() || going;
     }
 
     boolean active() {
-        return !calledBack;
+        return !calledBack && goal != 0;
+    }
+
+    /** Whether nobody of it is left but those on their way. */
+    boolean done() {
+        return (calledBack || goal == 0) && left == 0 && here.isEmpty() && loads.isEmpty();
     }
 
     /** Only the passengers come out of the horde, and only once the escort has spawned. */
@@ -600,11 +830,34 @@ final class Horde {
         else here.add(mob);
     }
 
-    /** No more come, and those not fighting are gone; the others go as they are done. */
+    /**
+     * No more come. Of a sea all go, one after the other ({@link #number}); of any other those who are not fighting, and the
+     * others as they are done.
+     */
     void callBack() {
-        left = 0;
+        if (calledBack) return;
         calledBack = true;
-        disband();
+        if (sea != null) {
+            if (level.players().stream().anyMatch(p -> near(p, sea.position(), WATCHED))) {
+                number(0, MobsConfig.ebbSeconds());
+                return;
+            }
+            // Nobody is there to see them go.
+            sea.discard();
+            sea = null;
+            here.forEach(Mob::discard);
+        }
+        left = 0;
+        if (crowd != null) {
+            Walkers.Walker at = new Walkers.Walker();
+            for (int i = crowd.first(); i < crowd.count(); i++) {
+                if (!crowd.walker(i, 0, at)) continue;
+                HordeSea to = off(new Vec3(at.x, at.y, at.z));
+                if (to != null) to.send(InfectedTypes.SHAMBLER.getId(), crowd.look(at.look), new Vec3(at.x, at.y, at.z), at.yaw, -1);
+            }
+            crowd.noMore(PARTS);
+            crowd = null;
+        }
         withdraw();
     }
 
@@ -618,7 +871,7 @@ final class Horde {
         loads.clear();
         here.removeIf(mob -> {
             if (mob.getTarget() != null && mob.getTarget().isAlive()) return false;
-            mob.discard();
+            sendOff(mob);
             return true;
         });
     }

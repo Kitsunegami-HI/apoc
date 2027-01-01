@@ -110,6 +110,8 @@
   "subtitles.apoc_mobs.entity.infected_elite.arrive": "蚀深者出现",
   "subtitles.apoc_mobs.entity.infected_elite.call": "蚀深者咆哮求援",
   "commands.apoc_mobs.threat": "此处威胁等级：%s（%s）；玩家难度封顶 %s，所以感染体按 %s 刷出",
+  "commands.apoc_mobs.sea": "这片尸潮现在有 %s 只",
+  "commands.apoc_mobs.sea.number": "这片尸潮现在 %1$s 只，%3$s 秒里慢慢变到 %2$s 只，以后就保持这么多",
   "commands.apoc_mobs.tier": "这里的怪按 %s 级区域算（1 到 5，离出生点越远越高）",
   "commands.apoc_mobs.tier.everywhere": "从现在起，到处刷出来的怪都按 %s 级区域算，直到服务器关闭",
   "commands.apoc_mobs.tier.auto": "怪又按各处自己的区域等级算了",

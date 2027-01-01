@@ -201,6 +201,13 @@ public final class HordeCrowd extends Entity {
         return nearest;
     }
 
+    /** All of them go on as others: it is gone in so many ticks. */
+    void noMore(int ticks) {
+        ends = level().getGameTime() + ticks;
+    }
+
+    private long ends = Long.MAX_VALUE;
+
     /** Only if the road is empty do we draw on those still waiting to enter it. */
     void takeNearest(Vec3 at, int number) {
         while (number-- > 0 && first() < count) {
@@ -284,6 +291,7 @@ public final class HordeCrowd extends Entity {
 
     @Override
     public void tick() {
+        if (!level().isClientSide() && level().getGameTime() >= ends) discard();
         if (!level().isClientSide() || count == 0 || random.nextInt(100) != 0) return;
         Player listener = level().players().stream().filter(Player::isLocalPlayer).findFirst().orElse(null);
         if (listener == null) return;

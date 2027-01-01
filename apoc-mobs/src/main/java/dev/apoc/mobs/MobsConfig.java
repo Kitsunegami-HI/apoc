@@ -166,6 +166,11 @@ public final class MobsConfig {
             .comment("On land, show those still to come walking in from afar.")
             .define("seenComing", true);
 
+    static final ModConfigSpec.DoubleValue EBB_SECONDS = BUILDER
+            .comment("Called back, a great horde (200 and more) turns and goes one after the other, evenly over so many seconds; each then",
+                    "walks out of sight, which takes the last of them a minute or two more.")
+            .defineInRange("ebbSeconds", 45.0, 1.0, 3600.0);
+
     static final ModConfigSpec.IntValue HORDE_HERE = BUILDER
             .comment("At most this many of one horde are in the world at once; the rest come as those fall.")
             .defineInRange("ofOneAtOnce", 16, 1, 128);
@@ -563,6 +568,10 @@ public final class MobsConfig {
         boolean was = seenComing();
         SEEN_COMING.set(enabled);
         return was;
+    }
+
+    public static float ebbSeconds() {
+        return (float) value(EBB_SECONDS);
     }
 
     public static int hordeHere() {

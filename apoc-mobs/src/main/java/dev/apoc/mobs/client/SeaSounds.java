@@ -34,7 +34,7 @@ final class SeaSounds {
         if (mc.level == null || mc.player == null || mc.isPaused() || next > 0 && --next > 0) return;
         float loud = 0;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof HordeSea sea) || !sea.ready() || sea.leaving()) continue;
+            if (!(e instanceof HordeSea sea) || !sea.ready() || sea.left() == 0) continue;
             float far = Mth.clamp(1 - (sea.distanceTo(mc.player) - 60) / 120, 0, 1);
             loud = Math.max(loud, Mth.sqrt(Math.min(1, sea.left() / ALL)) * far * (0.35F + 0.65F * Math.min(1, sea.age() / 40)));
         }

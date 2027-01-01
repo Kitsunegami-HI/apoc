@@ -110,6 +110,8 @@
   "subtitles.apoc_mobs.entity.infected_elite.arrive": "Something corroded arrives",
   "subtitles.apoc_mobs.entity.infected_elite.call": "Corroded one roars for help",
   "commands.apoc_mobs.threat": "Threat level here: %s (%s); capped at %s by the players' difficulty, so the infected spawn at %s",
+  "commands.apoc_mobs.sea": "There are %s of this horde now",
+  "commands.apoc_mobs.sea.number": "There are %1$s of this horde now, and will be %2$s in %3$s seconds and from then on",
   "commands.apoc_mobs.tier": "The infected here go by tier %s (1 to 5, by distance from the spawn)",
   "commands.apoc_mobs.tier.everywhere": "All infected that spawn from now on go by tier %s, until the server stops",
   "commands.apoc_mobs.tier.auto": "The infected go by the tier of each region again",

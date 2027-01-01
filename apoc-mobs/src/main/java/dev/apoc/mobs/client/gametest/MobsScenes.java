@@ -754,8 +754,8 @@ public final class MobsScenes {
                     mc.player.setPos(SCENES.get(index).camera());
                     mc.player.setDeltaMovement(Vec3.ZERO);
                 }
-                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == SiegeScene.EVERY - 10 || SCENES.get(index).name().equals("siege_film") && ticks == 20) SiegeScene.look(mc);
-                if (SCENES.get(index).name().startsWith("siege") && ticks > 0 && ticks % (SCENES.get(index).name().equals("siege_film") ? 2 : SiegeScene.EVERY) == 0) also = true;
+                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == SiegeScene.EVERY - 10 || SiegeScene.film(SCENES.get(index).name()) > 0 && ticks == 20) SiegeScene.look(mc);
+                if (SCENES.get(index).name().startsWith("siege") && ticks > 0 && ticks % (SiegeScene.film(SCENES.get(index).name()) > 0 ? SiegeScene.film(SCENES.get(index).name()) : SiegeScene.EVERY) == 0) also = true;
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
                 if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {

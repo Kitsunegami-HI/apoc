@@ -159,6 +159,16 @@ final class SeaGround {
         return h;
     }
 
+    /** Whether this client has the land there. */
+    boolean known(double x, double z) {
+        int cx = Mth.floor(x) - ready.x, cz = Mth.floor(z) - ready.z;
+        return cx >= 1 && cz >= 1 && cx < ACROSS - 1 && cz < ACROSS - 1 && !Float.isNaN(ready.land[cz * ACROSS + cx]);
+    }
+
+    Footing footing() {
+        return ready.footing;
+    }
+
     int light(double x, double z) {
         int cx = Mth.clamp(Mth.floor(x) - ready.x, 0, ACROSS - 1), cz = Mth.clamp(Mth.floor(z) - ready.z, 0, ACROSS - 1);
         return ready.light[cz * ACROSS + cx];

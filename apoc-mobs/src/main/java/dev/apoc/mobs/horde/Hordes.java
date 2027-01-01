@@ -35,7 +35,7 @@ public final class Hordes implements HordeService {
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
 
     /** The elites' share of a horde at the far end. */
-    private static final float ELITES = 0.2F;
+    static final float ELITES = 0.2F;
 
     private static int searched = Integer.MIN_VALUE;
     private static @Nullable Integer seed;
@@ -101,9 +101,44 @@ public final class Hordes implements HordeService {
         Horde horde = ALL.get(id);
         if (horde == null || horde.level != level) return false;
         horde.callBack();
-        if (!horde.here().isEmpty()) return true;
-        ALL.remove(id);
-        return false;
+        return !horde.done();
+    }
+
+    /**
+     * How many there are to be of the sea round {@code player}, from now on: real ones and the others, as near as makes no
+     * matter. To get there some turn and go, evenly over {@code seconds}, or come from the horizon; then it is kept at that,
+     * until another number is said. At 0 the last of them goes, and with it the horde. Where there is none yet one begins.
+     *
+     * @return the horde's id; empty if there is none, or none can be there
+     */
+    public static Optional<UUID> number(ServerLevel level, ServerPlayer player, int number, float seconds) {
+        Horde horde = about(level, player);
+        if (horde == null) {
+            HordeMix mix = HordeMix.ALL.entries().get(HordeMix.USUAL);
+            if (number <= 0 || mix == null || level.getDifficulty() == Difficulty.PEACEFUL) return Optional.empty();
+            horde = new Horde(level, new Request(player.blockPosition(), 0, 1, Optional.empty(), ApocMobs.id("number")), List.of(player.getUUID()), mix, 0);
+            if (!horde.begin(player)) return Optional.empty();
+            ALL.put(horde.id, horde);
+        }
+        horde.number(number, seconds);
+        return Optional.of(horde.id);
+    }
+
+    /** How many there are now of the sea round {@code player}; 0 if there is none. */
+    public static int number(ServerLevel level, ServerPlayer player) {
+        Horde horde = about(level, player);
+        return horde == null ? 0 : horde.total();
+    }
+
+    /** The sea that is after {@code player}, or else about them. */
+    private static @Nullable Horde about(ServerLevel level, ServerPlayer player) {
+        Horde near = null;
+        for (Horde horde : ALL.values()) {
+            if (horde.level != level || horde.sea == null || horde.done()) continue;
+            if (horde.after().contains(player)) return horde;
+            if (horde.sea.distanceTo(player) < 192) near = horde;
+        }
+        return near;
     }
 
     /** How many of all hordes are here now. */
@@ -150,16 +185,12 @@ public final class Hordes implements HordeService {
     /** How many of it are still to come, or null if there is no such horde. */
     public static @Nullable Integer left(UUID id) {
         Horde horde = ALL.get(id);
-        return horde == null ? null : horde.left();
+        return horde == null || horde.done() ? null : horde.left();
     }
 
     /** All of them are gone, wherever they are and whatever they do. */
     public static void clear() {
-        ALL.values().forEach(horde -> {
-            if (horde.leader != null) horde.leader.discard();
-            horde.here().forEach(Mob::discard);
-            horde.callBack();
-        });
+        ALL.values().forEach(Horde::end);
         ALL.clear();
     }
 
@@ -179,7 +210,7 @@ public final class Hordes implements HordeService {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         int left = 12;
         for (Horde horde : List.copyOf(ALL.values())) {
-            if (horde.level == level && horde.sea != null) horde.strike(event.getExplosion().center(), event.getExplosion().radius() * 1.6);
+            if (horde.level == level) horde.strike(event.getExplosion().center(), event.getExplosion().radius() * 1.6);
             if (horde.level == level && horde.crowd != null) left -= horde.blast(event.getExplosion().center(), event.getExplosion().radius() * 2, left);
             if (left == 0) break;
         }
