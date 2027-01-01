@@ -109,7 +109,7 @@ public final class Tram extends Deck implements Trams.Tram {
     @Override
     public void onAddedToLevel() {
         // A client knows no more of it yet than where it was put.
-        if (track.empty() && level().isClientSide()) put(new BoatPose(getX(), getY(), getZ(), getYRot()));
+        if (unheard() && level().isClientSide()) put(new BoatPose(getX(), getY(), getZ(), getYRot()));
         super.onAddedToLevel();
     }
 

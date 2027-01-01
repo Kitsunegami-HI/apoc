@@ -121,6 +121,11 @@ public abstract class Deck extends Entity {
         if (!SERVER.contains(this)) SERVER.add(this);
     }
 
+    /** Whether nothing has been said of where it is. */
+    protected final boolean unheard() {
+        return track.empty();
+    }
+
     public BoatPose pose() {
         return now;
     }
