@@ -23,15 +23,17 @@ final class SeaGround {
     /** How far about its middle it reads, in blocks. */
     private static final int OUT = 192, ACROSS = 2 * OUT + 1;
     private static final int A_TICK = 5000;
-    /** How steep they heap against a wall, and how steep the land may be, in blocks a block; and how high a wall they get over. So many of them there are where the heaps are
-     * no steeper: with fewer there is less to climb on. */
+    /**
+     * How steep they heap against a wall, and how steep the land may be, in blocks a block; and how high a wall they get over.
+     * With fewer of them than {@code MANY} the heaps are steeper: there is less to climb on.
+     */
     private static final float HEAP = 2.5F, MANY = 1500, SLOPE = 1.2F, HIGHEST = 16, STEP = 1.3F;
 
     private static final class Field {
         final int x, z;
         final float[] top = new float[ACROSS * ACROSS];
-        /** The land itself, before they heap up on it; and the same but for what is too high for them. */
-        float[] land, bare;
+        /** The land itself, before they heap up on it. */
+        float[] land;
         final int[] light = new int[ACROSS * ACROSS];
         Footing footing;
 
@@ -102,7 +104,6 @@ final class SeaGround {
             if (Float.isNaN(top[i])) top[i] = Float.NEGATIVE_INFINITY;
             else if (top[i] - low[i] > HIGHEST) top[i] = low[i];
         }
-        f.bare = top.clone();
         spread(top, steep, true);
         return f;
     }
@@ -164,7 +165,7 @@ final class SeaGround {
     /** How high one stands who is not one of many: near by as {@link #walked}, further off on the land or a roof; NaN where that is not known. */
     float bare(double x, double z) {
         if (ready.footing.looked(x, z)) return walked(x, z);
-        return known(x, z) ? ready.bare[(Mth.floor(z) - ready.z) * ACROSS + Mth.floor(x) - ready.x] : Float.NaN;
+        return known(x, z) ? ready.land[(Mth.floor(z) - ready.z) * ACROSS + Mth.floor(x) - ready.x] : Float.NaN;
     }
 
     /** Whether this client has the land there. */
