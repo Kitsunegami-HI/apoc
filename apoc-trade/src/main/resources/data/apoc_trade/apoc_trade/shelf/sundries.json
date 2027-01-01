@@ -77,6 +77,9 @@
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "lifeline", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:lifeline"}}, "limit": 1, "category": "medical", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "mechanical_arm", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_arm"}}, "category": "medical"},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "mechanical_leg", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:mechanical_leg"}}, "category": "medical"},
-    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "cautery_iron", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:cautery_iron"}}, "category": "medical"}
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "cautery_iron", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:cautery_iron"}}, "category": "medical"},
+    {"id": "lead", "reward": {"type": "apoc:item", "item": {"id": "minecraft:lead"}}, "category": "tools"},
+    {"id": "spyglass", "reward": {"type": "apoc:item", "item": {"id": "minecraft:spyglass"}}, "category": "tools", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}},
+    {"id": "fire_charge", "reward": {"type": "apoc:item", "item": {"id": "minecraft:fire_charge", "count": 4}}, "category": "throwables", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}}
   ]
 }
