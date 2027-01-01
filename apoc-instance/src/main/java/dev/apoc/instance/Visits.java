@@ -1,5 +1,6 @@
 package dev.apoc.instance;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Marker;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
 
 /**
  * Players going into instances and coming out. Each keeps which one they went into ({@link #IN}): ground is used again, so
@@ -43,6 +45,7 @@ public final class Visits {
     /** Who issues the permits for the trips, so that the ark's gate lets them through. */
     public static final ResourceLocation ISSUER = ApocInstance.id("instance");
     private static final int PERMIT_TICKS = 100;
+    private static final Logger LOG = LogUtils.getLogger();
     /** How often those in the instances' dimensions are looked at, in ticks. */
     private static final int LOOK_EVERY = 20;
 
@@ -157,8 +160,11 @@ public final class Visits {
         ServerLevel level = player.serverLevel();
         if (Setting.of(level).isEmpty() || !player.isAlive() || player.isSpectator() || player.isCreative()) return;
         BlockPos pos = player.blockPosition();
-        boolean in = Instances.of(player.server).at(level, pos).filter(i -> i.id() == player.getData(IN) && i.phase().compareTo(Phase.CLOSING) < 0).isPresent();
-        if (!in) sendOut(player);
+        Instances instances = Instances.of(player.server);
+        boolean in = instances.at(level, pos).filter(i -> i.id() == player.getData(IN) && i.phase().compareTo(Phase.CLOSING) < 0).isPresent();
+        if (in) return;
+        LOG.info("{} is at {} of {}, in {}, but went into number {}: out with them", player.getScoreboardName(), pos.toShortString(), level.dimension().location(), instances.at(level, pos).orElse(null), player.getData(IN));
+        sendOut(player);
     }
 
     @SubscribeEvent

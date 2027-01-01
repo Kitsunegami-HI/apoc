@@ -177,9 +177,16 @@ public final class Companions {
     }
 
     /** Whether {@code entity} is up and about: alive, not down, not in a bed, on nothing but a ferry's seat, carrying nobody. */
-    private static boolean able(Entity entity) {
+    public static boolean able(Entity entity) {
         return entity instanceof LivingEntity living && living.isAlive() && !living.isSleeping() && !MedicalApi.get().isDowned(living)
                 && !entity.isVehicle() && (!entity.isPassenger() || CraftCabin.get().placed(entity));
+    }
+
+    /** Those who go with {@code player} where they are taken within one dimension: as through the gate, hires and a pet. */
+    public static List<Entity> along(ServerPlayer player) {
+        List<Entity> all = new ArrayList<>(hires(player));
+        follower(player).filter(e -> !all.contains(e)).ifPresent(all::add);
+        return all;
     }
 
     /** {@code players}, and after them their companions who go with them ({@link #hires}) and can sit up: who sits in a ferry that takes them. */

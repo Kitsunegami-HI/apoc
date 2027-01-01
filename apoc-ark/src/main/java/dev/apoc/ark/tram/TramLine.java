@@ -3,6 +3,7 @@ package dev.apoc.ark.tram;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.boat.Carrying;
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.attach.TravelPermit;
@@ -20,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.phys.Vec3;
@@ -131,8 +133,10 @@ public final class TramLine {
         float yaw = (float) (rider.getYRot() - tram.pose().yaw()), pitch = rider.getXRot();
         ServerLevel to = (ServerLevel) next.level();
         boolean away = to != rider.level();
-        if (away) TravelPermit.grant(rider, to.dimension(), PERMIT_TICKS, ISSUER);
+        // Through the gate to another dimension those who go with them are gathered there ({@link Companions}); within one, here.
         COMING.put(rider.getUUID(), new Coming(next, everybody));
+        List<Entity> along = away ? List.of() : Companions.along(rider);
+        if (away) TravelPermit.grant(rider, to.dimension(), PERMIT_TICKS, ISSUER);
         try {
             rider.stopRiding();
             rider.teleportTo(to, at.x, at.y, at.z, (float) next.pose().yaw() + yaw, pitch);
@@ -141,6 +145,13 @@ public final class TramLine {
         }
         if (rider.level() != to) return;
         next.trip().brought(rider, next);
+        LOG.debug("{} goes on by tram from {} to {}, with {}", rider, tram.track().stop(), next.track().stop(), along);
+        for (Entity one : along) {
+            boolean sits = Companions.able(one);
+            one.stopRiding();
+            one.moveTo(at.x, at.y, at.z);
+            TramCabin.arrive(next, one, sits);
+        }
         if (seat >= 0 && rider.startRiding(next.seats().get(seat), true)) return;
         Carrying.put(rider, next, local, yaw);
     }

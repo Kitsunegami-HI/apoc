@@ -161,7 +161,6 @@ public final class LineScenes {
         for (Entity seat : p.serverLevel().getEntities(p, p.getBoundingBox().inflate(8), e -> is(e, "tram_seat") && !e.isVehicle())) {
             p.startRiding(seat);
             p.setYRot(seat.getYRot());
-            run(p, "rotate @s ~ 2");
             return;
         }
     }
