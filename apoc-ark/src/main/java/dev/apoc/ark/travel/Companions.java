@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -47,6 +48,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -183,17 +185,22 @@ public final class Companions {
     }
 
     /**
-     * Those who go with {@code player} in a tram that leaves {@code stop}: {@code everybody}, all they have taken on that are
-     * in the level, whatever those were told and whatever ails them; else as through the gate, hires and a pet, from where
-     * they got on.
+     * Those who go with {@code player} in a tram that leaves {@code stop}: as through the gate, hires and a pet, from where
+     * they got on; and of those in the place it {@code leaves}, all they have taken on, whatever those were told and whatever
+     * ails them, and those whose own player is not there any more.
      */
-    public static List<Entity> byTram(ServerPlayer player, Vec3 stop, boolean everybody) {
+    public static List<Entity> byTram(ServerPlayer player, Vec3 stop, Predicate<Entity> leaves) {
         CompanionQuery query = CompanionQuery.get();
+        ServerLevel level = player.serverLevel();
         List<Entity> all = new ArrayList<>();
-        for (UUID id : everybody ? query.companionsOf(player.getUUID()) : query.onDutyOf(player.getUUID())) {
-            Entity e = player.serverLevel().getEntity(id);
-            if (e == null || !e.isAlive() || !player.getUUID().equals(query.ownerOf(e)) || query.countedDead(id)) continue;
-            if (everybody ? !(e.getVehicle() instanceof net.minecraft.world.entity.player.Player) : isFollowing(e, player, stop, SQUAD_RANGE)) all.add(e);
+        for (UUID id : query.onDutyOf(player.getUUID())) {
+            Entity e = level.getEntity(id);
+            if (e != null && e.isAlive() && player.getUUID().equals(query.ownerOf(e)) && !query.countedDead(id) && isFollowing(e, player, stop, SQUAD_RANGE)) all.add(e);
+        }
+        for (Entity e : level.getAllEntities()) {
+            UUID owner = query.ownerOf(e);
+            if (owner == null || !e.isAlive() || query.countedDead(e.getUUID()) || e.getVehicle() instanceof Player || !leaves.test(e) || all.contains(e)) continue;
+            if (owner.equals(player.getUUID()) || !(level.getPlayerByUUID(owner) instanceof Player there && there.isAlive() && leaves.test(there))) all.add(e);
         }
         player.serverLevel().getEntities(player, new AABB(stop, stop).inflate(FOLLOW_RANGE), e -> isFollowing(e, player, stop, FOLLOW_RANGE) && query.ownerOf(e) == null).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(stop))).ifPresent(all::add);

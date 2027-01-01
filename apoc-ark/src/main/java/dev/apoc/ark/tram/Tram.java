@@ -190,7 +190,12 @@ public final class Tram extends Deck implements Trams.Tram {
             go(Doing.FADES);
             return;
         }
-        for (ServerPlayer rider : riders) if (!with.containsKey(rider.getUUID())) with.put(rider.getUUID(), Companions.byTram(rider, Vec3.atBottomCenterOf(track.stop()), trip.everybody()));
+        for (ServerPlayer rider : riders) {
+            if (with.containsKey(rider.getUUID())) continue;
+            List<Entity> along = Companions.byTram(rider, Vec3.atBottomCenterOf(track.stop()), trip::leaves);
+            with.values().forEach(along::removeAll);
+            with.put(rider.getUUID(), along);
+        }
         if (ticks == DARK) {
             entityData.set(LIT, false);
             riders.forEach(TramLine::dark);

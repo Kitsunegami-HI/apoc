@@ -73,6 +73,7 @@ public final class Visits {
         Vec3 to = Vec3.atBottomCenterOf(Places.by(level, building.place(marker, instance.corner()), Places.stood(level.players(), player)));
         if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
         player.setData(IN, instance.id());
+        player.removeData(GOT_ON);
         player.teleportTo(level, to.x, to.y, to.z, marker.facing() == null ? player.getYRot() : marker.yaw(), 0);
         if (player.level() != level) return false;
         Telling.cameIn(player, instance);

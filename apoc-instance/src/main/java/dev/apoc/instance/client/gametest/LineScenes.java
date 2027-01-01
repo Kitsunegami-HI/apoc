@@ -57,7 +57,11 @@ public final class LineScenes {
             new Step("dream", p -> {}, NOTHING, () -> in(Setting.DREAM), 24),
             new Step("dream_rides", p -> {}, NOTHING, () -> true, 30),
             new Step("dream_stands", p -> {}, NOTHING, () -> standing, 30),
-            new Step("platform", LineScenes::out, NOTHING, () -> !MC.player.isPassenger(), 60),
+            new Step("platform", p -> {
+                out(p);
+                // Else no horde comes at all.
+                run(p, "gamerule doMobSpawning true");
+            }, NOTHING, () -> !MC.player.isPassenger(), 60),
             new Step("holds", p -> {}, NOTHING, () -> true, 110),
             new Step("held", LineScenes::enemies, NOTHING, () -> true, 50),
             new Step("two_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 90),
@@ -75,6 +79,7 @@ public final class LineScenes {
         List<Step> steps = new java.util.ArrayList<>(STEPS.subList(0, STEPS.stream().map(Step::name).toList().indexOf("holds")));
         steps.add(new Step("real_time", p -> Stage.hurry = 1, NOTHING, () -> true, 200));
         for (int i = 1; i <= 7; i++) steps.add(new Step("fight_" + i * 15, LineScenes::enemies, NOTHING, () -> true, 300));
+        steps.add(new Step("fight_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 60));
         return steps;
     }
 

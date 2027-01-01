@@ -48,7 +48,9 @@ public final class TramTests {
         final List<ServerPlayer> brought = new ArrayList<>();
         final Predicate<Trams.Tram> goes;
         final Supplier<Optional<Onward>> onward;
-        boolean over, everybody;
+        /** The place all companions leave with it; nowhere by default. */
+        AABB place = new AABB(0, 0, 0, 0, 0, 0);
+        boolean over;
 
         Told(Predicate<Trams.Tram> goes, Supplier<Optional<Onward>> onward) {
             this.goes = goes;
@@ -76,8 +78,8 @@ public final class TramTests {
         }
 
         @Override
-        public boolean everybody() {
-            return everybody;
+        public boolean leaves(Entity one) {
+            return place.contains(one.position());
         }
 
         @Override
@@ -165,7 +167,7 @@ public final class TramTests {
         companions(h, false);
     }
 
-    /** From within the dream all do, wherever they are, whatever they were told and however they are. */
+    /** From within the dream all do, wherever they are, whatever they were told and however they are; but not one whose own player stays there. */
     @GameTest(template = BoatTests.ROOM, batch = "tram-everybody", timeoutTicks = 1400)
     public static void allOfThemCome(GameTestHelper h) {
         companions(h, true);
@@ -178,9 +180,14 @@ public final class TramTests {
         player.teleportTo(from.stop().getX() + 3.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
         Wolf near = hired(level, player, from.stop().offset(4, 1, 3)), far = hired(level, player, from.stop().offset(-2, 0, -28)), down = hired(level, player, from.stop().offset(-2, 0, -25));
         far.setOrderedToSit(true);
+        ServerPlayer stays = TestPlayers.join(level, p -> {});
+        stays.teleportTo(from.stop().getX() + 5.5, from.stop().getY() + 1, from.stop().getZ() + 0.5);
+        Wolf theirs = hired(level, stays, from.stop().offset(5, 1, 2)), left = hired(level, player, from.stop().offset(-2, 0, -22));
+        // Whose player is nowhere.
+        StandInDuty.hire(left, java.util.UUID.randomUUID());
         StandInMedical.down(down, true);
         Told there = new Told(tram -> false, Optional::empty), here = new Told(tram -> !tram.riders().isEmpty() && tram.stood() > 30, () -> Optional.of(new Onward(level, to, there)));
-        here.everybody = everybody;
+        if (everybody) here.place = new AABB(from.stop()).inflate(50, 12, 50);
         Tram tram = of(Trams.get().send(level, from, here).orElseThrow());
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(tram.stood() > 0, "it does not stand yet"))
@@ -197,6 +204,8 @@ public final class TramTests {
                     h.assertTrue(near.getVehicle() instanceof TramSeat seat && seat.tram() == next, "she who sat with them sits in " + near.getVehicle());
                     h.assertTrue((Aboard.deck(far) == next) == everybody, "one who was to wait is in " + Aboard.deck(far));
                     h.assertTrue((Aboard.deck(down) == next) == everybody, "one who is down is in " + Aboard.deck(down));
+                    h.assertTrue((Aboard.deck(left) == next) == everybody, "one whose player is gone is in " + Aboard.deck(left));
+                    h.assertTrue(Aboard.deck(theirs) != next, "one whose player has stayed is taken from them");
                     h.assertTrue(!everybody || !down.isPassenger() && Math.abs(in(down, next).y - TramShape.FLOOR) < 1e-3, "she who is down does not lie on its floor, but at " + in(down, next));
                 })
                 .thenWaitUntil(() -> h.assertTrue(Aboard.deck(player) instanceof Tram next && next.stood() > 0, "it does not stand yet"))
@@ -205,13 +214,14 @@ public final class TramTests {
                     near.stopRiding();
                     Vec3 off = next.pose().in(near.position());
                     h.assertTrue(off.x > TramShape.HALF && Math.abs(off.y - TramShape.FLOOR) < 0.1, "she gets off to " + off);
-                    for (Wolf wolf : List.of(near, far, down)) {
+                    for (Wolf wolf : List.of(near, far, down, theirs, left)) {
                         StandInDuty.hire(wolf, null);
                         StandInMedical.down(wolf, false);
                         wolf.discard();
                     }
                     next.discard();
                     TestPlayers.leave(player);
+                    TestPlayers.leave(stays);
                     free(h, from);
                     free(h, to);
                 }).thenSucceed();

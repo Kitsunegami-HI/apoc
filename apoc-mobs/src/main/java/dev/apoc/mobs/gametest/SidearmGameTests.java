@@ -100,7 +100,7 @@ public final class SidearmGameTests {
      * Its first dry, it takes up the second, near or not; that dry too, it keeps it. The second dry with the first not, it goes
      * back to the first though they are near, and stays with it.
      */
-    @GameTest(template = MobsGameTests.EMPTY, batch = "sidearm-dry", timeoutTicks = 100)
+    @GameTest(template = MobsGameTests.EMPTY, batch = "sidearm-dry", timeoutTicks = 600)
     public static void itTakesUpItsSecondWithTheFirstDry(GameTestHelper h) {
         Bandit dry = sidearmed(h, new Vec3(1.5, 0, 1.5));
         Bandit spent = sidearmed(h, new Vec3(3.5, 0, 1.5));
@@ -108,6 +108,8 @@ public final class SidearmGameTests {
         dry.setLoads(0);
         ServerPlayer[] near = new ServerPlayer[1];
         h.startSequence()
+                // A chunk's border may run between the two, and its chunk not tick yet while the machine is busy.
+                .thenWaitUntil(() -> h.assertTrue(dry.tickCount > 0 && spent.tickCount > 0, "their places do not tick yet"))
                 .thenIdle(3)
                 .thenExecute(() -> {
                     h.assertTrue(dry.sidearmOut(), "its first dry, it did not take up its second");
@@ -121,7 +123,6 @@ public final class SidearmGameTests {
                     near[0] = TestPlayers.fighter(h, new Vec3(3.5, 0, 4.5));
                     spent.setTarget(near[0]);
                 })
-                // Not within so many ticks: once in a dozen runs of the whole suite it took longer than three, nobody knows why.
                 .thenWaitUntil(() -> h.assertTrue(spent.sidearmOut(), "with them near it did not take up its second: it is after " + spent.getTarget()
                         + ", knows " + spent.awareness().of(near[0]) + ", is " + spent.tickCount + " ticks old, its place ticks " + h.getLevel().isPositionEntityTicking(spent.blockPosition())))
                 .thenExecute(() -> {

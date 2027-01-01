@@ -249,7 +249,7 @@ public final class TramStops {
             GlobalPos here = GlobalPos.of(level.dimension(), getBlockPos());
             HUSHED.add(here);
             if (into % 20 == 0 && gone < 0) RepelEvent.post(level, getBlockPos().above().getCenter(), AWAY, 40);
-            if (into >= LIT && gone < 0 && !lit) lamps(level, (into - LIT) / APART + 1, true);
+            if (into >= LIT && gone < 0 && (into - LIT) % APART == 0) lamps(level, (into - LIT) / APART + 1, true);
             if (into == SAYS) says(level, getBlockPos(), COMING.get());
             if (into == COMES) tram = Trams.get().send(level, track(), new Out(level)).orElse(null);
             if (into > COMES && tram == null && gone < 0) gone = 0;
@@ -261,7 +261,6 @@ public final class TramStops {
                 return;
             }
             into = gone = -1;
-            lamps = null;
             first = null;
             HUSHED.remove(here);
         }
@@ -274,7 +273,12 @@ public final class TramStops {
                 BlockState state = level.getBlockState(pos);
                 if (isLamp(state) && state.getValue(BlockStateProperties.LIT) != on) level.setBlock(pos, state.setValue(BlockStateProperties.LIT, on), Block.UPDATE_ALL);
             }
-            if (until == lamps.size()) lit = on;
+            // Some of them on is enough to have them put out, should it be cut short.
+            if (on) lit = true;
+            else if (until == lamps.size()) {
+                lit = false;
+                lamps = null;
+            }
         }
 
         private static boolean isLamp(BlockState state) {

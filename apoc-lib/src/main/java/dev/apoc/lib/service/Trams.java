@@ -54,8 +54,12 @@ public interface Trams {
         /** {@code player} is in it, and in its level, from now on: they came with it. */
         default void brought(ServerPlayer player, Tram tram) {}
 
-        /** Whether all companions of those in it that are in the level go with them, wherever they are and whatever ails them; else those who go with them through any change of dimension. */
-        default boolean everybody() {
+        /**
+         * Whether {@code one}, a companion or a player somewhere in its level, is in the place that all companions leave with
+         * it, whatever they were told and whatever ails them; only those whose player is there too, and not in it, stay with
+         * them. Nobody is, unless it is said: then those go who go with a player through any change of dimension.
+         */
+        default boolean leaves(Entity one) {
             return false;
         }
 

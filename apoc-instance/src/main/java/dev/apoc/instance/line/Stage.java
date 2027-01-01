@@ -46,8 +46,8 @@ public final class Stage {
     private static final int QUIET = 200, BOARDS = 600, SAYS = 330;
     /** For tests and scenes: how many times as fast all that waiting goes by. */
     public static int hurry = 1;
-    /** With nobody in it for so long it is over, in ticks. */
-    private static final int DESERTED = 200;
+    /** With nobody in it for so long it is over; where a tram has left somebody behind, the next comes so long after, or sooner; in ticks. */
+    private static final int DESERTED = 200, AGAIN = 200;
     /** How much harder each is than the one before, in tiers. */
     private static final double HARDER = 0.5;
 
@@ -216,6 +216,7 @@ public final class Stage {
                 TramStops.says(level, middle, TramStops.COMING.get());
                 int size = (8 + 4 * kept.number()) * inside.size();
                 horde = HordeService.get().request(level, new HordeService.Request(middle, size, tier(), Optional.empty(), CAUSE), inside.stream().map(Entity::getUUID).toList()).orElse(null);
+                if (horde == null) LOG.info("Nobody comes to {}: no infected, or the world has none spawn", instance);
             }
             case HOLDS -> {
                 if (ticks < (station.seconds() + 5 * (kept.number() - 1)) * 20 / hurry) break;
@@ -225,12 +226,11 @@ public final class Stage {
                 horde = null;
             }
             case DONE -> {
-                // Whoever is left there has a way out at any time.
-                if (on == null && back == null && ticks % 20 == 1) {
-                    TramStops.says(level, middle, TramStops.COMING.get());
-                    track(instance, station.on()).flatMap(track -> Trams.get().send(level, track, new On(instance))).ifPresent(tram -> on = tram);
-                    track(instance, station.back()).flatMap(track -> Trams.get().send(level, track, new Back(instance))).ifPresent(tram -> back = tram);
-                }
+                // Whoever is left there has both ways at any time.
+                if (on != null && back != null || ticks % AGAIN != 1) break;
+                TramStops.says(level, middle, TramStops.COMING.get());
+                if (on == null) track(instance, station.on()).flatMap(track -> Trams.get().send(level, track, new On(instance))).ifPresent(tram -> on = tram);
+                if (back == null) track(instance, station.back()).flatMap(track -> Trams.get().send(level, track, new Back(instance))).ifPresent(tram -> back = tram);
             }
         }
         return false;
@@ -274,7 +274,18 @@ public final class Stage {
 
     /** One that stands till somebody is in it, and then for a while longer. */
     private abstract class Waiting implements Trip {
+        final Instance instance;
         private int boarded;
+
+        Waiting(Instance instance) {
+            this.instance = instance;
+        }
+
+        /** All the companions in the station, and none in another. */
+        @Override
+        public boolean leaves(Entity one) {
+            return one.level() instanceof ServerLevel level && instance.holds(level, one.blockPosition());
+        }
 
         @Override
         public boolean goes(Tram tram) {
@@ -288,19 +299,12 @@ public final class Stage {
             return true;
         }
 
-        void leaves() {}
-
-        @Override
-        public boolean everybody() {
-            return true;
-        }
+        abstract void leaves();
     }
 
     private final class On extends Waiting {
-        private final Instance instance;
-
         On(Instance instance) {
-            this.instance = instance;
+            super(instance);
         }
 
         @Override
@@ -310,6 +314,8 @@ public final class Stage {
 
         @Override
         void leaves() {
+            // Whoever is late gets to where the others are, as long as those are at it.
+            if (next != null && next.phase().compareTo(Instance.Phase.CLOSING) < 0 && next.stage() != null && next.stage().step != Step.DONE) return;
             instance.level().ifPresent(level -> next = open(level.getServer(), kept::next, kept.number() + 1, kept.seen()));
         }
 
@@ -325,10 +331,8 @@ public final class Stage {
     }
 
     private final class Back extends Waiting {
-        private final Instance instance;
-
         Back(Instance instance) {
-            this.instance = instance;
+            super(instance);
         }
 
         @Override
