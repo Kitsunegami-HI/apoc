@@ -7,12 +7,13 @@ from scene import B, E, N, S, W
 from kits.shops import House, row
 from places.homes_house import gabled
 from places.shops_broken import sweets
-from places.shops_burnt import liquor
+from places.shops_burnt import burnt, liquor
 from places.shops_cafe import cafe, tobacco
-from places.shops_chemist import greengrocer
-from places.shops_inn import butcher
+from places.shops_chemist import chemist, greengrocer
+from places.shops_inn import butcher, inn
 from places.shops_iron import electrician, ironmonger
 from places.shops_mansion import barber
+from places.shops_pachinko import hall as pachinko
 
 DOORS = {"shop_door_glass", "sliding_door_wood", "apartment_door"}
 PANE = {"shopfront_glass", "window_sliding", "window_ribbon", "window_frosted"}
@@ -221,8 +222,9 @@ pp  c
 
 
 def apartments(seed=1):
-    """Three storeys of flats, their balconies to the street, the way in at the west end under a canopy: glass doors, nailed up from without. The rooms come with the next stretch: nobody sees into
-    them from here."""
+    """Three storeys of flats, their balconies to the street, the way in at the west end under a canopy: glass doors that were nailed up from without, until somebody tore the boards off
+    one of them. Whoever stayed shut himself in on the top storey: the last flight is full of furniture. The flats on the ground floor were sealed from outside. One door stands open,
+    on the first floor: a family of three, that packed for a few days. The rain has come in at their side window ever since, and the floor before it is rotten."""
     h = House("apartments", 16, "town_plaster_ochre", (0, 4, 8, 12), front=11, seed=seed, slab="weathered_concrete", ground="weathered_concrete", sides="town_plaster_ochre")
     h.flat(rim="town_plaster_ochre"); h.patina(26, 6)
     for level in range(3):
@@ -242,7 +244,93 @@ def apartments(seed=1):
     h.put(0, 10, 7, "window_sliding[facing=west,condition=broken]"); h.put(0, 10, 8, "window_sliding[facing=west,condition=whole]")
     h.fill(4, 1, 5, 14, 3, 10, "weathered_concrete")                    # nothing to be seen within but dark
     h.big(4, 13, 6, "rooftop_water_tank", S); h.put(9, 13, 8, "tv_antenna[facing=south]"); h.put(12, 13, 6, "roof_vent")
+    stairs(h); sealed(h); family(h)
     return h
+
+
+# The middle of the floor that gives way, and the nine cells of it; what lies under it is the room one comes down in. All by the house's own count.
+ROTTEN = (12, 5, 8)
+
+
+def stairs(h):
+    """The stair: a flight, a landing, a flight, as in any such house; the one after that nobody gets up."""
+    step, wall = "weathered_concrete_stairs", "town_plaster_white"
+    h.clear(1, 1, 5, 4, 3, 10); h.fill(0, 1, 8, 0, 2, 8, None); h.door(0, 1, 8, W, "shop_door_glass", "left", True)
+    for level in (0, 1):
+        y = 4 * level
+        h.fill(5, y + 1, 5, 5, y + 3, 10, wall); h.clear(3, y + 4, 5, 4, y + 4, 7)
+        h.stairs(3, y + 1, 7, N, 2, 1, step, head=2); h.fill(3, y + 2, 5, 4, y + 2, 5, "weathered_concrete"); h.stairs(4, y + 3, 6, S, 2, 1, step, head=2)
+    for z in (5, 6, 7):
+        h.back(2, 5, z, E, "balcony_railing")
+    # what was carried down from the top floor and wedged in the flight, up to the ceiling
+    for x, y, z, what in ((3, 6, 7, "crate_stack"), (3, 7, 7, "tansu[facing=south]"), (3, 7, 6, "crate_stack"), (4, 7, 5, "paper_box_stack[facing=south]"), (3, 7, 5, "crate_stack"), (4, 8, 7, "crate_stack"), (4, 9, 7, "crate_stack")):
+        h.put(x, y, z, what)
+    # below: the nailed door of the ground floor with the notice beside it, a bicycle under the stair, what was left by the letter boxes
+    h.fill(5, 1, 9, 5, 2, 9, "boarded_window[facing=west,broken=false]"); h.put(4, 2, 10, "quarantine_notice_board[facing=west]"); h.put(4, 3, 8, "electric_meter[facing=west]"); h.put(4, 1, 10, "trash_bags[facing=west]")
+    h.big(1, 1, 5, "bicycle", S); h.put(1, 1, 6, "left_behind[thing=umbrella,facing=east]"); h.put(1, 1, 10, "shoe_rack[facing=north]"); h.put(2, 1, 10, "planter[facing=north]"); h.put(4, 1, 5, "crate_stack")
+    h.put(2, 1, 9, "scattered_papers[facing=west]"); h.put(3, 1, 8, "leaf_litter[facing=east]"); h.put(1, 1, 7, "wood_debris[facing=north]"); h.put(1, 1, 9, "leaf_litter[facing=south]")
+    h.put(2, 3, 8, "industrial_lamp[facing=east,state=off]"); h.put(1, 3, 10, "electric_breaker[state=off,facing=north]")
+    # above: what stood before the neighbours' door and before the pane that is out
+    h.put(1, 5, 10, "washing_machine[facing=north]"); h.put(2, 5, 10, "cardboard_boxes[facing=north]"); h.put(3, 5, 10, "crate_stack"); h.put(3, 6, 10, "paper_box_stack[facing=north]"); h.put(3, 7, 10, "paper_box_stack[facing=east]")
+    h.put(4, 5, 10, "planter[facing=north]"); h.put(1, 5, 5, "trash_cage[facing=south]"); h.put(1, 5, 8, "broken_glass_debris[facing=east]"); h.put(2, 5, 9, "leaf_litter[facing=north]")
+    h.put(2, 7, 9, "industrial_lamp[facing=east,state=off]"); h.put(4, 7, 9, "gas_meter[facing=west]"); h.put(1, 7, 5, "wall_vent[facing=south]")
+
+
+def sealed(h):
+    """The flat on the ground floor one comes down in: shut from the hall, emptied by its people, with a door to the lane behind."""
+    wall = "town_plaster_white"
+    h.clear(9, 1, 5, 14, 3, 10); h.fill(8, 1, 5, 8, 3, 10, wall); h.fill(9, 0, 5, 14, 0, 10, "pier_timber_planks")
+    for x in range(9, 15):                                              # plaster within, as far as no window is there
+        for y in (1, 2, 3):
+            for z in (4, 11):
+                if h.name(x, y, z) == h.wall + "_worn":
+                    h.put(x, y, z, h.wall)
+    h.clear(10, 1, 4, 10, 2, 4); h.door(10, 1, 4, N, "apartment_door", "left", True)
+    for x, z in ((9, 9), (9, 10), (10, 10), (14, 5), (13, 5)):
+        h.put(x, 0, z, "tatami[facing=east]")
+    for x, y, z, what in ((9, 1, 9, "kitchen_sink[facing=east]"), (9, 1, 10, "kitchen_stove[facing=east]"), (9, 3, 10, "exhaust_fan[state=off,facing=east]"), (9, 1, 5, "tall_locker_bottom[facing=south]"), (9, 2, 5, "tall_locker_top[facing=south]"),
+                          (14, 1, 5, "crate_stack"), (14, 2, 5, "paper_box_stack[facing=west]"), (13, 1, 5, "cardboard_boxes[facing=south]"), (12, 1, 5, "wood_debris[facing=south]"), (14, 1, 6, "roof_debris[facing=west]"),
+                          (14, 1, 10, "shoe_rack[facing=north]"), (10, 1, 10, "wood_debris[facing=east]"), (12, 1, 10, "roof_debris[facing=north]"), (9, 1, 7, "concrete_rubble[size=small,facing=east]"), (14, 1, 8, "leaf_litter[facing=west]"),
+                          (11, 1, 6, "scattered_papers[facing=north]"), (10, 1, 5, "leaf_litter[facing=south]"), (14, 3, 8, "vent_duct[facing=west]"), (14, 3, 7, "vent_duct[facing=west]"), (9, 3, 7, "bunker_wall_clock[state=off,facing=east]")):
+        h.put(x, y, z, what)
+
+
+def family(h):
+    """Three of them: three pairs of shoes by the door, three cushions, two of them still at the table. The closet is open and the bedding gone; the satchel stayed."""
+    wall, mat = "town_plaster_white", "tatami[facing=south]"
+    h.clear(5, 5, 9, 5, 6, 9); h.door(5, 5, 9, W, "apartment_door", "left", True)
+    h.fill(6, 4, 5, 8, 4, 10, "pier_timber_planks"); h.fill(6, 4, 9, 6, 4, 10, "weathered_concrete"); h.fill(10, 4, 7, 14, 4, 10, mat); h.fill(9, 4, 5, 9, 4, 10, "pier_timber_planks"); h.fill(10, 4, 5, 14, 4, 6, "pier_timber_planks")
+    # the kitchen
+    h.big(6, 5, 5, "home_fridge", S); h.put(7, 5, 5, "kitchen_sink[facing=south]"); h.put(8, 5, 5, "kitchen_stove[facing=south]"); h.put(8, 7, 5, "exhaust_fan[state=off,facing=south]"); h.put(7, 7, 5, "supermarket_shelf[condition=empty,facing=south]")
+    h.put(8, 5, 10, "washing_machine[facing=north]"); h.put(7, 5, 10, "clothes_basket[facing=north]"); h.put(6, 5, 10, "shoe_rack[facing=north]"); h.put(6, 5, 9, "left_behind[thing=trainers,facing=east]"); h.put(6, 5, 8, "left_behind[thing=sandals,facing=north]")
+    h.put(6, 7, 7, "electric_breaker[state=off,facing=east]"); h.put(7, 7, 8, "industrial_lamp[facing=south,state=off]"); h.put(8, 5, 7, "scattered_papers[facing=west]")
+    # paper screens to the room with mats, one pushed aside; the closet along its north side
+    h.fill(9, 5, 5, 9, 7, 6, wall); h.fill(9, 5, 10, 9, 7, 10, wall); h.fill(9, 7, 7, 9, 7, 9, "pier_timber_planks")
+    for y in (5, 6):
+        h.put(9, y, 7, "shoji_screen[facing=east]")
+    h.fill(10, 5, 6, 14, 7, 6, wall)
+    for x in (10, 11, 13, 14):
+        for y in (5, 6):
+            h.put(x, y, 6, "shoji_screen[facing=south]")
+    h.clear(12, 5, 6, 12, 6, 6)
+    h.put(12, 6, 5, "pier_timber_slab[type=bottom]"); h.put(12, 5, 5, "cardboard_boxes[facing=south]"); h.put(12, 7, 5, "paper_box_stack[facing=south]")
+    # along the windows to the street what there is of furniture, so that the way leads over the mats
+    for x, what in ((10, "tansu[facing=north]"), (11, "tv_old[facing=north]"), (12, "paper_box_stack[facing=north]"), (13, "magazine_rack[facing=north]"), (14, "crate_stack")):
+        h.put(x, 5, 10, what)
+    h.put(12, 6, 10, "paper_box_stack[facing=east]"); h.put(13, 6, 10, "cardboard_boxes[facing=north]")
+    h.put(10, 6, 10, "left_behind[thing=photograph,facing=north]"); h.put(14, 6, 10, "left_behind[thing=satchel,facing=north]")
+    h.put(10, 5, 9, "floor_cushion[facing=west]"); h.put(10, 7, 8, "industrial_lamp[facing=east,state=off]")
+    # the side window down to the floor, its panes out, and what the rain of years has made of the mats before it
+    for z in (7, 8):
+        for y in (5, 6):
+            h.put(15, y, z, "window_sliding[facing=east,condition=broken]")
+    x, y, z = ROTTEN
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            h.put(x + dx, y - 1, z + dz, mat if (dx, dz) in ((-1, -1), (-1, 1)) else "moss_ground" if (dx, dz) == (1, 0) else "pier_timber_planks")      # bare: nothing lies on what is to fall
+    h.put(14, 5, 7, "broken_glass_debris[facing=west]"); h.put(14, 5, 8, "leaf_litter[facing=south]"); h.put(14, 5, 9, "weeds[variant=3,facing=west]")
+    for cx in range(10, 15):                                            # the ceiling has the same stain
+        h.put(cx, 8, 8, "town_plaster_white_worn")
 
 
 def closed(p):
@@ -287,3 +375,19 @@ def home():
     p = closed(place("homes_street_1", gabled(1, "town_plaster_white", "roof_tile_grey", "packed", car="kei_van"), 1))
     p.fill(6, 1, 12, 6, 2, 12, "window_sliding[facing=south,condition=boarded]")
     return p
+
+
+def north_east():
+    """The north side past the footbridge: one that burnt, the chemist who lived on the clinic; on its far side the last house before the dike, low under its tiles."""
+    from kits.homes import place
+    from places.homes_house import verandah
+    cures = row("shops_street_cures", [burnt(1), shut(chemist(0), "", "=")], 11, fronts=False)
+    return [(cures, 119), (closed(place("homes_street_2", verandah(1, "town_wood_siding"), 2)), 168)]
+
+
+def south_east():
+    """The south side: the inn behind the bridge with a barber's beside it, the pachinko hall, the police box."""
+    from places.offices_koban import places as koban
+    stay = row("shops_street_stay", [shut(barber(2, "town_plaster_ochre", "mall_cladding_green"), "", "=", plain=True), shut(inn(1, "town_plaster_grey"))], 12, fronts=False)
+    balls = row("shops_street_balls", [shut(pachinko(0))], 13, fronts=False)
+    return [(stay, 104), (balls, 120), (list(koban())[1], 136)]

@@ -8,7 +8,7 @@ import math
 from collections import deque
 from functools import lru_cache
 
-from scene import DEEP, LOW, WIDE, B, waves, weed
+from scene import DEEP, LOW, FIRST, B, waves, weed
 
 PATH = ((-8, 62), (0, 62), (10, 62), (20, 62), (29, 62.2), (36.5, 61.6), (42, 58), (44, 52.8), (45.8, 48.4), (49.6, 45.4), (56, 44.5), (64, 44.5), (90, 44.5), (124, 44.5))
 HALF, EDGE = 3.55, 5.1                  # from its middle to the end of the asphalt, and of its shoulder
@@ -68,7 +68,7 @@ def on_road(x, z):
 def heights():
     """The top of the ground of every column, and which columns are level."""
     flat = {}
-    for x in range(WIDE):
+    for x in range(FIRST):
         for z in range(DEEP):
             got = on_road(x, z)
             if got and x > PORTAL:
@@ -82,11 +82,11 @@ def heights():
         x, z = todo.popleft()
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = x + dx, z + dz
-            if n not in far and 0 <= n[0] < WIDE and 0 <= n[1] < DEEP:
+            if n not in far and 0 <= n[0] < FIRST and 0 <= n[1] < DEEP:
                 far[n], base[n] = far[x, z] + 1, base[x, z]
                 todo.append(n)
     out = {}
-    for x in range(WIDE):
+    for x in range(FIRST):
         for z in range(DEEP):
             if (x, z) in flat:
                 out[x, z] = flat[x, z]
@@ -189,8 +189,8 @@ def ground(b):
                 b.put(x, h + 1, z, "asphalt_slab[type=bottom]")
         elif got and x > PORTAL:
             b.put(x, h, z, "road_gravel_shoulder" if b.roll(x, z) < .72 else TURF)
-    b.fill(57, 0, 41, WIDE - 1, 0, 47, "asphalt_road")
-    b.road |= {(x, z) for x in range(57, WIDE) for z in range(41, 48)}
+    b.fill(57, 0, 41, FIRST - 1, 0, 47, "asphalt_road")
+    b.road |= {(x, z) for x in range(57, FIRST) for z in range(41, 48)}
     hill = [c for c in tops if far[c]]
     b.crags(hill, least=3)
     # Along the road the foot of the cut is held by a wall, old and dry
@@ -210,7 +210,7 @@ def wood(b, clear=()):
     """Trees, and what grows under them. `clear`: columns nobody plants anything on."""
     tops, far = heights()
     r, stands = b.rng, []
-    spots = [c for c in tops if far[c] >= 2 and c not in clear and 3 <= c[0] <= WIDE - 4 and 3 <= c[1] <= DEEP - 4]
+    spots = [c for c in tops if far[c] >= 2 and c not in clear and 3 <= c[0] <= FIRST - 4 and 3 <= c[1] <= DEEP - 4]
     r.shuffle(spots)
     for x, z in SCREEN:                                                 # these stand between the lorry and the roofs of the town
         if b.tree(x, tops[x, z] + 1, z, "cedar", 15, 19):
