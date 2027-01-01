@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeSet;
+import javax.annotation.Nullable;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -59,6 +60,9 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
     /** How far the crystals bob, in pixels, and the lantern swings, in degrees: more as it speeds up or slows down. */
     private static final float BOB = 1.2f, SWING = 4, SWING_ON = 40;
 
+    /** The one in use, for what draws a ferry that is not there ({@link HomecomingScreen}); another after a reload. */
+    private static @Nullable FerryRenderer current;
+
     private final ModelPart root;
     private final List<ModelPart> rings, thrusters, doors, ramps, legs, crystals, lanterns;
     /** The inside, lit by its own lamps, and the windows, see-through: each is drawn on its own. */
@@ -68,6 +72,7 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
 
     public FerryRenderer(EntityRendererProvider.Context context) {
         super(context);
+        current = this;
         root = context.bakeLayer(LAYER);
         rings = parts("ring_left", "ring_right");
         thrusters = parts("thruster_left", "thruster_right");
@@ -109,10 +114,29 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         FerryFlight.Pose now = flight.at(time);
         if (flight.gone(time)) return;
         float ahead = (float) (now.on() - flight.at(time - 1).on()) * Mth.cos(now.turned() * Mth.DEG_TO_RAD);
-        pose(now, ahead, time);
 
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(180 - ferry.getYRot() - now.turned()));
+        draw(stack, buffers, now, ahead, time, light);
+        stack.popPose();
+
+        // The circle lies on the pad, wherever the ferry is over it.
+        Vec3 pad = ferry.pad(), at = ferry.getPosition(partialTick);
+        stack.pushPose();
+        stack.translate(pad.x - at.x, pad.y - at.y, pad.z - at.z);
+        FerryLight.circle(stack, buffers, now, time);
+        stack.popPose();
+        super.render(ferry, yaw, partialTick, stack, buffers, light);
+    }
+
+    static @Nullable FerryRenderer current() {
+        return current;
+    }
+
+    /** Draws one that is as {@code now} says and flies on at {@code ahead} blocks a tick, standing at the middle of {@code stack} with its nose to -z. */
+    void draw(PoseStack stack, MultiBufferSource buffers, FerryFlight.Pose now, float ahead, double time, int light) {
+        pose(now, ahead, time);
+        stack.pushPose();
         stack.mulPose(Axis.XP.rotationDegrees(-ahead * DIP));
         stack.scale(-1, -1, 1);
         stack.translate(0, -1.5f, 0);
@@ -139,14 +163,6 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
             stack.popPose();
         }
         stack.popPose();
-
-        // The circle lies on the pad, wherever the ferry is over it.
-        Vec3 pad = ferry.pad(), at = ferry.getPosition(partialTick);
-        stack.pushPose();
-        stack.translate(pad.x - at.x, pad.y - at.y, pad.z - at.z);
-        FerryLight.circle(stack, buffers, now, time);
-        stack.popPose();
-        super.render(ferry, yaw, partialTick, stack, buffers, light);
     }
 
     /** Degrees the thrusters tilt, flying on at {@code ahead} blocks a tick: their jets point back. */

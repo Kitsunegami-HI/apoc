@@ -3,6 +3,7 @@ package dev.apoc.instance;
 import dev.apoc.instance.Instance.Phase;
 import dev.apoc.instance.blueprint.Blueprint;
 import dev.apoc.instance.blueprint.Marker;
+import dev.apoc.instance.story.Telling;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
@@ -66,14 +67,25 @@ public final class Visits {
         if (level != player.level()) TravelPermit.grant(player, level.dimension(), PERMIT_TICKS, ISSUER);
         player.setData(IN, instance.id());
         player.teleportTo(level, to.x, to.y, to.z, marker.facing() == null ? player.getYRot() : marker.yaw(), 0);
-        return player.level() == level;
+        if (player.level() != level) return false;
+        Telling.cameIn(player, instance);
+        return true;
+    }
+
+    /** Back from the dead in one. */
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !event.isEndConquered()) Instances.around(player).ifPresent(instance -> Telling.cameIn(player, instance));
     }
 
     /** Someone has come down in one, by the ferry: it is the one they are in from now on. */
     @SubscribeEvent
     static void onLanding(LandingEvent event) {
         ServerPlayer player = event.player();
-        if (Setting.of(player.level()).isPresent()) Instances.of(player.server).at(player.serverLevel(), event.landing()).ifPresent(i -> player.setData(IN, i.id()));
+        if (Setting.of(player.level()).isPresent()) Instances.of(player.server).at(player.serverLevel(), event.landing()).ifPresent(i -> {
+            player.setData(IN, i.id());
+            Telling.cameIn(player, i);
+        });
     }
 
     /** Nobody respawns in one: the dead come back by the way in. */
@@ -151,7 +163,9 @@ public final class Visits {
 
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) look(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        look(player);
+        Instances.around(player).ifPresent(instance -> Telling.cameIn(player, instance));
     }
 
     @SubscribeEvent

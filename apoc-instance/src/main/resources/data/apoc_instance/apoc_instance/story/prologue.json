@@ -1,14 +1,16 @@
 {
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}, {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}, {"type": "neoforge:mod_loaded", "modid": "apoc_gear"}, {"type": "neoforge:mod_loaded", "modid": "apoc_mobs"}, {"type": "neoforge:mod_loaded", "modid": "apoc_medical"}, {"type": "neoforge:mod_loaded", "modid": "apoc_companion"}, {"type": "neoforge:mod_loaded", "modid": "tacz"}, {"type": "neoforge:mod_loaded", "modid": "apoc_guns"}, {"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
+  "atmosphere": "apoc_instance:prologue_street",
+  "coming_in": [{"type": "apoc_instance:command", "run": "apoc_raid sortie start @s"}],
   "steps": [
     {
       "do": [
         {"type": "apoc_instance:command", "at": "front_seat", "run": [
           "summon apoc_companion:companion ~ ~ ~ {character:\"apoc_companion:kotoba\",outfit:\"field\",CustomName:'{\"translate\":\"apoc_companion.kotoba\"}',Tags:[\"apoc_instance.prologue_her\"],Rotation:[90f,0f]}",
-          "apoc_companion recruit @e[tag=apoc_instance.prologue_her,sort=nearest,limit=1] @s bare",
-          "apoc_medical faint @e[tag=apoc_instance.prologue_her,sort=nearest,limit=1] 1000000"
+          "apoc_companion recruit @e[tag=apoc_instance.prologue_her,distance=..200,sort=nearest,limit=1] @s bare",
+          "apoc_medical faint @e[tag=apoc_instance.prologue_her,distance=..200,sort=nearest,limit=1] 1000000"
         ]},
-        {"type": "apoc_instance:command", "at": "sleeper", "run": "summon apoc_mobs:shambler ~ ~ ~ {Tags:[\"apoc_instance.sleeper\"],Dormant:1b,Abilities:[],PersistenceRequired:1b,Rotation:[0f,0f]}"},
+        {"type": "apoc_instance:command", "at": "sleeper", "run": "summon apoc_mobs:shambler ~ ~ ~-0.19 {Tags:[\"apoc_instance.sleeper\"],Dormant:1b,Abilities:[],PersistenceRequired:1b,Rotation:[0f,0f]}"},
         {"type": "apoc_instance:command", "at": "axe", "run": "summon minecraft:item ~ ~0.1 ~ {Item:{id:\"apoc_gear:fire_axe\",count:1},Age:-32768s}"},
         {"type": "apoc_instance:command", "run": "apoc_medical injure @s left_arm apoc_medical:light_bleed 1 lasting"},
         {"type": "apoc_companion:hands_off", "on": true},
@@ -35,13 +37,21 @@
     },
     {
       "do": [
-        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.1"},
-        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.2"},
-        {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.3"},
-        {"after": 5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.4"}
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_kotoba"},
+        {"after": 0.4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.1"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.out"},
-      "until": [{"type": "apoc_instance:near", "at": "sleeper", "within": 14}]
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:near", "at": "outside", "within": 3}, {"type": "apoc_instance:near", "at": "sleeper", "within": 15}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/inspiration"},
+        {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.4"},
+        {"after": 3.2, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.2"},
+        {"after": 3, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.wake.3"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.down"},
+      "until": [{"type": "apoc:any_of", "conditions": [{"type": "apoc_instance:near", "at": "sleeper", "within": 15}, {"type": "apoc_instance:near", "at": "tunnel", "within": 6}]}]
     },
     {
       "do": [
@@ -67,6 +77,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/director"},
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.street.done"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.come", "with": [{"keybind": "key.apoc_companion.command"}]},
@@ -74,6 +85,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cities"},
         {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.road"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.road"},
@@ -85,14 +97,14 @@
         {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.house"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.house"},
-      "until": [{"type": "apoc_instance:near", "at": "flat", "within": 2.6}]
+      "until": [{"type": "apoc_instance:near", "at": "flat", "within": 1.5}]
     },
     {
       "do": [
         {"type": "apoc_instance:command", "at": "flat", "run": [
           "playsound minecraft:entity.zombie.break_wooden_door block @a ~ ~ ~ 1 0.6",
           "playsound minecraft:block.wood.break block @a ~ ~ ~ 1 0.5",
-          "fill ~-3 ~-2 ~-3 ~2 ~-1 ~4 minecraft:air",
+          "fill ~-1 ~-1 ~-1 ~1 ~-1 ~1 minecraft:air",
           "particle minecraft:block{block_state:\"minecraft:spruce_planks\"} ~ ~-1 ~ 2 0.5 2 0.1 200",
           "particle minecraft:poof ~ ~-3 ~ 2 1 2 0.02 60",
           "summon minecraft:falling_block ~1 ~-1 ~2 {BlockState:{Name:\"minecraft:spruce_planks\"},Time:1,DropItem:0b,CancelDrop:1b}",
@@ -122,6 +134,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/world_design"},
         {"type": "apoc_companion:hands_off", "on": false},
         {"after": 0.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.leg.done", "seconds": 5}
       ],
@@ -130,6 +143,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_nekoyashiki"},
         {"type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.clinic.1"},
         {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.clinic.2", "seconds": 3}
       ],
@@ -178,6 +192,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/guns"},
         {"after": 0.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.fill.1"},
         {"after": 4.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.fill.2"}
       ],
@@ -238,6 +253,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/gun_packs"},
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.yard.done"}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.back"},
@@ -270,10 +286,10 @@
           "apoc_medical set @e[tag=apoc_instance.prologue_her,distance=..200] all 1",
           "apoc_medical set @e[tag=apoc_instance.prologue_her,distance=..200] chest 0.25",
           "apoc_medical injure @e[tag=apoc_instance.prologue_her,distance=..200] chest apoc_medical:burn 1 lasting",
-          "tp @e[tag=apoc_instance.prologue_her,distance=..200] ~ ~ ~ 90 0",
-          "apoc_medical faint @e[tag=apoc_instance.prologue_her,distance=..200] 1000000"
+          "tp @e[tag=apoc_instance.prologue_her,distance=..200] ~ ~ ~ 90 0"
         ]},
-        {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
+        {"after": 0.5, "type": "apoc_instance:command", "at": "porch", "run": "apoc_medical faint @e[tag=apoc_instance.prologue_her,distance=..200] 1000000"},
+        {"after": 1, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
         {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"},
         {"after": 1.5, "type": "apoc_instance:command", "run": "playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 1 0.8"}
       ]
@@ -287,6 +303,7 @@
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/design"},
         {"type": "apoc_instance:command", "run": "apoc_medical revive @e[tag=apoc_instance.prologue_her,distance=..200]"},
         {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.woken.1"},
         {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.woken.2"}
@@ -303,17 +320,75 @@
       "do": [
         {"after": 3.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.bed.2", "seconds": 6}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.operate", "with": [{"keybind": "key.use"}]},
+      "hint": {"translate": "apoc_instance.prologue.hint.operate", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
       "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:disabled", "part": "right_leg"}}]
     },
     {
       "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_akari"},
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_senryou"},
         {"type": "apoc_companion:hands_off", "on": false},
-        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.saved"},
+        {"after": 1, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.saved", "seconds": 4},
         {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.rest", "seconds": 5},
-        {"after": 7, "type": "apoc_instance:close"}
+        {"after": 8, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.levee", "seconds": 4}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.end"}
+      "hint": {"translate": "apoc_instance.prologue.hint.levee", "with": [{"keybind": "key.sneak"}]},
+      "until": [{"type": "apoc_instance:near", "at": "dike", "within": 4}]
+    },
+    {
+      "atmosphere": "apoc_instance:prologue_fields",
+      "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/art"},
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_haru"},
+        {"type": "apoc_instance:command", "at": "dike", "run": "execute as @e[tag=apoc_instance.prologue_her,distance=12..300] run tp @s ^ ^ ^-5"},
+        {"after": 2.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.balloon.1", "seconds": 5},
+        {"after": 5.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.balloon.2", "seconds": 6}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.balloon"},
+      "until": [{"type": "apoc_instance:near", "at": "gateway", "within": 8}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:command", "run": ["playsound apoc_mobs:entity.shambler.alert hostile @a ^ ^ ^-14 1.6 0.8"]},
+        {"after": 0.6, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.chased", "seconds": 3}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.run"},
+      "until": [{"type": "apoc_instance:near", "at": "shelter", "within": 3}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:command", "at": "gateway", "run": ["summon apoc_mobs:shambler ~ ~ ~ {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~2 ~ ~1 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~-1 ~ ~2 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~1 ~ ~-2 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}"]},
+        {"after": 0.3, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.generator", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.generator", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
+      "until": [{"type": "apoc_instance:safehouse"}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_akane"},
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_yui"},
+        {"after": 1.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.power.1", "seconds": 5},
+        {"after": 7, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.power.2", "seconds": 5},
+        {"after": 7, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.roof", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.roof"},
+      "until": [{"type": "apoc_instance:near", "at": "pad", "within": 4}]
+    },
+    {
+      "do": [
+        {"type": "apoc_ark:homecoming"}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.call", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
+      "until": [{"type": "apoc_instance:ferry_called"}]
+    },
+    {
+      "do": [
+        {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/agents"},
+        {"after": 0.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.called", "seconds": 5},
+        {"after": 15, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.aboard", "seconds": 5}
+      ],
+      "hint": {"translate": "apoc_instance.prologue.hint.board"},
+      "until": [{"type": "apoc:not", "condition": {"type": "apoc_instance:near", "at": "gate", "within": 500}}]
     }
   ]
 }

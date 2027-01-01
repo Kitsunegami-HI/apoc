@@ -36,7 +36,8 @@ final class FerryAscent {
         }
     }
 
+    /** Black for whom a story ends here ({@link Homecoming}). */
     static void white(List<ServerPlayer> passengers) {
-        passengers.forEach(p -> ScreenFx.cover(p, ScreenCover.white(WHITE_IN, WHITE_HOLD, WHITE_OUT)));
+        passengers.forEach(p -> ScreenFx.cover(p, Homecoming.due(p) ? ScreenCover.black(WHITE_IN, WHITE_HOLD, WHITE_OUT) : ScreenCover.white(WHITE_IN, WHITE_HOLD, WHITE_OUT)));
     }
 }

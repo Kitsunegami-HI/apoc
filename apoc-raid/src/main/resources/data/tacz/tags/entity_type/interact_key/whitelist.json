@@ -1,0 +1,6 @@
+{
+  "values": [
+    "apoc_raid:corpse",
+    "apoc_raid:mob_corpse"
+  ]
+}

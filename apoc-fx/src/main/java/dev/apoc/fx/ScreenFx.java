@@ -1,6 +1,7 @@
 package dev.apoc.fx;
 
 import dev.apoc.fx.net.FxPayloads;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -33,6 +34,15 @@ public final class ScreenFx {
     /** Acoustic concussion post-processing (double-vision, radial blur, camera sway); defers to blinding flashes. */
     public static boolean stun(ServerPlayer player, ScreenStun stun) {
         return CameraShots.send(player, new FxPayloads.Stun(stun));
+    }
+
+    /**
+     * Shows a title card of the resource packs: {@code assets/<namespace>/apoc_fx/titles/<file>.json}, {@code id} being
+     * {@code <namespace>:<file>/<card>}. One that is part of the HUD waits for those before it; none ever takes a control or
+     * a look from the player. {@link #clear} leaves them alone.
+     */
+    public static boolean title(ServerPlayer player, ResourceLocation id) {
+        return CameraShots.send(player, new FxPayloads.Title(id));
     }
 
     /** Ends every screen effect now. */

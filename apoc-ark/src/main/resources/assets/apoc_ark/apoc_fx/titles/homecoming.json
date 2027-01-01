@@ -1,0 +1,14 @@
+{
+  "presents": {"at": [0.5, 0.49], "align": "center", "over": true, "seconds": 2.4, "lines": [
+    {"image": "apoc_ark:textures/homecoming/house.png", "height": 0.17},
+    {"display": "狐神重工"},
+    {"latin": "KITSUNEGAMI HEAVY INDUSTRIES"},
+    {"rule": 0.16},
+    {"name": "巨　献", "scale": 1.15}
+  ]},
+  "title": {"at": [0.5, 0.31], "align": "center", "over": true, "seconds": 5, "lines": [
+    {"display": "苍穹方舟", "scale": 1.45},
+    {"rule": 0.52},
+    {"name": "魔　蚀　残　响", "scale": 1.2}
+  ]}
+}

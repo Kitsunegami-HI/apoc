@@ -25,6 +25,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // using it (SafehouseScenes). -ParkScenes=ferry: the ferry coming for a pickup (FerryScenes). -ParkScenes=camp, with the
 // jars of apoc-raid and apoc-trade in run/mods: the camp under the ark (CampScenes). -ParkScenes=trip, and
 // :apoc-ark:runGuest -ParkScenes=trip_guest beside it: going down by the ferry on a server (TripScenes).
+// -ParkScenes=homecoming: the end of a story, a picture every four ticks, or -ParkEvery=<ticks> (HomecomingScenes).
 // -ParkScenes=takeoff, or takeoff_alone: the ferry's take-off, a picture every tick (TakeOffScenes).
 // -ParkScenes=voyage, or voyage_alone: down by the ferry and back, with apoc-raid in run/mods (VoyageScenes).
 // -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
@@ -56,6 +57,7 @@ neoForge {
         client {
             if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', (project.property('arkScenes') ?: 'pods').toString()
             if (project.hasProperty('arkPregen')) systemProperty 'apoc.ark.scenes.pregen', project.property('arkPregen').toString()
+            if (project.hasProperty('arkEvery')) systemProperty 'apoc.ark.scenes.every', project.property('arkEvery').toString()
             if (project.hasProperty('arkMoving')) systemProperty 'apoc.ark.scenes.moving', project.property('arkMoving').toString()
             if (project.hasProperty('arkDeckParts')) systemProperty 'apoc.ark.deck.parts', project.property('arkDeckParts').toString()
             if (project.hasProperty('arkSeed')) systemProperty 'apoc.ark.scenes.seed', project.property('arkSeed').toString()

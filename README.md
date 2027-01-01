@@ -30,6 +30,7 @@
 | `docs/design` | — | 策划案和相关规格 |
 | [`docs/scene-content.md`](docs/scene-content.md) | — | 场景美术规范：城镇、建筑、屋里、方块做成什么样算好，按什么顺序做，怎么评 |
 | [`docs/instance-content.md`](docs/instance-content.md) | — | 副本内容规范：一份副本要写哪些文件，建筑里怎么标位置，怎么检查 |
+| [`docs/title-cards.md`](docs/title-cards.md) | — | 字幕卡：序章片头的致谢和演员表、片尾的标题；要改名字、改词看这份 |
 
 公开名都是暂名，modid 在 M1 前冻结（lib 的 `apoc` 已定）。
 

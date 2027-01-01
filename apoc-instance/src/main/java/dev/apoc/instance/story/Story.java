@@ -20,23 +20,26 @@ import net.minecraft.resources.ResourceLocation;
  * (docs/instance-content.md); an instance's data says which is its. What there is to do and to wait for are the lib's
  * {@link Reward}s and {@link Condition}s, whichever mod's; {@link Telling} goes through it.
  *
- * @param atmosphere the air of the place, a profile of apoc-fx: whoever is inside has it, from beginning to end
+ * @param atmosphere the air of the place, a profile of apoc-fx: whoever is inside has it, until a step has another
+ * @param comingIn   what happens to whoever comes in, each time they do: by the way in, back from the dead, logging in
  */
-public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere) {
+public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere, List<Reward> comingIn) {
     /**
      * @param acts     what happens as it begins, one after the other
      * @param hint     what stands at the bottom of the screen while it lasts: which key to press
      * @param until    what has to hold, all of it for one of those inside, for the next to begin, whatever of {@code acts}
      *                 is still to come; with none, the next begins when they have all happened
      * @param safeFall whether falling hurts nobody in there while it lasts
+     * @param atmosphere the air from this step on, instead of the story's or an earlier step's
      */
-    public record Step(List<Act> acts, Optional<Component> hint, List<Condition> until, boolean safeFall) {
+    public record Step(List<Act> acts, Optional<Component> hint, List<Condition> until, boolean safeFall, Optional<ResourceLocation> atmosphere) {
         private static final Codec<Condition> CONDITION = Strict.typed(Condition.CODEC, Condition::codec, "type");
         static final Codec<Step> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
                 Act.CODEC.listOf().optionalFieldOf("do", List.of()).forGetter(Step::acts),
                 ComponentSerialization.CODEC.optionalFieldOf("hint").forGetter(Step::hint),
                 CONDITION.listOf().optionalFieldOf("until", List.of()).forGetter(Step::until),
-                Codec.BOOL.optionalFieldOf("safe_fall", false).forGetter(Step::safeFall)
+                Codec.BOOL.optionalFieldOf("safe_fall", false).forGetter(Step::safeFall),
+                ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Step::atmosphere)
         ).apply(i, Step::new)));
     }
 
@@ -58,12 +61,19 @@ public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere) {
 
     public static final Codec<Story> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
             Step.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("steps").forGetter(Story::steps),
-            ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Story::atmosphere)
+            ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Story::atmosphere),
+            Strict.typed(Reward.CODEC, Reward::codec, "type").listOf().optionalFieldOf("coming_in", List.of()).forGetter(Story::comingIn)
     ).apply(i, Story::new)));
+
+    /** The air while the step {@code at} is on, from 0 on, or once it is over. */
+    public Optional<ResourceLocation> air(int at) {
+        for (int i = Math.min(at, steps.size() - 1); i >= 0; i--) if (steps.get(i).atmosphere.isPresent()) return steps.get(i).atmosphere;
+        return atmosphere;
+    }
 
     /** The names of the building's markers it goes by. */
     public List<String> marked() {
-        return steps.stream().flatMap(step -> Stream.concat(step.acts().stream().flatMap(act -> marked(act.what())), step.until().stream().flatMap(Story::marked))).distinct().toList();
+        return Stream.concat(comingIn.stream().flatMap(Story::marked), steps.stream().flatMap(step -> Stream.concat(step.acts().stream().flatMap(act -> marked(act.what())), step.until().stream().flatMap(Story::marked)))).distinct().toList();
     }
 
     private static Stream<String> marked(Reward what) {

@@ -43,3 +43,8 @@ if (project.hasProperty('fxSeed')) {
     }
     tasks.named('runClient') { dependsOn seedRun }
 }
+
+// Its tests read the title cards and the shaders of all the mods (TitleCardTest, ShaderNamesTest).
+tasks.named('test') {
+    inputs.files(fileTree(rootDir) { include 'apoc-*/src/main/resources/assets/*/apoc_fx/titles/**', 'apoc-*/src/main/resources/assets/*/shaders/**' }).withPropertyName('otherMods')
+}

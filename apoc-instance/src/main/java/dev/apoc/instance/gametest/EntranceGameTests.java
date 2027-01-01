@@ -538,7 +538,7 @@ public final class EntranceGameTests {
                 }).thenSucceed();
     }
 
-    /** With apoc-companion and apoc-medical too: one who lies there waiting to be rescued as it closes was not saved, and counts as dead; her things went with it. */
+    /** With apoc-companion and apoc-medical too: one who lies there waiting to be rescued as it closes was not saved: she is his still, and resting aboard, not counted dead; her things went with it. */
     @GameTest(template = GROUND, batch = ALONE + "not_saved", timeoutTicks = 20000)
     public static void aCompanionLyingThereIsNotSaved(GameTestHelper h) {
         if (!raid() || !ModList.get().isLoaded("apoc_companion") || !ModList.get().isLoaded("apoc_medical")) {
@@ -568,7 +568,7 @@ public final class EntranceGameTests {
             her[0].hurt(her[0].damageSources().drown(), 1000);
             h.assertTrue(MedicalApi.get().isHeld(her[0]), "she does not lie there waiting to be rescued");
         })).thenIdle(60).thenExecute(() -> h.assertFalse(CompanionQuery.get().countedDead(her[0].getUUID()), "she counts as dead while it is open")), h, house).thenExecute(() -> {
-            h.assertTrue(CompanionQuery.get().countedDead(her[0].getUUID()), "she was saved by its closing");
+            h.assertTrue(her[0].isRemoved() && CompanionQuery.get().companionsOf(owner.getUUID()).contains(her[0].getUUID()) && !CompanionQuery.get().countedDead(her[0].getUUID()), "she lies there still, or is his no more, or has died of it");
             h.assertTrue(CorpseQuery.get().lying(owner.server).stream().noneMatch(c -> c.owner().equals(owner.getUUID())), "her corpse is on the list still");
             leave(owner);
         }).thenSucceed();

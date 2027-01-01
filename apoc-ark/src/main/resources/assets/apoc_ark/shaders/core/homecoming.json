@@ -1,0 +1,12 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_ark:homecoming",
+  "samplers": [
+    { "name": "SkySampler" },
+    { "name": "ArkSampler" }
+  ],
+  "uniforms": [
+    { "name": "Look", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] },
+    { "name": "Ark", "type": "float", "count": 4, "values": [0.62, 0.075, 1.0, 0.0] }
+  ]
+}

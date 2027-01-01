@@ -1,0 +1,10 @@
+{
+  "values": [
+    "apoc_raid:large_container",
+    "apoc_raid:loot_container",
+    "apoc_raid:pachinko_machine",
+    "apoc_raid:pickup_beacon",
+    "apoc_raid:the_world_console",
+    "apoc_raid:wall_container"
+  ]
+}

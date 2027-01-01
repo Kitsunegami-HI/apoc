@@ -14,6 +14,7 @@ import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.smoke.ColumnRenderer;
 import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.smoke.SmokeColumn;
+import dev.apoc.fx.client.title.Titles;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -112,6 +113,11 @@ public final class FxClient {
     /** Fades out {@code source}'s atmosphere, or every one (null). */
     public static void clearAtmosphere(@Nullable ResourceLocation source, int ticks) {
         AtmosphereState.clear(source, ticks, FxClock.now());
+    }
+
+    /** Shows a title card ({@link dev.apoc.fx.client.title.TitleCards}): after those that wait, or at once if it goes over everything. */
+    public static void title(ResourceLocation id) {
+        Titles.play(id);
     }
 
     /** Clears all active synced smoke clouds and columns on the client. */

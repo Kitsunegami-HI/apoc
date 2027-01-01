@@ -159,6 +159,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 顶层除了 `steps`，还可以写 `"atmosphere": "<命名空间>:<名字>"`：这个地方的空气，雾、天色、调色都在里面，是 `assets/<命名空间>/apoc_fx/atmosphere/` 里的一份大气。人在里面就有，从第一步到剧情走完以后都在，重进游戏、死了再来也在；出去就没了。不用在每一步里写命令。
 
+还可以写 `"coming_in"`：一串 `do` 里那样的事（不写 `after`），谁进来就对谁做一遍，第一次进、死了从里面再来、重新上线都算。序章用它开始出击：`"coming_in": [{"type": "apoc_instance:command", "run": "apoc_raid sortie start @s"}]`，这样最后坐渡舟走才有结算。坐渡舟下来的副本不用写，落地就开始了。
+
 每一步：
 
 | 字段 | 写什么 |
@@ -167,6 +169,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `hint` | 屏幕下方的一行提示，这一步没完就一直在。写按键用 `{"keybind": "key.sneak"}`，显示的是玩家自己设的键 |
 | `until` | 做到什么算完，写成列表，**里面同一个人全都满足**才算。满足了马上进下一步，`do` 里还没轮到的就不做了。不写 `until`，就是 `do` 全做完了算完 |
 | `safe_fall` | `true` 就是这一步里谁摔下去都不受伤，用来安排摔下去的戏。落地前别换步，不然落地那一下照算 |
+| `atmosphere` | 从这一步起换一份空气，十秒钟慢慢变过去，一直到后面哪一步再换。序章上了河堤雾才散，就是这么写的 |
 
 规矩：
 
@@ -180,9 +183,11 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 | `type` | 做什么 | 还要写的 |
 | --- | --- | --- |
-| `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
+| `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下。把同伴 `tp` 走和让她昏倒要隔半秒：画面上她得滑几刻才到，同一下倒下的话，身子会被拽到台阶边、墙角里去 |
 | `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
+| `apoc_instance:credit` | 里面每个人的屏幕边上浮出一张字幕卡，几秒后散掉，见[字幕卡](title-cards.md)。写在一步的最前面 | `card` 卡的编号 |
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
+| `apoc_ark:homecoming` | 他下一次撤离是一段故事的结尾：渡舟起飞后黑屏，出“狐神重工 巨献”，渡舟飞过云海回方舟，出标题，再到到达大厅看结算。只放一次；`/apoc_ark homecoming` 可以随时看 | |
 | `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
 | `apoc_companion:give` | 玩家的同伴 `who` 得到这些东西：胸挂、背包没有就穿上，枪在手空着的时候拿在手里，别的放进胸挂和背包，放不下的掉在脚边。她不在就没有 | `who`；`items` 物品的列表，原版写法 |
 | `apoc_companion:follow` | 玩家的同伴 `who` 从现在起跟着他，不管他之前叫她在哪儿等着。她不在就没有 | `who` |
@@ -211,6 +216,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:carries` | 身上有这样东西，胸挂和背包里的也算 | `item` 原版配料写法；`count` 几个，默认 1 |
 | `apoc_instance:empty_handed` | 身上什么都没有，穿的、挂的也没有 | |
 | `apoc_instance:switched_on` | 一个部署点激活了 | `at` 部署点的标记 |
+| `apoc_instance:safehouse` | 人在一座开着的安全屋的范围里：发电机启动了 | |
+| `apoc_instance:ferry_called` | 这份副本里有渡舟正在来，或者停着 | |
 | `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算；`companion` 写 `true` 就不看他，看他在这里的同伴 |
 | `apoc_medical:disabled` | 有部位失能了（黑掉），要做手术才好；断掉的手脚也算 | `part` 哪个部位，不写就是哪里都算 |
 | `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |
@@ -227,9 +234,9 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 ### 现成的例子：序章
 
-`story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。正式的街先做了第一截，见 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md)，用 `/apoc_instance prologue street` 进，剧情只有前三步。
+`story/prologue.json` 是整个序章，从翻倒的货车到坐渡舟回方舟，条件和动作都用到了，拿不准就照着抄。它的街由 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md) 搭。
 
-从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
+从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 19 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉，第 31 步起是上河堤以后的。片尾单独看：`/apoc_ark homecoming`。
 
 它要的模组最多，少一个就没有这份副本。跑它的 GameTest 和客户端：`-PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion,apoc-guns`，带上 `apoc-guns` 就带上了 TaCZ。
 
