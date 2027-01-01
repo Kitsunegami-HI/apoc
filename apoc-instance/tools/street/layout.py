@@ -380,30 +380,31 @@ def low(r):
     return f"{'moss_carpet_patch' if r.random() < .6 else 'leaf_litter'}[facing={r.choice(B.SIDES)}]"
 
 
-def age(b):
-    """Cracks, holes and patches in the asphalt; grass in bands along its edges, round what stands on it and out of its worst places."""
+def cracks(b, cells, floor=land.floor_of):
+    """Patches, cracks and holes in the asphalt of these columns."""
     r = b.rng
-    cells = sorted(b.road)
-    whole = [c for c in cells if b.name(c[0], land.floor_of(*c), c[1]) == "asphalt_road" and c[0] > land.PORTAL + 1]
+    whole = [c for c in cells if b.name(c[0], floor(*c), c[1]) == "asphalt_road" and c[0] > land.PORTAL + 1]
     for _ in range(len(whole) // 60):
         x, z = r.choice(whole)
         w, d = r.choice(((2, 3), (3, 2), (4, 2), (2, 2)))
         for i in range(w):
             for k in range(d):
-                if (x + i, z + k) in b.road and b.name(x + i, land.floor_of(x + i, z + k), z + k) == "asphalt_road":
-                    b.put(x + i, land.floor_of(x + i, z + k), z + k, "road_patched")
+                if (x + i, z + k) in b.road and b.name(x + i, floor(x + i, z + k), z + k) == "asphalt_road":
+                    b.put(x + i, floor(x + i, z + k), z + k, "road_patched")
     for _ in range(len(whole) // 26):
         x, z = r.choice(whole)
-        b.blot(x, z, r.randint(5, 13), "road_cracked", y=land.floor_of(x, z))
+        b.blot(x, z, r.randint(5, 13), "road_cracked", y=floor(x, z))
     for _ in range(len(whole) // 80):
         x, z = r.choice(whole)
-        b.blot(x, z, r.randint(2, 5), "road_gravel_shoulder", ROAD, lambda q: low(q) if q.random() < .75 else None, land.floor_of(x, z))
-    for x, z in ((57, 44), (77, 45), (94, 43)):
-        b.put(x, 0, z, "road_manhole")
-    # green: thick at the edges, thin in the middle
-    solid = {(x, z) for (x, y, z), (n, *_ ) in b.cells.items() if y + b.low in (1, UP) and n.startswith(F) and n.split(":")[1] in {"kei_car", "kei_van", "sedan_wreck", "army_truck", "box_truck_wreck", "kei_truck"}}
+        b.blot(x, z, r.randint(2, 5), "road_gravel_shoulder", ROAD, lambda q: low(q) if q.random() < .75 else None, floor(x, z))
+
+
+def green(b, cells, floor=land.floor_of):
+    """Grass on the asphalt: thick at the edges, thin in the middle."""
+    r = b.rng
+    solid = {(x, z) for (x, y, z), (n, *_ ) in b.cells.items() if y + b.low in (1, UP) and n.startswith(F) and n.split(":")[1] in {"kei_car", "kei_van", "sedan_wreck", "army_truck", "box_truck_wreck", "kei_truck", "bus_wreck", "ambulance"}}
     for x, z in cells:
-        y = land.floor_of(x, z) + 1
+        y = floor(x, z) + 1
         if b.name(x, y, z) is not None or x <= land.PORTAL + 3 or x <= 28 and z > 60 or not B.is_full(B.join(*b.get(x, y - 1, z)[:2])):
             continue
         out = next((n for n in (1, 2, 3) if any((x + dx * n, z + dz * n) not in b.road for dx, dz in B.STEP.values())), 9)
@@ -412,12 +413,28 @@ def age(b):
         chance = (.42 if out == 1 else .2 if out == 2 else .025) * (.35 + 1.5 * patch) + (.18 if by else 0) + (.4 if b.name(x, y - 1, z) == "road_gravel_shoulder" else 0)
         if r.random() < chance:
             b.put(x, y, z, weed(r) if out == 1 or by else low(r))
-    for x in range(43, FIRST):                                           # and along the walls
+
+
+def verges(b, x0, x1):
+    """And along the walls."""
+    r = b.rng
+    for x in range(x0, x1):
         for z in (*range(37, 41), 48, 49):
             if b.name(x, 1, z) is None and b.name(x, 0, z) and B.is_full(B.join(*b.get(x, 0, z)[:2])):
                 near = z in (37, 49) or b.name(x, 0, z) == "road_gravel_shoulder"
                 if r.random() < (.3 if near else .1):
                     b.put(x, 1, z, weed(r) if near else low(r))
+
+
+def age(b):
+    """Cracks, holes and patches in the asphalt; grass in bands along its edges, round what stands on it and out of its worst places."""
+    r = b.rng
+    cells = sorted(b.road)
+    cracks(b, cells)
+    for x, z in ((57, 44), (77, 45), (94, 43)):
+        b.put(x, 0, z, "road_manhole")
+    green(b, cells)
+    verges(b, 43, FIRST)
     for x in range(92, 100):
         for z in range(23, 38):
             if b.name(x, 1, z) is None and r.random() < (.14 if x > 96 else .42):
@@ -490,8 +507,10 @@ def rooms(b):
 
 
 def dusk(b):
-    """What comes in by the windows of the two shops at this hour is too little to see the shelves by: an unseen light behind each front, weaker than any lamp."""
-    for x, y, z, much in ((64, 4, 32, 11), (65, 9, 32, 9), (61, 4, 28, 8), (92, 4, 53, 11), (90, 4, 58, 9), (92, 9, 53, 9)):
+    """What comes in by the windows of the two shops at this hour is too little to see the shelves by: an unseen light behind each front, weaker than any lamp. The same in the flats: on the stair, in
+    the flat one crosses, and where one comes down, there least by the box and most by the door one goes on to; and in the police box."""
+    for x, y, z, much in ((64, 4, 32, 11), (65, 9, 32, 9), (61, 4, 28, 8), (92, 4, 53, 11), (90, 4, 58, 9), (92, 9, 53, 9),
+                          (101, 3, 29, 11), (101, 7, 28, 10), (107, 7, 31, 9), (114, 7, 30, 12), (114, 3, 31, 10), (110, 3, 28, 13), (146, 3, 52, 10), (150, 3, 55, 13)):
         assert b.name(x, y, z) is None, (x, y, z, b.name(x, y, z))
         b.set(x, y, z, "minecraft:light", {"level": much, "waterlogged": "false"})
 

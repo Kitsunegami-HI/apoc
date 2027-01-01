@@ -268,7 +268,7 @@ def stairs(h):
     # below: the nailed door of the ground floor with the notice beside it, a bicycle under the stair, what was left by the letter boxes
     h.fill(5, 1, 9, 5, 2, 9, "boarded_window[facing=west,broken=false]"); h.put(4, 2, 10, "quarantine_notice_board[facing=west]"); h.put(4, 3, 8, "electric_meter[facing=west]"); h.put(4, 1, 10, "trash_bags[facing=west]")
     h.big(1, 1, 5, "bicycle", S); h.put(1, 1, 6, "left_behind[thing=umbrella,facing=east]"); h.put(1, 1, 10, "shoe_rack[facing=north]"); h.put(2, 1, 10, "planter[facing=north]"); h.put(4, 1, 5, "crate_stack")
-    h.put(2, 1, 9, "scattered_papers[facing=west]"); h.put(3, 1, 8, "leaf_litter[facing=east]"); h.put(1, 1, 7, "wood_debris[facing=north]"); h.put(1, 1, 9, "leaf_litter[facing=south]")
+    h.put(2, 1, 9, "scattered_papers[facing=west]"); h.put(3, 1, 8, "leaf_litter[facing=east]"); h.put(1, 1, 7, "wood_debris[facing=north]"); h.put(1, 1, 9, "leaf_litter[facing=south]"); h.put(1, 2, 6, "mailbox_bank[facing=east]"); h.put(4, 2, 7, "surface_cracks[facing=west]")
     h.put(2, 3, 8, "industrial_lamp[facing=east,state=off]"); h.put(1, 3, 10, "electric_breaker[state=off,facing=north]")
     # above: what stood before the neighbours' door and before the pane that is out
     h.put(1, 5, 10, "washing_machine[facing=north]"); h.put(2, 5, 10, "cardboard_boxes[facing=north]"); h.put(3, 5, 10, "crate_stack"); h.put(3, 6, 10, "paper_box_stack[facing=north]"); h.put(3, 7, 10, "paper_box_stack[facing=east]")

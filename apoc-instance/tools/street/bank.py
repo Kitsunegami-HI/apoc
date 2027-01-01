@@ -9,12 +9,12 @@ import math
 from collections import deque
 from functools import lru_cache
 
-from land import ROCK, SOIL, STONE, TURF
+from land import SOIL, STONE, TURF
 from scene import B, DEEP, FIRST, LOW, WIDE, Scene, waves, weed
 
 F = "apoc_facility:"
 TOWN = (FIRST, 22, 185, 64)                                             # level with the street
-YARD = (137, 15, 166, 21)                                               # cut into the hill behind the clinic
+YARD = (135, 15, 167, 21)                                               # cut into the hill behind the clinic
 END = 183                                                               # the last column of the asphalt
 STEPS = range(42, 46)                                                   # the rows of the steps up the dike and, one on, of the way down to the bridge
 WEST, TOP, RIVER, LEVEE = (186, 192), (193, 197), (207, 216), (217, 218)        # x from and to: the slope to the street, the top, the water, the low bank beyond
@@ -247,7 +247,7 @@ def grass(b):
     """What has come up on the fields since: each has its own, thick in the middle, thin along the lane."""
     r, (tops, far) = b.rng, heights()
     for (x, z), h in sorted(tops.items()):
-        if x <= LEVEE[1] or far[x, z] or b.name(x, h + 1, z) or b.name(x, h + 2, z) or b.name(x, h, z) not in (SOIL, TURF, "cracked_mud", "road_gravel_shoulder"):
+        if x <= LEVEE[1] or far[x, z] or (x, z) in b.kept or b.name(x, h + 1, z) or b.name(x, h + 2, z) or b.name(x, h, z) not in (SOIL, TURF, "cracked_mud", "road_gravel_shoulder"):
             continue
         if z in ROAD:
             if r.random() < (.16 if z in (44, 45) else .3):
