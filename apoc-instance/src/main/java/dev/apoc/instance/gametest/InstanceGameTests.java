@@ -126,6 +126,8 @@ public final class InstanceGameTests {
         BlockPos corner = instance.corner().getWorldPosition();
         int different = 0;
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, instance.blueprint().orElseThrow().chunksWide() * 16 - 1, 255, instance.blueprint().orElseThrow().chunksDeep() * 16 - 1)) {
+            // Under the stations of the dream, and about them, lies its ground.
+            if (instance.setting() == Setting.DREAM && pos.getY() <= Drawing.FOOT && canvas.getBlockState(pos).isAir()) continue;
             if (level.getBlockState(corner.offset(pos)) != canvas.getBlockState(pos)) different++;
         }
         return different;

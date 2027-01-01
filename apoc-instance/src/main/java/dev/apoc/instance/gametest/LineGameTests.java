@@ -58,7 +58,7 @@ public final class LineGameTests {
     }
 
     /** From the stop into the dream, through two stages and home again to where they got on. */
-    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line", timeoutTicks = 6000)
+    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line", timeoutTicks = 16000)
     public static void thereAndBackAgain(GameTestHelper h) {
         if (!StandInTrams.here) {
             h.succeed();

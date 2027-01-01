@@ -105,7 +105,8 @@ public final class LineScenes {
         run(p, "time set 17000");
         run(p, "gamerule doDaylightCycle false");
         run(p, "weather clear 100000");
-        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), Set.of(), -90, 0);
+        // Well away from where the ark puts its camp.
+        p.teleportTo(p.serverLevel(), 600.5, p.getY(), 600.5, Set.of(), -90, 0);
         run(p, "apoc_instance stop build");
         p.setGameMode(GameType.SURVIVAL);
         run(p, "effect give @s minecraft:resistance infinite 4 true");
