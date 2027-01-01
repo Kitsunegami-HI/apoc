@@ -21,7 +21,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -212,7 +211,8 @@ public final class SeaStructure extends Structure {
             Codec.BOOL.optionalFieldOf("legs", false).forGetter(s -> s.legs),
             Ice.CODEC.optionalFieldOf("ice").forGetter(s -> s.ice),
             Lane.CODEC.optionalFieldOf("lane").forGetter(s -> s.lane),
-            Outlying.CODEC.listOf().optionalFieldOf("outlying", List.of()).forGetter(s -> s.outlying)
+            Outlying.CODEC.listOf().optionalFieldOf("outlying", List.of()).forGetter(s -> s.outlying),
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("beyond", 0).forGetter(s -> s.beyond)
     ).apply(i, SeaStructure::new));
 
     private final JigsawStructure building;
@@ -227,9 +227,11 @@ public final class SeaStructure extends Structure {
     private final Optional<Ice> ice;
     private final Optional<Lane> lane;
     private final List<Outlying> outlying;
+    /** How far from 0,0 the world begins to have it ({@link LevelGroundStructure#tooNear}). */
+    private final int beyond;
 
     private SeaStructure(JigsawStructure building, Seat seat, Water water, int slope, int shore, float icebergs, boolean clear, List<Apart> apart, boolean legs, Optional<Ice> ice, Optional<Lane> lane,
-                         List<Outlying> outlying) {
+                         List<Outlying> outlying, int beyond) {
         super(new StructureSettings(building.biomes(), building.spawnOverrides(), building.step(), building.terrainAdaptation()));
         this.building = building;
         this.seat = seat;
@@ -243,6 +245,11 @@ public final class SeaStructure extends Structure {
         this.ice = ice;
         this.lane = lane;
         this.outlying = outlying;
+        this.beyond = beyond;
+    }
+
+    public int beyond() {
+        return beyond;
     }
 
     public Seat seat() {
@@ -313,6 +320,7 @@ public final class SeaStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if (byHand(c)) return ways(c, 1).stream().findFirst().map(way -> build(c, way, c.chunkPos(), seat == Seat.SURFACE ? c.chunkGenerator().getSeaLevel() - 1
                 : c.chunkGenerator().getBaseHeight(c.chunkPos().getMiddleBlockX(), c.chunkPos().getMiddleBlockZ(), Heightmap.Types.OCEAN_FLOOR_WG, c.heightAccessor(), c.randomState()) - 1));
+        if (LevelGroundStructure.tooNear(this, c, beyond)) return Optional.empty();
         Sea sea = new Sea(c);
         List<Way> ways = null;
         // The nearest first: the one itself, the four beside it, then the corners.
@@ -351,7 +359,7 @@ public final class SeaStructure extends Structure {
 
     /** Whether somebody puts it there with {@code /place}, which takes any biome: then there it is, whatever the sea is like. */
     private boolean byHand(GenerationContext c) {
-        return c.heightAccessor() instanceof ServerLevel && c.registryAccess().lookupOrThrow(Registries.BIOME).get(Biomes.THE_VOID).filter(v -> !biomes().contains(v) && c.validBiome().test(v)).isPresent();
+        return LevelGroundStructure.byHand(this, c);
     }
 
     /** Up to {@code most} of the four ways it can be turned, in an order by chance. */

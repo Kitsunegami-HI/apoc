@@ -1,5 +1,6 @@
 {
   "type": "apoc_facility:coastal",
+  "beyond": 2560,
   "land_depth": 98,
   "max_land_slope": 18,
   "min_land_share": 0.55,

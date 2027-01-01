@@ -45,11 +45,13 @@ public final class Earthwork {
     /**
      * What a building says with {@code earthwork}: that the land is made to meet it, and its ground floor put midway between
      * the lowest and the highest ground under it. Of the ground looked at under it, up to {@code water} (a share, 0 to 1) may
-     * be under water, none of it higher than its ground floor: it is filled, as the gaps under it are.
+     * be under water, none of it higher than its ground floor: it is filled, as the gaps under it are. {@code sunk}: how many
+     * of its layers lie in the ground, under the one that is level with it: as many as its {@code start_height} is below 0.
      */
-    public record Settings(float water) {
+    public record Settings(float water, int sunk) {
         static final Codec<Settings> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.floatRange(0, 1).optionalFieldOf("water", 0f).forGetter(Settings::water)
+                Codec.floatRange(0, 1).optionalFieldOf("water", 0f).forGetter(Settings::water),
+                Codec.intRange(0, 16).optionalFieldOf("sunk", 0).forGetter(Settings::sunk)
         ).apply(i, Settings::new));
     }
 

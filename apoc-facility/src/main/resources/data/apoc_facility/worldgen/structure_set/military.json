@@ -2,11 +2,11 @@
   "structures": [
     {
       "structure": "apoc_facility:safehouse",
-      "weight": 10
+      "weight": 16
     },
     {
       "structure": "apoc_facility:safehouse_desert",
-      "weight": 10
+      "weight": 16
     },
     {
       "structure": "apoc_facility:watch_outpost",
@@ -42,19 +42,19 @@
     },
     {
       "structure": "apoc_facility:military_base",
-      "weight": 6
+      "weight": 8
     },
     {
       "structure": "apoc_facility:military_base_desert",
-      "weight": 6
+      "weight": 8
     },
     {
       "structure": "apoc_facility:bunker",
-      "weight": 6
+      "weight": 7
     },
     {
       "structure": "apoc_facility:bunker_desert",
-      "weight": 6
+      "weight": 7
     },
     {
       "structure": "apoc_facility:clinic",
@@ -74,27 +74,27 @@
     },
     {
       "structure": "apoc_facility:quarantined_building",
-      "weight": 5
+      "weight": 8
     },
     {
       "structure": "apoc_facility:quarantined_building_desert",
-      "weight": 5
+      "weight": 8
     },
     {
       "structure": "apoc_facility:general_hospital",
-      "weight": 4
+      "weight": 5
     },
     {
       "structure": "apoc_facility:general_hospital_desert",
-      "weight": 4
+      "weight": 5
     },
     {
       "structure": "apoc_facility:bio_lab",
-      "weight": 4
+      "weight": 5
     },
     {
       "structure": "apoc_facility:bio_lab_desert",
-      "weight": 4
+      "weight": 5
     },
     {
       "structure": "apoc_facility:mega_mall",
@@ -106,11 +106,11 @@
     },
     {
       "structure": "apoc_facility:prepper_bunker",
-      "weight": 5
+      "weight": 7
     },
     {
       "structure": "apoc_facility:prepper_bunker_desert",
-      "weight": 5
+      "weight": 7
     },
     {
       "structure": "apoc_facility:fishing_pier",
@@ -138,7 +138,7 @@
     },
     {
       "structure": "apoc_facility:chemical_plant",
-      "weight": 60
+      "weight": 75
     }
   ],
   "placement": {

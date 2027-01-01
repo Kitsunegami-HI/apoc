@@ -13,11 +13,13 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -66,7 +68,8 @@ public final class LevelGroundStructure extends Structure {
             JigsawStructure.CODEC.forGetter(s -> s.building),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("max_slope").forGetter(s -> s.maxSlope),
             Room.CODEC.optionalFieldOf("room").forGetter(s -> s.room),
-            Earthwork.Settings.CODEC.optionalFieldOf("earthwork").forGetter(s -> s.earthwork)
+            Earthwork.Settings.CODEC.optionalFieldOf("earthwork").forGetter(s -> s.earthwork),
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("beyond", 0).forGetter(s -> s.beyond)
     ).apply(i, LevelGroundStructure::new));
     private static final Supplier<StructureType<LevelGroundStructure>> TYPE = TYPES.register("level_ground", () -> () -> CODEC);
     static final Supplier<StructureType<CoastalStructure>> COASTAL_TYPE = TYPES.register("coastal", () -> () -> CoastalStructure.CODEC);
@@ -76,13 +79,37 @@ public final class LevelGroundStructure extends Structure {
     private final int maxSlope;
     private final Optional<Room> room;
     private final Optional<Earthwork.Settings> earthwork;
+    private final int beyond;
 
-    public LevelGroundStructure(JigsawStructure building, int maxSlope, Optional<Room> room, Optional<Earthwork.Settings> earthwork) {
+    /** @param beyond how far from 0,0 the world begins to have it, in blocks ({@link #tooNear}) */
+    public LevelGroundStructure(JigsawStructure building, int maxSlope, Optional<Room> room, Optional<Earthwork.Settings> earthwork, int beyond) {
         super(new StructureSettings(building.biomes(), building.spawnOverrides(), building.step(), building.terrainAdaptation()));
         this.building = building;
         this.maxSlope = maxSlope;
         this.room = room;
         this.earthwork = earthwork;
+        this.beyond = beyond;
+    }
+
+    public int beyond() {
+        return beyond;
+    }
+
+    /**
+     * Whether {@code c} asks nearer to 0,0 than {@code beyond}: the world has the greatest buildings only from some way out
+     * (decided item 96). A set that finds one refused draws another of its own instead, so a place is never left empty for
+     * it. One put by hand may stand anywhere.
+     */
+    static boolean tooNear(Structure of, GenerationContext c, int beyond) {
+        if (beyond == 0) return false;
+        long x = c.chunkPos().getMiddleBlockX(), z = c.chunkPos().getMiddleBlockZ();
+        return x * x + z * z < (long) beyond * beyond && !byHand(of, c);
+    }
+
+    /** Whether {@code /place} asks: it is the only one content with any biome. */
+    static boolean byHand(Structure of, GenerationContext c) {
+        return c.heightAccessor() instanceof ServerLevel && c.registryAccess().lookupOrThrow(Registries.BIOME).get(Biomes.THE_VOID)
+                .filter(v -> !of.biomes().contains(v) && c.validBiome().test(v)).isPresent();
     }
 
     public int maxSlope() {
@@ -148,7 +175,7 @@ public final class LevelGroundStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        if (room.isPresent() && !room.get().mayStandIn(context)) return Optional.empty();
+        if (tooNear(this, context, beyond) || room.isPresent() && !room.get().mayStandIn(context)) return Optional.empty();
         if (SeaStructure.openSea(context, 48)) return Optional.empty();
         Optional<GenerationStub> here = Optional.empty();
         // How far the building reaches from its chunk's corner. It is the same one in every chunk, so it is put together once, not nine times.
@@ -186,7 +213,7 @@ public final class LevelGroundStructure extends Structure {
             if (earthwork.isEmpty()) return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));
             // The heights are of the first block of air over the ground.
             StructurePiecesBuilder built = pieces == null ? stub.getPiecesBuilder() : pieces;
-            midway(built, Math.floorDiv(ground[0] + ground[1], 2) - 1);
+            midway(built, Math.floorDiv(ground[0] + ground[1], 2) - 1 - earthwork.get().sunk());
             return Optional.of(new GenerationStub(stub.position(), Either.right(built)));
         });
     }
@@ -243,7 +270,7 @@ public final class LevelGroundStructure extends Structure {
                            ChunkPos chunkPos, PiecesContainer pieces) {
         if (earthwork.isEmpty() || pieces.isEmpty()) return;
         BoundingBox box = pieces.calculateBoundingBox();
-        Earthwork.shape(level, box, groundFloor(pieces.pieces()), bank(), chunk);
+        Earthwork.shape(level, box, groundFloor(pieces.pieces()) + earthwork.get().sunk(), bank(), chunk);
     }
 
     /** Whether one column will do, with what {@link #ground} has seen so far in {@code heights}. */
