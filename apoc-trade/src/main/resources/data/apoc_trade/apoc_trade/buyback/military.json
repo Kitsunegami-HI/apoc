@@ -3,40 +3,46 @@
     "ordnance": {
       "full": 300,
       "items": [
-        {"ingredient": {"item": "minecraft:gunpowder"}},
-        {"ingredient": {"item": "minecraft:arrow"}},
-        {"ingredient": {"item": "minecraft:flint"}}
-      ]
-    },
-    "guns": {
-      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
-      "full": 1000,
-      "items": [
         {
-          "ingredient": {"tag": "apoc_trade:guns"},
-          "icon": {
-            "id": "tacz:modern_kinetic_gun",
-            "components": {
-              "minecraft:custom_data": {"GunId": "tacz:ak47"},
-              "minecraft:item_name": "{\"translate\":\"apoc_trade.buyback.guns\"}"
-            }
+          "ingredient": {
+            "item": "minecraft:gunpowder"
+          }
+        },
+        {
+          "ingredient": {
+            "item": "minecraft:arrow"
+          }
+        },
+        {
+          "ingredient": {
+            "item": "minecraft:flint"
           }
         }
       ]
     },
-    "optics": {
-      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+    "guns": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "tacz"
+        }
+      ],
       "full": 1000,
       "items": [
-        {"ingredient": {"item": "apoc_optics:flashlight"}},
-        {"ingredient": {"item": "apoc_optics:headlamp"}},
-        {"ingredient": {"item": "apoc_optics:weapon_light"}},
-        {"ingredient": {"item": "apoc_optics:old_monocular"}},
-        {"ingredient": {"item": "apoc_optics:old_binocular"}},
-        {"ingredient": {"item": "apoc_optics:new_binocular"}},
-        {"ingredient": {"item": "apoc_optics:quad"}},
-        {"ingredient": {"item": "apoc_optics:white_phosphor"}},
-        {"ingredient": {"item": "apoc_optics:thermal"}}
+        {
+          "ingredient": {
+            "tag": "apoc_trade:guns"
+          },
+          "icon": {
+            "id": "tacz:modern_kinetic_gun",
+            "components": {
+              "minecraft:custom_data": {
+                "GunId": "tacz:ak47"
+              },
+              "minecraft:item_name": "{\"translate\":\"apoc_trade.buyback.guns\"}"
+            }
+          }
+        }
       ]
     }
   }

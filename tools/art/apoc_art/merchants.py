@@ -1,9 +1,11 @@
-"""apoc-trade's seven merchants (#186): vanilla player skins, 64x64, wide arms, with the outer layer.
+"""apoc-trade's nine merchants (#186): vanilla player skins, 64x64, wide arms, with the outer layer.
 
 People of five factions (design doc, "商人与经济 Mod"), told apart across a room by main colour and by what the outer layer
 builds on the same body; two of one faction share a mark:
 
-  military    方舟军务处  navy         the quartermaster: peaked cap, greatcoat, steel pauldron, a brass forearm
+  military    方舟军务处  navy         the armourer, guns: peaked cap, greatcoat, steel pauldron, a brass forearm
+  outfitter   方舟军务处  olive        the outfitter: beret, plate carrier and pouches, knee pads; the office's navy, copper and badge
+  sundries    方舟军务处  teal         the storekeeper: loupe goggles, shop coat full of pockets, a tape measure; the same mark
   mechanic    方舟军务处  yellow       the mechanic: headset, coverall and drop harness; the office's navy, copper and badge
   mages       魔术结社    violet       the researcher: hood, shoulder cape, robe to the floor, a porcelain doll's hand
   clinic      教会医疗团  white + red  the sister: veil, red stole, surgical apron
@@ -461,6 +463,248 @@ def mechanic() -> Canvas:
         .iI.
         .ii.
     ''', {'i': P.IRON[5], 'I': P.IRON[6]})
+    return t.c
+
+
+# --- 方舟军务处: the outfitter ---------------------------------------------------------------------
+
+def outfitter() -> Canvas:
+    t = Merchant('outfitter')
+    sk, hair, navy, rig, strap = DEEP, P.HAIR_DARK, MARINE, P.OLIVE, P.CHARCOAL
+    t.bare_head(sk, 5)
+    for s, y in t.head.each_strip():
+        face, x = t.head.face_of(s)
+        ear = (face == 'right' and x == 5) or (face == 'left' and x == 2)
+        if face != 'front' and not ear and y <= (6 if face == 'back' else 4):
+            t.head.strip(s, y, hair[2 + (s % 2) + (t.r('hair', s, y) < 0.2)])      # cornrows
+    art(t.head.front, '''
+        hhhhhhhh
+        hsssSssh
+        sssssSss
+        sLLssLLs
+        sWussuWs
+        dssnSssd
+        sssmmsss
+        dssssssd
+    ''', {'h': hair[3], 's': sk[5], 'S': sk[6], 'd': sk[4], 'L': hair[1], 'W': SNOW[5], 'u': (0x2A, 0x17, 0x10, 255),
+          'n': sk[4], 'm': (0x8A, 0x45, 0x3D, 255)})
+    # The beret, the office's navy, pulled down over one ear; its copper badge.
+    for x in range(8):
+        for z in range(8):
+            t.hat.top(x, z, navy[4 + (2 <= x <= 5 and 1 <= z <= 5) - (t.r('felt', x, z) < 0.15)])
+    for s in range(t.hat.strip_w):
+        face, x = t.hat.face_of(s)
+        t.hat.strip(s, 0, navy[4])
+        t.hat.strip(s, 1, navy[3])
+        if face == 'left' or face == 'back' and x <= 3 or face == 'front' and x >= 5:
+            t.hat.strip(s, 2, navy[2])
+        if face == 'left' and 2 <= x <= 6:
+            t.hat.strip(s, 3, navy[2])
+    art(t.hat.front, '''
+        ......cB
+        ......Cb
+    ''', {'c': P.COPPER[5], 'C': P.COPPER[3], 'B': BRASS[6], 'b': BRASS[4]}, -2)
+
+    # A navy shirt under a plate carrier of olive webbing, its pouches full.
+    t.cloth(t.body, navy, 3, range(0, 12), 'shirt')
+    t.lid(t.body, navy, 4, 'shirt', bottom=1)
+    for x, y in ((3, 0), (4, 0), (3, 1), (4, 1)):
+        t.body.front(x, y, sk[4 - (y == 1)])                # open at the throat
+    art(t.jacket.front, '''
+        .wW..Ww.
+        .wW..Ww.
+        .rRRRRr.
+        rRmmmmRr
+        rRnnBnRr
+        rwwwwwwr
+        rRRRRRRr
+        pPppPppP
+        qQqqQqqQ
+        qqqqqqqq
+        kkkAAkkk
+        KKKaaKKK
+    ''', {'w': rig[3], 'W': rig[5], 'r': rig[3], 'R': rig[4], 'm': navy[5], 'n': navy[4], 'B': BRASS[5], 'p': rig[5],
+          'P': rig[6], 'q': rig[3], 'Q': rig[2], 'k': strap[4], 'K': strap[2], 'A': P.COPPER[5], 'a': P.COPPER[3]})
+    for s in range(t.jacket.strip_w):
+        face, x = t.jacket.face_of(s)
+        if face in ('right', 'left'):
+            for y in range(4, 9):
+                t.jacket.strip(s, y, rig[4 if y in (4, 6, 8) else 2])               # the cummerbund
+        if face != 'front':
+            t.jacket.strip(s, 10, strap[4])
+            t.jacket.strip(s, 11, strap[2])
+    art(t.jacket.back, '''
+        .wW..Ww.
+        .wrHHrw.
+        .rRRRRr.
+        rRrRrRrr
+        rwwwwwwr
+        rRrRrRrr
+        rwwwwwwr
+        rRRRRRRr
+        .rrrrrr.
+    ''', {'w': rig[3], 'W': rig[5], 'r': rig[3], 'R': rig[4], 'H': strap[4]})
+
+    # Sleeves turned back over the forearm, the office's copper band above; coyote gloves.
+    for arm, sleeve, tag in ((t.ra, t.rs, 'ra'), (t.la, t.ls, 'la')):
+        t.cloth(arm, navy, 3, range(0, 6), tag)
+        t.lid(arm, navy, 4, tag)
+        t.ring(sleeve, 2, P.COPPER, 4)
+        t.ring(sleeve, 5, navy, 5)
+        t.ring(sleeve, 6, navy, 3)
+        t.skin(arm, sk, range(6, 9), tag + 'skin', 5)
+        t.cloth(arm, P.WORK, 4, range(9, 12), tag + 'glove', folds=0)
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, P.WORK[2])
+    art(t.ls.left, '''
+        .cc.
+        cAAc
+    ''', {'c': navy[5], 'A': BRASS[5]}, 0, 0)
+
+    # Legs: olive trousers, hard knee pads, boots; a tape of sizes hangs at the left hip, a pouch at the right.
+    for leg, over, tag in ((t.rl, t.rp, 'rl'), (t.ll, t.lp, 'll')):
+        t.cloth(leg, rig, 2, range(0, 8), tag, folds=0.3)
+        t.lid(leg, rig, 3, tag)
+        boots(t, leg, P.WORK, 8, tag, sole=P.LEATHER[1])
+        art(over.front, '''
+            .kk.
+            kKKk
+            kKKk
+            .kk.
+        ''', {'K': strap[5], 'k': strap[3]}, 0, 3)
+        t.ring(over, 7, rig, 4)
+    art(t.rp.right, '''
+        .PP.
+        pPPp
+        pqqp
+        pqqp
+    ''', {'P': rig[6], 'p': rig[4], 'q': rig[3]})
+    art(t.lp.left, '''
+        .yy.
+        .yk.
+        .yy.
+        .yk.
+        .yy.
+        .yk.
+    ''', {'y': HAZARD[4], 'k': strap[2]})
+    return t.c
+
+
+# --- 方舟军务处: the storekeeper -------------------------------------------------------------------
+
+def sundries() -> Canvas:
+    t = Merchant('sundries')
+    sk, hair, navy, coat, strap = FAIR, P.HAIR_DUST, MARINE, P.TEAL, P.LEATHER
+    t.bare_head(sk, 4)
+    for s, y in t.head.each_strip():
+        face, x = t.head.face_of(s)
+        ear = (face == 'right' and x == 5) or (face == 'left' and x == 2)
+        if face != 'front' and not ear and y <= (6 if face == 'back' else 5):
+            t.head.strip(s, y, hair[4 + (t.r('hair', s, y) < 0.35) - (y >= 5)])
+    for x in range(8):
+        for z in range(8):
+            t.head.top(x, z, hair[4 + (t.r('crown', x, z) < 0.3)])
+    art(t.head.front, '''
+        hHhhHhHh
+        hhHshhhh
+        hsssshsh
+        sLLssLLs
+        sWgssgWs
+        fssnssfs
+        sfsmMsfs
+        dsssssds
+    ''', {'h': hair[4], 'H': hair[5], 's': sk[4], 'L': hair[3], 'W': SNOW[5], 'g': P.VERDIGRIS[3], 'f': sk[3], 'n': sk[3],
+          'm': (0xA8, 0x5C, 0x50, 255), 'M': (0xBF, 0x74, 0x64, 255), 'd': sk[3]})
+    # Loupe goggles on a strap, pushed up on the brow: one brass lens, one longer.
+    t.ring(t.hat, 1, strap, 3)
+    art(t.hat.front, '''
+        .BBBkBB.
+        kBgGBkgB
+        .BBBkBB.
+    ''', {'B': BRASS[4], 'g': P.VERDIGRIS[5], 'G': SNOW[6], 'k': strap[2]}, 0, 0)
+    t.hat.front(1, 0, BRASS[6])
+    t.hat.front(5, 0, BRASS[6])
+
+    # A linen shirt and the office's navy tie; over them a shop coat, all pockets.
+    t.cloth(t.body, P.LINEN, 4, range(0, 12), 'shirt')
+    t.lid(t.body, coat, 4, 'coat', bottom=1)
+    for y in range(1, 8):
+        t.body.front(3, y, navy[4 - (y % 3 == 0)])
+        t.body.front(4, y, navy[3])
+    for s in range(t.jacket.strip_w):
+        face, x = t.jacket.face_of(s)
+        for y in range(12):
+            if face == 'front' and x in (3, 4) or face == 'front' and y < 3 and x in (2, 5):
+                continue
+            fold = face == 'back' and x in (2, 5) and y > 2
+            t.jacket.strip(s, y, coat[4 + (y == 0) - fold - (y == 11) - (t.r('coat', s, y) < 0.1)])
+    art(t.jacket.front, '''
+        CC....CC
+        .C....C.
+        ........
+        cPPk.cBb
+        .ppI..bB
+        .ppi....
+        ........
+        cPPPcPPP
+        .ppp.ppp
+        .ppp.ppp
+    ''', {'C': coat[6], 'c': coat[3], 'P': coat[6], 'p': coat[2], 'k': HAZARD[4], 'I': P.IRON[6], 'i': SCARLET[3],
+          'B': BRASS[6], 'b': P.COPPER[4]})
+    t.ring(t.jacket, 6, strap, 4)                            # the belt of his coat, its copper buckle
+    t.jacket.front(3, 6, P.COPPER[5])
+    t.jacket.front(4, 6, P.COPPER[4])
+    # The tape measure round his neck.
+    for y in range(0, 6):
+        t.jacket.front(2, y, HAZARD[5 - (y % 2)])
+    for y in range(0, 4):
+        t.jacket.front(5, y, HAZARD[5 - (y % 2)])
+    for x in range(2, 6):
+        t.jacket.back(x, 0, HAZARD[4])
+
+    # Sleeves shoved to the elbow, the office's copper band; ink on his fingers, a watch.
+    for arm, sleeve, tag in ((t.ra, t.rs, 'ra'), (t.la, t.ls, 'la')):
+        t.cloth(arm, coat, 4, range(0, 6), tag)
+        t.lid(arm, coat, 5, tag)
+        t.ring(sleeve, 2, P.COPPER, 4)
+        t.ring(sleeve, 5, coat, 6)
+        t.ring(sleeve, 6, coat, 3)
+        t.skin(arm, sk, range(6, 12), tag + 'skin', 4)
+        for s in range(arm.strip_w):
+            face, x = arm.face_of(s)
+            if face in ('front', 'back') and x in (0, 2):
+                arm.strip(s, 11, sk[2])
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, sk[2])
+    t.ra.front(1, 11, navy[3])
+    t.ra.front(1, 10, sk[3])
+    t.ring(t.la, 9, strap, 3)
+    t.la.front(1, 9, BRASS[6])
+    t.la.front(2, 9, BRASS[4])
+
+    # Legs: the coat's skirts to the knee, open in front; plain trousers, worn shoes.
+    for leg, over, tag in ((t.rl, t.rp, 'rl'), (t.ll, t.lp, 'll')):
+        t.cloth(leg, P.CHARCOAL, 3, range(0, 9), tag, folds=0.3)
+        t.lid(leg, P.CHARCOAL, 3, tag)
+        boots(t, leg, strap, 9, tag, sole=strap[0])
+        t.cloth(over, coat, 3, range(0, 6), tag + 'skirt', folds=0.3)
+        t.ring(over, 5, coat, 2)
+        inner = over.left if leg is t.rl else over.right
+        gap = 3 if leg is t.rl else 0
+        for y in range(6):
+            over.front(gap, y, CLEAR)
+            for z in range(4):
+                inner(z, y, CLEAR)
+    # Screwdrivers and a brush in the long pocket at his right.
+    art(t.rp.right, '''
+        .rIy
+        .rIy
+        cPPP
+        .ppp
+        .ppp
+    ''', {'r': SCARLET[3], 'I': P.IRON[6], 'y': HAZARD[4], 'c': coat[3], 'P': coat[6], 'p': coat[2]})
     return t.c
 
 
@@ -1267,6 +1511,8 @@ def smith() -> Canvas:
 MERCHANTS = {
     'military': military,
     'mechanic': mechanic,
+    'outfitter': outfitter,
+    'sundries': sundries,
     'mages': mage,
     'clinic': clinic,
     'scavengers': scavenger,

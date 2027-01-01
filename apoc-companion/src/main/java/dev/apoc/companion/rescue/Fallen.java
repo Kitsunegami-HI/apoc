@@ -3,12 +3,15 @@ package dev.apoc.companion.rescue;
 import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
+import dev.apoc.companion.recruit.Hires;
+import dev.apoc.companion.reserve.Contract;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.MedicalApi;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +38,8 @@ public final class Fallen extends CompanionEntity {
     private BlockPos region;
     private long epoch;
     private boolean settled;
+    /** What she had been taken on as, and her last sortie; null for one with no contract. */
+    private @Nullable Contract contract;
 
     public Fallen(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
@@ -56,6 +61,7 @@ public final class Fallen extends CompanionEntity {
         if (!(her.level() instanceof ServerLevel level) || her instanceof Fallen) return false;
         if (!(ApocCompanion.FALLEN.get().create(level) instanceof Fallen body)) return false;
         body.claimant = owner;
+        body.contract = Hires.of(level.getServer()).contract(her.getUUID());
         body.moveTo(her.getX(), her.getY(), her.getZ(), her.getYRot(), 0);
         body.setYBodyRot(her.yBodyRot);
         body.setCharacter(her.character());
@@ -85,6 +91,10 @@ public final class Fallen extends CompanionEntity {
     private void mark() {
         region = blockPosition().immutable();
         epoch = epoch(region);
+    }
+
+    public @Nullable Contract contract() {
+        return contract;
     }
 
     public boolean accessibleBy(Player player) {
@@ -166,6 +176,7 @@ public final class Fallen extends CompanionEntity {
         if (claimant != null) tag.putUUID("claim", claimant);
         if (region != null) tag.putLong("ground", region.asLong());
         tag.putLong("epoch", epoch);
+        if (contract != null) tag.put("contract", contract.save());
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
@@ -173,6 +184,7 @@ public final class Fallen extends CompanionEntity {
         claimant = tag.hasUUID("claim") ? tag.getUUID("claim") : null;
         region = tag.contains("ground") ? BlockPos.of(tag.getLong("ground")) : null;
         epoch = tag.getLong("epoch");
+        contract = tag.contains("contract") ? Contract.load(tag.getCompound("contract")).orElse(null) : null;
         inert();
     }
 }

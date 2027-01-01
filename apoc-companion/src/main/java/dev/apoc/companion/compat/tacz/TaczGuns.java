@@ -50,6 +50,19 @@ public final class TaczGuns {
         return id == null || DefaultAssets.isEmptyAttachmentId(id) ? null : id;
     }
 
+    public static ItemStack attachment(String id) {
+        return com.tacz.guns.api.item.builder.AttachmentItemBuilder.create().setId(ResourceLocation.parse(id)).build();
+    }
+
+    /** Fits the attachment {@code id} on {@code gun}, as the bench does; false if it does not take it. */
+    public static boolean attach(net.minecraft.core.HolderLookup.Provider registries, ItemStack gun, String id) {
+        IGun its = IGun.getIGunOrNull(gun);
+        ItemStack part = attachment(id);
+        if (its == null || !its.allowAttachment(gun, part)) return false;
+        its.installAttachment(registries, gun, part);
+        return true;
+    }
+
     /** Rounds in a TaCZ gun, the chambered one counted; -1 for no TaCZ gun. */
     public static int loaded(ItemStack stack) {
         IGun gun = IGun.getIGunOrNull(stack);

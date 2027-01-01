@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}],
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_lost_patrol.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_lost_patrol.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "place": "apoc_trade:bunker",
+  "in_order": true,
+  "goals": [
+    {"type": "visit", "at": "radio_room"},
+    {"type": "fetch", "at": "guard_booth", "item": {"name": {"translate": "apoc_trade.commission.reserve_lost_patrol.item"}, "look": "minecraft:name_tag"}}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 200, "reason": "apoc_trade:commission"},
+  "trust": 220
+}

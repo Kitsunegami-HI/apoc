@@ -4,6 +4,7 @@ import dev.apoc.companion.ApocCompanion;
 import dev.apoc.companion.CompanionEntity;
 import dev.apoc.companion.CompanionMenu;
 import dev.apoc.companion.compat.ark.RecoveryStore;
+import dev.apoc.companion.reserve.Merits;
 import dev.apoc.gear.Carrier;
 import dev.apoc.gear.Gear;
 import dev.apoc.lib.event.PlayerActionEvent;
@@ -117,6 +118,7 @@ public final class Recovery {
     static void deliver(ServerPlayer owner, Fallen body) {
         if (!ArkQuery.get().aboard(owner.level()) || !body.accessibleBy(owner) || body.expired()) return;
         returnKit(owner, body);
+        if (body.contract() != null) Merits.carriedHome(owner, body.getName(), body.contract());
     }
 
     /** At a confirmed arrival; the only operation that transfers the contents and consumes the remains. */

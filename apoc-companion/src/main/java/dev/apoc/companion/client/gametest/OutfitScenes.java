@@ -280,8 +280,8 @@ public final class OutfitScenes {
                     SHOTS.add(new Shot("reserve_desk", 0, GROUND + 1.62, z - 2.68, 0, 0,
                             p -> dev.apoc.companion.recruit.Recruiting.open(p, clerk), () -> {}, 1, 32, true));
                     SHOTS.add(new Shot("reserve_desk_after", 0, GROUND + 1.62, z - 2.68, 0, 0, p -> {}, () -> {
-                        for (String key : List.of("role.reserve_medic", "swap")) {
-                            var label = Component.translatable("apoc_companion.reserve." + key);
+                        for (Component label : List.of(Component.translatable("apoc_companion.reserve.role.reserve_medic"), Component.translatable("apoc_companion.reserve.swap"),
+                                Component.translatable("reserve_kit.apoc_companion.elite"), Component.translatable("reserve_rank.apoc_companion.veteran"))) {
                             UiButton choice = MC.screen.children().stream().filter(UiButton.class::isInstance)
                                     .map(UiButton.class::cast).filter(b -> b.getMessage().equals(label)).findFirst().orElseThrow();
                             choice.onPress();

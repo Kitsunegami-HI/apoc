@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_filters.title"},
+  "text": {"translate": "apoc_trade.commission.military_filters.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "apoc_gear:filter"}, "count": 4, "extracted": true}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 70, "reason": "apoc_trade:commission"},
+  "trust": 90
+}

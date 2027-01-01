@@ -56,7 +56,7 @@
 
 | 字段 | 必填 | 写什么 |
 | --- | --- | --- |
-| `faction` | 是 | 哪个阵营的：`military` 军务处、`mages` 魔术结社、`clinic` 教会医疗团、`scavengers` 拾荒者工会、`farm` 后勤农场 |
+| `faction` | 是 | 哪个阵营的：`military` 军务处、`mages` 魔术结社、`clinic` 教会医疗团、`scavengers` 拾荒者工会、`farm` 后勤农场、`reserve` 方舟预备队 |
 | `title` | 是 | 标题 |
 | `text` | | 说明 |
 | `requires` | | 解锁条件的列表，全都满足才看得到；不写就是一开始就有 |
@@ -116,9 +116,10 @@
 | `kill` | 击杀 | `entity` 实体 ID 或 `#标签`；`count`；`at` 可省，写了就要死在那里；`distance` 离多远，`{"min": 60}`、`{"max": 5}` 或都写；`headshot` 是否要爆头（只认枪） |
 | `deliver` | 上交物品 | `ingredient` 原版配料写法；`count`；`extracted` 写 `true` 就要从地面带回来，撤离成功时自动收 |
 | `gun` | 上交改装好的枪 | `gun`，见[枪怎么写](#枪怎么写)；`count` |
+| `bring_home` | 带预备队员回方舟。出击够久、打过仗才算，见策划案“预备队的信任” | `count`；`who`：`alive` 活着撤离（默认）、`fallen` 背回遗体、`any` 都算 |
 | `advancement` | 有这个进度，以前拿到的也算。只有这种目标的委托进轮换池，要写 `"repeat": false`，不然每次刷到都能白领 | `advancement` |
 
-- **`at`**：`place` 里的房间名，或 `"inside"`（整座建筑里哪里都行；`inspect`、`mark`、`fetch` 要有一个点，不能写它）。写了 `at` 就必须有 `place`。`deliver`、`gun`、`advancement` 是在商人那里交的，不能写 `at`。
+- **`at`**：`place` 里的房间名，或 `"inside"`（整座建筑里哪里都行；`inspect`、`mark`、`fetch` 要有一个点，不能写它）。写了 `at` 就必须有 `place`。`deliver`、`gun`、`advancement`、`bring_home` 不能写 `at`。
 - **击杀算整个小队的**：队友、自己的同伴打死的都算。别的都要自己做。
 - **`fetch` 的东西**：只有接了这个委托的人看得到、拿得到。它不能卖、没别的用，只有拿它的人、这一次接的这一条能交，给队友没用，囤着留到下次也没用。丢了、死了没带回来，回原处还能再拿。`look` 写普通物品，不要写盾、枪这种特殊画法的。按顺序做的委托里，`fetch` 要交给商人才算做完，放在最后一步。
 - **上交**算背包、副手、胸挂和背包里的，可以分几次交。一条委托里几件 `deliver`、`gun` 收的东西不要重叠：进度是各数各的，先写的先收。非重叠不可时，把要求窄的写在前面。
@@ -162,7 +163,7 @@
 - `attachments`：按位置写，位置有 `scope`、`muzzle`、`stock`、`grip`、`laser`、`extended_mag`；值是配件 ID、ID 的列表（哪个都行）、`true`（有就行）或 `false`（不能装）。
 - `magazine`：装着现在的弹匣，至少能装几发。
 
-枪和配件的 ID 看枪包：游戏里拿在手上按 F3+H，或者看 `shelf/military.json`、`shelf/senryou.json` 里的 `GunId`、`AttachmentId`。写之前先在改枪台上装一遍，确认装得上。
+枪和配件的 ID 看枪包：游戏里拿在手上按 F3+H，或者看 `shelf/military.json`（枪）、`shelf/sundries.json`、`shelf/senryou.json` 里的 `GunId`、`AttachmentId`。写之前先在改枪台上装一遍，确认装得上。
 
 ## 绑定建筑：place 和房间名
 

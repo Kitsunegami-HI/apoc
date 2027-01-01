@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  */
 @EventBusSubscriber(modid = ApocCompanion.MODID)
 public final class Aptitudes {
-    private static final Codec<Skills.Grade> GRADE = Codec.intRange(0, 100).listOf(2, 2).comapFlatMap(
+    public static final Codec<Skills.Grade> GRADE = Codec.intRange(0, 100).listOf(2, 2).comapFlatMap(
             l -> l.get(0) <= l.get(1) ? DataResult.success(new Skills.Grade(l.get(0), l.get(1))) : DataResult.error(() -> l + " starts above its highest"),
             g -> List.of(g.start(), g.cap()));
     public static final Codec<Map<ResourceLocation, Skills.Grade>> CODEC = Codec.unboundedMap(ResourceLocation.CODEC, GRADE);
@@ -41,7 +41,8 @@ public final class Aptitudes {
 
     /** Tells apoc-skills what {@code her} was born to: it does not keep that. */
     public static void endow(CompanionEntity her) {
-        if (!her.level().isClientSide()) Skills.get().endow(her, of(her.persona()));
+        if (her.level().isClientSide()) return;
+        Skills.get().endow(her, her.reserve() ? dev.apoc.companion.reserve.Service.grades(her) : of(her.persona()));
     }
 
     @SubscribeEvent

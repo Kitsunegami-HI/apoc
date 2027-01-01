@@ -1,0 +1,19 @@
+{
+  "order": 1,
+  "trust": 1,
+  "magazines": 2,
+  "guns": {
+    "assault": {"id": "tacz:glock_17"},
+    "marksman": {"id": "tacz:glock_17"},
+    "support": {"id": "tacz:glock_17"},
+    "medic": {"id": "tacz:glock_17"},
+    "breacher": {"id": "tacz:glock_17"},
+    "scout": {"id": "tacz:glock_17"},
+    "reclaimer": {"id": "tacz:glock_17"}
+  },
+  "items": [
+    {"id": "apoc_gear:idea_rig"},
+    {"id": "apoc_gear:kitchen_knife"},
+    {"id": "apoc_medical:bandage", "count": 2}
+  ]
+}

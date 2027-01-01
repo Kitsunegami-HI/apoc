@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_vests.title"},
+  "text": {"translate": "apoc_trade.commission.military_vests.text"},
+  "offer": {"pool": "apoc_trade:field"},
+  "goals": [
+    {"type": "deliver", "ingredient": {"item": "apoc_guns:soft_vest"}, "count": 2, "extracted": true}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 110, "reason": "apoc_trade:commission"},
+  "trust": 120
+}

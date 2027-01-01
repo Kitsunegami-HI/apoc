@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The three kits of the ark's supply pods, and their flares on the quartermaster's shelf: what there is in each, and what it costs. */
+/** The three kits of the ark's supply pods, and their flares on the storekeeper's shelf: what there is in each, and what it costs. */
 class SupplyKitDataTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
     private static final Path MODULES = RESOURCES.resolve("../../../..").normalize();
@@ -134,12 +134,12 @@ class SupplyKitDataTest {
         assertEquals(2, SupplyAmmo.Share.of(59, 0, 4, 30, 15, 0.8, 0).magazines());
     }
 
-    /** A flare is worth what its pod brings two, within a twentieth; the quartermaster asks a fifth more, and trust for the better two. */
+    /** A flare is worth what its pod brings two, within a twentieth; the storekeeper asks a fifth more, and trust for the better two. */
     @Test
     void theyCostAFifthMoreThanWhatIsInThem() throws IOException {
         Map<String, Double> values = values();
         Map<String, JsonObject> shelf = new HashMap<>();
-        for (JsonElement e : read(MODULES.resolve("apoc-trade/src/main/resources/data/apoc_trade/apoc_trade/shelf/military.json")).getAsJsonArray("offers")) {
+        for (JsonElement e : read(MODULES.resolve("apoc-trade/src/main/resources/data/apoc_trade/apoc_trade/shelf/sundries.json")).getAsJsonArray("offers")) {
             shelf.put(e.getAsJsonObject().get("id").getAsString(), e.getAsJsonObject());
         }
         for (int i = 0; i < KITS.size(); i++) {

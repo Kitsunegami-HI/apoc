@@ -23,6 +23,29 @@ public interface Shopfront {
      */
     default void letOut(CompanionEntity her) {}
 
+    /** Opens the reserve's shop and its commissions for {@code player}, at the desk {@code her} keeps. */
+    default void openReserve(ServerPlayer player, CompanionEntity her) {}
+
+    /** How far the reserve trusts {@code player}, from 1 on. */
+    default int trust(ServerPlayer player) {
+        return 1;
+    }
+
+    /** That in words, with what is wanting for the next level. */
+    default java.util.Optional<net.minecraft.network.chat.Component> trustLine(ServerPlayer player) {
+        return java.util.Optional.empty();
+    }
+
+    /** {@code player} brought one of the reserve home, {@code alive} or not, which is worth {@code trust}: what to tell him if that is another level. */
+    default java.util.Optional<net.minecraft.network.chat.Component> broughtHome(ServerPlayer player, int trust, boolean alive) {
+        return java.util.Optional.empty();
+    }
+
+    /** What {@code stack} costs in the shops; 0 if nobody knows. */
+    default double retail(net.minecraft.world.item.ItemStack stack) {
+        return 0;
+    }
+
     /** No shop: nothing to open. */
     Shopfront NONE = new Shopfront() {
         @Override

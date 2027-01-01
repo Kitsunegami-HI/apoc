@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.reserve.Contract;
 import dev.apoc.companion.bond.Bond;
 import net.minecraft.server.level.ServerPlayer;
 import dev.apoc.companion.bond.Closeness.Reply;
@@ -20,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
@@ -143,6 +145,17 @@ public final class Hires extends SavedData {
     private final Map<UUID, Bond> bonds = new LinkedHashMap<>();
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     private final Map<UUID, Long> generations = new LinkedHashMap<>();
+    private final Map<UUID, Contract> contracts = new LinkedHashMap<>();
+
+    /** What {@code companion}, of the reserve, was taken on as; null for anyone else. */
+    public @Nullable Contract contract(UUID companion) {
+        return contracts.get(companion);
+    }
+
+    public void sign(UUID companion, Contract contract) {
+        contracts.put(companion, contract);
+        setDirty();
+    }
 
     // Session-only work. Locate only a legacy body missing from the roster at login.
     final Set<UUID> reconcile = new HashSet<>();
@@ -189,6 +202,7 @@ public final class Hires extends SavedData {
             }
             if (entry.contains("bond", net.minecraft.nbt.Tag.TAG_COMPOUND)) data.bonds.put(id, Bond.load(entry.getCompound("bond")));
             if (entry.contains("presented", 4)) data.presented.put(id, entry.getLong("presented"));
+            if (entry.contains("contract", net.minecraft.nbt.Tag.TAG_COMPOUND)) Contract.load(entry.getCompound("contract")).ifPresent(c -> data.contracts.put(id, c));
             if (entry.contains("snack", 4)) data.snacks.put(id, entry.getLong("snack"));
             if (entry.contains("generation")) data.generations.put(id, entry.getLong("generation"));
             if (entry.contains("body", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
@@ -207,6 +221,7 @@ public final class Hires extends SavedData {
             if (care.containsKey(id)) entry.put("care", care.get(id).save());
             if (bonds.containsKey(id)) entry.put("bond", bonds.get(id).save());
             if (presented.containsKey(id)) entry.putLong("presented", presented.get(id));
+            if (contracts.containsKey(id)) entry.put("contract", contracts.get(id).save());
             if (snacks.containsKey(id)) entry.putLong("snack", snacks.get(id));
             if (generations.containsKey(id)) entry.putLong("generation", generation(id));
             Body body = bodies.get(id);
@@ -304,6 +319,7 @@ public final class Hires extends SavedData {
     /** {@code companion} is nobody's any more. */
     public void forget(UUID companion) {
         bonds.remove(companion);
+        contracts.remove(companion);
         care.remove(companion);
         presented.remove(companion);
         snacks.remove(companion);

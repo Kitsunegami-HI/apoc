@@ -1,0 +1,21 @@
+{
+  "title": {"translate": "apoc_trade.merchant.reserve.shelf"},
+  "offers": [
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "bandage", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:bandage", "count": 4}}, "category": "medical"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "tourniquet", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:tourniquet", "count": 2}}, "category": "medical"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "splint", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:splint", "count": 2}}, "category": "medical"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "painkiller", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:painkiller", "count": 2}}, "category": "medical"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "hemostatic_dressing", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:hemostatic_dressing", "count": 2}}, "category": "medical", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "burn_dressing", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:burn_dressing", "count": 2}}, "category": "medical", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "field_kit", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:field_kit"}}, "category": "medical", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}], "id": "surgery_kit", "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:surgery_kit"}}, "category": "medical", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 3}, "limit": 2},
+    {"id": "bread", "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 8}}, "category": "food"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}], "id": "ration_can", "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:ration_can", "count": 4}}, "category": "food"},
+    {"id": "cooked_beef", "reward": {"type": "apoc:item", "item": {"id": "minecraft:cooked_beef", "count": 8}}, "category": "food", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 2}},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "id": "chemlight_green", "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:chemlight_green", "count": 8}}, "category": "tools"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "id": "daypack", "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:daypack"}}, "category": "tools"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "id": "optiwand", "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:optiwand"}}, "category": "tools", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 3}},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "id": "c2_charge", "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:c2_charge"}}, "category": "tools", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 3}, "limit": 2},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "id": "m57_detonator", "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m57_detonator"}}, "category": "tools", "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:reserve", "level": 3}}
+  ]
+}

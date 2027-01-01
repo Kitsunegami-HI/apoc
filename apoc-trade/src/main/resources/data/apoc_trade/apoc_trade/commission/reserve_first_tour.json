@@ -1,0 +1,10 @@
+{
+  "faction": "apoc_trade:reserve",
+  "title": {"translate": "apoc_trade.commission.reserve_first_tour.title"},
+  "text": {"translate": "apoc_trade.commission.reserve_first_tour.text"},
+  "goals": [
+    {"type": "bring_home", "count": 1}
+  ],
+  "reward": {"type": "apoc_trade:money", "amount": 120, "reason": "apoc_trade:commission"},
+  "promotes": 2
+}

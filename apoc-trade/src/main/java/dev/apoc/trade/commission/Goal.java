@@ -9,6 +9,7 @@ import dev.apoc.lib.data.Conditions;
 import dev.apoc.trade.place.Place;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -39,6 +41,7 @@ public sealed interface Goal {
         case "deliver" -> DataResult.success(Deliver.CODEC);
         case "gun" -> DataResult.success(Gun.CODEC);
         case "advancement" -> DataResult.success(Advance.CODEC);
+        case "bring_home" -> DataResult.success(BringHome.CODEC);
         default -> DataResult.error(() -> "no such goal: " + type);
     });
 
@@ -279,6 +282,44 @@ public sealed interface Goal {
         @Override
         public Component task(ServerPlayer player, Component spot) {
             return Component.translatable("apoc_trade.commission.task.deliver", count, gun.describe());
+        }
+    }
+
+    /**
+     * {@code bring_home}: bring back one of those taken on for the sortie, who was long enough on it and did her share
+     * ({@link Commissions#broughtHome}, which apoc-companion calls of its reserve). {@code who}: {@code alive} (if left out),
+     * {@code fallen}: her body, or {@code any}. {@code {"type": "bring_home", "who": "alive", "count": 3}}.
+     */
+    record BringHome(Common common, Who who, int count) implements Goal {
+        public enum Who implements StringRepresentable {
+            ALIVE, FALLEN, ANY;
+
+            static final Codec<Who> CODEC = StringRepresentable.fromEnum(Who::values);
+
+            boolean is(boolean alive) {
+                return this == ANY || (this == ALIVE) == alive;
+            }
+
+            @Override
+            public String getSerializedName() {
+                return name().toLowerCase(Locale.ROOT);
+            }
+        }
+
+        static final MapCodec<BringHome> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Common.AT_A_MERCHANTS.forGetter(BringHome::common),
+                Who.CODEC.optionalFieldOf("who", Who.ALIVE).forGetter(BringHome::who),
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(BringHome::count)
+        ).apply(i, BringHome::new));
+
+        @Override
+        public String type() {
+            return "bring_home";
+        }
+
+        @Override
+        public Component task(ServerPlayer player, Component spot) {
+            return Component.translatable("apoc_trade.commission.task.bring_home." + who.getSerializedName(), count);
         }
     }
 

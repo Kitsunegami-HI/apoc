@@ -1,0 +1,27 @@
+{
+  "order": 2,
+  "trust": 1,
+  "magazines": 3,
+  "guns": {
+    "assault": {"id": "tacz:ak47"},
+    "marksman": {"id": "tacz:m700"},
+    "support": {"id": "tacz:rpk"},
+    "medic": {"id": "tacz:hk_mp5a5"},
+    "breacher": {"id": "tacz:m870"},
+    "scout": {"id": "tacz:hk_mp7a1"},
+    "reclaimer": {"id": "tacz:hk_mp5a5"}
+  },
+  "items": [
+    {"id": "apoc_gear:daypack"},
+    {"id": "apoc_medical:bandage", "count": 4},
+    {"id": "apoc_medical:hemostatic_dressing"},
+    {"id": "apoc_medical:tourniquet"},
+    {"id": "apoc_medical:splint"},
+    {"id": "apoc_medical:painkiller", "count": 2},
+    {"id": "apoc_medical:field_kit"}
+  ],
+  "also": {
+    "breacher": [{"id": "apoc_gear:c2_charge"}, {"id": "apoc_gear:m57_detonator"}],
+    "medic": [{"id": "apoc_medical:bandage", "count": 4}, {"id": "apoc_medical:hemostatic_dressing"}, {"id": "apoc_medical:tourniquet"}, {"id": "apoc_medical:splint"}, {"id": "apoc_medical:painkiller", "count": 2}, {"id": "apoc_medical:field_kit"}]
+  }
+}

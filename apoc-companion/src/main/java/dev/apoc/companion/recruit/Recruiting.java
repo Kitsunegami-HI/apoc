@@ -10,6 +10,9 @@ import dev.apoc.companion.character.Persona;
 import dev.apoc.companion.character.Recruitment;
 import dev.apoc.companion.character.Reserves;
 import dev.apoc.companion.character.Specialty;
+import dev.apoc.companion.reserve.Contract;
+import dev.apoc.companion.reserve.Desk;
+import dev.apoc.companion.reserve.Kit;
 import dev.apoc.companion.shop.ShopGear;
 import dev.apoc.companion.shop.Shopfront;
 import dev.apoc.gear.ApocGear;
@@ -48,7 +51,7 @@ public final class Recruiting {
 
     /** How it went: a translation key under {@code apoc_companion.recruit.}; {@link #HIRED} alone went through. */
     public enum Outcome {
-        HIRED, NOT_FOR_HIRE, HAS_ONE, FAR, SQUAD_FULL, POOR, REFUSED, NO_SPACE;
+        HIRED, NOT_FOR_HIRE, HAS_ONE, FAR, SQUAD_FULL, POOR, REFUSED, NO_SPACE, NOT_TRUSTED;
 
         public String key() {
             return "apoc_companion.recruit." + name().toLowerCase(java.util.Locale.ROOT);
@@ -81,12 +84,13 @@ public final class Recruiting {
      */
     public static void open(ServerPlayer player, CompanionEntity her) {
         boolean desk = her.reserve() && her.candidate();
-        long price = desk ? dev.apoc.companion.squad.SquadConfig.reservePrice() : price(), balance = balance(player);
-        boolean trades = !desk && Shopfront.get().present();
+        long price = price(), balance = balance(player);
+        boolean trades = Shopfront.get().present();
+        Desk offers = desk ? Desk.of(player) : Desk.CLOSED;
         boolean ask = !desk && !her.keepsShop() && her.candidate();
         String greeting = ask ? Lines.key(her.persona().lines(), Lines.GREETING, false, 1 + her.getRandom().nextInt(Lines.GREETINGS))
                 : "apoc_companion.recruit.greeting";
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance, trades, ask, greeting),
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new RecruitMenu(id, inventory, her, price, balance, trades, ask, greeting, offers),
                 her.getDisplayName()), buf -> {
                     buf.writeVarInt(her.getId());
                     buf.writeVarLong(price);
@@ -94,6 +98,7 @@ public final class Recruiting {
                     buf.writeBoolean(trades);
                     buf.writeBoolean(ask);
                     buf.writeUtf(greeting);
+                    offers.write(buf);
                 });
     }
 
@@ -169,48 +174,72 @@ public final class Recruiting {
         return Outcome.HIRED;
     }
 
-    private static @Nullable Outcome checkReserve(ServerPlayer player, CompanionEntity post, Specialty role, long fee) {
-        if (!player.isAlive() || player.isSpectator() || !Candidates.atDesk(post)
-                || !Reserves.available(role) || fee != dev.apoc.companion.squad.SquadConfig.reservePrice()) return Outcome.NOT_FOR_HIRE;
+    /** Whether {@code player} may go on dealing at the desk {@code post} keeps. */
+    public static boolean atDesk(ServerPlayer player, CompanionEntity post) {
+        return post.isAlive() && !post.downed() && post.getOwnerUUID() == null && Candidates.atDesk(post) && player.level() == post.level()
+                && player.distanceToSqr(post) < NEAR * NEAR;
+    }
+
+    private static @Nullable Outcome checkReserve(ServerPlayer player, CompanionEntity post, Specialty role, Desk desk, int choice, long fee) {
+        if (!player.isAlive() || player.isSpectator() || !Candidates.atDesk(post) || !Reserves.available(role)) return Outcome.NOT_FOR_HIRE;
+        if (desk.wanting(choice) > 0) return Outcome.NOT_TRUSTED;
         Outcome no = common(player, post, Reserves.id(role).getPath());
         if (no != null) return no;
         return balance(player) < fee ? Outcome.POOR : null;
     }
 
-    public static Outcome contract(ServerPlayer player, CompanionEntity post, Specialty role, long fee) {
-        Outcome no = checkReserve(player, post, role, fee);
+    /** {@code player} takes on what {@code choice} says of {@code desk}, for what it says ({@link Desk#choice}). */
+    public static Outcome contract(ServerPlayer player, CompanionEntity post, Desk desk, int choice) {
+        if (choice < 0 || choice >= desk.choices()) return Outcome.NOT_FOR_HIRE;
+        Specialty role = Reserves.ROLES.get(desk.role(choice));
+        long fee = desk.total(desk.role(choice), desk.kit(choice), desk.rank(choice));
+        Outcome no = checkReserve(player, post, role, desk, choice, fee);
         if (no != null) return no;
         PlayerActionEvent action = PlayerActionEvent.check(player, ACTION);
         if (action.isCanceled()) {
             if (action.reason() != null) player.displayClientMessage(action.reason(), true);
             return Outcome.REFUSED;
         }
-        no = checkReserve(player, post, role, fee);
-        return no != null ? no : createFollower(player, post, fee, Reserves.id(role));
+        no = checkReserve(player, post, role, desk, choice, fee);
+        return no != null ? no : createFollower(player, post, fee, Reserves.id(role),
+                new Contract(desk.ranks().get(desk.rank(choice)).id(), desk.kits().get(desk.kit(choice)).id()));
     }
 
     private static Outcome createFollower(ServerPlayer player, CompanionEntity post, long fee) {
-        return createFollower(player, post, fee, post.character());
+        return createFollower(player, post, fee, post.character(), null);
     }
 
-    private static Outcome createFollower(ServerPlayer player, CompanionEntity post, long fee, ResourceLocation actor) {
+    private static Outcome createFollower(ServerPlayer player, CompanionEntity post, long fee, ResourceLocation actor, @Nullable Contract contract) {
         CompanionEntity her = ApocCompanion.COMPANION.get().create(player.serverLevel());
         if (her == null || !Arrival.place(player, her)) return Outcome.NO_SPACE;
         her.setCharacter(actor);
         if (!her.reserve()) her.setCustomName(post.getCustomName());
-        her.setItemSlot(EquipmentSlot.MAINHAND, her.reserve() ? ShopGear.gun(Reserves.weapon(her.persona().specialty())) : ShopGear.gun());
-        Firearm gun = her.firearm();
-        if (gun != null) gun.load(her);
         UUID owner = player.getUUID();
-        prepare(her, owner, false);
-        if (!player.serverLevel().addFreshEntity(her)) return Outcome.REFUSED;
-        // Never charge for a rejected spawn. A failed payment discards the kit without drops.
         Hires hires = Hires.of(player.server);
+        Kit issued = contract == null ? null : Kit.LOADER.get(contract.kit()).orElse(null);
+        if (issued != null) {
+            prepare(her, owner, true);
+            issued.issue(her);
+            // Before she is in the world: what she was born to goes by it.
+            hires.sign(her.getUUID(), contract);
+        } else {
+            her.setItemSlot(EquipmentSlot.MAINHAND, ShopGear.gun());
+            Firearm gun = her.firearm();
+            if (gun != null) gun.load(her);
+            prepare(her, owner, false);
+        }
+        if (!player.serverLevel().addFreshEntity(her)) {
+            hires.forget(her.getUUID());
+            return Outcome.REFUSED;
+        }
+        // Never charge for a rejected spawn. A failed payment discards the kit without drops.
         if (hires.has(owner, who(her))) {
+            hires.forget(her.getUUID());
             her.discard();
             return Outcome.HAS_ONE;
         }
         if (fee > 0 && !Wallet.get().withdraw(owner, fee, ACTION)) {
+            hires.forget(her.getUUID());
             her.discard();
             return Outcome.POOR;
         }
@@ -268,12 +297,11 @@ public final class Recruiting {
                 dev.apoc.mobs.bandit.gun.Firearms.unlinked(e);
             }
         }
-        if (Persona.AKARI.equals(her.character()) || her.reserve() && her.persona().specialty() == Specialty.BREACHER) {
+        if (Persona.AKARI.equals(her.character())) {
             kit.add(new ItemStack(Ordnance.C2_CHARGE.get()));
             kit.add(new ItemStack(Ordnance.M57_DETONATOR.get()));
         }
         kit.addAll(ShopGear.supplies());
-        if (her.reserve() && her.persona().specialty() == Specialty.MEDIC) kit.addAll(ShopGear.supplies());
         Gear gear = Gear.of(her);
         if (gear.get(GearSlot.BACKPACK).isEmpty()) gear.set(GearSlot.BACKPACK, ApocGear.DAYPACK.toStack());
         for (ItemStack stack : kit) {

@@ -1,12 +1,8 @@
 package dev.apoc.trade.senryou;
 
 import dev.apoc.trade.ApocTrade;
-import dev.apoc.trade.merchant.MerchantProfile;
-import dev.apoc.trade.service.MerchantService;
+import dev.apoc.trade.merchant.Stand;
 import dev.apoc.trade.shelf.Restock;
-import dev.apoc.trade.shelf.Seller;
-import dev.apoc.trade.shelf.ShelfMenu;
-import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -41,11 +37,6 @@ public final class SenryouShop {
      * shop, at {@code post}, while {@code valid}. False if the data packs have no profile for her.
      */
     public static boolean open(ServerPlayer player, Component title, BlockPos post, Predicate<ServerPlayer> valid) {
-        MerchantProfile profile = MerchantProfile.LOADER.get(PROFILE).orElse(null);
-        if (profile == null) return false;
-        Seller seller = new Seller(profile.faction(), profile.buyback(), profile.services().stream().filter(MerchantService::available).toList(),
-                Optional.of(title), Restock.stall(GlobalPos.of(player.level().dimension(), post.immutable())), Optional.empty());
-        ShelfMenu.open(player, profile.shelf(), seller, valid);
-        return true;
+        return Stand.open(player, PROFILE, title, Restock.stall(GlobalPos.of(player.level().dimension(), post.immutable())), valid);
     }
 }

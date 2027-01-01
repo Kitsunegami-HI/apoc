@@ -1,0 +1,7 @@
+{
+  "name": {
+    "translate": "apoc_trade.merchant.reserve.name"
+  },
+  "shelf": "apoc_trade:reserve",
+  "faction": "apoc_trade:reserve"
+}

@@ -26,7 +26,7 @@
 | `pad.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的重机枪和其他架设武器、高杆灯、apoc-medical 的手术床和折叠手术床、apoc-guns 的复装台 |
 | `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |
-| `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
+| `merchants.py` | apoc-trade 九个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `senryou.py`、`senryou_layout.py` | apoc-trade 的千两屋：黄色轻型货车（货箱一侧打开成屋台，一个方块分成 3×5×7 格，每格一个模型），和摊子上的招财猫、暖帘、红灯笼、魔晶提灯；`senryou_layout.py` 记着哪些格子留给这些摆设，结构脚本 `tools/structures/build_senryou_ya.py` 也读它 |
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 画外伤包扎、夹板和手术器材，`drugs.py` 画内服药、辐射药剂、抗感染药和扫描仪 |
 | `limbs.py` | apoc-medical 的断肢：烙铁的图标，残端上缠的绷带（浸透的和烧过的），血崩和断肢痛的记号；机械手臂和机械腿的图标，装在身上的贴图（形状在 `client/MechanicalLimbs`，两边写着同一张表） |
@@ -97,7 +97,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-raid | 空投箱和降落伞：`textures/entity/supply_crate.png` 和生成的 Java `client/supply/SupplyCrateModel.java`；幸存者信号弹的图标 `survivor_flare` | `supply.py` |
 | apoc-raid | 方舟补给舱：`textures/entity/supply_pod.png` 和生成的 Java `client/supply/SupplyPodModel.java`（色带画成灰的，游戏里按档位染色）；三档支援信号弹的图标 `supply_flare_*` | `supply_pod.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91），另有委托目标用的 `inspect`、`mark` 两张 | `trade.py` |
-| apoc-trade | 七个商人的皮肤：`textures/entity/merchant/` 的 `military`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |
+| apoc-trade | 九个商人的皮肤：`textures/entity/merchant/` 的 `military`、`outfitter`、`sundries`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |
 | apoc-trade | 千两屋：货车 `models/block/senryou_truck/part_<格>.json`（后门打开时样子不同的格子另有 `part_<格>_open.json`，没有东西的格子用 `empty`）、`textures/block/senryou_truck.png`、方块状态（按 `facing`、`open`、`part`）；招财猫 `maneki_neko`（`low` 的模型低半格，坐在半格高的柜台上）、暖帘 `noren_<sen、ryo、ya>`、红灯笼 `chochin`、魔晶提灯 `crystal_lantern` 的模型、贴图和方块状态。改了货车占哪些格子，要重跑 `tools/structures/build_senryou_ya.py` | `senryou.py` |
 | apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 病历卡）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
 

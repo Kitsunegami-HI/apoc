@@ -36,8 +36,48 @@ public final class SquadConfig {
             .defineInRange("price", 30000L, 0L, Long.MAX_VALUE);
 
     private static final ModConfigSpec.LongValue RESERVE_PRICE = BUILDER
-            .comment("One reserve contract at Ark arrivals, paid once per life in wallet units.")
-            .defineInRange("reservePrice", 6000L, 1L, Long.MAX_VALUE);
+            .comment("What a reserve operator costs beside her rank where nobody knows what her kit is worth (without apoc-trade), paid once per life in wallet units.")
+            .defineInRange("reservePrice", 400L, 1L, Long.MAX_VALUE);
+    private static final ModConfigSpec.DoubleValue RESERVE_MARKUP = BUILDER
+            .comment("Where it is known: her kit for so many times what its things cost in the shops, and so much for herself.")
+            .defineInRange("reserveMarkup", 1.08, 1, 10);
+    private static final ModConfigSpec.LongValue RESERVE_HAND = BUILDER.defineInRange("reserveHand", 30L, 0L, Long.MAX_VALUE);
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> RESERVE_OFF = BUILDER
+            .comment("The share taken off for the reserve's trust, by its level from 1 on. Nobody pays less than her things cost.")
+            .defineList("reserveOff", java.util.List.of(0.0, 0.05, 0.1, 0.15), () -> 0.0, o -> o instanceof Double d && d >= 0 && d < 1);
+    private static final ModConfigSpec.IntValue MERIT_TRUST = BUILDER
+            .comment("The reserve's trust for one brought home alive from a sortie that counts in full; what of it counts for her body;",
+                    "the minutes on it under which it counts for nothing, and for it all; and what she has to have had her part in bringing",
+                    "down for it all (the greatest health of each, her own in full, the squad's by two fifths). The lesser of the two counts.")
+            .defineInRange("meritTrust", 120, 0, 1_000_000);
+    private static final ModConfigSpec.DoubleValue MERIT_BODY = BUILDER.defineInRange("meritBody", 0.5, 0, 1);
+    private static final ModConfigSpec.DoubleValue MERIT_LEAST = BUILDER.defineInRange("meritLeastMinutes", 3.0, 0, 1000);
+    private static final ModConfigSpec.DoubleValue MERIT_FULL = BUILDER.defineInRange("meritFullMinutes", 15.0, 0.1, 1000);
+    private static final ModConfigSpec.DoubleValue MERIT_SCORE = BUILDER.defineInRange("meritFullScore", 300.0, 1, 1_000_000);
+
+    /** What bringing one of the reserve home is worth, as the config has it ({@code [recruit] merit...}). */
+    public record Merit(int trust, double bodyShare, double leastMinutes, double fullMinutes, double fullScore) {}
+
+    public static Merit merit() {
+        return new Merit(got(MERIT_TRUST), got(MERIT_BODY), got(MERIT_LEAST), got(MERIT_FULL), got(MERIT_SCORE));
+    }
+
+    private static <T> T got(ModConfigSpec.ConfigValue<T> value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    public static double reserveMarkup() {
+        return got(RESERVE_MARKUP);
+    }
+
+    public static long reserveHand() {
+        return got(RESERVE_HAND);
+    }
+
+    public static double reserveOff(int trust) {
+        java.util.List<? extends Double> off = got(RESERVE_OFF);
+        return off.isEmpty() ? 0 : off.get(Math.min(off.size(), Math.max(1, trust)) - 1);
+    }
 
     public static long reservePrice() {
         return SPEC.isLoaded() ? RESERVE_PRICE.get() : RESERVE_PRICE.getDefault();
