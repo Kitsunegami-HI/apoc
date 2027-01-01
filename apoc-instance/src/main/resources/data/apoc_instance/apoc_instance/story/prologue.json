@@ -332,7 +332,7 @@
         {"after": 4, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.rest", "seconds": 5},
         {"after": 8, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.levee", "seconds": 4}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.levee"},
+      "hint": {"translate": "apoc_instance.prologue.hint.levee", "with": [{"keybind": "key.sneak"}]},
       "until": [{"type": "apoc_instance:near", "at": "dike", "within": 4}]
     },
     {

@@ -170,7 +170,11 @@ public final class PrologueScenes {
             new Step("operating", NOBODY, () -> operate("right_leg"), () -> true, 50),
             new Step("operated", NOBODY, NOTHING, () -> at == 30, 50),
             new Step("rested", NOBODY, () -> MC.setScreen(null), () -> true, 160),
-            new Step("steps", NOBODY, () -> walk("steps"), PrologueScenes::arrived, 20),
+            new Step("off_the_bed", NOBODY, () -> sneak = true, () -> !MC.player.isPassenger(), 5),
+            new Step("steps", NOBODY, () -> {
+                sneak = false;
+                walk("steps");
+            }, PrologueScenes::arrived, 20),
             new Step("dike", NOBODY, () -> walk("dike"), () -> at == 31 && arrived(), 60),
             new Step("balloon", NOBODY, () -> turn(-90, -6), () -> true, 120),
             new Step("fields", NOBODY, () -> walk("gateway"), () -> at == 32, 20),

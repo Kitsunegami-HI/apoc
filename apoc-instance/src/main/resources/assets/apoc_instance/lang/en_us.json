@@ -147,7 +147,7 @@
   "apoc_instance.prologue.hint.burn": "There is a burn dressing in the first-aid box on the wall of the hall. Press %s at Kotoba, and drag it onto her chest",
   "apoc_instance.prologue.hint.surgery_kit": "Into the back room, and take the surgery kit from the box by the foot of the surgery bed",
   "apoc_instance.prologue.hint.operate": "Press %s at the surgery bed to lie down on it (%s with a gun in your hand), click the right leg, then “Operate”",
-  "apoc_instance.prologue.hint.levee": "Leave the clinic, go on along the road and up the stone steps",
+  "apoc_instance.prologue.hint.levee": "Press %s to get off the bed, leave the clinic, go on along the road and up the stone steps",
   "apoc_instance.prologue.hint.balloon": "Follow the road through the fields towards the balloon",
   "apoc_instance.prologue.hint.run": "Get into the safehouse by the gate",
   "apoc_instance.prologue.hint.generator": "Press %s at the generator to start it (%s with a gun in your hand)",
