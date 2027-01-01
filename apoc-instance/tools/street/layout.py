@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import random
 
+import bank
 import houses
 import land
-from scene import AIR, B, E, N, S, SOFT, VOID, W, WIDE, Scene, stone, strewn, weed
+import road
+from scene import AIR, B, E, FIRST, N, S, SOFT, VOID, W, WIDE, Scene, stone, strewn, weed
 from streets import frontage
 
 F = "apoc_facility:"
@@ -144,15 +146,15 @@ def mountain(b):
 
 def pavement(b):
     r = b.rng
-    for x in range(43, WIDE):
+    for x in range(43, FIRST):
         for z in (*range(37, 41), 48, 49):
             if b.name(x, 0, z) in ("town_turf", "road_gravel_shoulder", "town_soil") or b.name(x, 0, z) is None:
                 b.put(x, 0, z, "sidewalk_paver" if r.random() < .84 else r.choice(("weathered_concrete", "road_gravel_shoulder")))
-    for x in range(56, WIDE):
+    for x in range(56, FIRST):
         for z, f in ((42, S), (46, N)):
             if r.random() < .82:
                 b.put(x, 0, z, f"road_line_edge[facing={f}]")
-    for x in range(50, WIDE - 4, 7):
+    for x in range(50, FIRST - 4, 7):
         b.put(x, 0, 40, "gutter_grate[facing=north]"); b.put(x + 3, 0, 48, "gutter_grate[facing=south]")
 
 
@@ -410,7 +412,7 @@ def age(b):
         chance = (.42 if out == 1 else .2 if out == 2 else .025) * (.35 + 1.5 * patch) + (.18 if by else 0) + (.4 if b.name(x, y - 1, z) == "road_gravel_shoulder" else 0)
         if r.random() < chance:
             b.put(x, y, z, weed(r) if out == 1 or by else low(r))
-    for x in range(43, WIDE):                                           # and along the walls
+    for x in range(43, FIRST):                                           # and along the walls
         for z in (*range(37, 41), 48, 49):
             if b.name(x, 1, z) is None and b.name(x, 0, z) and B.is_full(B.join(*b.get(x, 0, z)[:2])):
                 near = z in (37, 49) or b.name(x, 0, z) == "road_gravel_shoulder"
@@ -455,11 +457,11 @@ def ivy(b):
                         b.put(x, y, z, "ivy_hanging")
 
 
-def tidy(b):
+def tidy(b, x0=0):
     """What the town hangs on its walls and has no room here goes: a pipe in the rock, a meter in the next house."""
     gone = []
     for (x, cy, z), (name, props, _) in list(b.cells.items()):
-        if name in LOOSE and (f := props.get("facing")) in B.STEP:
+        if x >= x0 and name in LOOSE and (f := props.get("facing")) in B.STEP:
             dx, dz = B.STEP[f]
             for sx, sz in ((dx, dz), (-dx, -dz)):
                 there = b.cells.get((x + sx, cy, z + sz), (VOID, {}, None))
@@ -479,7 +481,7 @@ LOOSE = {F + n for n in ("downpipe", "wall_vent", "electric_meter", "gas_meter",
 
 def rooms(b):
     """Names for the places GameTests ask the way to: in both shops, on both storeys, and one nobody is to get to."""
-    for name, x, y, z in (("grocer", 65, 1, 34), ("grocer_upstairs", 64, 6, 31), ("noodles", 91, 1, 54), ("noodles_upstairs", 91, 6, 55), ("beyond", 107, 1, 46)):
+    for name, x, y, z in (("grocer", 65, 1, 34), ("grocer_upstairs", 64, 6, 31), ("noodles", 91, 1, 54), ("noodles_upstairs", 91, 6, 55), ("beyond", 85, 1, 23)):
         for up in (0, 1):
             if b.name(x, y + up, z) not in (None, "weeds", "leaf_litter", "scattered_papers", "broken_glass_debris", "moss_carpet_patch", "concrete_rubble"):
                 raise AssertionError(f"{name}: {b.name(x, y + up, z)} is there")
@@ -495,25 +497,28 @@ def dusk(b):
 
 
 def inside(x, z):
-    """Where one may be, on the ground or on what stands there: the road, the edge of the bank along it, the gully, the street with its houses, the open lot."""
+    """Where one may be, on the ground or on what stands there: the road, the edge of the bank along it, the gully, the street with its houses, the open lot; from the footbridge on see road.py."""
     _, far = land.heights()
+    if x > SPAN[1]:
+        return road.inside(x, z)
     if x >= 44:
-        return x <= SPAN[1] and (26 <= z <= 60 and (x > 53 or z < 49 or far[x, z] < 2) or 92 <= x <= 99 and 22 <= z < 26)
+        return 26 <= z <= 60 and (x > 53 or z < 49 or far[x, z] < 2) or 92 <= x <= 99 and 22 <= z < 26
     shelf = any(abs(x - a) < 3 and abs(z - c) < 4 for a, c in land.SHELVES)
     return x > land.PORTAL and z > 32 and far[x, z] < 2 and not shelf or land.gully(x, z)
 
 
 def rim(b):
-    """The last ring, and an unseen wall round where one may be: over the edge of the bank, behind the roofs, past the bridge. On foot nobody comes to it, there is hill, wall and wreck before it;
+    """The last ring, and an unseen wall round where one may be: over the edge of the bank, behind the roofs, over the bridge. On foot nobody comes to it, there is hill, wall and wreck before it;
     whoever jumps from the roof of a lorry on to the bank or an awning stands there, looks about and gets down again."""
-    tops, _ = land.heights()
+    tops = {**land.heights()[0], **bank.heights()[0]}
     for x in range(WIDE):
+        near = (-1, 0, 1) if x < FIRST else (-2, -1, 0, 1, 2)           # two deep where ivy and eaves are in the way of the first
         for z in range(b.d):
             if x in (0, WIDE - 1) or z in (0, b.d - 1):
                 for y in range(b.low + 1, b.top + 1):
                     b.set(x, y, z, "minecraft:barrier")
-            elif not inside(x, z) and any(inside(x + dx, z + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
-                for y in range(tops[x, z] + 1, b.top + 1):
+            elif (up := tops[x, z] + 1 if not inside(x, z) and any(inside(x + dx, z + dz) for dx in near for dz in near) else road.shut(x, z)) is not None:
+                for y in range(up, b.top + 1):
                     if b.get(x, y, z)[0] in (VOID, AIR):
                         b.set(x, y, z, "minecraft:barrier")
 
@@ -543,6 +548,7 @@ def build() -> Scene:
     b.rng = random.Random("the hills")                                  # their own dice: what is changed on the street moves no tree
     land.wood(b, clear)
     land.undergrowth(b, {(x, z) for x, z, _ in land.WAY_UP})
+    road.build(b)
     rooms(b)
     dusk(b)
     rim(b)

@@ -39,6 +39,38 @@ SHOTS = {
     "l_gully": ((34.5, 4.62, 68.2), (31, -4.5, 78), 75),
     "m_down_street": ((100.5, 9.6, 41), (60, 3, 44.5), 75),
     "d_looking_back": ((94.5, 2.62, 41.6), (70, 4.0, 43.2), 75),
+    # the second stretch
+    "n_hall": ((101.6, 2.62, 30.5), (104.5, 2.4, 28), 90),
+    "n_flat": ((106.4, 6.62, 31.4), (114, 6.0, 30), 80),
+    "n_flat_back": ((114.4, 6.62, 29.6), (106, 5.6, 30.6), 90),
+    "n_pit": ((113.3, 2.62, 28.3), (109, 1.8, 32), 90),
+    "n_pit_door": ((112.5, 2.62, 30.5), (109.6, 2.3, 25), 80),
+    "o_lane": ((109.5, 2.62, 23.5), (118, 2.6, 24.4), 80),
+    "o_passage": ((117.2, 2.62, 25), (117, 2.6, 37), 80),
+    "p_out": ((117.5, 2.62, 37.5), (130, 4.5, 45), 80),
+    "p_bridge": ((124, 2.62, 43.5), (102, 5, 42), 75),
+    "p_east": ((118, 2.62, 43), (152, 4.2, 42), 75),
+    "q_clinic": ((139, 2.62, 45.5), (153, 4, 35), 80),
+    "q_front": ((151.5, 2.62, 47.5), (151, 4, 36), 85),
+    "q_lobby": ((151.4, 3.62, 33.8), (151, 3.4, 28), 85),
+    "q_bay": ((155.8, 3.62, 31.5), (163, 3, 31), 85),
+    "q_porch": ((151.5, 3.62, 36.4), (177, 1.6, 44.5), 70),
+    "q_opposite": ((152.5, 3.62, 37.6), (146, 4.4, 50), 80),
+    "r_guard": ((148, 2.62, 51.5), (149, 2.2, 57), 90),
+    "r_yard": ((149.4, 2.62, 54.9), (165, 1.8, 55.3), 75),
+    "r_yard_back": ((169.5, 2.62, 56), (151, 3, 54), 80),
+    "s_rest": ((166, 2.62, 44), (190, 5.4, 43.6), 75),
+    "s_steps": ((180.5, 2.62, 44), (192, 7.5, 43.8), 75),
+    "t_dike": ((195.5, 9.62, 44.5), (257, 12.5, 39), 70, [70, 380]),
+    "t_dike_north": ((196, 9.62, 46), (212, 4, 14), 80, [70, 380]),
+    "t_dike_south": ((196, 9.62, 42), (212, 4, 78), 80, [70, 380]),
+    "t_bridge": ((206, 3.62, 44.7), (250, 6, 42), 75, [60, 320]),
+    "t_back": ((222, 2.62, 45), (190, 7.5, 43), 75, [60, 320]),
+    "u_road": ((226, 2.62, 44.5), (256, 8, 41), 80, [60, 320]),
+    "u_field": ((224, 1.62, 56), (256, 9, 38), 80, [60, 320]),
+    "v_gate": ((249.5, 2.62, 44.5), (228, 2, 44.8), 75, [60, 320]),
+    "v_hall": ((254, 2.62, 45), (259, 2, 42.6), 85, [60, 320]),
+    "v_pad": ((262.6, 8.62, 46), (254, 8, 44), 85, [60, 320]),
 }
 
 
@@ -46,9 +78,9 @@ def cells(b):
     return {(x, y + b.low, z): B.join(name, props) for (x, y, z), (name, props, _) in b.cells.items() if name not in (VOID, AIR, "minecraft:structure_block", "minecraft:barrier", "minecraft:light")}
 
 
-def draw(b, shots, name="look"):
+def draw(b, shots, name="look", only=None):
     OUT.mkdir(parents=True, exist_ok=True)
-    left, runs, rest = cells(b), [], []
+    left, runs, rest = {at: s for at, s in cells(b).items() if only is None or only(*at)}, [], []
     for at in sorted(left):
         s = left.pop(at, None)
         if s is None:
@@ -88,5 +120,5 @@ def tell(path):
     from scene import LOW
     path.parent.mkdir(parents=True, exist_ok=True)
     up = lambda at: [at[0], at[1] - LOW, at[2]]
-    path.write_text(json.dumps([{"name": name, "eye": up(eye_), "look": up(to), "fov": fov} for name, (eye_, to, fov) in SHOTS.items()], indent=1), encoding="utf-8")
+    path.write_text(json.dumps([{"name": name, "eye": up(eye_), "look": up(to), "fov": fov} for name, (eye_, to, fov, *_) in SHOTS.items()], indent=1), encoding="utf-8")
     print(f"wrote {path}")
