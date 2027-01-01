@@ -215,7 +215,8 @@ public final class Tram extends Deck implements Trams.Tram {
         return open() && in(who);
     }
 
-    List<TramSeat> seats() {
+    /** Its seats, in their order. */
+    public List<TramSeat> seats() {
         return seats;
     }
 
