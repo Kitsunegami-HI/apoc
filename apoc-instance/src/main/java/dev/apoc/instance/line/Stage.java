@@ -44,6 +44,8 @@ public final class Stage {
     private static final ResourceLocation CAUSE = ApocInstance.id("last_tram");
     /** How long it is quiet first; how long a tram waits once somebody is in it, and how long before it leaves that is said; in ticks. */
     private static final int QUIET = 200, BOARDS = 600, SAYS = 330;
+    /** For tests and scenes: how many times as fast all that waiting goes by. */
+    public static int hurry = 1;
     /** With nobody in it for so long it is over, in ticks. */
     private static final int DESERTED = 200;
     /** How much harder each is than the one before, in tiers. */
@@ -206,17 +208,17 @@ public final class Stage {
         switch (step) {
             // Who was offline while the tram came in, or the server was.
             case COMING -> {
-                if (ticks > 1200) go(Step.QUIET);
+                if (ticks > 1200 / hurry) go(Step.QUIET);
             }
             case QUIET -> {
-                if (ticks < QUIET) break;
+                if (ticks < QUIET / hurry) break;
                 go(Step.HOLDS);
                 TramStops.says(level, middle, TramStops.COMING.get());
                 int size = (8 + 4 * kept.number()) * inside.size();
                 horde = HordeService.get().request(level, new HordeService.Request(middle, size, tier(), Optional.empty(), CAUSE), inside.stream().map(Entity::getUUID).toList()).orElse(null);
             }
             case HOLDS -> {
-                if (ticks < (station.seconds() + 5 * (kept.number() - 1)) * 20) break;
+                if (ticks < (station.seconds() + 5 * (kept.number() - 1)) * 20 / hurry) break;
                 go(Step.DONE);
                 // The lamps of the trams are to be seen: they have had enough.
                 if (horde != null) HordeService.get().dismiss(level, horde);
@@ -278,8 +280,8 @@ public final class Stage {
                 boarded = 0;
                 return false;
             }
-            if (++boarded == BOARDS - SAYS) TramStops.says((ServerLevel) tram.entity().level(), tram.entity().blockPosition().above(3), TramStops.LEAVING.get());
-            if (boarded < BOARDS) return false;
+            if (++boarded == (BOARDS - SAYS) / hurry) TramStops.says((ServerLevel) tram.entity().level(), tram.entity().blockPosition().above(3), TramStops.LEAVING.get());
+            if (boarded < BOARDS / hurry) return false;
             leaves();
             return true;
         }

@@ -22,7 +22,7 @@ import org.slf4j.Logger;
  */
 final class Script {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int GIVE_UP = 600;
+    private final int giveUp;
     private static final Minecraft MC = Minecraft.getInstance();
 
     /**
@@ -44,6 +44,12 @@ final class Script {
 
     /** @param look what is looked at on the server each tick, for {@code until} to go by */
     Script(String name, List<Step> steps, Consumer<MinecraftServer> look) {
+        this(name, steps, look, 600);
+    }
+
+    /** @param giveUp how many ticks a step is waited for */
+    Script(String name, List<Step> steps, Consumer<MinecraftServer> look, int giveUp) {
+        this.giveUp = giveUp;
         this.name = name;
         this.steps = steps;
         this.look = look;
@@ -87,9 +93,9 @@ final class Script {
             return;
         }
         // Some ticks for it to get to the server and back before looking whether it has come about.
-        if (!happened && ++waited > 4 && (step.until.getAsBoolean() || waited > GIVE_UP)) {
+        if (!happened && ++waited > 4 && (step.until.getAsBoolean() || waited > giveUp)) {
             happened = true;
-            LOG.info("{} {} {} after {} ticks", name.toUpperCase(java.util.Locale.ROOT), step.name, waited > GIVE_UP ? "DID NOT HAPPEN" : "happened", waited);
+            LOG.info("{} {} {} after {} ticks", name.toUpperCase(java.util.Locale.ROOT), step.name, waited > giveUp ? "DID NOT HAPPEN" : "happened", waited);
         }
         if (!happened || ++ticks < step.settle) return;
         Screenshot.grab(MC.gameDirectory, String.format("%s-%02d-%s.png", name, index, step.name), MC.getMainRenderTarget(), said -> {});
@@ -102,7 +108,7 @@ final class Script {
         });
         begun = false;
         // What has not come about would only have the rest wait for it in vain.
-        boolean lost = waited > GIVE_UP;
+        boolean lost = waited > giveUp;
         if (++index < steps.size() && !lost) return;
         stage = Stage.DONE;
         LOG.info("{} {}", name.toUpperCase(java.util.Locale.ROOT), lost ? "BROKEN OFF" : "done");

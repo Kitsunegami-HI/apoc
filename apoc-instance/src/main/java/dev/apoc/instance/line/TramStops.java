@@ -321,8 +321,8 @@ public final class TramStops {
 
             @Override
             public boolean goes(Tram tram) {
-                if (tram.stood() == STANDS - LEAVES) says(level, getBlockPos(), LEAVING.get());
-                if (tram.stood() < STANDS) return false;
+                if (tram.stood() == (STANDS - LEAVES) / Stage.hurry) says(level, getBlockPos(), LEAVING.get());
+                if (tram.stood() < STANDS / Stage.hurry) return false;
                 if (!tram.riders().isEmpty()) first = Stage.first(level, track(), RegionQuery.get().at(level, getBlockPos()).tier());
                 return true;
             }

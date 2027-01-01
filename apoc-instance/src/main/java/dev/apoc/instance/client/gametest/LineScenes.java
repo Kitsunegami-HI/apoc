@@ -1,0 +1,198 @@
+package dev.apoc.instance.client.gametest;
+
+import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.Instances;
+import dev.apoc.instance.client.gametest.Script.Step;
+import dev.apoc.instance.line.Stage;
+import dev.apoc.instance.line.TramStops;
+import dev.apoc.instance.world.Setting;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+
+/**
+ * Development only ({@code -PinstanceScenes=line}, with apoc-ark, apoc-raid, apoc-facility, apoc-gear, apoc-mobs, apoc-medical
+ * and apoc-companion): a whole trip by the last tram: a plain stop, its lamps, the tram out of nothing, in with a companion,
+ * through the dark, out into the dream, the fight, two trams, on with the one, and home with the other. {@code line_film}: a
+ * picture every other tick besides.
+ */
+@EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
+public final class LineScenes {
+    private static final String SCENE = System.getProperty("apoc.instance.scenes", "");
+    private static final boolean ON = SCENE.startsWith("line"), FILM = SCENE.equals("line_film");
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Runnable NOTHING = () -> {};
+    private static BlockPos stop = BlockPos.ZERO;
+    private static volatile boolean standing;
+    private static volatile int number;
+    private static int ticks;
+    private static boolean shoot;
+
+    private static final List<Step> STEPS = List.of(
+            new Step("stop", LineScenes::stop, NOTHING, () -> true, 40),
+            new Step("lamps", p -> run(p, "apoc_instance stop now"), NOTHING, () -> lit(MC.player.blockPosition()), 30),
+            new Step("forms", p -> look(p, tram(p)), NOTHING, () -> tram() != null, 34),
+            new Step("comes", p -> look(p, tram(p)), NOTHING, () -> true, 62),
+            new Step("stands", p -> look(p, stopped(p).add(0, 2, 0)), NOTHING, () -> standing, 20),
+            new Step("aboard", p -> inside(p, 0, 2.2), NOTHING, () -> true, 50),
+            new Step("rows", p -> inside(p, 0, -4.5), NOTHING, () -> true, 30),
+            new Step("seat", LineScenes::sit, NOTHING, () -> MC.player.isPassenger(), 20),
+            new Step("leaves", p -> {}, NOTHING, () -> !standing, 75),
+            new Step("dream", p -> {}, NOTHING, () -> in(Setting.DREAM), 24),
+            new Step("dream_rides", p -> {}, NOTHING, () -> true, 30),
+            new Step("dream_stands", p -> {}, NOTHING, () -> standing, 30),
+            new Step("platform", LineScenes::out, NOTHING, () -> !MC.player.isPassenger(), 60),
+            new Step("holds", p -> {}, NOTHING, () -> true, 160),
+            new Step("two_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 90),
+            new Step("on", p -> inside(p, 0, 0), NOTHING, () -> true, 30),
+            new Step("second", p -> {}, NOTHING, () -> number == 2, 60),
+            new Step("second_stands", p -> {}, NOTHING, () -> standing, 30),
+            new Step("second_platform", LineScenes::out, NOTHING, () -> true, 260),
+            new Step("second_trams", p -> look(p, tram(p)), NOTHING, () -> trams() >= 2 && standing, 90),
+            new Step("back", p -> inBack(p), NOTHING, () -> true, 30),
+            new Step("home", p -> {}, NOTHING, () -> MC.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 60),
+            new Step("home_stands", p -> {}, NOTHING, () -> standing, 30),
+            new Step("home_platform", LineScenes::out, NOTHING, () -> true, 200));
+    private static final Script SCRIPT = new Script("line", STEPS, server -> {
+        ServerPlayer p = Script.player(server);
+        standing = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(60), e -> is(e, "tram")).stream().anyMatch(e -> e instanceof dev.apoc.lib.service.Trams.Tram tram && tram.open());
+        number = Instances.around(p).map(i -> i.stage() == null ? 0 : i.stage().number()).orElse(0);
+    }, 2400);
+
+    private LineScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ON) return;
+        Stage.hurry = 5;
+        SCRIPT.tick();
+        shoot = FILM && MC.level != null && ++ticks % 2 == 0;
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (!shoot) return;
+        shoot = false;
+        Screenshot.grab(MC.gameDirectory, String.format("film_%05d.png", ticks), MC.getMainRenderTarget(), said -> {});
+    }
+
+    // ---- On the server.
+
+    private static void run(ServerPlayer player, String command) {
+        player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), command);
+    }
+
+    private static boolean is(Entity e, String name) {
+        return EntityType.getKey(e.getType()).toString().equals("apoc_ark:" + name);
+    }
+
+    private static void stop(ServerPlayer p) {
+        run(p, "time set 17000");
+        run(p, "gamerule doDaylightCycle false");
+        run(p, "weather clear 100000");
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), Set.of(), -90, 0);
+        run(p, "apoc_instance stop build");
+        p.setGameMode(GameType.SURVIVAL);
+        run(p, "effect give @s minecraft:resistance infinite 4 true");
+        stop = TramStops.nearest(p.serverLevel(), p.blockPosition(), 32).orElseThrow().getBlockPos();
+        run(p, "apoc_companion shopkeeper");
+        for (LivingEntity post : p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(4), e -> EntityType.getKey(e.getType()).getNamespace().equals("apoc_companion"))) {
+            run(p, "apoc_companion recruit " + post.getStringUUID() + " " + p.getScoreboardName());
+            post.discard();
+        }
+        p.teleportTo(p.serverLevel(), stop.getX() + 7.5, stop.getY() + 2, stop.getZ() + 4.5, Set.of(), 110, 0);
+    }
+
+    private static Entity tram(ServerPlayer p) {
+        return p.serverLevel().getEntities(p, p.getBoundingBox().inflate(90), e -> is(e, "tram")).stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+    }
+
+    private static Vec3 stopped(ServerPlayer p) {
+        return tram(p).position();
+    }
+
+    private static void look(ServerPlayer p, Entity at) {
+        if (at != null) look(p, at.position().add(0, 2, 0));
+    }
+
+    private static void look(ServerPlayer p, Vec3 at) {
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at);
+    }
+
+    /** In the tram that is nearest, so far to its left and ahead of its middle; looking along it. */
+    private static void inside(ServerPlayer p, double left, double ahead) {
+        in(p, tram(p), left, ahead);
+    }
+
+    private static void in(ServerPlayer p, Entity tram, double left, double ahead) {
+        Direction way = ((dev.apoc.lib.service.Trams.Tram) tram).track().way();
+        Vec3 at = tram.position().add(Vec3.atLowerCornerOf(way.getNormal()).scale(ahead)).add(Vec3.atLowerCornerOf(way.getCounterClockWise().getNormal()).scale(left)).add(0, 1, 0);
+        p.teleportTo(p.serverLevel(), at.x, at.y, at.z, Set.of(), way.toYRot() + (ahead > 0 ? 180 : 0), 5);
+    }
+
+    /** In the one that goes the other way than the nearest. */
+    private static void inBack(ServerPlayer p) {
+        for (Entity e : p.serverLevel().getEntities(p, p.getBoundingBox().inflate(60), e -> is(e, "tram"))) {
+            if (((dev.apoc.lib.service.Trams.Tram) e).track().way() == Direction.WEST) in(p, e, 0, 0);
+        }
+    }
+
+    private static void sit(ServerPlayer p) {
+        for (Entity seat : p.serverLevel().getEntities(p, p.getBoundingBox().inflate(8), e -> is(e, "tram_seat") && !e.isVehicle())) {
+            p.startRiding(seat);
+            p.setYRot(seat.getYRot());
+            run(p, "rotate @s ~ 2");
+            return;
+        }
+    }
+
+    /** Out of it, on the platform, looking at it. */
+    private static void out(ServerPlayer p) {
+        Entity tram = tram(p);
+        dev.apoc.lib.service.Trams.Track track = ((dev.apoc.lib.service.Trams.Tram) tram).track();
+        Direction side = track.doors() == dev.apoc.lib.service.Trams.Side.LEFT ? track.way().getCounterClockWise() : track.way().getClockWise();
+        p.stopRiding();
+        Vec3 at = tram.position().add(Vec3.atLowerCornerOf(side.getNormal()).scale(3.5)).add(Vec3.atLowerCornerOf(track.way().getNormal()).scale(9)).add(0, 1, 0);
+        p.teleportTo(p.serverLevel(), at.x, at.y, at.z, Set.of(), 0, 0);
+        look(p, tram.position().add(0, 1.8, 0));
+    }
+
+    // ---- On the client.
+
+    private static boolean in(Setting setting) {
+        return MC.level != null && MC.level.dimension() == setting.dimension();
+    }
+
+    private static Entity tram() {
+        for (Entity e : MC.level.entitiesForRendering()) if (is(e, "tram")) return e;
+        return null;
+    }
+
+    private static int trams() {
+        int n = 0;
+        for (Entity e : MC.level.entitiesForRendering()) if (is(e, "tram")) n++;
+        return n;
+    }
+
+    private static boolean lit(BlockPos at) {
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-20, 0, -8), at.offset(20, 8, 8))) {
+            if (MC.level.getBlockState(pos).is(TramStops.LAMPS) && MC.level.getBlockState(pos).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) return true;
+        }
+        return false;
+    }
+}

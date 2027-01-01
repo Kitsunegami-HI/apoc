@@ -188,7 +188,7 @@ public final class InstanceGameTests {
             ServerLevel level = setting.level(server);
             h.assertTrue(level != null && level.getChunkSource().getGenerator() instanceof PlotGenerator, setting + " has not its generator");
             h.assertTrue(level.dimensionType().hasFixedTime(), setting + ": the hour moves");
-            h.assertValueEqual(level.dimensionType().hasSkyLight(), setting == Setting.OPEN_AIR, setting + " has a sky");
+            h.assertValueEqual(level.dimensionType().hasSkyLight(), setting != Setting.INDOORS, setting + " has a sky");
             h.assertTrue(level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().stream().allMatch(b -> !b.value().hasPrecipitation()
                     && b.value().getMobSettings().getMobs(MobCategory.MONSTER).isEmpty()), setting + ": something spawns, or it rains");
         }
