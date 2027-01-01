@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "minecraft:green_wool"
+    },
+    {
+      "item": "minecraft:bamboo"
+    },
+    {
+      "item": "minecraft:oak_slab"
+    }
+  ],
+  "result": {
+    "id": "apoc_ark:floor_chair",
+    "count": 1
+  }
+}

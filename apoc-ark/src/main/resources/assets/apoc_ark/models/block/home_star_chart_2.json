@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/home_star_chart",
+    "all": "apoc_ark:block/home_star_chart"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13.5],
+      "to": [15.95, 16, 15.85],
+      "faces": {
+        "north": {
+          "uv": [0.0625, 2.0625, 2.0563, 4.0625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.1813, 2.0625, 12.175, 4.0625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.75, 2.0625, 13.0437, 4.0625],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.0563, 8, 6.05, 8.2937],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [0, 1.45, 13.17],
+      "to": [14.55, 16, 13.5],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 10,
+        "sky_light": 10,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.0625, 6.0062, 1.8812, 7.825],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6.0625, 6.0062, 6.1037, 7.825],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [3.8813, 8.4375, 5.7, 8.4787],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

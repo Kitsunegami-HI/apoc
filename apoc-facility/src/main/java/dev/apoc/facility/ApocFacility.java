@@ -8,6 +8,7 @@ import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.jam.Jams;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.light.FacilityLights;
+import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.CeilingRailNetwork;
 import dev.apoc.facility.military.MilitaryBlocks;
@@ -63,6 +64,7 @@ public final class ApocFacility {
         LandBlocks.LAND.register(modBus);
         WildBlocks.WILD.register(modBus);
         InteriorBlocks.INTERIOR.register(modBus);
+        ManorBlocks.MANOR.register(modBus);
         SeaBlocks.SEA.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);

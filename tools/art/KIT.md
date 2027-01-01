@@ -349,7 +349,7 @@ def crash_barrier(k):
 
 先写定编号、大小、类别、状态和取值、能不能搜、要几个样子。编号定了不改：结构模板和生成器存的是编号。样板是一次加 15 种的提交：`git show --stat acaac26fd`。
 
-**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，海上和冰上的写在 `sea/SeaBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
+**1. 登记**（`apoc-facility/src/main/java/dev/apoc/facility/`）：街上的写在 `town/TownBlocks.java`，屋里的写在 `interior/InteriorBlocks.java`，野外的草木和地写在 `land/LandBlocks.java`，野外的神社、老树、铁塔写在 `wild/WildBlocks.java`，海上和冰上的写在 `sea/SeaBlocks.java`，洋馆的写在 `manor/ManorBlocks.java`，一行一种。物品、创造栏、“没有掉落”自动有；`prop`、`big` 要掉东西的（老树的木头）末尾写 `true`，再写 `loot_table/blocks/<编号>.json`。
 
 | 方法 | 给什么 | 图里要写的状态 |
 | --- | --- | --- |
@@ -413,17 +413,17 @@ def crash_barrier(k):
 
 **光影里会动的**：草、叶、藤在 `apoc-facility/src/main/resources/assets/apoc_facility/apoc_fx/shader_blocks/plants.json` 加一行，写光影包该把它当原版的哪种，不然开着光影它一动不动。每片面都从地上一直到梢的写 `short_grass`、`tall_grass`（根不动，梢动）；几段面接成的、从中间往外长的、吊着的写 `oak_leaves`（整丛一起动，不会在接缝处裂开）。平铺在地上的不写，加进 `ShaderPlantGameTests` 的 `STILL`；漏了 GameTest 报错。
 
-**4. 能搜的**：`data/apoc_facility/apoc_raid/searchable_block/town_*.json` 里加进 `blocks`；占多格的写主格（`kei_car[part=12]`），再在 `parts` 里给挨着主格的每一格写主格在它哪边，最后一行不带 `part` 的管其余各格。分空和有货的架子只写有货的那种（`steel_bookshelf[condition=stocked]`）。漏了 GameTest 报错。
+**4. 能搜的**：`data/apoc_facility/apoc_raid/searchable_block/town_*.json` 里加进 `blocks`；占多格的写主格（`kei_car[part=12]`），再在 `parts` 里给挨着主格的每一格写主格在它哪边，最后一行不带 `part` 的管其余各格。分空和有货的架子只写有货的那种（`steel_bookshelf[condition=stocked]`）。多格的柜子在主格、相邻格和其余各格都写 `condition=stocked`，见 `town_locker.json` 的餐边柜。漏了 GameTest 报错。
 
 **5. 灯**：`client/LampLights.java` 一行：颜色、染多少、光晕多大。不加就只有方块亮度，没有光色。
 
 **6. 画**：`kits/` 里一个 `@makes('编号')` 的函数，`shape=` 给碰撞箱。新的 `Tone`、材质名在 `stuff.py` 里登记。用了新字，`glyphs/` 里多出来的 png 一起提交。生成的贴图、模型、`blockstates`、`shapes` 全部提交。
 
-**7. 预览的清单** `tools/preview/openings.json`：`big(…)` 的大小、`panel` 这类贴墙的，从 Java 里读得到；看不出来的（用 `big` 做的墙上招牌、用 `add` 做的多格方块）写进 `stands`、`size`。多格的漏了大小，查漏会停下来问。再在 `tools/preview/catalogue.py` 的 `PAGES` 里给它一页，重画那一页[方块图册](../preview/README.md#方块图册)。
+**7. 预览的清单** `tools/preview/openings.json`：`big(…)` 的大小、`panel` 这类贴墙的，从 Java 里读得到；看不出来的（用 `big` 做的墙上招牌、用 `add` 做的多格方块）写进 `stands`、`size`。多格的漏了大小，查漏会停下来问。再在 `tools/preview/catalogue.py` 的 `PAGES` 里给它一页，重画那一页[方块图册](../preview/README.md#方块图册)。洋馆屋里和外面的 52 种都在 [manor](../../docs/art/blocks/manor.jpg) 这一页。
 
 **8. 城镇生成器** `tools/city/lib/`：占多格的把大小写进 `shapes.json` 的 `big`；一定要站在地上、挂在顶上、贴着墙的，加进 `blocks.py` 的 `FLOOR`、`CEILING`、`WALL`；两格高、分上下半的加进 `TALL`。漏了大小，每一格都按整件的碰撞箱算，走不走得过去就算错；漏了另外几张，悬空的、没贴墙的不报。
 
-**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 299 种、占多格的 84 种、多格能搜的 12 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……79 种）”和能搜的名单也改。
+**9. 测试里写死的数**（`gametest/KitBlockGameTests.java`）：全部 351 种、占多格的 108 种、多格能搜的 15 种、门 4 种。加了就改。`WildBlocks` 的另在 `WildBlockGameTests.java`：全部 87 种、占多格的 32 种、能搜的 4 种。策划案“设施”一章里“占多格的（……108 种）”和能搜的名单也改。
 
 **10. 跑**：`kits`、`audit`、查漏、四个朝向的 `clashes`（都在“画完怎么看”），再跑本模块的 GameTest（命令见 [CONTRIBUTING](../../CONTRIBUTING.md)）。`KitBlockGameTests.eachIsDrawn` 会报缺图、缺箱、状态多一个少一个；`eachHasItsNameAndDropsNothing` 报缺名字。
 
@@ -491,6 +491,21 @@ def crash_barrier(k):
 | `float_lantern` | 冻住的（`frozen=true`）自己带着黑冰，占满冰面那一格，露出一半；和 `clear_ice` 挨着没有缝。浮着的（`frozen=false`）要写 `waterlogged=true`。`lit` 一处只放一盏 |
 | `radiator` | 贴墙，一格一片，并排不相连。牌子上的字跟着开关走：`on` 是開，`off` 是閉 |
 | `watertight_hatch` | 像原版活板门，`facing` 是合页对面那边。甲板、船顶上的用 `half=top`：关着和甲板平，打开时盖子立在甲板上面一格，那一格要空着（水可以）。地面一层的用 `half=bottom`，盖子立在自己那格。开着关着水都进不来，也不含水 |
+| `manor_wallpaper_worn` | 在好墙纸里一簇一簇地摆，挨着的几格会连成一片剥落的墙纸。 |
+| `manor_ceiling_broken` | 一个洞用一簇，和完好的天花板摆在同一层。洞里的每一格都摆它，`facing` 全写成同一个方向。 |
+| `manor_puddle` | 铺在地板上面一格。同一摊积水的 `facing` 要相同，水边才接得上。 |
+| `manor_cornice` | 贴着墙顶摆。直段用 `variant=0`，内角用 `variant=1`。从 `facing` 那边正对檐线看，墙在檐线背后和左手边。朝北的内角贴南墙和东墙。 |
+| `manor_curtain` | 顺着 `facing` 看，`variant` 为 0、1 时从左边挂下来，为 2、3 时从右边挂下来。1 和 3 往屋里飘。帘子自带帘杆。 |
+| `manor_window` | 墙厚两格，长窗装在里层，正面朝屋里。外层对着窗留一个宽三格、高四格的洞，窗背后的白框会伸进洞里。 |
+| `manor_arch` | 石拱宽四格、高两格。两端架在墩子上，下面一排的中间两格留空。 |
+| `manor_slate_stairs` | 和 `roof_tile_grey_stairs` 一样铺成斜坡，`facing` 朝坡顶。倒着放就是普通楼梯。 |
+| `manor_slate_slab` | 和 `roof_tile_grey_slab` 一样沿屋脊排成一行。前后左右都接上瓦的那几块会变平。 |
+| `manor_banister` | 平段用 `variant=0`，上楼的斜段用 `variant=1`，断了的用 `variant=2`。正对扶手看，斜段往左升，每走一格升一格。若 `facing=north`，就是西低东高。 |
+| `manor_carpet` | 铺在地板上面一格，大小随意。整张地毯的 `facing` 要相同，花边会沿着外缘自己围一圈。 |
+| `manor_chandelier` | `variant=0` 挂在天花板下，最上层正中一格的吊杆接着天花板。`variant=1` 是掉下来的，摆在地板上。两种都占三格见方、高两格。 |
+| `manor_dining_table` | 沿长边摆四格，进深两格，餐椅摆在两条长边外，朝向桌子。`variant=0` 是空桌，`variant=1` 铺着桌布，摆好了餐具和烛台，桌面上方要留空。 |
+| `manor_fusuma` | 金箔襖宽两格、高三格。`variant=0` 关着，`variant=1` 纸破了，仍然挡路。`variant=2` 推开一扇，正对画面看，左半边能走过去。 |
+| `manor_piano_marks` | 平铺在地板上面一格，占两格见方，放在原本要摆乐团模组钢琴的位置。 |
 
 ### 上面写着什么
 

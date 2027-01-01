@@ -12,6 +12,9 @@
     "apoc_facility:valley_stone_slab",
     "apoc_facility:dry_stone_wall_slab",
     "apoc_facility:shrine_stone_slab",
-    "apoc_facility:bark_roof_slab"
+    "apoc_facility:bark_roof_slab",
+    "apoc_facility:manor_stone_slab",
+    "apoc_facility:manor_trim_slab",
+    "apoc_facility:manor_slate_slab"
   ]
 }

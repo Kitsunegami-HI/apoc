@@ -1,0 +1,141 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            11,
+            15,
+            25
+          ],
+          "state": {
+            "Name": "starbloom_orchestra:nocturne_grand_piano",
+            "Properties": {
+              "facing": "south",
+              "part": "3"
+            }
+          },
+          "nbt": {}
+        },
+        {
+          "at": [
+            11,
+            15,
+            26
+          ],
+          "state": {
+            "Name": "starbloom_orchestra:nocturne_grand_piano",
+            "Properties": {
+              "facing": "south",
+              "part": "1"
+            }
+          },
+          "nbt": {}
+        },
+        {
+          "at": [
+            11,
+            15,
+            27
+          ],
+          "state": {
+            "Name": "starbloom_orchestra:nocturne_bench",
+            "Properties": {
+              "facing": "north"
+            }
+          },
+          "nbt": {}
+        },
+        {
+          "at": [
+            12,
+            15,
+            25
+          ],
+          "state": {
+            "Name": "starbloom_orchestra:nocturne_grand_piano",
+            "Properties": {
+              "facing": "south",
+              "part": "2"
+            }
+          },
+          "nbt": {}
+        },
+        {
+          "at": [
+            12,
+            15,
+            26
+          ],
+          "state": {
+            "Name": "starbloom_orchestra:nocturne_grand_piano",
+            "Properties": {
+              "facing": "south",
+              "part": "0"
+            }
+          },
+          "nbt": {}
+        },
+        {
+          "at": [
+            26,
+            8,
+            10
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 4,
+            "chance": 0.4
+          }
+        },
+        {
+          "at": [
+            38,
+            8,
+            23
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 4,
+            "chance": 0.5
+          }
+        },
+        {
+          "at": [
+            47,
+            8,
+            27
+          ],
+          "state": {
+            "Name": "apoc_raid:loot_container",
+            "Properties": {
+              "facing": "west",
+              "look": "sack"
+            }
+          },
+          "nbt": {
+            "type": "apoc_raid:sack",
+            "components": {
+              "apoc_raid:loot": {
+                "base": 20
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

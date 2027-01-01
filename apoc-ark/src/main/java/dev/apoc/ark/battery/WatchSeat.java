@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.block.SuiteDetail;
 import dev.apoc.ark.block.BathFitting;
+import dev.apoc.ark.block.HomeBlock;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.event.PlayerActionEvent;
 import net.minecraft.core.BlockPos;
@@ -40,7 +41,7 @@ public final class WatchSeat extends Entity {
             if (!BathFitting.seat(state) || state.getValue(BathFitting.CELL) > BathFitting.HOT) return false;
         }
         boolean gun = state.is(Machinery.MAIN_GUN.get());
-        boolean bench = SuiteDetail.bench(state) || BathFitting.seat(state);
+        boolean bench = SuiteDetail.bench(state) || BathFitting.seat(state) || HomeBlock.seat(state);
         if ((!gun && !bench && !state.is(ArkStyleBlocks.BRIDGE_CHAIR.get())) || player.isPassenger() || !player.isAlive()
                 || player.isSpectator() || !pos.getCenter().closerThan(player.position(), gun ? 2.65 : 4.5)
                 || level.players().stream().anyMatch(p -> p.getVehicle() instanceof WatchSeat s && s.blockPosition().equals(pos))) return false;
@@ -53,7 +54,7 @@ public final class WatchSeat extends Entity {
         if (!PlayerActionEvent.allowed(player, ApocArk.id(gun ? "man_main_gun" : bench ? "sit_in_foyer" : "sit_at_console"))) return false;
         WatchSeat seat = new WatchSeat(Machinery.SEAT.get(), level);
         seat.entityData.set(GUN, gun);
-        seat.moveTo(pos.getX() + .5, pos.getY() + (gun ? .89 : .56), pos.getZ() + .5, facing.toYRot(), 0);
+        seat.moveTo(pos.getX() + .5, pos.getY() + (gun ? .89 : HomeBlock.seatHeight(state)), pos.getZ() + .5, facing.toYRot(), 0);
         if (!level.addFreshEntity(seat)) return false;
         if (!player.startRiding(seat)) {
             seat.discard();
@@ -76,7 +77,7 @@ public final class WatchSeat extends Entity {
             var floor = level().getBlockState(blockPosition().below());
             return BathFitting.seat(floor) && floor.getValue(BathFitting.CELL) <= BathFitting.HOT;
         }
-        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get()) || SuiteDetail.bench(state) || BathFitting.seat(state);
+        return gun() ? state.is(Machinery.MAIN_GUN.get()) : state.is(ArkStyleBlocks.BRIDGE_CHAIR.get()) || SuiteDetail.bench(state) || BathFitting.seat(state) || HomeBlock.seat(state);
     }
 
     @Override

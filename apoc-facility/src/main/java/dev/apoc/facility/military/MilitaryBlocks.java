@@ -7,6 +7,7 @@ import dev.apoc.facility.interior.InteriorBlocks;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
+import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.sea.SeaBlocks;
 import dev.apoc.facility.town.TownBlocks;
@@ -442,7 +443,7 @@ public final class MilitaryBlocks {
 
     /** {@code named}, and those of the sets that know their own. */
     private static Block[] containers(Block... named) {
-        return Stream.of(Stream.of(named), TownBlocks.TOWN.containers(), InteriorBlocks.INTERIOR.containers(), LandBlocks.LAND.containers(), WildBlocks.WILD.containers(), SeaBlocks.SEA.containers()).flatMap(all -> all).toArray(Block[]::new);
+        return Stream.of(Stream.of(named), TownBlocks.TOWN.containers(), InteriorBlocks.INTERIOR.containers(), ManorBlocks.MANOR.containers(), LandBlocks.LAND.containers(), WildBlocks.WILD.containers(), SeaBlocks.SEA.containers()).flatMap(all -> all).toArray(Block[]::new);
     }
 
     private MilitaryBlocks() {}

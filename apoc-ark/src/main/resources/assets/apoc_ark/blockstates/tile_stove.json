@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "active=false,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_1"
+    },
+    "active=false,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 90
+    },
+    "active=false,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_1",
+      "y": 270
+    },
+    "active=true,facing=north": {
+      "model": "apoc_ark:block/home_tile_stove_on_1"
+    },
+    "active=true,facing=east": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 90
+    },
+    "active=true,facing=south": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 180
+    },
+    "active=true,facing=west": {
+      "model": "apoc_ark:block/home_tile_stove_on_1",
+      "y": 270
+    }
+  }
+}

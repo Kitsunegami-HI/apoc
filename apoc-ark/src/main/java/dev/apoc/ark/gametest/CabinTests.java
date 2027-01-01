@@ -13,6 +13,9 @@ import dev.apoc.ark.block.FacingBlock;
 import dev.apoc.ark.cabin.CabinBill;
 import dev.apoc.ark.cabin.BathDeck;
 import dev.apoc.ark.block.BathFitting;
+import dev.apoc.ark.block.Furniture;
+import dev.apoc.ark.block.HomeBlock;
+import dev.apoc.ark.block.Drawer;
 import dev.apoc.ark.cabin.CabinDesign;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.cabin.CabinGuard;
@@ -426,10 +429,10 @@ public final class CabinTests {
         BoundingBox inside = plot.inside(CabinTier.T1);
         h.assertTrue(inside.getXSpan() == 7 && inside.getZSpan() == 7 && inside.getYSpan() == 5, "a T1 is " + inside);
         BlockPos centre = plot.centre();
-        h.assertTrue(level.getBlockState(centre.offset(3, 0, -3)).is(Blocks.GREEN_BED)
-                && level.getBlockState(centre.offset(3, 0, -2)).is(Blocks.GREEN_BED), "missing starter bed");
-        h.assertTrue(level.getBlockState(centre.offset(2, 1, -3)).is(Blocks.LANTERN)
-                && level.getBlockState(centre.offset(-2, 0, -3)).is(Blocks.CRAFTING_TABLE), "missing starter furnishings");
+        h.assertTrue(HomeBlock.kind(level.getBlockState(centre.offset(-3, 0, -3))) == Furniture.BERTH
+                && level.getBlockEntity(centre.offset(-2, 0, -3)) instanceof Drawer, "missing starter bed and drawers");
+        h.assertTrue(HomeBlock.kind(level.getBlockState(centre.offset(2, 1, -3))) == Furniture.WRITING_DESK
+                && HomeBlock.seat(level.getBlockState(centre.offset(1, 0, -2))), "missing desk and seat");
         h.assertTrue(level.getBlockState(plot.door(CabinTier.T1)).isAir(), "blocked doorway");
         assertBoundary(h, level, plot, CabinTier.T1);
         h.assertTrue(player.blockPosition().equals(plot.door(CabinTier.T1)), "the player came up at " + player.blockPosition() + ", not the door");
@@ -716,6 +719,156 @@ public final class CabinTests {
         h.succeed();
     }
 
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void everyLayoutFitsAnEmptyRoom(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("bare"));
+        var cabin = home(h, player);
+        var level = cabins(h);
+        var box = cabin.plot().inside(cabin.tier());
+        standAt(player, cabin.plot().lift(cabin.tier()));
+        for (var p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+            if (!level.isEmptyBlock(p)) level.removeBlock(p, false);
+        for (var tier : CabinTier.values()) {
+            Cabins.grow(player, tier);
+            for (var layout : CabinLayout.values()) {
+                var q = layout.preview(player, cabin);
+                h.assertTrue(q.available() == q.total(), "template overlaps itself or shell " + layout + "/" + tier
+                        + " " + q.available() + "/" + q.total());
+            }
+        }
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void furnitureFitsAndPacksFromAnyCell(GameTestHelper h) {
+        var player = aboard(h, name("packroom"));
+        var room = home(h, player);
+        Cabins.grow(player, CabinTier.T5);
+        var level = cabins(h);
+        var where = room.plot().centre().offset(6, 0, -6);
+        player.teleportTo(level, where.getX()+.5, where.getY(), where.getZ()+4.2, 180, 15);
+        for (var type : Furniture.values()) {
+            var item = type.block().asItem().getDefaultInstance();
+            use(player, item, where.below(), Direction.UP);
+            var anchor = level.getBlockState(where);
+            h.assertTrue(item.isEmpty() && anchor.is(type.block()), "placement failed " + type);
+            var face = anchor.getValue(HomeBlock.FACING);
+            for (int i = 0; i < type.size(); i++) {
+                var cell = where.offset(type.offset(face, i));
+                var s = level.getBlockState(cell);
+                h.assertTrue(HomeBlock.kind(s) == type && HomeBlock.root(cell, s).equals(where), "bad cell " + type + "/" + i);
+                var drops = Block.getDrops(s, level, cell, level.getBlockEntity(cell));
+                h.assertTrue(drops.size() == 1 && drops.getFirst().is(type.block().asItem()) && drops.getFirst().getCount() == 1,
+                        "wrong loot " + type);
+            }
+            if (type == Furniture.SETTEE) {
+                use(player, new ItemStack(Items.SHEARS), where.offset(type.offset(face, 0)), Direction.UP);
+                h.assertTrue(level.getBlockState(where).getValue(HomeBlock.ACTIVE) && !player.isPassenger(), "sofa cover");
+            }
+            level.removeBlock(where.offset(type.offset(face, type.size()-1)), false);
+            for (int i = 0; i < type.size(); i++)
+                h.assertTrue(level.isEmptyBlock(where.offset(type.offset(face, i))), "orphan " + type);
+        }
+        var blocked = where.above(2);
+        level.setBlockAndUpdate(blocked, Blocks.CHEST.defaultBlockState());
+        var bed = Furniture.BERTH.block().asItem().getDefaultInstance();
+        use(player, bed, where.below(), Direction.UP);
+        h.assertTrue(!bed.isEmpty() && level.isEmptyBlock(where) && level.getBlockEntity(blocked) instanceof ChestBlockEntity,
+                "partial or destructive placement");
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void drawerTurnsWithoutLosingOrDuplicatingGoods(GameTestHelper h) {
+        var owner = aboard(h, name("drawers"));
+        var room = home(h, owner);
+        Cabins.grow(owner, CabinTier.T3);
+        var level = cabins(h);
+        var centre = room.plot().centre();
+        var anchor = centre.offset(4, 0, -2);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, room.plot()), "loading room"))
+                .thenExecute(() -> {
+                    owner.teleportTo(level, anchor.getX()+.5, anchor.getY(), anchor.getZ()+3.7, 180, 10);
+                    var f = Furniture.WINDOW_SEAT;
+                    use(owner, f.block().asItem().getDefaultInstance(), anchor.below(), Direction.UP);
+                    h.assertTrue(level.getBlockEntity(anchor) instanceof Drawer, "window seat did not place");
+                    var drawer = (Drawer)level.getBlockEntity(anchor);
+                    drawer.setItem(4, new ItemStack(Items.DIAMOND, 7));
+                    owner.setShiftKeyDown(true);
+                    var obstacle = anchor.north();
+                    level.setBlockAndUpdate(obstacle, Blocks.STONE.defaultBlockState());
+                    use(owner, ItemStack.EMPTY, anchor.east(), Direction.UP);
+                    h.assertTrue(level.getBlockState(anchor).getValue(HomeBlock.FACING) == Direction.SOUTH, "turned into obstruction");
+                    level.removeBlock(obstacle, false);
+                    use(owner, ItemStack.EMPTY, anchor.east(), Direction.UP);
+                    owner.setShiftKeyDown(false);
+                    h.assertTrue(level.getBlockState(anchor).getValue(HomeBlock.FACING) == Direction.WEST
+                            && level.getBlockEntity(anchor) == drawer && drawer.getItem(4).getCount() == 7, "drawer inventory lost");
+                    use(owner, ItemStack.EMPTY, anchor.south(), Direction.UP);
+                    h.assertTrue(owner.isPassenger(), "cannot sit on rotated bench");
+                    owner.stopRiding();
+                    owner.teleportTo(anchor.getX()+.5, anchor.getY(), anchor.getZ()+3.55);
+                    owner.getInventory().clearContent();
+                    for (int i = 0; i < 36; i++) owner.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                    h.assertTrue(owner.gameMode.destroyBlock(anchor.south()) && level.isEmptyBlock(anchor), "cannot dismantle");
+                    var goods = level.getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(2.1));
+                    int diamonds = 0, seats = 0;
+                    for (var drop : goods) {
+                        if (drop.getItem().is(Items.DIAMOND)) diamonds += drop.getItem().getCount();
+                        if (drop.getItem().is(f.block().asItem())) seats += drop.getItem().getCount();
+                    }
+                    h.assertTrue(diamonds == 7 && seats == 1, "lost or duplicate drops " + diamonds + "/" + seats);
+                    TestPlayers.leave(owner);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void cabinFurnitureControlsRespectTheOwner(GameTestHelper h) {
+        var owner = aboard(h, name("reader"));
+        var visitor = aboard(h, name("friend"));
+        var room = home(h, owner);
+        Cabins.addGuest(owner, visitor.getGameProfile().getName());
+        h.assertTrue(visit(visitor, hullLift(h), owner).isEmpty(), "not admitted");
+        var level = cabins(h);
+        var c = room.plot().centre();
+        var desk = c.offset(2, 0, -3);
+        var chair = c.offset(1, 0, -2);
+        var bed = c.offset(-2, 0, -3);
+        var cabinet = c.offset(-3, 0, 0);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, room.plot()), "loading room"))
+                .thenExecute(() -> {
+                    owner.teleportTo(c.getX()+.5, c.getY(), c.getZ()-.5);
+                    visitor.teleportTo(c.getX()+2.5, c.getY(), c.getZ()-.5);
+                    use(visitor, ItemStack.EMPTY, cabinet, Direction.UP);
+                    h.assertFalse(visitor.containerMenu instanceof ChestMenu, "visitor opened a secondary drawer block");
+                    use(owner, ItemStack.EMPTY, cabinet, Direction.UP);
+                    h.assertTrue(owner.containerMenu instanceof ChestMenu, "cannot open cabinet");
+                    owner.closeContainer();
+                    use(visitor, ItemStack.EMPTY, desk.above(), Direction.SOUTH);
+                    h.assertTrue(level.getBlockState(desk).getValue(HomeBlock.ACTIVE), "visitor operated lamp");
+                    visitor.setShiftKeyDown(true);
+                    use(visitor, ItemStack.EMPTY, chair, Direction.UP);
+                    visitor.setShiftKeyDown(false);
+                    h.assertTrue(level.getBlockState(chair).getValue(HomeBlock.FACING) == Direction.NORTH, "visitor rotated stool");
+                    use(visitor, ItemStack.EMPTY, chair, Direction.UP);
+                    h.assertTrue(visitor.isPassenger(), "visitor cannot sit");
+                    visitor.stopRiding();
+                    use(owner, ItemStack.EMPTY, desk.above(), Direction.SOUTH);
+                    h.assertFalse(level.getBlockState(desk).getValue(HomeBlock.ACTIVE), "lamp did not switch");
+                    use(owner, ItemStack.EMPTY, desk, Direction.SOUTH);
+                    h.assertTrue(owner.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu, "desk did not open crafting");
+                    owner.closeContainer();
+                    var drawer = level.getBlockEntity(bed);
+                    use(owner, ItemStack.EMPTY, bed.south().above(2), Direction.SOUTH);
+                    h.assertTrue(level.getBlockState(bed).getValue(HomeBlock.ACTIVE) && drawer instanceof Drawer
+                            && level.getBlockEntity(bed) == drawer, "curtain changed inventory");
+                    TestPlayers.leave(visitor);
+                    TestPlayers.leave(owner);
+                }).thenSucceed();
+    }
+
     // ---- The boundary.
 
     /** Pistons do not push the boundary, explosions break nothing in a cabin, and nobody breaks it, in survival or creative. */
@@ -946,7 +1099,8 @@ public final class CabinTests {
         ServerPlayer owner = aboard(h, name("packer"));
         CabinState.Cabin cabin = home(h, owner);
         ServerLevel level = cabins(h);
-        BlockPos spot = cabin.plot().centre().offset(-2, 0, -2);
+        BlockPos spot = cabin.plot().centre().north(2);
+        h.assertTrue(level.isEmptyBlock(spot), "blocked test site between berth and desk");
         use(owner, new ItemStack(Items.SHULKER_BOX), spot.below(), Direction.UP);
         h.assertTrue(level.getBlockState(spot).isAir() && owner.getMainHandItem().is(Items.SHULKER_BOX), "a shulker box went into a cabin");
         use(owner, new ItemStack(Items.CHEST), spot.below(), Direction.UP);

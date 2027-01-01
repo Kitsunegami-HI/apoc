@@ -1,6 +1,7 @@
 {
   "entity.apoc_mobs.bulwark": "巨躯",
   "item.apoc_mobs.bulwark_spawn_egg": "巨躯刷怪蛋",
+  "entity.apoc_mobs.clump": "感染体团",
   "entity.apoc_mobs.ray": "灰鳐",
   "item.apoc_mobs.ray_spawn_egg": "灰鳐刷怪蛋",
   "subtitles.apoc_mobs.entity.ray.flap": "灰鳐振翅",

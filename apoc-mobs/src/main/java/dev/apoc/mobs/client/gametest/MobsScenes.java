@@ -547,16 +547,22 @@ public final class MobsScenes {
             }));
         }
         HordeAfarScenes.add(SCENES);
-        for (String name : List.of("ray_glide", "ray_carry", "ray_drop", "ray_cut")) {
-            boolean yard = name.equals("ray_drop"), cut = name.equals("ray_cut");
+        for (String name : List.of("ray_glide", "ray_carry", "ray_drop", "ray_cut", "ray_clump", "ray_clump_drop")) {
+            boolean yard = name.endsWith("_drop"), cut = name.equals("ray_cut"), clump = name.startsWith("ray_clump");
+            boolean carrying = name.equals("ray_carry") || clump || yard;
             Vec3 camera = yard ? new Vec3(4.5, GROUND + 9, -2.5) : new Vec3(2.5, GROUND, 1.5);
-            SCENES.add(new Scene(name, cut ? 24 : 36, camera, yard ? 24 : 22, yard ? 29 : name.equals("ray_carry") ? -35 : -30, level -> {
+            SCENES.add(new Scene(name, cut ? 24 : 36, camera, yard ? 24 : 22, yard ? 29 : carrying ? -35 : -30, level -> {
                 build(level, -4, 3, 4, 11, yard ? 4 : 1, true);
                 if (yard) level.setBlockAndUpdate(BlockPos.containing(camera).below(), Blocks.STONE_BRICKS.defaultBlockState());
                 var ray = still(level, InfectedTypes.RAY.get(), 0.5, 7.5, 164);
-                ray.setPos(0.5, GROUND + (yard ? 6 : cut ? 9 : name.equals("ray_carry") ? 6 : 4), 7.5);
-                if (yard || name.equals("ray_carry")) {
-                    still(level, InfectedTypes.SHAMBLER.get(), 0.5, 7.5, 164).startRiding(ray);
+                ray.setPos(0.5, GROUND + (carrying ? 6 : cut ? 9 : 4), 7.5);
+                if (carrying) {
+                    if (clump) {
+                        var ball = still(level, InfectedTypes.CLUMP.get(), 0.5, 7.5, 164);
+                        ball.count(5);
+                        ball.startRiding(ray);
+                        ray.positionRider(ball);
+                    } else still(level, InfectedTypes.SHAMBLER.get(), 0.5, 7.5, 164).startRiding(ray);
                     if (yard) ray.dip(22);
                 } else if (cut) {
                     ray.getParts()[1].hurt(level.damageSources().arrow(new Arrow(EntityType.ARROW, level), null), 10);

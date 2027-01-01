@@ -66,7 +66,7 @@ class TrackTest {
     }
 
     private static Place with(Place place, List<Place.Lead> leads, List<Place.Track> tracks) {
-        return new Place(place.size(), place.weights(), place.site(), place.parts(), place.trees(), leads, place.heralds(), tracks, place.views(), place.quiet(), place.kin(), place.ropes(), place.air(), place.heard());
+        return new Place(place.size(), place.weights(), place.site(), place.parts(), place.trees(), leads, place.heralds(), tracks, place.views(), place.quiet(), place.kin(), place.ropes(), place.air(), place.heard(), place.rooms());
     }
 
     @BeforeAll

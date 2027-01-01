@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +22,16 @@ final class RayFlight {
             .sorted(Comparator.comparingDouble(p -> p.distSqr(BlockPos.ZERO))).toArray(BlockPos[]::new);
     private int ahead, near, lastX, lastZ;
     private int refresh;
+
+    /** A replacement starts small, however many trips its predecessor made. */
+    static int loadSize(int delivered, boolean pair) {
+        return switch (delivered) {
+            case 0 -> pair ? 2 : 1;
+            case 1 -> 3;
+            case 2 -> 5;
+            default -> 8;
+        };
+    }
 
     record Drop(Vec3 ground, float yaw) {
         Vec3 hover() {
@@ -58,7 +69,7 @@ final class RayFlight {
     }
 
     /** A bottom slab supports the passenger half a block below the height map. */
-    static double floor(ServerLevel level, int x, int z, Infected passenger) {
+    static double floor(ServerLevel level, int x, int z, Entity passenger) {
         int y = top(level, x, z);
         if (y <= level.getMinBuildHeight()) return Double.NaN;
         BlockPos feet = new BlockPos(x, y, z), below = feet.below();
@@ -66,7 +77,14 @@ final class RayFlight {
         double ground = y - 1 + level.getBlockState(below).getCollisionShape(level, below).max(Direction.Axis.Y, 0.5, 0.5);
         if (!Double.isFinite(ground)) return Double.NaN;
         Vec3 to = new Vec3(x + 0.5, ground, z + 0.5).subtract(passenger.position());
-        return level.noBlockCollision(passenger, passenger.getBoundingBox().move(to).expandTowards(0, HOVER - Ray.HANG, 0)) ? ground : Double.NaN;
+        return level.noBlockCollision(passenger, passenger.getBoundingBox().move(to).expandTowards(0, HOVER - Ray.hang(passenger), 0)) ? ground : Double.NaN;
+    }
+
+    /** Check the descent over the street, including both tips and the ball under the hands. */
+    static boolean canLift(ServerLevel level, double x, double y, double z) {
+        int i = Mth.floor(x), k = Mth.floor(z);
+        return highest(level, i - 1, k - 1, i + 1, k + 1) <= Math.ceil(y)
+                && highest(level, i - 3, k - 3, i + 3, k + 3) <= y + 2;
     }
 
     static int top(ServerLevel level, int x, int z) {

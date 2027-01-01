@@ -3,6 +3,7 @@ package dev.apoc.mobs.horde;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.world.phys.Vec3;
 
 /** The same line and clock on both sides. Nothing about an individual has to be remembered as it walks. */
 public final class Walkers {
@@ -149,6 +150,31 @@ public final class Walkers {
 
     public int size() {
         return points.length;
+    }
+
+    /** About {@code blocks} further along the way than where it passes nearest to {@code from}. */
+    public Vec3 onward(Vec3 from, double blocks) {
+        int near = nearest(from), to = near;
+        while (to < points.length - 1 && distance[to] - distance[near] < blocks) to++;
+        return new Vec3(points[to].x, points[to].y, points[to].z);
+    }
+
+    /** How far along the way it passes nearest to {@code at}. */
+    public double along(Vec3 at) {
+        return distance[nearest(at)];
+    }
+
+    private int nearest(Vec3 from) {
+        int near = 0;
+        double best = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < points.length; i++) {
+            double d = from.distanceToSqr(points[i].x, points[i].y, points[i].z);
+            if (d < best) {
+                best = d;
+                near = i;
+            }
+        }
+        return near;
     }
 
     public Point end() {
