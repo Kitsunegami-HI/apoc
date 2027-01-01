@@ -8,6 +8,8 @@ import dev.apoc.mobs.anatomy.Feedback;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.BulwarkPart.Place;
 import dev.apoc.mobs.npc.Smoke;
+import dev.apoc.mobs.threat.FarEnd;
+import dev.apoc.mobs.threat.Peril;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -25,11 +28,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -190,6 +196,16 @@ public final class Bulwark extends Monster {
     @Override
     public BulwarkPart[] getParts() {
         return parts;
+    }
+
+    /** Far out it is stronger, as the rest of them are ({@link FarEnd}). */
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group) {
+        if (world instanceof ServerLevel level) {
+            FarEnd.strengthen(this, Peril.at(level, blockPosition()));
+            setHealth(getMaxHealth());
+        }
+        return super.finalizeSpawn(world, difficulty, reason, group);
     }
 
     @Override

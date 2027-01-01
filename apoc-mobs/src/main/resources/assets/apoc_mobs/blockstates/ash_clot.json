@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "apoc_mobs:block/ash_clot/0"
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/0",
+        "y": 90
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/0",
+        "y": 180
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/0",
+        "y": 270
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/1"
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/1",
+        "y": 90
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/1",
+        "y": 180
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/1",
+        "y": 270
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/2"
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/2",
+        "y": 90
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/2",
+        "y": 180
+      },
+      {
+        "model": "apoc_mobs:block/ash_clot/2",
+        "y": 270
+      }
+    ]
+  }
+}

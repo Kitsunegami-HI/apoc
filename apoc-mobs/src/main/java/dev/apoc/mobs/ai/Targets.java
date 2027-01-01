@@ -6,6 +6,7 @@ import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.threat.Ability;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -30,6 +31,8 @@ import net.minecraft.world.phys.AABB;
 public final class Targets {
     /** A lamp shows where there is less light than this. */
     private static final int DARK = 8;
+    /** How far off the relentless smell a player through anything, and how far above or below them, in blocks. */
+    private static final double SCENT = 40, DEPTH = 32;
 
     private static Predicate<LivingEntity> downed = e -> MedicalApi.get().isDowned(e);
     private static Predicate<LivingEntity> lit = e -> LampQuery.get().lit(e);
@@ -42,25 +45,26 @@ public final class Targets {
 
     /** The best target for {@code mob} now: the nearest that is up, else the nearest downed; null for none. */
     public static @Nullable LivingEntity best(Infected mob) {
-        return best(mob, 4, e -> prey(mob, e));
+        boolean relentless = mob.has(Ability.RELENTLESS);
+        return best(mob, inRange(mob, relentless ? DEPTH : 4, e -> prey(mob, e)), mob.has(Ability.MERCILESS));
     }
 
     /** The same of any mob, among those of {@code prey} no more than {@code height} blocks above or below it. */
     public static @Nullable LivingEntity best(Mob mob, double height, Predicate<LivingEntity> prey) {
-        return best(mob, inRange(mob, height, prey));
+        return best(mob, inRange(mob, height, prey), false);
     }
 
     /** The same among those of {@code prey} whose box is no more than {@code reach} blocks from its own: it need not see so far. */
     public static @Nullable LivingEntity touched(Mob mob, double reach, Predicate<LivingEntity> prey) {
-        return best(mob, mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(reach), e -> e != mob && prey.test(e)));
+        return best(mob, mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(reach), e -> e != mob && prey.test(e)), false);
     }
 
-    private static @Nullable LivingEntity best(Mob mob, List<LivingEntity> of) {
+    private static @Nullable LivingEntity best(Mob mob, List<LivingEntity> of, boolean merciless) {
         LivingEntity up = null, down = null;
         double upDist = Double.MAX_VALUE, downDist = Double.MAX_VALUE;
         for (LivingEntity e : of) {
             double d = mob.distanceToSqr(e);
-            if (downed(e)) {
+            if (!merciless && downed(e)) {
                 if (d < downDist) {
                     downDist = d;
                     down = e;
@@ -106,7 +110,8 @@ public final class Targets {
     }
 
     static boolean prey(Infected mob, LivingEntity e) {
-        return fair(mob, e) && (!(e instanceof Player) || dev.apoc.mobs.npc.Smoke.sees(mob, e));
+        return fair(mob, e) && (!(e instanceof Player) || mob.has(Ability.RELENTLESS) && mob.distanceToSqr(e) < SCENT * SCENT
+                || dev.apoc.mobs.npc.Smoke.sees(mob, e));
     }
 
     /** Whether {@code e} is one of those the infected hunt, seen or not. */

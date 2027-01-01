@@ -99,6 +99,7 @@ public final class MobsSounds {
     /** The bill on something hard. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CROW_PECK = sound("entity.crow.peck", 12);
     /** Many of them, far off, with the echo of an empty valley. Files of 7 to 12 seconds that may overlap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HORDE_SEA = sound("ambient.horde_sea");
     public static final DeferredHolder<SoundEvent, SoundEvent> CROW_FLOCK = sound("ambient.crow.flock", 128);
 
     private MobsSounds() {}

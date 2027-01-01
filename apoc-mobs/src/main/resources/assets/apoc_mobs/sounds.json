@@ -263,6 +263,14 @@
       {"name": "apoc_mobs:crow/peck_4", "attenuation_distance": 12}
     ]
   },
+  "ambient.horde_sea": {
+    "subtitle": "subtitles.apoc_mobs.ambient.horde_sea",
+    "sounds": [
+      {"name": "apoc_mobs:sea/roar_1", "stream": true},
+      {"name": "apoc_mobs:sea/roar_2", "stream": true},
+      {"name": "apoc_mobs:sea/roar_3", "stream": true}
+    ]
+  },
   "ambient.crow.flock": {
     "subtitle": "subtitles.apoc_mobs.ambient.crow.flock",
     "sounds": [

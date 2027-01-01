@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.mobs.anatomy.Anatomies;
+import dev.apoc.mobs.block.AshClot;
 import dev.apoc.mobs.anatomy.Weapon;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Throwing;
@@ -42,6 +43,7 @@ public final class ApocMobs {
         container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
         LureLight.register(modBus);
+        AshClot.register(modBus);
         Bandits.register(modBus);
         Crows.register(modBus);
         modBus.addListener(Throwing::register);

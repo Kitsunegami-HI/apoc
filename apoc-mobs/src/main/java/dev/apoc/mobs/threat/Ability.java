@@ -18,7 +18,22 @@ public enum Ability implements StringRepresentable {
     /** T20: follows others of its kind that are going somewhere. */
     HERD("herd"),
     /** T35: leaps at a target a few blocks off (runners always do). */
-    LEAP("leap");
+    LEAP("leap"),
+    // Those that come with how far out it is ({@link Peril}), by the region's tier.
+    /** Runs at whom it sees, as runners do. */
+    RUN("run"),
+    /** Is never born dormant. */
+    SLEEPLESS("sleepless"),
+    /** Smells players through walls, and does not give up one it cannot see. */
+    RELENTLESS("relentless"),
+    /** Goes for the downed as for anyone. */
+    MERCILESS("merciless"),
+    /** Digs through whatever can be dug through, downwards too. */
+    DIG("dig"),
+    /** Grows steps of ash up and across to whom it cannot reach ({@link dev.apoc.mobs.block.AshClot}). */
+    BUILD("build"),
+    /** Neither fire nor lava harms it. */
+    FIREPROOF("fireproof");
 
     public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
     private final String name;

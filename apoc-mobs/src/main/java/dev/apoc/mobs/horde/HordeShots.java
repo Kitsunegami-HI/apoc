@@ -30,6 +30,7 @@ final class HordeShots {
         Map<Projectile, List<Hit>> hits = new HashMap<>();
         Walkers.Walker one = new Walkers.Walker();
         for (Horde horde : hordes) {
+            if (horde.level == level && horde.sea != null && horde.sea.ready()) SeaShots.check(level, horde);
             HordeCrowd crowd = horde.crowd;
             if (horde.level != level || crowd == null || crowd.isRemoved()) continue;
             for (Projectile shot : level.getEntitiesOfClass(Projectile.class, crowd.bounds().inflate(16))) {

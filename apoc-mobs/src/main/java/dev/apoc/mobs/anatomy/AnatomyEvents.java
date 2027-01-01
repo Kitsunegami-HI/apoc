@@ -6,6 +6,7 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.WreckMimic;
 import dev.apoc.mobs.kind.Strain;
+import dev.apoc.mobs.threat.FarEnd;
 import javax.annotation.Nullable;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -158,7 +159,9 @@ public final class AnatomyEvents {
         switch (hit.where()) {
             case CORE -> {
                 if (!state.shattered()) {
-                    float left = state.core(anatomy) - damage * anatomy.coreFactors().of(hit.category());
+                    // Far out its core is harder to break, which changes nothing of how it is booked or shown.
+                    float hard = target instanceof Infected infected ? FarEnd.core(infected.peril()) : 1;
+                    float left = state.core(anatomy) - damage * anatomy.coreFactors().of(hit.category()) / hard;
                     state.setCore(left);
                     if (left <= 0) {
                         state.setShattered();

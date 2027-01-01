@@ -73,6 +73,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
@@ -547,6 +548,8 @@ public final class MobsScenes {
             }));
         }
         HordeAfarScenes.add(SCENES);
+        HordeSeaScenes.add(SCENES);
+        SiegeScene.add(SCENES);
         for (String name : List.of("ray_glide", "ray_carry", "ray_drop", "ray_cut", "ray_clump", "ray_clump_drop")) {
             boolean yard = name.endsWith("_drop"), cut = name.equals("ray_cut"), clump = name.startsWith("ray_clump");
             boolean carrying = name.equals("ray_carry") || clump || yard;
@@ -745,7 +748,14 @@ public final class MobsScenes {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
             case RUNNING -> {
-                if (SCENES.get(index).name().startsWith("horde_afar")) return;
+                if (timed(index)) return;
+                // While the camera is elsewhere the client's own player is shoved about, and tells nobody.
+                if (SCENES.get(index).name().startsWith("siege") && mc.getCameraEntity() != mc.player && mc.player != null) {
+                    mc.player.setPos(SCENES.get(index).camera());
+                    mc.player.setDeltaMovement(Vec3.ZERO);
+                }
+                if (SCENES.get(index).name().startsWith("siege") && ticks % SiegeScene.EVERY == SiegeScene.EVERY - 10 || SCENES.get(index).name().equals("siege_film") && ticks == 20) SiegeScene.look(mc);
+                if (SCENES.get(index).name().startsWith("siege") && ticks > 0 && ticks % (SCENES.get(index).name().equals("siege_film") ? 2 : SiegeScene.EVERY) == 0) also = true;
                 if (SCENES.get(index).name().equals("wreck_cut")) cutWreck(mc);
                 if (SCENES.get(index).name().startsWith("horde_") && ticks == SCENES.get(index).ticks() - 20) turn(mc);
                 if (++ticks >= SCENES.get(index).ticks()) {
@@ -759,10 +769,21 @@ public final class MobsScenes {
         }
     }
 
+    /** No flames before the camera: whoever burns is not who looks. */
+    @SubscribeEvent
+    static void overlay(RenderBlockScreenEffectEvent event) {
+        if (ENABLED) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED) return;
-        if (stage == Stage.RUNNING && SCENES.get(index).name().startsWith("horde_afar")
+        if (also) {
+            also = false;
+            Minecraft mc = Minecraft.getInstance();
+            Screenshot.grab(mc.gameDirectory, "apoc-mobs-" + SCENES.get(index).name() + "_" + ticks + ".png", mc.getMainRenderTarget(), m -> {});
+        }
+        if (stage == Stage.RUNNING && timed(index)
                 && HordeAfarScenes.frame(SCENES.get(index).name())) stage = Stage.SHOOT;
         if (stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
@@ -770,6 +791,15 @@ public final class MobsScenes {
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-mobs scene {}: {}", name, m.getString()));
         next(mc);
     }
+
+    /** Whether how long its frames take is measured. */
+    private static boolean timed(int index) {
+        String name = SCENES.get(index).name();
+        return name.startsWith("horde_afar") || name.startsWith("horde_sea");
+    }
+
+    /** Another picture while the scene goes on. */
+    private static boolean also;
 
     /** A mix of ordinary cuts and heavy shots, leaving the wreck grounded with just two lashes. */
     private static void cutWreck(Minecraft mc) {
@@ -808,7 +838,7 @@ public final class MobsScenes {
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
-        boolean afar = index < SCENES.size() && SCENES.get(index).name().startsWith("horde_afar");
+        boolean afar = index < SCENES.size() && timed(index);
         if (afar) HordeAfarScenes.begin(mc.options);
         else HordeAfarScenes.restore(mc.options);
         if (index >= SCENES.size()) {

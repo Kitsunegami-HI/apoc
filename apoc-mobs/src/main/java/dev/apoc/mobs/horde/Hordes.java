@@ -1,5 +1,7 @@
 package dev.apoc.mobs.horde;
 
+import dev.apoc.mobs.threat.Peril;
+import dev.apoc.mobs.MobsConfig;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.HordeService;
@@ -31,6 +33,9 @@ public final class Hordes implements HordeService {
     public static final Hordes SERVICE = new Hordes();
     private static final Logger LOG = LogUtils.getLogger();
     private static final Map<UUID, Horde> ALL = new LinkedHashMap<>();
+
+    /** The elites' share of a horde at the far end. */
+    private static final float ELITES = 0.2F;
 
     private static int searched = Integer.MIN_VALUE;
     private static @Nullable Integer seed;
@@ -68,11 +73,21 @@ public final class Hordes implements HordeService {
     public Optional<UUID> request(ServerLevel level, Request request, Collection<UUID> players) {
         HordeMix mix = request.profile().map(HordeMix.ALL.entries()::get).orElseGet(() -> HordeMix.ALL.entries().get(HordeMix.USUAL));
         if (mix == null || request.size() <= 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return Optional.empty();
-        Horde horde = new Horde(level, request, players, mix, HordeMix.elites(request.size(), DifficultyQuery.get().near(level, request.target()), level.random));
+        // The further out, the more of them come, and of those the more are elites.
+        float peril = Peril.at(level, request.target());
+        int size = Math.min(MobsConfig.hordeSize(request.size(), peril), HordeSea.MOST);
+        int elites = Math.max(HordeMix.elites(size, DifficultyQuery.get().near(level, request.target()), level.random), Math.round(size * ELITES * peril));
+        for (Horde there : ALL.values()) {
+            if (size < HordeSea.LEAST || !there.takes(level, players)) continue;
+            there.swell(size, elites);
+            return Optional.of(there.id);
+        }
+        request = new Request(request.target(), size, request.tier(), request.profile(), request.cause());
+        Horde horde = new Horde(level, request, players, mix, elites);
         List<ServerPlayer> after = horde.after();
         if (after.isEmpty() || !horde.start(after)) return Optional.empty();
         ALL.put(horde.id, horde);
-        LOG.debug("A horde of {} for {} at {}", request.size(), request.cause(), request.target().toShortString());
+        LOG.debug("A horde of {} for {} at {}", size, request.cause(), request.target().toShortString());
         return Optional.of(horde.id);
     }
 
@@ -121,6 +136,11 @@ public final class Hordes implements HordeService {
         if (horde != null && horde.active()) horde.arrived(mob, !mob.onGround() && !mob.isInWater());
     }
 
+    public static @Nullable HordeSea sea(UUID id) {
+        Horde horde = ALL.get(id);
+        return horde == null ? null : horde.sea;
+    }
+
     /** Those of horde {@code id} that are here; empty if there is no such horde. */
     public static List<Mob> of(UUID id) {
         Horde horde = ALL.get(id);
@@ -146,8 +166,12 @@ public final class Hordes implements HordeService {
     /** Before the projectiles move, while vanilla can still find the new targets. */
     @SubscribeEvent
     static void shots(LevelTickEvent.Pre event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || ALL.isEmpty()) return;
-        HordeShots.check(level, ALL.values());
+        if (event.getLevel() instanceof ServerLevel level) shoot(level);
+    }
+
+    /** Looks where all shots in {@code level} go next. */
+    public static void shoot(ServerLevel level) {
+        if (!ALL.isEmpty()) HordeShots.check(level, List.copyOf(ALL.values()));
     }
 
     @SubscribeEvent
@@ -155,6 +179,7 @@ public final class Hordes implements HordeService {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         int left = 12;
         for (Horde horde : List.copyOf(ALL.values())) {
+            if (horde.level == level && horde.sea != null) horde.strike(event.getExplosion().center(), event.getExplosion().radius() * 1.6);
             if (horde.level == level && horde.crowd != null) left -= horde.blast(event.getExplosion().center(), event.getExplosion().radius() * 2, left);
             if (left == 0) break;
         }

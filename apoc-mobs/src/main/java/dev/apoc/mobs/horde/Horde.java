@@ -16,6 +16,7 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.entity.Ray;
 import dev.apoc.mobs.entity.WaterInfected;
+import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -91,6 +92,11 @@ final class Horde {
     private static final int PLACES = 8;
     /** Ticks they wait behind a leader that gets no further. */
     private static final int STUCK = 400;
+    /** How fast the sea's middle goes after them near the origin, in blocks a second; how far from them one of it turns real at most; and how many of its first may. */
+    private static final double SEA_PACE = 2.4, OUT_OF_SEA = 64;
+    private static final int AT_FRONT = 400;
+    /** Nearer to a player than this what is shot at turns real, in blocks. */
+    private static final double REAL = 48;
 
     final UUID id = UUID.randomUUID();
     final ServerLevel level;
@@ -104,9 +110,16 @@ final class Horde {
     private final Map<UUID, UUID> loads = new HashMap<>();
     private final Map<ResourceLocation, Integer> came = new HashMap<>();
     private int left, elites, ticks, turn;
+    /** How many of it there are in all. */
+    private int size;
+    /** How far out it is ({@link Peril}). */
+    private final float peril;
     private boolean calledBack, pending;
     private int searched, fromWater;
     @Nullable HordeCrowd crowd;
+    /** In place of the crowd, where they are too many for a road. */
+    @Nullable HordeSea sea;
+    private final Tide.One one = new Tide.One();
     @Nullable Mob leader;
     private final Walkers.Walker front = new Walkers.Walker();
     private int nextAir = 300;
@@ -124,8 +137,25 @@ final class Horde {
         this.players = Set.copyOf(players);
         this.mix = mix;
         this.elites = elites;
-        left = request.size();
+        left = size = request.size();
         side = level.random.nextDouble() * Math.PI * 2;
+        peril = Peril.at(level, request.target());
+    }
+
+    /** Whether it is a sea, and after any of {@code others}: then those who would be another of it join it. */
+    boolean takes(ServerLevel where, Collection<UUID> others) {
+        return where == level && !calledBack && sea != null && !sea.isRemoved() && after().stream().anyMatch(p -> others.isEmpty() || others.contains(p.getUUID()));
+    }
+
+    /** So many more of them come. */
+    void swell(int count, int more) {
+        int was = sea.left();
+        sea.swell(count);
+        int came = sea.left() - was;
+        left += came;
+        size += came;
+        elites += more;
+        ticks = Math.min(ticks, LONGEST / 2);
     }
 
     List<Mob> here() {
@@ -209,9 +239,14 @@ final class Horde {
     private boolean approach(List<ServerPlayer> after) {
         ServerPlayer p = nearest(after, request.target().getCenter());
         float threat = Threat.forSpawn(level, p.blockPosition());
-        float wet = mix.hasForWater(threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey) ? OpenWater.about(level, p.position()) : 0;
+        float wet = mix.hasForWater(threat, size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey) ? OpenWater.about(level, p.position()) : 0;
         pending = false;
-        if (wet == 1 || mix.draw(false, threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, level.random) == null) return false;
+        // Out on the water nobody can stand about them: there they come up from under it, as always.
+        if (left >= HordeSea.LEAST && wet < 0.5F) {
+            sea = HordeSea.place(level, middle(after, p.position()), left, Hordes.seed(level), side);
+            return sea != null;
+        }
+        if (wet == 1 || mix.draw(false, threat, size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, level.random) == null) return false;
         if (!Hordes.maySearch(level)) {
             pending = true;
             return false;
@@ -228,11 +263,13 @@ final class Horde {
         })) return false;
         // Roll the usual share once per arrival so that a water arrival never takes away a visible walker.
         if (wet > 0) for (int i = 0; i < left; i++) if (level.random.nextFloat() < wet) fromWater++;
-        if (left == fromWater) return false;
+        // No more on the road than it can hold; the others come unseen once those have.
+        int walk = Math.min(left - fromWater, HordeSea.LEAST);
+        if (walk == 0) return false;
         // Give the first few walkers room on the road, still at least 64 blocks out where possible.
         Walkers.Point start = road.getFirst();
         double far = Math.hypot(start.x() - p.getX(), start.z() - p.getZ());
-        crowd = HordeCrowd.place(level, road, left - fromWater, Hordes.seed(level), mix.leader().isPresent() ? 0.1 : Math.clamp(far - 64, 0.1, 10));
+        crowd = HordeCrowd.place(level, road, walk, Hordes.seed(level), mix.leader().isPresent() ? 0.1 : Math.clamp(far - 64, 0.1, 10));
         searched = ticks;
         return crowd != null;
     }
@@ -254,10 +291,136 @@ final class Horde {
     }
 
     private boolean room(boolean hit) {
-        return here.size() < MobsConfig.hordeHere() + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere();
+        return here.size() < MobsConfig.hordeHere(peril) + (hit ? 16 : 0) && Hordes.here() < MobsConfig.hordesHere(peril);
+    }
+
+    /** Where those of {@code after} about {@code near} are, on average. */
+    private static Vec3 middle(List<ServerPlayer> after, Vec3 near) {
+        Vec3 sum = Vec3.ZERO;
+        int n = 0;
+        for (ServerPlayer p : after) {
+            if (!near(p, near, BY_TARGET)) continue;
+            sum = sum.add(p.position());
+            n++;
+        }
+        return n == 0 ? near : sum.scale(1.0 / n);
+    }
+
+    /** The sea goes after them, and as many of its first as there is room for turn real. */
+    private void flood(List<ServerPlayer> after) {
+        sea.after(middle(after, nearest(after, sea.position()).position()), SEA_PACE * EVERY / 20 * (1 + peril));
+        int most = 1 + Math.round(7 * peril);
+        if (!room(false)) return;
+        // Those nearest to them, more or less: it is those in front who get at them.
+        record Near(int index, double far) {}
+        List<Near> near = new ArrayList<>();
+        int until = Math.min(sea.count(), sea.lost() + AT_FRONT);
+        for (int i = 0; i < until; i++) {
+            if (!sea.has(i) || !sea.stands(i, one)) continue;
+            Vec3 at = new Vec3(sea.getX() + one.x, sea.getY(), sea.getZ() + one.z);
+            double far = nearest(after, at).position().subtract(at).horizontalDistance();
+            if (far <= OUT_OF_SEA) near.add(new Near(i, far + level.random.nextDouble() * 6));
+        }
+        near.sort(Comparator.comparingDouble(Near::far));
+        for (int k = 0, came = 0, tried = 0; k < near.size() && came < most && tried < most * PLACES && left > 0 && sea != null && room(false); k++, tried++) {
+            if (turn(near.get(k).index(), after, false)) came++;
+        }
+    }
+
+    /**
+     * The {@code i}th of the sea turns real where it stands, as what it looks like: most of what comes is that. One of the
+     * special kinds takes the place of one further back, before nobody's eyes if it can be.
+     *
+     * @param struck whether it is about to be hit: then it is itself, and there is a little more room for it
+     */
+    private boolean turn(int i, List<ServerPlayer> after, boolean struck) {
+        if (after.isEmpty() || !room(struck) || !sea.has(i) || !sea.stands(i, one)) return false;
+        Vec3 feet = sea.on(one);
+        ServerPlayer p = nearest(after, feet);
+        boolean runner = sea.runner(i);
+        EntityType<?> type = runner ? InfectedTypes.RUNNER.get() : InfectedTypes.SHAMBLER.get();
+        if (!struck) {
+            boolean elite = level.random.nextInt(left) < elites;
+            ResourceLocation next = mix.draw(elite, Threat.forSpawn(level, p.blockPosition()), size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, level.random);
+            EntityType<?> drawn = next == null ? type : BuiltInRegistries.ENTITY_TYPE.get(next);
+            if (drawn != InfectedTypes.SHAMBLER.get() && drawn != InfectedTypes.RUNNER.get()) {
+                Mob special = further(drawn, after);
+                if (special == null) return false;
+                if (elite) elites--;
+                return true;
+            }
+        }
+        BlockPos pos = BlockPos.containing(feet);
+        if (!level.isPositionEntityTicking(pos) || !fits(type, pos, feet)) return false;
+        Mob mob = spawn(type, feet, p, null);
+        if (mob == null) return false;
+        if (!runner && mob instanceof Infected infected) {
+            infected.takeAfter(sea.look(i));
+            infected.setHealth(infected.getMaxHealth());
+        }
+        leaves(i, mob, after);
+        return true;
+    }
+
+    /** One of a kind that none of the sea looks like, in the place of one that is some way back. */
+    private @Nullable Mob further(EntityType<?> type, List<ServerPlayer> after) {
+        for (int k = 0; k < PLACES; k++) {
+            int i = sea.lost() + AT_FRONT + level.random.nextInt(AT_FRONT);
+            if (i >= sea.count() || !sea.has(i) || !sea.stands(i, one)) continue;
+            Vec3 feet = sea.on(one);
+            BlockPos pos = BlockPos.containing(feet);
+            if (!level.isPositionEntityTicking(pos) || !fits(type, pos, feet)) continue;
+            Mob mob = spawn(type, feet, nearest(after, feet), null);
+            if (mob == null) continue;
+            leaves(i, mob, after);
+            return mob;
+        }
+        return null;
+    }
+
+    private void leaves(int i, Mob mob, List<ServerPlayer> after) {
+        sea.take(i, false);
+        left--;
+        arrived(mob, false);
+        lead(mob, after);
+    }
+
+    /** About to be struck: near them it turns real and takes it as any does; further off, or with no room left, it falls where it stands. Whether it is real now. */
+    boolean strike(int i) {
+        List<ServerPlayer> after = after();
+        sea.stands(i, one);
+        Vec3 at = sea.on(one);
+        boolean near = level.players().stream().anyMatch(p -> !p.isSpectator() && near(p, at, REAL));
+        if (near && turn(i, after, true)) return true;
+        if (sea.has(i)) {
+            sea.take(i, true);
+            felled(1);
+        }
+        return false;
+    }
+
+    /** A blast strikes all that stand in it, a dozen of the nearest to become real. */
+    void strike(Vec3 centre, double radius) {
+        int real = 0;
+        for (int i : sea.about(centre, radius)) {
+            if (sea == null) return;
+            if (real < 12) real += strike(i) ? 1 : 0;
+            else if (sea.has(i)) {
+                sea.take(i, true);
+                felled(1);
+            }
+        }
+    }
+
+    /** Shots and blasts fell those of the sea where they stand. */
+    void felled(int n) {
+        left = Math.max(0, left - n);
+        elites = Math.min(elites, left);
     }
 
     private void disband() {
+        if (sea != null) sea.leave();
+        sea = null;
         if (crowd != null) crowd.discard();
         crowd = null;
     }
@@ -352,19 +515,21 @@ final class Horde {
         }
         if (crowd != null) trail = crowd.way();
         if (headless && ticks < HEADED && ticks % 20 == 0) head(after);
-        if (crowd != null) advance(after);
+        if (sea != null && (sea.isRemoved() || sea.left() == 0)) disband();
+        if (sea != null) flood(after);
+        else if (crowd != null) advance(after);
         else if (left > 0 && room(false)) bring(after, -1);
         if (leader != null) {
             if (leader.isAlive()) lead(leader, after);
             else leader = null;
             for (Mob mob : here) lead(mob, after);
         } else {
-            if (!here.isEmpty()) lead(here.get(turn++ % here.size()), after);
+            for (int i = 0, n = Math.min(here.size(), 1 + Math.round(5 * peril)); i < n; i++) lead(here.get(turn++ % here.size()), after);
             // Those of the water do not see him go. Tell them every time.
             for (Mob mob : here) if (mob instanceof WaterInfected of && (of.afloat() || of.aboard() != null)) lead(mob, after);
         }
         if (!here.isEmpty() && ticks >= nextAir && !mix.air().isEmpty()) {
-            nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? 600 : 20);
+            nextAir = ticks + (air(after.get(level.random.nextInt(after.size()))) ? Math.round(600 / (1 + 4 * peril)) : 20);
         }
         return left > 0 || !here.isEmpty() || !loads.isEmpty();
     }
@@ -375,7 +540,7 @@ final class Horde {
 
     /** Only the passengers come out of the horde, and only once the escort has spawned. */
     private boolean air(ServerPlayer p) {
-        ResourceLocation next = mix.drawAir(Threat.forSpawn(level, p.blockPosition()), this::came,
+        ResourceLocation next = mix.drawAir(Threat.forSpawn(level, p.blockPosition()), size, this::came,
                 BuiltInRegistries.ENTITY_TYPE::containsKey, level.random);
         if (next == null) return false;
         for (int i = 0; i < TRIES; i++) {
@@ -416,6 +581,7 @@ final class Horde {
         left -= taken;
         elites = Math.min(elites, left);
         fromWater = Math.min(fromWater, left);
+        if (sea != null) sea.takeNearest(load.position(), taken);
         if (crowd != null) {
             crowd.takeNearest(load.position(), taken);
             if (crowd.left() == 0) disband();
@@ -466,6 +632,7 @@ final class Horde {
 
     private boolean nearby(ServerPlayer p) {
         for (UUID load : loads.values()) if (level.getEntity(load) instanceof Mob mob && near(p, mob.position(), APART)) return true;
+        if (sea != null && near(p, sea.position(), APART)) return true;
         if (here.isEmpty() && crowd == null) return near(p, request.target().getCenter(), APART);
         return here.stream().anyMatch(mob -> near(p, mob.position(), APART)) || crowd != null && crowd.near(p.position(), APART);
     }
@@ -528,8 +695,8 @@ final class Horde {
         ServerPlayer p = feet == null ? after.get(random.nextInt(after.size())) : nearest(after, feet);
         float threat = Threat.forSpawn(level, p.blockPosition());
         boolean elite = random.nextInt(left) < elites;
-        ResourceLocation next = mix.draw(elite, threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, random);
-        boolean water = mix.hasForWater(threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey);
+        ResourceLocation next = mix.draw(elite, threat, size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey, random);
+        boolean water = mix.hasForWater(threat, size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey);
         if (next == null && (elite || !water)) {
             if (elite) elites--;
             else {
@@ -592,7 +759,7 @@ final class Horde {
             BlockPos bed = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR, column);
             Vec3 feet = Vec3.atBottomCenterOf(bed);
             if (!mayBe(bed) || seen(feet, HEAD, q -> !OpenWater.hides(q, feet.add(0, HEAD, 0), bed.getY() + deep))) continue;
-            ResourceLocation next = mix.drawFromWater(threat, request.size(), this::came, BuiltInRegistries.ENTITY_TYPE::containsKey,
+            ResourceLocation next = mix.drawFromWater(threat, size, this::came, BuiltInRegistries.ENTITY_TYPE::containsKey,
                     e -> e.waters().are(level, bed) && level.noCollision(BuiltInRegistries.ENTITY_TYPE.get(e.entity()).getSpawnAABB(feet.x, feet.y, feet.z)), level.random);
             Mob mob = next == null ? null : spawn(BuiltInRegistries.ENTITY_TYPE.get(next), bed, p);
             if (mob != null) return mob;

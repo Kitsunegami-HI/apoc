@@ -43,7 +43,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import boat, crossing, crow, deep, firebell, flare, geiger, homecoming, infected, land, loudspeaker, reactor, safehouse, spring, supply, weapons
+from . import boat, crossing, crow, deep, firebell, flare, geiger, homecoming, infected, land, loudspeaker, reactor, safehouse, sea, spring, supply, weapons
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLES = Path(__file__).resolve().parents[1] / "voices"
@@ -87,6 +87,7 @@ def main() -> None:
     sub.add_parser("loudspeaker", help="make what a town's loudspeakers say, and its table, in apoc-facility")
     sub.add_parser("crow", help="make the crow's calls, its wings and the far flock in apoc-mobs")
     sub.add_parser("infected", help="make what the special infected sound like in apoc-mobs")
+    sub.add_parser("sea", help="make what thousands of the infected sound like in apoc-mobs")
     sub.add_parser("deep", help="make what the special infected of the water sound like in apoc-mobs")
     sub.add_parser("crossing", help="make the sounds of a level crossing that rings in apoc-facility")
     sub.add_parser("firebell", help="make the strokes of a fire watch tower's bell in apoc-facility")
@@ -115,6 +116,10 @@ def main() -> None:
         return
     if args.command == "infected":
         for path in infected.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, infected.QUALITY)):
+            print(path.relative_to(ROOT).as_posix())
+        return
+    if args.command == "sea":
+        for path in sea.write(ROOT / "apoc-mobs/src/main/resources", lambda *sound: write(*sound, sea.QUALITY)):
             print(path.relative_to(ROOT).as_posix())
         return
     if args.command == "deep":

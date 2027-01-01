@@ -1,5 +1,6 @@
 package dev.apoc.raid.gametest;
 
+import dev.apoc.raid.director.FarOut;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.region.RegionPos;
@@ -536,6 +537,28 @@ public final class PressureGameTests {
                 RaidTestPlayers.leave(player);
             }
         });
+    }
+
+    /** A newcomer who goes to the far end meets what is there: as many as anyone, of every kind, elites too. */
+    @GameTest(template = EMPTY, batch = "pressure_far")
+    public static void theFarEndSparesNoNewcomer(GameTestHelper h) {
+        ServerPlayer newcomer = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        BlockPos at = newcomer.blockPosition();
+        RegionQuery.Info region = RegionQuery.get().at(h.getLevel(), at);
+        FarOut was = RaidConfig.setFarOutForTests(FarOut.DEFAULT);
+        try {
+            PlayerDifficulty.fix(newcomer, OptionalDouble.of(0));
+            h.assertTrue(region.tier() == 5, "the tests stand in a region of tier " + region.tier());
+            Pressure.Strength far = Pressure.strengthAt(h.getLevel(), at, 0, RaidConfig.difficulty());
+            h.assertTrue(far.miasma() == 100 && far.eliteScale() >= 8, "at the far end the pools are read at " + far.miasma() + ", elites x" + far.eliteScale());
+            RaidConfig.setFarOutForTests(was);
+            Pressure.Strength near = Pressure.strengthAt(h.getLevel(), at, 0, RaidConfig.difficulty());
+            h.assertTrue(near.miasma() <= 10 && near.eliteScale() == 0, "near the origin at " + near.miasma() + ", elites x" + near.eliteScale());
+        } finally {
+            RaidConfig.setFarOutForTests(was);
+            RaidTestPlayers.leave(newcomer);
+        }
+        h.succeed();
     }
 
     /**

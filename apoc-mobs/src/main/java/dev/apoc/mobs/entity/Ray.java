@@ -9,6 +9,8 @@ import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.horde.HordeCrowd;
 import dev.apoc.mobs.horde.Hordes;
+import dev.apoc.mobs.threat.FarEnd;
+import dev.apoc.mobs.threat.Peril;
 import dev.apoc.mobs.threat.Threat;
 import java.util.HashMap;
 import java.util.Map;
@@ -147,7 +149,10 @@ public final class Ray extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData group) {
         group = super.finalizeSpawn(world, difficulty, reason, group);
-        if (!(world instanceof ServerLevel level) || isVehicle()) return group;
+        if (!(world instanceof ServerLevel level)) return group;
+        FarEnd.strengthen(this, Peril.at(level, blockPosition()));
+        setHealth(getMaxHealth());
+        if (isVehicle()) return group;
         int count = horde == null ? draw(random) : firstLoad;
         if (count > 0 && !load(level, count, true)) setSpawnCancelled(true);
         return group;

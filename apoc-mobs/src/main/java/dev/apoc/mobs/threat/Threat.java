@@ -25,10 +25,12 @@ public final class Threat {
 
     /**
      * The T an infected spawning at {@code pos} takes: the threat here, no higher than {@link #cap} (design decision 39:
-     * new players meet weaker infected). Read once, when it spawns; it keeps it after.
+     * new players meet weaker infected), but no lower than how far out it is ({@link Peril}). Read once, when it spawns;
+     * it keeps it after.
      */
     public static float forSpawn(ServerLevel level, BlockPos pos) {
-        return Math.min(at(level, pos), cap(level, pos));
+        // Far out they are never less than the place makes them, whoever comes there.
+        return Math.max(Math.min(at(level, pos), cap(level, pos)), Peril.at(level, pos) * MAX);
     }
 
     /**

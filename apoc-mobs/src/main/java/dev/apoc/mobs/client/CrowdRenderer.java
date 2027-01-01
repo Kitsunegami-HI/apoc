@@ -9,38 +9,29 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /** Sample the infected's own poses once at resource load. Draw a whole texture at a time, including in a shadow pass. */
 public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
     private static final ResourceLocation SHAMBLER = ApocMobs.id("shambler");
     private static final InfectedRenderer.Textures PLAIN = InfectedRenderer.Textures.of(SHAMBLER);
     private static final int STEPS = 64;
-    private static final int GLOW = CoreGlowLayer.grey(CoreGlowLayer.WHOLE);
-    private final Mesh[] skin, outer;
+    private final CrowdMesh[] skin, outer;
     private final Map<ResourceLocation, InfectedRenderer.Textures> looks = new HashMap<>();
     private final Map<Walkers, AABB[]> boxes = new WeakHashMap<>();
     private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
     private final Walkers.Walker walker = new Walkers.Walker();
-    private final Matrix4f transform = new Matrix4f();
-    private final Matrix3f normal = new Matrix3f();
-    private final Vector3f vertex = new Vector3f(), direction = new Vector3f();
+    private final CrowdMesh.Scratch scratch = new CrowdMesh.Scratch();
     private Visible[] visible = new Visible[0];
     private Frustum frustum;
 
@@ -51,21 +42,10 @@ public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
         looks.put(null, PLAIN);
     }
 
-    private static Mesh[] bake(InfectedModel model) {
-        Mesh[] frames = new Mesh[STEPS * 2];
-        PoseStack pose = new PoseStack();
-        pose.scale(-1, -1, 1);
-        pose.translate(0, -1.501, 0);
-        model.showCrystals(false);
-        Vector3f scratch = new Vector3f();
-        for (int i = 0; i < frames.length; i++) {
-            model.root().getAllParts().forEach(part -> part.resetPose());
-            long time = (long) i * 4000 / STEPS;
-            KeyframeAnimations.animate(model, InfectedAnimations.IDLE, time, 1, scratch);
-            if (i < STEPS) KeyframeAnimations.animate(model, InfectedAnimations.SHAMBLE, time, 1, scratch);
-            frames[i] = new Mesh();
-            model.renderToBuffer(pose, frames[i], 0, OverlayTexture.NO_OVERLAY, -1);
-        }
+    /** The walk's poses, then those of standing still. */
+    private static CrowdMesh[] bake(InfectedModel model) {
+        CrowdMesh[] frames = Arrays.copyOf(CrowdMesh.bake(model, InfectedAnimations.SHAMBLE, InfectedAnimations.IDLE, STEPS), STEPS * 2);
+        System.arraycopy(CrowdMesh.bake(model, InfectedAnimations.IDLE, null, STEPS), 0, frames, STEPS, STEPS);
         return frames;
     }
 
@@ -139,17 +119,8 @@ public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
         }
     }
 
-    private void draw(Visible v, PoseStack.Pose pose, VertexConsumer out, Mesh[] frames, boolean glow) {
-        transform.set(pose.pose()).translate(v.x, v.y, v.z).rotateY(v.turn);
-        normal.set(pose.normal()).rotateY(v.turn);
-        Mesh mesh = frames[v.frame];
-        float[] data = mesh.data;
-        for (int i = 0; i < mesh.size; i += 8) {
-            transform.transformPosition(data[i], data[i + 1], data[i + 2], vertex);
-            if ((i & 31) == 0) normal.transform(data[i + 5], data[i + 6], data[i + 7], direction);
-            out.addVertex(vertex.x, vertex.y, vertex.z, glow ? GLOW : -1, data[i + 3], data[i + 4], OverlayTexture.NO_OVERLAY,
-                    glow ? LightTexture.FULL_BRIGHT : v.light, direction.x, direction.y, direction.z);
-        }
+    private void draw(Visible v, PoseStack.Pose pose, VertexConsumer out, CrowdMesh[] frames, boolean glow) {
+        frames[v.frame].draw(v.x, v.y, v.z, v.turn, v.light, pose, out, glow, scratch);
     }
 
     private static final class Visible {
@@ -157,49 +128,5 @@ public final class CrowdRenderer extends EntityRenderer<HordeCrowd> {
         int frame, light;
         boolean near;
         InfectedRenderer.Textures look;
-    }
-
-    /** ModelPart emits complete vertices. Keep their positions, texture coordinates and normals. */
-    private static final class Mesh implements VertexConsumer {
-        private float[] data = new float[8 * 24 * 7];
-        private int size;
-
-        @Override
-        public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-            if (size == data.length) data = Arrays.copyOf(data, size * 2);
-            data[size++] = x;
-            data[size++] = y;
-            data[size++] = z;
-            data[size++] = u;
-            data[size++] = v;
-            data[size++] = nx;
-            data[size++] = ny;
-            data[size++] = nz;
-        }
-
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            addVertex(x, y, z, -1, 0, 0, 0, 0, 0, 0, 0);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            data[size - 5] = u;
-            data[size - 4] = v;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            data[size - 3] = x;
-            data[size - 2] = y;
-            data[size - 1] = z;
-            return this;
-        }
-
-        @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
-        @Override public VertexConsumer setUv1(int u, int v) { return this; }
-        @Override public VertexConsumer setUv2(int u, int v) { return this; }
     }
 }
