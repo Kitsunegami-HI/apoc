@@ -336,10 +336,12 @@
       "until": [{"type": "apoc_instance:near", "at": "dike", "within": 4}]
     },
     {
+      "atmosphere": "apoc_instance:prologue_fields",
       "do": [
         {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/art"},
         {"type": "apoc_instance:credit", "card": "apoc_instance:prologue/cast_haru"},
-        {"after": 0.8, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.balloon.1", "seconds": 5},
+        {"type": "apoc_instance:command", "at": "dike", "run": "execute as @e[tag=apoc_instance.prologue_her,distance=12..300] run tp @s ^ ^ ^-5"},
+        {"after": 2.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.balloon.1", "seconds": 5},
         {"after": 5.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.balloon.2", "seconds": 6}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.balloon"},
@@ -370,7 +372,7 @@
         {"after": 7, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.roof", "seconds": 5}
       ],
       "hint": {"translate": "apoc_instance.prologue.hint.roof"},
-      "until": [{"type": "apoc_instance:near", "at": "pad", "within": 7}]
+      "until": [{"type": "apoc_instance:near", "at": "pad", "within": 4}]
     },
     {
       "do": [

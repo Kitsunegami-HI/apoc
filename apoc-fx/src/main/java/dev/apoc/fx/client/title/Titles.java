@@ -403,7 +403,7 @@ public final class Titles {
         for (int i = 0; i < cells; i++) for (int j = 0; j < cells; j++) for (int k = 0; k < 4; k++) {
             float u = (i + (k >> 1)) / (float) cells, v = (j + (k == 1 || k == 2 ? 1 : 0)) / (float) cells;
             float there = smooth(Math.min(u, 1 - u) * w / out) * smooth(Math.min(v, 1 - v) * t / out);
-            buffer.addVertex(pose, x0 + u * w, y0 + v * t, 0).setColor(argb(SHADE, 0.26F * much * there));
+            buffer.addVertex(pose, x0 + u * w, y0 + v * t, 0).setColor(argb(SHADE, 0.19F * much * there));
         }
         end(buffer);
     }

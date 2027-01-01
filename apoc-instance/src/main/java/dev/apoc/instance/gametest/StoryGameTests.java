@@ -364,6 +364,16 @@ public final class StoryGameTests {
         h.succeed();
     }
 
+    /** The air is the story's until a step has another, which stays until the next that has one, and when it is over. */
+    @GameTest(template = GROUND)
+    public static void aStepMayChangeTheAir(GameTestHelper h) {
+        Story story = Story.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, h.getLevel().registryAccess()), JsonParser.parseString(
+                "{\"atmosphere\": \"a:fog\", \"steps\": [{}, {\"atmosphere\": \"a:clear\"}, {}, {\"atmosphere\": \"a:dusk\"}]}")).getOrThrow();
+        List<String> air = java.util.stream.IntStream.rangeClosed(0, 4).mapToObj(at -> story.air(at).orElseThrow().getPath()).toList();
+        h.assertValueEqual(air, List.of("fog", "clear", "clear", "dusk", "dusk"), "the air, step by step and after the last");
+        h.succeed();
+    }
+
     /** {@code /apoc_instance check} looks for the markers a story goes by, wherever in it they are, and for the story. */
     @GameTest(template = GROUND)
     public static void aStorysMarkersAreLookedFor(GameTestHelper h) {

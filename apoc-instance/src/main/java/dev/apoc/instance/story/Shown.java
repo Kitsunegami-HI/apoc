@@ -41,11 +41,11 @@ public final class Shown {
 
     /** Whose air it is, to apoc-fx. */
     static final ResourceLocation AIR = ApocInstance.id("story");
-    /** How many ticks it takes to come: as they arrive, and from one instance to another beside it. */
-    private static final int AT_ONCE = 6, EASE = 40;
+    /** How many ticks it takes to come: as they arrive, from one instance to another beside it, and as a step has another. */
+    private static final int AT_ONCE = 6, EASE = 40, TURNS = 200;
 
-    /** The air a player was last given, and where: their client forgets it as they go to another dimension. */
-    private record Given(ResourceKey<Level> dimension, Optional<ResourceLocation> air) {}
+    /** The air a player was last given, and where, in which instance (0 for none): their client forgets it as they go to another dimension. */
+    private record Given(ResourceKey<Level> dimension, int instance, Optional<ResourceLocation> air) {}
 
     private static final Map<UUID, Given> AIRS = new HashMap<>();
 
@@ -58,14 +58,14 @@ public final class Shown {
 
     /** The air {@code player} is to have now. Unlike the hint the dead keep it: they see the place still, and may come back in it. */
     public static Optional<ResourceLocation> air(ServerPlayer player) {
-        return Instances.around(player).flatMap(Instance::story).flatMap(Story::atmosphere);
+        return Instances.around(player).flatMap(instance -> instance.story().flatMap(story -> story.air(Telling.at(player.serverLevel(), instance))));
     }
 
     private static void look(ServerPlayer player) {
-        Given now = new Given(player.level().dimension(), air(player)), had = AIRS.put(player.getUUID(), now);
+        Given now = new Given(player.level().dimension(), Instances.around(player).map(Instance::id).orElse(0), air(player)), had = AIRS.put(player.getUUID(), now);
         boolean stayed = had != null && had.dimension == now.dimension;
         if (now.air.equals(stayed ? had.air : Optional.empty())) return;
-        if (now.air.isPresent()) Atmosphere.set(player, AIR, now.air.get(), 1, stayed ? EASE : AT_ONCE);
+        if (now.air.isPresent()) Atmosphere.set(player, AIR, now.air.get(), 1, !stayed ? AT_ONCE : now.instance == had.instance ? TURNS : EASE);
         else Atmosphere.clear(player, AIR, EASE);
     }
 

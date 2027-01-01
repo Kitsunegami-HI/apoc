@@ -183,6 +183,8 @@ public final class PrologueScenes {
             new Step("started", NOBODY, () -> use("generator"), () -> at == 34, 40),
             new Step("gate_down", NOBODY, () -> turn(90, 0), () -> true, 60),
             new Step("pad", NOBODY, () -> walk("pad"), () -> at == 35 && arrived(), 30),
+            // It comes down the way he faces, its ramp towards him.
+            new Step("faces_it", NOBODY, () -> turn(90, 20), () -> true, 20),
             new Step("ferry_called", NOBODY, () -> use("beacon"), () -> at == 36, 100),
             new Step("ferry_comes", NOBODY, () -> turn(90, -25), () -> true, 170),
             new Step("ferry_down", NOBODY, () -> turn(90, -3), () -> true, 70),
