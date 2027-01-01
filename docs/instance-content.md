@@ -251,14 +251,14 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
   "weight": 10, "from_stage": 1, "to_stage": 1000,
   "on": {"at": "on", "platform": "right", "before": 70, "after": 70},
   "back": {"at": "back", "platform": "right", "before": 70, "after": 70},
-  "seconds": 60
+  "seconds": 100
 }
 ```
 
 - `on` 是往前的轨道，车也从这条进来；`back` 是回家的。`at` 是标记，放在轨道正中、铁轨上面那一格，正是车停稳时车身的中间；标记的朝向是车开的方向。`platform` 是站台在车的左边还是右边。`before`、`after` 是标记前后各有多少格轨道，要直、要平。
 - 站台面比铁轨底下的地面高一格，边缘离轨道正中一格半。
 - `from_stage`、`to_stage` 是第几站到第几站会抽到它；同一趟里没去过的先抽。
-- `seconds` 是第一站要撑多久，每往后一站多 5 秒。
+- `seconds` 是从尸群叫来算起要撑多久，每往后一站多 5 秒。它们走到站台要半分多钟，所以少于 80 没什么可打的。
 
 主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮。
 
