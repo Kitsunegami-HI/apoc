@@ -1,5 +1,9 @@
 package dev.apoc.instance.client.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
@@ -10,6 +14,10 @@ import dev.apoc.instance.world.Setting;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.Rect;
 import dev.apoc.ui.client.UiButton;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -17,9 +25,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,7 +44,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -50,13 +55,13 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only ({@code -PinstanceScenes=prologue}, with the eight mods the prologue is made of): its first eight steps gone
- * through on foot, from {@code /apoc_instance prologue} to being sent out, by the keys and the mouse a player has: the boxes
- * searched, the medicines dragged onto the body, she helped up, told to stay and called, the one asleep struck down with the
- * axe, up the stairs and through the floor; the guard's gun, its magazine filled, those in the yard shot; and, blown up, she
- * dressed and he operated on. The log says how long each took. {@code -PinstanceFrom=18}: from the guard's room on, by
- * {@code /apoc_instance step}. {@code -PinstanceDetour}: he searches the clinic first and finds the surgery kit too soon, and
- * leaves the game and comes back while she lies there burnt.
+ * Development only ({@code -PinstanceScenes=prologue}, with the mods the prologue is made of): all of it gone through on foot, from
+ * {@code /apoc_instance prologue} to the arrivals hall, by the keys and the mouse a player has: the boxes searched, the medicines
+ * dragged onto the body, she helped up, told to stay and called, the one asleep struck down with the axe, up the stairs and through
+ * the floor; the guard's gun, its magazine filled, those in the yard shot; and, blown up, she dressed and he operated on; up the dike
+ * and over the fields, the generator, the ferry, and home. The log says how long each took. The ways are found by the script that
+ * builds the street and read from {@code street_walk.json} ({@code apoc-instance/tools/street/build.py --shots}).
+ * {@code -PinstanceFrom=19}: from the guard's room on, by {@code /apoc_instance step}; {@code 31}: from the clinic on, unhurt.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class PrologueScenes {
@@ -78,118 +83,120 @@ public final class PrologueScenes {
                 p.getInventory().clearContent();
                 run(p, "apoc_instance prologue");
             }, NOTHING, () -> in() && at == 0, 60),
-            new Step("kit", NOBODY, () -> walk(17.5, 46.2), PrologueScenes::arrived, 10),
-            new Step("kit_open", NOBODY, () -> use(17, 5, 45), () -> MC.screen != null, 100),
+            new Step("kit", NOBODY, () -> walk("kit"), PrologueScenes::arrived, 10),
+            new Step("kit_open", NOBODY, () -> use("bandages"), () -> MC.screen != null, 100),
             new Step("kit_taken", NOBODY, PrologueScenes::takeAll, () -> at == 1, 40),
             new Step("wounds", NOBODY, () -> tap("key.apoc_medical.wounds"), () -> MC.screen != null, 30),
             new Step("bandaged", NOBODY, () -> drag("bandage", "left_arm", true), () -> at == 2, 20),
-            new Step("to_her", NOBODY, () -> walk(20.5, 46.8), PrologueScenes::arrived, 20),
+            new Step("to_her", NOBODY, () -> walk("her"), PrologueScenes::arrived, 20),
             // The key held some way beyond her waking, as one does.
-            new Step("woken", NOBODY, () -> hold = true, () -> at == 3, 40),
-            new Step("wake_2", NOBODY, () -> hold = false, () -> true, 90),
-            new Step("wake_3", NOBODY, NOTHING, () -> true, 90),
-            new Step("wake_4", NOBODY, NOTHING, () -> true, 90),
-            new Step("street", NOBODY, () -> walk(24.5, 46.5, 28, 46), () -> at == 4, 20),
-            new Step("street_2", NOBODY, NOTHING, () -> true, 75),
-            new Step("told_to_stay", NOBODY, () -> order(26, 3, 48), () -> at == 5, 50),
-            new Step("axe", NOBODY, () -> walk(29.5, 44), () -> at == 6, 50),
-            new Step("beside_it", NOBODY, () -> {
+            new Step("woken", NOBODY, () -> hold = true, () -> at == 3, 70),
+            new Step("out", NOBODY, () -> {
+                hold = false;
+                walk("out");
+            }, () -> at == 4 && arrived(), 60),
+            new Step("bend", NOBODY, () -> walk("bend"), PrologueScenes::arrived, 40),
+            new Step("street", NOBODY, () -> walk("grocer", "street"), () -> at == 5 && arrived(), 75),
+            new Step("told_to_stay", NOBODY, () -> order(66, 10, 43), () -> at == 6, 50),
+            new Step("axe", NOBODY, () -> {
                 sneak = true;
-                turn(-90, 0);
-                walk(35.5, 45.2);
-            }, PrologueScenes::arrived, 20),
+                walk("axe");
+            }, () -> at == 7, 50),
+            new Step("beside_it", NOBODY, () -> walk("beside"), PrologueScenes::arrived, 20),
             new Step("struck", NOBODY, () -> {
                 strike = true;
-                walk(39.2, 44.2);
-            }, () -> at == 7, 40),
-            new Step("called", NOBODY, PrologueScenes::call, () -> at == 8, 60),
-            new Step("road", NOBODY, () -> walk(50, 46, 72, 46), PrologueScenes::arrived, 10),
-            new Step("tunnel", NOBODY, () -> walk(74, 44, 74, 42), () -> at == 9, 30),
-            new Step("lobby", NOBODY, () -> walk(74, 35, 74, 32, 73, 27, 75.5, 24.5, 75.5, 22.5), PrologueScenes::arrived, 5),
-            new Step("stairs", NOBODY, () -> walk(81, 21.5, 82.5, 20.5, 75, 20.5), PrologueScenes::arrived, 10),
-            new Step("passage", NOBODY, () -> walk(75, 22.5, 75, 26.5), PrologueScenes::arrived, 10),
-            new Step("falling", NOBODY, () -> walk(78, 26.6, 80.5, 28.5), () -> at >= 10, 8),
-            new Step("fallen", NOBODY, () -> walk(), () -> at == 12, 30),
+                walk("strike");
+            }, () -> at == 8, 40),
+            new Step("from_under_the_awning", NOBODY, () -> {
+                strike = sneak = false;
+                walk("open");
+            }, PrologueScenes::arrived, 5),
+            new Step("called", NOBODY, PrologueScenes::call, () -> at == 9, 60),
+            new Step("bridge", NOBODY, () -> walk("noodles", "bridge"), PrologueScenes::arrived, 30),
+            new Step("door", NOBODY, () -> walk("door"), () -> at == 10, 20),
+            new Step("falling", NOBODY, () -> walk("flat"), () -> at >= 11, 8),
+            new Step("fallen", NOBODY, () -> stand(), () -> at == 13, 30),
             new Step("leg_2", NOBODY, NOTHING, () -> true, 90),
-            new Step("splints", NOBODY, () -> walk(81.5, 30), PrologueScenes::arrived, 10),
-            new Step("splints_open", NOBODY, () -> use(82, 5, 32), () -> MC.screen != null, 90),
+            new Step("splints", NOBODY, () -> walk("splints"), PrologueScenes::arrived, 10),
+            new Step("splints_open", NOBODY, () -> use("splints"), () -> MC.screen != null, 90),
             new Step("splints_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
             new Step("wounds_leg", NOBODY, () -> tap("key.apoc_medical.wounds"), () -> MC.screen != null, 30),
-            new Step("splinted", NOBODY, () -> drag("splint", "left_leg", true), () -> at == 13, 40),
-            new Step("out", NOBODY, () -> walk(84, 30, 86.5, 30, 86.5, 42, 90, 46), PrologueScenes::arrived, 10),
-            new Step("clinic", NOBODY, () -> walk(122, 46, 127.8, 42), () -> at == 14, 40),
-            new Step("post", NOBODY, () -> walk(129.5, 36.5), PrologueScenes::arrived, 10),
-            new Step("post_on", NOBODY, () -> use(132, 4, 35), () -> at == 15, 30),
-            new Step("glass", NOBODY, () -> walk(128, 37, 128, 32, 128.4, 29), () -> at == 16, 15),
-            new Step("glass_2", NOBODY, () -> walk(), () -> true, 50),
-            new Step("medicine", NOBODY, () -> walk(128.5, 28), PrologueScenes::arrived, 5),
-            new Step("medicine_open", NOBODY, () -> use(128, 5, 26), () -> MC.screen != null, 110),
+            new Step("splinted", NOBODY, () -> drag("splint", "left_leg", true), () -> at == 14, 40),
+            new Step("lane", NOBODY, () -> walk("lane"), PrologueScenes::arrived, 30),
+            new Step("clinic", NOBODY, () -> walk("clinic"), () -> at == 15 && arrived(), 40),
+            new Step("post_on", NOBODY, () -> use(155, 11, 39), () -> at == 16, 30),
+            new Step("glass", NOBODY, () -> walk("hall"), () -> at == 17, 15),
+            new Step("glass_2", NOBODY, () -> stand(), () -> true, 50),
+            new Step("medicine", NOBODY, () -> walk("dressings"), PrologueScenes::arrived, 5),
+            new Step("medicine_open", NOBODY, () -> use("dressings"), () -> MC.screen != null, 110),
             new Step("medicine_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
             new Step("wounds_arm", NOBODY, () -> tap("key.apoc_medical.wounds"), () -> MC.screen != null, 30),
-            new Step("dressed", NOBODY, () -> drag("hemostatic_dressing", "right_arm", true), () -> at == 17, 60),
-            new Step("to_guard", NOBODY, () -> walk(128.38, 29, 128.38, 32.7, 128, 37, 127, 44, 122.5, 49, 122.7, 53), PrologueScenes::arrived, 5),
+            new Step("dressed", NOBODY, () -> drag("hemostatic_dressing", "right_arm", true), () -> at == 18, 60),
+            new Step("to_guard", NOBODY, () -> walk("guard"), PrologueScenes::arrived, 5),
             new Step("guard", NOBODY, () -> search = true, () -> MC.screen != null, 250),
-            new Step("guard_taken", NOBODY, PrologueScenes::takeAll, () -> at == 18, 70),
+            new Step("guard_taken", NOBODY, PrologueScenes::takeAll, () -> at == 19, 70),
             new Step("rounds_picked_up", NOBODY, () -> tap("key.inventory"), () -> MC.screen != null, 20),
-            new Step("filled", NOBODY, PrologueScenes::fill, () -> at == 19, 15),
+            new Step("filled", NOBODY, PrologueScenes::fill, () -> at == 20, 15),
             new Step("reloaded", NOBODY, () -> {
                 MC.player.closeContainer();
                 takeUpGun();
-                walk(125.5, 54.5);
+                walk("yard_door");
             }, PrologueScenes::reloaded, 60),
-            new Step("first", NOBODY, () -> shoot = true, () -> at == 21, 12),
+            new Step("first", NOBODY, () -> shoot = true, () -> at == 22, 12),
             new Step("others", NOBODY, NOTHING, () -> true, 90),
-            new Step("all_down", NOBODY, NOTHING, () -> at == 22, 50),
+            new Step("all_down", NOBODY, NOTHING, () -> at == 23, 50),
             new Step("to_clinic", NOBODY, () -> {
                 shoot = false;
-                walk(122.7, 53, 122.5, 49, 127, 44, 128, 37);
-            }, () -> at == 23, 25),
-            new Step("runs_up", NOBODY, () -> {
-                walk(128.38, 33.4);
-                turned = true;
-            }, () -> true, 40),
-            new Step("blast", NOBODY, NOTHING, () -> at >= 24, 3),
+                walk("porch");
+            }, () -> at == 24, 15),
+            new Step("runs_up", NOBODY, () -> turned = true, () -> true, 40),
+            new Step("blast", NOBODY, NOTHING, () -> at >= 25, 3),
             new Step("out_cold", NOBODY, () -> turned = false, () -> true, 45),
-            new Step("come_to", NOBODY, NOTHING, () -> at == 25, 60),
-            new Step("burn_dressing", NOBODY, () -> walk(128.38, 32.7, 128.38, 28.4, 130, 28.3, 131.5, 27.6), PrologueScenes::arrived, 5),
-            new Step("burn_dressing_open", NOBODY, () -> use(131, 6, 26), () -> MC.screen != null, 90),
+            new Step("come_to", NOBODY, NOTHING, () -> at == 26, 60),
+            new Step("burn_dressing", NOBODY, () -> walk("burn_dressings"), PrologueScenes::arrived, 5),
+            new Step("burn_dressing_open", NOBODY, () -> use("burn_dressings"), () -> MC.screen != null, 90),
             new Step("burn_dressing_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
-            new Step("beside_her", NOBODY, () -> walk(130, 28.3, 128.38, 28.4, 128.2, 32.7), PrologueScenes::arrived, 5),
+            new Step("beside_her", NOBODY, () -> walk("her_burnt"), PrologueScenes::arrived, 5),
             new Step("wounds_hers", NOBODY, () -> examine = true, () -> MC.screen != null, 30),
             new Step("dragged_on_her", NOBODY, () -> drag("burn_dressing", "chest", false), () -> true, 10),
-            new Step("dressed_her", NOBODY, () -> drag("burn_dressing", "chest", true), () -> at == 26, 15),
+            new Step("dressed_her", NOBODY, () -> drag("burn_dressing", "chest", true), () -> at == 27, 15),
             new Step("woken_again", NOBODY, () -> MC.setScreen(null), () -> true, 60),
             new Step("your_leg", NOBODY, NOTHING, () -> true, 80),
-            new Step("the_bed", NOBODY, () -> walk(128.2, 32.7, 128.38, 28.4, 130, 28.3, 133.5, 27.5, 138.4, 27.3), PrologueScenes::arrived, 10),
-            new Step("surgery_kit_open", NOBODY, () -> use(138, 5, 28), () -> MC.screen != null, 90),
-            new Step("surgery_kit_taken", NOBODY, PrologueScenes::takeAll, () -> at == 28, 10),
-            new Step("on_the_bed", NOBODY, () -> walk(137.5, 27.3), PrologueScenes::arrived, 10),
-            new Step("lying", NOBODY, () -> use(137, 5, 28), () -> MC.screen != null, 40),
+            new Step("the_bed", NOBODY, () -> walk("surgery_kit"), PrologueScenes::arrived, 10),
+            new Step("surgery_kit_open", NOBODY, () -> use("surgery_kit"), () -> MC.screen != null, 90),
+            new Step("surgery_kit_taken", NOBODY, PrologueScenes::takeAll, () -> at == 29, 10),
+            new Step("on_the_bed", NOBODY, () -> walk("bed"), PrologueScenes::arrived, 10),
+            new Step("lying", NOBODY, () -> use("bed"), () -> MC.screen != null, 40),
             new Step("operating", NOBODY, () -> operate("right_leg"), () -> true, 50),
-            new Step("operated", NOBODY, NOTHING, () -> at == 29, 50),
-            new Step("end", NOBODY, () -> MC.setScreen(null), () -> true, 80),
-            new Step("sent_out", NOBODY, NOTHING, () -> !in(), 60));
+            new Step("operated", NOBODY, NOTHING, () -> at == 30, 50),
+            new Step("rested", NOBODY, () -> MC.setScreen(null), () -> true, 160),
+            new Step("steps", NOBODY, () -> walk("steps"), PrologueScenes::arrived, 20),
+            new Step("dike", NOBODY, () -> walk("dike"), () -> at == 31 && arrived(), 60),
+            new Step("balloon", NOBODY, () -> turn(-90, -6), () -> true, 120),
+            new Step("fields", NOBODY, () -> walk("gateway"), () -> at == 32, 20),
+            new Step("into_it", NOBODY, () -> walk("gateway", "shelter"), () -> at == 33, 5),
+            new Step("they_come", NOBODY, () -> {
+                stand();
+                turn(90, 2);
+            }, () -> true, 25),
+            new Step("generator", NOBODY, () -> walk("generator"), PrologueScenes::arrived, 5),
+            new Step("started", NOBODY, () -> use("generator"), () -> at == 34, 40),
+            new Step("gate_down", NOBODY, () -> turn(90, 0), () -> true, 60),
+            new Step("pad", NOBODY, () -> walk("pad"), () -> at == 35 && arrived(), 30),
+            new Step("ferry_called", NOBODY, () -> use("beacon"), () -> at == 36, 100),
+            new Step("ferry_comes", NOBODY, () -> turn(90, -25), () -> true, 170),
+            new Step("ferry_down", NOBODY, () -> turn(90, -3), () -> true, 70),
+            new Step("aboard", NOBODY, PrologueScenes::walkAboard, PrologueScenes::arrived, 40),
+            new Step("lifts_off", NOBODY, NOTHING, () -> MC.player.isPassenger(), 60),
+            new Step("black", NOBODY, NOTHING, () -> !in(), 10),
+            new Step("presents", NOBODY, NOTHING, () -> homecoming(), 90),
+            new Step("flies_by", NOBODY, NOTHING, () -> true, 110),
+            new Step("title", NOBODY, NOTHING, () -> true, 160),
+            new Step("hall", NOBODY, NOTHING, () -> !homecoming() && MC.screen == null, 30),
+            new Step("summary", NOBODY, NOTHING, () -> MC.screen != null, 60));
 
-    private static List<Step> steps() {
-        List<Step> steps = new ArrayList<>(from());
-        if (!Boolean.getBoolean("apoc.instance.detour")) return steps;
-        steps.addAll(named(steps, "to_guard"), List.of(
-                new Step("kit_too_soon", NOBODY, () -> walk(128.38, 28.4, 130, 28.3, 133.5, 27.5, 138.4, 27.3), PrologueScenes::arrived, 10),
-                new Step("kit_too_soon_open", NOBODY, () -> use(138, 5, 28), () -> MC.screen != null, 90),
-                new Step("kit_too_soon_taken", NOBODY, PrologueScenes::takeAll, () -> MC.screen == null, 10),
-                new Step("to_hall", NOBODY, () -> walk(133.5, 27.5, 130, 28.3, 128.38, 28.4), PrologueScenes::arrived, 5)));
-        steps.addAll(named(steps, "burn_dressing"), List.of(
-                new Step("come_back", NOBODY, PrologueScenes::leaveAndComeBack, () -> in() && at >= 25, 5),
-                new Step("she_lies_there_still", NOBODY, () -> examine = true, () -> at == 25 && MC.screen != null, 60)));
-        // The kit is on him: from her straight to the bed.
-        steps.removeIf(step -> step.name().startsWith("surgery_kit"));
-        steps.set(named(steps, "the_bed"), new Step("the_bed", NOBODY, () -> walk(128.2, 32.7, 128.38, 28.4, 130, 28.3, 133.5, 27.5, 137.5, 27.3), () -> arrived() && at == 28, 40));
-        return steps;
-    }
-
-    /** Asked whether to back the world up before he goes in again: no. */
-    private static void comeInAllTheSame(BackupConfirmScreen asked) {
-        for (GuiEventListener child : List.copyOf(asked.children())) if (child instanceof Button b && b.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton"))) b.onPress();
+    private static boolean homecoming() {
+        return MC.screen != null && MC.screen.getClass().getSimpleName().equals("HomecomingScreen");
     }
 
     private static int named(List<Step> steps, String name) {
@@ -197,24 +204,16 @@ public final class PrologueScenes {
         throw new IllegalStateException("no step " + name);
     }
 
-    /** Out of the world, which shuts its server, and into it again. */
-    private static void leaveAndComeBack() {
-        String world = MC.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
-        at = -1;
-        MC.level.disconnect();
-        MC.disconnect();
-        MC.createWorldOpenFlows().openWorld(world, () -> LOG.error("PROLOGUE: he cannot come back"));
-    }
-
     /** All of it; or, sent there by the command, from the step {@link #FROM} on. */
     private static List<Step> from() {
         if (FROM == 0) return ALL;
-        List<Step> some = new ArrayList<>(List.of(ALL.getFirst(), new Step("sent_on", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + FROM), NOTHING, () -> at == FROM - 1, 60)));
-        some.addAll(ALL.subList(named(ALL, "to_guard"), ALL.size()));
+        List<Step> some = new ArrayList<>(List.of(ALL.getFirst(), new Step("sent_on", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + Math.min(FROM, 19)), NOTHING, () -> at == Math.min(FROM, 19) - 1, 60)));
+        if (FROM > 19) some.add(new Step("sent_further", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + FROM), NOTHING, () -> at == FROM - 1, 60));
+        some.addAll(ALL.subList(named(ALL, FROM > 19 ? "steps" : "to_guard"), ALL.size()));
         return some;
     }
 
-    private static final Script SCRIPT = new Script("prologue", steps(), PrologueScenes::look);
+    private static final Script SCRIPT = new Script("prologue", from(), PrologueScenes::look);
     /** Where he still has to walk to, in the template's blocks. */
     private static final List<double[]> WAY = new ArrayList<>();
     private static boolean hold, strike, sneak, search, shoot, turned, examine;
@@ -226,7 +225,6 @@ public final class PrologueScenes {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         if (!ON) return;
-        if (MC.screen instanceof BackupConfirmScreen asked) comeInAllTheSame(asked);
         if (MC.player != null && MC.level != null) {
             clock++;
             step();
@@ -264,11 +262,41 @@ public final class PrologueScenes {
         return new Vec3(corner.getX() + x, corner.getY() + y, corner.getZ() + z);
     }
 
-    /** Has him walk to these places, x and z in turn, one after the other. */
-    private static void walk(double... to) {
+    private static void stand() {
         WAY.clear();
         MC.setScreen(null);
-        for (int i = 0; i < to.length; i += 2) WAY.add(new double[] {to[i], to[i + 1]});
+    }
+
+    /** The ways of these names, one after the other. */
+    private static void walk(String... names) {
+        stand();
+        for (String name : names) for (JsonElement to : ways().getAsJsonArray(name)) WAY.add(new double[] {to.getAsJsonArray().get(0).getAsDouble(), to.getAsJsonArray().get(1).getAsDouble()});
+    }
+
+    /** Up the ramp, which comes down before him, to over the beacon. */
+    private static void walkAboard() {
+        JsonArray beacon = ways().getAsJsonObject("things").getAsJsonArray("beacon");
+        stand();
+        WAY.add(new double[] {beacon.get(0).getAsInt() + 0.5, beacon.get(2).getAsInt() + 0.5});
+    }
+
+    private static JsonObject ways;
+
+    private static JsonObject ways() {
+        if (ways == null) {
+            try (Reader in = Files.newBufferedReader(MC.gameDirectory.toPath().resolve("street_walk.json"))) {
+                ways = JsonParser.parseReader(in).getAsJsonObject();
+            } catch (IOException e) {
+                throw new UncheckedIOException("run apoc-instance/tools/street/build.py --shots first", e);
+            }
+        }
+        return ways;
+    }
+
+    /** The use key on what is called so there. */
+    private static void use(String thing) {
+        JsonArray at = ways().getAsJsonObject("things").getAsJsonArray(thing);
+        use(at.get(0).getAsInt(), at.get(1).getAsInt(), at.get(2).getAsInt());
     }
 
     private static boolean arrived() {
@@ -342,7 +370,7 @@ public final class PrologueScenes {
     /** And with his eyes on the sky: she is to come. */
     private static void call() {
         strike = sneak = false;
-        walk();
+        stand();
         turn(-90, -80);
         MC.execute(() -> MC.execute(() -> tap("key.apoc_companion.command")));
     }
@@ -425,8 +453,8 @@ public final class PrologueScenes {
 
     /** The reload key now and then, until there is something in the gun. */
     private static boolean reloaded() {
-        if (at == 19 && arrived() && clock % 40 == 0) tap("key.tacz.reload.desc");
-        return at == 20;
+        if (at == 20 && arrived() && clock % 40 == 0) tap("key.tacz.reload.desc");
+        return at == 21;
     }
 
     /** Aims at the nearest of the infected and pulls the trigger now and then, by TaCZ's keys. */

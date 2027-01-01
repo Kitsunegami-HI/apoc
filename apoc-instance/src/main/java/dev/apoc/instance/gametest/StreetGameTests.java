@@ -63,15 +63,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The sample of the prologue's street ({@code data/apoc_instance/apoc_instance/instance/prologue_street.json}, built by
- * {@code apoc-instance/tools/street}): its first three steps, its two shops, what there is to find. Only with all the mods it is
- * made of there ({@code -PinstanceWith}); that it goes up as drawn and leaves nothing behind is asked with all other instances.
+ * The prologue's street ({@code apoc-instance/tools/street}): its two shops, and what there is to find all along it. What happens in
+ * it is in {@link PrologueGameTests}. Only with all the mods it is made of there ({@code -PinstanceWith}); that it goes up as drawn and
+ * leaves nothing behind is asked with all other instances.
  */
 @GameTestHolder(ApocInstance.MODID)
 @PrefixGameTestTemplate(false)
 public final class StreetGameTests {
     private static final String GROUND = "gametest/ground", ALONE = "apoc_instance_street_";
-    private static final ResourceLocation STREET = ApocInstance.id("prologue_street");
+    private static final ResourceLocation STREET = ApocInstance.id("prologue");
     /** Of the grocer's and of the noodle shop, all storeys: from which to which block of the template. */
     private static final List<List<BlockPos>> SHOPS = List.of(List.of(new BlockPos(61, 11, 27), new BlockPos(67, 20, 35)), List.of(new BlockPos(87, 11, 51), new BlockPos(94, 20, 59)));
     /** What a till has in it besides what the street's own pools name: somebody's notes. */
@@ -83,87 +83,6 @@ public final class StreetGameTests {
         if (InstanceKinds.of(STREET).isPresent()) return false;
         h.succeed();
         return true;
-    }
-
-    private static int seen, simulated;
-
-    /** As for the prologue: the GameTest server's players see no further than their chunk, and in the others nothing runs. */
-    @BeforeBatch(batch = ALONE + "through")
-    public static void seeFurther(ServerLevel level) {
-        PlayerList players = level.getServer().getPlayerList();
-        seen = players.getViewDistance();
-        simulated = players.getSimulationDistance();
-        players.setViewDistance(6);
-        players.setSimulationDistance(6);
-    }
-
-    @AfterBatch(batch = ALONE + "through")
-    public static void seeAsBefore(ServerLevel level) {
-        level.getServer().getPlayerList().setViewDistance(seen);
-        level.getServer().getPlayerList().setSimulationDistance(simulated);
-    }
-
-    private static boolean holds(ServerPlayer player, String condition) {
-        return Condition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(condition)).getOrThrow().test(player);
-    }
-
-    private static LivingEntity her(ServerPlayer player) {
-        List<UUID> his = CompanionQuery.get().companionsOf(player.getUUID());
-        for (ServerLevel level : player.server.getAllLevels()) for (UUID id : his) if (level.getEntity(id) instanceof LivingEntity one) return one;
-        throw new IllegalStateException("he has nobody: " + his);
-    }
-
-    private static void go(ServerPlayer player, Instance to, String marker) {
-        Vec3 at = Vec3.atBottomCenterOf(to.place(marker).orElseThrow());
-        player.teleportTo(at.x, at.y, at.z);
-    }
-
-    private static Runnable step(GameTestHelper h, Instance[] his, int step) {
-        return eachTick(() -> h.assertValueEqual(Telling.at(level(h, his[0]), his[0]), step, "the step that is on"));
-    }
-
-    /** By its command, from waking in the lorry, over the one asleep, to the door of the flats, where he is sent home with her. */
-    @GameTest(template = GROUND, batch = ALONE + "through", timeoutTicks = 6000)
-    public static void theFirstThreeSteps(GameTestHelper h) {
-        if (absent(h)) return;
-        ServerPlayer player = TestPlayers.join(h.getLevel().getServer());
-        Instance[] his = new Instance[1];
-        h.startSequence().thenExecute(() -> {
-            int[] number = {0};
-            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2).withCallback((ok, result) -> number[0] = ok ? result : 0), "apoc_instance prologue street");
-            his[0] = instances(h).get(number[0]).orElseThrow();
-        }).thenWaitUntil(eachTick(() -> h.assertTrue(Instances.around(player).isPresent(), "he is not in it yet"))).thenWaitUntil(StoryGameTests.peopled(h, his)).thenIdle(20).thenExecute(() -> {
-            h.assertTrue(player.blockPosition().equals(his[0].place("gate").orElseThrow()), "he wakes at " + player.blockPosition());
-            h.assertTrue(MedicalApi.get().isOut(her(player)) && her(player).distanceToSqr(Vec3.atBottomCenterOf(his[0].place("front_seat").orElseThrow())) < 4, "she does not lie in the cab out cold");
-            h.assertTrue(holds(player, "{\"type\": \"apoc_medical:injured\", \"injury\": \"apoc_medical:light_bleed\"}"), "he is not hurt");
-            player.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("apoc_medical", "bandage"))));
-        }).thenWaitUntil(step(h, his, 1)).thenExecute(() -> {
-            for (ItemStack stack : List.copyOf(player.getInventory().items)) if (!stack.isEmpty()) stack.finishUsingItem(player.level(), player);
-        }).thenWaitUntil(step(h, his, 2)).thenExecute(() -> {
-            Vec3 beside = her(player).position().add(-1, 0, 0);
-            player.teleportTo(beside.x, beside.y, beside.z);
-        }).thenWaitUntil(eachTick(() -> {
-            if (MedicalApi.get().isOut(her(player))) player.interactOn(her(player), InteractionHand.MAIN_HAND);
-            h.assertValueEqual(Telling.at(level(h, his[0]), his[0]), 3, "the step that is on as he helps her up");
-        })).thenExecute(() -> go(player, his[0], "outside")).thenWaitUntil(step(h, his, 4)).thenExecute(() -> go(player, his[0], "axe")).thenWaitUntil(step(h, his, 5)).thenIdle(120).thenExecute(() -> {
-            // As far from the axe as that is, he has not woken it.
-            List<LivingEntity> asleep = level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
-            h.assertTrue(asleep.size() == 1 && asleep.getFirst().saveWithoutId(new CompoundTag()).getByte("Dormant") == 1, "against the shutter there is nobody asleep, but " + asleep);
-            // To fetching the axe, which is done as soon as he has it.
-            TestPlayers.goesOnTo(player, his[0].id(), 7);
-        }).thenIdle(10).thenExecute(() -> {
-            h.assertValueEqual(Telling.at(level(h, his[0]), his[0]), 6, "the step that is on without the axe");
-            TestPlayers.takesTheAxe(player, his[0].place("axe").orElseThrow());
-        }).thenWaitUntil(step(h, his, 7)).thenExecute(() -> {
-            List<LivingEntity> asleep = level(h, his[0]).getEntitiesOfClass(LivingEntity.class, new AABB(his[0].place("sleeper").orElseThrow()).inflate(1.5), e -> e.getTags().contains("apoc_instance.sleeper"));
-            TestPlayers.creepsBeside(player, asleep.getFirst());
-            TestPlayers.strikesItsHead(player, asleep.getFirst());
-            h.assertTrue(asleep.getFirst().isDeadOrDying(), "struck in the side of its head with the fire axe, asleep, it has " + asleep.getFirst().getHealth() + " left");
-        }).thenWaitUntil(step(h, his, 9)).thenExecute(() -> go(player, his[0], "tunnel")).thenWaitUntil(step(h, his, 10)).thenWaitUntil(gone(h, his)).thenExecute(() -> {
-            h.assertTrue(player.level() == h.getLevel() && her(player).level() == h.getLevel(), "he is in " + player.level().dimension() + ", she in " + her(player).level().dimension());
-            her(player).kill();
-            TestPlayers.leave(player);
-        }).thenSucceed();
     }
 
     /**

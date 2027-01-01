@@ -39,7 +39,7 @@ import org.slf4j.Logger;
 public final class StreetScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ON = System.getProperty("apoc.instance.scenes", "").equals("street");
-    private static final ResourceLocation STREET = ApocInstance.id("prologue_street");
+    private static final ResourceLocation STREET = ApocInstance.id("prologue");
     private static final Minecraft MC = Minecraft.getInstance();
 
     /** Where the template's lowest corner is; its shots count from there. */
@@ -62,7 +62,7 @@ public final class StreetScenes {
         steps.add(new Script.Step("begin", player -> {
             player.setGameMode(GameType.SURVIVAL);
             player.getInventory().clearContent();
-            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue street");
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue");
         }, () -> {}, () -> MC.level != null && MC.level.dimension() == Setting.OPEN_AIR.dimension() && corner != null, 80));
         for (Shot shot : shots) {
             steps.add(new Script.Step(shot.name, player -> {

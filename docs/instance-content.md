@@ -233,9 +233,9 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 ### 现成的例子：序章
 
-`story/prologue.json` 是新玩家序章的前八步，条件和动作差不多都用到了，拿不准就照着抄。它的场景 `prologue/street` 是草样，由 `apoc-instance/tools/prologue_street.py` 搭，正式的街以后另做。正式的街先做了第一截，见 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md)，用 `/apoc_instance prologue street` 进，剧情只有前三步。
+`story/prologue.json` 是整个序章，从翻倒的货车到坐渡舟回方舟，条件和动作都用到了，拿不准就照着抄。它的街由 [apoc-instance/tools/street](../apoc-instance/tools/street/README.md) 搭。
 
-从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 18 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉。
+从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 19 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉，第 31 步起是上河堤以后的。片尾单独看：`/apoc_ark homecoming`。
 
 它要的模组最多，少一个就没有这份副本。跑它的 GameTest 和客户端：`-PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion,apoc-guns`，带上 `apoc-guns` 就带上了 TaCZ。
 

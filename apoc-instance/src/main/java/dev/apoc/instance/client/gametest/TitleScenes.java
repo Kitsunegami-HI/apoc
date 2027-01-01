@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public final class TitleScenes {
     private static final String MODE = System.getProperty("apoc.instance.scenes", "");
     private static final boolean FILM = MODE.equals("titles_film"), ON = MODE.equals("titles") || FILM;
-    private static final ResourceLocation STREET = ApocInstance.id("prologue_street");
+    private static final ResourceLocation STREET = ApocInstance.id("prologue");
     private static final Minecraft MC = Minecraft.getInstance();
 
     /** The street's ground is so many blocks over the template's lowest. */
@@ -84,7 +84,7 @@ public final class TitleScenes {
             player.setGameMode(GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.setInvulnerable(true);
-            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue street");
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), "apoc_instance prologue");
         }, () -> {
             MC.getWindow().setWindowed(FILM ? 1280 : 1920, FILM ? 720 : 1080);
             MC.options.guiScale().set(FILM ? 2 : 3);

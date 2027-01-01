@@ -20,7 +20,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--look", nargs="?", const="all")
     a.add_argument("--clear", action="store_true", help="without fog")
-    a.add_argument("--shots", action="store_true", help="tells StreetScenes and StreetWalk (-PinstanceScenes=street, street_walk) where to stand and to go: run/with/street_*.json")
+    a.add_argument("--shots", action="store_true", help="tells StreetScenes and PrologueScenes (-PinstanceScenes=street, prologue) where to stand and to go: run/with/street_*.json")
     a.add_argument("--anyway", action="store_true", help="writes it with its errors, to look at it")
     args = a.parse_args()
     t = time.time()
