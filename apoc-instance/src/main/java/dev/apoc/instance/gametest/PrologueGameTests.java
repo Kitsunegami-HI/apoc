@@ -42,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,6 +53,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -577,6 +579,18 @@ public final class PrologueGameTests {
         Instances.Opened opened = instances(h).open(PROLOGUE, player);
         h.assertTrue(opened.instance() == null && opened.why().equals(InstanceKinds.of(PROLOGUE).orElseThrow().requires().getFirst().otherwise()), "with a stick he is told " + opened.why());
         TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    /** With the gun in his hand the use key is TaCZ's, to aim with: all he has to use from then on answers to the key TaCZ has for that, which is on the screen as he looks at it. */
+    @GameTest(template = GROUND)
+    public static void withAGunInHandHeCanUseIt(GameTestHelper h) {
+        if (absent(h)) return;
+        TagKey<Block> usable = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("tacz", "interact_key/whitelist"));
+        for (String block : List.of("apoc_facility:hospital_swing_door", "apoc_raid:wall_container", "apoc_raid:loot_container", "apoc_medical:surgery_bed", "apoc_instance:deploy_point",
+                "apoc_facility:safehouse_generator", "apoc_raid:pickup_beacon")) {
+            h.assertTrue(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block)).defaultBlockState().is(usable), block + " does nothing for one with a gun in his hand");
+        }
         h.succeed();
     }
 

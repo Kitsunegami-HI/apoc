@@ -208,7 +208,13 @@ public final class PrologueScenes {
     private static List<Step> from() {
         if (FROM == 0) return ALL;
         List<Step> some = new ArrayList<>(List.of(ALL.getFirst(), new Step("sent_on", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + Math.min(FROM, 19)), NOTHING, () -> at == Math.min(FROM, 19) - 1, 60)));
-        if (FROM > 19) some.add(new Step("sent_further", p -> run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + FROM), NOTHING, () -> at == FROM - 1, 60));
+        // By the surgery bed, where he would be: the way out of there begins at it.
+        if (FROM > 19) some.add(new Step("sent_further", p -> {
+            run(p, "apoc_instance step " + Instances.of(p.server).of(p, PROLOGUE).orElseThrow().id() + " " + FROM);
+            JsonArray bed = ways().getAsJsonArray("bed").get(0).getAsJsonArray();
+            Vec3 there = place(bed.get(0).getAsDouble(), ways().getAsJsonObject("things").getAsJsonArray("bed").get(1).getAsInt(), bed.get(1).getAsDouble());
+            p.teleportTo(there.x, there.y, there.z);
+        }, NOTHING, () -> at == FROM - 1, 60));
         some.addAll(ALL.subList(named(ALL, FROM > 19 ? "steps" : "to_guard"), ALL.size()));
         return some;
     }

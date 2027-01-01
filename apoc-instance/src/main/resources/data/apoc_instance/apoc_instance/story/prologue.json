@@ -320,7 +320,7 @@
       "do": [
         {"after": 3.5, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.bed.2", "seconds": 6}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.operate", "with": [{"keybind": "key.use"}]},
+      "hint": {"translate": "apoc_instance.prologue.hint.operate", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
       "until": [{"type": "apoc:not", "condition": {"type": "apoc_medical:disabled", "part": "right_leg"}}]
     },
     {
@@ -358,7 +358,7 @@
         {"type": "apoc_instance:command", "at": "gateway", "run": ["summon apoc_mobs:shambler ~ ~ ~ {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~2 ~ ~1 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~-1 ~ ~2 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}", "summon apoc_mobs:shambler ~1 ~ ~-2 {Tags:[\"apoc_instance.pursuer\"],PersistenceRequired:1b}"]},
         {"after": 0.3, "type": "apoc_companion:say", "who": "apoc_companion:kotoba", "line": "apoc_instance.prologue.kotoba.generator", "seconds": 5}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.generator", "with": [{"keybind": "key.use"}]},
+      "hint": {"translate": "apoc_instance.prologue.hint.generator", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
       "until": [{"type": "apoc_instance:safehouse"}]
     },
     {
@@ -376,7 +376,7 @@
       "do": [
         {"type": "apoc_ark:homecoming"}
       ],
-      "hint": {"translate": "apoc_instance.prologue.hint.call", "with": [{"keybind": "key.use"}]},
+      "hint": {"translate": "apoc_instance.prologue.hint.call", "with": [{"keybind": "key.use"}, {"keybind": "key.tacz.interact.desc"}]},
       "until": [{"type": "apoc_instance:ferry_called"}]
     },
     {
