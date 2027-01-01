@@ -115,6 +115,8 @@ final class SiegeScene {
         p.clearFire();
         if (server.getTickCount() >= ebbs) {
             ebbs = Integer.MAX_VALUE;
+            // None but them, so that whoever is there at the end is one who stayed.
+            server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             Hordes.number(p.serverLevel(), p, 0, TURN);
         }
         if (began >= 0) for (net.minecraft.world.entity.Entity e : p.serverLevel().getAllEntities()) {
