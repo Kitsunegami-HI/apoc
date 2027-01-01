@@ -17,7 +17,7 @@ THERE = {"the axe": (67, 1, 37), "beside the sleeper": (79, 1, 37), "the grocer'
 # The same of the second stretch; the marks of the story are asked for besides, by their names
 BEHIND = {"the lane behind the flats": (108, 1, 24), "behind the pachinko hall's corner": (118, 1, 44), "the surgery bay": (157, 2, 31), "the ward": (158, 2, 25), "the pharmacy": (150, 2, 25), "behind the clinic": (140, 2, 21),
           "over the police box": (148, 7, 54), "the seat on the dike": (196, 8, 40), "the field to the north": (232, 0, 30), "the field to the south": (232, 0, 62), "the stair to the pad": (263, 1, 34)}
-MARKS = ("tunnel", "flat", "clinic", "lobby", "guard", "yard", "porch", "far_road", "dike", "gateway", "shelter", "generator", "pad")
+MARKS = ("tunnel", "flat", "clinic", "lobby", "guard", "yard", "porch", "far_road", "dike", "gateway", "shelter", "camp", "generator", "pad")
 NOT = {"the edge": lambda x, z: x < 3 or z < 3 or z > 92 or x > 270, "the river": lambda x, z: bank.RIVER[0] <= x <= bank.RIVER[1] and z not in range(42, 48),
        "behind the houses": lambda x, z: x > 43 and z < 26 and x < 92 or 53 < x < 152 and z > 61 or 119 < x < 135 and z < 26 or 166 < x < 185 and z < 26}
 SHUT = {"a shut house": lambda x, z: 26 < z < 35 and (44 < x < 60 or 68 < x < 75 or 76 < x < 91 or 126 < x < 134) or 51 < z < 60 and (70 < x < 85 or 95 < x < 101 or 104 < x < 119 or 120 < x < 135) or 53 < z < 60 and 59 < x < 67}
@@ -33,7 +33,7 @@ TURNS = {"north": lambda b: b, "east": lambda b: (16 - b[5], b[1], b[0], 16 - b[
 def own_boxes(name, props):
     """What one bumps into in a cell of a thing the wild's walker has no shape or a wrong one for; None for all others."""
     short = name.split(":")[1]
-    if short == "safehouse_gate" and props["open"] == "true":           # it has gone up into its lintel
+    if short == "safehouse_gate" and props["open"] == "true" or short in ("dead_reeds", "loose_hay"):      # it has gone up into its lintel; and one goes through these as through other plants
         return []
     if short == "broken_slab":                                          # it takes every name that ends so for half a block
         return boxes_of(name, props)
@@ -137,7 +137,7 @@ class Walk(Feet):
 
 # What is as it is to be: in houses of the towns that stand here as they do there, the stair of the footbridge, broken off in the west and shut with tin in the east, and the last flight in the flats, full of furniture
 CLIMBED = {"ivy", "ivy_hanging", "caged_ladder"}
-KNOWN = ("tv_old", "downpipe@(76", "wall_vent@(76", "Stair@(95, 14", "Stair@(109, 11, 3", "Stair@(103, 15, 29)", "Stair@(103, 16, 28)", "Stair@(104, 17, 28)", "Stair@(144, 11, 57)")
+KNOWN = ("tv_old", "downpipe@(76", "wall_vent@(76", "Stair@(95, 14", "Stair@(109, 11, 3", "Stair@(103, 15, 29)", "Stair@(103, 16, 28)", "Stair@(104, 17, 28)", "Stair@(144, 11, 57)", "Stair@(239, 16, 17)", "Stair@(243, 12, 16)")
 
 
 def walked(b):
@@ -206,10 +206,15 @@ def seen(b):
     sx, sy, sz = bank.SAFE
     bad = []
     for what, a, c in (("`guard` to `yard`", eye("guard"), eye("yard", 1)), ("the door of the duty room to `yard`", (151.5, 2.62, 55.5), eye("yard", 1)), ("`porch` to `far_road`", eye("porch"), eye("far_road", 1)),
-                       ("the gate to `gateway`", (sx + 2.5, sy + 2.62, sz + 15), eye("gateway", 1)), ("`dike` to the balloon", eye("dike"), (sx + 8.8, sy + 21.5, sz + 6.5)), ("`dike` to its rope", eye("dike"), (sx + 11.5, sy + 12.5, sz + 6.5)),
+                       ("the gate to `gateway`", (sx + 2.5, sy + 2.62, sz + 15), eye("gateway", 1)), ("`dike` to the balloon", eye("dike"), (sx + 8.8, sy + 21.5, sz + 6.5)), ("`dike` to its rope", eye("dike"), (sx + 11, sy + 12.5, sz + 6.5)),
                        ("`dike` to the gate", eye("dike"), (sx + 2, sy + 2.5, sz + 15))):
         if got := sees(b, a, c):
             bad.append(f"{what}: {got[3]} at {got[:3]} is in the way")
+    feet = Walk(b)                                                      # what runs at the gate finds nothing in its way on the two middle rows of the lane
+    for x in range(b.marks["gateway"][0], b.marks["shelter"][0] + 1):
+        for z in (44, 45):
+            if not any(abs(h + b.low - 1) < .2 for h in feet.heights(x, z)):
+                bad.append(f"from `gateway` to the gate {b.name(x, 1, z)} is in the way at {(x, z)}")
     far = math.dist(b.marks["dike"], b.marks["shelter"])
     if far > 90:
         bad.append(f"from the dike to the safehouse it is {far:.0f}")

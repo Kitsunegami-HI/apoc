@@ -180,14 +180,14 @@ def steps(b):
             for y in range(1, h):
                 b.put(x, y, z, "weathered_concrete")
             b.put(x, h, z, "weathered_concrete" if side else "weathered_concrete_stairs[facing=west]")
-    b.mark(195, 8, 44, "dike", "east")
+    b.mark(196, 8, 44, "dike", "east")
 
 
 def crossing(b):
     """The bridge to the fields: a slab on two piers, pipes for rails."""
     for x in range(bank.DOWN[1] + 1, bank.LEVEE[1] + 1):
         for z in range(42, 48):
-            b.put(x, bank.BERM, z, "weathered_concrete" if z in (42, 47) or b.roll(x, z) < .8 else "road_patched")
+            b.put(x, bank.BERM, z, "weathered_concrete")
             if bank.RIVER[0] <= x <= bank.RIVER[1]:
                 b.put(x, bank.BERM - 1, z, "highway_girder" if z in (42, 47) else "highway_soffit")
         for z, f in ((42, S), (47, N)):
@@ -202,6 +202,71 @@ def crossing(b):
 
 # ---------------------------------------------------------------- the fields, the safehouse
 
+def stack(b, x, z):
+    """Straw stacked round a pole, as it was done before there were machines; the rain has had most of it."""
+    y = bank.heights()[0][x, z] + 1
+    for k in range(3):
+        b.put(x, y + k, z, "timber_post[axis=y]")
+    for dx, dz in B.STEP.values():
+        b.put(x + dx, y + 1, z + dz, None); b.put(x + dx, y, z + dz, "tall_dry_grass")
+    for dx in (-1, 1):
+        for dz in (-1, 1):
+            b.put(x + dx, y + 1, z + dz, None); b.put(x + dx, y, z + dz, f"loose_hay[facing={b.rng.choice(B.SIDES)}]" if b.rng.random() < .6 else f"dry_grass[facing={b.rng.choice(B.SIDES)}]")
+
+
+def farm(b):
+    """What one passes on the lane, and what stands further off: the field god at the bridge, a little truck with its load still on it, the shed where the rice was threshed, a barn by the wood,
+    one field that somebody set a scarecrow in when all the others had gone. Poles carry the line to the safehouse."""
+    from lib.canvas import Canvas
+    from places.outskirts_fields import barn, greenhouse, shed
+    r, tops = b.rng, bank.heights()[0]
+    b.big(220, 1, 42, "jizo[figure=field_god]", S); b.put(221, 1, 42, "offering_set[kind=flowers,facing=south]"); b.put(222, 1, 42, "stone_rubble[size=small,facing=south]")
+    b.big(231, 1, 42, "kei_truck", E)
+    for x, y, z, what in ((230, 1, 43, "crate_stack"), (229, 1, 42, "rice_sack[layers=1,facing=east]"), (235, 1, 42, "clothes_basket[facing=north]"), (236, 1, 43, "scattered_papers[facing=east]")):
+        b.put(x, y, z, what)
+    hut = Canvas(7, 6, "the shed on the lane")
+    shed(hut, 1, 0, 5, 4, "town_corrugated_rust", 3)
+    for x, z, what in ((2, 1, "rice_sack[layers=3,facing=south]"), (3, 1, "rice_sack[layers=2,facing=south]"), (4, 1, "crate_stack"), (2, 2, "industrial_toolbox[facing=east]"), (4, 2, "oil_drum"), (3, 2, "loose_hay[facing=east]"), (3, 3, "loose_hay[facing=north]")):
+        hut.put(x, 1, z, what)
+    hut.put(4, 2, 1, "paper_box_stack[facing=south]")
+    for x in range(235, 242):                                           # it stands on ground heaped up to the lane's height
+        for z in range(50, 56):
+            b.put(x, 0, z, "town_soil"); b.put(x, 1, z, None); b.put(x, 2, z, None)
+    b.lay(hut, 235, 0, 50, 2)
+    for x in (238, 239):
+        b.put(x, 0, bank.DITCH, "pier_timber_planks")
+    house = Canvas(16, 16, "the barn by the wood")
+    house.fill(0, 0, 0, 15, 0, 15, "town_soil")
+    barn(house, 1, 1)
+    x0, z0 = 237, 14
+    for x in range(x0, x0 + 9):
+        for z in range(z0, z0 + 11):
+            for y in range(2, 12):
+                b.put(x, y, z, None)
+            b.put(x, 1, z, "town_turf" if r.random() < .6 else "town_soil")
+    b.lay(house.cut(0, 0, 8, 9), x0, 1, z0)
+    glass = Canvas(5, 11, "the greenhouse")
+    greenhouse(glass, 0, 0, 10, gone=(3, 4, 8))
+    for x in range(252, 257):
+        for z in range(63, 74):
+            h = tops[x, z]
+            for y in range(h + 1, h + 4):
+                b.put(x, y, z, None)
+            if h < 0:
+                b.put(x, 0, z, "town_soil")
+    b.lay(glass, 252, 0, 63)
+    for x, z in ((226, 30), (229, 38), (247, 62), (226, 62)):
+        stack(b, x, z)
+    for k, what in enumerate(("timber_post[axis=y]", "timber_post[axis=x]", "left_behind[thing=sun_hat,facing=south]")):
+        b.put(236, k, 30, what)
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1)):  # round it the field is bare: it is the one that was dug last
+        b.put(236 + dx, 0, 30 + dz, None)
+    for x in (224, 240, 256):
+        h = tops[x, 57]
+        b.pole(x, 57, E, h + 1, high=10 - h, transformer=x == 256)
+    b.wires(221, 256, 57, 10)
+
+
 def safehouse(b):
     """With its gate to the west, where the road comes from. All its machines as they are: the generator off, and whole, so that to start it is enough to lay hands on it."""
     import build_safehouse
@@ -211,8 +276,12 @@ def safehouse(b):
         built.cells[x, y, z] = (name, props, None)                      # what its pool puts there of other mods (worldgen/processor_list/safehouse.json)
     x0, y0, z0 = bank.SAFE
     b.fill(x0, 1, z0, x0 + 20, 26, z0 + 22, VOID)
-    b.put_down(built, x0, y0, z0, turn=3)
+    b.put_down(built, x0, y0, z0, turn=3, only=lambda x, y, z, name: y > 0 or z > 1)
+    for x in (246, 247):                                                # the lane goes on to the gate; its bright squares of gravel are for the open country
+        for z in range(40, 50):
+            b.put(x, 0, z, "road_gravel_shoulder" if b.rng.random() < .6 else b.rng.choice(("town_soil", "town_turf")))
     b.mark(249, 1, 44, "shelter", "east")
+    b.mark(251, 1, 46, "camp", "west")                                  # under the porch, beside the door
     b.mark(257, 1, 45, "generator", "north")
     b.mark(260, 7, 45, "pad", "west")
     b.mark(228, 1, 44, "gateway", "east")
@@ -223,7 +292,7 @@ def inside(x, z):
     """Where one may be from the footbridge on."""
     x0, z0, x1, z1 = POUND
     return (26 <= z <= 60 and x <= 192 or 22 <= z < 26 and x <= 118 or 15 <= z < 26 and 137 <= x <= 166 or 49 <= z <= z1 and x0 <= x <= x1
-            or 34 <= z <= 56 and 192 < x <= 198 or 43 <= z <= 46 and 198 < x <= 218 or 23 <= z <= 73 and 218 < x <= 246 or 28 <= z <= 54 and 246 < x <= 267)
+            or 34 <= z <= 56 and 192 < x <= bank.TOP[1] or 43 <= z <= 46 and bank.TOP[1] < x <= 218 or x > 218 and bank.margin().get((x, z), 0) >= 2)
 
 
 def shut(x, z):
@@ -260,4 +329,8 @@ def build(b):
     from layout import box, tidy
     box(b, 113, 1, 32, "north", "supply", "splints")
     tidy(b, 102)
+    farm(b)
+    bank.grass(b); bank.reeds(b)
+    bank.wood(b)
+    bank.undergrowth(b)
     out_of_reach(b)
