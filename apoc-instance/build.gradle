@@ -16,6 +16,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // the game and comes back while she lies there burnt.
 // -PinstanceScenes=street with the same mods: the sample of the prologue's street, from the places its script draws it from (StreetScenes);
 // -PinstanceScenes=street_walk: gone through on foot (StreetWalk).
+// -PinstanceScenes=titles: the opening credits over it (TitleScenes).
 neoForge {
     runs {
         client {

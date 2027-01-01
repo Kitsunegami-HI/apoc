@@ -1,0 +1,78 @@
+{
+  "inspiration": {"at": [0.93, 0.4], "align": "right", "lines": [
+    {"role": "灵感"},
+    {"latin": "Inspired by"},
+    {"name": "（名字待填）"}
+  ]},
+  "director": {"at": [0.07, 0.6], "align": "left", "lines": [
+    {"role": "导演"},
+    {"latin": "Directed by"},
+    {"name": "（名字待填）"}
+  ]},
+  "design": {"at": [0.93, 0.42], "align": "right", "lines": [
+    {"role": "总策划"},
+    {"latin": "Lead design"},
+    {"name": "（名字待填）"},
+    {"role": "系统策划　数值策划"},
+    {"name": "（名字待填）"}
+  ]},
+  "world_design": {"at": [0.07, 0.6], "align": "left", "lines": [
+    {"role": "关卡策划　剧情策划"},
+    {"latin": "World and story"},
+    {"name": "（名字待填）"}
+  ]},
+  "art": {"at": [0.93, 0.36], "align": "right", "lines": [
+    {"role": "美术指导"},
+    {"latin": "Art direction"},
+    {"name": "（名字待填）"}
+  ]},
+  "cities": {"at": [0.07, 0.6], "align": "left", "lines": [
+    {"role": "特别感谢"},
+    {"latin": "The cities stand on"},
+    {"name": "The Lost Cities"},
+    {"note": "McJty"}
+  ]},
+  "guns": {"at": [0.93, 0.4], "align": "right", "lines": [
+    {"role": "特别感谢"},
+    {"latin": "Every shot fired with"},
+    {"name": "Timeless and Classics Zero"},
+    {"note": "永恒枪械工坊：零　TaCZ"}
+  ]},
+  "gun_packs": {"at": [0.93, 0.44], "align": "right", "lines": [
+    {"role": "特别感谢"},
+    {"latin": "Armourers"},
+    {"name": "LesRaisins"},
+    {"name": "LOL_141"},
+    {"name": "DianDaoFish"},
+    {"name": "Skylake1008"},
+    {"name": "114　Marisa"}
+  ]},
+  "cast_kotoba": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
+    {"name": "琴葉　{饰}　琴葉"}
+  ]},
+  "cast_nekoyashiki": {"at": [0.075, 0.6], "align": "left", "vertical": true, "lines": [
+    {"name": "猫屋敷　{饰}　猫屋敷"}
+  ]},
+  "cast_senryou": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
+    {"name": "千两　{饰}　千两"}
+  ]},
+  "cast_akane": {"at": [0.075, 0.6], "align": "left", "vertical": true, "lines": [
+    {"name": "狐坂 茜　{饰}　狐坂 茜"}
+  ]},
+  "cast_akari": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
+    {"name": "卯月 灯里　{饰}　卯月 灯里"}
+  ]},
+  "cast_haru": {"at": [0.075, 0.6], "align": "left", "vertical": true, "lines": [
+    {"name": "牧野 晴　{饰}　牧野 晴"}
+  ]},
+  "cast_yui": {"at": [0.93, 0.42], "align": "right", "vertical": true, "lines": [
+    {"name": "榛原 结衣　{饰}　榛原 结衣"}
+  ]},
+  "agents": {"at": [0.07, 0.6], "align": "left", "lines": [
+    {"role": "智能体"},
+    {"latin": "Agents"},
+    {"name": "Claude"},
+    {"name": "GPT"},
+    {"name": "Gemini"}
+  ]}
+}

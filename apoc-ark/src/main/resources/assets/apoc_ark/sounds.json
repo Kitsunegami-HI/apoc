@@ -14,6 +14,15 @@
     "subtitle": "subtitles.apoc_ark.ferry.liftoff",
     "sounds": [{"name": "apoc_ark:ferry/liftoff", "attenuation_distance": 48}]
   },
+  "homecoming.presents": {
+    "sounds": [{"name": "apoc_ark:homecoming/presents", "stream": true}]
+  },
+  "homecoming.flyby": {
+    "sounds": [{"name": "apoc_ark:homecoming/flyby", "stream": true}]
+  },
+  "homecoming.title": {
+    "sounds": [{"name": "apoc_ark:homecoming/title", "stream": true}]
+  },
   "boat.start": {
     "subtitle": "subtitles.apoc_ark.boat.start",
     "sounds": [{"name": "apoc_ark:boat/start", "attenuation_distance": 24}]

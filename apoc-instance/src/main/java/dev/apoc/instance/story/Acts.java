@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.fx.ScreenFx;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
@@ -16,6 +17,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +32,7 @@ public final class Acts {
     static {
         TYPES.register("command", () -> Run.CODEC);
         TYPES.register("say", () -> Say.CODEC);
+        TYPES.register("credit", () -> Credit.CODEC);
         TYPES.register("close", () -> Close.CODEC);
     }
 
@@ -116,6 +119,26 @@ public final class Acts {
         public void grant(ServerPlayer player) {
             Instances.around(player).ifPresent(instance -> Instances.of(player.server).inside(instance)
                     .forEach(one -> Shown.send(one, new Shown.Line(who, line, Math.round(seconds * 20)))));
+        }
+    }
+
+    /**
+     * {@code apoc_instance:credit}: a title card at the edge of everybody's screen in there, for a while: who made it, who plays
+     * whom (docs/title-cards.md). Nobody is kept from anything; one after the other, if they come too fast.
+     */
+    public record Credit(ResourceLocation card) implements Reward {
+        static final MapCodec<Credit> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("card").forGetter(Credit::card)
+        ).apply(i, Credit::new));
+
+        @Override
+        public MapCodec<Credit> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            Instances.around(player).ifPresent(instance -> Instances.of(player.server).inside(instance).forEach(one -> ScreenFx.title(one, card)));
         }
     }
 

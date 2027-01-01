@@ -21,8 +21,9 @@ import net.minecraft.resources.ResourceLocation;
  * {@link Reward}s and {@link Condition}s, whichever mod's; {@link Telling} goes through it.
  *
  * @param atmosphere the air of the place, a profile of apoc-fx: whoever is inside has it, from beginning to end
+ * @param comingIn   what happens to whoever comes in, each time they do: by the way in, back from the dead, logging in
  */
-public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere) {
+public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere, List<Reward> comingIn) {
     /**
      * @param acts     what happens as it begins, one after the other
      * @param hint     what stands at the bottom of the screen while it lasts: which key to press
@@ -58,12 +59,13 @@ public record Story(List<Step> steps, Optional<ResourceLocation> atmosphere) {
 
     public static final Codec<Story> CODEC = Strict.of(RecordCodecBuilder.mapCodec(i -> i.group(
             Step.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("steps").forGetter(Story::steps),
-            ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Story::atmosphere)
+            ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(Story::atmosphere),
+            Strict.typed(Reward.CODEC, Reward::codec, "type").listOf().optionalFieldOf("coming_in", List.of()).forGetter(Story::comingIn)
     ).apply(i, Story::new)));
 
     /** The names of the building's markers it goes by. */
     public List<String> marked() {
-        return steps.stream().flatMap(step -> Stream.concat(step.acts().stream().flatMap(act -> marked(act.what())), step.until().stream().flatMap(Story::marked))).distinct().toList();
+        return Stream.concat(comingIn.stream().flatMap(Story::marked), steps.stream().flatMap(step -> Stream.concat(step.acts().stream().flatMap(act -> marked(act.what())), step.until().stream().flatMap(Story::marked)))).distinct().toList();
     }
 
     private static Stream<String> marked(Reward what) {

@@ -159,6 +159,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 顶层除了 `steps`，还可以写 `"atmosphere": "<命名空间>:<名字>"`：这个地方的空气，雾、天色、调色都在里面，是 `assets/<命名空间>/apoc_fx/atmosphere/` 里的一份大气。人在里面就有，从第一步到剧情走完以后都在，重进游戏、死了再来也在；出去就没了。不用在每一步里写命令。
 
+还可以写 `"coming_in"`：一串 `do` 里那样的事（不写 `after`），谁进来就对谁做一遍，第一次进、死了从里面再来、重新上线都算。序章用它开始出击：`"coming_in": [{"type": "apoc_instance:command", "run": "apoc_raid sortie start @s"}]`，这样最后坐渡舟走才有结算。坐渡舟下来的副本不用写，落地就开始了。
+
 每一步：
 
 | 字段 | 写什么 |
@@ -182,7 +184,9 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | --- | --- | --- |
 | `apoc_instance:command` | 用玩家的身份跑命令（权限 2，不出提示；没跑成的写进日志），`@s` 就是他。开门、放怪、放声音、弄塌地板都用它 | `run` 一条命令，或者几条的列表，不带斜杠；`at` 在哪个标记处跑，`~ ~ ~` 就是那里、`^ ^ ^` 照标记的朝向，不写就在玩家脚下 |
 | `apoc_instance:say` | 屏幕下方出一句话，说的人不在场：广播、喇叭 | `who` 谁在说；`line` 说什么；`seconds` 留几秒，默认 4 |
+| `apoc_instance:credit` | 里面每个人的屏幕边上浮出一张字幕卡，几秒后散掉，见[字幕卡](title-cards.md)。写在一步的最前面 | `card` 卡的编号 |
 | `apoc_instance:close` | 关门，和按“关门”一样 | |
+| `apoc_ark:homecoming` | 他下一次撤离是一段故事的结尾：渡舟起飞后黑屏，出“狐神重工 巨献”，渡舟飞过云海回方舟，出标题，再到到达大厅看结算。只放一次；`/apoc_ark homecoming` 可以随时看 | |
 | `apoc_companion:hands_off` | `on` 写 `true`，从现在起同伴不给他治伤，让他自己动手；`false` 照常。他倒地了还是会扶。离开这个维度就不算数了 | `on` |
 | `apoc_companion:give` | 玩家的同伴 `who` 得到这些东西：胸挂、背包没有就穿上，枪在手空着的时候拿在手里，别的放进胸挂和背包，放不下的掉在脚边。她不在就没有 | `who`；`items` 物品的列表，原版写法 |
 | `apoc_companion:follow` | 玩家的同伴 `who` 从现在起跟着他，不管他之前叫她在哪儿等着。她不在就没有 | `who` |
@@ -211,6 +215,8 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 | `apoc_instance:carries` | 身上有这样东西，胸挂和背包里的也算 | `item` 原版配料写法；`count` 几个，默认 1 |
 | `apoc_instance:empty_handed` | 身上什么都没有，穿的、挂的也没有 | |
 | `apoc_instance:switched_on` | 一个部署点激活了 | `at` 部署点的标记 |
+| `apoc_instance:safehouse` | 人在一座开着的安全屋的范围里：发电机启动了 | |
+| `apoc_instance:ferry_called` | 这份副本里有渡舟正在来，或者停着 | |
 | `apoc_medical:injured` | 身上有这种伤，还没治。上了夹板的骨折算治了 | `injury` 哪种，如 `apoc_medical:fracture`；`part` 哪个部位，不写就是哪里都算；`companion` 写 `true` 就不看他，看他在这里的同伴 |
 | `apoc_medical:disabled` | 有部位失能了（黑掉），要做手术才好；断掉的手脚也算 | `part` 哪个部位，不写就是哪里都算 |
 | `apoc_medical:bleeding` | 正在流血。勒了止血带就不算 | |

@@ -105,6 +105,17 @@ public final class FxPayloads {
         }
     }
 
+    /** A title card, by its id ({@link dev.apoc.fx.ScreenFx#title}). */
+    public record Title(ResourceLocation id) implements CustomPacketPayload {
+        public static final Type<Title> TYPE = new Type<>(ApocFx.id("title"));
+        public static final StreamCodec<ByteBuf, Title> STREAM_CODEC = ResourceLocation.STREAM_CODEC.map(Title::new, Title::id);
+
+        @Override
+        public Type<Title> type() {
+            return TYPE;
+        }
+    }
+
     /** Transient world-space whitish flash illumination burst ({@link dev.apoc.fx.FlashBursts}). */
     public record FlashBurst(double x, double y, double z, float radius, float intensity, int durationTicks)
             implements CustomPacketPayload {
@@ -369,8 +380,8 @@ public final class FxPayloads {
      * dedicated server never loads them.
      */
     public static void register(RegisterPayloadHandlersEvent event) {
-        // "4" since 0.12.0: adds tall columns of smoke.
-        PayloadRegistrar r = event.registrar("4");
+        // "5" since 0.23.0: adds title cards.
+        PayloadRegistrar r = event.registrar("5");
         r.playToClient(PlayShot.TYPE, PlayShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.play(p.shot())));
         r.playToClient(StopShot.TYPE, StopShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::stopShot));
         r.playToClient(Cover.TYPE, Cover.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.cover(p.cover())));
@@ -378,6 +389,7 @@ public final class FxPayloads {
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
         r.playToClient(Flash.TYPE, Flash.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.flash(p.flash())));
         r.playToClient(Stun.TYPE, Stun.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.stun(p.stun())));
+        r.playToClient(Title.TYPE, Title.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.title(p.id())));
         r.playToClient(FlashBurst.TYPE, FlashBurst.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.flashBurst(p.x(), p.y(), p.z(), p.radius(), p.intensity(), p.durationTicks())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));

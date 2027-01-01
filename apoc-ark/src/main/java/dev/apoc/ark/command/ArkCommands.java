@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.apoc.ark.ferry.Homecoming;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.boat.Boats;
@@ -175,6 +176,8 @@ public final class ArkCommands {
                                                 .executes(c -> permit(c.getSource(), EntityArgument.getEntities(c, "targets"),
                                                         DimensionArgument.getDimension(c, "dimension"),
                                                         IntegerArgumentType.getInteger(c, "seconds")))))))
+                .then(Commands.literal("homecoming").requires(ArkCommands::op)
+                        .executes(c -> Homecoming.play(c.getSource().getPlayerOrException(), true) ? 1 : 0))
                 .then(Commands.literal("enter").requires(ArkCommands::op)
                         .executes(c -> enter(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                         .then(Commands.argument("targets", EntityArgument.players())

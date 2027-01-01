@@ -8,6 +8,7 @@ import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.FlashBurstClient;
 import dev.apoc.fx.client.light.LocalLights;
 import dev.apoc.fx.client.smoke.SmokeClouds;
+import dev.apoc.fx.client.title.Titles;
 import dev.apoc.fx.client.view.Views;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -62,6 +63,7 @@ public final class FxClientEvents {
             SmokeClouds.tick();
         }
         Dissolves.tick();
+        Titles.tick(!hudHidden());
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }
 
@@ -83,6 +85,7 @@ public final class FxClientEvents {
     @SubscribeEvent
     static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FxClient.reset();
+        Titles.clear();
         AtmosphereClient.reset();
         Dissolves.clear();
         FxClient.clearSmokes();
@@ -99,6 +102,7 @@ public final class FxClientEvents {
     @SubscribeEvent
     static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         FxClient.reset();
+        Titles.clear();
         AtmosphereClient.reset();
         FxClient.clearSmokes();
         FlashBurstClient.clear();
@@ -140,14 +144,15 @@ public final class FxClientEvents {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void coverLoadingScreen(ScreenEvent.Render.Post event) {
-        if (event.getScreen() instanceof ReceivingLevelScreen) drawCover(event.getGuiGraphics());
+        if (!(event.getScreen() instanceof ReceivingLevelScreen)) return;
+        drawCover(event.getGuiGraphics());
+        Titles.drawOver(event.getGuiGraphics());
     }
 
     /** While a shot hides the HUD, every layer stays off; the letterbox and the cover are drawn around them. */
     @SubscribeEvent
     static void hideLayers(RenderGuiLayerEvent.Pre event) {
-        if (CameraDirector.active() && !CameraDirector.has(CameraShot.KEEP_HUD)) event.setCanceled(true);
-        else if (coverFull()) event.setCanceled(true);
+        if (hudHidden()) event.setCanceled(true);
     }
 
     /** The letterbox, under every layer (so a kept HUD sits on it), and there with the HUD hidden (F1) too. */
@@ -161,10 +166,11 @@ public final class FxClientEvents {
         g.fill(0, g.guiHeight() - bar, g.guiWidth(), g.guiHeight(), 0xFF000000);
     }
 
-    /** The cover, over everything the GUI draws. */
+    /** The cover, over everything the GUI draws; and the title cards over that. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void cover(RenderGuiEvent.Post event) {
         drawCover(event.getGuiGraphics());
+        Titles.drawOver(event.getGuiGraphics());
     }
 
     private static void drawCover(GuiGraphics g) {
@@ -178,6 +184,11 @@ public final class FxClientEvents {
         g.pose().translate(0, 0, COVER_Z);
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), alpha << 24 | (cover.effect().rgb() & 0xFFFFFF));
         g.pose().popPose();
+    }
+
+    /** Whether a shot or a cover hides the HUD. */
+    private static boolean hudHidden() {
+        return CameraDirector.active() && !CameraDirector.has(CameraShot.KEEP_HUD) || coverFull();
     }
 
     private static boolean coverFull() {

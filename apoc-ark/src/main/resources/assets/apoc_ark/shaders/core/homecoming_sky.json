@@ -1,0 +1,8 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_ark:homecoming_sky",
+  "samplers": [],
+  "uniforms": [
+    { "name": "Look", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 0.0] }
+  ]
+}
