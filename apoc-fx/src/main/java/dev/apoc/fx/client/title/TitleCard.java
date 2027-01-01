@@ -50,13 +50,13 @@ public record TitleCard(Spot at, Align align, boolean vertical, boolean over, fl
      */
     public enum Style {
         /** What they did. */
-        ROLE(0.0195F, 0.38F, 0.88F, 1.1F),
+        ROLE(0.0215F, 0.36F, 0.92F, 1.1F),
         /** The same in Latin letters, small and wide. */
-        LATIN(0.0140F, 0.28F, 0.78F, 0.75F),
+        LATIN(0.0155F, 0.24F, 0.84F, 0.7F),
         /** Who. */
         NAME(0.039F, 0.12F, 1, 0.62F),
         /** A remark under a name. */
-        NOTE(0.0170F, 0.12F, 0.80F, 0.6F),
+        NOTE(0.0185F, 0.12F, 0.86F, 0.6F),
         /** As big as it gets. */
         DISPLAY(0.085F, 0.22F, 1, 0.5F);
 

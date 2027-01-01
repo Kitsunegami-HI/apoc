@@ -25,14 +25,15 @@ def since(t: np.ndarray, start: float) -> np.ndarray:
 
 
 def drum(t: np.ndarray, at: float, hard: float, rng: np.random.Generator) -> np.ndarray:
-    """A skin as wide as a man is high: it is struck high and falls at once to its tone, the body under it stays longer."""
+    """A skin as wide as a man is high: it is struck high and falls at once to its tone, the body under it stays longer. Driven a
+    little, so that something of it is left on a speaker that has no lows."""
     s = since(t, at)
     on = (t >= at) * (1 - np.exp(-s / 0.0012))
-    turn = TAU * np.cumsum(54 + 46 * hard * np.exp(-s / 0.035) + 6 * np.exp(-s / 0.4)) / RATE
-    skin = np.sin(turn) * np.exp(-s / 0.95) + 0.42 * np.sin(1.593 * turn + 0.4) * np.exp(-s / 0.34) + 0.2 * np.sin(2.295 * turn) * np.exp(-s / 0.18)
+    turn = TAU * np.cumsum(66 + 58 * hard * np.exp(-s / 0.035) + 7 * np.exp(-s / 0.4)) / RATE
+    skin = np.sin(turn) * np.exp(-s / 0.95) + 0.55 * np.sin(1.593 * turn + 0.4) * np.exp(-s / 0.40) + 0.36 * np.sin(2.295 * turn) * np.exp(-s / 0.26) + 0.22 * np.sin(3.6 * turn) * np.exp(-s / 0.14)
     seconds = len(t) / RATE
-    slap = band(seconds, 180, 2400, rng, 4) * np.exp(-s / 0.016) * 0.5 + band(seconds, 60, 420, rng, 3) * np.exp(-s / 0.11) * 0.35
-    return hard * on * (skin + slap)
+    slap = band(seconds, 180, 2400, rng, 4) * np.exp(-s / 0.022) * 1.2 + band(seconds, 90, 620, rng, 3) * np.exp(-s / 0.13) * 0.6
+    return hard * on * np.tanh(2.1 * (skin + slap)) * (0.35 + 0.65 * np.exp(-s / 0.9))
 
 
 def bells(t: np.ndarray, at: float, much: float, rng: np.random.Generator) -> np.ndarray:
@@ -66,8 +67,8 @@ def out_of(x: np.ndarray, seconds: float) -> np.ndarray:
 def presents() -> np.ndarray:
     t = times(7.0)
     rng = np.random.default_rng(803)
-    x = drum(t, 0.08, 0.62, rng) + drum(t, 1.78, 1.0, rng) + bells(t, 0.42, 0.30, rng) + bells(t, 2.12, 0.46, rng)
-    low = 0.10 * np.sin(TAU * 54 * t) * np.clip(t / 2, 0, 1) * np.exp(-since(t, 2.5) / 1.6)
+    x = drum(t, 0.08, 0.62, rng) + drum(t, 1.78, 1.0, rng) + bells(t, 0.42, 0.75, rng) + bells(t, 2.12, 1.1, rng)
+    low = 0.06 * np.sin(TAU * 66 * t) * np.clip(t / 2, 0, 1) * np.exp(-since(t, 2.5) / 1.6)
     return out_of(settled(hall(x + low, 4.2, 0.34, 2600, 11), 0.82), 1.6)
 
 
@@ -111,11 +112,11 @@ def strings(t: np.ndarray, hertz: float, at: float, rise: float, falls: float, r
 def title() -> np.ndarray:
     t = times(11.0)
     rng = np.random.default_rng(805)
-    x = 0.95 * drum(t, 0.24, 0.9, rng)
-    for hertz, loud, at, rise in ((73.42, 0.50, 0.1, 1.6), (110.0, 0.34, 0.1, 1.8), (146.83, 0.34, 0.3, 2.0), (174.61, 0.24, 0.6, 2.2), (220.0, 0.22, 0.9, 2.3),
-                                  (329.63, 0.17, 1.6, 2.4), (440.0, 0.09, 2.2, 2.6)):
+    x = 0.62 * drum(t, 0.24, 0.9, rng)
+    for hertz, loud, at, rise in ((73.42, 0.24, 0.1, 1.6), (110.0, 0.26, 0.1, 1.8), (146.83, 0.36, 0.3, 2.0), (174.61, 0.34, 0.6, 2.2), (220.0, 0.34, 0.9, 2.3),
+                                  (329.63, 0.30, 1.6, 2.4), (440.0, 0.20, 2.2, 2.6)):
         x += loud * strings(t, hertz, at, rise, 2.3, rng)
-    for hertz, at, loud in ((880.0, 1.5, 0.11), (1318.5, 2.15, 0.10), (1174.7, 2.95, 0.12)):
+    for hertz, at, loud in ((880.0, 1.5, 0.20), (1318.5, 2.15, 0.18), (1174.7, 2.95, 0.22)):
         s = since(t, at)
         x += loud * (t >= at) * (1 - np.exp(-s / 0.002)) * (np.sin(TAU * hertz * s) * np.exp(-s / 1.5) + 0.35 * np.sin(TAU * 2.756 * hertz * s) * np.exp(-s / 0.4) + 0.12 * np.sin(TAU * 5.4 * hertz * s) * np.exp(-s / 0.12))
     return out_of(settled(hall(x, 5.0, 0.42, 3000, 13), 0.80), 3.0)

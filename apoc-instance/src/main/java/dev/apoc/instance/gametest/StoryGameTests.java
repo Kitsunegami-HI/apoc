@@ -21,6 +21,8 @@ import dev.apoc.instance.story.Shown;
 import dev.apoc.instance.story.Stories;
 import dev.apoc.instance.story.Story;
 import dev.apoc.instance.story.Telling;
+import dev.apoc.lib.event.PickupEvent;
+import dev.apoc.lib.service.PickupQuery;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,8 +35,8 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +51,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
@@ -75,7 +78,7 @@ public final class StoryGameTests {
     /** As if their client had this mod and apoc-fx. */
     private static ServerPlayer seeing(ServerPlayer player) {
         var channels = ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection());
-        for (CustomPacketPayload.Type<?> type : List.of(Shown.Hint.TYPE, Shown.Line.TYPE, FxPayloads.SetAtmosphere.TYPE, FxPayloads.ClearAtmosphere.TYPE)) channels.add(type.id());
+        for (CustomPacketPayload.Type<?> type : List.of(Shown.Hint.TYPE, Shown.Line.TYPE, FxPayloads.SetAtmosphere.TYPE, FxPayloads.ClearAtmosphere.TYPE, FxPayloads.Title.TYPE)) channels.add(type.id());
         return player;
     }
 
@@ -270,6 +273,65 @@ public final class StoryGameTests {
             Pig pig = pigs(h, tale[0]).stream().findFirst().orElseThrow(() -> new IllegalStateException("there is no pig yet"));
             h.assertTrue(pig.getTags().contains("apoc_instance.found"), "the second command did not find it");
         }), h, tale[0]).thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
+    }
+
+    /** What a story has for whoever comes in they get each time: going in, back from the dead in it, logging in to it. */
+    @GameTest(template = GROUND, batch = ALONE + "coming_in", timeoutTicks = 20000)
+    public static void whoeverComesInGetsItEachTime(GameTestHelper h) {
+        ServerPlayer[] player = {join(h)};
+        Instance tale = open(h, player[0]);
+        closed(stands(h, tale).thenExecute(() -> {
+            h.assertValueEqual(count(player[0], Items.STICK), 0, "sticks before he is in it");
+            Visits.enter(player[0], tale, "gate");
+            h.assertValueEqual(count(player[0], Items.STICK), 1, "sticks as he goes in");
+            player[0].getInventory().clearContent();
+            dies(player);
+            h.assertValueEqual(count(player[0], Items.STICK), 1, "sticks as he comes back from the dead");
+        }).thenIdle(30).thenExecute(() -> {
+            h.assertValueEqual(count(player[0], Items.STICK), 1, "sticks a while later");
+            TestPlayers.leave(player[0]);
+            player[0] = seeing(TestPlayers.rejoin(player[0]));
+            h.assertValueEqual(count(player[0], Items.STICK), 2, "sticks as he logs in again");
+        }), h, tale).thenExecute(() -> TestPlayers.leave(player[0])).thenSucceed();
+    }
+
+    /** A card goes to everybody inside, and to nobody else. */
+    @GameTest(template = GROUND, batch = ALONE + "credit", timeoutTicks = 20000)
+    public static void aCardIsShownToAllInside(GameTestHelper h) {
+        ServerPlayer first = join(h), other = join(h), outside = join(h);
+        Instance[] tale = {open(h, first)};
+        Telling.go(level(h, tale[0]), tale[0], 1);
+        closed(stands(h, tale[0]).thenWaitUntil(peopled(h, tale)).thenExecute(() -> {
+            Visits.enter(first, tale[0], "gate");
+            Visits.enter(other, tale[0], "gate");
+        }).thenIdle(6).thenExecute(() -> {
+            FxPayloads.Title card = new FxPayloads.Title(ApocInstance.id("gametest/a_card"));
+            h.assertTrue(sent(first).contains(card) && sent(other).contains(card), "not shown to both who are in it");
+            h.assertFalse(sent(outside).contains(card), "shown to one who is not in it");
+        }), h, tale[0]).thenExecute(() -> List.of(first, other, outside).forEach(TestPlayers::leave)).thenSucceed();
+    }
+
+    /** A ferry is called to the instance he is in from its call until it is off or called off; one to another place is not. */
+    @GameTest(template = GROUND, batch = ALONE + "ferry", timeoutTicks = 20000)
+    public static void aFerryIsCalledWhileItComes(GameTestHelper h) {
+        ServerPlayer player = join(h);
+        Instance tale = open(h, player);
+        Looks.FerryCalled called = new Looks.FerryCalled();
+        closed(stands(h, tale).thenExecute(() -> {
+            Visits.enter(player, tale, "gate");
+            ServerLevel there = level(h, tale);
+            PickupQuery.Pad pad = new PickupQuery.Pad(at(tale, 32, 1, 6), 3), elsewhere = new PickupQuery.Pad(h.absolutePos(BlockPos.ZERO), 3);
+            NeoForge.EVENT_BUS.post(new PickupEvent.Called(h.getLevel(), elsewhere, player, 300, 600));
+            h.assertFalse(called.test(player), "one called to another place counts");
+            NeoForge.EVENT_BUS.post(new PickupEvent.Called(there, pad, player, 300, 600));
+            h.assertTrue(called.test(player), "called, it is not");
+            NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(there, pad));
+            h.assertFalse(called.test(player), "called off, it still is");
+            NeoForge.EVENT_BUS.post(new PickupEvent.Called(there, pad, player, 300, 600));
+            NeoForge.EVENT_BUS.post(new PickupEvent.Departed(there, pad, List.of()));
+            h.assertFalse(called.test(player), "off without him, it still is");
+            NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), elsewhere));
+        }), h, tale).thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
     }
 
     /** {@code /apoc_instance step} goes to a step: it begins, and nothing of those before it happens. */

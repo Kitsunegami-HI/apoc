@@ -42,7 +42,8 @@ public final class HomecomingScenes {
                     MC.options.save();
                     MC.setScreen(new TitleScreen());
                 } else if (MC.screen instanceof TitleScreen) {
-                    MC.getWindow().setWindowed(1920, 1080);
+                    if (EVERY > 1) MC.getWindow().setWindowed(1920, 1080);
+                    else MC.getWindow().setWindowed(1280, 720);
                     MC.resizeDisplay();
                     PodScenes.createWorld(MC, "apoc-ark-homecoming", false);
                     stage = Stage.LOADING;

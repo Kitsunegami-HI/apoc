@@ -41,10 +41,15 @@ class ShaderNamesTest {
 
     @Test
     void shadersAvoidBuiltInNames() throws IOException {
-        Path assets = Path.of(System.getProperty("apoc.resources", "src/main/resources"), "assets");
-        List<Path> shaders;
-        try (Stream<Path> files = Files.walk(assets)) {
-            shaders = files.filter(p -> p.toString().matches(".*\\.(vsh|fsh|glsl)$")).toList();
+        // Of every mod in this repository: some draw with programs of their own over this one's.
+        Path assets = Path.of(System.getProperty("apoc.resources", "src/main/resources")).toAbsolutePath().getParent().getParent().getParent().getParent();
+        List<Path> shaders = new ArrayList<>();
+        try (Stream<Path> mods = Files.list(assets)) {
+            for (Path mod : mods.map(mod -> mod.resolve("src/main/resources/assets")).filter(Files::isDirectory).toList()) {
+                try (Stream<Path> files = Files.walk(mod)) {
+                    files.filter(p -> p.toString().matches(".*\\.(vsh|fsh|glsl)$")).forEach(shaders::add);
+                }
+            }
         }
         assertTrue(!shaders.isEmpty(), "no shaders found under " + assets.toAbsolutePath());
         List<String> problems = new ArrayList<>();

@@ -217,9 +217,9 @@ public final class Titles {
                 small = c == '{';
                 continue;
             }
-            int size = Math.max(9, Math.round(em * (small ? 0.52F : 1)));
+            int size = Math.max(9, Math.round(em * (small ? 0.56F : 1)));
             TitleFont.Glyph glyph = TitleFont.glyph(c, size);
-            if (glyph != null) letters.add(new Letter(c, size, style.strength * (small ? 0.75F : 1), glyph));
+            if (glyph != null) letters.add(new Letter(c, size, style.strength * (small ? 0.88F : 1), glyph));
         }
         return letters;
     }
@@ -391,19 +391,14 @@ public final class Titles {
     /** It gets a little darker behind a card of the HUD, with no edge to it: snow and fog are as light as the letters. */
     private static void dim(Matrix4f pose, Layout layout, int h, float much) {
         if (much <= 0 || layout.right < layout.left) return;
-        float out = 0.11F * h;
-        float[] x = {layout.left - out, layout.left, layout.right, layout.right + out}, y = {layout.top - out, layout.top, layout.bottom, layout.bottom + out};
-        int dark = argb(SHADE, 0.30F * much), none = argb(SHADE, 0);
+        float out = 0.16F * h, x0 = layout.left - out, y0 = layout.top - out, w = layout.right - layout.left + 2 * out, t = layout.bottom - layout.top + 2 * out;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-            // Each corner square is cut from its inner corner outwards, or it would be a step brighter along the cut.
-            boolean other = (i == 0) != (j == 0);
-            int[][] corners = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}};
-            for (int k : other ? new int[] {0, 1, 3, 1, 2, 3} : new int[] {0, 1, 2, 0, 2, 3}) {
-                int a = corners[k][0], b = corners[k][1];
-                buffer.addVertex(pose, x[a], y[b], 0).setColor((a == 1 || a == 2) && (b == 1 || b == 2) ? dark : none);
-            }
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int cells = 14;
+        for (int i = 0; i < cells; i++) for (int j = 0; j < cells; j++) for (int k = 0; k < 4; k++) {
+            float u = (i + (k >> 1)) / (float) cells, v = (j + (k == 1 || k == 2 ? 1 : 0)) / (float) cells;
+            float there = smooth(Math.min(u, 1 - u) * w / out) * smooth(Math.min(v, 1 - v) * t / out);
+            buffer.addVertex(pose, x0 + u * w, y0 + v * t, 0).setColor(argb(SHADE, 0.26F * much * there));
         }
         end(buffer);
     }
@@ -424,7 +419,7 @@ public final class Titles {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         bar(buffer, pose, hair, -wide, 2 * wide, -half, half, argb(SHADE, 0.35F), argb(SHADE, 0.35F));
-        bar(buffer, pose, hair, 0, wide, -half, half, argb(INK, 0.7F), argb(INK, 0.7F));
+        bar(buffer, pose, hair, 0, wide, -half, half, argb(INK, 0.85F), argb(INK, 0.85F));
         bar(buffer, pose, hair, -wide, 2 * wide, -half, tail - half, argb(SPARK, spark), argb(SPARK, 0));
         bar(buffer, pose, hair, -wide, 2 * wide, half - tail, half, argb(SPARK, 0), argb(SPARK, spark));
         end(buffer);
