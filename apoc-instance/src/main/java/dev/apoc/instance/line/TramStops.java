@@ -204,6 +204,8 @@ public final class TramStops {
         private int into = -1, gone = -1;
         private long night = -1;
         private boolean lit;
+        /** Its lamps, in the order they go on in, once they have been looked for; each night anew. */
+        private @Nullable List<BlockPos> lamps;
         private @Nullable Tram tram;
         private @Nullable Instance first;
 
@@ -259,27 +261,33 @@ public final class TramStops {
                 return;
             }
             into = gone = -1;
+            lamps = null;
             first = null;
             HUSHED.remove(here);
         }
 
         /** So many of its lamps, from the near end of the track on, are on, or off; all of them, and it is done. 0 for all at once. */
         private void lamps(ServerLevel level, int many, boolean on) {
-            List<BlockPos> lamps = new ArrayList<>();
-            BlockPos at = getBlockPos();
-            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-FAR, 0, -FAR), at.offset(FAR, 9, FAR))) {
-                if (!level.isLoaded(pos)) continue;
-                BlockState state = level.getBlockState(pos);
-                if (state.is(LAMPS) && state.hasProperty(BlockStateProperties.LIT)) lamps.add(pos.immutable());
-            }
-            Direction way = getBlockState().getValue(Stop.WAY);
-            lamps.sort(Comparator.comparingInt(pos -> pos.getX() * way.getStepX() + pos.getZ() * way.getStepZ()));
+            if (lamps == null) lamps = lamps(level);
             int until = many == 0 ? lamps.size() : Math.min(many, lamps.size());
             for (BlockPos pos : lamps.subList(0, until)) {
                 BlockState state = level.getBlockState(pos);
-                if (state.getValue(BlockStateProperties.LIT) != on) level.setBlock(pos, state.setValue(BlockStateProperties.LIT, on), Block.UPDATE_ALL);
+                if (isLamp(state) && state.getValue(BlockStateProperties.LIT) != on) level.setBlock(pos, state.setValue(BlockStateProperties.LIT, on), Block.UPDATE_ALL);
             }
             if (until == lamps.size()) lit = on;
+        }
+
+        private static boolean isLamp(BlockState state) {
+            return state.is(LAMPS) && state.hasProperty(BlockStateProperties.LIT);
+        }
+
+        private List<BlockPos> lamps(ServerLevel level) {
+            List<BlockPos> found = new ArrayList<>();
+            BlockPos at = getBlockPos();
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-FAR, 0, -FAR), at.offset(FAR, 9, FAR))) if (level.isLoaded(pos) && isLamp(level.getBlockState(pos))) found.add(pos.immutable());
+            Direction way = getBlockState().getValue(Stop.WAY);
+            found.sort(Comparator.comparingInt(pos -> pos.getX() * way.getStepX() + pos.getZ() * way.getStepZ()));
+            return found;
         }
 
         @Override

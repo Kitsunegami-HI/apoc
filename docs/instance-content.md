@@ -11,6 +11,7 @@
 - [怪、箱子、钥匙门](#怪箱子钥匙门)
 - [从哪里进：entrances](#从哪里进entrances)
 - [剧情](#剧情)
+- [末班车的站](#末班车的站)
 - [自己检查](#自己检查)
 - [现在还没有的](#现在还没有的)
 
@@ -239,6 +240,27 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 从头再试一遍：`/clear`，站到琴葉旁边把她请走 `/kill @e[type=apoc_companion:companion,distance=..10,sort=nearest,limit=1]`，再 `/apoc_instance prologue`。只想试后面的，进去以后 `/apoc_instance step <编号> <第几步>`，再走过去；第 19 步（去值班室拿枪）会把人和琴葉直接送到诊所，伤也清掉，第 31 步起是上河堤以后的。片尾单独看：`/apoc_ark homecoming`。
 
 它要的模组最多，少一个就没有这份副本。跑它的 GameTest 和客户端：`-PinstanceWith=apoc-ark,apoc-raid,apoc-facility,apoc-gear,apoc-mobs,apoc-medical,apoc-companion,apoc-guns`，带上 `apoc-guns` 就带上了 TaCZ。
+
+## 末班车的站
+
+末班车进的梦里，每一站是一份副本，再加一个文件 `data/<命名空间>/apoc_instance/station/<名字>.json`。副本的 `setting` 写 `dream`：那里的地面到处都有，建筑只管画站和房子，最底一层和地面齐平。`entrances` 不写，只有车能进。
+
+```json
+{
+  "instance": "apoc_instance:line_dream_grey",
+  "weight": 10, "from_stage": 1, "to_stage": 1000,
+  "on": {"at": "on", "platform": "right", "before": 70, "after": 70},
+  "back": {"at": "back", "platform": "right", "before": 70, "after": 70},
+  "seconds": 60
+}
+```
+
+- `on` 是往前的轨道，车也从这条进来；`back` 是回家的。`at` 是标记，放在轨道正中、铁轨上面那一格，正是车停稳时车身的中间；标记的朝向是车开的方向。`platform` 是站台在车的左边还是右边。`before`、`after` 是标记前后各有多少格轨道，要直、要平。
+- 站台面比铁轨底下的地面高一格，边缘离轨道正中一格半。
+- `from_stage`、`to_stage` 是第几站到第几站会抽到它；同一趟里没去过的先抽。
+- `seconds` 是第一站要撑多久，每往后一站多 5 秒。
+
+主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮。
 
 ## 自己检查
 
