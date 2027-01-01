@@ -872,6 +872,10 @@ final class Horde {
             here.forEach(Mob::discard);
         }
         left = 0;
+        if (crowd != null && level.players().stream().noneMatch(p -> crowd.near(p.position(), WATCHED))) {
+            crowd.discard();
+            crowd = null;
+        }
         if (crowd != null) {
             Walkers.Walker at = new Walkers.Walker();
             for (int i = crowd.first(); i < crowd.count(); i++) {
