@@ -11,6 +11,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClosenessTest {
+    @Test void allSevenCanProposeEitherDuetButCannotSkipTrust() {
+        for (var role : Closeness.values()) {
+            if (role == Closeness.OTHER) continue;
+            var ideas = java.util.EnumSet.noneOf(Pose.class);
+            var warm = new Bond(42,40,8,0,Map.of());
+            for (int i=0;i<7;i++) {
+                long now=i*1800L;
+                ideas.add(role.duet(warm,now));
+                assertEquals(Pose.NONE,role.duet(Bond.NEW,now));
+            }
+            for (Pose action : List.of(Pose.DANCE,Pose.SNUG)) {
+                assertTrue(ideas.contains(action));
+                assertFalse(Together.readyFor(action,new Bond(100,2,8,0,Map.of()),role,0));
+                assertFalse(Together.readyFor(action,new Bond(100,100,-4,0,Map.of()),role,0));
+            }
+        }
+    }
+
     @Test void voluntaryContactKeepsBothEarAndTailBoundaries() {
         for (var actor : Closeness.values()) {
             if (actor == Closeness.OTHER) continue;

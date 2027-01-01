@@ -68,6 +68,7 @@ public final class Wheel {
         result[4] = WheelEntry.CHEEK;
         result[5] = WheelEntry.CUP;
         result[9] = WheelEntry.NEST;
+        result[8] = WheelEntry.DANCE;
         return result;
     }
 

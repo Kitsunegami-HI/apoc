@@ -267,7 +267,7 @@ public final class CommandKey {
                 && on.kind() == dev.apoc.companion.squad.PingKind.MINE) {
             var choices = companyPage ? Wheel.company() : Wheel.social();
             if (!(on.entity() instanceof dev.apoc.companion.CompanionEntity c)
-                    || c.togetherPose() != dev.apoc.companion.bond.Together.Pose.OFFER) choices[7] = WheelEntry.MARK;
+                    || c.togetherPose() != dev.apoc.companion.bond.Together.Pose.OFFER) choices[7] = companyPage ? WheelEntry.MARK : WheelEntry.SNUG;
             return choices;
         }
         return Wheel.slots(on.kind(), wall, SquadClient.ordered(on));

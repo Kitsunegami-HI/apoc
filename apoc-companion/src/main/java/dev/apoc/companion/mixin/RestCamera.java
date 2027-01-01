@@ -45,7 +45,14 @@ abstract class RestCamera {
                     net.minecraft.util.Mth.lerp(w, cam.getXRot(), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()))), 0);
             return;
         }
-        if (third) return;
+        if (third) {
+            var view = dev.apoc.companion.client.render.DuetMotion.view(p,(Camera)(Object)this,reverse,pt);
+            if (view != null) {
+                setPosition(view.eye());
+                setRotation(view.yaw(),view.pitch(),0);
+            }
+            return;
+        }
         float sit = CompanyMotion.seat(p, pt);
         if (sit > 0) setPosition(((Camera) (Object) this).getPosition().add(0, -.568 * sit, 0));
     }

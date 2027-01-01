@@ -259,6 +259,41 @@ public final class DowntimeGameTests {
           }).thenSucceed();
     }
 
+    @GameTest(template = FIELD, batch = "duet_floor", timeoutTicks = 380)
+    public static void duetChecksBothFeetAndEndsOnSneakOrItem(GameTestHelper h) {
+        var p = owner(h);
+        var c = hire(h,p,19);
+        h.startSequence().thenIdle(32).thenExecute(() -> {
+            p.setOnGround(true);
+            Squads.wheel(p,sky(),WheelEntry.DOWNTIME);
+            dev.apoc.companion.recruit.Hires.of(p.server).remember(c,p.getUUID(),Bond.Event.COMPANY,
+                    new dev.apoc.companion.bond.Disposition.Response(40,38,9,dev.apoc.companion.face.Face.CONTENT));
+        }).thenIdle(5).thenExecute(() -> {
+            var at = Pose.DANCE.spot(p.position(),p.yBodyRot);
+            var floor = net.minecraft.core.BlockPos.containing(at).below();
+            var state = p.level().getBlockState(floor);
+            p.level().removeBlock(floor,false);
+            Squads.wheel(p,at(c),WheelEntry.DANCE);
+            p.level().setBlockAndUpdate(floor,state);
+            h.assertTrue(!c.together().engaged(),"dancing on thin air");
+            Squads.wheel(p,at(c),WheelEntry.DANCE);
+            h.assertTrue(c.together().engaged(),"dance request lost");
+        }).thenWaitUntil(() -> h.assertTrue(c.togetherPose()==Pose.DANCE,"not dancing"))
+          .thenIdle(56).thenExecute(() -> {
+              h.assertTrue(c.togetherPose()==Pose.DANCE,"dance cut short");
+              p.setShiftKeyDown(true);
+          }).thenIdle(4).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(),"still dancing after sneak");
+              p.setShiftKeyDown(false);
+              Squads.wheel(p,at(c),WheelEntry.SNUG);
+          }).thenWaitUntil(() -> h.assertTrue(c.togetherPose()==Pose.SNUG,"not snuggling"))
+          .thenIdle(45).thenExecute(() -> p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.BREAD)))
+          .thenIdle(4).thenExecute(() -> {
+              h.assertTrue(!c.together().engaged(),"occupied hands");
+              end(h,p,c);
+          }).thenSucceed();
+    }
+
     @GameTest(template = FIELD, batch = "visit", timeoutTicks = 440)
     public static void companyAllowsInventoryButReleasesOnSneak(GameTestHelper h) {
         var p = owner(h);

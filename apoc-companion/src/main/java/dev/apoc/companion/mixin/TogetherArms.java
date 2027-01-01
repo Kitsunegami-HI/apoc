@@ -106,6 +106,15 @@ abstract class TogetherArms {
             companion$rightScale = model.rightArm.yScale;
             FurReach.apply(player, model.leftArm, 1);
             FurReach.apply(player, model.rightArm, -1);
+            var partner = dev.apoc.companion.client.render.DuetMotion.partner(player);
+            if (partner != null) {
+                companion$head = model.head.storePose();
+                companion$body = model.body.storePose();
+                companion$legL = model.leftLeg.storePose();
+                companion$legR = model.rightLeg.storePose();
+                dev.apoc.companion.client.render.DuetMotion.follow(partner,model,age-player.tickCount);
+                return;
+            }
             if (sit > 0) {
                 companion$head = model.head.storePose();
                 companion$body = model.body.storePose();

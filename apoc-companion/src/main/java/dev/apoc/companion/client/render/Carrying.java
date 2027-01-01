@@ -79,6 +79,7 @@ public final class Carrying {
             if (at.distanceToSqr(feet) < .64) {
                 float turn = switch (pair) { case HUG, PAT, EAR, CHEEK, CUP -> 180; case PILLOW, RUB -> 180;
                     case CURL -> her.character().getPath().equals("uzuki_akari") ? 180 : 9;
+                    case DANCE -> 180; case SNUG -> 88;
                     case NEST -> 104; case LAP -> -90; case LINGER -> 117;
                     case BRUSH -> 3; case PARADE -> 180; case OFFER -> 157; case TAIL -> 18; case LEAN -> 14; default -> 0; };
                 return new Frame(at.x, feet.y, at.z, yaw + turn);
