@@ -1,0 +1,126 @@
+package dev.apoc.instance.gametest;
+
+import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.Instance;
+import dev.apoc.instance.Instances;
+import dev.apoc.instance.Visits;
+import dev.apoc.instance.line.GreyStop;
+import dev.apoc.instance.line.Stage;
+import dev.apoc.instance.line.TramStops;
+import dev.apoc.instance.world.Setting;
+import dev.apoc.lib.service.BuildingQuery;
+import dev.apoc.lib.service.Trams;
+import java.util.List;
+import java.util.stream.StreamSupport;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The last tram's line: the stop's night, a stage of the dream, on to the next, and home. The trams are stand-ins. */
+@GameTestHolder(ApocInstance.MODID)
+@PrefixGameTestTemplate(false)
+public final class LineGameTests {
+    private LineGameTests() {}
+
+    private static StandInTrams.One with(ServerPlayer player) {
+        return StandInTrams.ALL.stream().filter(one -> one.riders.contains(player)).findFirst().orElse(null);
+    }
+
+    private static boolean lit(ServerLevel level, BlockPos stop) {
+        List<BlockPos> lamps = StreamSupport.stream(BlockPos.betweenClosed(stop.offset(-20, 0, -20), stop.offset(20, 8, 20)).spliterator(), false).map(BlockPos::immutable)
+                .filter(pos -> level.getBlockState(pos).is(TramStops.LAMPS)).toList();
+        if (lamps.size() != 5) throw new IllegalStateException(lamps.size() + " lamps");
+        long on = lamps.stream().filter(pos -> level.getBlockState(pos).getValue(BlockStateProperties.LIT)).count();
+        if (on != 0 && on != lamps.size()) throw new net.minecraft.gametest.framework.GameTestAssertException(on + " of its lamps are on");
+        return on > 0;
+    }
+
+    /** What a spawner asks before it puts one there. */
+    private static boolean mayCome(ServerLevel level, BlockPos at) {
+        Mob mob = new Zombie(EntityType.ZOMBIE, level);
+        mob.moveTo(at.getX(), at.getY(), at.getZ());
+        MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.NATURAL, null);
+        NeoForge.EVENT_BUS.post(check);
+        return check.getResult() != MobSpawnEvent.PositionCheck.Result.FAIL;
+    }
+
+    /** From the stop into the dream, through two stages and home again to where they got on. */
+    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line", timeoutTicks = 6000)
+    public static void thereAndBackAgain(GameTestHelper h) {
+        if (!StandInTrams.here) {
+            h.succeed();
+            return;
+        }
+        int was = Stage.hurry;
+        Stage.hurry = 20;
+        StandInTrams.ALL.clear();
+        ServerLevel level = h.getLevel();
+        BlockPos ground = h.absolutePos(new BlockPos(4, 30, 4)), stop = GreyStop.build(level, ground, Direction.EAST);
+        ServerPlayer player = TestPlayers.join(level.getServer());
+        player.teleportTo(stop.getX() + 0.5, stop.getY() + 2, stop.getZ() + 4.5);
+        TramStops.Clock clock = TramStops.nearest(level, stop, 16).orElseThrow();
+        Instance[] stage = new Instance[2];
+        h.assertTrue(clock.getBlockPos().equals(stop) && !lit(level, stop) && mayCome(level, stop.above(2)), "its night has begun");
+        h.assertTrue(clock.begin() && !clock.begin(), "it does not begin, or twice");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(lit(level, stop), "its lamps are off"))
+                .thenExecute(() -> h.assertTrue(!mayCome(level, stop.offset(30, 1, 30)) && mayCome(level, stop.offset(90, 1, 0)), "it is not quiet about it, or too far about"))
+                .thenWaitUntil(() -> h.assertTrue(clock.tram().isPresent(), "no tram comes"))
+                .thenExecute(() -> {
+                    Trams.Track track = clock.tram().get().track();
+                    h.assertTrue(track.stop().equals(stop.above()) && track.way() == Direction.EAST && track.doors() == Trams.Side.RIGHT, "it comes on " + track);
+                    StandInTrams.ALL.getFirst().riders.add(player);
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(Setting.of(player.level()).filter(Setting.DREAM::equals).isPresent(), "they are still at the stop")))
+                .thenExecute(() -> {
+                    stage[0] = Instances.around(player).orElse(null);
+                    h.assertTrue(stage[0] != null && stage[0].stage() != null && stage[0].stage().number() == 1, "they are in " + stage[0]);
+                    ServerLevel dream = player.serverLevel();
+                    h.assertTrue(dream.getBlockState(player.blockPosition().below(2)).is(Blocks.GRAVEL), "under them is " + dream.getBlockState(player.blockPosition().below(2)));
+                    h.assertTrue(dream.getBlockState(new BlockPos(stage[0].corner().getMinBlockX() - 5, 64, 30)).is(Blocks.BLACK_CONCRETE), "its ground ends with the station");
+                    with(player).riders.clear();
+                })
+                .thenWaitUntil(() -> h.assertTrue(stage[0].stage().on().isPresent() && stage[0].stage().back().isPresent(), "the two trams do not come"))
+                .thenExecute(() -> {
+                    Trams.Tram on = stage[0].stage().on().get(), back = stage[0].stage().back().get();
+                    h.assertTrue(on.track().way() == Direction.EAST && back.track().way() == Direction.WEST, "they go " + on.track().way() + " and " + back.track().way());
+                    // A restart in the middle of it forgets nothing.
+                    Stage again = Stage.load(stage[0].stage().save());
+                    h.assertTrue(again != null && again.number() == 1 && again.step() == stage[0].stage().step(), "what is kept of it is not it");
+                    ((StandInTrams.One) on).riders.add(player);
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(Instances.around(player).filter(i -> i != stage[0]).isPresent(), "they do not get on")))
+                .thenExecute(() -> {
+                    stage[1] = Instances.around(player).get();
+                    h.assertTrue(stage[1].stage().number() == 2 && stage[1].tier() == 2, "the next is the " + stage[1].stage().number() + "th, of tier " + stage[1].tier());
+                    h.assertTrue(BuildingQuery.get().tierAt(player.serverLevel(), player.blockPosition()).orElse(0) == 2, "what is found there goes by another");
+                    with(player).riders.clear();
+                })
+                .thenWaitUntil(() -> h.assertTrue(stage[1].stage().back().isPresent(), "no tram comes to take them home"))
+                .thenExecute(() -> ((StandInTrams.One) stage[1].stage().back().get()).riders.add(player))
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(player.level() == level, "they are not home")))
+                .thenExecute(() -> {
+                    h.assertTrue(player.blockPosition().distManhattan(stop.above(2)) <= 1 && player.getData(Visits.IN) == 0, "they are at " + player.blockPosition());
+                    with(player).riders.clear();
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(InstanceGameTests.instances(h).all().stream().noneMatch(i -> i == stage[0] || i == stage[1]), "the stations still stand")))
+                .thenWaitUntil(() -> h.assertTrue(!lit(level, stop) && mayCome(level, stop.above(2)), "its night is not over"))
+                .thenExecute(() -> {
+                    Stage.hurry = was;
+                    TestPlayers.leave(player);
+                }).thenSucceed();
+    }
+}
