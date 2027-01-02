@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -206,6 +207,14 @@ public record Look<T extends Comparable<T>>(Property<T> property, T usual, boole
     public static final Look<SafetySign> SAFETY_SIGN = kind("symbol", SafetySign.TOXIC_GAS);
     public static final Look<PowerState> MACHINE_STATE = new Look<>(PowerState.STATE, PowerState.OFF, false);
     public static final Look<Lid> LID = kind("lid", Lid.OPEN);
+    /** The lamps of the last tram's stops: dark, until they are told to shine. */
+    public static final Look<Boolean> LIT = new Look<>(BlockStateProperties.LIT, false, false);
+    /** Which stop its board says it is. */
+    public static final Look<Integer> STOP = new Look<>(IntegerProperty.create("variant", 0, 6), 0, false);
+    /** How many blocks of wire lie between it and the last mast. */
+    public static final Look<Integer> SPAN = new Look<>(IntegerProperty.create("at", 0, 15), 0, false);
+    /** Whether it lies on the ground, or on the water under it. */
+    public static final Look<Boolean> FLOATS = new Look<>(BooleanProperty.create("floats"), false, false);
     /** How high sacks are stacked: as {@code sandbag}, up to three to a block. */
     public static final Look<Integer> SACKS = new Look<>(SandbagBlock.LAYERS, 3, false);
 

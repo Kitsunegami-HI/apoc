@@ -171,6 +171,7 @@
   "subtitles.apoc_instance.line.leaving": "The stop's loudspeaker says something: ...doors... closing...",
   "apoc_instance.stop.built": "The grey stop stands. Wait for 23:15, or /apoc_instance stop now",
   "apoc_instance.stop.begun": "The night begins early: first the lamps, in some 20 seconds the tram",
+  "apoc_instance.stop.unknown": "There is no stop of that name.",
   "apoc_instance.stop.none": "There is no stop of the last tram within 128 blocks",
   "apoc_instance.stop.already": "It has begun already"
 }

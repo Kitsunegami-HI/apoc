@@ -458,10 +458,10 @@ class Solid:
         for pa in self.patches:
             k = np.array([(a, b) for a in (.02, .27, .5, .73, .98) for b in (.02, .27, .5, .73, .98)])
             if pa.poly:
-                k = np.array([c for c in k if _inside(pa.poly, *c)])
+                k = np.array([c for c in k if _inside(pa.poly, *c)]).reshape(-1, 2)
             q = pa.p + k[:, :1] * pa.u + k[:, 1:] * pa.v + pa.n * EPS
             hid = np.zeros(len(q), bool)
-            if not pa.keep:
+            if not pa.keep and len(q):
                 for i, h in enumerate(self.hulls):
                     if i != pa.hull and pa.cond.within(h.cond) and np.all(h.lo - 1 < q.max(0)) and np.all(h.hi + 1 > q.min(0)):
                         hid |= h.inside(q, 1e-4)

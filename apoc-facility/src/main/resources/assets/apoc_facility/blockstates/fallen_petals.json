@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,floats=false": [
+      {"model": "apoc_facility:block/fallen_petals_false"},
+      {"model": "apoc_facility:block/fallen_petals_false_b"},
+      {"model": "apoc_facility:block/fallen_petals_false_c"},
+      {"model": "apoc_facility:block/fallen_petals_false_d"}
+    ],
+    "facing=east,floats=false": [
+      {"model": "apoc_facility:block/fallen_petals_false", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_false_b", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_false_c", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_false_d", "y": 90}
+    ],
+    "facing=south,floats=false": [
+      {"model": "apoc_facility:block/fallen_petals_false", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_false_b", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_false_c", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_false_d", "y": 180}
+    ],
+    "facing=west,floats=false": [
+      {"model": "apoc_facility:block/fallen_petals_false", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_false_b", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_false_c", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_false_d", "y": 270}
+    ],
+    "facing=north,floats=true": [
+      {"model": "apoc_facility:block/fallen_petals_true"},
+      {"model": "apoc_facility:block/fallen_petals_true_b"},
+      {"model": "apoc_facility:block/fallen_petals_true_c"},
+      {"model": "apoc_facility:block/fallen_petals_true_d"}
+    ],
+    "facing=east,floats=true": [
+      {"model": "apoc_facility:block/fallen_petals_true", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_true_b", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_true_c", "y": 90},
+      {"model": "apoc_facility:block/fallen_petals_true_d", "y": 90}
+    ],
+    "facing=south,floats=true": [
+      {"model": "apoc_facility:block/fallen_petals_true", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_true_b", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_true_c", "y": 180},
+      {"model": "apoc_facility:block/fallen_petals_true_d", "y": 180}
+    ],
+    "facing=west,floats=true": [
+      {"model": "apoc_facility:block/fallen_petals_true", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_true_b", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_true_c", "y": 270},
+      {"model": "apoc_facility:block/fallen_petals_true_d", "y": 270}
+    ]
+  }
+}

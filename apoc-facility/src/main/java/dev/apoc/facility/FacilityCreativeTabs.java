@@ -8,6 +8,7 @@ import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import java.util.function.Consumer;
@@ -95,8 +96,11 @@ public final class FacilityCreativeTabs {
         CoastalBlocks.acceptAll(output);
         SeaBlocks.SEA.acceptAll(output);
     });
-    /** A Japanese town in ruins, out of doors: houses, roads, signs, poles, vehicles, what has grown over it. */
-    public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), TownBlocks.TOWN::acceptAll);
+    /** A Japanese town in ruins, out of doors: houses, roads, signs, poles, vehicles, what has grown over it; and the stops of its last tram. */
+    public static final Supplier<CreativeModeTab> STREET = tab("street", () -> TownBlocks.SHOP_SIGN_IZAKAYA.get(), output -> {
+        TownBlocks.TOWN.acceptAll(output);
+        StopBlocks.STOP.acceptAll(output);
+    });
     /** The country between the towns: ash, mud, dry grass, dead trees. */
     public static final Supplier<CreativeModeTab> LAND = tab("land", () -> LandBlocks.TALL_DRY_GRASS.get(), LandBlocks.LAND::acceptAll);
     /** What people built and left out there: a shrine, a row of pylons; and old trees, rocks, slopes. */

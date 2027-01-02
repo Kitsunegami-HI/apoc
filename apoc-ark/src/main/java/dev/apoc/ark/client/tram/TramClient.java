@@ -19,6 +19,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -34,6 +35,12 @@ public final class TramClient {
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TramLine.TRAM.get(), TramRenderer::new);
         event.registerEntityRenderer(TramLine.SEAT.get(), NoopRenderer::new);
+    }
+
+    /** Her parts are models no block has. */
+    @SubscribeEvent
+    static void models(ModelEvent.RegisterAdditional event) {
+        TramRenderer.register(event);
     }
 
     /** {@code light} for {@code entity}: by the lamps of the tram it is in, if they are on. */

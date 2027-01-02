@@ -359,6 +359,11 @@ public final class Tram extends Deck implements Trams.Tram {
         return TramShape.far(local, reach);
     }
 
+    /** Whether a place in the world is in her saloon. */
+    public boolean holds(Vec3 at) {
+        return TramShape.CABIN.contains(now.in(at));
+    }
+
     @Override
     protected boolean within(Vec3 local) {
         return TramShape.within(local);

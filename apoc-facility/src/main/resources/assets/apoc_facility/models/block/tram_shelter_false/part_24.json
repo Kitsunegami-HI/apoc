@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/tram_shelter", "all": "apoc_facility:block/tram_shelter"},
+  "elements": [
+    {"from": [10.8, 2, 3], "to": [12.2, 16, 16], "faces": {"west": {"uv": [14.5312, 6.25, 15.3438, 7.125], "texture": "#all"}, "east": {"uv": [0.6562, 7.25, 1.4688, 8.125], "texture": "#all"}, "down": {"uv": [12.375, 4.2188, 12.4625, 5.0312], "texture": "#all"}}},
+    {"from": [10.4, 0, 1], "to": [12.6, 16, 3], "faces": {"north": {"uv": [4.3438, 4.8438, 4.4813, 5.8438], "texture": "#all"}, "south": {"uv": [4.5625, 4.8438, 4.7, 5.8438], "texture": "#all"}, "west": {"uv": [5.1562, 4.8438, 5.2812, 5.8438], "texture": "#all"}, "east": {"uv": [5.3438, 4.8438, 5.4688, 5.8438], "texture": "#all"}, "down": {"uv": [14.3125, 13.8125, 14.45, 13.9375], "texture": "#all", "cullface": "down"}}},
+    {"from": [2, 0, 15.5], "to": [4.2, 7, 16], "faces": {"north": {"uv": [15.6562, 9.9375, 15.7937, 10.375], "texture": "#all"}, "west": {"uv": [0.25, 10.8125, 0.2812, 11.25], "texture": "#all"}, "east": {"uv": [0.5688, 10.8125, 0.6, 11.25], "texture": "#all"}, "up": {"uv": [9.9062, 13.2188, 10.0437, 13.25], "texture": "#all"}, "down": {"uv": [10.125, 13.3187, 10.2625, 13.35], "texture": "#all", "cullface": "down"}}},
+    {"from": [0, 7, 15], "to": [8, 8.2, 16], "faces": {"north": {"uv": [10.9688, 14.3438, 11.4688, 14.4187], "texture": "#all"}, "east": {"uv": [12.5813, 14.8125, 12.6438, 14.8875], "texture": "#all"}, "up": {"uv": [8.8438, 12.5625, 9.3438, 12.625], "texture": "#all"}, "down": {"uv": [12.9062, 12.6438, 13.4062, 12.7063], "texture": "#all"}}}
+  ]
+}

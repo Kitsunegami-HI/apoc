@@ -57,7 +57,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The stops of the last tram in the world. Under the sleepers in the middle of each lies a {@link Block block} that knows the
+ * The stops of the last tram in the world. Under the track in the middle of each lies a {@link Block block} that knows the
  * hour: shortly before midnight nothing comes up round about any more, and the infected that are there turn away; its lamps
  * ({@link #LAMPS}) go on one after the other and its loudspeaker says something nobody can make out; at midnight the tram
  * comes, stands for a minute, rings twice and takes whoever is in it into the dream ({@link Stage}).
@@ -195,12 +195,14 @@ public final class TramStops {
     public static final class Clock extends BlockEntity {
         /** How much track there is before and after the stop. */
         private int before = 40, after = 40;
+        /** How far under the track it lies: deeper where that lies over water. */
+        private int up = 1;
         /** How many ticks into it, or -1; the last night it began in; once the tram is gone, how long since. */
         private int into = -1, gone = -1;
         private long night = -1;
         private boolean lit;
-        /** Its lamps, in the order they go on in, once they have been looked for; each night anew. */
-        private @Nullable List<BlockPos> lamps;
+        /** Its lamps, in the order they go on in, once they have been looked for; each night anew. One may be several blocks large. */
+        private @Nullable List<List<BlockPos>> lamps;
         private final Voice voice = new Voice();
         private @Nullable Tram tram;
         private @Nullable Instance first;
@@ -210,13 +212,18 @@ public final class TramStops {
         }
 
         public Track track() {
-            return new Track(getBlockPos().above(), getBlockState().getValue(Stop.WAY), getBlockState().getValue(Stop.PLATFORM) == DoorHingeSide.LEFT ? Side.LEFT : Side.RIGHT, before, after);
+            return new Track(getBlockPos().above(up), getBlockState().getValue(Stop.WAY), getBlockState().getValue(Stop.PLATFORM) == DoorHingeSide.LEFT ? Side.LEFT : Side.RIGHT, before, after);
         }
 
         public void track(int before, int after) {
             this.before = before;
             this.after = after;
             setChanged();
+        }
+
+        /** How far under the track one lies that is kept as {@code tag}. */
+        static int under(@Nullable CompoundTag tag) {
+            return tag != null && tag.contains("up") ? tag.getInt("up") : 1;
         }
 
         /** Has it begin now, whatever the hour; false if it has already. */
@@ -265,7 +272,7 @@ public final class TramStops {
         private void lamps(ServerLevel level, int many, boolean on) {
             if (lamps == null) lamps = lamps(level);
             int until = many == 0 ? lamps.size() : Math.min(many, lamps.size());
-            for (BlockPos pos : lamps.subList(0, until)) {
+            for (List<BlockPos> lamp : lamps.subList(0, until)) for (BlockPos pos : lamp) {
                 BlockState state = level.getBlockState(pos);
                 if (isLamp(state) && state.getValue(BlockStateProperties.LIT) != on) level.setBlock(pos, state.setValue(BlockStateProperties.LIT, on), Block.UPDATE_ALL);
             }
@@ -281,12 +288,20 @@ public final class TramStops {
             return state.is(LAMPS) && state.hasProperty(BlockStateProperties.LIT);
         }
 
-        private List<BlockPos> lamps(ServerLevel level) {
-            List<BlockPos> found = new ArrayList<>();
+        private List<List<BlockPos>> lamps(ServerLevel level) {
+            List<List<BlockPos>> found = new ArrayList<>();
             BlockPos at = getBlockPos();
-            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-FAR, 0, -FAR), at.offset(FAR, 9, FAR))) if (level.isLoaded(pos) && isLamp(level.getBlockState(pos))) found.add(pos.immutable());
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-FAR, 0, -FAR), at.offset(FAR, 12, FAR))) {
+                BlockState state = level.isLoaded(pos) ? level.getBlockState(pos) : null;
+                if (state == null || !isLamp(state)) continue;
+                // A thing of several blocks is one lamp.
+                List<BlockPos> whole = state.getProperties().stream().noneMatch(p -> p.getName().equals("part")) ? null
+                        : found.stream().filter(lamp -> level.getBlockState(lamp.getFirst()).is(state.getBlock()) && lamp.stream().anyMatch(p -> p.distManhattan(pos) <= 3)).findFirst().orElse(null);
+                if (whole != null) whole.add(pos.immutable());
+                else found.add(new ArrayList<>(List.of(pos.immutable())));
+            }
             Direction way = getBlockState().getValue(Stop.WAY);
-            found.sort(Comparator.comparingInt(pos -> pos.getX() * way.getStepX() + pos.getZ() * way.getStepZ()));
+            found.sort(Comparator.comparingInt(lamp -> lamp.getFirst().getX() * way.getStepX() + lamp.getFirst().getZ() * way.getStepZ()));
             return found;
         }
 
@@ -301,6 +316,7 @@ public final class TramStops {
             super.saveAdditional(tag, registries);
             tag.putInt("before", before);
             tag.putInt("after", after);
+            tag.putInt("up", up);
             tag.putLong("night", night);
             tag.putBoolean("lit", lit);
         }
@@ -310,6 +326,7 @@ public final class TramStops {
             super.loadAdditional(tag, registries);
             if (tag.contains("before")) before = tag.getInt("before");
             if (tag.contains("after")) after = tag.getInt("after");
+            up = under(tag);
             night = tag.contains("night") ? tag.getLong("night") : -1;
             lit = tag.getBoolean("lit");
         }
