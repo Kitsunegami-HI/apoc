@@ -133,7 +133,7 @@ public final class LineScenes {
     }
 
     private static void stop(ServerPlayer p) {
-        run(p, "apoc_instance stop build");
+        run(p, "apoc_instance stop build fishing");
         p.setGameMode(GameType.SURVIVAL);
         run(p, "effect give @s minecraft:resistance infinite 4 true");
         stop = TramStops.nearest(p.serverLevel(), p.blockPosition(), 32).orElseThrow().getBlockPos();

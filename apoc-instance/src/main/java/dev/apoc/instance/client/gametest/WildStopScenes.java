@@ -53,7 +53,10 @@ public final class WildStopScenes {
 
     private static final Script SCRIPT = ON ? new Script("stops", steps(), server -> {
         ServerPlayer p = Script.player(server);
-        if (track == null) track = TramStops.nearest(p.serverLevel(), p.blockPosition(), 128).map(TramStops.Clock::track).orElse(null);
+        if (track == null) {
+            track = TramStops.nearest(p.serverLevel(), p.blockPosition(), 128).map(TramStops.Clock::track).orElse(null);
+            if (track != null) LOG.info("LINE {}", track);
+        }
         standing = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(70), e -> EntityType.getKey(e.getType()).toString().equals("apoc_ark:tram")).stream().anyMatch(e -> e instanceof Trams.Tram tram && tram.open());
     }, 12000, () -> world(Long.parseLong(SCENE.split(":")[2]))) : null;
 
