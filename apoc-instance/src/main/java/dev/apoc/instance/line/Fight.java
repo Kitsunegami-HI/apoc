@@ -36,6 +36,8 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 /** What they have to do at a station of the dream before the trams come ({@link Stage}): one of three, as its data says ({@link Station#fight}). */
 abstract class Fight {
     private static final ResourceLocation CAUSE = ApocInstance.id("last_tram");
+    /** Hordes of as many as are asked for ({@code data/apoc_instance/apoc_mobs/horde/dream.json}): who has to be dealt with, or comes in between. */
+    private static final Optional<ResourceLocation> FEW = Optional.of(ApocInstance.id("dream"));
 
     enum Kind implements StringRepresentable {
         /** The tram is a while off, and a horde comes at once. */
@@ -110,10 +112,10 @@ abstract class Fight {
         return Math.max(1, ticks / Stage.hurry);
     }
 
-    /** So many come for everybody there. */
-    final void come(Place at, int size) {
+    /** So many come for everybody there, and with {@code mix} none a whole horde: what hordes are without one, many times as many the harder it is. */
+    final void come(Place at, int size, Optional<ResourceLocation> mix) {
         if (size <= 0) return;
-        HordeService.get().request(at.level, new HordeService.Request(at.middle, size, at.tier, Optional.empty(), CAUSE), at.inside.stream().map(Entity::getUUID).toList())
+        HordeService.get().request(at.level, new HordeService.Request(at.middle, size, at.tier, mix, CAUSE), at.inside.stream().map(Entity::getUUID).toList())
                 .ifPresentOrElse(hordes::add, () -> LogUtils.getLogger().info("Nobody comes to {}: no infected, or the world has none spawn", at.instance));
     }
 
@@ -128,7 +130,7 @@ abstract class Fight {
 
         @Override
         boolean goes(Place at) {
-            if (ticks == 1) come(at, (8 + 4 * at.number) * at.inside.size());
+            if (ticks == 1) come(at, (8 + 4 * at.number) * at.inside.size(), Optional.empty());
             int lasts = hurried((at.station.seconds() + 5 * (at.number - 1)) * 20);
             left = Math.max(0, lasts - ticks) * Stage.hurry / 20;
             return ticks >= lasts;
@@ -162,7 +164,7 @@ abstract class Fight {
             // The further on, and the more of them there are, the less it stays at those who were there.
             if (!more && most > 0 && foes.size() <= most / 2) {
                 more = true;
-                come(at, 4 * (at.number - 1) + 4 * (at.inside.size() - 1));
+                come(at, 4 * (at.number - 1) + 4 * (at.inside.size() - 1), FEW);
             }
             // However hurried: who has just been put there is not to be found at once.
             if (foes.isEmpty()) return ticks >= Math.max(60, hurried(COME));
@@ -212,9 +214,9 @@ abstract class Fight {
                 if (pos == null || on.contains(box) || !at.level.isLoaded(pos) || !thrown(at.level, pos)) continue;
                 on.add(box);
                 at.level.playSound(null, pos, TramStops.POWER.get(), SoundSource.BLOCKS, 4, 1);
-                // Those there hear it, and others come for it.
+                // Those there hear it, and others come for it: at the far end three times as many as near home.
                 NoiseEvent.post(at.level, pos.getCenter(), LOUD, ApocInstance.id("power"), null);
-                come(at, (4 + 2 * at.number) * at.inside.size());
+                come(at, (4 + 2 * at.number) * (at.tier + 1) / 2 * at.inside.size(), FEW);
             }
             lights.tick(at.level, at.instance, boxes, on, hurried(SPREADS));
             return on.size() >= all && ++burns >= hurried(SPREADS + BURNS);

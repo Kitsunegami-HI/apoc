@@ -27,14 +27,15 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param air     what flies beside it, outside the count on the ground
  * @param others  how much of a horde may be other mods' or vanilla's, 0–1 (design doc: at most 0.15)
  * @param leader  one extra mob walking ahead of the horde
+ * @param grows   whether more come the further out it is ({@link dev.apoc.mobs.MobsConfig#hordeSize}); if not, as many as were asked for
  */
 public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, List<Entry> air, float others,
-        Optional<ResourceLocation> leader) {
+        Optional<ResourceLocation> leader, boolean grows) {
     public static final ResourceLocation USUAL = ApocMobs.id("usual");
     private static final int LOT = 40;
 
     public HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elites, float others) {
-        this(entries, water, elites, List.of(), others, Optional.empty());
+        this(entries, water, elites, List.of(), others, Optional.empty(), true);
     }
 
     /** One that comes over land alone. */
@@ -73,7 +74,8 @@ public record HordeMix(List<Entry> entries, List<Entry> water, List<Entry> elite
             Entry.CODEC.listOf().optionalFieldOf("elites", List.of()).forGetter(HordeMix::elites),
             Entry.CODEC.listOf().optionalFieldOf("air", List.of()).forGetter(HordeMix::air),
             Codec.floatRange(0, 1).optionalFieldOf("others", 0.15F).forGetter(HordeMix::others),
-            ResourceLocation.CODEC.optionalFieldOf("leader").forGetter(HordeMix::leader)
+            ResourceLocation.CODEC.optionalFieldOf("leader").forGetter(HordeMix::leader),
+            Codec.BOOL.optionalFieldOf("grows", true).forGetter(HordeMix::grows)
     ).apply(i, HordeMix::new));
 
     public static final CodecJsonLoader<HordeMix> ALL = new CodecJsonLoader<>("apoc_mobs/horde", CODEC) {};

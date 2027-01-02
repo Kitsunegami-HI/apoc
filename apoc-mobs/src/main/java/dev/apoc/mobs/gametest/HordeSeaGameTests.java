@@ -38,6 +38,20 @@ public final class HordeSeaGameTests {
         return Hordes.SERVICE.request(stage.h.getLevel(), request, List.of(p.getUUID())).orElseThrow();
     }
 
+    /** One whose mix does not grow is as many as were asked for, at the far end too. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "horde-few")
+    public static void asManyAsWereAskedFor(GameTestHelper h) {
+        HordeGameTests.stage(h, 6, (stage, p) -> {
+            Peril.everywhere(5);
+            stage.after.add(() -> Peril.everywhere(1));
+            UUID id = Hordes.SERVICE.request(h.getLevel(), new HordeService.Request(p.blockPosition(), 4, 5, Optional.of(ApocMobs.id("gametest/few")), ApocMobs.id("gametest")), List.of(p.getUUID())).orElseThrow();
+            int all = Hordes.left(id) + Hordes.of(id).size();
+            stage.check(Hordes.sea(id) == null && all == 4, "of four there are " + all);
+            stage.over();
+            h.succeed();
+        });
+    }
+
     /**
      * Four asked for at the far end are thousands; the next four join them; a shot and a blast fell some where they stand;
      * called back, all go, one after the other, and each walks off.
