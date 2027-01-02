@@ -274,10 +274,14 @@ public final class LineGameTests {
                 .thenWaitUntil(() -> h.assertTrue(clock.tram().isPresent(), "no tram comes"))
                 .thenExecute(() -> StandInTrams.ALL.getFirst().riders.add(player))
                 .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(Instances.around(player).isPresent(), "they do not get there")))
-                .thenExecute(() -> at[0] = Instances.around(player).orElseThrow());
+                .thenExecute(() -> {
+                    at[0] = Instances.around(player).orElseThrow();
+                    hold(at[0], true);
+                });
         there.accept(goes, at);
         goes.thenExecute(() -> {
                     h.assertTrue(at[0].level().orElseThrow().getBlockState(at[0].place("lost").orElseThrow()).is(Blocks.CHEST), "nothing is left behind on the platform");
+                    hold(at[0], false);
                     ((StandInTrams.One) at[0].stage().back().get()).riders.add(player);
                 })
                 .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(player.level() == level, "they are not home")))
@@ -288,6 +292,12 @@ public final class LineGameTests {
                     Stage.hurry = was;
                     TestPlayers.leave(player);
                 }).thenSucceed();
+    }
+
+    /** All of it is there, and runs: a player who is none sees no further than a few chunks. */
+    private static void hold(Instance station, boolean on) {
+        ServerLevel level = station.level().orElseThrow();
+        station.chunks().forEach(pos -> level.setChunkForced(pos.x, pos.z, on));
     }
 
     private static void noTrams(GameTestHelper h, Instance station) {
@@ -395,8 +405,7 @@ public final class LineGameTests {
                     h.assertTrue(Visits.enter(player, station[0], "gate"), "they do not get in");
                     player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), "apoc_raid sortie start " + player.getScoreboardName());
                     h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, player.server);
-                    // A player who is none sees no further than a few chunks.
-                    station[0].chunks().forEach(pos -> player.serverLevel().setChunkForced(pos.x, pos.z, true));
+                    hold(station[0], true);
                 })
                 .thenWaitUntil(() -> {
                     player.doTick();
@@ -405,7 +414,7 @@ public final class LineGameTests {
                 })
                 .thenExecute(() -> {
                     h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, player.server);
-                    station[0].chunks().forEach(pos -> player.serverLevel().setChunkForced(pos.x, pos.z, false));
+                    hold(station[0], false);
                     InstanceGameTests.instances(h).close(station[0]);
                     TestPlayers.leave(player);
                 })

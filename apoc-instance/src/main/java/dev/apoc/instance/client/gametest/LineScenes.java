@@ -105,6 +105,19 @@ public final class LineScenes {
             run(p, "apoc_raid sortie status");
         }, NOTHING, () -> true, 240));
         steps.add(new Step("begins", LineScenes::enemies, NOTHING, () -> true, 40));
+        if (SCENE.startsWith("line_film:hanging")) {
+            // From up in the air, over the whole of it: box after box, and the trams.
+            steps.add(new Step("film_dark", LineScenes::hover, () -> filming = true, () -> true, 50));
+            for (int i = 1; i <= 3; i++) {
+                String box = "box_" + i;
+                steps.add(new Step("film_" + box, p -> Instances.around(p).flatMap(at -> at.place(box)).ifPresent(at -> {
+                    BlockPos breaker = at.above();
+                    run(p, "setblock " + breaker.getX() + " " + breaker.getY() + " " + breaker.getZ() + " apoc_facility:electric_breaker[state=on,facing=" + (box.equals("box_3") ? "north" : "south") + "]");
+                }), NOTHING, () -> true, 150));
+            }
+            steps.add(new Step("film_trams", p -> {}, NOTHING, () -> trams() >= 2 && standing, 60));
+            return steps;
+        }
         switch (name) {
             case "sunken" -> {
                 steps.add(new Step("wades", p -> at(p, "gate", -14, 0, -13, 10, 2, -2), () -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT), () -> true, 160));
@@ -137,8 +150,15 @@ public final class LineScenes {
         }
         steps.add(new Step("lost", p -> {
             at(p, "lost", 0, 0, -2, 0, 0.3, 0);
-            run(p, "apoc_raid loot show");
+            foes(p).forEach(Entity::kill);
         }, NOTHING, () -> true, 40));
+        steps.add(new Step("lost_open", LineScenes::switches, NOTHING, () -> true, 160));
+        // With nobody left to fight: she comes along through the water, and stands in it.
+        steps.add(new Step("along", p -> {
+            p.closeContainer();
+            at(p, "gate", -24, 0, 20, 0, 1, 0);
+        }, NOTHING, () -> true, 220));
+        steps.add(new Step("came_along", LineScenes::companions, NOTHING, () -> true, 20));
         return steps;
     }
 
@@ -199,6 +219,13 @@ public final class LineScenes {
         p.teleportTo(p.serverLevel(), stop.getX() + 7.5, stop.getY() + 2, stop.getZ() + 4.5, Set.of(), 110, 0);
     }
 
+    private static void hover(ServerPlayer p) {
+        p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        at(p, "gate", -62, 13, -44, 8, 21, 4);
+    }
+
     /** So far from a marker of the station, looking at what is so far from it. */
     private static void at(ServerPlayer p, String marker, double x, double y, double z, double tx, double ty, double tz) {
         Vec3 o = Vec3.atBottomCenterOf(Instances.around(p).orElseThrow().place(marker).orElseThrow()), to = o.add(x, y, z);
@@ -226,11 +253,11 @@ public final class LineScenes {
 
     /** What the nearest thing to search is worth, as apoc-raid has it. */
     private static void search(ServerPlayer p) {
-        BlockPos.findClosestMatch(p.blockPosition(), 24, 4, pos -> p.serverLevel().getBlockEntity(pos) instanceof net.minecraft.world.Container).ifPresent(pos -> {
+        BlockPos.findClosestMatch(p.blockPosition(), 24, 4, pos -> p.serverLevel().getBlockEntity(pos) != null && p.serverLevel().getBlockState(pos).getBlock().getDescriptionId().matches("block\\.apoc_facility\\.(tansu|home_fridge|shoe_rack|kitchen_counter|cardboard_boxes|clothes_basket|.*wardrobe)")).ifPresent(pos -> {
             p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, Set.of(), 0, 90);
             look(p, pos.getCenter());
             com.mojang.logging.LogUtils.getLogger().info("LINE nearest to search: {} at {}", p.serverLevel().getBlockState(pos), pos);
-            run(p, "apoc_raid loot show");
+            switches(p);
         });
     }
 
