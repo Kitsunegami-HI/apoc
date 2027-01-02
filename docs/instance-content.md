@@ -262,7 +262,28 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`，和它埋在轨道下面几格 `up`，不写是 1，轨道架在水上的写 2）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮；占多格的（候车亭）算一盏，一起亮。
 
-画好的三座在 `data/apoc_instance/structure/stop/`，由 `tools/structures/build_stops.py` 生成，不要手改：`mirror`（水镜，浅水里，站台后面一棵樱花）、`fishing`（漁火，站台对着海）、`backstreet`（裏町，夹在两排民宅中间，房子是城镇里的那些）。模板里车往东开，站台在南边，x 48 是正中。用的方块是 apoc-facility 的 `StopBlocks`。`/apoc_instance stop build <名字>` 在脚下铺一座，`-PinstanceScenes=stops`（再加 apoc-ark、apoc-facility）把三座各拍一套。
+画好的在 `data/apoc_instance/structure/stop/<名字>/`，由 `tools/structures/build_stops.py` 生成，不要手改。模板里车往东开，站台在南边，x 48 是正中。用的方块是 apoc-facility 的 `StopBlocks`。
+
+| 名字 | 样子 | 要什么地 |
+| --- | --- | --- |
+| `mirror` 水镜 | 浅水里两条轨道，站台后面土坡上一棵樱花；水一直接到海里 | 岸边，七成以上是水，水深不超过 16 格 |
+| `pond` 水镜 | 同一座，附近没有海时自己挖一片浅水，周围长芦苇和芒草 | 低洼、高低差不超过 12 格的地 |
+| `fishing` 渔火 | 站台对着海，隔着轨道就是海堤 | 一边是海的岸 |
+| `backstreet` 里町 | 轨道从两排民宅中间穿过，房子是城镇里的那些 | 离镇子 32 到 200 格，高低差不超过 15 格 |
+
+每种两张图：`0` 是原样，`1` 左右对调，车往西开、站台在它左边，草木和摆设也不一样。
+
+**在世界里长出来**靠 apoc-land：它们和野外地点一样，是 `data/apoc_instance/apoc_land/place/stop_<名字>.json`，连同结构、结构集、标签、出货，都由同一个脚本写。`size` 写 `long`：单独一档，256 格见方里最多一座，一处试两种，都没有合适的地就空着；平均一片降落范围（1024 格见方）里两座出头。没装 apoc-land 就只能用命令铺。
+
+**加一种站**：在 `build_stops.py` 里照现成的写一个函数（轨道、站台、`w.clock()`、灯、站名牌），在 `STOPS`、`PLACES`、`WORTH` 里各加一行，`Stops.NAMES` 和两份语言文件里也加上，再跑：
+
+```powershell
+uv run --no-project --python 3.14 python -B -X utf8 tools/structures/build_stops.py
+```
+
+它会自己查：轨道两旁三格宽、三格高里没有挡车的东西，水不会漏，楼梯和门前走得通，能搜的都写了值多少。加 `--check` 只核对，不写。
+
+看样子：`/apoc_instance stop build <名字>` 在脚下铺一座；`/apoc_land goto apoc_instance:stop_<名字>` 去最近的一座。`-PinstanceScenes=stops`（再加 apoc-ark、apoc-facility）在平地上把每种各拍一套；`-PinstanceScenes=wildstops:<名字>[,<名字>]:<种子>`（再加 apoc-land、apoc-city）数一数这颗种子里有多少，再到真的那几座去拍。
 
 ## 自己检查
 

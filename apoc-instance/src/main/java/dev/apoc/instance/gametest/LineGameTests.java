@@ -56,7 +56,7 @@ public final class LineGameTests {
     }
 
     /** Each drawn stop, as it is and mirrored, has one thing that knows the hour, with all of its track in the drawing, on a track that goes from one end to the other; the platform of the mirrored one is on the tram's left. */
-    @GameTest(template = "empty")
+    @GameTest(template = "gametest/ground")
     public static void everyDrawnStopKnowsTheHour(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         for (String name : Stops.NAMES) for (int n = 0; n < 2; n++) {
