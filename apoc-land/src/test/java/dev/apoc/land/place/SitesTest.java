@@ -32,6 +32,14 @@ class SitesTest {
     }
 
     @Test
+    void whatLiesInAHollowLiesAsLowAsTheLand() {
+        // From 70 to 76: dug in, never banked up.
+        Ground ground = Made.ground((x, z) -> 70 + x / 4);
+        assertEquals(70, look(Made.level(6).part(0, 0, 25, 25, Place.Seat.LOW).place(), ground).orElseThrow().y());
+        assertTrue(look(Made.level(5).part(0, 0, 25, 25, Place.Seat.LOW).place(), ground).isEmpty(), "it lies on ground uneven by 6");
+    }
+
+    @Test
     void itStandsDryUnlessItWantsWater() {
         Ground shore = Made.ground((x, z) -> x < 8 ? 60 : 63), deep = Made.ground((x, z) -> x < 8 ? 57 : 63), dry = Made.ground((x, z) -> 64), lake = Made.ground((x, z) -> 60);
         Made at = Made.level(6).part(0, 0, 24, 24, Place.Seat.ONE);
@@ -115,6 +123,19 @@ class SitesTest {
         assertTrue(look(of.open(Direction.SOUTH, 16, 96, 11).place(), ground).isEmpty(), "it sees a deeper one");
         // Turned, its south is in the west.
         assertTrue(Sites.look(of.open(Direction.SOUTH, 16, 96, 8).place(), new Frame(0, 0, 16, 16, Rotation.CLOCKWISE_90), ground).isEmpty(), "it does not turn with the place");
+    }
+
+    @Test
+    void theSeaLiesBeforeAllOfIt() {
+        // A shore along z 20, the sea in the north of it.
+        Ground shore = Made.ground((x, z) -> z < 20 ? 55 : 63);
+        Made of = Made.level(6).part(0, 24, 48, 16, Place.Seat.ONE);
+        assertTrue(look(of.sea(Direction.NORTH, 1, 40).place(), shore).isPresent(), "it does not see the sea in the north");
+        assertTrue(look(of.sea(null, 1, 40).place(), shore).isPresent(), "nor on any side");
+        assertTrue(look(of.sea(Direction.SOUTH, 1, 40).place(), shore).isEmpty(), "it sees one in the south");
+        // Low land is no sea, nor is a bay before its middle with land before one end.
+        assertTrue(look(of.sea(Direction.NORTH, 1, 40).place(), Made.ground((x, z) -> 63)).isEmpty(), "it takes land for the sea");
+        assertTrue(look(of.sea(Direction.NORTH, 1, 40).place(), Made.ground((x, z) -> z < 20 && x < 36 ? 55 : 63)).isEmpty(), "there is land before its east end");
     }
 
     /** The spots of a cell are inside it, apart from each other, the best first, and the same each time. */

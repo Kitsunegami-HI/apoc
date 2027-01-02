@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "apoc_instance:stop_mirror",
+      "required": false
+    },
+    {
+      "id": "apoc_instance:stop_pond",
+      "required": false
+    },
+    {
+      "id": "apoc_instance:stop_fishing",
+      "required": false
+    },
+    {
+      "id": "apoc_instance:stop_backstreet",
+      "required": false
+    }
+  ]
+}

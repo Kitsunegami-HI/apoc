@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_land"
+    }
+  ],
+  "structures": {
+    "apoc_instance:stop_mirror": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_instance:stop_pond": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_instance:stop_fishing": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_instance:stop_backstreet": {
+      "value": 0.7,
+      "theme": "apoc_raid:civil"
+    }
+  }
+}

@@ -173,5 +173,9 @@
   "apoc_instance.stop.begun": "The night begins early: first the lamps, in some 20 seconds the tram",
   "apoc_instance.stop.unknown": "There is no stop of that name.",
   "apoc_instance.stop.none": "There is no stop of the last tram within 128 blocks",
-  "apoc_instance.stop.already": "It has begun already"
+  "apoc_instance.stop.already": "It has begun already",
+  "structure.apoc_instance.stop_mirror": "Mikagami Stop",
+  "structure.apoc_instance.stop_pond": "Mikagami Stop",
+  "structure.apoc_instance.stop_fishing": "Isaribi Stop",
+  "structure.apoc_instance.stop_backstreet": "Uramachi Stop"
 }

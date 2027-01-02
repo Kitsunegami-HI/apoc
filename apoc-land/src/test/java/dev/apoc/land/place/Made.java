@@ -68,12 +68,17 @@ final class Made {
     }
 
     Made open(Direction side, int from, int to, int below) {
-        open = Optional.of(new Place.Open(Optional.ofNullable(side), from, to, below));
+        open = Optional.of(new Place.Open(Optional.ofNullable(side), from, to, below, false));
+        return this;
+    }
+
+    Made sea(Direction side, int from, int to) {
+        open = Optional.of(new Place.Open(Optional.ofNullable(side), from, to, 0, true));
         return this;
     }
 
     Place place() {
-        return new Place(size, Map.of(), new Place.Site(kind, slope, spread, List.of(rise, most), side, dig, water, high, open), List.copyOf(parts), Place.Trees.OFF, List.of(), List.of(), List.of(), List.of(), false, Optional.empty(), List.of(), Optional.empty(), List.of(), List.of());
+        return new Place(size, Map.of(), new Place.Site(kind, slope, spread, List.of(rise, most), side, dig, water, high, open, Optional.empty()), List.copyOf(parts), Place.Trees.OFF, List.of(), List.of(), List.of(), List.of(), false, Optional.empty(), List.of(), Optional.empty(), List.of(), List.of());
     }
 
     static Ground ground(IntBinaryOperator height) {

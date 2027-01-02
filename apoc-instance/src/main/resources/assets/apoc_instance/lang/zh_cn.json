@@ -173,5 +173,9 @@
   "apoc_instance.stop.begun": "这一夜提前开始了：灯先亮，约 20 秒后车来",
   "apoc_instance.stop.unknown": "没有叫这个名字的车站。",
   "apoc_instance.stop.none": "附近 128 格内没有末班车的站",
-  "apoc_instance.stop.already": "已经开始了"
+  "apoc_instance.stop.already": "已经开始了",
+  "structure.apoc_instance.stop_mirror": "水镜站",
+  "structure.apoc_instance.stop_pond": "水镜站",
+  "structure.apoc_instance.stop_fishing": "渔火站",
+  "structure.apoc_instance.stop_backstreet": "里町站"
 }

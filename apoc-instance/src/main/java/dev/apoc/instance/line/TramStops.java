@@ -207,7 +207,7 @@ public final class TramStops {
         private @Nullable Tram tram;
         private @Nullable Instance first;
 
-        Clock(BlockPos pos, BlockState state) {
+        public Clock(BlockPos pos, BlockState state) {
             super(CLOCK.get(), pos, state);
         }
 

@@ -48,23 +48,38 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
     /** How long it may be along x or z, its leads too: with the land made to meet it that is all the chunks round its first see of it. */
     public static final int LONGEST = 216;
 
-    /** One cell of so many blocks has one place at most, by {@code chance}, and that stays {@code margin} blocks inside it. Asked only downwards: a small one asks for the larger. */
+    /**
+     * One cell of so many blocks has one place at most, by {@code chance}, and that stays {@code margin} blocks inside it. Asked only downwards: a small one asks for the larger. A long one wants some
+     * hundred blocks of even land in a row, which are rare: it goes before the middle ones, by dice of its own, so that it takes nobody's turn. Of the kinds a cell draws it tries {@code tries}, one after
+     * the other, until one finds its ground.
+     */
     public enum Size implements StringRepresentable {
-        SMALL(128, 0.25f, 8), MIDDLE(256, 0.55f, 16), LARGE(512, 0.5f, 24);
+        SMALL(128, 0.25f, 8, Integer.MAX_VALUE), MIDDLE(256, 0.55f, 16, Integer.MAX_VALUE), LONG(256, 1, 16, 2), LARGE(512, 0.5f, 24, Integer.MAX_VALUE);
 
         static final Codec<Size> CODEC = StringRepresentable.fromEnum(Size::values);
-        public final int cell, margin;
+        public final int cell, margin, tries;
         public final float chance;
 
-        Size(int cell, float chance, int margin) {
+        Size(int cell, float chance, int margin, int tries) {
             this.cell = cell;
             this.chance = chance;
             this.margin = margin;
+            this.tries = tries;
         }
 
         @Override
         public String getSerializedName() {
             return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** Whether this one goes first, and the {@code other} gives way. */
+        boolean before(Size other) {
+            return ordinal() > other.ordinal();
+        }
+
+        /** What its dice go by: no two sizes roll alike. */
+        long own() {
+            return this == LONG ? cell + 1 : cell;
         }
     }
 
@@ -87,8 +102,9 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
      * @param dig    how far off the land its rim may be: no further than its bank reaches
      * @param water  how much of it is wet; none if it says nothing
      * @param high   the highest such ground there is, not the best
+     * @param town   only where there is town land no further off than so many blocks: at the edge of one
      */
-    public record Site(Kind type, int slope, int spread, List<Integer> rise, int side, int dig, Optional<Water> water, boolean high, Optional<Open> open) {
+    public record Site(Kind type, int slope, int spread, List<Integer> rise, int side, int dig, Optional<Water> water, boolean high, Optional<Open> open, Optional<Integer> town) {
         static final Codec<Site> CODEC = RecordCodecBuilder.<Site>create(i -> i.group(
                 StringRepresentable.fromEnum(Kind::values).fieldOf("type").forGetter(Site::type),
                 Codec.intRange(0, 32).optionalFieldOf("slope", 0).forGetter(Site::slope),
@@ -98,7 +114,8 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
                 Codec.intRange(0, Rims.BANK).optionalFieldOf("dig", 0).forGetter(Site::dig),
                 Water.CODEC.optionalFieldOf("water").forGetter(Site::water),
                 Codec.BOOL.optionalFieldOf("high", false).forGetter(Site::high),
-                Open.CODEC.optionalFieldOf("open").forGetter(Site::open)
+                Open.CODEC.optionalFieldOf("open").forGetter(Site::open),
+                Codec.intRange(Plan.TOWN + 1, 256).optionalFieldOf("town").forGetter(Site::town)
         ).apply(i, Site::new)).validate(s -> s.type == Kind.LEVEL && s.slope == 0 || s.type == Kind.SLOPE && (s.side == 0 || s.dig == 0 || s.rise.getFirst() > s.rise.getLast() || s.rise.getLast() <= 0)
                 ? DataResult.error(() -> s.type.getSerializedName() + " says no " + (s.type == Kind.LEVEL ? "slope" : "rise, side or dig")) : DataResult.success(s));
     }
@@ -112,21 +129,26 @@ public record Place(Size size, Map<HolderSet<Biome>, Integer> weights, Site site
         ).apply(i, Water::new));
     }
 
-    /** From {@code from} to {@code to} blocks straight out of that side, any if it names none, the land lies {@code below} blocks lower than its y 0, for the most part. */
-    public record Open(Optional<Direction> side, int from, int to, int below) {
+    /**
+     * From {@code from} to {@code to} blocks straight out of that side, any if it names none, the land lies {@code below} blocks lower than its y 0, for the most part.
+     *
+     * @param wet in place of that: there is water, before its middle as before either end
+     */
+    public record Open(Optional<Direction> side, int from, int to, int below, boolean wet) {
         private static final Codec<Optional<Direction>> SIDE = Codec.STRING.comapFlatMap(s -> s.equals("any") ? DataResult.success(Optional.empty())
                 : Optional.ofNullable(Direction.byName(s)).map(d -> DataResult.success(Optional.of(d))).orElse(DataResult.error(() -> "no side: " + s)), s -> s.map(Direction::getName).orElse("any"));
         static final Codec<Open> CODEC = RecordCodecBuilder.create(i -> i.group(
                 SIDE.fieldOf("side").forGetter(Open::side),
                 Codec.intRange(1, 256).fieldOf("from").forGetter(Open::from),
                 Codec.intRange(1, 256).fieldOf("to").forGetter(Open::to),
-                Codec.INT.fieldOf("below").forGetter(Open::below)
+                Codec.INT.optionalFieldOf("below", 0).forGetter(Open::below),
+                Codec.BOOL.optionalFieldOf("wet", false).forGetter(Open::wet)
         ).apply(i, Open::new));
     }
 
-    /** At what height a part stands: that of the place, that of its own ground, or the water's. */
+    /** At what height a part stands: that of the place, that of its own ground, the water's, or that of the lowest ground there, for what lies in a hollow. */
     public enum Seat implements StringRepresentable {
-        ONE, OWN, WATER;
+        ONE, OWN, WATER, LOW;
 
         @Override
         public String getSerializedName() {

@@ -49,6 +49,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -289,6 +290,37 @@ public final class PlaceGameTests {
         } finally {
             Plan.test(level, TestPlaces.all(level));
         }
+        h.succeed();
+    }
+
+    /** What is to stand at the edge of a town stands nowhere else, and keeps off it as all do; and a middle place gives way to a long one. */
+    @GameTest(template = EMPTY, timeoutTicks = 6000)
+    public static void someStandOnlyByATown(GameTestHelper h) {
+        ServerLevel level = TestPlaces.level(h.getLevel().getServer(), TestLand.PLACES_OTHER);
+        // Towns of five by five chunks, one in every 32 each way.
+        Predicate<ChunkPos> town = c -> Math.floorMod(c.x, 32) < 5 && Math.floorMod(c.z, 32) < 5;
+        int[] found = new int[2], beside = new int[2];
+        List<String> wrong = new ArrayList<>();
+        try {
+            for (int towns = 0; towns < 2; towns++) {
+                StandInTowns.in(level.getChunkSource().getGenerator(), towns == 0 ? c -> false : town, c -> false);
+                Plan plan = Plan.test(level, TestPlaces.byATown(level));
+                for (int i = 0; i < 144; i++) {
+                    Plan.Placed its = plan.in(Place.Size.LONG, i / 12 - 6, i % 12 - 6).orElse(null), other = plan.in(Place.Size.MIDDLE, i / 12 - 6, i % 12 - 6).orElse(null);
+                    if (other != null) beside[towns]++;
+                    if (its == null) continue;
+                    found[towns]++;
+                    int away = ChunkPos.rangeClosed(new ChunkPos(its.box().getCenter()), 16).filter(town).mapToInt(c -> away(its.box(), of(c))).min().orElse(Integer.MAX_VALUE);
+                    if (away < 32 || away >= 96) wrong.add(its.id() + " stands " + away + " from a town");
+                    if (other != null && other.taken().stream().anyMatch(b -> away(its.box(), b) < 24)) wrong.add(other.id() + " stands too near " + its.id());
+                }
+            }
+        } finally {
+            StandInTowns.in(level.getChunkSource().getGenerator(), c -> false, c -> false);
+            Plan.test(level, TestPlaces.all(level));
+        }
+        h.assertTrue(found[0] == 0 && found[1] > 3 && wrong.isEmpty(), found[0] + " where there is no town, " + found[1] + " where there are; " + String.join("; ", wrong));
+        h.assertTrue(beside[0] > 3 && beside[1] > 3, "of the middle ones there are " + beside[0] + " and " + beside[1]);
         h.succeed();
     }
 

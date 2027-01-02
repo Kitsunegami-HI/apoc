@@ -135,13 +135,18 @@ public final class InstanceScenes {
         }
     }
 
-    /** A flat world of its own, without a sound. */
-    static void createWorld(Minecraft mc) {
+    /** As it is photographed, without a sound. */
+    static void quiet(Minecraft mc) {
         mc.getWindow().setWindowed(1280, 720);
         mc.options.renderDistance().set(12);
         mc.options.pauseOnLostFocus = false;
         mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
         mc.resizeDisplay();
+    }
+
+    /** A flat world of its own, without a sound. */
+    static void createWorld(Minecraft mc) {
+        quiet(mc);
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         LevelSettings settings = new LevelSettings("instances", GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
