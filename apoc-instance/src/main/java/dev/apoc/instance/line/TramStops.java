@@ -30,7 +30,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
@@ -98,10 +97,6 @@ public final class TramStops {
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         SOUNDS.register(modBus);
-    }
-
-    static void says(ServerLevel level, BlockPos at, SoundEvent what) {
-        level.playSound(null, at.above(4), what, SoundSource.BLOCKS, 3, 1);
     }
 
     private static List<ChunkPos> chunks(Track track) {
@@ -206,6 +201,7 @@ public final class TramStops {
         private boolean lit;
         /** Its lamps, in the order they go on in, once they have been looked for; each night anew. */
         private @Nullable List<BlockPos> lamps;
+        private final Voice voice = new Voice();
         private @Nullable Tram tram;
         private @Nullable Instance first;
 
@@ -250,7 +246,7 @@ public final class TramStops {
             HUSHED.add(here);
             if (into % 20 == 0 && gone < 0) RepelEvent.post(level, getBlockPos().above().getCenter(), AWAY, 40);
             if (into >= LIT && gone < 0 && (into - LIT) % APART == 0) lamps(level, (into - LIT) / APART + 1, true);
-            if (into == SAYS) says(level, getBlockPos(), COMING.get());
+            if (into == SAYS) voice.says(level, getBlockPos(), Voice.Line.COMING);
             if (into == COMES) tram = Trams.get().send(level, track(), new Out(level)).orElse(null);
             if (into > COMES && tram == null && gone < 0) gone = 0;
             if (gone < 0) return;
@@ -321,6 +317,8 @@ public final class TramStops {
         /** The last tram of the night. */
         private final class Out implements Trip {
             private final ServerLevel level;
+            /** For how long it had stood when it was said that it leaves, or -1. */
+            private int said = -1;
 
             Out(ServerLevel level) {
                 this.level = level;
@@ -333,8 +331,8 @@ public final class TramStops {
 
             @Override
             public boolean goes(Tram tram) {
-                if (tram.stood() == (STANDS - LEAVES) / Stage.hurry) says(level, getBlockPos(), LEAVING.get());
-                if (tram.stood() < STANDS / Stage.hurry) return false;
+                if (said < 0 && tram.stood() >= (STANDS - LEAVES) / Stage.hurry && voice.says(level, getBlockPos(), Voice.Line.LEAVING)) said = tram.stood();
+                if (said < 0 || tram.stood() < said + LEAVES / Stage.hurry) return false;
                 if (!tram.riders().isEmpty()) first = Stage.first(level, track(), RegionQuery.get().at(level, getBlockPos()).tier());
                 return true;
             }
