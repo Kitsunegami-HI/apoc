@@ -185,10 +185,6 @@ abstract class Fight {
             if (foes.size() != had) since = 0;
         }
 
-        int left() {
-            return foes.size();
-        }
-
         @Override
         Component hint() {
             return foes.isEmpty() ? says("clear_first") : says("clear", foes.size());

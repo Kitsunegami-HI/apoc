@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.jetbrains.annotations.Nullable;
@@ -569,10 +570,13 @@ public final class RaidConfig {
             .comment("Run the extraction layer: on, off, or auto, which is on when apoc-ark is installed.")
             .defineEnum("layer", SortieLayer.AUTO);
 
+    /** apoc-instance's: a sortie goes on into them. Not up to the config: one from before the last of them was added does not know it, and there the sortie would end. */
+    private static final List<ResourceLocation> INSTANCES = Stream.of("open_air", "indoors", "dream").map(name -> ResourceLocation.fromNamespaceAndPath("apoc_instance", name)).toList();
+
     /** Public for the GameTests. */
     public static final ModConfigSpec.ConfigValue<List<? extends String>> RISK_DIMENSIONS = BUILDER
-            .comment("The dimensions with risk zones: the world's surface, and apoc-instance's two.")
-            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld", "apoc_instance:open_air", "apoc_instance:indoors", "apoc_instance:dream"), () -> "minecraft:overworld",
+            .comment("The dimensions with risk zones: the world's surface. Those of apoc-instance always are, whether they are here or not.")
+            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
                     o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
 
     /** Public for the GameTests. */
@@ -944,7 +948,7 @@ public final class RaidConfig {
 
     /** The dimensions with risk zones; none until the config has loaded. */
     public static List<ResourceLocation> riskDimensions() {
-        return SPEC.isLoaded() ? RISK_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList() : List.of();
+        return SPEC.isLoaded() ? Stream.concat(RISK_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull), INSTANCES.stream()).distinct().toList() : List.of();
     }
 
     public static double riskMinDistance() {

@@ -274,11 +274,6 @@ public final class Stage {
         };
     }
 
-    /** What is being done there, while it is. */
-    Optional<Fight> fight() {
-        return Optional.ofNullable(fight);
-    }
-
     /** With them in it, in to the first platform. It lets them out, and leaves empty. */
     private final class Arrival implements Trip {
         private final Instance instance;
