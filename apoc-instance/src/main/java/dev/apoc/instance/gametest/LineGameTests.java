@@ -10,7 +10,9 @@ import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.Trams;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +26,9 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -74,6 +78,65 @@ public final class LineGameTests {
                 .thenExecute(() -> h.assertTrue(player.blockPosition().equals(platform) && !player.hasData(Visits.GOT_ON), "they are at " + player.blockPosition()))
                 .thenWaitUntil(InstanceGameTests.gone(h, station))
                 .thenExecute(() -> TestPlayers.leave(player)).thenSucceed();
+    }
+
+    private record Heard(long at, ServerLevel level, Vec3 from, String what) {}
+
+    /** With somebody in either tram at once, and at the stop before: what the loudspeaker says it says to the end, and both trams wait for theirs. */
+    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line_voice", timeoutTicks = 16000)
+    public static void itSaysOneThingAfterTheOther(GameTestHelper h) {
+        if (!StandInTrams.here) {
+            h.succeed();
+            return;
+        }
+        int was = Stage.hurry;
+        Stage.hurry = 10;
+        StandInTrams.ALL.clear();
+        List<Heard> heard = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> ears = e -> {
+            if (e.getLevel() instanceof ServerLevel in && e.getSound() != null && e.getSound().value().getLocation().getPath().startsWith("line.")) heard.add(new Heard(in.getGameTime(), in, e.getPosition(), e.getSound().value().getLocation().getPath()));
+        };
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, ears);
+        ServerLevel level = h.getLevel();
+        BlockPos stop = GreyStop.build(level, h.absolutePos(new BlockPos(4, 30, 4)), Direction.EAST);
+        ServerPlayer one = TestPlayers.join(level.getServer()), other = TestPlayers.join(level.getServer());
+        for (ServerPlayer player : List.of(one, other)) player.teleportTo(stop.getX() + 0.5, stop.getY() + 2, stop.getZ() + 4.5);
+        TramStops.Clock clock = TramStops.nearest(level, stop, 16).orElseThrow();
+        Instance[] station = new Instance[1];
+        clock.begin();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(clock.tram().isPresent(), "no tram comes"))
+                .thenExecute(() -> StandInTrams.ALL.getFirst().riders.addAll(List.of(one, other)))
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(Setting.of(one.level()).isPresent() && Setting.of(other.level()).isPresent(), "they are still at the stop")))
+                .thenExecute(() -> {
+                    station[0] = Instances.around(one).orElseThrow();
+                    with(one).riders.clear();
+                })
+                .thenWaitUntil(() -> h.assertTrue(station[0].stage().on().isPresent() && station[0].stage().back().isPresent(), "the two trams do not come"))
+                .thenExecute(() -> {
+                    ((StandInTrams.One) station[0].stage().on().get()).riders.add(one);
+                    ((StandInTrams.One) station[0].stage().back().get()).riders.add(other);
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(other.level() == level && Instances.around(one).filter(i -> i != station[0]).isPresent(), "one of them gets nowhere")))
+                .thenExecute(() -> {
+                    with(one).riders.clear();
+                    with(other).riders.clear();
+                    NeoForge.EVENT_BUS.unregister(ears);
+                    Stage.hurry = was;
+                    for (int i = 0; i < heard.size(); i++) for (int k = i + 1; k < heard.size(); k++) {
+                        Heard first = heard.get(i), then = heard.get(k);
+                        int lasts = (first.what.endsWith("coming") ? 481 : 313) / 10;
+                        h.assertTrue(first.level != then.level || !first.from.closerThan(then.from, 200) || then.at - first.at >= lasts, then + " cuts into " + first);
+                    }
+                    List<String> there = heard.stream().filter(e -> e.level != level && station[0].holds(e.level, BlockPos.containing(e.from))).map(Heard::what).toList();
+                    h.assertTrue(there.equals(List.of("line.coming", "line.coming", "line.leaving", "line.leaving")), "at the station they heard " + there);
+                    h.assertTrue(heard.stream().filter(e -> e.level == level).map(Heard::what).toList().equals(List.of("line.coming", "line.leaving")), "at the stop they heard " + heard);
+                    TestPlayers.leave(one);
+                    TestPlayers.leave(other);
+                })
+                .thenWaitUntil(InstanceGameTests.eachTick(() -> h.assertTrue(InstanceGameTests.instances(h).all().stream().noneMatch(i -> i.stage() != null), "the stations still stand")))
+                .thenWaitUntil(() -> h.assertTrue(!lit(level, stop) && mayCome(level, stop.above(2)), "its night is not over"))
+                .thenSucceed();
     }
 
     /** From the stop into the dream, through two stages and home again to where they got on. */

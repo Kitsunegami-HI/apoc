@@ -47,7 +47,7 @@ public final class Stage {
     private static final int QUIET = 200, BOARDS = 600, SAYS = 330;
     /** For tests and scenes: how many times as fast all that waiting goes by. */
     public static int hurry = 1;
-    /** With nobody in it for so long it is over; where a tram has left somebody behind, the next comes so long after, or sooner; in ticks. */
+    /** With nobody in it for so long it is over; where a tram has left somebody behind, the next comes so long after; in ticks. */
     private static final int DESERTED = 200, AGAIN = 200;
     /** How far about the platform the infected turn away as the trams come, and as long as it stands, in blocks. */
     private static final int CLEARS = 64;
@@ -99,6 +99,9 @@ public final class Stage {
     private final Kept kept;
     private Step step;
     private int ticks, deserted;
+    private final Voice voice = new Voice();
+    /** Once it is done: when a tram is sent for again at the soonest. */
+    private int due;
     private @Nullable UUID horde;
     private boolean peopled;
     /** The trams that stand there, or come. */
@@ -216,7 +219,7 @@ public final class Stage {
             case QUIET -> {
                 if (ticks < QUIET / hurry) break;
                 go(Step.HOLDS);
-                TramStops.says(level, middle, TramStops.COMING.get());
+                voice.says(level, middle, Voice.Line.COMING);
                 int size = (8 + 4 * kept.number()) * inside.size();
                 horde = HordeService.get().request(level, new HordeService.Request(middle, size, tier(), Optional.empty(), CAUSE), inside.stream().map(Entity::getUUID).toList()).orElse(null);
                 if (horde == null) LOG.info("Nobody comes to {}: no infected, or the world has none spawn", instance);
@@ -231,8 +234,8 @@ public final class Stage {
             case DONE -> {
                 if (ticks % 20 == 1) RepelEvent.post(level, middle.getCenter(), CLEARS, 40);
                 // Whoever is left there has both ways at any time.
-                if (on != null && back != null || ticks % AGAIN != 1) break;
-                TramStops.says(level, middle, TramStops.COMING.get());
+                if (on != null && back != null || ticks < due || !voice.says(level, middle, Voice.Line.COMING)) break;
+                due = ticks + AGAIN;
                 if (on == null) track(instance, station.on()).flatMap(track -> Trams.get().send(level, track, new On(instance))).ifPresent(tram -> on = tram);
                 if (back == null) track(instance, station.back()).flatMap(track -> Trams.get().send(level, track, new Back(instance))).ifPresent(tram -> back = tram);
             }
@@ -279,7 +282,8 @@ public final class Stage {
     /** One that stands till somebody is in it, and then for a while longer. */
     private abstract class Waiting implements Trip {
         final Instance instance;
-        private int boarded;
+        /** For how long somebody has been in it, and how long it is since it was said that it leaves; -1 before that. */
+        private int boarded, said = -1;
 
         Waiting(Instance instance) {
             this.instance = instance;
@@ -295,10 +299,16 @@ public final class Stage {
         public boolean goes(Tram tram) {
             if (tram.riders().isEmpty()) {
                 boarded = 0;
+                said = -1;
                 return false;
             }
-            if (++boarded == (BOARDS - SAYS) / hurry) TramStops.says((ServerLevel) tram.entity().level(), tram.entity().blockPosition().above(3), TramStops.LEAVING.get());
-            if (boarded < BOARDS / hurry) return false;
+            boarded++;
+            if (said < 0) {
+                // The one loudspeaker is for both trams: the other's may have to be heard out first.
+                if (boarded >= (BOARDS - SAYS) / hurry && voice.says((ServerLevel) tram.entity().level(), tram.entity().blockPosition().above(3), Voice.Line.LEAVING)) said = 0;
+                return false;
+            }
+            if (++said < SAYS / hurry) return false;
             leaves();
             return true;
         }
@@ -331,6 +341,7 @@ public final class Stage {
         @Override
         public void over(Tram tram) {
             on = null;
+            due = ticks + AGAIN;
         }
     }
 
@@ -358,6 +369,7 @@ public final class Stage {
         @Override
         public void over(Tram tram) {
             back = null;
+            due = ticks + AGAIN;
         }
     }
 
