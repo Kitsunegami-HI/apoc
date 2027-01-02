@@ -199,6 +199,7 @@ PAGES = [
 
 # Which looks to draw, where that is not one for each model of its own: by a pattern of ids, the first that fits.
 LOOKS = {
+    "contact_wire": ["at=0"],
     "stencil_decal": [f"face=wall,kind={n}" for n in range(10)], "wall_number": [f"face=wall,number={n}" for n in range(1, 10)],
     "surface_cracks": ["face=wall"], "bullet_holes": ["face=wall"], "rust_stain_decal": ["face=wall", "face=floor"], "rebar_burst": ["facing=up", "facing=north", "facing=down"],
     "blood_decal": [f"amount={n}" for n in (1, 2, 3)], "*_branch": [""], "ivy": ["south=true"],
@@ -234,7 +235,8 @@ LAID = {
     "manor_banister[variant=1]": ["$ 0 0 0", "$ 1 1 0", "$ 2 2 0"],
     "platform_lamp_post": ["$ 0 0-2 0"], "platform_lamp": ["platform_lamp_post 0 0-2 0", "$ 0 3 0"], "platform_edge": ["$ 0-5 0 0", "weathered_concrete 0-5 0 1"],
     "catenary_post": ["$ 0 0-2 0"], "catenary_beam": ["catenary_post 0 0-3 0", "catenary_post 7 0-3 0", "$ 1-6 2 0"], "catenary_hanger": ["catenary_beam 0-4 1 0", "$ 2 0 0"],
-    "contact_wire[at=0]": [f"$[at={n}] 0 0 {n}" for n in range(16)] + ["$ 0 0 16"],
+    "fallen_petals[floats=true]": ["minecraft:water 0-1 0 0-1", "$ 0-1 1 0-1"],
+    "contact_wire*": [f"$[at={n}] 0 0 {n}" for n in range(16)] + ["$ 0 0 16"],
     "chain_post[piece=post]": ["$ 0-1 0 0"], "chain_post": ["$ 0-4 0 0", "$[piece=post] 0 0 0", "$[piece=post] 2 0 0", "$[piece=post] 4 0 0"],
     "gas_lamp": ["gas_lamp_post 0 0-1 0", "$ 0 2 0"],
     **{f"shipping_container_{c}": ["$ 0-3 0-1 0-2", "shipping_container_roof 0-3 2 0-2"] for c in ("red", "blue", "green", "yellow")},
