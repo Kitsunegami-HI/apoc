@@ -105,6 +105,7 @@ final class Script {
             LOG.info("{} {} {} after {} ticks", name.toUpperCase(java.util.Locale.ROOT), step.name, waited > giveUp ? "DID NOT HAPPEN" : "happened", waited);
         }
         if (!happened || ++ticks < step.settle) return;
+        LOG.info("{} {} is drawn at {} frames a second", name.toUpperCase(java.util.Locale.ROOT), step.name, MC.getFps());
         Screenshot.grab(MC.gameDirectory, String.format("%s-%02d-%s.png", name, index, step.name), MC.getMainRenderTarget(), said -> {});
         server.execute(() -> {
             ServerPlayer p = player(server);
