@@ -273,7 +273,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 每种两张图：`0` 是原样，`1` 左右对调，车往西开、站台在它左边，草木和摆设也不一样。
 
-**在世界里长出来**靠 apoc-land：它们和野外地点一样，是 `data/apoc_instance/apoc_land/place/stop_<名字>.json`，连同结构、结构集、标签、出货，都由同一个脚本写。`size` 写 `long`：单独一档，256 格见方里最多一座，一处试两种，都没有合适的地就空着；平均一片降落范围（1024 格见方）里两座出头。没装 apoc-land 就只能用命令铺。
+**在世界里长出来**靠 apoc-land：它们和野外地点一样，是 `data/apoc_instance/apoc_land/place/stop_<名字>.json`，连同结构、结构集、标签、出货，都由同一个脚本写。`size` 写 `long`：单独一档，256 格见方里最多一座，一处试两种，都没有合适的地就空着；平均一片降落范围（1024 格见方）里两座上下。没装 apoc-land 就只能用命令铺。
 
 **加一种站**：在 `build_stops.py` 里照现成的写一个函数（轨道、站台、`w.clock()`、灯、站名牌），在 `STOPS`、`PLACES`、`WORTH` 里各加一行，`Stops.NAMES` 和两份语言文件里也加上，再跑：
 
