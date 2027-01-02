@@ -99,6 +99,14 @@ public final class LineScenes {
             run(p, "gamerule doMobSpawning true");
             run(p, "apoc_instance stop next apoc_instance:" + name);
         }, NOTHING, () -> true, 10));
+        if (name.equals("offing")) {
+            // Before anybody comes: who is with him comes along through the water, and stands in it.
+            steps.add(new Step("along", p -> {
+                Stage.hurry = 1;
+                at(p, "gate", -24, -1, 22, 0, 1, 0);
+            }, NOTHING, () -> true, 150));
+            steps.add(new Step("came_along", LineScenes::companions, NOTHING, () -> true, 20));
+        }
         steps.add(new Step("sortie", p -> {
             Stage.hurry = 1;
             run(p, "attribute @s minecraft:generic.knockback_resistance base set 1");
@@ -143,8 +151,7 @@ public final class LineScenes {
                 steps.add(new Step("relit", p -> at(p, "gate", 0, 0, 0, -20, 30, 20), NOTHING, () -> trams() >= 2 && standing, 60));
             }
             default -> {
-                steps.add(new Step("wades", p -> at(p, "gate", -14, 0, -13, 10, 2, -2), NOTHING, () -> true, 200));
-                steps.add(new Step("waded", LineScenes::companions, NOTHING, () -> true, 60));
+                for (int i = 1; i <= 5; i++) steps.add(new Step("wades_" + i, LineScenes::companions, NOTHING, () -> true, 80));
                 steps.add(new Step("held_out", p -> at(p, "gate", 0, 0, 0, 20, 2, 20), NOTHING, () -> trams() >= 2 && standing, 60));
             }
         }
@@ -153,12 +160,6 @@ public final class LineScenes {
             foes(p).forEach(Entity::kill);
         }, NOTHING, () -> true, 40));
         steps.add(new Step("lost_open", LineScenes::switches, NOTHING, () -> true, 160));
-        // With nobody left to fight: she comes along through the water, and stands in it.
-        steps.add(new Step("along", p -> {
-            p.closeContainer();
-            at(p, "gate", -24, 0, 20, 0, 1, 0);
-        }, NOTHING, () -> true, 220));
-        steps.add(new Step("came_along", LineScenes::companions, NOTHING, () -> true, 20));
         return steps;
     }
 
