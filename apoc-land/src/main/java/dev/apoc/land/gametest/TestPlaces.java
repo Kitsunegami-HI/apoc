@@ -107,11 +107,12 @@ final class TestPlaces {
         return all;
     }
 
-    /** The walled place as a long one, where there is town land within 96 blocks; and the slope, a middle one. */
+    /** The walled place as a long one, where there is town land within 96 blocks; and once more as a middle one, anywhere. */
     static Map<ResourceLocation, Place> byATown(ServerLevel level) {
-        Map<ResourceLocation, Place> all = all(level);
-        all.keySet().retainAll(List.of(WALLED, SLOPE));
+        Map<ResourceLocation, Place> all = kin(level, false);
+        all.keySet().retainAll(List.of(WALLED));
         Place its = all.get(WALLED);
+        all.put(OWN, its);
         Place.Site site = new Place.Site(Place.Kind.LEVEL, 9, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.empty(), Optional.of(96));
         all.put(WALLED, place(level, Place.Size.LONG, 10, site, its.trees(), List.of(), List.of(), false, null, its.parts().toArray(Place.Part[]::new)));
         return all;
