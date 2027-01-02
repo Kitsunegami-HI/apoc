@@ -260,7 +260,9 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 - `from_stage`、`to_stage` 是第几站到第几站会抽到它；同一趟里没去过的先抽。
 - `seconds` 是从尸群叫来算起要撑多久，每往后一站多 5 秒。它们走到站台要半分多钟，所以少于 80 没什么可打的。
 
-主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮。
+主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`，和它埋在轨道下面几格 `up`，不写是 1，轨道架在水上的写 2）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮；占多格的（候车亭）算一盏，一起亮。
+
+画好的三座在 `data/apoc_instance/structure/stop/`，由 `tools/structures/build_stops.py` 生成，不要手改：`mirror`（水镜，浅水里，站台后面一棵樱花）、`fishing`（漁火，站台对着海）、`backstreet`（裏町，夹在两排民宅中间，房子是城镇里的那些）。模板里车往东开，站台在南边，x 48 是正中。用的方块是 apoc-facility 的 `StopBlocks`。`/apoc_instance stop build <名字>` 在脚下铺一座，`-PinstanceScenes=stops`（再加 apoc-ark、apoc-facility）把三座各拍一套。
 
 ## 自己检查
 

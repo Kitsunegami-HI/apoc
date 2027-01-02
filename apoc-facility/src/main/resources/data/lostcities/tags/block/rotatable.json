@@ -549,6 +549,18 @@
     "apoc_facility:manor_fusuma",
     "apoc_facility:manor_scroll",
     "apoc_facility:manor_altar",
-    "apoc_facility:manor_piano_marks"
+    "apoc_facility:manor_piano_marks",
+    "apoc_facility:rail_track_water",
+    "apoc_facility:tram_shelter",
+    "apoc_facility:tram_stop_board",
+    "apoc_facility:corner_mirror",
+    "apoc_facility:platform_edge",
+    "apoc_facility:platform_lamp_post",
+    "apoc_facility:platform_lamp",
+    "apoc_facility:catenary_post",
+    "apoc_facility:catenary_beam",
+    "apoc_facility:catenary_hanger",
+    "apoc_facility:contact_wire",
+    "apoc_facility:fallen_petals"
   ]
 }

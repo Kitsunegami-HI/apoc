@@ -427,14 +427,20 @@ def within(old: bool = False) -> Part:
     for way in (-1, 1): s.face([(way * WI, F, -99), (way * WI, eave, -99), (way * WI, eave, 99), (way * WI, F, 99)], s.look('left' if way < 0 else 'right', 'left' if way < 0 else 'right', _lined), (-way, 0, 0))
     for end in (-1, 1):
         look = s.look('fore' if end > 0 else 'aft', 'front' if end > 0 else 'back', _ended)
-        s.face([(-FACE, F, end * END_IN), (-FACE, 59.6, end * END_IN), (FACE, 59.6, end * END_IN), (FACE, F, end * END_IN)], look, (0, 0, -end))
+        # As high as the ceiling, and a hair more: over that is her roof.
+        arch = [(FACE, 57.95), (8.2, 58.5), (0, 59.1), (-8.2, 58.5), (-FACE, 57.95)]
+        s.face([(-FACE, F, end * END_IN), *((x, y, end * END_IN) for x, y in reversed(arch)), (FACE, F, end * END_IN)], look, (0, 0, -end))
         for way in (-1, 1):
             a, b = (FACE, END_IN), (WI, corner_in(WI))
-            s.face([(way * a[0], F, end * a[1]), (way * a[0], 59.6, end * a[1]), (way * b[0], 59.6, end * b[1]), (way * b[0], F, end * b[1])], look, (-way * .5, 0, -end))
-    s.face([(-WI, F, -END_IN), (-WI, F, END_IN), (WI, F, END_IN), (WI, F, -END_IN)], s.look('floor', 'top', _boards), UP)
+            s.face([(way * a[0], F, end * a[1]), *((way * x, y, end * corner_in(x)) for x, y in ((FACE, 57.95), (14.7, 56.95), (19.4, 55.15), (WI, 53.2))), (way * b[0], F, end * b[1])], look, (-way * .5, 0, -end))
+    c = corner_in(WI)                                                  # her corners are cut off, and so is all that lies in them
+    s.face([(-WI, F, -c), (-WI, F, c), (-FACE, F, END_IN), (FACE, F, END_IN), (WI, F, c), (WI, F, -c), (FACE, F, -END_IN), (-FACE, F, -END_IN)], s.look('floor', 'top', _boards), UP)
     top = s.look('overhead', 'top', _overhead)
     line = [(-WI * a, eave + 6.0 * b) for a, b in VAULT] + [(WI * a, eave + 6.0 * b) for a, b in reversed(VAULT[:-1])]
-    for (a, ya), (b, yb) in zip(line, line[1:]): s.face([(a, ya, -END_IN), (a, ya, END_IN), (b, yb, END_IN), (b, yb, -END_IN)], top, (0, -1, 0), detail=.5)
+    ends = lambda x: corner_in(max(abs(x), FACE)) + .2
+    bend = float(np.interp(FACE, [q[0] for q in line], [q[1] for q in line]))
+    line = sorted([*line, (-FACE, bend), (FACE, bend)])                 # where her face turns into her corners
+    for (a, ya), (b, yb) in zip(line, line[1:]): s.face([(a, ya, -ends(a)), (a, ya, ends(a)), (b, yb, ends(b)), (b, yb, -ends(b))], top, (0, -1, 0), detail=.5)
     for z in (-84, -58, -29, 0, 29, 58, 84):                            # the ribs it is nailed to
         s.tube([(x * .992, y - .25, z) for x, y in line], .55, f'enamel:{CEILING}', sides=4, ends=False)
     return s
@@ -461,7 +467,7 @@ def _benches(s: Part) -> None:
         for i in range(3):                                              # and what one leans on
             y0 = BENCH + .9 + i * 2.5
             lo, hi = cross(b - .9 + i * .25, WI)
-            s.box((lo, y0, -57), (hi, y0 + 2.3, 57), f'timber:#6a3a32', loose=True, skip=('east' if way > 0 else 'west',), on={'side': slat(('back', way, i), (.1, .16, .36)[i])})
+            s.box((lo, y0, -57), (hi, y0 + 2.3, 57), f'timber:#6a3a32', loose=True, on={'side': slat(('back', way, i), (.1, .16, .36)[i])})
         lo, hi = cross(a + 1.4, a + 2.0)
         s.box((lo, F, -56), (hi, BENCH - 1.5, 56), 'paint:#39302c', on={'side': lambda p: p.lift(-p.every(8, 1.4, 'x') * p.box(2, 3, p.w - 2, p.h - 2, .2) * .2)}, skip=('up', 'down'))
         for z in (-57.6, 57.6):                                         # a pipe at either end, from the back down to the floor

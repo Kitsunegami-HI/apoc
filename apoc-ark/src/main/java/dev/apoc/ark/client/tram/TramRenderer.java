@@ -79,7 +79,11 @@ final class TramRenderer extends EntityRenderer<Tram> {
         part("roof", stack, buffers, light);
         part("within", stack, buffers, in);
         part(tram.lit() ? "lights_on" : "lights_off", stack, buffers, light);
+        stack.pushPose();
+        // They hang: what shines is as bright from below as if one looked down on it.
+        if (tram.lit()) stack.last().normal().scale(1, -1, 1);
         part(tram.lit() ? "lamps_on" : "lamps_off", stack, buffers, in);
+        stack.popPose();
         if (near) {
             part("under", stack, buffers, light);
             part("fittings", stack, buffers, in);

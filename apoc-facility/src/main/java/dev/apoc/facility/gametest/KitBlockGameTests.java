@@ -21,6 +21,7 @@ import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.land.BareTrunkBlock;
 import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
@@ -111,7 +112,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, ManorBlocks.MANOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, ManorBlocks.MANOR, LandBlocks.LAND, SeaBlocks.SEA, StopBlocks.STOP).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -144,7 +145,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 108, big.size() + " big things");
+        h.assertTrue(big.size() == 112, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             // The space between the feet of an arch is not part of it.
@@ -578,7 +579,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 351, all.size() + " blocks");
+        h.assertTrue(all.size() == 363, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

@@ -7,6 +7,8 @@ import dev.apoc.ark.tram.Tram;
 import dev.apoc.ark.tram.TramLine;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.client.FxClient;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -21,6 +23,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** The tram on the client: how it comes out of nothing and goes back there, and what is heard of it. */
@@ -28,6 +31,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class TramClient {
     /** The pale light of what it comes out of. */
     private static final int SPARKS = 0xBFE3FF;
+    /** The light each throws. */
+    private static final Map<Tram, TramGlow> GLOWS = new WeakHashMap<>();
 
     private TramClient() {}
 
@@ -57,6 +62,7 @@ public final class TramClient {
     static void tick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Tram tram) || !tram.level().isClientSide()) return;
         long now = tram.level().getGameTime();
+        GLOWS.computeIfAbsent(tram, t -> new TramGlow()).tick(tram, tram.lit() && !tram.fading && (tram.formed() == 0 || now - tram.formed() > Tram.FORMS / 2));
         if (tram.formed() != 0 && !tram.forming) {
             tram.forming = true;
             int since = (int) Math.max(0, now - tram.formed());
@@ -66,6 +72,13 @@ public final class TramClient {
             tram.fading = true;
             FxClient.dissolveEntity(tram, along(tram, false), Tram.FADES, SPARKS);
         }
+    }
+
+    @SubscribeEvent
+    static void left(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() || !(event.getEntity() instanceof Tram tram)) return;
+        TramGlow glow = GLOWS.remove(tram);
+        if (glow != null) glow.out(event.getLevel());
     }
 
     @SubscribeEvent

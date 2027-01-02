@@ -29,6 +29,8 @@
     "apoc_facility:thin_ice",
     "apoc_facility:float_lantern",
     "apoc_facility:metal_catwalk",
-    "apoc_facility:fuel_lattice"
+    "apoc_facility:fuel_lattice",
+    "apoc_facility:rail_track_water",
+    "apoc_facility:tram_shelter"
   ]
 }

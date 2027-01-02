@@ -72,11 +72,9 @@ def _edge(variant: int):
             c = p.crack(p.w * .55, 0, 26, 95, 'split', width=.7, wander=.35, fork=.2); p.lift(-c * .24); p.lay(MOSSY, c * .4)
     lip = lambda p: (p.lift(-step(p.y, p.h - 1.4, p.h) * .1), p.lay('#a39d8b', p.patches(.35, 5, 'knock', edge=.1) * step(p.y, 2, 0) * .6))
     s.box((0, 0, 2.4), (16, 12.6, 16), 'concrete', on={'north': face}, skip=('west', 'east', 'up', 'down', 'south'))
-    if variant == 2:                                                    # a corner has broken out of the slab, and grass has come up there
+    if variant == 2:                                                    # a corner has broken out of the slab
         prism(s, 'y', [(0, .6), (8.6, .6), (10.2, 2.6), (12.4, 3.4), (13.4, 5.6), (16, 6.2), (16, 16), (0, 16)], 12.6, 16, 'concrete', skip=(5, 6, 7, 8), on={9: lambda p: p.lay('#5b594e', p.patches(.2, 9, 'd', edge=.3) * .3), **{i: (lambda p: p.lift(-.12)) for i in (1, 2, 3, 4)}})
         s.box((8.4, 12.4, 2.4), (16, 12.9, 8), 'soil', only=('up',), hollow=True)
-        from .street import _tuft
-        _tuft(s, 13.2, 4.6, 7.5, 5, 30, 12.9, 'edge a', .25, 12)
     else:
         s.box((0, 12.6, .6), (16, 16, 16), 'concrete', on={'up': top, 'north': lip}, skip=('west', 'east', 'south'))
         with s.only(every=('x', 3)):

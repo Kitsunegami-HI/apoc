@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 public final class StopBlocks {
     public static final BlockSet STOP = new BlockSet();
     /** How bright the lamps are, and the tube in the shelter. */
-    private static final int LAMP = 14, TUBE = 12;
+    private static final int LAMP = 15, TUBE = 14;
     /** The cell of the shelter its tube is in. */
     public static final int TUBED = 32;
 

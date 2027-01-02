@@ -144,6 +144,10 @@
     "apoc_facility:manor_fusuma",
     "apoc_facility:manor_scroll",
     "apoc_facility:manor_altar",
-    "apoc_facility:manor_piano_marks"
+    "apoc_facility:manor_piano_marks",
+    "apoc_facility:rail_track_water",
+    "apoc_facility:tram_shelter",
+    "apoc_facility:tram_stop_board",
+    "apoc_facility:corner_mirror"
   ]
 }

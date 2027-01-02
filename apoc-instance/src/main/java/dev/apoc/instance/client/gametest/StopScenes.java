@@ -2,6 +2,7 @@ package dev.apoc.instance.client.gametest;
 
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.client.gametest.Script.Step;
+import dev.apoc.instance.line.Stage;
 import dev.apoc.instance.line.Stops;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +52,7 @@ public final class StopScenes {
             if (SCENE.startsWith("stops_") && !SCENE.equals("stops_" + name)) continue;
             int at = 600 + 400 * n++;
             steps.add(new Step(name + "_away", p -> {
+                Stage.hurry = 1;
                 run(p, "gamerule doDaylightCycle false");
                 run(p, "gamerule doMobSpawning false");
                 run(p, "weather clear 100000");
@@ -67,17 +69,21 @@ public final class StopScenes {
                 run(p, "time set 18000");
                 p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPosition(Vec3.atCenterOf(stop)).withPermission(4), "apoc_instance stop now");
             }, NOTHING, () -> true, 500));
-            steps.add(new Step(name + "_comes", p -> see(p, -9, 2.62, 4.4, 14, 2.0, 1.0), NOTHING, () -> standing, 30));
+            steps.add(new Step(name + "_comes", p -> see(p, -6.6, 2.62, 4.6, 14, 2.1, 1.4), NOTHING, () -> standing, 30));
             steps.add(new Step(name + "_track", p -> see(p, -21, 3.2, 1.4, 0, 2.6, 1.6), NOTHING, () -> true, 60));
-            steps.add(new Step(name + "_over", p -> see(p, -20, 13, -17, 0, 1.5, 2), NOTHING, () -> true, 60));
-            steps.add(new Step(name + "_waits", p -> see(p, 1, 2.62, 6.5, 0.4, 2.1, -6), NOTHING, () -> true, 50));
+            steps.add(new Step(name + "_over", p -> see(p, -20, name.equals("backstreet") ? 25 : 13, -17, 0, 1.5, 2), NOTHING, () -> true, 60));
+            steps.add(new Step(name + "_waits", p -> see(p, -0.6, 2.62, 5.2, 0.4, 2.1, -6), NOTHING, () -> true, 50));
             steps.add(new Step(name + "_face", p -> see(p, 12.2, 2.0, 2.6, 5.5, 2.0, 0.2), NOTHING, () -> true, 50));
             if (n == 1) {
                 steps.add(new Step(name + "_in", p -> see(p, -4.9, 2.62, 0, 6, 2.15, 0), NOTHING, () -> true, 50));
                 steps.add(new Step(name + "_bench", p -> see(p, 1.6, 2.62, 0.3, -1.8, 1.8, -2.2), NOTHING, () -> true, 50));
                 steps.add(new Step(name + "_stand", p -> see(p, 3.4, 2.7, -0.4, 7, 2.0, 0), NOTHING, () -> true, 50));
             }
-            steps.add(new Step(name + "_leaves", p -> see(p, 9, 2.62, 4.4, -10, 2.0, 1.0), NOTHING, () -> !standing, 90));
+            steps.add(new Step(name + "_leaves", p -> {
+                // It has stood long enough for the pictures.
+                Stage.hurry = 20;
+                see(p, 9, 2.62, 4.4, -10, 2.0, 1.0);
+            }, NOTHING, () -> !standing, 70));
         }
         return steps;
     }

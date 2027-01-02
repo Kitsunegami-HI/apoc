@@ -6,6 +6,7 @@ import dev.apoc.facility.kit.PlantBlock;
 import dev.apoc.facility.land.LandBlocks;
 import dev.apoc.facility.manor.ManorBlocks;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.shader.ShaderBlocks;
@@ -32,7 +33,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ShaderPlantGameTests {
     /** What lies flat on the ground no wind moves, nor ice. */
-    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get(), WildBlocks.LOOSE_HAY.get());
+    private static final Set<Block> STILL = Set.of(TownBlocks.MOSS_CARPET_PATCH.get(), TownBlocks.LEAF_LITTER.get(), LandBlocks.ASH_COVER.get(), LandBlocks.TWIGS.get(), WildBlocks.ICICLES.get(), WildBlocks.LOOSE_HAY.get(), StopBlocks.FALLEN_PETALS.get());
 
     /** To a shader pack the fuel is one of the blue lights it knows: else its light would be a torch's there. */
     @GameTest(template = "gametest/empty")

@@ -112,7 +112,7 @@ def mirror() -> Stop:
     t, far = w.track, w.track - 4
     for x in range(LONG):
         for z in range(w.d):
-            bed = ("minecraft:gravel", "minecraft:gravel", "minecraft:gravel", "minecraft:clay", "minecraft:mossy_cobblestone", "minecraft:dirt")[int(6 * roll(dice(5, x // 2, 0, z // 2)))]
+            bed = ("minecraft:gravel", "minecraft:gravel", "minecraft:gravel", "minecraft:gravel", "minecraft:coarse_dirt", "minecraft:mud")[int(6 * roll(dice(5, x, 0, z)))]
             w.set(x, -3, z, "minecraft:dirt"), w.set(x, -2, z, bed), w.set(x, -1, z, WATER)
             for y in range(0, 12): w.set(x, y, z, AIR)
     w.rails(t, "rail_track_water"), w.rails(far, "rail_track_water")
@@ -235,7 +235,7 @@ def backstreet() -> Stop:
     w.clock()
     w.thing("tram_shelter", 45, 1, t + 4, "north", lit="false")
     w.thing("tram_stop_board", 39, 1, t + 5, "north", variant="2")
-    for x in range(36, 61): w.set(x, 1, t + 3, F + "tactile_dots", {"facing": "north"})
+    for x in range(36, 61): w.set(x, 0, t + 3, F + "tactile_dots", {"facing": "north"})
     w.thing("drink_machine_red", 51, 1, t + 6, "north"), w.thing("drink_machine_white", 52, 1, t + 6, "north")
     w.set(54, 1, t + 6, F + "post_box", {"facing": "north"})
     for x in (37, 43, 58): w.lamp(x, t + 6)
