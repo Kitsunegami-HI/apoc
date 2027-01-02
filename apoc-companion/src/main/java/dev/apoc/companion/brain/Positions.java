@@ -301,7 +301,7 @@ public final class Positions {
     /** Whether one could stand at {@code pos}, as the blocks have it: ground under it, feet and head free (cheap; the paths' own check comes last). */
     static boolean cheapStand(Level level, BlockPos pos) {
         BlockPos below = pos.below();
-        return !level.getBlockState(below).getCollisionShape(level, below).isEmpty() && Terrain.passable(level, pos) && level.getBlockState(below).getFluidState().isEmpty();
+        return !level.getBlockState(below).getCollisionShape(level, below).isEmpty() && Terrain.passable(level, pos) && !Terrain.wet(level, below, level.getBlockState(below));
     }
 
     /** Whether there is something solid beside {@code pos}, at the feet or the head: cover, or a wall to lean out from. */

@@ -85,7 +85,7 @@ final class SeaGround {
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         for (int i = 0; i < 40 && y > chunk.getMinBuildHeight(); i++, y--) {
             BlockState state = chunk.getBlockState(at.set(x, y, z));
-            if (!state.getFluidState().isEmpty()) return y + 1 - 1.3F;
+            if (!state.getFluidState().isEmpty() && state.getFluidState().getHeight(chunk, at) > 0) return y + 1 - 1.3F;
             if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || !state.blocksMotion()) continue;
             return y + 1;
         }

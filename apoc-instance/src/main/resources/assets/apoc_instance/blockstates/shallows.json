@@ -1,13 +1,66 @@
 {
   "variants": {
-    "ground=sand": {
-      "model": "apoc_instance:block/shallows_sand"
-    },
-    "ground=silt": {
-      "model": "apoc_instance:block/shallows_silt"
-    },
-    "ground=paved": {
-      "model": "apoc_instance:block/shallows_paved"
-    }
+    "": [
+      {
+        "model": "apoc_instance:block/shallows_0"
+      },
+      {
+        "model": "apoc_instance:block/shallows_0",
+        "y": 90
+      },
+      {
+        "model": "apoc_instance:block/shallows_0",
+        "y": 180
+      },
+      {
+        "model": "apoc_instance:block/shallows_0",
+        "y": 270
+      },
+      {
+        "model": "apoc_instance:block/shallows_1"
+      },
+      {
+        "model": "apoc_instance:block/shallows_1",
+        "y": 90
+      },
+      {
+        "model": "apoc_instance:block/shallows_1",
+        "y": 180
+      },
+      {
+        "model": "apoc_instance:block/shallows_1",
+        "y": 270
+      },
+      {
+        "model": "apoc_instance:block/shallows_2"
+      },
+      {
+        "model": "apoc_instance:block/shallows_2",
+        "y": 90
+      },
+      {
+        "model": "apoc_instance:block/shallows_2",
+        "y": 180
+      },
+      {
+        "model": "apoc_instance:block/shallows_2",
+        "y": 270
+      },
+      {
+        "model": "apoc_instance:block/shallows_3"
+      },
+      {
+        "model": "apoc_instance:block/shallows_3",
+        "y": 90
+      },
+      {
+        "model": "apoc_instance:block/shallows_3",
+        "y": 180
+      },
+      {
+        "model": "apoc_instance:block/shallows_3",
+        "y": 270
+      }
+    ]
   }
 }

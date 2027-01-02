@@ -54,11 +54,11 @@ public final class ShallowsScenes {
             see(p, X + 40, FLOOR + 6, Z + 32, X + 60, FLOOR, Z + 32);
         }, NOTHING, AT_ONCE, 240));
         steps.add(new Step("lanes", p -> {
-            lane(p, 0, "apoc_instance:shallows[ground=sand]");
+            lane(p, 0, "apoc_instance:shallows");
             run(p, "fill " + X + " " + (FLOOR - 1) + " " + (Z + 16) + " " + (X + 95) + " " + (FLOOR - 1) + " " + (Z + 31) + " sand");
             lane(p, 1, "water");
-            lane(p, 2, "apoc_instance:shallows[ground=silt]");
-            lane(p, 3, "apoc_instance:shallows[ground=paved]");
+            lane(p, 2, "apoc_instance:shallows");
+            lane(p, 3, "apoc_instance:shallows");
             run(p, "fill " + X + " " + FLOOR + " " + (Z + 64) + " " + (X + 95) + " " + FLOOR + " " + (Z + 71) + " stone");
             for (int l = 0; l < 4; l++) things(p, X, FLOOR + 1, Z + 16 * l);
             see(p, X + 2, FLOOR + 9, Z + 32, X + 40, FLOOR, Z + 32);

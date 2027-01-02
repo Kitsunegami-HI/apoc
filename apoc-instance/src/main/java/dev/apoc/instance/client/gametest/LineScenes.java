@@ -29,7 +29,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * Development only ({@code -PinstanceScenes=line}, with apoc-ark, apoc-raid, apoc-facility, apoc-gear, apoc-mobs, apoc-medical
  * and apoc-companion): a whole trip by the last tram: a plain stop, its lamps, the tram out of nothing, in with a companion,
  * through the dark, out into the dream, the fight, two trams, on with the one, and home with the other. {@code line_film}: a
- * picture every other tick besides. {@code line_fight}: only as far as the first station, and there at the real pace.
+ * picture every other tick besides. {@code line_fight}: only as far as the first station, and there at the real pace. {@code line_station:<name>}: to that
+ * station of the dream, and what is to be done there done, step by step.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class LineScenes {
@@ -89,7 +90,58 @@ public final class LineScenes {
         return steps;
     }
 
-    private static final Script SCRIPT = new Script("line", SCENE.equals("line_fight") ? fight() : STEPS, server -> {
+    /** To one station, on a sortie, and through it. */
+    private static List<Step> station(String name) {
+        List<Step> steps = new java.util.ArrayList<>(STEPS.subList(0, STEPS.stream().map(Step::name).toList().indexOf("holds")));
+        steps.add(2, new Step("next", p -> {
+            run(p, "apoc_raid sortie start @s");
+            run(p, "gamerule doMobSpawning true");
+            run(p, "apoc_instance stop next apoc_instance:" + name);
+        }, NOTHING, () -> true, 10));
+        steps.add(new Step("sortie", p -> {
+            Stage.hurry = 1;
+            run(p, "attribute @s minecraft:generic.knockback_resistance base set 1");
+            run(p, "apoc_raid sortie status");
+        }, NOTHING, () -> true, 240));
+        steps.add(new Step("begins", LineScenes::enemies, NOTHING, () -> true, 40));
+        switch (name) {
+            case "sunken" -> {
+                steps.add(new Step("wades", p -> at(p, "gate", -14, 0, -13, 10, 2, -2), () -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT), () -> true, 160));
+                steps.add(new Step("waded", LineScenes::companions, () -> MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON), () -> true, 60));
+                steps.add(new Step("search", LineScenes::search, NOTHING, () -> true, 30));
+                steps.add(new Step("half", p -> kill(p, 0.55), NOTHING, () -> true, 60));
+                steps.add(new Step("few", p -> {
+                    at(p, "gate", 0, 0, 0, 0, 1.6, -20);
+                    kill(p, 0.7);
+                    enemies(p);
+                }, NOTHING, () -> true, 340));
+                steps.add(new Step("called", LineScenes::enemies, NOTHING, () -> true, 20));
+                steps.add(new Step("clear", p -> kill(p, 1), NOTHING, () -> trams() >= 2 && standing, 60));
+            }
+            case "hanging" -> {
+                steps.add(new Step("dark", p -> at(p, "gate", -36, -0.4, -12, 0, 10, 0), NOTHING, () -> true, 60));
+                for (int i = 1; i <= 3; i++) {
+                    String box = "box_" + i;
+                    steps.add(new Step(box, p -> at(p, box, 0, 0, box.equals("box_3") ? -3 : 3, 0, 1.5, 0), NOTHING, () -> true, 50));
+                    steps.add(new Step(box + "_on", LineScenes::switches, NOTHING, () -> true, 20));
+                    steps.add(new Step(box + "_lights", p -> at(p, "gate", -36, -0.4, -12, 0, 10, 0), NOTHING, () -> true, i == 3 ? 120 : 160));
+                }
+                steps.add(new Step("relit", p -> at(p, "gate", 0, 0, 0, -20, 30, 20), NOTHING, () -> trams() >= 2 && standing, 60));
+            }
+            default -> {
+                steps.add(new Step("wades", p -> at(p, "gate", -14, 0, -13, 10, 2, -2), NOTHING, () -> true, 200));
+                steps.add(new Step("waded", LineScenes::companions, NOTHING, () -> true, 60));
+                steps.add(new Step("held_out", p -> at(p, "gate", 0, 0, 0, 20, 2, 20), NOTHING, () -> trams() >= 2 && standing, 60));
+            }
+        }
+        steps.add(new Step("lost", p -> {
+            at(p, "lost", 0, 0, -2, 0, 0.3, 0);
+            run(p, "apoc_raid loot show");
+        }, NOTHING, () -> true, 40));
+        return steps;
+    }
+
+    private static final Script SCRIPT = new Script("line", SCENE.equals("line_fight") ? fight() : SCENE.startsWith("line_station:") ? station(SCENE.substring(13)) : STEPS, server -> {
         ServerPlayer p = Script.player(server);
         standing = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(60), e -> is(e, "tram")).stream().anyMatch(e -> e instanceof dev.apoc.lib.service.Trams.Tram tram && tram.open());
         number = Instances.around(p).map(i -> i.stage() == null ? 0 : i.stage().number()).orElse(0);
@@ -143,6 +195,50 @@ public final class LineScenes {
             post.discard();
         }
         p.teleportTo(p.serverLevel(), stop.getX() + 7.5, stop.getY() + 2, stop.getZ() + 4.5, Set.of(), 110, 0);
+    }
+
+    /** So far from a marker of the station, looking at what is so far from it. */
+    private static void at(ServerPlayer p, String marker, double x, double y, double z, double tx, double ty, double tz) {
+        Vec3 o = Vec3.atBottomCenterOf(Instances.around(p).orElseThrow().place(marker).orElseThrow()), to = o.add(x, y, z);
+        p.teleportTo(p.serverLevel(), to.x, to.y, to.z, Set.of(), 0, 0);
+        look(p, o.add(tx, ty, tz));
+    }
+
+    private static List<Entity> foes(ServerPlayer p) {
+        return p.serverLevel().getEntities(p, p.getBoundingBox().inflate(160), e -> e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive());
+    }
+
+    /** That part of those there. */
+    private static void kill(ServerPlayer p, double part) {
+        List<Entity> all = foes(p);
+        all.stream().limit(Math.round(all.size() * part)).forEach(Entity::kill);
+        com.mojang.logging.LogUtils.getLogger().info("LINE {} of {} are dead", Math.round(all.size() * part), all.size());
+    }
+
+    private static void companions(ServerPlayer p) {
+        for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(40), e -> EntityType.getKey(e.getType()).getNamespace().equals("apoc_companion"))) {
+            com.mojang.logging.LogUtils.getLogger().info("LINE {} stands at {}, {} blocks off, on {}, in water {}", e.getName().getString(), e.position(), String.format("%.1f", e.distanceTo(p)), e.getBlockStateOn(), e.isInWater());
+            look(p, e.getEyePosition());
+        }
+    }
+
+    /** What the nearest thing to search is worth, as apoc-raid has it. */
+    private static void search(ServerPlayer p) {
+        BlockPos.findClosestMatch(p.blockPosition(), 24, 4, pos -> p.serverLevel().getBlockEntity(pos) instanceof net.minecraft.world.Container).ifPresent(pos -> {
+            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, Set.of(), 0, 90);
+            look(p, pos.getCenter());
+            com.mojang.logging.LogUtils.getLogger().info("LINE nearest to search: {} at {}", p.serverLevel().getBlockState(pos), pos);
+            run(p, "apoc_raid loot show");
+        });
+    }
+
+    /** Uses what they look at. */
+    private static void switches(ServerPlayer p) {
+        net.minecraft.world.phys.HitResult hit = p.pick(5, 1, false);
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult block) {
+            p.gameMode.useItemOn(p, p.serverLevel(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, block);
+            com.mojang.logging.LogUtils.getLogger().info("LINE he uses {}", p.serverLevel().getBlockState(block.getBlockPos()));
+        }
     }
 
     /** Says how many have come, and looks at the nearest. */

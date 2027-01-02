@@ -9,7 +9,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,8 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
@@ -41,7 +38,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * Water over the ankles, for as far as one sees, that one runs through. To whatever draws it, a shader pack too, it is the
- * game's own water; to whatever moves in it there is none, and one walks on its {@link Ground bed}.
+ * game's own water; to whatever moves in it there is none, and one walks on its {@link Bed bed}.
  * <p>
  * The two go by different heights of a fluid: it is drawn by {@link Fluid#getOwnHeight}, and something is in it by
  * {@link Fluid#getHeight}, which for this is none. Shader packs know water by the block a fluid is written as, which is
@@ -84,34 +81,11 @@ public final class Shallows {
         return one.onGround() && !one.isPassenger() && one.level().getBlockState(BlockPos.containing(one.getX(), one.getY() - 0.01, one.getZ())).is(BLOCK.get());
     }
 
-    /** What lies under it. */
-    public enum Ground implements StringRepresentable {
-        SAND("sand"), SILT("silt"), PAVED("paved");
-
-        private final String name;
-
-        Ground(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
-        }
-    }
-
     static final class Bed extends Block {
-        static final EnumProperty<Ground> GROUND = EnumProperty.create("ground", Ground.class);
         private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
         Bed(Properties properties) {
             super(properties);
-            registerDefaultState(stateDefinition.any().setValue(GROUND, Ground.SAND));
-        }
-
-        @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(GROUND);
         }
 
         @Override

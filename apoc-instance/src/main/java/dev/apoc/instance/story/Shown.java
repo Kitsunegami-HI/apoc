@@ -4,6 +4,7 @@ import dev.apoc.fx.Atmosphere;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
+import dev.apoc.instance.line.Stage;
 import dev.apoc.instance.line.Station;
 import java.util.HashMap;
 import java.util.Map;
@@ -56,7 +57,8 @@ public final class Shown {
 
     /** The hint {@code player} is to have on their screen now. */
     public static Optional<Component> hint(ServerPlayer player) {
-        return !player.isAlive() ? Optional.empty() : Instances.around(player).flatMap(instance -> Telling.step(player.serverLevel(), instance)).flatMap(Story.Step::hint);
+        return !player.isAlive() ? Optional.empty() : Instances.around(player).flatMap(instance -> Telling.step(player.serverLevel(), instance).flatMap(Story.Step::hint)
+                .or(() -> Optional.ofNullable(instance.stage()).flatMap(Stage::hint)));
     }
 
     /** The air {@code player} is to have now. Unlike the hint the dead keep it: they see the place still, and may come back in it. */

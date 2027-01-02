@@ -69,8 +69,8 @@ public final class TramStops {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocInstance.MODID);
     public static final Supplier<Block> BLOCK = BLOCKS.register("tram_stop", () -> new Stop(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1, 3_600_000).sound(SoundType.GRAVEL).noLootTable()));
     public static final Supplier<BlockEntityType<Clock>> CLOCK = BLOCK_ENTITIES.register("tram_stop", () -> BlockEntityType.Builder.of(Clock::new, BLOCK.get()).build(null));
-    /** What its loudspeaker says before the tram comes, and before it leaves. */
-    public static final Supplier<SoundEvent> COMING = sound("coming"), LEAVING = sound("leaving");
+    /** What its loudspeaker says before the tram comes, and before it leaves; and, at a station of the dream, the power as it comes back. */
+    public static final Supplier<SoundEvent> COMING = sound("coming"), LEAVING = sound("leaving"), POWER = sound("power");
     /** What of it is lit at midnight: any block that can be. */
     public static final TagKey<Block> LAMPS = TagKey.create(Registries.BLOCK, ApocInstance.id("tram_stop_lamps"));
 

@@ -18,7 +18,15 @@
     "before": 100,
     "after": 100
   },
-  "seconds": 100,
+  "fight": "clear",
   "hour": 18000,
+  "lost": {
+    "at": "lost",
+    "block": {
+      "Name": "apoc_facility:left_suitcase"
+    },
+    "base": 25,
+    "more": 5
+  },
   "air": "apoc_instance:dream_sunken"
 }

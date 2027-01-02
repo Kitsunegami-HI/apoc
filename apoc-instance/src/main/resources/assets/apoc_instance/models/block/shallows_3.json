@@ -1,6 +1,6 @@
 {
   "parent": "apoc_instance:block/shallows",
   "textures": {
-    "bed": "minecraft:block/sand"
+    "bed": "apoc_instance:block/shallows_3"
   }
 }

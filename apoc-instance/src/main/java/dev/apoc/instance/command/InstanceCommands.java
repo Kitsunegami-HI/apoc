@@ -14,6 +14,7 @@ import dev.apoc.instance.Visits;
 import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.check.Check;
 import dev.apoc.instance.line.GreyStop;
+import dev.apoc.instance.line.Station;
 import dev.apoc.instance.line.Stops;
 import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.story.Telling;
@@ -75,7 +76,9 @@ public final class InstanceCommands {
                 .then(Commands.literal("stop")
                         .then(Commands.literal("build").executes(InstanceCommands::build)
                                 .then(Commands.argument("name", StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(Stops.NAMES, builder)).executes(InstanceCommands::buildDrawn)))
-                        .then(Commands.literal("now").executes(InstanceCommands::now)))
+                        .then(Commands.literal("now").executes(InstanceCommands::now))
+                        .then(Commands.literal("next").then(Commands.argument("station", ResourceLocationArgument.id()).suggests((context, builder) -> SharedSuggestionProvider.suggestResource(Station.All.ids(), builder))
+                                .executes(InstanceCommands::next))))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
                         .then(Commands.argument("marker", StringArgumentType.word()).suggests(MARKERS).executes(context -> enter(context, StringArgumentType.getString(context, "marker"))))))
@@ -98,6 +101,15 @@ public final class InstanceCommands {
             if (failed != null) source.sendFailure(Component.translatable("apoc_instance.check.unfit", failed.toString()));
             else for (Check.Line line : lines) source.sendSystemMessage(line.text());
         }, server);
+        return 1;
+    }
+
+    /** Which station of the dream the next tram goes to. */
+    private static int next(CommandContext<CommandSourceStack> context) {
+        ResourceLocation id = ResourceLocationArgument.getId(context, "station");
+        if (!Station.All.ids().contains(id)) return fail(context.getSource(), "stop.no_station", id.toString());
+        Station.All.next(id);
+        context.getSource().sendSuccess(() -> Component.translatable("apoc_instance.stop.next", id.toString()), true);
         return 1;
     }
 

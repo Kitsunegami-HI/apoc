@@ -1,0 +1,30 @@
+{
+  "instance": "apoc_instance:gametest/line",
+  "weight": 0,
+  "from_stage": 1000,
+  "on": {
+    "at": "on",
+    "platform": "right",
+    "before": 20,
+    "after": 20
+  },
+  "back": {
+    "at": "back",
+    "platform": "right",
+    "before": 20,
+    "after": 20
+  },
+  "fight": "relight",
+  "boxes": [
+    "box_1",
+    "box_2"
+  ],
+  "lost": {
+    "at": "lost",
+    "block": {
+      "Name": "minecraft:chest"
+    },
+    "base": 20,
+    "more": 5
+  }
+}

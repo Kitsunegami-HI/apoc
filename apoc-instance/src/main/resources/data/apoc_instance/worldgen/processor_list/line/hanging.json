@@ -11,47 +11,154 @@
       "blocks": [
         {
           "at": [
-            82,
+            60,
             1,
+            54
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
+          }
+        },
+        {
+          "at": [
+            81,
+            5,
+            35
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
+          }
+        },
+        {
+          "at": [
+            82,
+            2,
+            94
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              2
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
+          }
+        },
+        {
+          "at": [
+            112,
+            1,
+            84
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
+          }
+        },
+        {
+          "at": [
+            122,
+            1,
+            104
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "count": [
+              1,
+              1
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
+          }
+        },
+        {
+          "at": [
+            143,
+            5,
             95
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"
           },
           "nbt": {
-            "chance": 0.2,
-            "count": 1,
-            "pool": "apoc_mobs:infected"
+            "count": [
+              1,
+              2
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
           }
         },
         {
           "at": [
-            82,
-            5,
-            36
+            148,
+            1,
+            38
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"
           },
           "nbt": {
-            "chance": 0.2,
-            "count": 1,
-            "pool": "apoc_mobs:infected"
+            "count": [
+              1,
+              2
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
           }
         },
         {
           "at": [
-            116,
-            2,
-            29
+            164,
+            1,
+            56
           ],
           "state": {
             "Name": "apoc_raid:spawn_marker"
           },
           "nbt": {
-            "chance": 0.2,
-            "count": 1,
-            "pool": "apoc_mobs:infected"
+            "count": [
+              1,
+              1
+            ],
+            "radius": 3,
+            "reach": 128,
+            "pool": "apoc_instance:dream"
           }
         }
       ]

@@ -3,12 +3,10 @@ package dev.apoc.instance.line;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
 import dev.apoc.lib.event.RepelEvent;
-import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.Trams;
 import dev.apoc.lib.service.Trams.Onward;
 import dev.apoc.lib.service.Trams.Side;
@@ -18,7 +16,6 @@ import dev.apoc.lib.service.Trams.Trip;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,16 +30,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
 /**
- * A station of the dream, while somebody is in it: they come in by tram, it is quiet for a moment, then they have to hold out
- * till the trams come: one that goes on, to the next and harder, and one that goes back to where they got on. Kept with the
- * instance it is; a restart finds it where it was, its trams sent for again.
+ * A station of the dream, while somebody is in it: they come in by tram, it is quiet for a moment, then there is something to be
+ * done ({@link Fight}) till the trams come: one that goes on, to the next and harder, and one that goes back to where they got
+ * on. Kept with the instance it is; a restart finds it where it was, its trams sent for again.
  */
 public final class Stage {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final ResourceLocation CAUSE = ApocInstance.id("last_tram");
     /** How long it is quiet first; how long a tram waits once somebody is in it, and how long before it leaves that is said; in ticks. */
     private static final int QUIET = 200, BOARDS = 600, SAYS = 330;
     /** For tests and scenes: how many times as fast all that waiting goes by. */
@@ -56,7 +56,7 @@ public final class Stage {
 
     enum Step {
         /** They are on their way in. */
-        COMING, QUIET, HOLDS, DONE
+        COMING, QUIET, FIGHTS, DONE
     }
 
     /**
@@ -102,7 +102,7 @@ public final class Stage {
     private final Voice voice = new Voice();
     /** Once it is done: when a tram is sent for again at the soonest. */
     private int due;
-    private @Nullable UUID horde;
+    private @Nullable Fight fight;
     private boolean peopled;
     /** The trams that stand there, or come. */
     private @Nullable Tram on, back;
@@ -181,6 +181,7 @@ public final class Stage {
         CompoundTag tag = (CompoundTag) Kept.CODEC.encodeStart(NbtOps.INSTANCE, kept).getOrThrow();
         tag.putString("step", step.name());
         tag.putInt("ticks", ticks);
+        if (fight != null) tag.put("fight", fight.save());
         return tag;
     }
 
@@ -188,6 +189,10 @@ public final class Stage {
         return Kept.CODEC.parse(NbtOps.INSTANCE, tag).resultOrPartial(LOG::error).map(kept -> {
             Stage stage = new Stage(kept, Step.valueOf(tag.getString("step")));
             stage.ticks = tag.getInt("ticks");
+            if (tag.contains("fight")) stage.station().ifPresent(station -> {
+                stage.fight = station.fight().begin();
+                stage.fight.load(tag.getCompound("fight"));
+            });
             return stage;
         }).orElse(null);
     }
@@ -218,18 +223,17 @@ public final class Stage {
             }
             case QUIET -> {
                 if (ticks < QUIET / hurry) break;
-                go(Step.HOLDS);
+                go(Step.FIGHTS);
                 voice.says(level, middle, Voice.Line.COMING);
-                int size = (8 + 4 * kept.number()) * inside.size();
-                horde = HordeService.get().request(level, new HordeService.Request(middle, size, tier(), Optional.empty(), CAUSE), inside.stream().map(Entity::getUUID).toList()).orElse(null);
-                if (horde == null) LOG.info("Nobody comes to {}: no infected, or the world has none spawn", instance);
             }
-            case HOLDS -> {
-                if (ticks < (station.seconds() + 5 * (kept.number() - 1)) * 20 / hurry) break;
+            case FIGHTS -> {
+                if (fight == null) fight = station.fight().begin();
+                Fight.Place at = new Fight.Place(level, instance, station, inside, middle, kept.number(), tier(), voice);
+                if (!fight.tick(at)) break;
                 go(Step.DONE);
-                // The lamps of the trams are to be seen: they have had enough.
-                if (horde != null) HordeService.get().dismiss(level, horde);
-                horde = null;
+                fight.over(at);
+                fight = null;
+                station.lost().ifPresent(lost -> leave(level, instance, lost));
             }
             case DONE -> {
                 if (ticks % 20 == 1) RepelEvent.post(level, middle.getCenter(), CLEARS, 40);
@@ -241,6 +245,38 @@ public final class Stage {
             }
         }
         return false;
+    }
+
+    /** What was not there before stands on the platform. */
+    private void leave(ServerLevel level, Instance instance, Station.Lost lost) {
+        BlockPos pos = instance.place(lost.at()).orElse(null);
+        if (pos == null || !level.getBlockState(pos).canBeReplaced()) return;
+        BlockState block = lost.block();
+        if (block.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) block = block.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.fromYRot(instance.facing(lost.at()).y));
+        level.setBlockAndUpdate(pos, block);
+        BlockEntity holds = level.getBlockEntity(pos);
+        if (holds == null || !ModList.get().isLoaded("apoc_raid")) return;
+        // As the drawings have it (docs/structures.md): apoc-raid fills it as it is opened.
+        CompoundTag worth = new CompoundTag(), components = new CompoundTag(), tag = new CompoundTag();
+        worth.putInt("base", lost.worth(kept.number()));
+        components.put("apoc_raid:loot", worth);
+        tag.put("components", components);
+        holds.loadWithComponents(tag, level.registryAccess());
+        holds.setChanged();
+    }
+
+    /** What there is to do there now, for the bottom of their screens. */
+    public Optional<Component> hint() {
+        return switch (step) {
+            case FIGHTS -> Optional.ofNullable(fight).map(Fight::hint);
+            case DONE -> on == null && back == null ? Optional.empty() : Optional.of(Component.translatable("apoc_instance.line.hint.done"));
+            default -> Optional.empty();
+        };
+    }
+
+    /** What is being done there, while it is. */
+    Optional<Fight> fight() {
+        return Optional.ofNullable(fight);
     }
 
     /** With them in it, in to the first platform. It lets them out, and leaves empty. */

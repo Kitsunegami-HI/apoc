@@ -1,0 +1,6 @@
+{
+  "parent": "apoc_instance:block/shallows",
+  "textures": {
+    "bed": "apoc_instance:block/shallows_1"
+  }
+}

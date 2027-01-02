@@ -1,5 +1,6 @@
 {
   "instance": "apoc_instance:line_dream_grey",
+  "weight": 0,
   "on": {
     "at": "on",
     "platform": "right",

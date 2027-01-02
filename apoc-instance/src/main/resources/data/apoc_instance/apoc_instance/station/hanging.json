@@ -18,7 +18,20 @@
     "before": 100,
     "after": 100
   },
-  "seconds": 100,
+  "fight": "relight",
   "hour": 22350,
+  "boxes": [
+    "box_1",
+    "box_2",
+    "box_3"
+  ],
+  "lost": {
+    "at": "lost",
+    "block": {
+      "Name": "apoc_facility:left_suitcase"
+    },
+    "base": 30,
+    "more": 5
+  },
   "air": "apoc_instance:dream_hanging"
 }
