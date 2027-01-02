@@ -300,6 +300,16 @@ public final class LineGameTests {
         station.chunks().forEach(pos -> level.setChunkForced(pos.x, pos.z, on));
     }
 
+    /** The server of the tests does not wait for the clock: many ticks go by while their chunk is got ready, and till then nobody finds them. */
+    private static void there(GameTestHelper h, List<Mob> foes) {
+        h.assertTrue(foes.stream().allMatch(foe -> ((ServerLevel) foe.level()).getEntity(foe.getUUID()) == foe), "they are not there yet");
+    }
+
+    private static void getOut() {
+        Stage.hurry = 20;
+        StandInTrams.ALL.forEach(tram -> tram.riders.clear());
+    }
+
     private static void noTrams(GameTestHelper h, Instance station) {
         h.assertTrue(station.stage().on().isEmpty() && station.stage().back().isEmpty(), "the trams come before it is done: " + told(station));
     }
@@ -322,8 +332,10 @@ public final class LineGameTests {
                         at[0].level().orElseThrow().addFreshEntity(one);
                         foes.add(one);
                     }
-                    StandInTrams.ALL.forEach(tram -> tram.riders.clear());
+                    Stage.hurry = 1;
                 })
+                .thenWaitUntil(() -> there(h, foes))
+                .thenExecute(LineGameTests::getOut)
                 .thenWaitUntil(() -> h.assertTrue(told(at[0]).equals("clear[6]"), "they are told " + told(at[0])))
                 .thenExecute(() -> foes.subList(0, 2).forEach(Mob::kill))
                 .thenWaitUntil(() -> h.assertTrue(told(at[0]).equals("clear[4]"), "they are told " + told(at[0])))
@@ -345,8 +357,10 @@ public final class LineGameTests {
                     last[0].setPersistenceRequired();
                     last[0].moveTo(at[0].place("gate").orElseThrow().offset(0, 0, 9).getBottomCenter());
                     at[0].level().orElseThrow().addFreshEntity(last[0]);
-                    StandInTrams.ALL.forEach(tram -> tram.riders.clear());
+                    Stage.hurry = 1;
                 })
+                .thenWaitUntil(() -> there(h, List.of(last)))
+                .thenExecute(LineGameTests::getOut)
                 .thenWaitUntil(() -> h.assertTrue(told(at[0]).equals("clear[1]"), "they are told " + told(at[0])))
                 .thenExecute(() -> since[0] = h.getLevel().getGameTime())
                 .thenWaitUntil(() -> trams(h, at[0]))
