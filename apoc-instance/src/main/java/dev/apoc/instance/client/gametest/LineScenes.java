@@ -103,7 +103,7 @@ public final class LineScenes {
             // Before anybody comes: who is with him comes along through the water, and stands in it.
             steps.add(new Step("along", p -> {
                 Stage.hurry = 1;
-                at(p, "gate", -24, -1, 22, 0, 1, 0);
+                at(p, "gate", -62, -1, 50, 0, 1, 0);
             }, NOTHING, () -> true, 150));
             steps.add(new Step("came_along", LineScenes::companions, NOTHING, () -> true, 20));
         }
