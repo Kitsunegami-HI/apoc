@@ -1,0 +1,9 @@
+{
+  "grade": {
+    "tint": "#EEE8FF",
+    "saturation": 0.95,
+    "exposure": 0.35,
+    "lift": 0.01
+  },
+  "night": "#908CA2"
+}

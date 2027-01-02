@@ -6,5 +6,9 @@
   "line.leaving": {
     "subtitle": "subtitles.apoc_instance.line.leaving",
     "sounds": [{"name": "apoc_instance:line/leaving", "attenuation_distance": 96}]
+  },
+  "shallows.step": {
+    "subtitle": "subtitles.apoc_instance.shallows.step",
+    "sounds": ["apoc_instance:shallows/step_0", "apoc_instance:shallows/step_1", "apoc_instance:shallows/step_2", "apoc_instance:shallows/step_3", "apoc_instance:shallows/step_4"]
   }
 }

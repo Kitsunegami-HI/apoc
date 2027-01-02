@@ -9,6 +9,7 @@ import dev.apoc.instance.line.Stage;
 import dev.apoc.instance.line.Stops;
 import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.world.Setting;
+import dev.apoc.instance.world.Shallows;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.Trams;
 import java.util.ArrayList;
@@ -197,7 +198,7 @@ public final class LineGameTests {
                     h.assertTrue(stage[0] != null && stage[0].stage() != null && stage[0].stage().number() == 1, "they are in " + stage[0]);
                     ServerLevel dream = player.serverLevel();
                     h.assertTrue(dream.getBlockState(player.blockPosition().below(2)).is(Blocks.GRAVEL), "under them is " + dream.getBlockState(player.blockPosition().below(2)));
-                    h.assertTrue(dream.getBlockState(new BlockPos(stage[0].corner().getMinBlockX() - 5, 64, 30)).is(Blocks.BLACK_CONCRETE), "its ground ends with the station");
+                    h.assertTrue(dream.getBlockState(new BlockPos(stage[0].corner().getMinBlockX() - 5, 64, 30)).is(Shallows.BLOCK.get()), "its water ends with the station");
                     with(player).riders.clear();
                 })
                 .thenWaitUntil(() -> h.assertTrue(stage[0].stage().on().isPresent() && stage[0].stage().back().isPresent(), "the two trams do not come"))

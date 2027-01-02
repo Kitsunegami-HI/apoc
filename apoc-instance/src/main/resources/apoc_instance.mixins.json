@@ -13,6 +13,9 @@
     "ServerLevelAccess",
     "ServerLevelWeatherMixin"
   ],
+  "client": [
+    "client.ClientLevelHourMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -147,7 +147,7 @@ public final class Stage {
         return level == null || track == null ? Optional.empty() : Optional.of(new Onward(level, track, stage.new Arrival(instance)));
     }
 
-    private Optional<Station> station() {
+    Optional<Station> station() {
         return Station.All.of(kept.station());
     }
 

@@ -1,0 +1,150 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [
+            23,
+            1,
+            50
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            63,
+            1,
+            88
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            84,
+            2,
+            90
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            92,
+            5,
+            39
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            102,
+            1,
+            14
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            140,
+            1,
+            20
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            152,
+            5,
+            86
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            174,
+            1,
+            92
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [
+            196,
+            1,
+            36
+          ],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import dev.apoc.fx.Atmosphere;
 import dev.apoc.instance.ApocInstance;
 import dev.apoc.instance.Instance;
 import dev.apoc.instance.Instances;
+import dev.apoc.instance.line.Station;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +31,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * What a {@link Story} puts on the screen. At the bottom of it: the hint of the step that is on, for as long as it is and they
  * are inside, and the lines said ({@link Acts.Say}). No window, and nothing stops for it. And its air ({@link Story#atmosphere}),
- * for as long as they are inside.
+ * for as long as they are inside. And at a station of the last tram's dream what o'clock it is there ({@link Station#hour}), and its air.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID)
 public final class Shown {
@@ -48,6 +49,8 @@ public final class Shown {
     private record Given(ResourceKey<Level> dimension, int instance, Optional<ResourceLocation> air) {}
 
     private static final Map<UUID, Given> AIRS = new HashMap<>();
+    /** What hour each player was last told. */
+    private static final Map<UUID, Integer> HOURS = new HashMap<>();
 
     private Shown() {}
 
@@ -58,7 +61,8 @@ public final class Shown {
 
     /** The air {@code player} is to have now. Unlike the hint the dead keep it: they see the place still, and may come back in it. */
     public static Optional<ResourceLocation> air(ServerPlayer player) {
-        return Instances.around(player).flatMap(instance -> instance.story().flatMap(story -> story.air(Telling.at(player.serverLevel(), instance))));
+        return Instances.around(player).flatMap(instance -> instance.story().flatMap(story -> story.air(Telling.at(player.serverLevel(), instance)))
+                .or(() -> Station.All.at(instance).flatMap(Station::air)));
     }
 
     private static void look(ServerPlayer player) {
@@ -77,6 +81,7 @@ public final class Shown {
             Component had = hint == null ? HINTS.remove(player.getUUID()) : HINTS.put(player.getUUID(), hint);
             if (hint == null ? had != null : !hint.equals(had)) send(player, new Hint(Optional.ofNullable(hint)));
             look(player);
+            Instances.around(player).flatMap(Station.All::at).map(Station::hour).filter(hour -> !hour.equals(HOURS.put(player.getUUID(), hour))).ifPresent(hour -> send(player, new Hour(hour)));
         }
     }
 
@@ -85,12 +90,14 @@ public final class Shown {
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         HINTS.remove(event.getEntity().getUUID());
         AIRS.remove(event.getEntity().getUUID());
+        HOURS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     static void onStopped(ServerStoppedEvent event) {
         HINTS.clear();
         AIRS.clear();
+        HOURS.clear();
     }
 
     // ---- On the wire.
@@ -125,11 +132,23 @@ public final class Shown {
         }
     }
 
+    /** What o'clock it is from now on in the dream ({@link dev.apoc.instance.world.Setting#DREAM}), in the day's ticks. */
+    public record Hour(int ticks) implements CustomPacketPayload {
+        public static final Type<Hour> TYPE = new Type<>(ApocInstance.id("hour"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Hour> CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().map(Hour::new, Hour::ticks);
+
+        @Override
+        public Type<Hour> type() {
+            return TYPE;
+        }
+    }
+
     /** The client handlers reach the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
         r.playToClient(Hint.TYPE, Hint.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.instance.client.StoryHud.hint(p)));
         r.playToClient(Line.TYPE, Line.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.instance.client.StoryHud.line(p)));
+        r.playToClient(Hour.TYPE, Hour.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.instance.client.DreamSky.hour(p.ticks())));
     }
 }

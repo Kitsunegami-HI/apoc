@@ -83,10 +83,28 @@ def says(take: int) -> np.ndarray:
     return 0.8 * np.tanh(x / np.abs(x).max() * 1.4) / np.tanh(1.4)
 
 
+def wade(take: int) -> np.ndarray:
+    """A foot goes through water over the ankles: set down, drawn on, and what it throws up comes down again."""
+    seconds, rng = 0.5, np.random.default_rng(6100 + take)
+    t = np.arange(int(seconds * RATE)) / RATE
+    down = band(seconds, 180, 1100, rng, 4)
+    down = down / down.std() * np.exp(-t * 26) * np.clip(t / 0.004, 0, 1)
+    draws = band(seconds, 700, 4200 + 300 * take, rng, 3)
+    at = 0.07 + 0.01 * take
+    draws = draws / draws.std() * np.clip((t - 0.02) / at, 0, 1) * np.exp(-np.clip(t - at, 0, None) * 17)
+    drops = np.zeros(len(t))
+    for _ in range(9 + take):
+        start, high = rng.uniform(0.1, 0.36), rng.uniform(900, 2600)
+        k = np.clip(t - start, 0, None)
+        drops += rng.uniform(0.25, 1) * np.where(t > start, np.exp(-k * 95) * np.sin(TAU * (high * k + 2600 * k * k)), 0)
+    return settled(0.85 * down + 0.5 * draws + 1.1 * drops, 0.5) * np.clip((seconds - t) / 0.06, 0, 1)
+
+
 def write(root: Path, save) -> list[Path]:
     """Their events, and how far each is heard, are in the two mods' sounds.json."""
     made = {"apoc-ark/src/main/resources/assets/apoc_ark/sounds/tram": {"bell": bell(), "doors": doors(), "run": runs()},
-            "apoc-instance/src/main/resources/assets/apoc_instance/sounds/line": {"coming": says(0), "leaving": says(1)}}
+            "apoc-instance/src/main/resources/assets/apoc_instance/sounds/line": {"coming": says(0), "leaving": says(1)},
+            "apoc-instance/src/main/resources/assets/apoc_instance/sounds/shallows": {f"step_{take}": wade(take) for take in range(5)}}
     out = []
     for folder, sounds in made.items():
         for name, audio in sounds.items():

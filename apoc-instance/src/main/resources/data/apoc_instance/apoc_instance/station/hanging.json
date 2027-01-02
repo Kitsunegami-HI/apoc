@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "instance": "apoc_instance:line_hanging",
+  "on": {
+    "at": "on",
+    "platform": "right",
+    "before": 100,
+    "after": 100
+  },
+  "back": {
+    "at": "back",
+    "platform": "right",
+    "before": 100,
+    "after": 100
+  },
+  "seconds": 100,
+  "hour": 22350,
+  "air": "apoc_instance:dream_hanging"
+}

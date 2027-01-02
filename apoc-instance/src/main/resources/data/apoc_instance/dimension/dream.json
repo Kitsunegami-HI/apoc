@@ -11,7 +11,10 @@
         "Name": "minecraft:deepslate_tiles"
       },
       {
-        "Name": "minecraft:black_concrete"
+        "Name": "apoc_instance:shallows",
+        "Properties": {
+          "ground": "silt"
+        }
       }
     ]
   }

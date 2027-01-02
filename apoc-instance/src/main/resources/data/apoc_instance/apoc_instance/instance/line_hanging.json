@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "name": {
+    "translate": "apoc_instance.instance.line_hanging"
+  },
+  "building": "apoc_instance:line/hanging",
+  "setting": "dream",
+  "tier": 1,
+  "most_players": 64,
+  "gate": "gate",
+  "empty_minutes": 5
+}

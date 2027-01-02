@@ -3,6 +3,7 @@ package dev.apoc.instance.line;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.instance.ApocInstance;
+import dev.apoc.instance.Instance;
 import dev.apoc.lib.data.CodecJsonLoader;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +25,10 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param on       the track that leads on, whose tram comes in with them
  * @param back     the one that leads home
  * @param seconds  how long they have to hold out there at the first stage
+ * @param hour     what o'clock it always is there, in the day's ticks: the sky, and what light it gives
+ * @param air      its air: an atmosphere of apoc-fx
  */
-public record Station(ResourceLocation instance, int weight, int from, int to, Rails on, Rails back, int seconds) {
+public record Station(ResourceLocation instance, int weight, int from, int to, Rails on, Rails back, int seconds, int hour, Optional<ResourceLocation> air) {
     /**
      * @param at     the marker in the air over the rails, where the middle of the tram comes to stand; it faces the way that goes
      * @param left   whether the platform is to the left of that
@@ -46,7 +49,9 @@ public record Station(ResourceLocation instance, int weight, int from, int to, R
             Codec.intRange(1, 1000).optionalFieldOf("to_stage", 1000).forGetter(Station::to),
             Rails.CODEC.fieldOf("on").forGetter(Station::on),
             Rails.CODEC.fieldOf("back").forGetter(Station::back),
-            Codec.intRange(5, 1200).optionalFieldOf("seconds", 60).forGetter(Station::seconds)).apply(i, Station::new));
+            Codec.intRange(5, 1200).optionalFieldOf("seconds", 60).forGetter(Station::seconds),
+            Codec.intRange(0, 23999).optionalFieldOf("hour", 18000).forGetter(Station::hour),
+            ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Station::air)).apply(i, Station::new));
 
     /** Those there are, read again with {@code /reload}. */
     @EventBusSubscriber(modid = ApocInstance.MODID)
@@ -69,6 +74,11 @@ public record Station(ResourceLocation instance, int weight, int from, int to, R
 
         public static Optional<Station> of(ResourceLocation id) {
             return Optional.ofNullable(stations.get(id));
+        }
+
+        /** That of an instance, be it on somebody's way or put up by command. */
+        public static Optional<Station> at(Instance instance) {
+            return instance.stage() != null ? instance.stage().station() : stations.values().stream().filter(station -> station.instance().equals(instance.kindId())).findFirst();
         }
 
         /** One for {@code stage}, none of {@code seen} if there is another. */

@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "name": {
+    "translate": "apoc_instance.instance.line_offing"
+  },
+  "building": "apoc_instance:line/offing",
+  "setting": "dream",
+  "tier": 1,
+  "most_players": 64,
+  "gate": "gate",
+  "empty_minutes": 5
+}

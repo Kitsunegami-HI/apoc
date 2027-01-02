@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "ground=sand": {
+      "model": "apoc_instance:block/shallows_sand"
+    },
+    "ground=silt": {
+      "model": "apoc_instance:block/shallows_silt"
+    },
+    "ground=paved": {
+      "model": "apoc_instance:block/shallows_paved"
+    }
+  }
+}
