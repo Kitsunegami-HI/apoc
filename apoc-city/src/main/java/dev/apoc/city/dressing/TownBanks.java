@@ -119,7 +119,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
     /** The ground round a town that is made the town's, fading out into it; and what is bare earth or rock where it drops. */
     private static final TagKey<Block> LAND = TagKey.create(Registries.BLOCK, ApocCity.id("land")), EARTH = TagKey.create(Registries.BLOCK, ApocCity.id("earth"));
     private static final Set<Heightmap.Types> HEIGHTS = EnumSet.allOf(Heightmap.Types.class);
-    /** What is built after this on the land as it is, and does not clear it: nothing grows there, and no tree near it. */
+    /** What is built after this, on the land as it is or with a hill cut back for it: nothing grows there, and no tree near it. */
     private static final TagKey<Structure> KEPT_CLEAR = TagKey.create(Registries.STRUCTURE, ApocCity.id("kept_clear"));
 
     public TownBanks() {
@@ -250,7 +250,7 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
         return true;
     }
 
-    /** Where such a structure has a piece in this chunk or one beside it. */
+    /** Where such a structure has a piece in this chunk or one beside it, and the land round that which it shapes. */
     private static List<BoundingBox> clear(WorldGenLevel level, ChunkPos here) {
         List<BoundingBox> all = new ArrayList<>();
         if (!(level instanceof WorldGenRegion region)) return all;
@@ -259,7 +259,10 @@ public final class TownBanks extends Feature<TownBanks.Banks> {
             if (structures.wrapAsHolder(structure).is(KEPT_CLEAR)) for (long from : starts) {
                 ChunkPos at = new ChunkPos(from);
                 StructureStart start = region.hasChunk(at.x, at.z) ? region.getChunk(at.x, at.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure) : null;
-                if (start != null && start.isValid()) start.getPieces().stream().map(StructurePiece::getBoundingBox).filter(box -> !all.contains(box)).forEach(all::add);
+                if (start == null || !start.isValid()) continue;
+                // Round its pieces too, as far as it says it shapes the land: a hill it cuts back there would leave what grew on it in the air.
+                int round = Math.max(0, BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow().minX() - start.getBoundingBox().minX());
+                start.getPieces().stream().map(piece -> piece.getBoundingBox().inflatedBy(round)).filter(box -> !all.contains(box)).forEach(all::add);
             }
         }));
         return all;

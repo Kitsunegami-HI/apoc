@@ -158,7 +158,8 @@ def mirror(n: int, pond: bool = False) -> Stop:
     def within(x: int, z: int) -> float:
         """How far inside its outline: 0 on it, 1 in the middle."""
         edge = min(x + w.off, w.w - 1 - w.off - x, z, w.d - 1 - z)
-        v = 1 - (abs(x - mx) / (w.w / 2 - 1)) ** 4 - (abs(z - mz) / (w.d / 2 - 1)) ** 4 + (waves(13 + n, x, z, 11) - .5) * .42
+        round_ = 2.6 if pond else 4
+        v = 1 - (abs(x - mx) / (w.w / 2 - 1)) ** round_ - (abs(z - mz) / (w.d / 2 - 1)) ** round_ + (waves(13 + n, x, z, 11) - .5) * (.9 if pond else .42)
         # Under the tracks it goes on to the very ends.
         return min(v, -1 if edge < 2 else v) if pond else max(v, .35) if min(abs(z - t), abs(z - far)) <= 2 else v
     wet = set()
@@ -374,6 +375,8 @@ def files(drawn: dict[str, list[Stop]]) -> dict[Path, dict]:
             **{ours / f"worldgen/processor_list/stop/{name}/{n}.json": {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_facility"}]} | w.processors() for name, ws in drawn.items() for n, w in enumerate(ws) if w.swaps},
             ours / "worldgen/structure_set/stops.json": LAND | {"structures": [{"structure": id, "weight": 1} for id in ids], "placement": {"type": "minecraft:random_spread", "spacing": 1, "separation": 0, "salt": 20270102}},
             ours / "apoc_raid/loot_value/stops.json": LAND | {"structures": {id: {"value": WORTH[id[19:]], "theme": "apoc_raid:civil"} for id in ids}},
+            # The towns' edges are grown over before these are built: what hung on a hill that is cut back for them would stay in the air.
+            DATA / "apoc_city/tags/worldgen/structure/kept_clear.json": tag,
             DATA / "apoc_raid/tags/worldgen/structure/renewed.json": tag, DATA / "apoc_ark/tags/worldgen/structure/unnamed.json": tag}
 
 
