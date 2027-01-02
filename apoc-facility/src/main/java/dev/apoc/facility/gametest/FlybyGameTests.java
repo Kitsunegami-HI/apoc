@@ -109,7 +109,8 @@ public final class FlybyGameTests {
      * A round going past a player 20 ticks off: the whoosh is sent to them when it gets there, from where it passes, and
      * to no one else; none for one just out of the muzzle, another sort of round, or someone not a player.
      */
-    @GameTest(template = RANGE, batch = "aa-flyby", timeoutTicks = 100)
+    // In a batch of its own: it listens to every whoosh there is, and the other test's rounds have them too.
+    @GameTest(template = RANGE, batch = "aa-flyby-heard", timeoutTicks = 100)
     public static void theWhooshComesWhenTheRoundDoes(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         ServerPlayer player = BallTurretGameTests.player(h, new Vec3(10.5, 0, 10.5), 0, 0);

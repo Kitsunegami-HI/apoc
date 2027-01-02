@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -201,7 +202,8 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         for (BigBlock block : big()) {
-            BlockPos last = block.cell(origin, Direction.NORTH, block.cells() - 1);
+            // The last it has: a hollow one may have nothing in its far upper corner, and then what stands there is in nobody's way.
+            BlockPos last = block.cell(origin, Direction.NORTH, Collections.max(block.part().getPossibleValues()));
             h.setBlock(last, Blocks.STONE);
             BlockState there = putDown(h, player, block, origin, Direction.NORTH);
             h.assertTrue(there.isAir(), block + " went up with a stone in its way: " + there);
