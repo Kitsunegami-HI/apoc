@@ -24,6 +24,7 @@ from wild.wild_kit import Feet
 
 DATA = Path(__file__).resolve().parents[2] / "apoc-instance/src/main/resources/data/apoc_instance"
 WIDE, MID, APART = 224, 112, 9
+CASE = ("apoc_raid:loot_container", {"look": "suitcase"}, {"type": "apoc_raid:suitcase"})
 kit.VANILLA |= {"apoc_instance:shallows", "minecraft:light", "minecraft:waxed_copper_bulb", "minecraft:waxed_weathered_copper_bulb", "minecraft:structure_block", "minecraft:mangrove_planks",
                 "minecraft:mangrove_slab", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood", "minecraft:black_concrete", "minecraft:iron_bars"}
 
@@ -84,6 +85,12 @@ class Station(Stop):
                 at = (x + 2 * dx, y, z + 2 * dz)
                 if dx * (7.5 - x) + dz * (7.5 - z) > 2 and (at not in cells or cells[at].state.split(":")[-1] == "air"):
                     self.set(x0 + at[0], y, z0 + at[2], "minecraft:light", {"level": "14", "waterlogged": "false"})
+
+    def case(self, x: int, y: int, z: int, facing: str) -> None:
+        """Somebody's suitcase: raid's own, the only one that no snow lies on."""
+        assert self.get(x, y, z)[0] in (AIR, kit.VOID), f"the case at {(x, y, z)} stands in {self.get(x, y, z)[0]}"
+        self.set(x, y, z, AIR)
+        self._swap(x, y, z, CASE[0], {"facing": facing, **CASE[1]}, CASE[2] | {"components": {"apoc_raid:loot": {"base": self.worth}}})
 
     def foe(self, x: int, z: int, y: int = 0, least: int = 1, most: int = 2, radius: int = 3) -> None:
         """Somebody is about there, asleep, from when they come in."""
@@ -208,7 +215,7 @@ def offing(**_) -> Station:
     w.thing("tram_stop_board", 97, 1, p + 1, "north", variant="5")
     w.mark(120, 1, p + 2, "lost north")
     w.worth = 25
-    w.set(124, 1, p + 2, F + "left_suitcase", {"facing": "north"}), w.set(110, 1, p + 3, F + "left_suitcase", {"facing": "west"})
+    w.case(124, 1, p + 2, "north"), w.case(110, 1, p + 3, "west")
     w.thing("drink_machine_blue", 127, 1, p + 3, "north")
     for lx in (94, 101, 118, 130): w.lamp(lx, p + 2), w.set(lx, 4, p + 2, F + "platform_lamp", {"facing": "north", "lit": "true"})
     for bx in (121, 122): w.set(bx, 1, p + 2, F + "street_bench", {"facing": "north"})
@@ -229,11 +236,11 @@ def offing(**_) -> Station:
                 elif r < .4: w.strew("minecraft:short_grass", ix, iz, 4)
     hx, hz = cx + 7, cz - 2                                             # a little shrine before the tree, its box, and what somebody brought there
     top = w.floor(hx, hz)
-    w.set(hx, top + 1, hz, F + "offering_box", {"facing": "north"}), w.set(cx - 5, w.floor(cx - 5, cz - 3) + 1, cz - 3, F + "left_suitcase", {"facing": "east"})
+    w.set(hx, top + 1, hz, F + "offering_box", {"facing": "north"}), w.case(cx - 5, w.floor(cx - 5, cz - 3) + 1, cz - 3, "east")
     # Boats that lie where the water has left them, and what is in them.
     for bx, bz, way in ((74, 30, "east"), (168, 104, "south"), (186, 42, "west")):
         w.thing("fishing_skiff_wreck", bx, 0, bz, way, over=True)
-        w.set(bx - 1, 0, bz, F + "fishing_net_pile", {"facing": "north"}), w.set(bx, 0, bz - 1, F + "ammo_box" if bx == 186 else F + "left_suitcase", {"facing": "north"})
+        w.set(bx - 1, 0, bz, F + "fishing_net_pile", {"facing": "north"}), w.case(bx, 0, bz - 1, "north")
     # Two rows of stone lanterns out to the gate, and further.
     for lx in range(140, 216, 12):
         for z in (w.on - 7, w.back + 7):
@@ -333,7 +340,7 @@ def made(name: str) -> tuple[Station, dict[str, dict]]:
             "element_type": "minecraft:single_pool_element", "location": f"apoc_instance:line/{name}", "projection": "rigid", "processors": f"apoc_instance:line/{name}" if w.swaps else "minecraft:empty"}}]},
         f"apoc_instance/instance/line_{name}.json": {"name": {"translate": f"apoc_instance.instance.line_{name}"}, "building": f"apoc_instance:line/{name}", "setting": "dream", "tier": 1, "most_players": 64, "gate": "gate", "empty_minutes": 5},
         f"apoc_instance/station/{name}.json": {"instance": f"apoc_instance:line_{name}", "on": {"at": "on", **rails}, "back": {"at": "back", **rails}, **says, **({"boxes": w.boxes} if w.boxes else {}),
-                                               "lost": {"at": "lost", "block": {"Name": F + "left_suitcase"}, "base": base, "more": more}, "air": f"apoc_instance:dream_{name}"},
+                                               "lost": {"at": "lost", "block": {"Name": CASE[0], "Properties": {"facing": "north", **CASE[1]}}, "nbt": CASE[2], "base": base, "more": more}, "air": f"apoc_instance:dream_{name}"},
     }
     if w.swaps: files[f"worldgen/processor_list/line/{name}.json"] = w.processors()
     return w, files

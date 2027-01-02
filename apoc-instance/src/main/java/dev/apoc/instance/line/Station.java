@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,16 +54,18 @@ public record Station(ResourceLocation instance, int weight, int from, int to, R
      * Something to search that somebody has left behind.
      *
      * @param at    the marker where it stands, and the way it faces
-     * @param block what it is, one that faces and that apoc-raid has searched
+     * @param block what it is, one that faces and that apoc-raid has searched; where there is no such block nothing is left
+     * @param nbt   what its block entity says besides what it is worth
      * @param base  what its contents are worth at the first stage, as {@code apoc_raid:loot} has it
      * @param more  and by how much more at each after it
      */
-    public record Lost(String at, BlockState block, int base, int more) {
+    public record Lost(String at, BlockState block, CompoundTag nbt, int base, int more) {
         /** The most apoc-raid takes. */
         private static final int MOST = 50;
         static final Codec<Lost> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("at").forGetter(Lost::at),
                 BlockState.CODEC.fieldOf("block").forGetter(Lost::block),
+                CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(Lost::nbt),
                 Codec.intRange(10, MOST).fieldOf("base").forGetter(Lost::base),
                 Codec.intRange(0, MOST).optionalFieldOf("more", 0).forGetter(Lost::more)).apply(i, Lost::new));
 
@@ -81,7 +84,7 @@ public record Station(ResourceLocation instance, int weight, int from, int to, R
             Fight.Kind.CODEC.optionalFieldOf("fight", Fight.Kind.HOLD).forGetter(Station::fight),
             Codec.intRange(5, 1200).optionalFieldOf("seconds", 60).forGetter(Station::seconds),
             Codec.STRING.listOf().optionalFieldOf("boxes", List.of()).forGetter(Station::boxes),
-            Lost.CODEC.optionalFieldOf("lost").forGetter(Station::lost),
+            Lost.CODEC.lenientOptionalFieldOf("lost").forGetter(Station::lost),
             Codec.intRange(0, 23999).optionalFieldOf("hour", 18000).forGetter(Station::hour),
             ResourceLocation.CODEC.optionalFieldOf("air").forGetter(Station::air)).apply(i, Station::new));
 

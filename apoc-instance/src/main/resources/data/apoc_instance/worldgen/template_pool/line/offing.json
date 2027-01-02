@@ -13,7 +13,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_instance:line/offing",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "apoc_instance:line/offing"
       }
     }
   ]

@@ -257,7 +257,7 @@ public final class Stage {
         BlockEntity holds = level.getBlockEntity(pos);
         if (holds == null || !ModList.get().isLoaded("apoc_raid")) return;
         // As the drawings have it (docs/structures.md): apoc-raid fills it as it is opened.
-        CompoundTag worth = new CompoundTag(), components = new CompoundTag(), tag = new CompoundTag();
+        CompoundTag worth = new CompoundTag(), components = new CompoundTag(), tag = lost.nbt().copy();
         worth.putInt("base", lost.worth(kept.number()));
         components.put("apoc_raid:loot", worth);
         tag.put("components", components);

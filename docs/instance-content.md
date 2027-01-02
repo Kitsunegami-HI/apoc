@@ -253,7 +253,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
   "back": {"at": "back", "platform": "right", "before": 100, "after": 100},
   "fight": "relight", "boxes": ["box_1", "box_2", "box_3"],
   "hour": 22350, "air": "apoc_instance:dream_hanging",
-  "lost": {"at": "lost", "block": {"Name": "apoc_facility:left_suitcase"}, "base": 30, "more": 5}
+  "lost": {"at": "lost", "block": {"Name": "apoc_raid:loot_container", "Properties": {"look": "suitcase"}}, "nbt": {"type": "apoc_raid:suitcase"}, "base": 30, "more": 5}
 }
 ```
 
@@ -265,7 +265,7 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
   - `clear` 把这一站的怪全打死。怪用 `apoc_raid:spawn_marker` 摆在建筑里，`reach` 写 128，人一下车就都在；奖池可以用 `apoc_instance:dream`。
   - `relight` 把 `boxes` 里每个标记处的电闸合上。标记旁边一格内要有方块标签 `#apoc_instance:power_boxes` 里的方块（配电箱 `apoc_facility:electric_breaker`，一开始 `state=off`）。标签 `#apoc_instance:dream_lamps` 里有 `lit` 的灯画成灭的，合上哪个闸，离它最近的那些就一路亮过去。
 - `hour` 是那里永远停在几点（一天的刻数，默认 18000 半夜），只管天和光；`air` 是那里的空气，`assets/<命名空间>/apoc_fx/atmosphere/` 里的一份。
-- `lost` 是做完以后站台上多出来的一件能搜的东西：标记 `at`、方块、值多少（`base`，和 `apoc_raid:loot` 的一样，10 到 50），每往后一站多 `more`。
+- `lost` 是做完以后站台上多出来的一件能搜的东西：标记 `at`、方块 `block`（没有这种方块就什么都不留）、方块实体里的 `nbt`、值多少（`base`，和 `apoc_raid:loot` 的一样，10 到 50），每往后一站多 `more`。
 
 现成的三座由 `tools/structures/build_dream.py` 生成，不要手改；加一座就在里面照着写一个函数，再在 `STATIONS` 里加一行，写上打法、钟点、值多少。它自己会查：每只箱子、每个刷怪点都从站台走得到，没有掉进去出不来的地方。加 `--check` 只核对。
 

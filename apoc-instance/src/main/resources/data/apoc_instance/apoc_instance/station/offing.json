@@ -24,7 +24,14 @@
   "lost": {
     "at": "lost",
     "block": {
-      "Name": "apoc_facility:left_suitcase"
+      "Name": "apoc_raid:loot_container",
+      "Properties": {
+        "facing": "north",
+        "look": "suitcase"
+      }
+    },
+    "nbt": {
+      "type": "apoc_raid:suitcase"
     },
     "base": 30,
     "more": 5
