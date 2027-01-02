@@ -7,6 +7,7 @@ side, with one of everything that is kept outside its chunk's blocks (beds and w
 `shed` is one small piece with everything wrong with it that /apoc_instance check looks for. `port_marks` has the markers of
 apoc-facility's container port, which has none itself: it goes over the port's middle tile (template_pool/gametest/port.json).
 `lair` is a hall in two halves with one of apoc-raid's spawn markers in the far one: only with that mod is there a kind of it.
+`shallows` is a little of the dream's water with a step at its end, `line` a station of it.
 """
 from __future__ import annotations
 
@@ -159,6 +160,29 @@ def port_marks() -> Piece:
     return p
 
 
+def shallows() -> Piece:
+    """Five by three of the dream's water, at its far side a whole block to step up onto, with room over it."""
+    p = Piece(5, 6, 3)
+    p.fill((0, 0, 0), (4, 0, 2), "apoc_instance:shallows")
+    p.fill((4, 1, 0), (4, 1, 2), "stone")
+    return p
+
+
+def line() -> Piece:
+    """A station of the last tram's dream out of the game's own blocks: two boxes of the power, each with lamps about it that are off, one of them high up."""
+    p = Piece(48, 24, 24)
+    p.fill((0, 0, 0), (47, 0, 23), "stone")
+    p.mark(24, 1, 12, "gate north")
+    p.mark(24, 1, 8, "on east")
+    p.mark(24, 1, 16, "back west")
+    p.mark(27, 1, 12, "lost north")
+    for n, x in enumerate((6, 41)):
+        p.mark(x, 1, 4, f"box_{n + 1} south")
+        p.set(x, 1, 5, "lever", {"face": "floor", "facing": "north", "powered": "false"})
+        for at in ((x - 3, 1, 9), (x, 1, 9), (x + 3, 1, 9), (x, 20, 9)): p.set(*at, "waxed_copper_bulb", {"lit": "false", "powered": "false"})
+    return p
+
+
 def lair() -> Piece:
     p = Piece(44, 7, 15)
     p.fill((0, 0, 0), (43, 6, 14), "bedrock")
@@ -183,6 +207,8 @@ if __name__ == "__main__":
     shed().write("shed")
     port_marks().write("port_marks")
     lair().write("lair")
+    shallows().write("shallows")
+    line().write("line")
     ground = Piece(3, 3, 3)
     ground.fill((0, 0, 0), (2, 0, 2), "stone")
     ground.write("ground")

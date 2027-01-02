@@ -154,11 +154,16 @@ public final class Terrain {
         return !state.getCollisionShape(level, pos).isEmpty() && !Sightings.door(state);
     }
 
+    /** Whether {@code state}, at {@code pos}, holds a liquid that one is in there; not one that only covers the ground (the dream's shallows). */
+    static boolean wet(BlockGetter level, BlockPos pos, BlockState state) {
+        return !state.getFluidState().isEmpty() && state.getFluidState().getHeight(level, pos) > 0;
+    }
+
     /** Whether one can be at {@code feet}, feet and head: nothing solid, no liquid. */
     static boolean passable(BlockGetter level, BlockPos feet) {
         for (BlockPos p : new BlockPos[] {feet, feet.above()}) {
             BlockState state = level.getBlockState(p);
-            if (!state.getCollisionShape(level, p).isEmpty() && !Sightings.door(state) || !state.getFluidState().isEmpty()) return false;
+            if (!state.getCollisionShape(level, p).isEmpty() && !Sightings.door(state) || wet(level, p, state)) return false;
         }
         return true;
     }
@@ -171,8 +176,8 @@ public final class Terrain {
         if (passable(level, feet)) return true;
         BlockState state = level.getBlockState(feet);
         var shape = state.getCollisionShape(level, feet);
-        return state.getFluidState().isEmpty() && !shape.isEmpty() && shape.max(Direction.Axis.Y) <= 0.5 && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
-                && level.getBlockState(feet.above()).getFluidState().isEmpty();
+        return !wet(level, feet, state) && !shape.isEmpty() && shape.max(Direction.Axis.Y) <= 0.5 && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                && !wet(level, feet.above(), level.getBlockState(feet.above()));
     }
 
     /**

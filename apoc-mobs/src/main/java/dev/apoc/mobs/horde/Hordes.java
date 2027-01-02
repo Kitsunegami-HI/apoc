@@ -75,7 +75,7 @@ public final class Hordes implements HordeService {
         if (mix == null || request.size() <= 0 || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return Optional.empty();
         // The further out, the more of them come, and of those the more are elites.
         float peril = Peril.at(level, request.target());
-        int size = Math.min(MobsConfig.hordeSize(request.size(), peril), HordeSea.MOST);
+        int size = Math.min(mix.grows() ? MobsConfig.hordeSize(request.size(), peril) : request.size(), HordeSea.MOST);
         int elites = Math.max(HordeMix.elites(size, DifficultyQuery.get().near(level, request.target()), level.random), Math.round(size * ELITES * peril));
         for (Horde there : ALL.values()) {
             if (size < HordeSea.LEAST || !there.takes(level, players)) continue;

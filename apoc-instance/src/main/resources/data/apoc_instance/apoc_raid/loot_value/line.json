@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "structures": {
+    "apoc_instance:line_sunken": {
+      "value": 0.8,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_instance:line_offing": {
+      "value": 1.0,
+      "theme": "apoc_raid:civil"
+    },
+    "apoc_instance:line_hanging": {
+      "value": 1.0,
+      "theme": "apoc_raid:civil"
+    }
+  }
+}

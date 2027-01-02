@@ -1,0 +1,21 @@
+{
+  "grade": {
+    "tint": "#E6EEFF",
+    "saturation": 1.05,
+    "contrast": 1.02,
+    "exposure": 0.55,
+    "lift": 0.01
+  },
+  "mist": {
+    "color": "#8C9DB4",
+    "density": 0.045,
+    "height": 0.8,
+    "patch": 30,
+    "cover": 0.5,
+    "drift": 0.25,
+    "day": 1,
+    "night": 1,
+    "pool": "always"
+  },
+  "night": "#8E99AD"
+}

@@ -5,6 +5,7 @@ import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.story.Acts;
 import dev.apoc.instance.story.Looks;
 import dev.apoc.instance.world.PlotGenerator;
+import dev.apoc.instance.world.Shallows;
 import dev.apoc.lib.service.BuildingQuery;
 import dev.apoc.lib.service.FerryDestinations;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,7 @@ public final class ApocInstance {
         Visits.register(modBus);
         DeployPoints.register(modBus);
         TramStops.register(modBus);
+        Shallows.register(modBus);
         Acts.register(modBus);
         Looks.register(modBus);
         FerryDestinations.add(new FerryDesk());

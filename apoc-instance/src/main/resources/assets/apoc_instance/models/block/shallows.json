@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#bed"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bed",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#bed"
+        },
+        "north": {
+          "texture": "#bed",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#bed",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#bed",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#bed",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

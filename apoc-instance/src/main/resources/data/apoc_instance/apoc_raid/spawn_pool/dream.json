@@ -1,0 +1,44 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_mobs"
+    }
+  ],
+  "marker_only": true,
+  "entries": [
+    {
+      "entity": "apoc_mobs:shambler",
+      "weight": 60
+    },
+    {
+      "entity": "apoc_mobs:runner",
+      "weight": 14
+    },
+    {
+      "entity": "apoc_mobs:lunger",
+      "weight": 9
+    },
+    {
+      "entity": "apoc_mobs:spitter",
+      "weight": 7
+    },
+    {
+      "entity": "apoc_mobs:bloater",
+      "weight": 4
+    },
+    {
+      "entity": "apoc_mobs:screamer",
+      "weight": 4
+    },
+    {
+      "entity": "apoc_mobs:breaker",
+      "weight": 3
+    },
+    {
+      "entity": "apoc_mobs:shambler_elite",
+      "weight": 3,
+      "role": "elite"
+    }
+  ]
+}

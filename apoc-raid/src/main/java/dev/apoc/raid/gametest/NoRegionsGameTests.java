@@ -17,6 +17,7 @@ import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.supply.Supplies;
 import dev.apoc.raid.surge.Pursuits;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -56,10 +57,11 @@ public final class NoRegionsGameTests {
         SupplyGameTests.off(level);
     }
 
+    /** Whatever the config says: that of an older version does not know all of them. */
     @GameTest(template = EMPTY)
     public static void instancesAreRiskZones(GameTestHelper h) {
-        h.assertTrue(RaidConfig.RISK_DIMENSIONS.getDefault().containsAll(List.of("minecraft:overworld", "apoc_instance:open_air", "apoc_instance:indoors")),
-                "by default sorties go on in " + RaidConfig.RISK_DIMENSIONS.getDefault());
+        h.assertTrue(RaidConfig.riskDimensions().containsAll(Stream.of("open_air", "indoors", "dream").map(name -> ResourceLocation.fromNamespaceAndPath("apoc_instance", name)).toList())
+                && RaidConfig.RISK_DIMENSIONS.getDefault().equals(List.of("minecraft:overworld")), "sorties go on in " + RaidConfig.riskDimensions() + ", by default in " + RaidConfig.RISK_DIMENSIONS.getDefault());
         h.succeed();
     }
 

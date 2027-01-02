@@ -73,7 +73,7 @@ final class RayFlight {
         int y = top(level, x, z);
         if (y <= level.getMinBuildHeight()) return Double.NaN;
         BlockPos feet = new BlockPos(x, y, z), below = feet.below();
-        if (!level.canSeeSky(feet) || !level.getFluidState(below).isEmpty()) return Double.NaN;
+        if (!level.canSeeSky(feet) || level.getFluidState(below).getHeight(level, below) > 0) return Double.NaN;
         double ground = y - 1 + level.getBlockState(below).getCollisionShape(level, below).max(Direction.Axis.Y, 0.5, 0.5);
         if (!Double.isFinite(ground)) return Double.NaN;
         Vec3 to = new Vec3(x + 0.5, ground, z + 0.5).subtract(passenger.position());

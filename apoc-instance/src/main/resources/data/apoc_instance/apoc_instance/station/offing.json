@@ -1,0 +1,40 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "instance": "apoc_instance:line_offing",
+  "on": {
+    "at": "on",
+    "platform": "right",
+    "before": 100,
+    "after": 100
+  },
+  "back": {
+    "at": "back",
+    "platform": "right",
+    "before": 100,
+    "after": 100
+  },
+  "fight": "hold",
+  "seconds": 100,
+  "hour": 13100,
+  "lost": {
+    "at": "lost",
+    "block": {
+      "Name": "apoc_raid:loot_container",
+      "Properties": {
+        "facing": "north",
+        "look": "suitcase"
+      }
+    },
+    "nbt": {
+      "type": "apoc_raid:suitcase"
+    },
+    "base": 30,
+    "more": 5
+  },
+  "air": "apoc_instance:dream_offing"
+}

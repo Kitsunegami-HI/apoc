@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:lever",
+    {
+      "id": "apoc_facility:electric_breaker",
+      "required": false
+    }
+  ]
+}
