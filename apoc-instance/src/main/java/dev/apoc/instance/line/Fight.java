@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
 /** What they have to do at a station of the dream before the trams come ({@link Stage}): one of three, as its data says ({@link Station#fight}). */
@@ -163,7 +164,8 @@ abstract class Fight {
                 more = true;
                 come(at, 4 * (at.number - 1) + 4 * (at.inside.size() - 1));
             }
-            if (foes.isEmpty()) return ticks >= hurried(COME);
+            // However hurried: who has just been put there is not to be found at once.
+            if (foes.isEmpty()) return ticks >= Math.max(60, hurried(COME));
             if (foes.size() > Math.max(3, most / 5)) return false;
             if (ticks % hurried(CALLS) == 0) {
                 at.voice.says(at.level, at.middle, Voice.Line.COMING);
@@ -226,13 +228,14 @@ abstract class Fight {
         private static boolean thrown(ServerLevel level, BlockPos pos) {
             for (BlockPos by : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
                 BlockState state = level.getBlockState(by);
-                if (state.is(Lights.BOXES) && state.getProperties().stream().anyMatch(p -> Set.of("state", "powered", "lit").contains(p.getName()) && Set.of("on", "true").contains(state.getValue(p).toString()))) return true;
+                if (state.is(Lights.BOXES) && state.getProperties().stream().anyMatch(p -> Set.of("state", "powered", "lit").contains(p.getName()) && Set.of("on", "true").contains(said(state, p)))) return true;
             }
             return false;
         }
 
-        int on() {
-            return on.size();
+        /** What {@code state} says of {@code property}, as it is written in commands. */
+        private static <T extends Comparable<T>> String said(BlockState state, Property<T> property) {
+            return property.getName(state.getValue(property));
         }
 
         @Override

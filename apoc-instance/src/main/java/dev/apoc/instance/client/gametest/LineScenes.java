@@ -30,7 +30,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * and apoc-companion): a whole trip by the last tram: a plain stop, its lamps, the tram out of nothing, in with a companion,
  * through the dark, out into the dream, the fight, two trams, on with the one, and home with the other. {@code line_film}: a
  * picture every other tick besides. {@code line_fight}: only as far as the first station, and there at the real pace. {@code line_station:<name>}: to that
- * station of the dream, and what is to be done there done, step by step.
+ * station of the dream, and what is to be done there done, step by step;
+ * {@code line_film:<name>}: with a picture every other tick of what is worth it there.
  */
 @EventBusSubscriber(modid = ApocInstance.MODID, value = Dist.CLIENT)
 public final class LineScenes {
@@ -42,7 +43,7 @@ public final class LineScenes {
     private static volatile boolean standing;
     private static volatile int number;
     private static int ticks;
-    private static boolean shoot, begun;
+    private static boolean shoot, begun, filming;
 
     private static final List<Step> STEPS = List.of(
             new Step("away", LineScenes::away, NOTHING, () -> true, 60),
@@ -122,9 +123,9 @@ public final class LineScenes {
                 steps.add(new Step("dark", p -> at(p, "gate", -36, -0.4, -12, 0, 10, 0), NOTHING, () -> true, 60));
                 for (int i = 1; i <= 3; i++) {
                     String box = "box_" + i;
-                    steps.add(new Step(box, p -> at(p, box, 0, 0, box.equals("box_3") ? -3 : 3, 0, 1.5, 0), NOTHING, () -> true, 50));
-                    steps.add(new Step(box + "_on", LineScenes::switches, NOTHING, () -> true, 20));
-                    steps.add(new Step(box + "_lights", p -> at(p, "gate", -36, -0.4, -12, 0, 10, 0), NOTHING, () -> true, i == 3 ? 120 : 160));
+                    steps.add(new Step(box, p -> at(p, box, 0, 0, box.equals("box_3") ? -3 : 3, 0, 1.5, 0), () -> filming = false, () -> true, 50));
+                    steps.add(new Step(box + "_on", LineScenes::switches, () -> filming = true, () -> true, 20));
+                    steps.add(new Step(box + "_lights", p -> at(p, "gate", -36, -0.4, -12, 0, 10, 0), () -> filming = true, () -> true, i == 3 ? 120 : 160));
                 }
                 steps.add(new Step("relit", p -> at(p, "gate", 0, 0, 0, -20, 30, 20), NOTHING, () -> trams() >= 2 && standing, 60));
             }
@@ -141,7 +142,7 @@ public final class LineScenes {
         return steps;
     }
 
-    private static final Script SCRIPT = new Script("line", SCENE.equals("line_fight") ? fight() : SCENE.startsWith("line_station:") ? station(SCENE.substring(13)) : STEPS, server -> {
+    private static final Script SCRIPT = new Script("line", SCENE.equals("line_fight") ? fight() : SCENE.contains(":") ? station(SCENE.substring(SCENE.indexOf(':') + 1)) : STEPS, server -> {
         ServerPlayer p = Script.player(server);
         standing = p.serverLevel().getEntities(p, p.getBoundingBox().inflate(60), e -> is(e, "tram")).stream().anyMatch(e -> e instanceof dev.apoc.lib.service.Trams.Tram tram && tram.open());
         number = Instances.around(p).map(i -> i.stage() == null ? 0 : i.stage().number()).orElse(0);
@@ -156,7 +157,8 @@ public final class LineScenes {
         begun = true;
         MC.options.hideGui = FILM;
         SCRIPT.tick();
-        shoot = FILM && MC.level != null && ++ticks % 2 == 0;
+        shoot = (FILM || filming && SCENE.startsWith("line_film:")) && MC.level != null && ++ticks % 2 == 0;
+        if (filming) MC.options.hideGui = true;
     }
 
     @SubscribeEvent

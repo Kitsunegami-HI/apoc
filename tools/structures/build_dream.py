@@ -87,6 +87,9 @@ class Station(Stop):
 
     def foe(self, x: int, z: int, y: int = 0, least: int = 1, most: int = 2, radius: int = 3) -> None:
         """Somebody is about there, asleep, from when they come in."""
+        for up in (0, 1):                                                # a processor only gets to what is drawn
+            assert self.get(x, y + up, z)[0] in (AIR, kit.VOID), f"somebody in {self.get(x, y + up, z)[0]} at {(x, y + up, z)}"
+            self.set(x, y + up, z, AIR)
         self._swap(x, y, z, "apoc_raid:spawn_marker", {}, {"count": [least, most], "radius": radius, "reach": 128, "pool": "apoc_instance:dream"})
         self.markers.append({"at": (x, y + 1, z), "plan": (x, y, z)})
 
@@ -95,7 +98,7 @@ class Station(Stop):
         self.asked = [*getattr(self, "asked", ()), (x0, z0, least, most)]
 
     def box(self, x: int, z: int, way: str) -> None:
-        """A box of the power, that looks {@code way}: on a wall of its own in the water, its transformer by it, a red lantern over it that burns whatever else does."""
+        """A box of the power, that looks {@code way}: on a wall of its own in the water, its transformer by it, a red light over it that burns whatever else does."""
         o = 1 if way == "south" else -1                                 # from the wall to who stands before it
         for a in range(-3, 4):
             for b in range(-1, 3): self.set(x + a, -1, z + o * b, CONCRETE)
@@ -103,7 +106,7 @@ class Station(Stop):
         self.set(x, 1, z + o, F + "electric_breaker", {"facing": way, "state": "off", "waterlogged": "false"})
         self.thing("switchgear_cabinet", x + 1, 0, z + o, way)
         self.thing("transformer_unit", x - 3, 0, z, way)
-        self.set(x, 3, z, F + "town_block_wall"), self.set(x, 3, z + o, F + "lantern_red", {"facing": way, "text": "0"})
+        self.set(x, 3, z, F + "town_block_wall"), self.set(x, 3, z + o, F + "emergency_beacon", {"facing": way, "state": "on", "waterlogged": "false"})
         self.boxes.append(f"box_{len(self.boxes) + 1}")
         self.mark(x, 0, z + o, f"{self.boxes[-1]} {way}")
 

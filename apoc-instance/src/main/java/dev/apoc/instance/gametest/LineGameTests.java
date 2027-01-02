@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,12 +32,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
@@ -323,7 +328,7 @@ public final class LineGameTests {
     public static void itDoesNotWaitForEverForTheLast(GameTestHelper h) {
         Mob[] last = new Mob[1];
         long[] since = new long[1];
-        ride(h, "gametest/clear", 90, (goes, at) -> goes
+        ride(h, "gametest/clear", 120, (goes, at) -> goes
                 .thenExecute(() -> {
                     last[0] = EntityType.HUSK.create(at[0].level().orElseThrow());
                     last[0].setNoAi(true);
@@ -341,7 +346,7 @@ public final class LineGameTests {
     /** With the power off each box that is put on lights the lamps that are nearest to it, however high they are, and no others; with the last the trams come. What is on is kept. */
     @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line_relight", timeoutTicks = 8000)
     public static void boxByBoxTheLightsComeBack(GameTestHelper h) {
-        ride(h, "gametest/relight", 90, (goes, at) -> goes
+        ride(h, "gametest/relight", 150, (goes, at) -> goes
                 .thenExecute(() -> StandInTrams.ALL.forEach(tram -> tram.riders.clear()))
                 .thenWaitUntil(() -> h.assertTrue(told(at[0]).equals("relight[0, 2]"), "they are told " + told(at[0])))
                 .thenExecuteFor(40, () -> {
@@ -374,5 +379,36 @@ public final class LineGameTests {
         BlockPos at = station.place(box).orElseThrow();
         ServerLevel level = station.level().orElseThrow();
         return BlockPos.betweenClosedStream(at.offset(-4, 0, 0), at.offset(4, 20, 6)).filter(pos -> level.getBlockState(pos).is(Blocks.WAXED_COPPER_BULB) && level.getBlockState(pos).getValue(BlockStateProperties.LIT)).count();
+    }
+
+    /** With the mods they are made of: whoever sleeps in the houses of the drowned town is there by the time it is quiet no more. */
+    @GameTest(template = "gametest/ground", batch = "apoc_instance.alone_line_sleepers", timeoutTicks = 4000)
+    public static void theySleepInTheHouses(GameTestHelper h) {
+        if (!Stream.of("apoc_raid", "apoc_mobs", "apoc_facility").allMatch(ModList.get()::isLoaded)) {
+            h.succeed();
+            return;
+        }
+        Instance[] station = {InstanceGameTests.open(h, ApocInstance.id("line_sunken"))};
+        ServerPlayer player = TestPlayers.join(h.getLevel().getServer());
+        h.startSequence().thenWaitUntil(InstanceGameTests.open(h, station))
+                .thenExecute(() -> {
+                    h.assertTrue(Visits.enter(player, station[0], "gate"), "they do not get in");
+                    player.server.getCommands().performPrefixedCommand(player.server.createCommandSourceStack(), "apoc_raid sortie start " + player.getScoreboardName());
+                    h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, player.server);
+                    // A player who is none sees no further than a few chunks.
+                    station[0].chunks().forEach(pos -> player.serverLevel().setChunkForced(pos.x, pos.z, true));
+                })
+                .thenWaitUntil(() -> {
+                    player.doTick();
+                    long there = station[0].level().orElseThrow().getEntities(EntityTypeTest.forClass(Mob.class), e -> e instanceof Enemy && e.isAlive() && station[0].holds(player.serverLevel(), e.blockPosition())).size();
+                    h.assertTrue(there >= 8, there + " are there");
+                })
+                .thenExecute(() -> {
+                    h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, player.server);
+                    station[0].chunks().forEach(pos -> player.serverLevel().setChunkForced(pos.x, pos.z, false));
+                    InstanceGameTests.instances(h).close(station[0]);
+                    TestPlayers.leave(player);
+                })
+                .thenWaitUntil(InstanceGameTests.gone(h, station)).thenSucceed();
     }
 }

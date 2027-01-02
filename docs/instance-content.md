@@ -243,22 +243,33 @@ w.set(x, y, z, "minecraft:structure_block", {"mode": "data"},
 
 ## 末班车的站
 
-末班车进的梦里，每一站是一份副本，再加一个文件 `data/<命名空间>/apoc_instance/station/<名字>.json`。副本的 `setting` 写 `dream`：那里的地面到处都有，建筑只管画站和房子，最底一层和地面齐平。`entrances` 不写，只有车能进。
+末班车进的梦里，每一站是一份副本，再加一个文件 `data/<命名空间>/apoc_instance/station/<名字>.json`。副本的 `setting` 写 `dream`：那里到处是刚没过脚踝的浅水（`apoc_instance:shallows`，看上去是水，走起来是地），建筑只管画站和房子，最底一层就是水那一层，空着的格子是水。`entrances` 不写，只有车能进。
 
 ```json
 {
-  "instance": "apoc_instance:line_dream_grey",
+  "instance": "apoc_instance:line_hanging",
   "weight": 10, "from_stage": 1, "to_stage": 1000,
-  "on": {"at": "on", "platform": "right", "before": 70, "after": 70},
-  "back": {"at": "back", "platform": "right", "before": 70, "after": 70},
-  "seconds": 100
+  "on": {"at": "on", "platform": "right", "before": 100, "after": 100},
+  "back": {"at": "back", "platform": "right", "before": 100, "after": 100},
+  "fight": "relight", "boxes": ["box_1", "box_2", "box_3"],
+  "hour": 22350, "air": "apoc_instance:dream_hanging",
+  "lost": {"at": "lost", "block": {"Name": "apoc_facility:left_suitcase"}, "base": 30, "more": 5}
 }
 ```
 
 - `on` 是往前的轨道，车也从这条进来；`back` 是回家的。`at` 是标记，放在轨道正中、铁轨上面那一格，正是车停稳时车身的中间；标记的朝向是车开的方向。`platform` 是站台在车的左边还是右边。`before`、`after` 是标记前后各有多少格轨道，要直、要平。
-- 站台面比铁轨底下的地面高一格，边缘离轨道正中一格半。
-- `from_stage`、`to_stage` 是第几站到第几站会抽到它；同一趟里没去过的先抽。
-- `seconds` 是从尸群叫来算起要撑多久，每往后一站多 5 秒。它们走到站台要半分多钟，所以少于 80 没什么可打的。
+- 站台面比铁轨底下的地面高一格，边缘离轨道正中一格半。轨道、柱子、房子直接立在水那一层上面。
+- `from_stage`、`to_stage` 是第几站到第几站会抽到它；同一趟里没去过的先抽。`weight` 写 0：没有别的可抽时才有它。
+- `fight` 是要做什么车才来，不写就是 `hold`：
+  - `hold` 撑 `seconds` 秒，从尸群叫来算起，每往后一站多 5 秒。它们走到站台要半分多钟，所以少于 80 没什么可打的。
+  - `clear` 把这一站的怪全打死。怪用 `apoc_raid:spawn_marker` 摆在建筑里，`reach` 写 128，人一下车就都在；奖池可以用 `apoc_instance:dream`。
+  - `relight` 把 `boxes` 里每个标记处的电闸合上。标记旁边一格内要有方块标签 `#apoc_instance:power_boxes` 里的方块（配电箱 `apoc_facility:electric_breaker`，一开始 `state=off`）。标签 `#apoc_instance:dream_lamps` 里有 `lit` 的灯画成灭的，合上哪个闸，离它最近的那些就一路亮过去。
+- `hour` 是那里永远停在几点（一天的刻数，默认 18000 半夜），只管天和光；`air` 是那里的空气，`assets/<命名空间>/apoc_fx/atmosphere/` 里的一份。
+- `lost` 是做完以后站台上多出来的一件能搜的东西：标记 `at`、方块、值多少（`base`，和 `apoc_raid:loot` 的一样，10 到 50），每往后一站多 `more`。
+
+现成的三座由 `tools/structures/build_dream.py` 生成，不要手改；加一座就在里面照着写一个函数，再在 `STATIONS` 里加一行，写上打法、钟点、值多少。它自己会查：每只箱子、每个刷怪点都从站台走得到，没有掉进去出不来的地方。加 `--check` 只核对。
+
+试一座：`/apoc_instance stop next apoc_instance:<名字>`，下一趟车就先到那里。`-PinstanceScenes=dream:<名字>` 给它拍照，`-PinstanceScenes=line_station:<名字>` 坐车过去把要做的做完（模块照 `line` 那样写）。
 
 主世界的站：轨道正中的枕木底下放一块 `apoc_instance:tram_stop`（状态 `facing` 是车开的方向，`platform` 是 `left` 或 `right`；方块实体里写 `before`、`after`，和它埋在轨道下面几格 `up`，不写是 1，轨道架在水上的写 2）。40 格内写在方块标签 `#apoc_instance:tram_stop_lamps` 里、有 `lit` 状态的灯，到点会自己亮；占多格的（候车亭）算一盏，一起亮。
 
