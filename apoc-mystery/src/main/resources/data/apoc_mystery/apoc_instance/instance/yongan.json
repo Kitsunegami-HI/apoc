@@ -1,0 +1,11 @@
+{
+  "name": {"translate": "apoc_mystery.yongan"},
+  "building": "apoc_mystery:yongan/p11",
+  "setting": "open_air",
+  "tier": 2,
+  "most_players": 6,
+  "entrances": [{"type": "ferry"}],
+  "gate": "gate",
+  "story": "apoc_mystery:yongan",
+  "empty_minutes": 15
+}
