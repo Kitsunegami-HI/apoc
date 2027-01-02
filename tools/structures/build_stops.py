@@ -342,13 +342,13 @@ STOPS = {"mirror": mirror, "pond": pond, "fishing": fishing, "backstreet": backs
 DRAWINGS = 2
 GRASS, MIST, HILLS, DEAD, FLATS = (f"#apoc_land:{land}" for land in ("wild_grass", "mist_wood", "cedar_hills", "dead_wood", "cracked_flats"))
 SHORE = "#apoc_instance:stop_shore"
-# What ground each wants, and where: apoc-land's record Place, but for what the templates know. The shore only has to be theirs: it draws nothing itself.
+# What ground each wants, and where: apoc-land's record Place, but for what the templates know. The shore only has to be theirs, in the middle and at the corners: it draws nothing itself.
 PLACES = {
     "mirror": {"weights": {GRASS: 2, MIST: 2, HILLS: 2, DEAD: 2, FLATS: 3, SHORE: 1}, "seat": "water", "site": {"type": "level", "slope": 7, "water": {"least": .7, "most": 1, "deep": 16}}, "view": ((48, 1.6, 31), (48, 0, 0), 70)},
-    "pond": {"weights": {GRASS: 2, MIST: 1, DEAD: 2, FLATS: 5}, "seat": "low", "site": {"type": "level", "slope": 12, "water": {"most": .3, "deep": 2}}, "view": ((48, 1.6, 33), (48, 0, 0), 70)},
+    "pond": {"weights": {GRASS: 2, MIST: 1, DEAD: 2, FLATS: 5, SHORE: 1}, "seat": "low", "site": {"type": "level", "slope": 12, "water": {"most": .3, "deep": 2}}, "view": ((48, 1.6, 33), (48, 0, 0), 70)},
     "fishing": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3, FLATS: 2, SHORE: 1}, "seat": "water", "site": {"type": "level", "slope": 9, "water": {"least": .2, "most": .5, "deep": 24}, "open": {"side": "north", "from": 1, "to": 40, "wet": True}},
                 "view": ((48, 1.6, 31), (48, 0, 0), 70)},
-    "backstreet": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3}, "site": {"type": "level", "slope": 15, "town": 200}},
+    "backstreet": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3, SHORE: 1}, "site": {"type": "level", "slope": 15, "town": 200}},
 }
 # How much there is to find, of what sort (raid's loot_value).
 WORTH = {"mirror": .7, "pond": .7, "fishing": .7, "backstreet": .7}

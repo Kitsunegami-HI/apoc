@@ -9,7 +9,8 @@
     "#apoc_land:wild_grass": 3,
     "#apoc_land:mist_wood": 3,
     "#apoc_land:cedar_hills": 3,
-    "#apoc_land:dead_wood": 3
+    "#apoc_land:dead_wood": 3,
+    "#apoc_instance:stop_shore": 1
   },
   "site": {
     "type": "level",

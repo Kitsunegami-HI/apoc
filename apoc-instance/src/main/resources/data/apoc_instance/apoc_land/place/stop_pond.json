@@ -9,7 +9,8 @@
     "#apoc_land:wild_grass": 2,
     "#apoc_land:mist_wood": 1,
     "#apoc_land:dead_wood": 2,
-    "#apoc_land:cracked_flats": 5
+    "#apoc_land:cracked_flats": 5,
+    "#apoc_instance:stop_shore": 1
   },
   "site": {
     "type": "level",
