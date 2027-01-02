@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_land"
+    }
+  ],
+  "structures": [
+    {
+      "structure": "apoc_instance:stop_mirror",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_instance:stop_pond",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_instance:stop_fishing",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_instance:stop_backstreet",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 1,
+    "separation": 0,
+    "salt": 20270102
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/fallen_petals_true", "all": "apoc_facility:block/fallen_petals_true"},
+  "quads": [
+    {"texture": "#all", "points": [[0, -1.25, 0, 0.0625, 0.125], [0, -1.25, 16, 0.0625, 8.125], [16, -1.25, 16, 4.0625, 8.125], [16, -1.25, 0, 4.0625, 0.125]], "shade": false, "ambientocclusion": false},
+    {"texture": "#all", "points": [[0, -1.25, 16, 4.1875, 0.125], [0, -1.25, 0, 4.1875, 8.125], [16, -1.25, 0, 8.1875, 8.125], [16, -1.25, 16, 8.1875, 0.125]], "shade": false, "ambientocclusion": false}
+  ]
+}

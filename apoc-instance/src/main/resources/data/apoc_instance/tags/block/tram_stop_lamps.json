@@ -3,6 +3,8 @@
     "#minecraft:candles",
     "minecraft:redstone_lamp",
     "minecraft:copper_bulb",
-    "minecraft:waxed_copper_bulb"
+    "minecraft:waxed_copper_bulb",
+    {"id": "apoc_facility:platform_lamp", "required": false},
+    {"id": "apoc_facility:tram_shelter", "required": false}
   ]
 }

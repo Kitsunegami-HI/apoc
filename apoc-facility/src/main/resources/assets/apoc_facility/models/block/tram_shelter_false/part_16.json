@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "apoc_fx:kit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {"particle": "apoc_facility:block/tram_shelter", "all": "apoc_facility:block/tram_shelter"},
+  "elements": [
+    {"from": [0, 0, 3.2], "to": [16, 0.705, 5.6], "faces": {"north": {"uv": [4.8438, 11.3125, 5.8438, 11.3566], "texture": "#all"}, "south": {"uv": [8.1562, 11.3125, 9.1562, 11.3566], "texture": "#all"}, "up": {"uv": [1.1562, 12.3438, 2.1562, 12.4938], "texture": "#all"}}},
+    {"from": [0, 0, -6.9], "to": [16, 4.5, -5.9], "neoforge_data": {"ambient_occlusion": false}, "faces": {"north": {"uv": [5.925, 10.8125, 6.925, 11.0938], "texture": "#all"}, "south": {"uv": [9.4875, 10.8125, 10.4875, 11.0938], "texture": "#all"}, "up": {"uv": [1.2688, 14.9688, 2.2687, 15.0312], "texture": "#all"}}}
+  ],
+  "quads": [
+    {"texture": "#all", "points": [[6.8, 2.76, -5, 7.0625, 13.2188], [6.8, 0.41, -5, 7.0625, 13.3656], [4.6, 0.41, -5, 7.2, 13.3656], [4.6, 2.76, -5, 7.2, 13.2188]], "ambientocclusion": false}
+  ]
+}

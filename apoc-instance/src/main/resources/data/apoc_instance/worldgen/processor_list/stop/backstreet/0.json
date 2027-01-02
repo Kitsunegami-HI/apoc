@@ -1,0 +1,81 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_facility"
+    }
+  ],
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {
+          "at": [26, 8, 7],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [30, 4, 40],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [61, 8, 41],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [78, 8, 37],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [85, 4, 10],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        },
+        {
+          "at": [88, 5, 38],
+          "state": {
+            "Name": "apoc_raid:spawn_marker"
+          },
+          "nbt": {
+            "chance": 0.2,
+            "count": 1,
+            "pool": "apoc_mobs:infected"
+          }
+        }
+      ]
+    }
+  ]
+}

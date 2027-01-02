@@ -101,7 +101,7 @@ public final class Sites {
         boolean fits() {
             Arrays.fill(seats, OUT);
             if (site.type() == Place.Kind.SLOPE ? !slope() : !seat(Place.Seat.ONE, site.slope())) return false;
-            if (!seat(Place.Seat.WATER, site.slope() == 0 ? site.side() : site.slope())) return false;
+            if (!seat(Place.Seat.WATER, site.slope() == 0 ? site.side() : site.slope()) || !seat(Place.Seat.LOW, site.slope() == 0 ? site.side() : site.slope())) return false;
             for (int i = 0; i < seats.length; i++) if ((place.parts().get(i).seat() == Place.Seat.OWN || place.parts().get(i).optional()) && !own(i)) return false;
             if (Arrays.stream(seats).allMatch(y -> y == OUT) || !together()) return false;
             if (site.water().isPresent() && (wet < site.water().get().least() * looks || wet > site.water().get().most() * looks)) return false;
@@ -136,13 +136,17 @@ public final class Sites {
             return site.water().isPresent() && top - ground.floor(wx, wz) <= site.water().get().deep() + loose;
         }
 
-        /** All parts of that seat at one height: midway between the lowest and the highest ground under them, or the water's. */
+        /** All parts of that seat at one height: midway between the lowest and the highest ground under them, the lowest, or the water's. */
         private boolean seat(Place.Seat seat, int most) {
             int[] so = {Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
             for (Place.Part part : place.parts()) if (part.seat() == seat && part.mast().isEmpty() && !part.optional() && under(part, most, so) == null) return false;
             if (so[0] == Integer.MAX_VALUE) return true;
             if (seat == Place.Seat.WATER && so[2] == Integer.MIN_VALUE) return false;
-            int y = seat == Place.Seat.WATER ? so[2] : Math.floorDiv(so[0] + so[1], 2);
+            int y = switch (seat) {
+                case WATER -> so[2];
+                case LOW -> so[0];
+                default -> Math.floorDiv(so[0] + so[1], 2);
+            };
             worst += so[1] - so[0];
             for (int i = 0; i < seats.length; i++) if (place.parts().get(i).seat() == seat) seats[i] = y;
             return true;
@@ -246,8 +250,14 @@ public final class Sites {
             return true;
         }
 
-        /** The land low before it, on the side it says or on any; the lower the better. */
+        /** The land low before it, on the side it says or on any; the lower the better. Or water, the more the better. */
         private boolean open(Place.Open open) {
+            if (open.wet()) {
+                int most = -1;
+                for (Direction side : open.side().map(List::of).orElse(List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST))) most = Math.max(most, water(open, side));
+                worst -= most;
+                return most >= 0;
+            }
             double lowest = Double.MAX_VALUE;
             for (Direction side : open.side().map(List::of).orElse(List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST))) {
                 int y = Arrays.stream(seats).filter(s -> s != OUT).findFirst().orElseThrow(), higher = 0;
@@ -264,6 +274,21 @@ public final class Sites {
             if (lowest == Double.MAX_VALUE) return false;
             worst = lowest;
             return true;
+        }
+
+        /** How many looks out of that side find water, before its middle and before either end; -1 if it is land before one of them. */
+        private int water(Place.Open open, Direction side) {
+            int all = 0, along = side.getAxis() == Direction.Axis.Z ? place.wide() : place.deep();
+            for (int at : new int[] {along / 2, along / 8, along - 1 - along / 8}) {
+                int dry = 0;
+                for (int i = 0; i < LOOKS; i++) {
+                    int out = open.from() + (open.to() - open.from()) * i / (LOOKS - 1);
+                    int x = side == Direction.EAST ? place.wide() - 1 + out : side == Direction.WEST ? -out : at, z = side == Direction.SOUTH ? place.deep() - 1 + out : side == Direction.NORTH ? -out : at;
+                    if (!ground.wet(frame.x(x, z), frame.z(x, z)) && ++dry > HIGHER) return -1;
+                }
+                all += LOOKS - dry;
+            }
+            return all;
         }
     }
 }

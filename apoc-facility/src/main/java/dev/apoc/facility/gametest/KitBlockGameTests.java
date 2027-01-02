@@ -21,6 +21,7 @@ import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.land.BareTrunkBlock;
 import dev.apoc.facility.land.BranchBlock;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.town.TownGroundBlock;
 import dev.apoc.facility.wreck.WreckVehicleBlock;
@@ -34,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +113,7 @@ public final class KitBlockGameTests {
     private KitBlockGameTests() {}
 
     private static List<Block> all() {
-        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, ManorBlocks.MANOR, LandBlocks.LAND, SeaBlocks.SEA).flatMap(set -> set.all().stream()).toList();
+        return Stream.of(TownBlocks.TOWN, InteriorBlocks.INTERIOR, ManorBlocks.MANOR, LandBlocks.LAND, SeaBlocks.SEA, StopBlocks.STOP).flatMap(set -> set.all().stream()).toList();
     }
 
     private static List<BigBlock> big() {
@@ -144,7 +146,7 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         List<BigBlock> big = big();
-        h.assertTrue(big.size() == 108, big.size() + " big things");
+        h.assertTrue(big.size() == 112, big.size() + " big things");
         int turn = 0;
         for (BigBlock block : big) {
             // The space between the feet of an arch is not part of it.
@@ -200,7 +202,8 @@ public final class KitBlockGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos origin = new BlockPos(24, 2, 24);
         for (BigBlock block : big()) {
-            BlockPos last = block.cell(origin, Direction.NORTH, block.cells() - 1);
+            // The last it has: a hollow one may have nothing in its far upper corner, and then what stands there is in nobody's way.
+            BlockPos last = block.cell(origin, Direction.NORTH, Collections.max(block.part().getPossibleValues()));
             h.setBlock(last, Blocks.STONE);
             BlockState there = putDown(h, player, block, origin, Direction.NORTH);
             h.assertTrue(there.isAir(), block + " went up with a stone in its way: " + there);
@@ -578,7 +581,7 @@ public final class KitBlockGameTests {
         JsonObject english = file("lang/en_us.json"), chinese = file("lang/zh_cn.json");
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         List<Block> all = all();
-        h.assertTrue(all.size() == 351, all.size() + " blocks");
+        h.assertTrue(all.size() == 363, all.size() + " blocks");
         for (Block block : all) {
             h.assertTrue(english.has(block.getDescriptionId()) && chinese.has(block.getDescriptionId()), block + " has no name");
             if (!(block instanceof TownGroundBlock || block == TownBlocks.TOWN_TRUNK.get() || block instanceof BareTrunkBlock || block instanceof BranchBlock)) h.assertTrue(Block.getDrops(block.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, player, new ItemStack(Items.NETHERITE_PICKAXE)).isEmpty(), block + " drops something");

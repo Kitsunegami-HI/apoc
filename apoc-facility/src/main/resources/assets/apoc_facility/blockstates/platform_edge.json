@@ -1,0 +1,44 @@
+{
+  "variants": {
+    "facing=north": [
+      {"model": "apoc_facility:block/platform_edge"},
+      {"model": "apoc_facility:block/platform_edge_b"},
+      {"model": "apoc_facility:block/platform_edge_b"},
+      {"model": "apoc_facility:block/platform_edge_b"},
+      {"model": "apoc_facility:block/platform_edge_b"},
+      {"model": "apoc_facility:block/platform_edge_c"},
+      {"model": "apoc_facility:block/platform_edge_c"},
+      {"model": "apoc_facility:block/platform_edge_d"}
+    ],
+    "facing=east": [
+      {"model": "apoc_facility:block/platform_edge", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 90},
+      {"model": "apoc_facility:block/platform_edge_d", "y": 90}
+    ],
+    "facing=south": [
+      {"model": "apoc_facility:block/platform_edge", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 180},
+      {"model": "apoc_facility:block/platform_edge_d", "y": 180}
+    ],
+    "facing=west": [
+      {"model": "apoc_facility:block/platform_edge", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_b", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_c", "y": 270},
+      {"model": "apoc_facility:block/platform_edge_d", "y": 270}
+    ]
+  }
+}

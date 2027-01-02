@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "apoc_facility:block/catenary_hanger"},
+    "facing=east": {"model": "apoc_facility:block/catenary_hanger", "y": 90},
+    "facing=south": {"model": "apoc_facility:block/catenary_hanger", "y": 180},
+    "facing=west": {"model": "apoc_facility:block/catenary_hanger", "y": 270}
+  }
+}

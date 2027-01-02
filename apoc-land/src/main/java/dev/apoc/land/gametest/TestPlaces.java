@@ -75,7 +75,7 @@ final class TestPlaces {
         slope.roof(8, 1, 12, 10, 9).roof(10, 38, 8, 4, 0);
         // One comes to it by a paved way along the slope.
         Place.Lead lead = new Place.Lead(ApocLand.id("flagstone"), List.of(13, LONG - 1), Direction.SOUTH, 4, Optional.of(Direction.EAST), List.of(40, 48), Optional.of(ApocLand.id("choishi")));
-        all.put(SLOPE, place(level, Place.Size.MIDDLE, 5, new Place.Site(Place.Kind.SLOPE, 0, 24, List.of(8, 18), 5, 4, Optional.empty(), false, Optional.empty()), Place.Trees.UNDER, List.of(lead), List.of(),
+        all.put(SLOPE, place(level, Place.Size.MIDDLE, 5, new Place.Site(Place.Kind.SLOPE, 0, 24, List.of(8, 18), 5, 4, Optional.empty(), false, Optional.empty(), Optional.empty()), Place.Trees.UNDER, List.of(lead), List.of(),
                 List.of(new Place.View(new Vec3(14, 1.6, 54), new Vec3(14, 14, 8), 16)), List.of(new Place.Herald(id("stone"), Direction.WEST, List.of(24, 40), 1)), true, null,
                 part(slope.write(templates, "slope"), 0, 0, climbing, Place.Seat.ONE)));
         new Drawing(3, 3, 3).ground().put(1, 1, 1, stone()).write(templates, "stone");
@@ -93,7 +93,7 @@ final class TestPlaces {
         all.put(WALLED, place(level, Place.Size.MIDDLE, 2, level(9), Place.Trees.OFF, List.of(), List.of(), false, YARD, part(walled.write(templates, "walled"), 0, 0, Place.Rim.level(20, 20), Place.Seat.ONE, Direction.NORTH)));
 
         all.put(HUT, place(level, Place.Size.SMALL, 5, level(6), Place.Trees.OFF, List.of(), List.of(new Place.Herald(id("stone"), Direction.SOUTH, List.of(24, 40), 1)), false, null, part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.ONE)));
-        all.put(LEDGE, place(level, Place.Size.SMALL, 4, new Place.Site(Place.Kind.LEVEL, 3, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.of(new Place.Open(Optional.empty(), 16, 97, 4))), Place.Trees.OFF, List.of(), List.of(), true, null,
+        all.put(LEDGE, place(level, Place.Size.SMALL, 4, new Place.Site(Place.Kind.LEVEL, 3, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.of(new Place.Open(Optional.empty(), 16, 97, 4, false)), Optional.empty()), Place.Trees.OFF, List.of(), List.of(), true, null,
                 part(its, 0, 0, Place.Rim.level(12, 12), Place.Seat.ONE)));
         return all;
     }
@@ -107,12 +107,23 @@ final class TestPlaces {
         return all;
     }
 
+    /** The walled place as a long one, where there is town land within 96 blocks; and once more as a middle one, anywhere. */
+    static Map<ResourceLocation, Place> byATown(ServerLevel level) {
+        Map<ResourceLocation, Place> all = kin(level, false);
+        all.keySet().retainAll(List.of(WALLED));
+        Place its = all.get(WALLED);
+        all.put(OWN, its);
+        Place.Site site = new Place.Site(Place.Kind.LEVEL, 9, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.empty(), Optional.of(96));
+        all.put(WALLED, place(level, Place.Size.LONG, 10, site, its.trees(), List.of(), List.of(), false, null, its.parts().toArray(Place.Part[]::new)));
+        return all;
+    }
+
     private static BlockState stone() {
         return Blocks.STONE_BRICKS.defaultBlockState();
     }
 
     private static Place.Site level(int slope) {
-        return new Place.Site(Place.Kind.LEVEL, slope, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.empty());
+        return new Place.Site(Place.Kind.LEVEL, slope, 24, List.of(0, 0), 0, 0, Optional.empty(), false, Optional.empty(), Optional.empty());
     }
 
     private static Place.Part part(ResourceLocation template, int x, int z, Place.Rim rim, Place.Seat seat, Direction... walls) {

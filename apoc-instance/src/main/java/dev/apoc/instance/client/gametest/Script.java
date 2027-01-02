@@ -38,6 +38,7 @@ final class Script {
     private final String name;
     private final List<Step> steps;
     private final Consumer<MinecraftServer> look;
+    private final Runnable world;
     private Stage stage = Stage.TITLE;
     private int ticks, waited, index;
     private boolean begun, happened;
@@ -49,6 +50,12 @@ final class Script {
 
     /** @param giveUp how many ticks a step is waited for */
     Script(String name, List<Step> steps, Consumer<MinecraftServer> look, int giveUp) {
+        this(name, steps, look, giveUp, () -> InstanceScenes.createWorld(MC));
+    }
+
+    /** @param world makes the world it is gone through in, if not the flat one */
+    Script(String name, List<Step> steps, Consumer<MinecraftServer> look, int giveUp, Runnable world) {
+        this.world = world;
         this.giveUp = giveUp;
         this.name = name;
         this.steps = steps;
@@ -65,7 +72,7 @@ final class Script {
                     MC.options.save();
                     MC.setScreen(new TitleScreen());
                 } else if (MC.screen instanceof TitleScreen) {
-                    InstanceScenes.createWorld(MC);
+                    world.run();
                     stage = Stage.LOADING;
                 }
             }
@@ -98,6 +105,7 @@ final class Script {
             LOG.info("{} {} {} after {} ticks", name.toUpperCase(java.util.Locale.ROOT), step.name, waited > giveUp ? "DID NOT HAPPEN" : "happened", waited);
         }
         if (!happened || ++ticks < step.settle) return;
+        LOG.info("{} {} is drawn at {} frames a second", name.toUpperCase(java.util.Locale.ROOT), step.name, MC.getFps());
         Screenshot.grab(MC.gameDirectory, String.format("%s-%02d-%s.png", name, index, step.name), MC.getMainRenderTarget(), said -> {});
         server.execute(() -> {
             ServerPlayer p = player(server);

@@ -11,6 +11,7 @@ import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.TallPowerBlock;
 import dev.apoc.facility.sea.BuoyBlock;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.town.TownBlocks;
 import dev.apoc.facility.wild.WildBlocks;
 import dev.apoc.fx.client.light.Flicker;
@@ -54,6 +55,8 @@ public final class LampLights {
             lamp(WildBlocks.GAS_LAMP.get(), 0xFFD49A, 0.34f, 0.40f, upper);
             // Its lamp stands where four blocks meet: a quarter of its haze round the middle of each.
             LocalLights.register(SeaBlocks.NAV_BUOY.get(), state -> BuoyBlock.isRoundTheLamp(state) ? new LocalLight(0xFFB040, 0.35f, BuoyBlock.LIGHT, Flicker.STEADY, 0.22f) : null);
+            LocalLights.register(StopBlocks.PLATFORM_LAMP.get(), state -> state.getLightEmission() == 0 ? null : new LocalLight(0xFFD9A0, 0.30f, state.getLightEmission(), Flicker.STEADY, 0.35f));
+            LocalLights.register(StopBlocks.TRAM_SHELTER.get(), state -> state.getLightEmission() == 0 ? null : new LocalLight(0xEAF6E4, 0.16f, state.getLightEmission(), Flicker.STEADY, 0.18f));
             LocalLights.register(SeaBlocks.FLOAT_LANTERN.get(), state -> {
                 int reach = state.getLightEmission();
                 return reach == 0 ? null : new LocalLight(0xFFC070, 0.20f, reach, Flicker.STEADY, 0.35f);

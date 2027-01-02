@@ -169,8 +169,13 @@
   "apoc_instance.line.board.home": "回送",
   "subtitles.apoc_instance.line.coming": "车站的喇叭念着什么：……まもな……番線……",
   "subtitles.apoc_instance.line.leaving": "车站的喇叭念着什么：……扉が……閉ま……",
-  "apoc_instance.stop.built": "灰模站搭好了。等到 23:15，或用 /apoc_instance stop now 马上开始",
+  "apoc_instance.stop.built": "站搭好了。等到 23:15，或用 /apoc_instance stop now 马上开始",
   "apoc_instance.stop.begun": "这一夜提前开始了：灯先亮，约 20 秒后车来",
+  "apoc_instance.stop.unknown": "没有叫这个名字的车站。",
   "apoc_instance.stop.none": "附近 128 格内没有末班车的站",
-  "apoc_instance.stop.already": "已经开始了"
+  "apoc_instance.stop.already": "已经开始了",
+  "structure.apoc_instance.stop_mirror": "水镜站",
+  "structure.apoc_instance.stop_pond": "水镜站",
+  "structure.apoc_instance.stop_fishing": "渔火站",
+  "structure.apoc_instance.stop_backstreet": "里町站"
 }

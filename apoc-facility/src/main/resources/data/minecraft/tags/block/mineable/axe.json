@@ -103,6 +103,7 @@
     "apoc_facility:manor_cue_rack",
     "apoc_facility:manor_fusuma",
     "apoc_facility:manor_scroll",
-    "apoc_facility:manor_altar"
+    "apoc_facility:manor_altar",
+    "apoc_facility:tram_shelter"
   ]
 }

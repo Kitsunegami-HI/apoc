@@ -6,6 +6,7 @@ import dev.apoc.instance.Instances;
 import dev.apoc.instance.Visits;
 import dev.apoc.instance.line.GreyStop;
 import dev.apoc.instance.line.Stage;
+import dev.apoc.instance.line.Stops;
 import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.world.Setting;
 import dev.apoc.lib.service.BuildingQuery;
@@ -26,6 +27,8 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
@@ -50,6 +53,27 @@ public final class LineGameTests {
         long on = lamps.stream().filter(pos -> level.getBlockState(pos).getValue(BlockStateProperties.LIT)).count();
         if (on != 0 && on != lamps.size()) throw new net.minecraft.gametest.framework.GameTestAssertException(on + " of its lamps are on");
         return on > 0;
+    }
+
+    /** Each drawn stop, as it is and mirrored, has one thing that knows the hour, with all of its track in the drawing, on a track that goes from one end to the other; the platform of the mirrored one is on the tram's left. */
+    @GameTest(template = "gametest/ground")
+    public static void everyDrawnStopKnowsTheHour(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        for (String name : Stops.NAMES) for (int n = 0; n < 2; n++) {
+            String which = "stop/" + name + "/" + n;
+            StructureTemplate drawn = level.getStructureManager().get(ApocInstance.id(which)).orElse(null);
+            h.assertTrue(drawn != null, "there is no " + which);
+            List<StructureTemplate.StructureBlockInfo> clocks = drawn.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), TramStops.BLOCK.get());
+            h.assertTrue(clocks.size() == 1, clocks.size() + " know the hour in " + which);
+            StructureTemplate.StructureBlockInfo its = clocks.getFirst();
+            TramStops.Clock clock = new TramStops.Clock(its.pos(), its.state());
+            clock.loadWithComponents(its.nbt(), level.registryAccess());
+            Trams.Track track = clock.track();
+            h.assertTrue(track.doors() == (n == 0 ? Trams.Side.RIGHT : Trams.Side.LEFT) && track.way() == (n == 0 ? Direction.EAST : Direction.WEST), which + " has its tram go " + track.way() + ", its doors on the " + track.doors());
+            int from = track.stop().relative(track.way(), -track.before()).getX(), to = track.stop().relative(track.way(), track.after()).getX();
+            h.assertTrue(track.before() >= 40 && track.after() >= 40 && Math.min(from, to) >= 0 && Math.max(from, to) < drawn.getSize().getX(), which + " has track from " + from + " to " + to + " of " + drawn.getSize());
+        }
+        h.succeed();
     }
 
     /** What a spawner asks before it puts one there. */

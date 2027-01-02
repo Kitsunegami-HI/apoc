@@ -14,6 +14,7 @@ import dev.apoc.instance.Visits;
 import dev.apoc.instance.blueprint.Marker;
 import dev.apoc.instance.check.Check;
 import dev.apoc.instance.line.GreyStop;
+import dev.apoc.instance.line.Stops;
 import dev.apoc.instance.line.TramStops;
 import dev.apoc.instance.story.Telling;
 import java.util.Collection;
@@ -46,7 +47,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code step <number> [step]}: which step of its story one has got to, counted from 1; or goes to that one, which
  *   begins. What would have happened on the way there does not.</li>
  *   <li>{@code close <number>}: ends one: everybody out, everything gone.</li>
- *   <li>{@code stop build}: puts a plain stop of the last tram before whoever says it; {@code stop now}: has the one nearby
+ *   <li>{@code stop build [name]}: puts a stop of the last tram under whoever says it, a plain one if no name is said; {@code stop now}: has the one nearby
  *   begin its night at once.</li>
  *   <li>{@code prologue}: puts the prologue up for whoever says it and takes them in, or back into theirs. To try it out: no
  *   new player goes there by themselves yet.</li>
@@ -72,7 +73,8 @@ public final class InstanceCommands {
                 .then(Commands.literal("prologue").executes(InstanceCommands::prologue))
                 .then(Commands.literal("list").executes(InstanceCommands::list))
                 .then(Commands.literal("stop")
-                        .then(Commands.literal("build").executes(InstanceCommands::build))
+                        .then(Commands.literal("build").executes(InstanceCommands::build)
+                                .then(Commands.argument("name", StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(Stops.NAMES, builder)).executes(InstanceCommands::buildDrawn)))
                         .then(Commands.literal("now").executes(InstanceCommands::now)))
                 .then(Commands.literal("enter").then(Commands.argument("number", IntegerArgumentType.integer(1)).suggests(NUMBERS)
                         .executes(context -> enter(context, null))
@@ -142,6 +144,15 @@ public final class InstanceCommands {
         ServerPlayer player = context.getSource().getPlayerOrException();
         GreyStop.build(player.serverLevel(), player.getBlockPosBelowThatAffectsMyMovement(), player.getDirection());
         // On the platform, not in it.
+        player.teleportTo(player.getX(), player.getY() + 1, player.getZ());
+        context.getSource().sendSuccess(() -> Component.translatable("apoc_instance.stop.built"), true);
+        return 1;
+    }
+
+    /** One of those that are drawn, along the way they look. */
+    private static int buildDrawn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        if (Stops.build(player.serverLevel(), player.getBlockPosBelowThatAffectsMyMovement(), player.getDirection(), StringArgumentType.getString(context, "name")).isEmpty()) return fail(context.getSource(), "stop.unknown");
         player.teleportTo(player.getX(), player.getY() + 1, player.getZ());
         context.getSource().sendSuccess(() -> Component.translatable("apoc_instance.stop.built"), true);
         return 1;

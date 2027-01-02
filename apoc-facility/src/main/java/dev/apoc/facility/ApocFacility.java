@@ -17,6 +17,7 @@ import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.reactor.ReactorSounds;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.sea.SeaBlocks;
+import dev.apoc.facility.stop.StopBlocks;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.spring.Springs;
 import dev.apoc.facility.town.TownBlocks;
@@ -66,6 +67,7 @@ public final class ApocFacility {
         InteriorBlocks.INTERIOR.register(modBus);
         ManorBlocks.MANOR.register(modBus);
         SeaBlocks.SEA.register(modBus);
+        StopBlocks.STOP.register(modBus);
         FacilityLights.register(modBus);
         Crossings.register(modBus);
         Springs.register(modBus);

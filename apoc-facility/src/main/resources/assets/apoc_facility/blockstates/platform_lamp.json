@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,lit=false": {"model": "apoc_facility:block/platform_lamp_false"},
+    "facing=east,lit=false": {"model": "apoc_facility:block/platform_lamp_false", "y": 90},
+    "facing=south,lit=false": {"model": "apoc_facility:block/platform_lamp_false", "y": 180},
+    "facing=west,lit=false": {"model": "apoc_facility:block/platform_lamp_false", "y": 270},
+    "facing=north,lit=true": {"model": "apoc_facility:block/platform_lamp_true"},
+    "facing=east,lit=true": {"model": "apoc_facility:block/platform_lamp_true", "y": 90},
+    "facing=south,lit=true": {"model": "apoc_facility:block/platform_lamp_true", "y": 180},
+    "facing=west,lit=true": {"model": "apoc_facility:block/platform_lamp_true", "y": 270}
+  }
+}

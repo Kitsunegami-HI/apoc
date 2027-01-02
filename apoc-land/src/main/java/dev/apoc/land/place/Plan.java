@@ -38,7 +38,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * the ground its place wants; a chunk picked by dice has a shrine's slope near it in one of three tries.
  *
  * <p>Who gives way to whom: a town, a highway, the ark's camp and the spawn, the buildings of other mods ({@link Sited}), then a
- * large place, a middle one, a small one, a railway, a row of pylons. The lower asks for the higher, never the other way round.
+ * large place, a long one, a middle one, a small one, a railway, a row of pylons. The lower asks for the higher, never the other way round.
  *
  * <p>Many threads ask at once, those that make the world and Distant Horizons'. So nothing is worked out inside a map: two
  * may work out the same, and it is the same.
@@ -47,7 +47,7 @@ public final class Plan {
     /** Land one sees far over: no two small places near each other. */
     private static final TagKey<Biome> OPEN = TagKey.create(Registries.BIOME, ApocLand.id("open"));
     /** What is kept off, in blocks: the middle of a region each way, where the ark's camp goes; the spawn; a town; a highway; a larger place; a building's bank; for a quiet place a building, and one in sight; two small places in open land. */
-    private static final int CAMP = 48, SPAWN = 64, TOWN = 32, ROAD = Rims.BANK, LARGER = 24, BUILDING = 8, QUIET = 40, IN_SIGHT = 96, FAR_APART = 96;
+    static final int CAMP = 48, SPAWN = 64, TOWN = 32, ROAD = Rims.BANK, LARGER = 24, BUILDING = 8, QUIET = 40, IN_SIGHT = 96, FAR_APART = 96;
     /** How many points of a cell are looked at for land, and how many of those on land for one that has a look. */
     private static final int POINTS = 96, DRY = 16;
     /** A lead shorter than this, or than it can be, makes a place give way to the next spot that will do, for so many spots; and so far off the border of its cell there is room for one. */
@@ -351,7 +351,7 @@ public final class Plan {
             all.sort(Comparator.comparing(good -> !roomy(kind.place, good.frame(), size, cx, cz)));
             for (Sites.Found good : all) {
                 BoundingBox about = good.frame().box();
-                if (!home(kind.place, about) || !clear(about, size, cx, cz)) continue;
+                if (!home(kind.place, about) || !clear(about, size, cx, cz) || !neighbourly(kind.place, about)) continue;
                 Placed found = here(kind, good.frame(), size, cx, cz, ground, draw.dice);
                 if (found == null) continue;
                 if (found.led()) return Optional.of(found);
@@ -364,11 +364,16 @@ public final class Plan {
         return Optional.empty();
     }
 
-    /** Whether the land in its middle is its own; of a large one at all four corners too, or a street deep in snow would end in green yards. */
+    /** Whether the land in its middle is its own; of a large or a long one at all four corners too, or a street deep in snow would end in green yards. */
     private boolean home(Place place, BoundingBox box) {
         if (place.weight(source.biome(Math.floorDiv(box.minX() + box.maxX(), 2), Math.floorDiv(box.minZ() + box.maxZ(), 2))) == 0) return false;
-        return place.size() != Place.Size.LARGE || place.weight(source.biome(box.minX(), box.minZ())) > 0 && place.weight(source.biome(box.maxX(), box.minZ())) > 0
+        return !place.size().before(Place.Size.MIDDLE) || place.weight(source.biome(box.minX(), box.minZ())) > 0 && place.weight(source.biome(box.maxX(), box.minZ())) > 0
                 && place.weight(source.biome(box.minX(), box.maxZ())) > 0 && place.weight(source.biome(box.maxX(), box.maxZ())) > 0;
+    }
+
+    /** Whether the town is near that it is to be at the edge of, if it is. */
+    private boolean neighbourly(Place place, BoundingBox box) {
+        return place.site().town().map(far -> TownQuery.get().touches(source.generator(), around(box, far))).orElse(true);
     }
 
     /** Whether its leads have room, each on the side it leaves by, before they come to the border of the cell. */
@@ -407,7 +412,7 @@ public final class Plan {
     private List<Placed> larger(BoundingBox box, Place.Size size, int cx, int cz) {
         List<Placed> all = new ArrayList<>();
         for (Place.Size other : Place.Size.values()) {
-            if (other.cell <= size.cell) continue;
+            if (!other.before(size)) continue;
             in(other, Math.floorDiv(cx * size.cell, other.cell), Math.floorDiv(cz * size.cell, other.cell)).filter(p -> p.taken().stream().anyMatch(b -> across(around(b, LARGER), box))).ifPresent(all::add);
         }
         return all;
@@ -473,7 +478,7 @@ public final class Plan {
 
     private boolean hasKin(Place place, Place.Size size, int cx, int cz) {
         Kind kin = kinds.stream().filter(k -> k.id.equals(place.kin().orElseThrow())).findFirst().orElse(null);
-        if (kin == null || kin.place.size().cell <= size.cell) return false;
+        if (kin == null || !kin.place.size().before(size)) return false;
         int x = Math.floorDiv(cx * size.cell, kin.place.size().cell), z = Math.floorDiv(cz * size.cell, kin.place.size().cell);
         for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (in(kin.place.size(), x + i, z + k).filter(p -> p.id.equals(kin.id)).isPresent()) return true;
         return false;
@@ -489,7 +494,7 @@ public final class Plan {
     }
 
     private Draw drawn(Place.Size size, int cx, int cz) {
-        long dice = Patches.dice(source.seed() ^ size.cell * 0x2545F4914F6CDD1DL, cx, 61, cz);
+        long dice = Patches.dice(source.seed() ^ size.own() * 0x2545F4914F6CDD1DL, cx, 61, cz);
         List<Kind> order = new ArrayList<>();
         Holder<Biome> land = Patches.roll(dice, 0) < size.chance && kinds.stream().anyMatch(k -> k.place.size() == size) ? land(size, cx, cz, dice) : null;
         if (land == null) return new Draw(dice, order);
@@ -498,7 +503,7 @@ public final class Plan {
         // The first out of ten, or nobody; the rest of them in case it finds no ground.
         double roll = Patches.roll(dice, 1) * Math.max(10, all);
         if (roll >= all) return new Draw(dice, order);
-        for (int n = 0; !left.isEmpty(); n++) {
+        for (int n = 0; !left.isEmpty() && n < size.tries; n++) {
             if (n > 0) roll = Patches.roll(Patches.dice(dice, n, 73, 0), 0) * all;
             int i = 0;
             while (i < left.size() - 1 && (roll -= left.get(i).place.weight(land)) >= 0) i++;
