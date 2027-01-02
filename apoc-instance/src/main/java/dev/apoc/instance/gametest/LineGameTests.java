@@ -98,7 +98,8 @@ public final class LineGameTests {
         };
         NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, ears);
         ServerLevel level = h.getLevel();
-        BlockPos stop = GreyStop.build(level, h.absolutePos(new BlockPos(4, 30, 4)), Direction.EAST);
+        // Well over the stop of the other test, whose lamps are counted.
+        BlockPos stop = GreyStop.build(level, h.absolutePos(new BlockPos(4, 60, 4)), Direction.EAST);
         ServerPlayer one = TestPlayers.join(level.getServer()), other = TestPlayers.join(level.getServer());
         for (ServerPlayer player : List.of(one, other)) player.teleportTo(stop.getX() + 0.5, stop.getY() + 2, stop.getZ() + 4.5);
         TramStops.Clock clock = TramStops.nearest(level, stop, 16).orElseThrow();
