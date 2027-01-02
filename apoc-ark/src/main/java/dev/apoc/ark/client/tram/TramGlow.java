@@ -4,6 +4,7 @@ import dev.apoc.ark.tram.Tram;
 import dev.apoc.ark.tram.TramShape;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -24,7 +25,7 @@ final class TramGlow {
     private static final Lamp[] LAMPS = {
             new Lamp(new Vec3(0, 1.5, TramShape.LONG + 1.6), 15), new Lamp(new Vec3(0, 1.5, TramShape.LONG + 7), 12), new Lamp(new Vec3(0, 1.5, TramShape.LONG + 13), 8),
             new Lamp(new Vec3(TramShape.HALF + 0.6, 2.6, 4.6), 11), new Lamp(new Vec3(TramShape.HALF + 0.6, 2.6, -4.6), 11), new Lamp(new Vec3(-TramShape.HALF - 0.6, 2.6, 4.6), 11), new Lamp(new Vec3(-TramShape.HALF - 0.6, 2.6, -4.6), 11)};
-    /** How far she goes before they follow, in blocks; how near somebody has to be. */
+    /** How far she goes before they follow, in blocks; how near the eye has to be. */
     private static final double FOLLOWS = 2, NEAR = 96;
 
     private final Map<BlockPos, BlockState> lit = new HashMap<>();
@@ -33,7 +34,8 @@ final class TramGlow {
     /** Each tick of hers; {@code shines}: whether her lamps are on and she is there to be seen. */
     void tick(Tram tram, boolean shines) {
         Level level = tram.level();
-        if (!shines || level.getNearestPlayer(tram, NEAR) == null) {
+        // By the eye, not by a player: whoever only watches sees it too.
+        if (!shines || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(tram.position()) > NEAR * NEAR) {
             out(level);
             return;
         }
