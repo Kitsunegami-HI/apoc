@@ -346,7 +346,7 @@ SHORE = "#apoc_instance:stop_shore"
 PLACES = {
     "mirror": {"weights": {GRASS: 2, MIST: 2, HILLS: 2, DEAD: 2, FLATS: 3, SHORE: 1}, "seat": "water", "site": {"type": "level", "slope": 7, "water": {"least": .7, "most": 1, "deep": 16}}, "view": ((48, 1.6, 31), (48, 0, 0), 70)},
     "pond": {"weights": {GRASS: 2, MIST: 1, DEAD: 2, FLATS: 5}, "seat": "low", "site": {"type": "level", "slope": 12, "water": {"most": .3, "deep": 2}}, "view": ((48, 1.6, 33), (48, 0, 0), 70)},
-    "fishing": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3, FLATS: 2, SHORE: 1}, "seat": "water", "site": {"type": "level", "slope": 9, "water": {"least": .2, "most": .65, "deep": 24}, "open": {"side": "north", "from": 1, "to": 40, "wet": True}},
+    "fishing": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3, FLATS: 2, SHORE: 1}, "seat": "water", "site": {"type": "level", "slope": 9, "water": {"least": .2, "most": .5, "deep": 24}, "open": {"side": "north", "from": 1, "to": 40, "wet": True}},
                 "view": ((48, 1.6, 31), (48, 0, 0), 70)},
     "backstreet": {"weights": {GRASS: 3, MIST: 3, HILLS: 3, DEAD: 3}, "site": {"type": "level", "slope": 15, "town": 200}},
 }
