@@ -170,7 +170,8 @@ public final class HordeWay {
             int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y >= bottom) {
                 var state = chunk.getBlockState(at.set(x, y, z));
-                if (state.getFluidState().isEmpty()) {
+                // Not through water; but through what only covers the ground, as the shallows of the last tram's dream do, they wade.
+                if (state.getFluidState().isEmpty() || state.getFluidState().getHeight(chunk, at) <= 0) {
                     if (state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, at)) return heights[key] = y + 1;
                     var shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, at);
                     if (!shape.isEmpty()) return heights[key] = y + (float) shape.max(Direction.Axis.Y);

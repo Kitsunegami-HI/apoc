@@ -151,7 +151,10 @@ public final class LineScenes {
                 steps.add(new Step("relit", p -> at(p, "gate", 0, 0, 0, -20, 30, 20), NOTHING, () -> trams() >= 2 && standing, 60));
             }
             default -> {
-                for (int i = 1; i <= 5; i++) steps.add(new Step("wades_" + i, LineScenes::companions, NOTHING, () -> true, 80));
+                for (int i = 1; i <= 5; i++) steps.add(new Step("wades_" + i, p -> {
+                    companions(p);
+                    enemies(p);
+                }, NOTHING, () -> true, 160));
                 steps.add(new Step("held_out", p -> at(p, "gate", 0, 0, 0, 20, 2, 20), NOTHING, () -> trams() >= 2 && standing, 60));
             }
         }
